@@ -20,10 +20,13 @@
 // Rule: what is kept inside the team. A member may declare a standard whose text is kept inside the team from a
 // document that is a register's file, or that keeps its rows. Its rows are then given to nobody but a member, signed in
 // or away, and the scheduler's own call: `keptFrom` of `intake/text` says which, by a row's place in the document that
-// keeps it; and all rows that were read from a file, where it was declared from any document that has that file, or from
-// another made of one. An answer that leaves something out says so by `membersOnly`, and one that this leaves empty is
-// refused as `not_a_session`. What the assistant is refused until the assisted part has come (`AssistedWaits`) it is
-// refused first.
+// keeps it; and all rows that were read from a file, where it was declared from any document that has that file, from what
+// that one came out of, or from a redacted copy of either. Another kept file with rows of it, and a file beside it in an
+// archive or a page, keep none of its rows. So it stays once such a document is expunged: that it had the file is kept
+// sealed, for administrators alone, while anything of the file is held or a text is declared from that document. Whoever
+// opens their part of a team's copy can read it there; no answer, search, screen or refusal tells anybody of it. An answer
+// that leaves something out says so by `membersOnly`, and one that this leaves empty is refused as `not_a_session`. What
+// the assistant is refused until the assisted part has come (`AssistedWaits`) it is refused first.
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 
 import type { When } from "@civicsmith/found-civil-time";

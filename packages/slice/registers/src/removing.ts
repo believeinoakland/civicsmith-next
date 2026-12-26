@@ -177,7 +177,7 @@ async function giveUp(state: State, ctx: CallContext, of: GivingUp): Promise<Out
     begin(going, work, reason);
     // By this the forgetter, which this very commit calls next, knows whose act it is.
     runIn(tx, sql`UPDATE ${REMOVED} SET giving = ${document} WHERE row = ${row}`);
-    giveWay(state, tx, kept, texts, filed, copy);
+    giveWay(tx, kept, texts, filed, copy);
     dropTexts(going, texts);
     noteChanged(tx, register, at);
     bumpAll(tx, register);

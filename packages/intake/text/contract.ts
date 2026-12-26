@@ -976,15 +976,17 @@ export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = s
  *  A document is judged with those it was made from and those made from it, up and down the line however long that is
  *  (`tiesOf` of `intake/capture`). No place in one of these is told to be the same place in another, so where a text was
  *  declared from one, the others are kept whole.
- *  - A redacted copy and the kept part of a register's file go by their original, it by them, and so by each other.
- *  - A page's part and an archive's file go by the page or the archive they came out of, and that goes by them. Two of
- *    one page or one archive don't go by each other, since each has a text of its own; but a file of an archive's
- *    redacted copy goes by each file of the original that isn't in the copy as it was, and that by it, as it may be
- *    the same file covered. So it is of a page. Two pages or archives that have one file in common don't go by each
- *    other.
- *  All this holds once any of them is expunged, the original that gave way to its copy or one between two others, for a
- *  text declared before that or after; and so it does in a team's copy put back. What the one that went was tied to
- *  travels there sealed, with its key, in the part for administrators alone, and no answer tells of it.
+ *  - A redacted copy goes by its original, it by the copy, and so do two copies by each other.
+ *  - A page's part, an archive's file and the kept part of a register's file go by what they came out of, and that by
+ *    them. Two that came out of one don't go by each other, each having its own text; but a file of an archive's
+ *    redacted copy goes by each file of the original that isn't in the copy as it was, and that by it, as it may be the
+ *    same file covered. So it is of a page. Two pages or archives with one file in common don't go by each other.
+ *  With `above` a document is judged by itself and what it came out of, and by nothing that came out of it.
+ *
+ *  All this holds once any of them is expunged, for a text declared before that or after, and in a team's copy put back.
+ *  What the one that went was tied to is kept until no document of its line is held and no text declared from one. It
+ *  travels sealed, with its key, for administrators alone: whoever opens that part can read which removed documents were
+ *  copies of which. No answer, search, screen or refusal tells anybody of it, an administrator included.
  *
  *  What can't be known: that another file has the same text, which came from no document held, as a second download
  *  with a watermark of its own. It is read like any other until the text is declared from it too.
@@ -1002,16 +1004,16 @@ export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = s
  *  of: what is given for a place may be of a wider one (`PassagePart.place`), as a whole page's text for a part of the
  *  page.
  *
- *  Whoever writes, in a call, what others read later without asking here, as the document that a search reads, asks
- *  with `anyone`: then what is kept from any caller is kept, whoever's the call is. */
+ *  Whoever writes what others read later without asking here, as the document that a search reads, asks with `anyone`,
+ *  or without a call: then what is kept from any caller is kept. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const keptFrom: (
   text: TextKeeping,
-  ctx: CallContext,
+  ctx: CallContext | null,
   readBy?: "anyone",
-) => (document: string) => ((place: Extent) => boolean) | null = keptFromImpl;
+) => (document: string, by?: "above") => ((place: Extent) => boolean) | null = keptFromImpl;
 
 // ---- the slots that follow a reading ----
 

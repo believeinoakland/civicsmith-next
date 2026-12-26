@@ -1,11 +1,12 @@
-// What is kept of an expunged document's line, sealed by a secret of the package's own, so that a team's copy can carry
-// it and nobody reads there which documents it is of. Only who has the secret too, which stands in the part of the copy
-// that is for administrators alone, could test whether one document was tied to another. No read answers any of it.
+// What is kept of an expunged document's line, sealed by a secret of the package's own. Rows and secret travel together,
+// in the part of a team's copy that is for administrators alone: whoever can open that part can read, by their ids, which
+// removed documents were copies of which, or came out of which, those removed as confidential among them. Whoever can't
+// open it learns nothing. The program alone uses it: no read, search, refusal or log hands out any of it.
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type { Tie } from "./line.ts";
 import type { State, Writing } from "./state.ts";
-import { LINE_KEY } from "./tables.ts";
+import { GONE_LINE, LINE_KEY } from "./tables.ts";
 
 /** Each way, written as the figure of its place here, or of that and as many more where the other came out of the one that
  *  goes. */
@@ -17,6 +18,8 @@ const [BYTES, HEX] = [32, 16];
 /** What stands in a row of `GONE_LINE`. */
 export type Sealed = { readonly gone: string; readonly other: string; readonly said: string };
 export type Seal = {
+  /** What tells rows sealed by this secret from any others. */
+  readonly name: string;
   /** The mark of a document, by which its rows are found. */
   readonly markOf: (document: string) => string;
   /** The ties between one that goes and another, as one row. */
@@ -33,6 +36,7 @@ function sealOf(secret: string): Seal {
     ).join("");
   const byteAt = (hex: string, at: number): number => Number.parseInt(hex.slice(2 * at, 2 * at + 2), HEX);
   return {
+    name: sha256(`${secret}\nname`),
     markOf,
     close: (gone, other, ties) => {
       const ways = ties.map(({ document, way }) => WAYS.indexOf(way) + (document === gone ? 0 : WAYS.length));
@@ -65,6 +69,9 @@ export function sealHeld(state: State): Seal | null {
   const [row] = state.rows(sql`SELECT secret FROM ${LINE_KEY}`);
   return row === undefined ? null : sealOf(String(row.secret));
 }
+/** Whether a row is held that the seal at hand, or none, can't open: its secret was left behind. */
+export const isAnyLost = (state: State, seal: Seal | null): boolean =>
+  state.rows(sql`SELECT 1 FROM ${GONE_LINE} WHERE under <> ${seal?.name ?? ""} LIMIT 1`).length > 0;
 /** The seal, its secret drawn where there is none yet: at the first removal and never before, since a team's copy is put
  *  back only where nothing is written. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in

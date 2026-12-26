@@ -340,7 +340,8 @@ export const Cases = casesObject({
       const register = await w.brought("name,amount\nx,1\ny,2");
       const part = await w.partOfRegister(register, "name,amount\ny,2");
       assert.deepEqual(await declared(register, register, part), ["by place", "whole"]);
-      assert.deepEqual(await declared(part, register, part), ["whole", "by place"]);
+      const beside = await w.partOfRegister(register, "name,amount\nx,1");
+      assert.deepEqual(await declared(part, register, part, beside), ["whole", "by place", "open"]);
 
       const markup = "<!doctype html><title>t</title><p>a page";
       const served = await w.fetched(markup);
@@ -365,6 +366,18 @@ export const Cases = casesObject({
       assert.deepEqual(await declared(a, other, b), ["whole", "open"]);
       assert.deepEqual(await declared(other, a, b), ["whole", "open"]);
       assert.deepEqual(await declared(b, a, other), ["open", "open"]);
+      // Asked by itself and what it came out of, a document is kept by nothing that came out of it.
+      const above = async (from: Id<string>, ...asked: readonly Id<string>[]) => {
+        w.here.kept.set(from, () => true);
+        const told = keptFrom(w.text, await w.as("assistant"));
+        const all = asked.map((one) => told(one, "above") !== null);
+        w.here.kept.delete(from);
+        return all;
+      };
+      assert.deepEqual(await above(a, archive, a, b), [false, true, false]);
+      assert.deepEqual(await above(archive, archive, a, b), [true, true, true]);
+      assert.deepEqual(await above(part, register, part, beside), [false, true, false]);
+      assert.deepEqual(await above(other, a, b), [true, false]);
 
       // One between goes, and one of the same bytes that a project alone sees was all that joined the two.
       const limited = await w.brought("the first words", "ann", [project]);
@@ -384,6 +397,23 @@ export const Cases = casesObject({
       putBack(state);
       assert.deepEqual(await declared(limited, limited, last), ["by place", "whole"]);
       assert.deepEqual(await declared(others, last), ["open"]);
+
+      // It goes with the last document of its line, but where a text is declared from one still, and then once none is.
+      const left = () => state.storage.sql.exec("SELECT * FROM corpus__intake_text__gone_line").toArray().length;
+      assert.ok(left() > 0);
+      await w.expunged(last);
+      assert.ok(left() > 0);
+      w.here.kept.set(open, () => true);
+      const waiting = left();
+      await w.expunged(limited);
+      assert.ok(left() >= waiting);
+      w.here.kept.delete(open);
+      await w.expunged(further);
+      assert.ok(left() > 0 && left() < waiting);
+      // Rows whose key was left behind may be of any document.
+      state.storage.sql.exec("DELETE FROM corpus__intake_text__line_key");
+      w.here.kept.set(others, () => true);
+      assert.equal(keptFrom(w.text, await w.as("assistant"))(b)?.(page(1)), true);
     },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team

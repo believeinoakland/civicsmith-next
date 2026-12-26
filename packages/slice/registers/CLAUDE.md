@@ -59,7 +59,7 @@ A mark holds by every key and set of columns that the register's rows ever had (
 
 A line of a kept file is a row only while something is said of it (`say`): the cells of a row whose removal was begun are read by nobody, though its last files still have to give way. Whoever takes cells away calls `loseTexts`, then `dropTexts` for those that stand nowhere any more.
 
-**What is kept inside the team** (`src/kept.ts`, `5cajqx`): every read that gives cells, or a file's own words, asks `keptFrom` of `intake/text` for its call, and a read added asks it too. A file is asked for by those that keep its rows and by every document that has it (`carriersOf`), since it is noted once, by the first it came in; but a document that a kept file came out of is known of that one already, and asked beside it would close every row for one. What a search or a comparison left out is said of the files gone through, never of a row found.
+**What is kept inside the team** (`src/kept.ts`, `5cajqx`): every read that gives cells, or a file's own words, asks `keptFrom` of `intake/text` for its call, and a read added asks it too. One rule, at the head of that file: a row goes by its place in the document that keeps it, and with all rows of its file by each document that has the file (`src/carriers.ts`), asked `above`, so by itself and what it came out of. No exception is added there: another way in which a document can stand to a file belongs in `carriersOf`, or in the ways of `intake/text`. What a search or a comparison left out is said of the files gone through, never of a row found.
 
 ## Dependencies
 

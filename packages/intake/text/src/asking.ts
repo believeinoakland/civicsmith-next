@@ -34,17 +34,20 @@ export function textFor(
  *  scheduler's own call, which answers nobody. */
 const isGivenAll = ({ class: is, session, away }: CallContext): boolean =>
   away || is === "scheduler" || (is === "interface" && session !== null);
-type Kept = ReturnType<ReturnType<typeof C.keptFrom>>;
+type Asked = ReturnType<typeof C.keptFrom>;
+type Kept = ReturnType<Asked>;
 const WHOLE = (): boolean => true;
 /** What tells which words of a document are kept inside the team, with what each document rests on read once; or `null`
  *  where no text at all is. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-function keptBy(state: State): ((document: string) => Kept) | null {
+function keptBy(state: State): Asked | null {
   // Until the slot is filled nothing says which texts are kept, so all are.
   if (state.kept === null) return () => WHOLE;
   const read = state.kept();
   if (read === null) return null;
   const line = new Line(state);
+  // What was written of documents that went can't be read, so any document may be one they were tied to.
+  if (line.isLost()) return () => WHOLE;
   const among = new Map<ReadonlySet<string>, readonly string[]>();
   /** Those of some documents that have a text kept, looked through once for all that are given the same ones. */
   const keptAmong = (documents: ReadonlySet<string>): readonly string[] => {
@@ -52,11 +55,12 @@ function keptBy(state: State): ((document: string) => Kept) | null {
     among.set(documents, kept);
     return kept;
   };
-  return (document) => {
+  return (document, by) => {
+    const isAbove = by === "above";
     const same = line.sameAs(document);
     // No place in one document of a line is told to be the same place in another, unless they have the same bytes.
-    for (const one of line.along(document)) if (!same.has(one) && read(one) !== null) return WHOLE;
-    if (keptAmong(line.coveredIn(document)).some((one) => !same.has(one))) return WHOLE;
+    for (const one of line.along(document, isAbove)) if (!same.has(one) && read(one) !== null) return WHOLE;
+    if (keptAmong(line.coveredIn(document, isAbove)).some((one) => !same.has(one))) return WHOLE;
     const tests = [...same].flatMap((one) => read(one) ?? []);
     return tests.length === 0 ? null : (place) => tests.some((holds) => holds(place));
   };
@@ -64,17 +68,18 @@ function keptBy(state: State): ((document: string) => Kept) | null {
 
 /** What of each document's text is kept from a call, or from anyone who reads what it writes, as `keptFrom` says. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export function keptFor(state: State, ctx: CallContext, readBy?: "anyone"): ReturnType<typeof C.keptFrom> {
-  if (readBy === undefined && isGivenAll(ctx)) return () => null;
+export function keptFor(state: State, ctx: CallContext | null, readBy?: "anyone"): Asked {
+  if (readBy === undefined && ctx !== null && isGivenAll(ctx)) return () => null;
   let asked: ReturnType<typeof keptBy> | undefined;
   const known = new Map<string, Kept>();
-  return (document) => {
+  return (document, by) => {
     if (asked === undefined) asked = keptBy(state);
     if (asked === null) return null;
-    const before = known.get(document);
+    const key = `${by ?? ""} ${document}`;
+    const before = known.get(key);
     if (before !== undefined) return before;
-    const found = asked(document);
-    known.set(document, found);
+    const found = asked(document, by);
+    known.set(key, found);
     return found;
   };
 }

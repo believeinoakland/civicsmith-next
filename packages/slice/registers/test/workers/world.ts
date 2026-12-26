@@ -544,11 +544,11 @@ export async function arrive(w: World, read: RegisterRead, filter: RowFilter, bo
 /** Has a member bring in a file as a document of the record, once it is released. */
 export async function brought(
   w: World,
-  text: string,
+  given: string | Uint8Array,
   limitedTo: readonly string[] | null = null,
   where: { readonly address: string } | null = null,
 ): Promise<InformationId> {
-  const bytes = bytesOf(text);
+  const bytes = typeof given === "string" ? bytesOf(given) : given;
   const { upload } = await w.done("ann", beginUpload, {
     sha256: sha256(bytes),
     bytes: bytes.length,
@@ -566,4 +566,30 @@ export async function brought(
   await w.settle();
   assert.ok(documentFacts(capture(w).capturing, [document])[0]);
   return document;
+}
+
+function crcOf(bytes: Uint8Array): number {
+  let crc = ~0;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return ~crc >>> 0;
+}
+const little = (value: number, size: number): number[] =>
+  Array.from({ length: size }, (_, n) => Math.floor(value / 256 ** n) % 256);
+/** A ZIP of files that are stored as they are. */
+export function zipOf(files: Readonly<Record<string, string>>): Uint8Array {
+  const [out, directory]: [number[], number[]] = [[], []];
+  for (const [file, text] of Object.entries(files)) {
+    const [bytes, name] = [bytesOf(text), bytesOf(file)];
+    const sizes = [...little(bytes.length, 4), ...little(bytes.length, 4), ...little(name.length, 2), ...little(0, 2)];
+    const same = [...little(20, 2), ...little(0, 8), ...little(crcOf(bytes), 4), ...sizes];
+    directory.push(...little(0x02014b50, 4), ...little(20, 2), ...same, ...little(0, 10), ...little(out.length, 4));
+    directory.push(...name);
+    out.push(...little(0x04034b50, 4), ...same, ...name, ...bytes);
+  }
+  const count = little(Object.keys(files).length, 2);
+  const end = [...count, ...count, ...little(directory.length, 4), ...little(out.length, 4), ...little(0, 2)];
+  return Uint8Array.from([...out, ...directory, ...little(0x06054b50, 4), ...little(0, 4), ...end]);
 }

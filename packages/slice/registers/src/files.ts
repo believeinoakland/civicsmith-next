@@ -6,6 +6,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, type Statement, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { noteCarrier } from "./carriers.ts";
 import type { World } from "./history.ts";
 import { fileTold } from "./kept.ts";
 import { goesBy, isBetter, placesOf } from "./order.ts";
@@ -259,6 +260,7 @@ export const setCutTold = (tx: Transaction, document: string, isCut: boolean): v
 export function noteFile(state: State, tx: Transaction, register: string, file: C.FileToPlace): number {
   const held = fileHeld(state, register, file.data.part, file.from);
   if (held !== null) {
+    noteCarrier(state, tx, held.n, file.from.document);
     if (held.why === null && file.reason !== null)
       changeFile(tx, (table) => sql`UPDATE ${table} SET why = ${jsonOf(file.reason)} WHERE n = ${held.n}`);
     if (file.from.cut) changeFile(tx, (table) => sql`UPDATE ${table} SET cut = 1 WHERE n = ${held.n}`);
@@ -280,6 +282,7 @@ export function noteFile(state: State, tx: Transaction, register: string, file: 
         ${standingBy === null ? jsonOf(file.standing) : UNDETERMINED}, ${standingBy}, ${file.reason === null ? null : jsonOf(file.reason)},
         ${from.came}, ${from.at}, ${from.address}, ${from.changed}, ${from.document}, ${from.arrival}, ${from.inside}, ${from.bytes}, ${from.sha256}, ${from.of}, ${from.cut ? 1 : 0})`,
   );
+  noteCarrier(state, tx, n, from.document);
   return n;
 }
 const UNDETERMINED = jsonOf({ standing: "undetermined", words: null, passage: null, by: null });

@@ -107,8 +107,11 @@ export const ENDED = table("ended", ["position"], (t) => [
 ]);
 /** What an expunged document came out of, who had its bytes, and which page or archive named its file, each by its way as
  *  `tiesOf` of `intake/capture` tells it: by it a line of copies holds where one of it goes. A row is of one that went
- *  and one other; it has the mark of each and is sealed (`sealing.ts`), so that whoever reads a copy is not told that the
- *  bytes of a document removed as confidential are held elsewhere. It goes with no document. */
+ *  and one other; it has the mark of each and is sealed (`sealing.ts`), so that the open part of a copy doesn't tell that
+ *  the bytes of a document removed as confidential are held elsewhere. Whoever can open the administrators' part has the
+ *  secret there too, and can read which removed documents were tied to which, and how. `under` tells by which secret, and
+ *  `waits` that no document of the line is held and a text is still declared from one. It goes with the last document of
+ *  its line, once none is (`leaveLine`). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
@@ -116,13 +119,15 @@ export const GONE_LINE = table(
   "gone_line",
   ["gone", "other"],
   (t) => [
-    sql`CREATE TABLE ${t} (gone TEXT NOT NULL, other TEXT NOT NULL, said TEXT NOT NULL, PRIMARY KEY (gone, other)) WITHOUT ROWID`,
+    sql`CREATE TABLE ${t} (gone TEXT NOT NULL, other TEXT NOT NULL, said TEXT NOT NULL, under TEXT NOT NULL, waits INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (gone, other)) WITHOUT ROWID`,
     sql`CREATE INDEX ${t}_by_other ON ${t} (other)`,
+    sql`CREATE INDEX ${t}_by_under ON ${t} (under)`,
+    sql`CREATE INDEX ${t}_waiting ON ${t} (gone) WHERE waits = 1`,
   ],
   { exportClass: "administrators_only", bundleColumn: null },
 );
-/** The secret that those rows are marked and sealed by. It goes where they go, or they would tell nothing there; and no
- *  read, no log and no refusal gives it. */
+/** The secret that those rows are marked and sealed by. It goes where they go, or they would tell nothing there, and a
+ *  text would be kept in every document (`keptBy`); and no read, no log and no refusal gives it. */
 // canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export const LINE_KEY = table(
   "line_key",

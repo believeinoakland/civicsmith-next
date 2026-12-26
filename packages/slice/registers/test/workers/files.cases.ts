@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import type { Extent } from "@civicsmith/found-passages";
 import { holdersOf } from "@civicsmith/intake-capture";
 import { whyBroughtIn } from "@civicsmith/intake-review";
+import { TEXT_PACKAGE } from "@civicsmith/intake-text";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { askHold } from "@civicsmith/kernel-store";
 import {
@@ -11,7 +13,7 @@ import {
   registerRead,
 } from "@civicsmith/slice-register-list";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { HOUR, keptOf as keptTextsOf, SCHEDULER, value } from "@civicsmith/world";
+import { HOUR, keptOf as keptTextsOf, MINE, SCHEDULER, value } from "@civicsmith/world";
 import {
   type FileSettled,
   filterFor,
@@ -53,6 +55,7 @@ import {
   registersOf,
   scannerOf,
   world,
+  zipOf,
 } from "./world.ts";
 
 export const Cases = casesObject({
@@ -152,33 +155,93 @@ export const Cases = casesObject({
   },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-  "a file read once more out of another document keeps its rows by each document that has it": async (state, env) => {
-    const w = world(state, env);
-    const keptTexts = keptTextsOf(w);
-    const read = await named(w);
-    const file = csv(ADA, BEN);
-    const first = await brought(w, "an archive with the file in it");
-    const second = await brought(w, "another with the same file");
-    const byItself = await brought(w, file);
-    const ofNames = (names: readonly string[]) => ({ ...EVERY, names }) as typeof EVERY;
-    const at = { on: "2024-01-01" };
-    await reads(w, read, file, { ...at, document: first, filter: ofNames(["Ada Lane"]) });
-    await reads(w, read, file, { ...at, document: second, filter: ofNames(["Ben Stone"]) });
-    const ask = {
-      registers: [read.register],
-      filter: EVERY,
-      standing: false,
-      order: "as_filed",
-      after: null,
-      limit: 9,
-    };
-    const byAnyone = () => w.done({ unsigned: "bo" }, searchRegisters, ask as never);
-    assert.equal((await byAnyone()).items.length, 2);
-    for (const one of [first, second, byItself]) {
-      keptTexts.texts = () => (document) => (document === one ? () => true : null);
-      assert.equal(await w.refused({ unsigned: "bo" }, searchRegisters, ask as never), "not_a_session");
-    }
-  },
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "a row is kept by its own place, and by every document that has its file, held or gone, and by nothing beside them":
+    async (state, env) => {
+      const w = world(state, env);
+      const keptTexts = keptTextsOf(w);
+      const read = await named(w);
+      const file = csv(ADA, BEN);
+      const ofNames = (names: readonly string[]) => ({ ...EVERY, names }) as typeof EVERY;
+      const at = { on: "2024-01-01" };
+      /** Nothing says that this one has the file but that it was read from it. */
+      const first = await brought(w, "an archive that nobody opened");
+      // One that a project alone sees, and an open one.
+      const second = await brought(w, file, [MINE]);
+      const byItself = await brought(w, file);
+      const sold = await brought(w, "a standard that is sold");
+      const adas = await reads(w, read, file, { ...at, document: first, filter: ofNames(["Ada Lane"]) });
+      const bens = await reads(w, read, file, { ...at, document: byItself, filter: ofNames(["Ben Stone"]) });
+      const [ada, ben] = [adas, bens].map(({ kept }) => String(kept?.document));
+      const ask = { registers: [read.register], filter: EVERY, standing: false, order: "as_filed" } as const;
+      /** Whose rows are given to whoever is no member, where a text is declared from a document. */
+      const given = async (from: string | undefined, isIn: (place: Extent) => boolean = () => true) => {
+        keptTexts.texts = () => (one) => (one === from ? isIn : null);
+        const found = await w.ask({ unsigned: "bo" }, searchRegisters, { ...ask, after: null, limit: 9 });
+        keptTexts.texts = () => () => null;
+        if (!found.ok) return found.code;
+        const { items, membersOnly } = found.value;
+        return [...items.map(({ latest }) => written(latest, 0)), ...(membersOnly ? ["and more"] : [])];
+      };
+      const isRow = (place: Extent) => place.kind === "sheet-range" && place.range.endsWith("2");
+      const same = async () => {
+        assert.deepEqual(await given(ada, isRow), ["Ben Stone", "and more"]);
+        assert.deepEqual(await given(ben), ["Ada Lane", "and more"]);
+        assert.deepEqual(await given(sold), ["Ada Lane", "Ben Stone"]);
+      };
+      // By being held, the second copy keeps nothing; nor does an archive, one that a project alone sees or an open one.
+      await same();
+      const files = { "gifts.csv": file, "standard.txt": "a standard that is sold" };
+      const hidden = await brought(w, zipOf(files), [MINE]);
+      const open = await brought(w, zipOf({ ...files, "a.txt": "another" }));
+      await w.pass(HOUR);
+      await same();
+      const having = [first, byItself, second, hidden, open];
+      for (const one of having) assert.equal(await given(one), "not_a_session");
+
+      const expunged = async (document: string) => {
+        await w.done("ann", expungeDocument, {
+          document,
+          ground: { ground: "confidential" },
+          reason: "It was given so.",
+        });
+        await w.settle();
+      };
+      const table = (name: string) =>
+        JSON.stringify(state.storage.sql.exec(`SELECT * FROM corpus__slice_registers__${name}`).toArray());
+      for (const one of having) await expunged(one);
+      await w.pass(HOUR);
+      // In a team's copy put back, too, where what never leaves has no row.
+      for (const isBack of [false, true]) {
+        if (isBack)
+          for (const [owner, { tables }] of [
+            ["slice_registers", REGISTERS_PACKAGE],
+            ["intake_text", TEXT_PACKAGE],
+          ] as const)
+            for (const { name, exportClass } of tables)
+              if (exportClass === "never") state.storage.sql.exec(`DELETE FROM corpus__${owner}__${name}`);
+        await same();
+        for (const one of having) assert.equal(await given(one), "not_a_session");
+      }
+      for (const one of having) assert.ok(!`${table("carrier")}${table("kept_file")}`.includes(one));
+      // One that can't be read any more may be any document.
+      state.storage.sql.exec("CREATE TABLE put_aside AS SELECT * FROM corpus__slice_registers__bar_key");
+      state.storage.sql.exec("DELETE FROM corpus__slice_registers__bar_key");
+      assert.equal(await given(sold), "not_a_session");
+      state.storage.sql.exec("INSERT INTO corpus__slice_registers__bar_key SELECT * FROM put_aside");
+
+      // They go with the last kept file, but for one from which a text is declared still, which goes once none is.
+      const left = () => JSON.parse(table("carrier")).length;
+      await expunged(String(ada));
+      assert.ok(left() >= having.length);
+      keptTexts.texts = () => (one) => (one === first ? () => true : null);
+      await expunged(String(ben));
+      assert.equal(left(), 1);
+      keptTexts.texts = () => () => null;
+      await expunged(sold);
+      assert.equal(left(), 0);
+    },
 
   // canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
   "an earlier file takes its place in the middle, and moves nothing that is shown": async (state, env) => {
