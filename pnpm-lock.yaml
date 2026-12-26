@@ -5312,6 +5312,9 @@ importers:
 
   packages/slice/case-signing:
     dependencies:
+      '@civicsmith/found-signatures':
+        specifier: workspace:*
+        version: link:../../found/signatures
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
@@ -5327,12 +5330,18 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/kernel-record':
+        specifier: workspace:*
+        version: link:../../kernel/record
       '@civicsmith/kernel-scheduler':
         specifier: workspace:*
         version: link:../../kernel/scheduler
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
+      '@civicsmith/slice-action-dates':
+        specifier: workspace:*
+        version: link:../action-dates
       '@civicsmith/slice-case-checks':
         specifier: workspace:*
         version: link:../case-checks
@@ -5345,12 +5354,12 @@ importers:
       '@civicsmith/slice-case-evidence':
         specifier: workspace:*
         version: link:../case-evidence
+      '@civicsmith/slice-case-facts':
+        specifier: workspace:*
+        version: link:../case-facts
       '@civicsmith/slice-case-preparation':
         specifier: workspace:*
         version: link:../case-preparation
-      '@civicsmith/slice-inquiry':
-        specifier: workspace:*
-        version: link:../inquiry
       '@civicsmith/slice-project-stances':
         specifier: workspace:*
         version: link:../project-stances
@@ -5363,6 +5372,9 @@ importers:
       '@civicsmith/slice-publication':
         specifier: workspace:*
         version: link:../publication
+      '@civicsmith/slice-question-reading':
+        specifier: workspace:*
+        version: link:../question-reading
     devDependencies:
       '@types/node':
         specifier: ^22

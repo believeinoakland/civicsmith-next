@@ -10,23 +10,27 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
+    "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-notice": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/kernel-record": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/slice-action-dates": "workspace:*",
     "@civicsmith/slice-case-checks": "workspace:*",
     "@civicsmith/slice-case-document": "workspace:*",
     "@civicsmith/slice-case-drafts": "workspace:*",
     "@civicsmith/slice-case-evidence": "workspace:*",
+    "@civicsmith/slice-case-facts": "workspace:*",
     "@civicsmith/slice-case-preparation": "workspace:*",
-    "@civicsmith/slice-inquiry": "workspace:*",
     "@civicsmith/slice-project-stances": "workspace:*",
     "@civicsmith/slice-projects": "workspace:*",
     "@civicsmith/slice-public-docket": "workspace:*",
-    "@civicsmith/slice-publication": "workspace:*"
+    "@civicsmith/slice-publication": "workspace:*",
+    "@civicsmith/slice-question-reading": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22",
