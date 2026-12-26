@@ -6,7 +6,7 @@ import { type Id, type Instant, instantAt, parseInstant } from "@civicsmith/kern
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { EntryDay } from "@civicsmith/slice-public-docket";
 import type * as C from "../contract.ts";
-import type { Came } from "./held.ts";
+import type { Came, Held } from "./held.ts";
 import type { State } from "./state.ts";
 import { must } from "./values.ts";
 
@@ -64,4 +64,10 @@ export function withdrawal(
   const told = withdrawnOf(state.given.sources, ctx, asked, "public");
   const known = told.ok ? told.value.withdrawn : "unasked";
   return { ...FOLLOWS[known], known, day: told.ok ? (told.value.day as EntryDay | null) : null };
+}
+/** The same of a filing; `null` for one that is no response. */
+export function withdrawalOf(state: State, ctx: CallContext, held: Held): ReturnType<typeof withdrawal> | null {
+  const { kind, came, document, stated } = held;
+  if (kind !== "response" || came === null || document === null || stated.received === null) return null;
+  return withdrawal(state, ctx, { document, came, received: stated.received });
 }

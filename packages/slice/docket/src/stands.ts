@@ -31,6 +31,8 @@ const STANDS: Readonly<Record<Is, Row>> = {
   declined: DONE,
   taken_back: DONE,
 };
+/** Every way in which a filing can stand. */
+export const STANDS_AS = Object.keys(STANDS) as readonly Is[];
 /** The acts that move a filing, as a statement names them. */
 export const MOVES = [
   "filed",

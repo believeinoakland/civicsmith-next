@@ -8,10 +8,13 @@ import {
   type ModelUse,
   type Op,
   type Rung,
+  shapes,
 } from "@civicsmith/kernel-ops";
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
 import { parseDraftMark } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
+import { DOCKET_PAGE_MAX } from "./bounds.ts";
+import { STANDS_AS } from "./stands.ts";
 import { TABLES } from "./tables.ts";
 import { anyOf, type Check, must, number, oneOf, orNull, parser, record, text, truth } from "./values.ts";
 
@@ -129,9 +132,48 @@ export const states = anyOf(
 const came = orNull(anyOf(oneOf("not_told"), record({ of: text, at: text })));
 
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
+const moving = { filing: text, seen: text };
 export const PARSE = {
   arrivalsToName: parser<ArgsOf<typeof C.arrivalsToName>>({ document: text }),
   fileToDocket: parser<ArgsOf<typeof C.fileToDocket>>({ states, rests: orNull(record({ document: text, came })) }),
+  filings: parser<ArgsOf<typeof C.filings>>({
+    case: orNull(text),
+    stands: orNull(oneOf(...STANDS_AS)),
+    after: orNull(text),
+    limit: number,
+  }),
+  readFiling: parser<ArgsOf<typeof C.readFiling>>({ filing: text }),
+  restateFiling: parser<ArgsOf<typeof C.restateFiling>>({ ...moving, states, why: text, copy: orNull(text) }),
+  takeBackFiling: parser<ArgsOf<typeof C.takeBackFiling>>({ ...moving, reason: text }),
+  declineFiling: parser<ArgsOf<typeof C.declineFiling>>({
+    ...moving,
+    because: oneOf("redacted", "nothing_to_disclose", "expunged", "not_listed"),
+    reason: text,
+  }),
+  markPressure: parser<ArgsOf<typeof C.markPressure>>({
+    filing: text,
+    pressure: orNull(oneOf("legal", "retaliation", "discrediting", "other")),
+    note: text,
+  }),
 };
 export const arrivalsToName: typeof C.arrivalsToName = look("arrivals_to_name", PARSE.arrivalsToName, null);
 export const fileToDocket: typeof C.fileToDocket = act("file_to_docket", PARSE.fileToDocket, "reasoned");
+const said = shapes.text;
+export const filings: typeof C.filings = look("filings", PARSE.filings, {
+  purpose:
+    "Lists what members filed about published cases, newest first: responses, statements, reactions, outcomes and disclosures, each with how it stands and what keeps it from being published.",
+  args: shapes.record("Which filings.", {
+    case: shapes.orNull(said("A published case's id, or null for every case.")),
+    stands: shapes.orNull(shapes.word("How the filings stand, or null for all.", STANDS_AS)),
+    after: shapes.orNull(said("The position the page before answered as `next`, or null for the first page.")),
+    limit: shapes.whole("How many to answer at most.", { least: 1, most: DOCKET_PAGE_MAX }),
+  }),
+});
+export const readFiling: typeof C.readFiling = look("read_filing", PARSE.readFiling, {
+  purpose: "Reads one thing a member filed about a published case, with everything done on it since, oldest first.",
+  args: shapes.record("Which filing.", { filing: said("The filing's id.") }),
+});
+export const restateFiling: typeof C.restateFiling = act("restate_filing", PARSE.restateFiling, "reasoned");
+export const takeBackFiling: typeof C.takeBackFiling = act("take_back_filing", PARSE.takeBackFiling, "reasoned");
+export const declineFiling: typeof C.declineFiling = act("decline_filing", PARSE.declineFiling, "reasoned");
+export const markPressure: typeof C.markPressure = act("mark_pressure", PARSE.markPressure, "reasoned");

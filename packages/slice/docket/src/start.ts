@@ -2,8 +2,10 @@
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
+import { declineRun, markRun, restateRun, takeBackRun } from "./acts.ts";
 import * as D from "./declare.ts";
 import { arrivalsRun, fileRun } from "./filing.ts";
+import { filingsRun, readRun } from "./reads.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -30,6 +32,12 @@ export const startDocket: typeof C.startDocket = (start) => {
   const provided = [
     provide(D.arrivalsToName, PARSE.arrivalsToName, arrivalsRun),
     provide(D.fileToDocket, PARSE.fileToDocket, fileRun),
+    provide(D.filings, PARSE.filings, filingsRun),
+    provide(D.readFiling, PARSE.readFiling, readRun),
+    provide(D.restateFiling, PARSE.restateFiling, restateRun),
+    provide(D.takeBackFiling, PARSE.takeBackFiling, takeBackRun),
+    provide(D.declineFiling, PARSE.declineFiling, declineRun),
+    provide(D.markPressure, PARSE.markPressure, markRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   const held: object = state;

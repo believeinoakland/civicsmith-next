@@ -14,6 +14,7 @@ import {
   fileFor,
   filingOfItem,
   foreseeFiling,
+  takeBackFiling,
 } from "../../contract.ts";
 import { type World, world } from "./world.ts";
 
@@ -132,6 +133,12 @@ export const Cases = casesObject({
       arrivals.map(({ throughInbox }) => throughInbox),
       [false, false, true],
     );
+
+    // Taken back and filed again from its document, it keeps the arrival it was sent by, and nobody is asked.
+    const { seen } = await w.shown(filed.filing);
+    await w.done("ann", takeBackFiling, { filing: filed.filing, seen, reason: "Their name is misspelled." });
+    const again = w.states("response", { from: { who: "other", name: "Kim Li" } });
+    assert.equal(await w.filing(again, w.on(document)), "to_place");
 
     await w.limit(document, [DUES]);
     const unseen = filingOfItem(w.docket, bo, item);
