@@ -9,7 +9,6 @@ import {
   type DocketPageOf,
   type DocketPosition,
   type FilingDue,
-  type FilingId,
   filingsOwed,
 } from "@civicsmith/slice-docket";
 import { type EditionRef, numbersOf } from "@civicsmith/slice-public-docket";
@@ -190,7 +189,8 @@ export async function answersOwed(
 
 /** A filing that waits for an owner, with the entries that may list it already. */
 export type Due = FilingDue & { readonly mayBeListedAs: readonly number[] };
-async function waitingOn(state: State, ctx: CallContext, of: Id<"CASE">): Promise<readonly FilingDue[]> {
+/** Every filing on a case that waits for an owner, whether the docket owes it or not. */
+export async function filingsDue(state: State, ctx: CallContext, of: Id<"CASE">): Promise<readonly Due[]> {
   const due: FilingDue[] = [];
   let after: DocketPosition | null = null;
   do {
@@ -204,23 +204,8 @@ async function waitingOn(state: State, ctx: CallContext, of: Id<"CASE">): Promis
     due.push(...page.items);
     after = page.next;
   } while (after !== null);
-  return due;
-}
-/** By which entries one filing may be listed already, as an owner is told of it. */
-export async function entriesThatMayList(
-  state: State,
-  ctx: CallContext,
-  of: Id<"CASE">,
-  filing: FilingId,
-): Promise<readonly number[]> {
-  const waiting = await waitingOn(state, ctx, of);
-  return mayBeListed(state, of)(filing, waiting.find((one) => one.filing === filing)?.since ?? null);
-}
-/** Every filing on a case that waits for an owner, whether the docket owes it or not. */
-export async function filingsDue(state: State, ctx: CallContext, of: Id<"CASE">): Promise<readonly Due[]> {
-  const due = await waitingOn(state, ctx, of);
   const listed = due.length === 0 ? null : mayBeListed(state, of);
-  return due.map((one) => ({ ...one, mayBeListedAs: listed?.(one.filing, one.since) ?? [] }));
+  return due.map((one) => ({ ...one, mayBeListedAs: listed?.get(one.filing) ?? [] }));
 }
 
 /** Each later edition that no standing entry quotes, since it was published or the entry that quoted it was taken back. */
