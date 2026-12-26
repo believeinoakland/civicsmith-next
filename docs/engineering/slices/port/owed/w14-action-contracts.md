@@ -1,6 +1,6 @@
 # `w14-action-contracts`: the contracts of `slice/action-keeping`, `slice/action`, `slice/litigation-holds` and `slice/action-dates`, on paper
 
-The papers are [`slice-action-keeping.ts`](../../splits/contracts/slice-action-keeping.ts), [`slice-action.ts`](../../splits/contracts/slice-action.ts), [`slice-litigation-holds.ts`](../../splits/contracts/slice-litigation-holds.ts) and [`slice-action-dates.ts`](../../splits/contracts/slice-action-dates.ts), made from the contract of `slice/action` as `main` had it at `b63c016a9`. No package has changed; of the papers on `main`, one type and its words in `slice-project-stances.ts` have (`tellsOfSource`, below). Sizes in bytes, formatted, and as a contract bound to its code:
+The papers, contracts now ([`w14-contracts.md`](w14-contracts.md)), are [`slice/action-keeping`](../../../../../packages/slice/action-keeping/contract.ts), [`slice/action`](../../../../../packages/slice/action/contract.ts), [`slice/litigation-holds`](../../../../../packages/slice/litigation-holds/contract.ts) and [`slice/action-dates`](../../../../../packages/slice/action-dates/contract.ts), made from the contract of `slice/action` as `main` had it at `b63c016a9`. No package has changed; of the papers on `main`, one type and its words in `slice-project-stances.ts` have (`tellsOfSource`, below). Sizes in bytes, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound |
 |---|---|---|
