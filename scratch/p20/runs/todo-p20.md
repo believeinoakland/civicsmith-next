@@ -7,3 +7,13 @@
 - 01:30: BOB, typed: "I have another fresh Claude Ultra account that development can be moved to. So run as much work as fast as you can in this account." So: places kept full (up to ten while they only write), everything pushed as it goes, and what the graph puts one after another is started side by side where contracts are bound.
 - 01:30: w10-docket-pieces FINISHED. Started: wave10-3 (docket), and beside it, not after it, -4 (inbox) and -5 (signing), with a paragraph (S) in their SAY: what still is `later` in slice/docket is named in left.md, and the last returns "WAITS: claude/w10-docket"; then a short run from 'fix' or 'land' for those cases. Next -6 (draft SAY p19/docket/say-docket-family.txt), after w9-import-arrivals; also both WAITS folds by Arch (paths in fold-529-w10-docket-2-pieces-WAITS.json lines 31 and 56 and in entry txae3x change first).
 - 814 (Port #19's records) MERGED.
+- 815 (records, handoff) and 816 (claude/w11-names) MERGED. Items 826, 827 are 809, 811; next free 828. n49q578sx, nsqcq09ne/ndh0dt9nk, nhxxe6ccj in faults-now.md section 8: "none" is out of date (805, 806, 804): next records job.
+- start.py now gives a SAY to the blind checker too (in `probes`) and keeps the default task. The runs started before 01:36 (wave11-3, -5, wave10-3 to -5) lack that: their fixers have the SAY.
+- Started: small-p20-1-marks (mq-1, closes n5pfr92cg), small-p20-1-notices (nt-1, closes naz9bv97g,n7nr4k4zp,nj0148ar6,n7gkjtvqd,nwe6d16ph,nddaazns5,nc3byb4dm,nnee2szcs,nc1veya21,nnsvmeckh,n7ssp72g3). small-p20-2 (substrate/datasets: standing words that hold a phone number or address) being prepared.
+- wave9-5: SAY="$(cat say-registers-family.txt)", closes also nae866m3v,npy8e4dhw,n8069cb71,ny06faz37; read the page of claude/w9-register-imports again before the start.
+- AT THE LANDING of claude/w9-contradiction-screen (Port #19's): are n6s0zq7nm, na972pgv1, njpd79x0p (ui/document) closed? If not, a small unit.
+- small-p20-2 (cw-1) started: closes nppw6xk5n, n610djqsb. ntrh36ef9 (declareTable keeps phone and home-address columns, against vkn739): a designer prepares small-p20-3, after cw-1; it can expose something, so it goes before other flaws.
+- 817 (contradiction-screen), 818 (w12-names) MERGED. ui/document's n6s0zq7nm, na972pgv1, njpd79x0p: look whether Port #19 closes them; else a small unit or close as met by 817.
+- 01:40: wave12-3 (project-stances) started EARLY from origin/main (say-w12-stances.txt); may end with "WAITS: claude/w11-reevaluation" at its last part. wave13-2 waits for claude/w12-users written.
+- 819 (nt-1) MERGED, its ten notices closed; n7nr4k4zp met by 817 (Port #19 closes it).
+- 820 (w9-import-lens) MERGED; Port #19 has claude/w9-import-arrivals left of import.
