@@ -40,8 +40,8 @@ function foundAt(
   }
   const id = idText(date);
   if (id === null) return "arguments_malformed";
-  const [fact] = state.rows(sql`SELECT document, passage FROM ${DATED_FACT} WHERE id = ${id}`);
-  if (fact === undefined) return "part_unknown";
+  const [fact] = state.rows(sql`SELECT document, passage, made_at FROM ${DATED_FACT} WHERE id = ${id}`);
+  if (fact === undefined || state.wentBefore(text(fact.document), fact.made_at)) return "part_unknown";
   if (!state.sees(ctx, text(fact.document))) return "passage_unknown";
   if (fact.document !== at.document) return "arguments_malformed";
   return { passage: at, dated: text(fact.passage), date: id };
@@ -79,6 +79,8 @@ export async function holdEventFoundRun(
   if (!state.captured(ctx, at.document)) return refuse("passage_unknown");
   const cited = await mayCite(state, ctx, [at, isObject(date) ? passage(date.passage) : null]);
   if (!cited.ok) return cited;
+  if (!cited.value.isOfNow()) return holdEventFoundRun(state, ctx, given);
+  const { bounds } = cited.value;
   const event = judgeEvent(state, ctx, args.value, () => foundAt(state, ctx, at, date, directness));
   if (!event.ok) return event;
   const found = event.value.attestation;
@@ -92,13 +94,13 @@ export async function holdEventFoundRun(
       datedFact = found.date;
       keepDrawnFor(state, tx, ctx, { id: datedFact, document: at.document }, asked);
     } else {
-      const read = { ...found.date, unchecked: cited.value[1] ?? null };
+      const read = { ...found.date, unchecked: bounds[1] ?? null };
       [datedFact] = holdFacts(state, tx, ctx, at.document, asked, [read]);
     }
     const attestation = givenAttestation(state, ctx, { datedFact, passage: other, directness }, tx);
     if (typeof attestation === "string")
       throw new TypeError(`time: a date just drawn attests nothing (${attestation})`);
-    writeEvent(state, tx, ctx, id, event.value, attestation, other === null ? null : (cited.value[0] ?? null));
+    writeEvent(state, tx, ctx, id, event.value, attestation, other === null ? null : (bounds[0] ?? null));
     return accept(id);
   });
   return held.ok ? accept(readBack(state, ctx, held.value)) : held;
