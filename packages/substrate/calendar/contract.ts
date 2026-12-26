@@ -176,7 +176,8 @@ export type RegistrationRefused = "registration_refused";
  *  search (`CalendarRecordType`, `CalendarField`) with `kernel/dimension`, and the consumers `overdue-scan` with
  *  `kernel/scheduler` (it raises, once each, the stages and expected documents that came overdue on the local day since
  *  its last firing, idempotently) and `calendar-expunged` (it removes what was read here out of a document that is
- *  expunged: a stage it excuses stays excused, and what was raised by a day that it alone gave is left out of
+ *  expunged, or, where the document stays, out of a file of it that gave way to another, which every read leaves out from
+ *  that moment: a stage it excuses stays excused, and what was raised by a day that it alone gave is left out of
  *  `overdueRaised`, while a position given before still reads on);
  *  provides every op below; and returns the handle, or refuses. Called once, at startup, after `substrate/time`'s
  *  `startTime`. */
@@ -342,7 +343,7 @@ export type Stage = {
 /** A definition's basis: the member's statement of where the declared flow comes from, and a citation; `null` as not
  *  stated on a first version, and read "not recorded" on a definition declared before versions were kept. `withheld`
  *  says that there is a basis and nothing of it, its statement included, since it cites a document or a norm that the
- *  call may not see, or that is held no more. */
+ *  call may not see, or that is held no more, or a passage read in a file that its document has no more. */
 // canon:1re6ad — A revision writes a new version with author, date and basis, and is refused without both parts of the basis
 // canon:42r0e0 — A first version is not refused for lacking a basis, and an unversioned definition reads as version 1
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -428,7 +429,8 @@ export const readProgression: Op<
 > = readProgressionImpl;
 
 /** Takes the handle and a progression's key, and answers at once the current version of its definition, or refuses, as
- *  `readProgression` does for that key and the version `null`, but for the basis, which it never withholds from a call.
+ *  `readProgression` does for that key and the version `null`, but for the basis, which it withholds only once nobody may
+ *  read it any more, and not for the call's sight.
  *  What is no key names no progression, and is refused the same. It waits for nothing, and may be asked within an open
  *  transaction of the meaning scope, which it sees as written so far. Internal: it applies no sight, so whoever shows
  *  its answer admits the call itself; and since the basis is given whole, its statement with it, and may cite a document
@@ -888,8 +890,9 @@ export type DueDate = DueAnswer | NothingOwed;
  *  (`Event.putOff` of `substrate/time`). An office is one of the active profiles' by the entry it was made from
  *  (`OfficeRead`), and by nothing else: its name tells nothing, since another place's office may have the same. A rule
  *  is counted for the level that the profiles give that office, or for the one level that the venue asked at is for.
- *  Where neither tells it, an office's rule on when it counts something as received may not hold, and a date that it
- *  would move is uncertain between the two. Derived on every read and never stored: the owner of the duty or the clock
+ *  Where the rule on when an office counts something as received is that office's own, or neither tells the level, a date
+ *  that it would move is uncertain between the two days, the earlier first, with the date by the office's own rule
+ *  beside it as its practice (`observed` of the answer). Derived on every read and never stored: the owner of the duty or the clock
  *  adopts the basis, not the date. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
@@ -898,6 +901,7 @@ export type DueDate = DueAnswer | NothingOwed;
 // canon:fgdedr — Only a rule may be called a deadline the law sets
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
 // canon:vv62cy — A missed dependency date is a dated fact about sequence, never a violation unless a rule also applies
+// canon:9nx9n3 — An office's own rule on when a request is received doesn't move the law's date: both days are shown, the earlier first
 export const dueDate: (
   calendar: Calendar,
   ctx: CallContext,
@@ -1192,13 +1196,15 @@ export const overdueRaised: (
 export type CalendarUnderHoldPosition = Branded<number, "CalendarUnderHoldPosition">;
 
 /** One version of a definition whose basis was expunged while a hold stood, or could not be asked (`DespiteHold` of
- *  `kernel/passages`). `over` is `null`, the whole store: a definition belongs to no document. */
+ *  `kernel/passages`), `over` being `null`, the whole store, since a definition belongs to no document; or what was read
+ *  in a file that gave way while its document stays, `over` being that document. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type CalendarExpungedDespiteHold = DespiteHold<CalendarUnderHoldPosition>;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns those of the
  *  bases expunged with their document (`calendar-expunged`) that went on under a hold, in order, for the package that
- *  keeps the holds, which alone can tell the hold's placer and the administrators. What else calendar read out of the
+ *  keeps the holds, which alone can tell the hold's placer and the administrators; and one for each document's file that
+ *  gave way of which anything went so. What else calendar read out of an expunged
  *  document goes by the hold on the document, and is told of with it. `next` is the position to read after, the one given
  *  where none is returned. A copy put back holds no answer of the hold's, so in it each made before reads `unknown`.
  *  Internal: it applies no sight. */

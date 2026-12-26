@@ -233,6 +233,7 @@ function eventWhen(
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
 // canon:vv62cy — A missed dependency date is a dated fact about sequence, never a violation unless a rule also applies
 // canon:f1g411 — Every due date carries its basis kind from the start
+// canon:9nx9n3 — An office's own rule on when a request is received doesn't move the law's date: both days are shown, the earlier first
 export function dueDateRun(
   state: CalendarState,
   ctx: CallContext,

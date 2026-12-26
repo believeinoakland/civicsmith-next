@@ -14,7 +14,13 @@ import {
   recordedWithin,
   searchOver,
 } from "@civicsmith/kernel-dimension";
-import { type Id, type JsonValue, type ObjectTypeName, parseObjectTypeName } from "@civicsmith/kernel-grammar";
+import {
+  type Id,
+  type Instant,
+  type JsonValue,
+  type ObjectTypeName,
+  parseObjectTypeName,
+} from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
 import { type CitedPassage, entityOf, type UncheckedBound } from "@civicsmith/substrate-entities";
@@ -76,6 +82,11 @@ class Look {
   constructor(state: CalendarState, ctx: CallContext) {
     this.#state = state;
     this.#ctx = ctx;
+  }
+
+  /** Whether a passage of a row was read in the file that its document has now. */
+  #stands(passage: CitedPassage, row: Row): boolean {
+    return this.#state.stands(passage, text(row.made_at) as Instant);
   }
 
   /** The label of an entity, or `null` for an id that names none. */
@@ -174,7 +185,7 @@ class Look {
       sql`SELECT *, id AS key FROM ${RECURRENCE} WHERE withdrawn_at IS NULL AND id > ${from} AND (${entities} IS NULL OR body IN (SELECT value FROM json_each(${entities}))) AND (${documents} IS NULL OR json_extract(origin, '$.observed.document') IN (SELECT value FROM json_each(${documents}))) ORDER BY id LIMIT ${BATCH}`;
     for (const row of this.#rows(after, statement)) {
       const origin = json<Recurrence["from"]>(row.origin);
-      if (!recurrenceSeen(this.#state, this.#ctx, origin)) continue;
+      if (!recurrenceSeen(this.#state, this.#ctx, { from: origin, at: text(row.made_at) as Instant })) continue;
       const body = this.#labelsOf([text(row.body)]);
       yield this.#searched("recurrence", text(row.id), text(row.id), {
         by: text(row.author),
@@ -196,13 +207,13 @@ class Look {
   }
 
   /** The progressions in their current version, save one whose basis cites a document the call may not see, or cited one
-   *  that was expunged, which nobody sees. */
+   *  that was expunged, or was read in a file that its document has no more, which nobody sees. */
   *#progressions(after: string | null, documents: string | null): Iterable<FindRecord> {
     const statement = (from: string) =>
       sql`SELECT d.*, d.progression AS key FROM ${DEFINITION} d WHERE d.version = (SELECT max(o.version) FROM ${DEFINITION} o WHERE o.progression = d.progression) AND d.progression > ${from} AND json_type(d.basis, '$.withheld') IS NULL AND (${documents} IS NULL OR json_extract(d.basis, '$.cites.document') IN (SELECT value FROM json_each(${documents}))) ORDER BY d.progression LIMIT ${BATCH}`;
     for (const row of this.#rows(after, statement)) {
       const { passage, unchecked } = basisPassage(row);
-      if (passage !== null && !this.#state.sees(this.#ctx, passage.document)) continue;
+      if (passage !== null && !(this.#state.sees(this.#ctx, passage.document) && this.#stands(passage, row))) continue;
       const names = json<readonly Stage[]>(row.stages).map((stage) => stage.name);
       yield this.#searched("progression", progressionRecord(row), text(row.key), {
         by: text(row.author),
@@ -226,16 +237,17 @@ class Look {
   *citations(document: string): Iterable<RecordedAt> {
     if (!this.#state.sees(this.#ctx, document)) return;
     for (const row of this.#state.rows(
-      sql`SELECT id, origin, author FROM ${RECURRENCE} WHERE withdrawn_at IS NULL AND json_extract(origin, '$.observed.document') = ${document} ORDER BY seq`,
+      sql`SELECT id, origin, author, made_at FROM ${RECURRENCE} WHERE withdrawn_at IS NULL AND json_extract(origin, '$.observed.document') = ${document} ORDER BY seq`,
     )) {
       const origin = json<Recurrence["from"]>(row.origin);
-      if ("observed" in origin) yield recorded("recurrence", text(row.id), cited(origin.observed), text(row.author));
+      if ("observed" in origin && this.#stands(origin.observed, row))
+        yield recorded("recurrence", text(row.id), cited(origin.observed), text(row.author));
     }
     for (const row of this.#state.rows(
-      sql`SELECT d.progression, d.basis, d.author FROM ${DEFINITION} d WHERE d.version = (SELECT max(o.version) FROM ${DEFINITION} o WHERE o.progression = d.progression) AND json_extract(d.basis, '$.cites.document') = ${document} ORDER BY d.progression`,
+      sql`SELECT d.progression, d.basis, d.author, d.made_at FROM ${DEFINITION} d WHERE d.version = (SELECT max(o.version) FROM ${DEFINITION} o WHERE o.progression = d.progression) AND json_extract(d.basis, '$.cites.document') = ${document} ORDER BY d.progression`,
     )) {
       const { passage } = basisPassage(row);
-      if (passage !== null)
+      if (passage !== null && this.#stands(passage, row))
         yield recorded("progression", progressionRecord({ key: row.progression }), cited(passage), text(row.author));
     }
   }

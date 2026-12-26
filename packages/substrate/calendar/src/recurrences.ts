@@ -95,6 +95,7 @@ export async function holdRecurrenceRun(
   const { from } = args.value;
   const judged = await mayCite(state, ctx, [isObject(from) ? passage(from.observed) : null]);
   if (!judged.ok) return judged;
+  if (!judged.value.isOfNow()) return holdRecurrenceRun(state, ctx, given);
   const body = entityHeld(state, ctx, args.value.body);
   if (body === null) return refuse("entity_unknown");
   const { rule, start, zone } = args.value;
@@ -126,7 +127,7 @@ export async function holdRecurrenceRun(
     const id = must(allocateId(tx, RECURRENCE_ID, state.year(), null), "a recurrence's id");
     runIn(
       tx,
-      sql`INSERT INTO ${RECURRENCE} (seq, id, body, rule, start, zone, origin, document, unchecked, author, made_at) VALUES (${seq}, ${id}, ${body}, ${rule}, ${start}, ${zone}, ${canonicalJson(origin as unknown as JsonValue)}, ${"observed" in origin ? origin.observed.document : null}, ${heldBound(judged.value[0] ?? null)}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${RECURRENCE} (seq, id, body, rule, start, zone, origin, document, unchecked, author, made_at) VALUES (${seq}, ${id}, ${body}, ${rule}, ${start}, ${zone}, ${canonicalJson(origin as unknown as JsonValue)}, ${"observed" in origin ? origin.observed.document : null}, ${heldBound(judged.value.bounds[0] ?? null)}, ${ctx.caller}, ${state.now()})`,
     );
     const [row] = runIn(tx, sql`SELECT * FROM ${RECURRENCE} WHERE id = ${id}`);
     return accept(recurrenceOf(row ?? {}));
@@ -170,10 +171,20 @@ function dayOf(when: DateTime | null, zone: string): string | null {
   return typeof first === "string" && first === last ? first : null;
 }
 
-/** Whether the call may see where a recurrence comes from: a profile, or a document it sees. */
+/** Whether a recurrence held at that instant still comes from somewhere: a profile, or a passage read in the file that
+ *  its document has now. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+const recurrenceStands = (state: CalendarState, { from, at }: Pick<Recurrence, "from" | "at">): boolean =>
+  "profile" in from || state.stands(from.observed, at);
+
+/** Whether the call may see where a recurrence comes from, and it still comes from there: a profile, or a document it
+ *  sees. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export const recurrenceSeen = (state: CalendarState, ctx: CallContext, from: Recurrence["from"]): boolean =>
-  "profile" in from || state.sees(ctx, from.observed.document);
+export const recurrenceSeen = (
+  state: CalendarState,
+  ctx: CallContext,
+  held: Pick<Recurrence, "from" | "at">,
+): boolean => recurrenceStands(state, held) && ("profile" in held.from || state.sees(ctx, held.from.observed.document));
 
 /** A meeting as either sight reads it, with the days it was put off from. */
 type Meeting = Pick<TeamEvent, "id" | "status" | "putOff" | "when" | "putOffFrom">;
@@ -231,10 +242,10 @@ export async function expectedMeetingsRun(
   const recurrences = state
     .rows(sql`SELECT * FROM ${RECURRENCE} WHERE body = ${body} AND withdrawn_at IS NULL ORDER BY seq`)
     .map(recurrenceOf)
-    .filter(({ from: origin }) =>
-      team === null || "profile" in origin
-        ? recurrenceSeen(state, ctx, origin)
-        : team.document(origin.observed.document as Id<string>) !== null,
+    .filter((one) =>
+      team === null || "profile" in one.from
+        ? recurrenceSeen(state, ctx, one)
+        : recurrenceStands(state, one) && team.document(one.from.observed.document as Id<string>) !== null,
     );
   // The body's meetings are those linked to it by an attestation within the sight asked. Their old days are told by the
   // zones of the recurrences seen alone, so that one not seen changes nothing.

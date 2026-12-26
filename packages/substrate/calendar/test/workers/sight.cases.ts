@@ -5,7 +5,7 @@ import { findIn, neighbours } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { read, run, sql, tombstones } from "@civicsmith/kernel-store";
-import { attest, holdEvent, mergeEvents } from "@civicsmith/substrate-time";
+import { attest, chooseGoverning, holdEvent, mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   CALENDAR_PACKAGE,
@@ -19,6 +19,7 @@ import {
   placeInStage,
   placingsIn,
   placingsOf,
+  progressionOf,
   progressionsHolding,
   readInstance,
   readProgression,
@@ -36,9 +37,11 @@ import {
   event,
   expungeDocument,
   fireOnce,
+  givesWay,
   heldApart,
   onPage,
   refusedWith,
+  UNCHECKED,
   value,
   type World,
   whole,
@@ -320,6 +323,114 @@ export const Cases = casesObject({
     assert.equal(next, expunged[0]?.position);
     assert.deepEqual(calendarExpungedUnderHold(w.calendar, next, 10), { expunged: [], next });
   },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "what was read in a file that gave way is hidden at once and goes once no hold keeps it, and what is read in the copy stays":
+    async (s) => {
+      const w = await world(s);
+      const [letter, other, confidence, unlawful] = [document(w), document(w), document(w), document(w)];
+      await expungeDocument(w, confidence, { ground: "confidential" });
+      await expungeDocument(w, unlawful, { ground: "unlawful_to_hold" });
+      const [council, excused] = [await entity(w, "body", "Harbor Council"), await entity(w, "body", "Harbor Panel")];
+      const at = { progression: "meetings", entity: council };
+      const basis = { statement: "The rules on their fourth page.", cites: onPage(letter, 4) };
+      await wrote(w, declareProgression, { ...MEETINGS, basis });
+      w.passages.set(letter, "untold");
+      const skipped = { ...at, entity: excused, stage: "minutes", document: onPage(letter, 5) };
+      await wrote(w, dischargeStage, { ...skipped, reason: "None were taken." });
+      w.passages.clear();
+      const meets = { body: council, rule: "FREQ=WEEKLY;BYDAY=WE", start: "2026-01-07", zone: "America/Los_Angeles" };
+      await wrote(w, holdRecurrence, { ...meets, from: { observed: onPage(letter, 6) } });
+      const stated = async (on: string) => ({ datedFact: (await datedFact(w, letter, on)).id, passage: null });
+      const { id: item } = await wrote(w, holdEvent, {
+        ...{ kind: "meeting", status: "scheduled", where: null, concerns: [], within: null },
+        attestation: await stated("2026-11-04"),
+      });
+      await wrote(w, placeInStage, { ...at, stage: "meeting", item, reason: "It is so." });
+      await fireOnce(w);
+
+      const standing = (text: string) =>
+        s.storage.sql
+          .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%substrate%calendar%'")
+          .toArray()
+          .flatMap(({ name }) => s.storage.sql.exec(`SELECT * FROM "${name}"`).toArray())
+          .filter((row) => JSON.stringify(row).includes(text)).length;
+      const read = async () => {
+        const days = { body: council, from: "2026-11-01", to: "2026-11-30", sight: "own" };
+        const found = findIn(w.reader, w.ctx.ann, CALENDAR_PACKAGE.name, {
+          ...{ types: null, terms: null, entities: null, documents: null, fields: [], on: null },
+          ...{ order: null, after: null, limit: 10 },
+        });
+        const stage = value(await act(w, readInstance, { ...at, entity: excused })).stages[1];
+        return [
+          value(await act(w, readProgression, { key: "meetings", version: null })).basis,
+          value(progressionOf(w.calendar, "meetings")).basis,
+          value(await act(w, expectedMeetings, days)).recurrences.length,
+          value(found).items.length,
+          [stage?.state, stage?.unchecked],
+        ];
+      };
+      const raised = () =>
+        value(overdueRaised(w.calendar, w.ctx.ann, null, 10)).items.map(({ derivation }) => derivation.fromWhen.value);
+      assert.deepEqual(await read(), [basis, basis, 1, 2, ["skipped_with_exception", UNCHECKED]]);
+      assert.deepEqual(raised(), ["2026-11-04"]);
+
+      // It gives way while a hold stands in the team: hidden before anything is removed, the stage excused as before.
+      w.holds.add(other);
+      w.clock.advance(1000);
+      await givesWay(w, letter, confidence);
+      w.clock.advance(1000);
+      const withheld = { withheld: true };
+      const hidden = [withheld, withheld, 0, 0, ["skipped_with_exception", undefined]];
+      assert.deepEqual(await read(), hidden);
+
+      // The event's day is read again in the copy, another now. What is of no document waits, and only that.
+      const { attestations } = await wrote(w, attest, { event: item, attestation: await stated("2026-11-05") });
+      const again = attestations.find(({ governs }) => !governs)?.id;
+      await wrote(w, chooseGoverning, { event: item, attestation: again, reason: "The copy says so." });
+      await fireOnce(w);
+      assert.deepEqual(await read(), hidden);
+      assert.deepEqual(["page 5", "page 6", "2026-11-04", "2026-11-14"].map(standing), [0, 0, 0, 0]);
+      assert.equal(standing("page 4"), 1);
+      w.clock.advance(DAY);
+      await fireOnce(w);
+      assert.deepEqual([raised(), standing("page 4")], [["2026-11-05"], 1]);
+
+      // Read again in the copy, which gives way in its turn while the act waits: it is judged by the last.
+      let asked = 0;
+      w.meanwhile.run = async () => {
+        asked += 1;
+        w.clock.advance(1000);
+        await givesWay(w, letter, confidence);
+        w.clock.advance(1000);
+        w.meanwhile.run = async () => void (asked += 1);
+      };
+      const revised = { ...basis, statement: "The rules in the copy." };
+      await wrote(w, declareProgression, { ...MEETINGS, name: "All meetings", basis: revised, revises: 1 });
+      assert.equal(asked, 2, "the record is asked again of the file that stands");
+      await wrote(w, holdRecurrence, { ...meets, from: { observed: onPage(letter, 6) } });
+      const anew = [revised, revised, 1, 2, ["skipped_with_exception", undefined]];
+      assert.deepEqual(await read(), anew);
+
+      // Once the hold has ended, what was read in the old files goes and the rest stays.
+      w.holds.clear();
+      w.clock.advance(DAY);
+      await fireOnce(w);
+      assert.deepEqual([standing("fourth page"), standing("in the copy")], [0, 1]);
+      assert.deepEqual(await read(), anew);
+      assert.deepEqual(calendarExpungedUnderHold(w.calendar, null, 10).expunged, []);
+
+      // An act that no hold stops takes it though one stands, and tells so.
+      w.holds.add(letter);
+      await givesWay(w, letter, unlawful);
+      await fireOnce(w);
+      assert.deepEqual([await read(), standing("in the copy"), standing("page 6")], [hidden, 0, 0]);
+      assert.deepEqual(
+        calendarExpungedUnderHold(w.calendar, null, 10).expunged.map(({ over, ground, hold }) => [over, ground, hold]),
+        [null, letter].map((over) => [over, "unlawful_to_hold", "in_place"]),
+      );
+    },
 
   // canon:dcw5xt — An id carries no count and is never issued again
   "a recurrence and a placement are named by ids that tell nothing of those made before": async (s) => {
