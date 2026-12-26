@@ -1252,7 +1252,7 @@ export const SCREEN_WORDS = {
   "screen.find-in.table-no-header": { en: "because the first row of this table can't be read" },
   "screen.find-in.table-read": { en: "Read its cells" },
   "screen.find-in.table-says": {
-    en: "Its first row is taken as the names of its columns. Say what each column holds.",
+    en: "Its first row is taken as the names of its columns. Say what each column holds. Phone numbers and street addresses are left out.",
   },
   "screen.find-in.table-types-needed": { en: "Say what each column holds first." },
   "screen.find-in.table-unit": { en: "The unit of its figures" },
@@ -5560,6 +5560,12 @@ export const SCREEN_WORDS = {
   "screen.calculation.cell-untold": { en: "because it can't be told here whether it is empty or was not read" },
   "screen.calculation.cells-agree": { en: "cells that agree with their source: {count}" },
   "screen.calculation.cells-differ": { en: "cells that differ from their source: {count}" },
+  "screen.calculation.cells-left-out": {
+    en: "Cells of {column} that a phone number or a street address was left out of: {count}",
+  },
+  "screen.calculation.cells-left-out-keep": {
+    en: "If you know that none of them is a person's, you can read the table in again and say so of its column.",
+  },
   "screen.calculation.cells-needed": { en: "Name the sheet and the cells." },
   "screen.calculation.cells-untold": {
     en: "Cells that could not be read as their column's kind: {count}. A row that needs one is set aside.",
@@ -5608,6 +5614,10 @@ export const SCREEN_WORDS = {
   "screen.calculation.combining-none": { en: "none are combined over a longer period" },
   "screen.calculation.computed": { en: "A computed fact" },
   "screen.calculation.condition-needed": { en: "Say which rows count, and by what." },
+  "screen.calculation.contacts": { en: "Its phone numbers and addresses" },
+  "screen.calculation.contacts-help": {
+    en: "Choose this only for those of offices, organizations or sites. Otherwise they are left out, and each cell says so.",
+  },
   "screen.calculation.count-visit": { en: "Count it for the thing drawn" },
   "screen.calculation.counting": { en: "Which counts, where sources give different figures for the same thing?" },
   "screen.calculation.counting-help": {
@@ -5943,6 +5953,9 @@ export const SCREEN_WORDS = {
   "screen.calculation.steps-fixed": {
     en: "The steps of this calculation can't be combined over that period. Leave the period as it was, or begin again from its table.",
   },
+  "screen.calculation.streets-unsought": {
+    en: "Street addresses could not be looked for in its cells, so some may still stand there.",
+  },
   "screen.calculation.suggested": { en: "Suggested" },
   "screen.calculation.suggested-coarsest": {
     en: "These figures are for different lengths of time, and the longest is suggested. Theirs are:",
@@ -5954,7 +5967,7 @@ export const SCREEN_WORDS = {
   "screen.calculation.table-newer": { en: "There is a newer version:" },
   "screen.calculation.table-range": { en: "The table's cells" },
   "screen.calculation.table-says": {
-    en: "The table is kept as it stands in its document. Nothing in the document changes.",
+    en: "The table is kept as it stands in its document, but phone numbers and street addresses are left out of its cells. Nothing in the document changes.",
   },
   "screen.calculation.table-title": { en: "A table your team holds" },
   "screen.calculation.table-unordered": {

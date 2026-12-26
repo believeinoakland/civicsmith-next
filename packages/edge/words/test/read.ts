@@ -306,6 +306,9 @@ export const READ_AS: Readonly<
   "slice/review-copies": {
     "case-drafts": ["Composed"],
   },
+  "slice/understanding": {
+    understanding: ["Hypothesis"],
+  },
   "substrate/analysis": {
     "calc.standing": ["FigureSaid"],
   },
@@ -317,6 +320,7 @@ export const READ_AS: Readonly<
     // What a member reads of a table or a sample has its words beside those of what is worked out from it.
     analysis: [
       "CellWhy",
+      "Column",
       "Estimate",
       "FigureLocale",
       "Finding",
@@ -422,6 +426,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/looks",
     "slice/review-copies",
     "slice/steps",
+    "slice/understanding",
     "substrate/organisations",
   ],
   document_limited: ["slice/follow-readings", "slice/operations"],
@@ -490,6 +495,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   kind_unknown: ["slice/find", "substrate/contracts", "substrate/entities", "ui/feed"],
   kind_unregistered: ["substrate/norms", "substrate/traverse"],
   language_malformed: ["kernel/instance", "kernel/members", "slice/renditions"],
+  leg_unknown: ["slice/question-reading", "slice/understanding"],
   level_unknown: ["slice/looks", "slice/steps"],
   limits_not_told: ["slice/ai-catalog", "slice/web-search"],
   line_unknown: ["substrate/money"],
@@ -569,6 +575,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/question-reading",
     "slice/standing-acts",
     "slice/steps",
+    "slice/understanding",
     "substrate/entities",
     "ui/feed",
   ],
@@ -584,6 +591,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/registers",
     "slice/steps",
     "slice/sweeps",
+    "slice/understanding",
     "substrate/analysis",
     "substrate/money",
     "substrate/norm-binding",
@@ -594,7 +602,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   ],
   reading_unknown: ["slice/review-copies"],
   reason_malformed: ["kernel/instance", "slice/standing-acts"],
-  reason_missing: ["slice/ai-catalog", "slice/bias", "substrate/datasets"],
+  reason_missing: ["slice/ai-catalog", "slice/bias", "slice/understanding", "substrate/datasets"],
   recurrence_malformed: ["substrate/calendar", "substrate/obligations"],
   relation_unknown: ["substrate/entities", "substrate/ties"],
   rows_over: ["substrate/money", "substrate/organisations"],

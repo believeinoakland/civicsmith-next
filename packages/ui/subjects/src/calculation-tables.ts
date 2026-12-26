@@ -140,6 +140,21 @@ export const unorderedOf = ({ unordered }: Table): ViewPart =>
         link(tableAt(unordered), said("screen.calculation.a-table")),
       );
 
+/** What was left out of a table's cells, by its columns, and how a column's own can be kept; and that street addresses
+ *  could not be looked for, where that is so. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+export const leftOutOf = ({ leftOut }: Table): ViewPart =>
+  leftOut === null
+    ? null
+    : together(
+        ...leftOut.cells.map(({ column, count }) =>
+          note({ key: "screen.calculation.cells-left-out", values: { column, count } }),
+        ),
+        leftOut.cells.length === 0 ? null : note("screen.calculation.cells-left-out-keep"),
+        leftOut.streetsSought ? null : note("screen.calculation.streets-unsought"),
+      );
+
 /** One table, by all that tells it from another, since it has no name: its document, which part of the file, its columns,
  *  how many rows, for which dates, whether a newer one or one in no order stands beside it, and who read it in when. */
 const tableRow = (table: Table, from: Reading<FileRead> | undefined, end: ViewPart = null): View =>

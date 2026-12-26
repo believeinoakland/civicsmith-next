@@ -75,6 +75,7 @@ import { type Frame, type Frames, framesFound, sampleOn, spotCheckOn } from "./c
 import {
   askFile,
   askTables,
+  leftOutOf,
   newerOf,
   readInBy,
   sourceOf,
@@ -618,7 +619,7 @@ const overThis = ({ readings, memory, remember }: CalculationView): View =>
     ),
   );
 
-/** A table that was read in: its columns, what could not be read of it, and its first rows. */
+/** A table that was read in: its columns, its first rows, what could not be read of it and what was left out of it. */
 const tableOn = (view: CalculationView): View =>
   state(atTimes(view.readings.table) ?? { is: "waiting" }, ({ given: { table, rows }, more: { from, says } }) =>
     together(
@@ -652,6 +653,7 @@ const tableOn = (view: CalculationView): View =>
                 paragraph(inLine(called(`${nth}, ${column}`), undetermined(said(codeWord("analysis", why))))),
               ),
           ),
+      leftOutOf(table),
       layout("acts", opens(view, "work", "screen.calculation.work", true)),
       formsOn(view, { table }),
       overThis(view),
