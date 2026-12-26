@@ -70,3 +70,13 @@
 - 946 mends3 85f24a9fc; read4 last; then land
 - K DONE b8b6a2671 (read by me). notices on linesRemovedOf/removedOfPerson raised (ids above msg). P1 must merge K b8b6a2671: about required
 - 946 read4: 3 leaks more -> COARSER RULE (candidates over a doc with a kept text = members alone, whole); worker runs; the equality walk test is the proof; then I read + land
+- 941 read by me aeb4d3c67, auto-merge, merged.sh 941 nn1h913mj,njyba7fef,nxh1d8dm8; norms lines sent to Arch; on landing tell B#4 + Arch
+- P1 STANDS f7515b214 (K b8b6a2671 in it); read2 runs; then mend incl. setPeriod mark; then write B#4+Arch: P1 stands; owed inside 935: obligations+organisations (ten), time (P2), slice/watches (missing meetings: NOBODY), nf9a21q4d ui/subjects (nobody)
+- 941 ci failed on format of a CLAUDE.md: mended, pushed, merged.sh again
+- P1 read2: 3 small; mender runs; then P1 DONE -> tell B#4. Asked Arch who takes watches note + nf9a21q4d
+- Arch 22:15: slice/watches note + nf9a21q4d (ui/subjects) MINE inside 935 on sm-b3-p1; worker on sm-b3-p1w, then merged into p1. After them nothing new
+- Arch 22:17: claude/sm-23-b1 (Port 24) merges BEFORE 946; then merge main into sm-b3-find, ci, land. Watcher runs
+- P1 4d1dd6c70 (setPeriod mended); n36ptdmte being mended in judgments (worker on sm-b3-p1). Then merge p1w into p1; tell B#4
+- p1w done 9c22ecefd; judgments mender told to merge it into p1
+- 941 ci failed: slice/escalation 3 cases over storage limit; worker looks for cause + mends; then merged.sh 941 again
+- P1 e3bb409832 done (n36ptdmte met, p1w merged)
