@@ -4,10 +4,7 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": [
-    "contract.ts",
-    "src"
-  ],
+  "include": ["contract.ts", "src"],
   "references": [
     {
       "path": "../../found/calc"
