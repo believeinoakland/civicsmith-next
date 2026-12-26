@@ -20,7 +20,16 @@ import {
   sayIt,
   several,
 } from "./view.ts";
-import { asksReason, forGood, frictionOf, heldOnPhone, mayBeStep, notTheirs, shownWeight } from "./weight.ts";
+import {
+  asksReason,
+  forGood,
+  frictionOf,
+  heldOnPhone,
+  mayBeStep,
+  neverUndoneHere,
+  notTheirs,
+  shownWeight,
+} from "./weight.ts";
 
 type Unread = Extract<Reading<unknown>, { readonly is: "refused" | "unreached" }>;
 /** What is known of what an open act would refuse: its op has no dry run; it is being asked; something has to be given
@@ -141,6 +150,9 @@ const asksOf = (op: OpDescription, options: AnyActOptions, at: Standing) => ({
   password: options.password === true || op.asksPassword === "always" || at.wantsPassword,
 });
 
+const sameWords = (one: readonly Phrase[], other: readonly Phrase[]): boolean =>
+  JSON.stringify(one) === JSON.stringify(other);
+
 const missingIn = (args: unknown): Phrase | null =>
   isObject(args) && "missing" in args ? ((args as Missing).missing as Phrase) : null;
 
@@ -150,7 +162,10 @@ export class Acts {
   /** A number for each act, for the ids of its fields. */
   readonly #numbers = new Map<string, number>();
   /** The acts of the drawing under way, as the screen gives them in it. */
-  readonly #drawn = new Map<string, { readonly op: OpDescription; readonly options: AnyActOptions }>();
+  readonly #drawn = new Map<
+    string,
+    { readonly op: OpDescription; readonly options: AnyActOptions; readonly opens: readonly Phrase[] }
+  >();
   /** The objects of which this drawing has said that what their acts need could not be read. */
   readonly #unread = new Set<string>();
 
@@ -182,6 +197,8 @@ export class Acts {
 
   /** The member gave something more, by which what an open act would refuse may be another. */
   givenMore(): void {
+    if ([...this.#drawn.values()].some(({ options, opens }) => !sameWords(opens, this.#forGood(options))))
+      this.#desk.redraw();
     for (const [key, at] of this.#standing) {
       if (!at.open || at.busy || at.foresight.is === "none") continue;
       at.look += 1;
@@ -196,19 +213,29 @@ export class Acts {
     }
   }
 
+  /** What an act does for good here, with what the member has given, where its op doesn't everywhere. */
+  #forGood(options: AnyActOptions): readonly Phrase[] {
+    return options.forGood?.(this.#desk.given({ reason: "", password: "" })) ?? [];
+  }
+
   /** Draws the act of that name in that place, or nothing where it is not the member's to take. */
   draw(name: string, options: AnyActOptions, place: string): Content {
-    const op = this.#desk.offers()?.get(name);
-    if (op === undefined) return nothing;
+    const offered = this.#desk.offers()?.get(name);
+    if (offered === undefined) return nothing;
+    const opens = this.#forGood(options);
+    const op = opens.length === 0 ? offered : neverUndoneHere(offered);
     const labeled = typeof options.label === "string" ? options.label : (options.label?.key ?? "");
     const key = JSON.stringify([place, name, options.on ?? "", labeled, options.key ?? ""]);
     if (this.#drawn.has(key)) throw new Error(`two acts of ${name} stand alike on one screen: give one a key`);
-    this.#drawn.set(key, { op, options });
+    this.#drawn.set(key, { op, options, opens });
     const words = actWords(op);
     const label = options.label ?? words?.label;
     if (label === undefined) throw new Error(`the word list has no name for the act ${name}`);
 
-    const does = words === null ? nothing : sayIt(words.does);
+    const does = several(
+      words === null ? nothing : sayIt(words.does),
+      ...opens.flatMap((one) => [{ is: "text", text: " " } as const, sayIt(one)]),
+    );
     const at = this.#standing.get(key);
     const needs = this.#needsOf(op, options);
     const free = needs.is === "read" && needs.value?.length === 0;
@@ -748,6 +775,7 @@ export class Acts {
       else at.unreached = true;
       at.password = "";
       if (came.is === "refused" && saysSessionOver(came.refusal.code)) return this.#desk.sessionOver();
+      if (came.is === "refused" && by === op) options.refused?.(came.refusal);
       this.#desk.pressed(op.name, false);
       this.#desk.sound("refused");
       return this.#desk.redraw();
@@ -757,7 +785,8 @@ export class Acts {
     const [member, stamped] = [textIn(came.value, "by"), textIn(came.value, "at")];
     const now: Standing = {
       ...begun(),
-      answered: op.nature === "look" ? "no" : forGood(op) ? "for_good" : "for_now",
+      // What was for good on the object as it stood may be done again; what the op does for good may not.
+      answered: op.nature === "look" ? "no" : forGood(this.#desk.offers()?.get(op.name) ?? op) ? "for_good" : "for_now",
       receipt: op.nature === "authored" && member !== null && stamped !== null ? { by: member, at: stamped } : null,
       itemsRefused: refused ?? refusedOf(written),
       cut,

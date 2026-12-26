@@ -168,6 +168,8 @@
     "@civicsmith/slice-docket-inbox": "workspace:*",
     "@civicsmith/slice-escalation": "workspace:*",
     "@civicsmith/slice-plans": "workspace:*",
+    "@civicsmith/slice-project-journal": "workspace:*",
+    "@civicsmith/slice-project-stances": "workspace:*",
     "@civicsmith/slice-projects": "workspace:*",
     "@civicsmith/slice-reevaluation": "workspace:*",
     "@civicsmith/slice-understanding": "workspace:*",

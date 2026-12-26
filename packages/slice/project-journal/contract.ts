@@ -97,8 +97,8 @@ import type {
   NotFlaggedHere,
   NotForYou,
   PositionMalformed,
-  ProjectsPage,
   ProjectStances,
+  ProjectsPage,
   ReasonMissing,
   SlotFilled,
   TextMalformed,
@@ -110,7 +110,7 @@ import type {
   Written,
 } from "@civicsmith/slice-project-stances";
 import type { StandingActs } from "@civicsmith/slice-standing-acts";
-import type { StepId, Steps, StepState, StepUnknown } from "@civicsmith/slice-steps";
+import type { StepId, StepState, Steps, StepUnknown } from "@civicsmith/slice-steps";
 import type { Understanding } from "@civicsmith/slice-understanding";
 import type { Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
 import type { TimelineSource } from "@civicsmith/substrate-time";

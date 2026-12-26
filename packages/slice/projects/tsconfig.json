@@ -7,12 +7,6 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
-      "path": "../../found/civil-time"
-    },
-    {
-      "path": "../../intake/capture"
-    },
-    {
       "path": "../../intake/file-safety"
     },
     {
@@ -43,46 +37,49 @@
       "path": "../../kernel/store"
     },
     {
-      "path": "../../kernel/work"
+      "path": "../aspirations"
     },
     {
-      "path": "../../slice/aspirations"
+      "path": "../basis"
     },
     {
-      "path": "../../slice/basis"
+      "path": "../case-drafts"
     },
     {
-      "path": "../../slice/bias"
+      "path": "../find"
     },
     {
-      "path": "../../slice/case-drafts"
+      "path": "../inquiry"
     },
     {
-      "path": "../../slice/content"
+      "path": "../operations"
     },
     {
-      "path": "../../slice/find"
+      "path": "../project-journal"
     },
     {
-      "path": "../../slice/inquiry"
+      "path": "../project-stances"
     },
     {
-      "path": "../../slice/operations"
+      "path": "../public-read"
     },
     {
-      "path": "../../slice/public-read"
+      "path": "../publication"
     },
     {
-      "path": "../../slice/publication"
+      "path": "../question-reading"
     },
     {
-      "path": "../../slice/reevaluation"
+      "path": "../register-imports"
     },
     {
-      "path": "../../slice/steps"
+      "path": "../standing-acts"
     },
     {
-      "path": "../../slice/understanding"
+      "path": "../steps"
+    },
+    {
+      "path": "../understanding"
     },
     {
       "path": "../../substrate/calendar"
@@ -95,24 +92,6 @@
     },
     {
       "path": "../../substrate/organisations"
-    },
-    {
-      "path": "../../substrate/time"
-    },
-    {
-      "path": "../citing"
-    },
-    {
-      "path": "../import-lens"
-    },
-    {
-      "path": "../question-reading"
-    },
-    {
-      "path": "../register-imports"
-    },
-    {
-      "path": "../standing-acts"
     }
   ]
 }

@@ -33,7 +33,7 @@
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "$TURBO_ROOT$/tools/world-standing-acts/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{bringing,checking,declared,docket,enduring,expunging,files,filing,flags,import,shapes,weighing}.{test,cases}.ts"
+        "!test/**/{bringing,checking,declared,docket,enduring,expunging,files,filing,flags,import,shapes}.{test,cases}.ts"
       ]
     },
     "test:bringing": {
@@ -51,7 +51,7 @@
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "$TURBO_ROOT$/tools/world-standing-acts/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{accepting,checking,declared,docket,enduring,expunging,files,filing,flags,import,shapes,weighing}.{test,cases}.ts"
+        "!test/**/{accepting,checking,declared,docket,enduring,expunging,files,filing,flags,import,shapes}.{test,cases}.ts"
       ]
     },
     "test:checking": {
@@ -69,7 +69,7 @@
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "$TURBO_ROOT$/tools/world-standing-acts/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{accepting,bringing,declared,docket,enduring,expunging,files,filing,flags,import,shapes,weighing}.{test,cases}.ts"
+        "!test/**/{accepting,bringing,declared,docket,enduring,expunging,files,filing,flags,import,shapes}.{test,cases}.ts"
       ]
     },
     "test:docket": {
@@ -87,7 +87,7 @@
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "$TURBO_ROOT$/tools/world-standing-acts/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{accepting,bringing,checking,declared,enduring,expunging,files,filing,flags,import,shapes,weighing}.{test,cases}.ts"
+        "!test/**/{accepting,bringing,checking,declared,enduring,expunging,files,filing,flags,import,shapes}.{test,cases}.ts"
       ]
     },
     "test:files": {
@@ -105,7 +105,7 @@
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "$TURBO_ROOT$/tools/world-standing-acts/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{accepting,bringing,checking,declared,docket,enduring,expunging,filing,flags,import,shapes,weighing}.{test,cases}.ts"
+        "!test/**/{accepting,bringing,checking,declared,docket,enduring,expunging,filing,flags,import,shapes}.{test,cases}.ts"
       ]
     },
     "test:filing": {
@@ -123,7 +123,7 @@
         "$TURBO_ROOT$/tools/world-sources/src/**",
         "$TURBO_ROOT$/tools/world-standing-acts/src/**",
         "!{CLAUDE.md,README.md,biome.json}",
-        "!test/**/{accepting,bringing,checking,declared,docket,enduring,expunging,files,flags,import,shapes,weighing}.{test,cases}.ts"
+        "!test/**/{accepting,bringing,checking,declared,docket,enduring,expunging,files,flags,import,shapes}.{test,cases}.ts"
       ]
     }
   }

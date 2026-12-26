@@ -5,7 +5,7 @@ import { type Actor, type ExpungeGround, type HoldAnswer, sql, type Transaction 
 import type { EditionInHand } from "@civicsmith/slice-import-keeping";
 import type { ImportAct, ImportChange } from "../contract.ts";
 import { type ImportState, runIn, setReached } from "./state.ts";
-import { APPLIED_UNDER_HOLD, CHANGE, DONE, ENTRY_UNDER_HOLD, REV, UNDER_HOLD } from "./tables.ts";
+import { CHANGE, DONE, ENTRY_UNDER_HOLD, REV, UNDER_HOLD } from "./tables.ts";
 import { written } from "./values.ts";
 
 type Of = { readonly imported: string; readonly edition: string | null; readonly number: number | null };
@@ -38,7 +38,6 @@ const FEEDS = {
   changed: CHANGE,
   under_hold: UNDER_HOLD,
   entry_under_hold: ENTRY_UNDER_HOLD,
-  applied_under_hold: APPLIED_UNDER_HOLD,
 } as const;
 /** The next position of one of this package's feeds. It follows the clock and passes the last given, so that no two
  *  positions tell how much lies between them, and none is given again after a purge or in a copy put back. */
@@ -60,19 +59,12 @@ export function keepUnderHold(
   { ground, by }: { readonly ground: ExpungeGround["ground"]; readonly by: Actor },
   of:
     | { readonly imported: string; readonly number: number | null }
-    | { readonly imported: string; readonly entry: number }
-    | { readonly application: string; readonly project: string | null },
+    | { readonly imported: string; readonly entry: number },
 ): void {
   if (stands === false) return;
   const hold = stands === null ? "unknown" : "in_place";
   const at = state.instant();
-  if ("application" in of) {
-    const position = nextPosition(state, tx, "applied_under_hold");
-    runIn(
-      tx,
-      sql`INSERT INTO ${APPLIED_UNDER_HOLD} (position, application, project, ground, by_actor, at, hold) VALUES (${position}, ${of.application}, ${of.project}, ${ground}, ${by}, ${at}, ${hold})`,
-    );
-  } else if ("entry" in of) {
+  if ("entry" in of) {
     const position = nextPosition(state, tx, "entry_under_hold");
     runIn(
       tx,

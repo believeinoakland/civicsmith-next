@@ -1,14 +1,12 @@
 // Import's tables in the meaning scope. The edition itself and its files are `slice/import-keeping`'s. What belongs here
 // to one edition has its id in the column `edition`, and goes with it. Every text a member or another team wrote stands in a table of
-// texts, by what wrote it, so that it can be removed and what was done stays. A project's rows name it in the column a
-// purge of the project clears by.
+// texts, by what wrote it, so that it can be removed and what was done stays.
 import { declareTable, type ExportClass, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
 type Creating = Parameters<Parameters<typeof declareTable>[0]["migrations"][number]["statements"]>[0];
 type More = {
   readonly key?: readonly string[];
-  readonly bundle?: string;
   readonly exportClass?: ExportClass;
 };
 
@@ -21,7 +19,7 @@ const table = (name: string, create: (table: Creating) => readonly Statement[], 
       purge: "clear",
       exportClass: more.exportClass ?? "exported",
       derivedFrom: [],
-      bundleColumn: more.bundle ?? null,
+      bundleColumn: null,
       migrations: [{ step: 1, statements: create }],
     }),
     `the table ${name}`,
@@ -105,42 +103,6 @@ export const DONE = table(
   { key: ["imported", "edition"] },
 );
 
-/** Statements applied to legs of imported findings, by the team or a project, and who took one off. */
-// canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
-export const APPLIED = table(
-  "applied",
-  (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, application TEXT NOT NULL UNIQUE, edition TEXT NOT NULL, project TEXT, finding TEXT NOT NULL, leg INTEGER NOT NULL, of_lens TEXT NOT NULL, statement TEXT NOT NULL, effect TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, off_by TEXT, off_at TEXT, gone TEXT)`,
-    sql`CREATE INDEX ${t}_by_edition ON ${t} (edition, project)`,
-  ],
-  { key: ["edition"], bundle: "project" },
-);
-/** Why each was applied (`on`), and taken off (`off`), and why those words were expunged (`expunged`). */
-export const APPLIED_WORDS = table(
-  "applied_words",
-  (t) => [
-    sql`CREATE TABLE ${t} (application TEXT NOT NULL, kind TEXT NOT NULL, edition TEXT NOT NULL, project TEXT, words TEXT NOT NULL, PRIMARY KEY (application, kind))`,
-  ],
-  { key: ["application", "edition", "kind"], bundle: "project" },
-);
-/** The projects declared a redoing of an edition's work, and the questions paired with its findings. */
-// canon:qgyxh3 — Rerun
-export const RERUN = table(
-  "rerun",
-  (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, rerun TEXT NOT NULL UNIQUE, project TEXT NOT NULL, imported TEXT NOT NULL, edition TEXT NOT NULL, number INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, ended TEXT)`,
-    sql`CREATE INDEX ${t}_by_project ON ${t} (project, n)`,
-  ],
-  { bundle: "project" },
-);
-export const PAIRED = table(
-  "paired",
-  (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, rerun TEXT NOT NULL, project TEXT NOT NULL, finding TEXT NOT NULL, question TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, UNIQUE (rerun, finding, question))`,
-  ],
-  { bundle: "project" },
-);
-
 // ---- the publisher's docket ----
 
 export const WATCH = table(
@@ -204,17 +166,10 @@ export const CHANGE = table(
 export const UNDER_HOLD = table("under_hold", (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, imported TEXT NOT NULL, number INTEGER, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
 ]);
-/** Likewise the entries of a docket, and the applications, whose words went so. */
+/** Likewise the entries of a docket whose words went so. */
 export const ENTRY_UNDER_HOLD = table("entry_under_hold", (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, imported TEXT NOT NULL, entry INTEGER NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
 ]);
-export const APPLIED_UNDER_HOLD = table(
-  "applied_under_hold",
-  (t) => [
-    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, application TEXT NOT NULL, project TEXT, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
-  ],
-  { bundle: "project" },
-);
 
 // ---- what is under way, which never leaves ----
 
@@ -270,23 +225,13 @@ export const SECRET = table(
 );
 
 /** The tables whose rows are one edition's and go with it, each by its column `edition`. */
-export const OF_ONE: readonly TableDeclaration[] = Object.freeze([
-  REV,
-  ACCEPTED,
-  STATED,
-  KEPT,
-  FLAG,
-  APPLIED,
-  APPLIED_WORDS,
-]);
+export const OF_ONE: readonly TableDeclaration[] = Object.freeze([REV, ACCEPTED, STATED, KEPT, FLAG]);
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ...OF_ONE,
   WORDS,
   GONE_WORDS,
   DONE,
-  RERUN,
-  PAIRED,
   WATCH,
   WATCHER,
   ENTRY,
@@ -296,7 +241,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CHANGE,
   UNDER_HOLD,
   ENTRY_UNDER_HOLD,
-  APPLIED_UNDER_HOLD,
   BRINGING,
   GIVEN,
   GIVEN_PIECE,

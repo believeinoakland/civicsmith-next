@@ -83,7 +83,7 @@ import type {
   NotABreach,
 } from "@civicsmith/slice-determinations";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
-import type { DemandKindReader, OpenedReader } from "@civicsmith/slice-projects";
+import type { DemandKindReader, OpenedReader } from "@civicsmith/slice-project-stances";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
 import type { LineId, Organisations } from "@civicsmith/substrate-organisations";

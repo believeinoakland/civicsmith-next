@@ -84,6 +84,8 @@ export const exported = vocabulary<Met, typeof UNMET>()({
   place_in_words: "A place described only in words is left out, since it may be a home.",
   parcel: "A parcel of land is left out, since it may be a home.",
   title_in_words: "A title is left out, since it may tell where somebody lives.",
+  standing_in_words:
+    "A source's own words on how settled a figure is are left out, since they may hold an address or a phone number.",
   verified: "The copy is whole and unchanged.",
   verified_with_remarks: "The copy is unchanged since it was made, with remarks.",
   not_verified: "The copy is not whole, or was changed.",

@@ -283,6 +283,7 @@ import { GUIDE_WORK_KINDS, GUIDES_PACKAGE, startGuides } from "@civicsmith/slice
 import { IMPORT_PACKAGE, startImport } from "@civicsmith/slice-import";
 import { IMPORT_ITEMS, importsStandingBehind } from "@civicsmith/slice-import-arrivals";
 import { IMPORT_KEEPING_PACKAGE, importsResting, startImportKeeping } from "@civicsmith/slice-import-keeping";
+import { IMPORT_LENS_PACKAGE, startImportLens } from "@civicsmith/slice-import-lens";
 import {
   INQUIRY_ITEMS,
   INQUIRY_PACKAGE,
@@ -1596,7 +1597,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       team,
     }),
   );
-  const importing = kept(
+  const { importing, within } = kept(
     startImport({
       ...holds(IMPORT_PACKAGE),
       ...common,
@@ -1607,6 +1608,14 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       items: itemsOf(IMPORT_PACKAGE, IMPORT_ITEMS),
       acts,
       reading,
+    }),
+  );
+  kept(
+    startImportLens({
+      ...holds(IMPORT_LENS_PACKAGE),
+      ...common,
+      held: importKeeping.held,
+      within,
       bias,
       subjectNamed: (ctx, subject) => {
         const named = entityOf(entities, ctx, subject);
