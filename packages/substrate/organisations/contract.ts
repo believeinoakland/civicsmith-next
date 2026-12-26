@@ -231,8 +231,11 @@ export type RegistrationRefused = "registration_refused";
  *  consumer `tie-matches` (it matches each member's standing declared ties against every project's concerns, read
  *  through the project reader and money's `factOf`, fetching nothing, and holds each match, idempotently, in its own
  *  table, in a pass that works within its budget at a firing and resumes where it stopped) and `organisations-expunged`
- *  (once a document is expunged, its lines go as by `expunge`, and what else cites it loses the passage); and its work
- *  kinds with `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at startup. */
+ *  (once a document is expunged, its lines go as by `expunge`, and what else cites it loses the passage; and so does,
+ *  where a document stays while its file gives way to a copy (`replaceOriginal` of `kernel/record`), what was read of it
+ *  up to then, a line without a word of it). From the moment the document is expunged, or its file gives way, no read
+ *  here answers or counts any of that, though a hold may keep it a while; what is read in the copy is held anew. It
+ *  registers its work kinds with `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
@@ -1155,8 +1158,8 @@ export const sectorsFor: (organisations: Organisations, ctx: CallContext, entity
 export const linesMark: (organisations: Organisations) => string = linesMarkImpl;
 
 /** Takes the handle and a body, and answers at once a mark of the lines that put it under another (`part_of`,
- *  `acts_for`), opaque: another once one was recorded from it, or one of them was corrected, withdrawn or expunged, and
- *  the same while none was. It is never again one it was before, so one recorded and withdrawn between two looks is
+ *  `acts_for`), opaque: another once one was recorded from it, or one of them was corrected, withdrawn or expunged, or
+ *  went with a file that gave way, and the same while none was. It is never again one it was before, so one recorded and withdrawn between two looks is
  *  told too. What is kept of a line expunged doesn't say its kind, so expunging any line that led from the body moves
  *  it. For an id that no line names it is a mark like any other. In a team's copy put back it is the same, but where the
  *  copy left out what is kept of the lines expunged. By it a package above that rests on what a body is part of or acts
@@ -1169,7 +1172,8 @@ export const linesAboveMark: (organisations: Organisations, body: Id<string>) =>
 
 /** What a line is seen by, all of it needed to see the line: the document its passage lies in and the events that
  *  bound it, none for a line that names neither; whether the line is still held, or was expunged; and, of one expunged,
- *  whether the document it was seen by was purged since, or took it along, so that nobody might see it. That of a line
+ *  whether the document it was seen by was purged since, or took it along, as it does from the moment it is expunged or
+ *  its file gives way, so that nobody might see it. That of a line
  *  held is judged by the document, which it names still. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export type LineSeenBy = {
@@ -1180,7 +1184,8 @@ export type LineSeenBy = {
 };
 
 /** Takes the handle and a line's id, and answers what the line is seen by, a withdrawn one too, and one since
- *  expunged by what was kept of it; `null` for no line, and for a member's declared tie. Read by `substrate/people`,
+ *  expunged by what was kept of it; `null` for no line, for a member's declared tie, and for a line that went with a file
+ *  that gave way, of which nothing is kept, so that nobody sees what rests on it. Read by `substrate/people`,
  *  whose identity claims name lines, so that a line's expunging opens no claim it hid. Internal: it applies no sight,
  *  and is told to nobody. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -1504,7 +1509,7 @@ export type RemovedForGood = {
  *  expunged, latest first, each to a call that might see the line if it still stood: one that sees each document and
  *  event it was seen by, a document since removed as it was limited when it went, and one purged seen by nobody. The
  *  entity a line led to is told nothing: told of at both, one removal would say that the two were joined. Of a
- *  member's declared tie nothing is told, to anyone, and what is withheld is neither counted nor hinted at by a
+ *  member's declared tie, and of a line that went with a file that gave way, nothing is told here, to anyone, and what is withheld is neither counted nor hinted at by a
  *  position. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -1533,7 +1538,7 @@ export type ExpungedDespiteHold = {
 /** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns those of
  *  this package's expungings, in order, each act once, for the package that keeps the holds, which alone can tell the
  *  hold's placer and the administrators. A member's declared tie is among them, as any line, and nothing says that it
- *  was one. `next` is the position to read after, the one given where none is returned. A copy put back
+ *  was one; and so is, once, what was read of a file that gave way. `next` is the position to read after, the one given where none is returned. A copy put back
  *  holds no answer of the hold's, so in it each of those made before reads `unknown`. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const linesExpungedUnderHold: (

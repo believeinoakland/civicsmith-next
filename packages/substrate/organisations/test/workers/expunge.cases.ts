@@ -1,11 +1,15 @@
 // Expunging a line, by whom and on what ground, and what the packages above are told of one since expunged.
 import assert from "node:assert/strict";
+import * as kernelStore from "@civicsmith/kernel-store";
 import { purge } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import {
   acceptOrganisationsProposal,
   declareTie,
   expunge,
+  type HolderAt,
+  holderAt,
   type Line,
   lineSeenBy,
   linesAboveMark,
@@ -32,6 +36,7 @@ import {
   line,
   looked,
   onPage,
+  pkg,
   refusedWith,
   TEAM,
   value,
@@ -187,6 +192,142 @@ export const Cases = casesObject({
         [["unlawful_to_hold", w.ctx.admin.caller, "in_place"]],
         "and the hold's keeper is told that it went on",
       );
+    },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "what was read in a file that gave way is hidden at once and goes, and what is read in the copy is held anew": async (
+    s,
+  ) => {
+    const DAY = 86_400_000;
+    const held = new Set<string>();
+    const w = await world(s, {
+      holds: async (over) => (over.form === "bundle" ? held.has(over.bundle) : held.size > 0),
+    });
+    const [letter, confidence, court, another, stays] = [1, 2, 3, 4, 5].map(() => document(w)) as [
+      string,
+      string,
+      string,
+      string,
+      string,
+    ];
+    const [pat, office] = [await entity(w, "person", "Pat Lee"), await entity(w, "office", "Town Clerk")];
+    const [bureau, city] = [await entity(w, "body", "Water Bureau"), await entity(w, "body", "Harbor City")];
+    const from = (page: number) => ({ basis: { passage: onPage(letter, page) } });
+    /** What a member and the assistant read in the letter; answers the line of who held the office. */
+    const reads = async (title: string) => {
+      const id = await line(w, pat, office, { ...from(3), title });
+      await line(w, bureau, city, { kind: "part_of", capacity: null, ...from(4) });
+      await wrote(w, setSector, { entity: bureau, sector: "nonprofit", basis: onPage(letter, 5) });
+      const proposal = { person: { label: `${title}, proposed`, passage: onPage(letter, 6) } };
+      await looked(w, proposeToOrganisations, { request: null, proposal }, w.ctx.assistant);
+      return id;
+    };
+    const shown = async () => {
+      const on = { office, at: "2024-06-01" };
+      const held = await looked<unknown, HolderAt, string>(w, holderAt, on);
+      const lines = "lines" in held ? held.lines.length : 1;
+      const [sector] = await looked<unknown, readonly SectorHeld[], string>(w, sectorsOf, { entity: bureau });
+      const open = { request: null, after: null, limit: 10 };
+      const [proposed, more] = (await looked(w, openOrganisationsProposals, open)).items;
+      const label = proposed !== undefined && "person" in proposed.proposal ? proposed.proposal.person.label : null;
+      return [held.holder, lines, sector?.sector, more === undefined ? label : more];
+    };
+    const HIDDEN = [null, 0, "company", null];
+    const standing = (...of: readonly string[]) => of.filter((text) => heldIn(s, text).length > 0);
+    const above = [linesAboveMark(w.organisations, bureau)];
+    /** The mark of the lines above the body moved, and never to one it was before. */
+    const moved = (label: string) => {
+      const mark = linesAboveMark(w.organisations, bureau);
+      assert.ok(!above.includes(mark), label);
+      above.push(mark);
+    };
+    const removed = async (of: string) =>
+      (await looked(w, linesRemovedOf, { entity: of, after: null, limit: 9 }, w.ctx.admin)).items.map((x) => x.ground);
+    await wrote(w, setSector, { entity: bureau, sector: "company", basis: onPage(stays, 2) });
+
+    // Read, and the file gives way on a confidence that a hold stops: hidden before any run.
+    const old = await reads("First Clerk");
+    moved("a line was recorded");
+    assert.deepEqual(await shown(), [pat, 1, "nonprofit", "First Clerk, proposed"]);
+    await expungeDocument(w, confidence, { ground: "confidential" });
+    await expungeDocument(w, court, { ground: "court_order", order: "Order 14" });
+    await expungeDocument(w, another, { ground: "confidential" });
+    w.clock.advance(DAY);
+    await w.givesWay(letter, confidence);
+    assert.deepEqual(await shown(), HIDDEN);
+    refusedWith(await act(w, readLine, { line: old }), "line_unknown");
+    assert.deepEqual(lineSeenBy(w.organisations, old as never)?.purged, true);
+    moved("the file gave way");
+    held.add(letter);
+    const mark = linesMark(w.organisations);
+    await fireOnce(w);
+    assert.notEqual(linesMark(w.organisations), mark);
+    assert.deepEqual(standing("First Clerk", "First Clerk, proposed").length, 2, "a hold keeps the rows");
+
+    // The same is read in the copy, in the very millisecond in which the file gave way.
+    await reads("First Clerk");
+    assert.deepEqual(await shown(), [pat, 1, "nonprofit", "First Clerk, proposed"]);
+    moved("a line was read in the copy");
+
+    // No hold stops a court's order: what was read in both files goes with the second, and nobody is told by which act.
+    w.clock.advance(DAY / 2);
+    await w.givesWay(letter, court);
+    assert.deepEqual(await shown(), HIDDEN);
+    moved("the copy gave way");
+    // An act that waits meanwhile rests on the file that stands as it writes.
+    const [title, wait] = ["Third Clerk", w.meanwhile];
+    const third = await reads(title);
+    await fireOnce(w);
+    assert.deepEqual(standing("First Clerk", title), [title]);
+    assert.deepEqual(await shown(), [pat, 1, "nonprofit", `${title}, proposed`]);
+    moved("the old lines went, and one was read in the copy");
+    assert.equal(lineSeenBy(w.organisations, old as never), null, "nothing is kept of a line that went");
+    assert.deepEqual([await removed(pat), await removed(bureau)], [[], []]);
+    const feed = () => linesExpungedUnderHold(w.organisations, null, 50).expunged.map((one) => one.ground);
+    assert.deepEqual(feed(), Array(6).fill("court_order"), "of each line, and once of each file");
+
+    // It gives way once more, a member being about to cite it, and is expunged before the hold lets go of what was old.
+    wait.then = async () => {
+      held.clear();
+      await w.givesWay(letter, another);
+      held.add(letter);
+    };
+    const last = await line(w, pat, office, { ...from(3), title: "Last Clerk" });
+    assert.deepEqual((await shown()).slice(0, 2), [pat, 1]);
+    refusedWith(await act(w, readLine, { line: third }), "line_unknown");
+    await fireOnce(w);
+    assert.deepEqual(standing(title), [title]);
+    await expungeDocument(w, letter, { ground: "unlawful_to_hold" });
+    assert.deepEqual(await shown(), HIDDEN);
+    assert.deepEqual(lineSeenBy(w.organisations, last as never)?.purged, true);
+    await fireOnce(w);
+    assert.deepEqual(standing(title, "Last Clerk"), []);
+    assert.deepEqual(await removed(pat), ["unlawful_to_hold"], "of the line that was read in the file as it stood");
+    assert.deepEqual(await removed(bureau), []);
+    moved("the last lines went");
+  },
+
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "that a line went with a limited document purged before it was taken is told to nobody, in a copy put back too":
+    async (s) => {
+      const w = await world(s);
+      const limited = document(w, true);
+      const { pat } = await post(w, { basis: { passage: onPage(limited) } });
+      await expungeDocument(w, limited, { ground: "confidential" });
+      value(await purge(w.database, TEAM, { form: "bundle", bundle: limited as never }));
+      await fireOnce(w);
+      const told = async (now: World) =>
+        (await looked(now, linesRemovedOf, { entity: pat, after: null, limit: 9 }, now.ctx.bo)).items.length;
+      assert.equal(await told(w), 0);
+      const copy = takeCopy(kernelStore, s, w.database, pkg("slice-export"));
+      await s.storage.deleteAll();
+      const again = await world(s);
+      putBack(kernelStore, again.database, pkg("slice-export"), copy);
+      assert.equal(await told(again), 0);
     },
 
   // canon:4v8k5m — A held check is void as soon as anything it covered changes

@@ -9,6 +9,12 @@ import type { HeldPassage } from "@civicsmith/substrate-contracts";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { CitationRefused, DocumentNotInUse, PassageUnknown } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
+import type { OrgState } from "./state.ts";
+
+/** A passage as it is held, and whether it was judged by the version its document has now. The act asks that in the turn
+ *  in which it writes, and where it isn't so begins again: the same place may hold other words since. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export type Judged = { readonly passage: HeldPassage; readonly isOfNow: () => boolean };
 
 /** Takes a passage an act cites, and answers it as it is held, marked where the record cannot tell whether it lies
  *  inside its document, with the level and why; or refuses it, naming the document only once the call is known to see
@@ -17,19 +23,22 @@ import { accept, refuse } from "./outcome.ts";
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export async function citePassage(
-  record: RecordHold,
+  state: OrgState,
   ctx: CallContext,
   cited: CitedPassage,
-): Promise<Outcome<HeldPassage, CitationRefused, OffendingItems>> {
+): Promise<Outcome<Judged, CitationRefused, OffendingItems>> {
   const document = cited.document as Id<string>;
-  const read = await readPassage(record, ctx, { document, extent: cited.extent as never }, null);
+  const version = state.versionOf(ctx, document);
+  const isOfNow = () => state.versionOf(ctx, document) === version;
+  const read = await readPassage(state.record, ctx, { document, extent: cited.extent as never }, null);
   if (!read.ok)
     return read.code === "document_not_in_use" ? notInUse(document, read.heldFor ?? null) : refuse(read.code);
   const { bounds } = read.value;
   if (!bounds.ok) return refuse("passage_outside_document", { items: [document], outside: bounds });
   const passage = { document: cited.document, extent: cited.extent };
-  if (bounds.within === "inside") return accept(passage);
-  return accept({ ...passage, within: bounds.within, level: bounds.level, why: bounds.why });
+  if (bounds.within === "inside") return accept({ passage, isOfNow });
+  const { within, level, why } = bounds;
+  return accept({ passage: { ...passage, within, level, why }, isOfNow });
 }
 
 /** The refusal of a document the call sees that is not released for use, with why it is held. */

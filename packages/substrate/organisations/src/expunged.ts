@@ -1,14 +1,22 @@
-// What organisations does once a document is expunged, by the consumer that `kernel/passages` makes (`whenExpunged`).
-// A line read from it goes as one that a member expunges, by the hold's answer for the whole store too, and whoever
-// might have seen it is told so. A sector stays as the member set it, with the document's id alone, by which the act
-// is seen by nobody. The mark of the lines moves as the document is marked, since every reader loses them then,
-// whatever keeps the rows.
-import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
-import { type ExpungedDocument, whenExpunged } from "@civicsmith/kernel-passages";
+// What organisations does once a document is expunged, or stays while its file gives way, by the consumer that
+// `kernel/passages` makes (`whenExpunged`). A line read from it goes as one that a member expunges, by the hold's answer
+// for the whole store too, and whoever might have seen it is told so. A sector stays as the member set it, with the
+// document's id alone, by which the act is seen by nobody. The mark of the lines moves as the document is marked, since
+// every reader loses them by then, whatever keeps the rows. Of a file, that goes which was read up to when it gave way,
+// hidden since then by the reads themselves (`standing` of `OrgState`), and nothing is kept that tells by which act; what
+// was read in the copy stays.
+import { canonicalJson, type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import {
+  type DocumentWent,
+  type ExpungedDocument,
+  type FileWent,
+  readBefore,
+  whenExpunged,
+} from "@civicsmith/kernel-passages";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { expunge, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { expunge, type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import { PRODUCED_BY } from "./declare.ts";
-import { keepRemoved, moveLinesMark } from "./lines.ts";
+import { countWent, keepRemoved, moveLinesMark } from "./lines.ts";
 import { must } from "./outcome.ts";
 import { text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
@@ -17,48 +25,86 @@ import { EXPUNGED, LINE, LINE_GIVEN, PROPOSAL, SECTOR } from "./tables.ts";
 /** Before that of money, time and entities, beneath, and after that of every package that rests on organisations. */
 const PHASE = 32;
 
-/** Of the documents named, those that organisations holds anything of. */
-function heldOf(tx: Transaction, documents: readonly Id<string>[]): readonly Id<string>[] {
-  return runIn(
-    tx,
-    sql`SELECT d.value AS document FROM json_each(${canonicalJson(documents)}) d WHERE EXISTS (SELECT 1 FROM ${LINE} l WHERE l.document = d.value) OR d.value IN (SELECT json_extract(basis, '$.document') FROM ${SECTOR} WHERE json_type(basis, '$.extent') IS NOT NULL) OR d.value IN (SELECT t.atom FROM ${PROPOSAL} p JOIN json_tree(json_array(json(p.proposal), json(p.uptake))) t WHERE t.key = 'document')`,
-  ).map((row) => text(row.document) as Id<string>);
+type Went = DocumentWent | FileWent;
+
+/** Up to when what was read of a document goes with what went, in the form in which a row says when it was made: `null`
+ *  for all of it, with the document. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+const untilOf = (went: Went): string | null =>
+  went.went === "document" ? null : instantAt(Date.parse(went.until), "millisecond");
+
+/** The lines of a document that go with what went. */
+const linesWith = (went: Went): Statement =>
+  sql`SELECT * FROM ${LINE} WHERE document = ${went.document} AND (${untilOf(went)} IS NULL OR made_at <= ${untilOf(went)}) ORDER BY seq`;
+
+/** Of what went, what organisations holds anything of. */
+function heldOf(tx: Transaction, asked: readonly Went[]): readonly Went[] {
+  const named = canonicalJson(asked.map(({ document }) => document));
+  // Each the document of what a row holds and when that was first read.
+  const held = [
+    sql`SELECT document, min(made_at) AS at FROM ${LINE} WHERE document IN (SELECT value FROM json_each(${named})) GROUP BY 1`,
+    sql`SELECT json_extract(basis, '$.document') AS document, min(made_at) AS at FROM ${SECTOR} WHERE json_type(basis, '$.extent') IS NOT NULL AND json_extract(basis, '$.document') IN (SELECT value FROM json_each(${named})) GROUP BY 1`,
+    sql`SELECT t.atom AS document, min(iif(t.fullkey LIKE '$[0]%', p.made_at, p.taken_at)) AS at FROM ${PROPOSAL} p JOIN json_tree(json_array(json(p.proposal), json(p.uptake))) t WHERE t.key = 'document' AND t.atom IN (SELECT value FROM json_each(${named})) GROUP BY 1`,
+  ].flatMap((statement) => runIn(tx, statement));
+  return asked.filter((went) => {
+    const until = untilOf(went);
+    return held.some((row) => row.document === went.document && (until === null || text(row.at) <= until));
+  });
 }
 
-/** Moves the mark of the lines and sectors, where any goes with the documents. */
+/** Moves the mark of the lines and sectors, where any goes: not for what was read up to when a file gave way whose mark
+ *  still waits, which was told with that. */
 // canon:tnxf4b — The removal of cited material is never silent
-function tell(tx: Transaction, documents: readonly Id<string>[]): void {
-  const named = canonicalJson(documents);
-  const some = sql`SELECT 1 AS some WHERE EXISTS (SELECT 1 FROM ${LINE} WHERE document IN (SELECT value FROM json_each(${named}))) OR EXISTS (SELECT 1 FROM ${SECTOR} WHERE json_extract(basis, '$.document') IN (SELECT value FROM json_each(${named})))`;
-  if (runIn(tx, some).length > 0) moveLinesMark(tx);
+function tell(tx: Transaction, asked: readonly Went[]): void {
+  const named = canonicalJson(asked.map(({ document }) => document));
+  const waiting = runIn(
+    tx,
+    sql`SELECT document, until FROM ${EXPUNGED.gaveWay} WHERE document IN (SELECT value FROM json_each(${named}))`,
+  ).map((row): FileWent => ({ ...(row as Pick<FileWent, "document" | "until">), went: "file" }));
+  const isOf = (all: readonly Went[], { document, made_at: at }: Row): boolean =>
+    all.some((went) => {
+      const until = untilOf(went);
+      return went.document === document && (until === null || text(at) <= until);
+    });
+  const some = runIn(
+    tx,
+    sql`SELECT document, made_at FROM ${LINE} WHERE document IN (SELECT value FROM json_each(${named})) UNION SELECT json_extract(basis, '$.document'), made_at FROM ${SECTOR} WHERE json_extract(basis, '$.document') IN (SELECT value FROM json_each(${named}))`,
+  ).some((row) => isOf(asked, row) && !isOf(waiting, row));
+  if (some) moveLinesMark(tx);
 }
 
-/** Expunges each line read from the document by the line's own id, by which it is told of, and keeps what is kept of one a
- *  member expunges. Its withdrawal stays, with the member's reason. */
+/** Expunges each line that goes by the line's own id, and keeps what is kept of one a member expunges, by which it is told
+ *  of. Its withdrawal stays, with the member's reason. Of a line read in a file that gave way nothing is told so, though
+ *  its document is expunged by now: whoever sees the document was told that a passage went, and no more. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-function takeLines(state: OrgState, tx: Transaction, { document, ground, by, hold }: ExpungedDocument): void {
-  for (const row of runIn(tx, sql`SELECT * FROM ${LINE} WHERE document = ${document} ORDER BY seq`)) {
+function takeLines(state: OrgState, tx: Transaction, went: ExpungedDocument): void {
+  const { document, ground, by, hold } = went;
+  for (const row of runIn(tx, linesWith(went))) {
     must(expunge(tx, LINE, { id: text(row.id) } as Row, ground, by, hold), "an expunging of a line");
-    keepRemoved(state, tx, row, true);
+    if (readBefore(state.record, document, text(row.made_at) as Instant)) countWent(tx, row);
+    else keepRemoved(state, tx, row, true);
     runIn(tx, sql`DELETE FROM ${LINE_GIVEN} WHERE line = ${text(row.id)}`);
   }
 }
 
-/** Takes the passages of the document, and what was proposed from it, out of the rows that stay. Of a proposal, what was
+/** Takes the passages of what went, and what was proposed from it, out of the rows that stay. Of a proposal, what was
  *  proposed and what a member took up in its place each go where that cites it: one not decided goes whole, and one
  *  decided keeps who decided it, when, and as what. */
 // canon:2fvj3r — Expunging
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-function takeWords(tx: Transaction, document: string): void {
+function takeWords(tx: Transaction, went: Went): void {
+  const { document } = went;
+  const until = untilOf(went);
   runIn(
     tx,
-    sql`UPDATE ${SECTOR} SET basis = json_object('document', ${document}) WHERE json_extract(basis, '$.document') = ${document}`,
+    sql`UPDATE ${SECTOR} SET basis = json_object('document', ${document}) WHERE json_extract(basis, '$.document') = ${document} AND (${until} IS NULL OR made_at <= ${until})`,
   );
   const citing = runIn(
     tx,
-    sql`SELECT DISTINCT p.id, t.fullkey LIKE '$[0]%' AS proposed FROM ${PROPOSAL} p JOIN json_tree(json_array(json(p.proposal), json(p.uptake))) t WHERE t.key = 'document' AND t.atom = ${document}`,
+    sql`SELECT DISTINCT p.id, t.fullkey LIKE '$[0]%' AS proposed FROM ${PROPOSAL} p JOIN json_tree(json_array(json(p.proposal), json(p.uptake))) t WHERE t.key = 'document' AND t.atom = ${document} AND (${until} IS NULL OR iif(t.fullkey LIKE '$[0]%', p.made_at, p.taken_at) <= ${until})`,
   );
   const citedIn = (proposed: 0 | 1) =>
     canonicalJson(citing.filter((row) => Number(row.proposed) === proposed).map((row) => text(row.id)));
@@ -83,12 +129,16 @@ export const organisationsExpunged = (state: OrgState): ConsumerSpec =>
     producedBy: PRODUCED_BY,
     name: "organisations-expunged",
     phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
-    files: false,
+    files: true,
     tables: EXPUNGED,
-    held: (tx, _ctx, documents) => heldOf(tx, documents),
-    marks: (tx, _ctx, documents) => tell(tx, documents),
-    remove: (tx, _ctx, { document }) => takeWords(tx, document),
+    held: (tx, _ctx, went) => heldOf(tx, went),
+    marks: (tx, _ctx, went) => tell(tx, went),
+    remove: (tx, _ctx, went) => takeWords(tx, went),
     under: [],
+    stays: () => [],
     // Any hold in the team covers a line, whatever document it was read from.
-    elsewhere: () => [{ over: { form: "whole" }, remove: (tx, _ctx, expunged) => takeLines(state, tx, expunged) }],
+    elsewhere: (went) =>
+      state.rows(linesWith(went)).length === 0
+        ? []
+        : [{ over: { form: "whole" }, remove: (tx, _ctx, expunged) => takeLines(state, tx, expunged) }],
   });

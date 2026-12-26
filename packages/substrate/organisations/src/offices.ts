@@ -39,10 +39,11 @@ export async function setSectorRun(
   if (entity === null || !ORGANISATION_KINDS.includes(entity.kind)) return refuse("entity_refused");
   const sector = args.value.sector;
   if (!oneOf(SECTORS, sector)) return refuse("vocabulary_unknown", aboutField("sector"));
-  const cited = stated === null ? null : await citePassage(state.record, ctx, stated);
+  const cited = stated === null ? null : await citePassage(state, ctx, stated);
   if (cited !== null && !cited.ok) return cited;
-  const basis = cited === null ? null : cited.value;
-  const at = state.now();
+  if (cited !== null && !cited.value.isOfNow()) return setSectorRun(state, ctx, given);
+  const basis = cited === null ? null : cited.value.passage;
+  const at = state.readAt(basis?.document ?? null);
   return inTransaction(state, ctx, (tx) => {
     const used = documentsInUse(state.record, ctx, basis === null ? [] : [basis.document]);
     if (!used.ok) return used;
@@ -55,16 +56,18 @@ export async function setSectorRun(
   });
 }
 
-/** An organisation's sector acts as the call may see them (an act from a passage only where it sees the document),
- *  latest first; none where the entity is unknown to the call or no organisation. */
+/** An organisation's sector acts as the call may see them (an act from a passage only while what it was read from stands,
+ *  and where the call sees the document), latest first; none where the entity is unknown to the call or no organisation. */
 // canon:kk7x03 — Every organization carries a sector from a closed list
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function* sectorsSeen(state: OrgState, ctx: CallContext, organisation: string): Generator<SectorHeld> {
   const entity = entityAt(state, ctx, organisation);
   if (entity === null || !ORGANISATION_KINDS.includes(entity.kind)) return;
+  const stands = state.standing();
   for (const row of state.rows(sql`SELECT * FROM ${SECTOR} WHERE entity = ${entity.id} ORDER BY seq DESC`)) {
     const basis = row.basis === null ? null : json<HeldPassage>(row.basis);
     if (basis !== null && !state.sees(ctx, basis.document)) continue;
+    if (basis !== null && !stands(basis.document, text(row.made_at) as Instant)) continue;
     yield {
       entity: entity.id,
       sector: text(row.sector) as Sector,

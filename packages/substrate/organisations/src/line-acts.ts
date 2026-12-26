@@ -24,6 +24,7 @@ import {
   entityAt,
   holdLine,
   holdWithdrawal,
+  isOfNow,
   isTie,
   judgeLine,
   type LineCode,
@@ -68,6 +69,7 @@ export async function recordLineRun(
   if ("code" in judged) return refusalOf(judged);
   const hypothesis = hypothesisIn(state, args.value);
   if (!hypothesis.ok) return hypothesis;
+  if (!isOfNow(cited)) return recordLineRun(state, ctx, given);
   return inTransaction(state, ctx, (tx) => {
     const used = basisInUse(state, ctx, judged.basis);
     if (!used.ok) return used;

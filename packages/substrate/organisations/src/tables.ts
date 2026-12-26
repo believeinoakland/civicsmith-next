@@ -75,7 +75,7 @@ export const LINE_WITHDRAWAL = table(
 );
 
 /** What is kept of each line expunged, but a declared tie, beside its tombstone: an opaque id of its own, the line's id,
- *  which the tombstone's key holds, the entity the line led from, whether it cited a document, and the events (as JSON)
+ *  which the tombstone's key holds, the entity the line led from, whether it cited a document (one purged by then has no row of its own beside it), and the events (as JSON)
  *  that bound it; whether it went with its document (`along`); and of one from a source's row a digest of the row's system
  *  and key under the secret of `SOURCE_KEY`, by which the machine doesn't write it again. Which entity it led to is not kept: with both, the row would say the line. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -94,6 +94,18 @@ export const LINE_REMOVED = table(
     ],
     (t) => [sql`ALTER TABLE ${t} ADD COLUMN along INTEGER`],
   ),
+);
+
+/** How many lines that led from an entity went with a file that gave way, the document staying: all that is kept of them,
+ *  so that no mark of the lines above a body comes again (`linesAboveMark`). It is told to nobody. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const LINES_WENT = table(
+  "lines_went",
+  "administrators_only",
+  "mutable",
+  [],
+  created((t) => [sql`CREATE TABLE ${t} (entity TEXT PRIMARY KEY, went INTEGER NOT NULL)`]),
 );
 
 /** The secret that those digests are made under, drawn at the first of them, which no answer, log or refusal tells. It
@@ -313,7 +325,8 @@ export const PROPOSAL = table(
   ),
 );
 
-/** How far the record's feed was read, and each document something is held of that was expunged. */
+/** How far the record's feed was read, each document something is held of that was expunged, and each file likewise that
+ *  gave way while its document stays. */
 export const EXPUNGED = declareExpungedTables();
 export const GONE = EXPUNGED.gone;
 
@@ -322,6 +335,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LINE_GIVEN,
   LINE_WITHDRAWAL,
   LINE_REMOVED,
+  LINES_WENT,
   SOURCE_KEY,
   LINE_REMOVED_DOCUMENT,
   MEMBER_TIE,
@@ -339,4 +353,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PROPOSAL,
   EXPUNGED.read,
   GONE,
+  EXPUNGED.gaveWay,
+  EXPUNGED.notes,
 ]);

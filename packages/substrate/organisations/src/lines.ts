@@ -4,7 +4,7 @@
 import { type EndGrades, type Grade, weakerGrade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id, type Instant, type Refused, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { cascade } from "@civicsmith/kernel-record";
+import { cascade, purgedBundle } from "@civicsmith/kernel-record";
 import { type Actor, allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type Entity, type EntityId, entityOf, strongestByDocument } from "@civicsmith/substrate-entities";
 import type {
@@ -23,13 +23,14 @@ import { contactIn } from "./contacts.ts";
 import { CAPACITIES, LINE_ID, LINE_KINDS, LINE_ROLES, oneOf, PROCEEDING_LINKS, ROW_ID } from "./declare.ts";
 import { aboutField, must, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, NAME_MAX, passage, text, textOrNull } from "./shapes.ts";
-import { type OrgState, runIn } from "./state.ts";
+import { type OrgState, runIn, type Standing } from "./state.ts";
 import {
   LINE,
   LINE_REMOVED,
   LINE_REMOVED_DOCUMENT,
   LINE_WITHDRAWAL,
   LINES_MARK,
+  LINES_WENT,
   MEMBER_TIE,
   MEMBER_TIE_WITHDRAWAL,
   RUN,
@@ -146,7 +147,10 @@ export type Cited = Awaited<ReturnType<typeof citePassage>> | null;
 /** Asks the record of the passage a basis cites, before the line is judged: the judging does not wait, so nothing is
  *  written between what an act reads and what it holds. */
 export const citedBy = async (state: OrgState, ctx: CallContext, basis: LineBasis): Promise<Cited> =>
-  "passage" in basis ? await citePassage(state.record, ctx, basis.passage) : null;
+  "passage" in basis ? await citePassage(state, ctx, basis.passage) : null;
+
+/** Whether what was cited, if anything, was judged by the version its document has now. */
+export const isOfNow = (cited: Cited): boolean => cited === null || !cited.ok || cited.value.isOfNow();
 
 /** Whether the document a basis cites, if any, is in use as the line is written, or the refusal. */
 export const basisInUse = (state: OrgState, ctx: CallContext, basis: LineBasis) =>
@@ -213,7 +217,7 @@ export function judgeLine(
       const { ok: _, code, ...why } = cited;
       return { code, detail: null, ...why };
     }
-    basis = { passage: cited.value };
+    basis = { passage: cited.value.passage };
     assertion = connection("C");
     fromGrade = resolvedIn(state, ctx, from.id, basis.passage.document, by);
     toGrade = resolvedIn(state, ctx, to.id, basis.passage.document, by);
@@ -330,7 +334,7 @@ export function holdLine(state: OrgState, tx: Transaction, line: Holding, by: Ac
   const form = Object.keys(line.basis)[0] ?? "testimony";
   runIn(
     tx,
-    sql`INSERT INTO ${LINE} (id, kind, from_entity, to_entity, role, capacity, title, valid, from_event, to_event, basis, basis_form, document, source_key, assertion, ends, machine, author, made_at) VALUES (${id}, ${line.kind}, ${line.from.entity}, ${line.to}, ${line.role}, ${line.capacity}, ${line.title}, ${JSON.stringify(line.valid)}, ${bound(line.valid.valid.from)}, ${bound(line.valid.valid.to)}, ${JSON.stringify(line.basis)}, ${form}, ${document}, ${sourceKey}, ${JSON.stringify(line.assertion)}, ${line.ends === null ? null : JSON.stringify(line.ends)}, ${line.machine ? 1 : 0}, ${by}, ${state.now()})`,
+    sql`INSERT INTO ${LINE} (id, kind, from_entity, to_entity, role, capacity, title, valid, from_event, to_event, basis, basis_form, document, source_key, assertion, ends, machine, author, made_at) VALUES (${id}, ${line.kind}, ${line.from.entity}, ${line.to}, ${line.role}, ${line.capacity}, ${line.title}, ${JSON.stringify(line.valid)}, ${bound(line.valid.valid.from)}, ${bound(line.valid.valid.to)}, ${JSON.stringify(line.basis)}, ${form}, ${document}, ${sourceKey}, ${JSON.stringify(line.assertion)}, ${line.ends === null ? null : JSON.stringify(line.ends)}, ${line.machine ? 1 : 0}, ${by}, ${state.readAt(document)})`,
   );
   moveLinesMark(tx);
   return id;
@@ -371,16 +375,28 @@ function withdrawalSeen(state: OrgState, ctx: CallContext, line: Row): Line["wit
   return rest;
 }
 
+/** Whether what a line was read from still stands, whoever may see it; a declared tie, and a line that cites no document,
+ *  always do. */
+export const lineStands = (row: Row, stands: Standing): boolean =>
+  isTie(row) || stands(textOrNull(row.document), text(row.made_at) as Instant);
+
 /** A line as the call reads it, or `null` where the call may not see it: a declared tie only to its member and
- *  administrators; any other line only where the call sees the document its passage lies in and every event bounding
- *  it. */
+ *  administrators; any other line only while what it was read from stands, and where the call sees the document its
+ *  passage lies in and every event bounding it. A read of many lines gives all of them one `stands`. */
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function lineView(state: OrgState, ctx: CallContext, row: Row, ties: "ties" | "no ties"): Line | null {
+export function lineView(
+  state: OrgState,
+  ctx: CallContext,
+  row: Row,
+  ties: "ties" | "no ties",
+  stands: Standing = state.standing(),
+): Line | null {
   if (isTie(row)) {
     if (ties === "no ties") return null;
     if (!seesTiesOf(ctx, text(row.from_member))) return null;
   } else if (row.document !== null && !state.sees(ctx, text(row.document))) return null;
+  if (!lineStands(row, stands)) return null;
   const valid = resolveValidity(state, ctx, json<HeldValidity>(row.valid));
   if (valid === null) return null;
   const id = text(row.id);
@@ -421,6 +437,7 @@ export function linesAt(
 ): { readonly lines: readonly (Line & { readonly seq: number })[]; readonly more: boolean } {
   const out: (Line & { readonly seq: number })[] = [];
   let last = afterSeq;
+  const stands = state.standing();
   for (;;) {
     const rows =
       direction === "from"
@@ -437,7 +454,7 @@ export function linesAt(
     for (const row of rows) {
       last = Number(row.seq);
       if (!(kinds as readonly string[]).includes(text(row.kind))) continue;
-      const line = lineView(state, ctx, row, "no ties");
+      const line = lineView(state, ctx, row, "no ties", stands);
       if (line === null || (!withdrawn && line.withdrawn !== null)) continue;
       if (out.length === limit) return { lines: out, more: true };
       out.push({ ...line, seq: last });
@@ -509,8 +526,21 @@ export function keepRemoved(state: OrgState, tx: Transaction, row: Row, along = 
     along: along ? 1 : null,
   };
   must(append(tx, LINE_REMOVED, kept), "what is kept of a line removed");
-  for (const document of documents)
+  // Of one purged already none is kept, as where the purge comes after: a copy put back knows of no purge, and would take
+  // the document for one that everybody saw.
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  for (const document of documents.filter((one) => !purgedBundle(state.record, one)))
     must(append(tx, LINE_REMOVED_DOCUMENT, { line, document }), "the document of a line removed");
+}
+
+/** Counts at the entity it led from a line that goes with a file, in the transaction that expunges it. Nothing else is
+ *  kept, since the act was another document's, and is told to no reader of this one. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export function countWent(tx: Transaction, row: Row): void {
+  runIn(
+    tx,
+    sql`INSERT INTO ${LINES_WENT} (entity, went) VALUES (${text(row.from_entity)}, 1) ON CONFLICT (entity) DO UPDATE SET went = went + 1`,
+  );
 }
 
 /** A line without the position a page reads after. */
