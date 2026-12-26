@@ -24,7 +24,11 @@ import {
   startActionKeeping,
 } from "@civicsmith/slice-action-keeping";
 import { CASE_DRAFTS_PACKAGE, DRAFTING_WORK, registerCopyKeeper, startCaseDrafts } from "@civicsmith/slice-case-drafts";
-import { LITIGATION_HOLDS_PACKAGE, startLitigationHolds } from "@civicsmith/slice-litigation-holds";
+import {
+  LITIGATION_HOLDS_ITEMS,
+  LITIGATION_HOLDS_PACKAGE,
+  startLitigationHolds,
+} from "@civicsmith/slice-litigation-holds";
 import { registerOwnActs } from "@civicsmith/slice-success-records";
 import { registerTriggerSource } from "@civicsmith/substrate-obligations";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
@@ -139,7 +143,7 @@ export const holdsOf = starter("slice-litigation-holds", (w) => {
   return value(
     startLitigationHolds({
       ...{ store: own.store, ops: own.ops, record: own.record(), scheduler: own.scheduler },
-      ...{ items: own.items([]), opener: openerOf(w, LITIGATION_HOLDS_PACKAGE.name) },
+      ...{ items: own.items(LITIGATION_HOLDS_ITEMS), opener: openerOf(w, LITIGATION_HOLDS_PACKAGE.name) },
       ...{ actions: actionsOf(w), docket: docketOf(w), caseDrafts: draftsOf(w) },
       preparing: { registerHolds: () => undefined, released: () => undefined } as never,
       cases: () => null,
