@@ -259,8 +259,6 @@ import {
   CONTRADICTION_WORK,
   startContradictionActs,
 } from "@civicsmith/slice-contradiction-acts";
-import { DOCKET_PACKAGE, restingReader as docketResting, startDocket } from "@civicsmith/slice-docket";
-import { DOCKET_INBOX_PACKAGE, DOCKET_ITEMS, RESPONSE_WORK, startDocketInbox } from "@civicsmith/slice-docket-inbox";
 import {
   COMPARISON_WORK,
   DETERMINATIONS_ITEMS,
@@ -270,6 +268,8 @@ import {
   type HeldCases,
   startDeterminations,
 } from "@civicsmith/slice-determinations";
+import { DOCKET_PACKAGE, restingReader as docketResting, startDocket } from "@civicsmith/slice-docket";
+import { DOCKET_INBOX_PACKAGE, DOCKET_ITEMS, RESPONSE_WORK, startDocketInbox } from "@civicsmith/slice-docket-inbox";
 import {
   DOCKET_SIGNING_ITEMS,
   DOCKET_SIGNING_PACKAGE,
