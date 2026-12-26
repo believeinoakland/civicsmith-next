@@ -1066,6 +1066,9 @@ test("a due date says its rule, what was counted and why the day moved, and wher
   );
   assert.ok(!received.includes("civil-time.next_business_day"));
   assert.ok(worked(two, "rule_amended_open", "receipt_rule_open").keys.includes("screen.due-date.uncertain-other"));
+  // An office that may be closed on the last day leaves the days between open, beside a rule read two ways too.
+  const closed = worked(two, "rule_amended_open", "office_closures_open").keys;
+  assert.ok(closed.includes("screen.due-date.uncertain-other"));
 });
 
 // canon:fgdedr — Only a rule may be called a deadline the law sets

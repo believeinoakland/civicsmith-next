@@ -81,6 +81,18 @@ export const weekendsOf = (j: Jurisdiction, office: Office | null, factOf: FactO
   return calendar(j, null, office, factOf, none);
 };
 
+/** A calendar whose days are closed too where the office's own list says so. Where that list doesn't tell of a day, the
+ *  calendar alone is gone by: what the office itself closes may only make a day later. */
+export const closedAlso = (cal: Calendar, own: Calendar): Calendar => ({
+  ...cal,
+  closedOn: (n) => {
+    const closed = cal.closedOn(n);
+    if ("undetermined" in closed || closed.closed) return closed;
+    const its = own.closedOn(n);
+    return "undetermined" in its ? closed : its;
+  },
+});
+
 /** A calendar: `list` names the closure list a rule counts on; null takes the office calendar (entries with no list). */
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
 // canon:n7366c — For each local fact the system answers its status and the value that governs on this copy

@@ -107,6 +107,8 @@ export const networkOf = starter("slice-network", (w) => {
         understanding: () => [],
         aspirations: () => [],
         cures: () => [],
+        actions: () => [],
+        dates: () => [],
       },
       projects: () => null,
       team: w.team,

@@ -14,6 +14,7 @@ import { get as getImpl, list as listImpl } from "./src/held.ts";
 import { rereadDue as rereadDueImpl } from "./src/horizon.ts";
 import { languageWords as languageWordsImpl } from "./src/languages/words.ts";
 import { legislativeSystems as legislativeSystemsImpl } from "./src/legislative.ts";
+import { bodyLevel as bodyLevelImpl } from "./src/levels.ts";
 import * as lists from "./src/lists.ts";
 import { localityReader as localityReaderImpl } from "./src/localities.ts";
 import { federalCampaignFinance } from "./src/profiles/every-place.ts";
@@ -60,6 +61,19 @@ export type ViewId = string & { readonly __brand: "ViewId" };
  * deadline is for more than one; one that says nothing is the practice of the deadline's single level. It is no other
  * body's practice, and where the level of the body isn't known, it holds as a venue does; where the deadline doesn't say
  * whom it is for either, whose it is isn't known.
+ *
+ * Three more facts say whose they are. The days that minutes may take (`practice`, `minutes_due_days`) have `bodies`
+ * always, and hold as a venue does. A system that publishes the meetings and records of the bodies of some levels alone
+ * says so in its `bodies`. A fiscal year (`fiscal_year`) is of the body named in `body`; or of every body of the level
+ * named in `level`, which such an entry has in place of `body`; or, where `body` is `*`, of each body of the levels in
+ * its `bodies` that no other entry names, and it is the one taken where nobody is named. No level is in two of them, in a
+ * view either: where one profile gives a level's year by its `level` and another by its `*`, the two are compared, and the
+ * view has the level's own entry, or, where they differ, neither, with the conflict `fiscal_year[<level>]`.
+ *
+ * A deadline whose last day the law moves past a day on which the office asked is itself closed all day says by whose
+ * list that is told, in `office_closures`: for each group of levels (`bodies`) its closure list (`closures`), with the
+ * law's `citation`. Such a last day moves past those days and past the ones of the deadline's own `closures`. A level in
+ * none of them has its closed days held nowhere, so a last day for it isn't certain: it may be a later one.
  *
  * A venue that a profile can't know has, in place of `name` and `how`, `undetermined`, the reason in words, with its
  * `citation`. A deadline whose count may start later than the receipt it is counted from has `start_delay`,
@@ -487,6 +501,20 @@ export type ForumKind = (typeof forumKinds)[number];
 export const lawLevels = lists.lawLevels;
 /** A level a law is made at. */
 export type LawLevel = (typeof lawLevels)[number];
+
+/** The levels a body is at. */
+export const bodyLevels = lists.bodyLevels;
+/** A level a body is at. */
+export type BodyLevel = (typeof bodyLevels)[number];
+
+/**
+ * The level of the body of that name, whatever its capitals: the one that the view's offices (`counterparties`, by their
+ * `body`) and the issuers of its sources (`standard_sources`) all give it. Null where none names it, or they differ: the
+ * level of a body that it is part of isn't taken for its own. Never throws.
+ */
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const bodyLevel: (view: View, name: string) => BodyLevel | null = bodyLevelImpl;
 
 /** The kinds of phrasing a profile adds to Civicsmith's own lists. */
 export const phrasingKinds = lists.phrasingKinds;

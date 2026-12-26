@@ -52,7 +52,8 @@ const sealing = (
 
 /** Where the reading of each feed stands: a team-wide scope's by its name, a project's by its id, and the published
  *  record's as `published`, that of the steps as `steps`, that of hypotheses and what was noticed as `understanding`,
- *  that of aspirations and goals as `aspirations`, that of cures as `cures`, and a project's of its drafts, of the
+ *  that of aspirations and goals as `aspirations`, that of cures as `cures`, those of actions and of their
+ *  dates as `actions` and `dates`, and a project's of its drafts, of the
  *  evidence of their cases, of what was acknowledged and of its prepared cases by `drafts`, `evidence`, `checks` or
  *  `prepared` and its id; `null` for a project seen whose feed was not read yet. A copy made from an export reads them
  *  from their start. */

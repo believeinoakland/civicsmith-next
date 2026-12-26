@@ -11,7 +11,7 @@
 
 ## Owes
 
-- `app/plane`: `registerBundleAction` stays unfilled until `slice/filings` (`actionOfFiling`) and `slice/counsel-packets` (`actionOfPacket`) stand; until then nothing of theirs is held. The feed of `slice/action-dates` (`datesExpungedUnderHold`) is added to `holdFeeds` of `src/holds.ts` as it is started, and `tiesExpungedUnderHold` of `substrate/ties` once `main` has it.
+- `app/plane`: `registerBundleAction` stays unfilled until `slice/filings` (`actionOfFiling`) and `slice/counsel-packets` (`actionOfPacket`) stand; until then nothing of theirs is held. `tiesExpungedUnderHold` of `substrate/ties` is added to `holdFeeds` of `src/holds.ts` once `main` has it.
 
 ## For the canon
 

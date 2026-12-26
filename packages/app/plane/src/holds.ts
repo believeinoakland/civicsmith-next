@@ -8,6 +8,7 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { memberWordsExpungedUnderHold } from "@civicsmith/kernel-members";
 import type { Actor } from "@civicsmith/kernel-store";
 import { type Actions, actionsExpungedUnderHold } from "@civicsmith/slice-action";
+import { type ActionDates, datesExpungedUnderHold } from "@civicsmith/slice-action-dates";
 import { aspirationsExpungedUnderHold } from "@civicsmith/slice-aspirations";
 import { checksExpungedUnderHold } from "@civicsmith/slice-case-checks";
 import { evidenceExpungedUnderHold } from "@civicsmith/slice-case-evidence";
@@ -190,6 +191,7 @@ export type HoldFeedsGiven = {
   readonly journal: First<typeof journalExpungedUnderHold>;
   readonly guides: First<typeof guideWordsExpungedUnderHold>;
   readonly actions: Actions;
+  readonly dates: ActionDates;
 };
 
 /** Every package's feed, by its name. Where a line doesn't say what the hold was asked of, it is said here, or `null`:
@@ -239,4 +241,5 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "slice/project-journal": byProject(journalExpungedUnderHold, given.journal, given.projects),
   "slice/guides": source(guideWordsExpungedUnderHold, given.guides),
   "slice/action-keeping": (after, most) => actionsExpungedUnderHold(given.actions, after, most),
+  "slice/action-dates": (after, most) => datesExpungedUnderHold(given.dates, after, most),
 });
