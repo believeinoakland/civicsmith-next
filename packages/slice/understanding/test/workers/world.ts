@@ -3,7 +3,7 @@
 // owner of a row answers for it is all that this package knows of one.
 import { declareIdKind, type Id } from "@civicsmith/kernel-grammar";
 import { type OutsideReader, standsOutside } from "@civicsmith/kernel-passages";
-import { registerRowKind } from "@civicsmith/kernel-record";
+import { heldAndVisible, registerRowKind } from "@civicsmith/kernel-record";
 import type { PackageDeclaration } from "@civicsmith/kernel-store";
 import { STEP_WORK, STEPS_ITEMS, STEPS_PACKAGE, startSteps } from "@civicsmith/slice-steps";
 import { calculationsOutside } from "@civicsmith/substrate-analysis";
@@ -39,7 +39,11 @@ import {
   HYPOTHESIS_WORK,
   type HypothesisId,
   holdHypothesis,
+  type NoticedInstance,
+  type NoticedReader,
+  registerNoticedSource,
   startUnderstanding,
+  UNDERSTANDING_ITEMS,
   UNDERSTANDING_PACKAGE,
 } from "../../contract.ts";
 
@@ -175,7 +179,7 @@ export const understandingOf = starter("slice-understanding", (w) => {
       record: own.record(),
       scheduler: own.scheduler,
       work: own.work([HYPOTHESIS_WORK]),
-      items: own.items([]),
+      items: own.items(UNDERSTANDING_ITEMS),
       dimension: dimensionOf(w, UNDERSTANDING_PACKAGE),
       opener: openerOf(w, UNDERSTANDING_PACKAGE.name),
       inquiries: inquiriesOf(w),
@@ -210,6 +214,57 @@ export function world(state: DurableObjectState, env: CasesEnv, given: Given = {
   understandingOf(w);
   return w;
 }
+
+// ---- a source of what was noticed, as a package above registers one ----
+
+/** What a check of the tests' own source found, as the test sets it: each instance is one the caller sees while they
+ *  see all it rests on. */
+export type Check = {
+  readonly check: string;
+  version: number;
+  readonly project: string | null;
+  rate: string | null;
+  instances: NoticedInstance[];
+};
+/** Registers a source under a name, over checks that the test changes at will; `silent` has it answer nothing. */
+export function noticing(w: World, name = "tests"): { readonly checks: Check[]; silent: boolean } {
+  const held = { checks: [] as Check[], silent: false };
+  const seen = (ctx: Parameters<NoticedReader["findings"]>[0], { instances }: Check) =>
+    instances.filter(({ rests }) => rests.every((id) => heldAndVisible(w.reader, ctx, id).ok));
+  const reader: NoticedReader = {
+    async findings(ctx, { only, project }) {
+      if (held.silent) return null;
+      const items = held.checks
+        .filter((one) => one.project === project && (only === null || only.check === one.check))
+        .filter((one) => only === null || only.version === one.version)
+        .flatMap((one) => {
+          const instances = seen(ctx, one);
+          if (instances.length === 0) return [];
+          const { check, rate, version } = one;
+          const said = { derivation: "Two bids came from one address.", denominator: "58 contracts", grade: null };
+          // One instance alone, so that the rest is read from `instances`.
+          const some = { instances: instances.slice(0, 1), more: instances.length > 1 };
+          return [{ ...said, ...some, check, version, project: project, falseAlarms: rate, level: null }];
+        });
+      return { items, next: null };
+    },
+    async instances(ctx, { after, check, project, version }) {
+      const one = held.checks.find((some) => some.check === check && some.project === project);
+      if (held.silent || one === undefined || one.version !== version) return null;
+      const from = Number(after ?? 0);
+      const items = seen(ctx, one).slice(from, from + 1);
+      return { items, next: seen(ctx, one).length > from + 1 ? String(from + 1) : null };
+    },
+  };
+  value(registerNoticedSource(understandingOf(w), name, reader));
+  return held;
+}
+/** An instance that is about nothing in particular, and rests on what is named. */
+export const instance = (rests: readonly string[], found: string | null = null): NoticedInstance => ({
+  subject: null,
+  rests: rests as readonly Id<string>[],
+  at: found as NoticedInstance["at"],
+});
 
 /** A text as a member gives one, with no machine's draft of it. */
 export const said = (words: string) => ({ words, drafted: null });
