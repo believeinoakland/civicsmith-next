@@ -3,7 +3,13 @@
 // not be told of leaves by `isTold`, there and nowhere else.
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
-import { type FrozenStrength, freezeStrength, GRADING_VERSION, gradeFinding, type LegTarget } from "@civicsmith/slice-basis";
+import {
+  type FrozenStrength,
+  freezeStrength,
+  GRADING_VERSION,
+  gradeFinding,
+  type LegTarget,
+} from "@civicsmith/slice-basis";
 import { MARKED_MAX, type Side, tensionsOn } from "@civicsmith/slice-contradiction";
 import { type FilingId, readFiling } from "@civicsmith/slice-docket";
 import { type ImportedEditionId, movesOf } from "@civicsmith/slice-import";
@@ -287,7 +293,8 @@ export class Reading {
         if (target.kind !== "inquiry" || cited === null || chain === undefined || its === undefined) continue;
         const now = readIn(chain, target.inquiry);
         if (now === null) unread.push({ of: "leg", leg: its });
-        else reads.set(target.inquiry, [...(reads.get(target.inquiry) ?? []), { leg: its, cited: cited.strength, now }]);
+        else
+          reads.set(target.inquiry, [...(reads.get(target.inquiry) ?? []), { leg: its, cited: cited.strength, now }]);
       }
     const causes: HeldCause[] = [];
     const strengths: StrengthRead[] = [];

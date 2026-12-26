@@ -26,7 +26,6 @@ import type { Finding, Paper } from "@civicsmith/world-docket/cases";
 import type { startBeneath } from "./beneath.ts";
 import { bytesOf, type CallerName, id, value } from "./callers.ts";
 
-
 type Beneath = Awaited<ReturnType<typeof startBeneath>>;
 type Refusal = { readonly ok: false; readonly code: string; readonly items?: readonly string[] };
 /** Who calls: by name, or by the context of a run. */
@@ -99,7 +98,7 @@ export function using(w: Beneath) {
       if (i > 0 && (alarm === null || alarm > clock.now())) return;
       await turn();
       const report = await fire(w.scheduler);
-      assert.deepEqual(report.threw, [], "a consumer threw");
+      assert.deepEqual(report.threw, []);
     }
   }
   /** Lets time pass, running what falls due on the way. */
@@ -111,7 +110,7 @@ export function using(w: Beneath) {
       if (alarm > clock.now()) clock.advance(alarm - clock.now());
       await turn();
       const report = await fire(w.scheduler);
-      assert.deepEqual(report.threw, [], "a consumer threw");
+      assert.deepEqual(report.threw, []);
     }
     if (clock.now() < until) clock.advance(until - clock.now());
   }

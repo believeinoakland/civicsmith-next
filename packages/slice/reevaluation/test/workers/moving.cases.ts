@@ -1,12 +1,12 @@
 // What a member is told of a question once something its legs rest on has moved: each cause, and no other beside it.
 import assert from "node:assert/strict";
 import { withdrawLeg } from "@civicsmith/slice-citing";
-import { reopenQuestion, setQuestionAside } from "@civicsmith/slice-inquiry";
 import { fileToDocket } from "@civicsmith/slice-docket";
+import { reopenQuestion, setQuestionAside } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { OFFICE, published } from "@civicsmith/world-docket/cases";
-import { asked, concluded, onDocument, onQuestion, one, rest, seenOf, told } from "./support.ts";
+import { asked, concluded, onDocument, one, onQuestion, rest, seenOf, told } from "./support.ts";
 import { TIPS, world } from "./world.ts";
 
 const LEASE = "The Board approved the lease of pier one.\n\nNo vote was held.\n";
@@ -24,7 +24,12 @@ export const Cases = casesObject({
     assert.deepEqual(await told(w, above), { codes: [], causes: [], unread: [], closed: [] });
 
     const reason = "Nobody has the minutes.";
-    await w.done("ann", setQuestionAside, { question: beneath, seen: await seenOf(w, beneath), to: "deferred", reason });
+    await w.done("ann", setQuestionAside, {
+      question: beneath,
+      seen: await seenOf(w, beneath),
+      to: "deferred",
+      reason,
+    });
     await w.settle();
     const aside = await told(w, above);
     assert.deepEqual(aside.codes, ["set_aside"]);
@@ -80,7 +85,7 @@ export const Cases = casesObject({
 
   "a published finding is told of what contests it, while that is said to": async (state, env) => {
     const w = await world(state, env);
-    const { finding, case: of, edition } = await published(w);
+    const { finding, case: of, edition } = await published(w as never);
     // The case froze a B that the record doesn't give, on two axes: both values are named, and neither is altered.
     const reads = (await told(w, finding.question)).causes.map((cause) =>
       cause.why === "weakened" ? [cause.axis, cause.frozen.letter, cause.now.letter] : cause.why,

@@ -2,8 +2,8 @@
 // fall by it. The table before `CauseId` in the contract says the same in words. Everything that treats one cause
 // otherwise than another asks here.
 import type { Instant } from "@civicsmith/kernel-grammar";
-import type { HeldCause } from "./found.ts";
 import type * as C from "../contract.ts";
+import type { HeldCause } from "./found.ts";
 import { digestOf } from "./values.ts";
 
 /** The feeds by which `reevaluation-moves` learns that something moved. */

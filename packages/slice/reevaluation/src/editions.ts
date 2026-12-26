@@ -70,7 +70,9 @@ export async function readsNow(
         credits.push({ piece: { document: target.document, address: target.address }, level: level as never });
     }
   }
-  const stands = new Map([...signed.chain].filter(([one]) => one !== question).map(([one, at]) => [one as Id<string>, at]));
+  const stands = new Map(
+    [...signed.chain].filter(([one]) => one !== question).map(([one, at]) => [one as Id<string>, at]),
+  );
   const asked = { question: question as Id<string>, version, stands, audience: "public", credits } as const;
   const chain = await chainOf(state.given.reading, ctx, asked);
   if (!chain.ok) return null;

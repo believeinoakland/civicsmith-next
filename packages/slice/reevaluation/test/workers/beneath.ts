@@ -546,7 +546,10 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
 
   const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
   /** What each address answers now, as the team's browser is given it. */
-  const pages = new Map<string, { readonly type: string; readonly body: Uint8Array }>();
+  type Page = { readonly type?: string; readonly body?: Uint8Array; readonly status?: number };
+  const pages = new Map<string, Page>();
+  /** The hosts another team's copy is served from, which answer what they do not have as not found. */
+  const hosts = new Set<string>();
   const browser = {
     send: async ({ address }: { readonly address: string }) => {
       // A public archive that takes a copy answers with where it stands.
@@ -556,9 +559,12 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
         return { ok: true, status: 302, headers, body: null, at: at(clock.now()) };
       }
       const page = pages.get(address);
+      if (page === undefined && hosts.has(new URL(address).host))
+        return { ok: true, status: 404, headers: [], body: new Response("").body, at: at(clock.now()) };
       if (page === undefined) return { ok: false, code: "unreachable" };
-      const headers = [{ name: "content-type", value: page.type }];
-      return { ok: true, status: 200, headers, body: new Response(page.body).body, at: at(clock.now()) };
+      const { type = "text/plain", body = new Uint8Array(0), status = 200 } = page;
+      const headers = [{ name: "content-type", value: type }];
+      return { ok: true, status, headers, body: new Response(body).body, at: at(clock.now()) };
     },
   };
   const ownBrowser = new Proxy(browser, { get: (target, name) => Reflect.get(target, name) ?? unreachable }) as never;
@@ -1168,6 +1174,7 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
     as,
     alarm: () => alarm,
     pages,
+    hosts,
     capture: { store: captureStore, record: captureRecord },
   };
 }

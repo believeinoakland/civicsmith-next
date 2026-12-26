@@ -61,8 +61,7 @@ export function contestsOf(state: State, of: string, edition: number): readonly 
   for (const one of told) {
     if (one.happened !== "contests" || one.case !== of) continue;
     all.delete(one.filing);
-    if (one.stands)
-      all.set(one.filing, { filing: one.filing, case: one.case, edition: one.edition, since: one.at });
+    if (one.stands) all.set(one.filing, { filing: one.filing, case: one.case, edition: one.edition, since: one.at });
   }
   return [...all.values()].filter((one) => one.edition === edition);
 }

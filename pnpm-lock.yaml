@@ -7591,6 +7591,9 @@ importers:
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../citing
+      '@civicsmith/slice-contradiction-acts':
+        specifier: workspace:*
+        version: link:../contradiction-acts
       '@civicsmith/slice-import-keeping':
         specifier: workspace:*
         version: link:../import-keeping
@@ -7648,6 +7651,9 @@ importers:
       '@civicsmith/world-docket':
         specifier: workspace:*
         version: link:../../../tools/world-docket
+      '@civicsmith/world-imported':
+        specifier: workspace:*
+        version: link:../../../tools/world-imported
       '@civicsmith/world-norms':
         specifier: workspace:*
         version: link:../../../tools/world-norms

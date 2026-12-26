@@ -16,7 +16,9 @@ export const isWeaker = (now: Letter, then: Letter): boolean =>
 
 /** The strongest of several letters. */
 export const strongestOf = (letters: readonly [Letter, ...Letter[]]): Letter =>
-  letters.reduce((best, one) => (isWeaker(best, one) || (best.state !== "graded" && one.state === "graded") ? one : best));
+  letters.reduce((best, one) =>
+    isWeaker(best, one) || (best.state !== "graded" && one.state === "graded") ? one : best,
+  );
 
 const rowOf = (state: State, question: string, strength: string) => {
   const [row] = state.rows(

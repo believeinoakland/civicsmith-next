@@ -24,10 +24,7 @@ export async function reevaluationOfRun(
   ctx: CallContext,
   args: { readonly question: string },
 ): Promise<
-  Outcome<
-    C.Reevaluation & { readonly closed: readonly C.CauseClosed[] },
-    "question_unknown" | "question_divided"
-  >
+  Outcome<C.Reevaluation & { readonly closed: readonly C.CauseClosed[] }, "question_unknown" | "question_divided">
 > {
   const look = await lookAt(new Reading(state, ctx), args.question);
   if (!look.ok) return look;

@@ -8,7 +8,11 @@ import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
 const PAGE = 200;
-export function basesOf(state: State, ctx: CallContext, question: string): Outcome<readonly BasisHeld[], QuestionUnknown> {
+export function basesOf(
+  state: State,
+  ctx: CallContext,
+  question: string,
+): Outcome<readonly BasisHeld[], QuestionUnknown> {
   const all: BasisHeld[] = [];
   let after: string | null = null;
   do {

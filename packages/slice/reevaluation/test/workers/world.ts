@@ -74,7 +74,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   );
   value(registerRestingReader(withholding, STEPS_PACKAGE.name, stepsResting(steps)));
   const own = holds(REEVALUATION_PACKAGE);
-  value(
+  const reevaluating = value(
     startReevaluation({
       ...both,
       ...own,
@@ -87,6 +87,6 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     }),
   );
   await beneath.open();
-  return { ...beneath, ...using(beneath) };
+  return { ...beneath, ...using(beneath), reevaluating };
 }
 export type World = Awaited<ReturnType<typeof world>>;

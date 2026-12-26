@@ -3,14 +3,9 @@
   "compilerOptions": {
     "outDir": "../../dist/test/workers",
     "rootDir": ".",
-    "types": [
-      "@cloudflare/workers-types",
-      "node"
-    ]
+    "types": ["@cloudflare/workers-types", "node"]
   },
-  "include": [
-    "*.ts"
-  ],
+  "include": ["*.ts"],
   "references": [
     {
       "path": "../.."
@@ -215,6 +210,12 @@
     },
     {
       "path": "../../../../slice/standing-acts"
+    },
+    {
+      "path": "../../../../../tools/world-imported"
+    },
+    {
+      "path": "../../../../slice/contradiction-acts"
     }
   ]
 }

@@ -58,7 +58,8 @@ export const held = <K extends C.CauseCode>(
 
 /** Whether the call may be told of a cause: one reached only through legs it may not see is not there for it. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
-export const isTold = ({ told, legs }: HeldCause): boolean => told && (legs.length === 0 || legs.some((one) => one.seen));
+export const isTold = ({ told, legs }: HeldCause): boolean =>
+  told && (legs.length === 0 || legs.some((one) => one.seen));
 
 /** A cause as the call reads it, which `isTold` has said it may: the legs it may not see are left out. */
 export function shown({ cause, code, since, says, legs }: HeldCause): C.Cause {
