@@ -15,9 +15,9 @@ type Run = { readonly at: number; readonly end: number; readonly forms: readonly
 const wholly = ({ pattern }: LanguageWord): RegExp => new RegExp(`^(?:${pattern.re.normalize("NFC")})$`, pattern.flags);
 
 /** A heading's words, however they are parted: by blanks, marks, digits or capitals, which `written` has as blanks. */
-function partsOf(written: string): readonly Part[] {
+function partsOf(written: string, words = /\p{L}[\p{L}\p{M}]*/gu): readonly Part[] {
   let end = 0;
-  return Array.from(written.matchAll(/\p{L}[\p{L}\p{M}]*/gu), ({ 0: word, index: from }) => {
+  return Array.from(written.matchAll(words), ({ 0: word, index: from }) => {
     const after = written.slice(end, from);
     end = from + word.length;
     return { word, from, to: end, after };
@@ -44,6 +44,20 @@ function standsIn(runs: readonly Run[], word: LanguageWord): readonly Run[] {
     if (run.forms.some((form) => pattern.test(form)) && !found.some((one) => run.at <= one.at && one.end <= run.end))
       found.push(run);
   return found;
+}
+
+/** Whether a piece of a heading counts or measures addresses or telephone numbers, as "number of addresses" and "phones
+ *  per household" do. "House number of address" and "phone number of address" don't: the number there is a contact's. */
+function counts(piece: string, counting: readonly LanguageWord[], contacts: readonly LanguageWord[]): boolean {
+  const runs = runsOf(piece, partsOf(piece, /[#%]|\p{L}[\p{L}\p{M}]*/gu));
+  const named = contacts.flatMap((one) => standsIn(runs, one));
+  return counting.some((word) =>
+    standsIn(runs, word).some(({ at, end }) =>
+      word.value === "before"
+        ? named.some((one) => at < one.at) && !named.some((one) => one.at < at && at <= one.end)
+        : named.some((one) => one.at <= at && one.end < end),
+    ),
+  );
 }
 
 /** What tells of the words after "address" or "street" whether they leave the street in the column: they name no other
@@ -89,9 +103,16 @@ export function headingReads(view: View, heading: string): "address" | "phone" |
     phone_heading_words: ofPhone,
     address_part_heading_words: ofPart,
     other_address_heading_words: ofOther,
+    counting_heading_words: counting,
   } = held.words.words;
 
-  const written = given.replace(/(\p{Ll}\p{M}*)(\p{Lu})/gu, "$1 $2").toLowerCase();
+  const whole = given.replace(/(\p{Ll}\p{M}*)(\p{Lu})/gu, "$1 $2").toLowerCase();
+  // A piece that counts says nothing of what the others name, as in "phone, total addresses".
+  const contacts = [...ofPhone, ...ofAddress.filter(({ value }) => value !== "beside_street" && value !== "joining")];
+  const pieces = whole.split(/[,;/&+]/);
+  const naming = pieces.filter((piece) => !counts(piece, counting, contacts));
+  if (naming.length === 0) return null;
+  const written = naming.length === pieces.length ? whole : naming.join(",");
   const parts = partsOf(written);
   const runs = runsOf(written, parts);
   const valued = (list: readonly LanguageWord[], value: string) => list.filter((one) => one.value === value);
