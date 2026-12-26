@@ -8,7 +8,7 @@ As of 26 December 2026, 08:50 UTC, `main` at pull request 864, by **Arch #14** (
 
 - **Bob's saved private rules.** He brings them in his own user instructions; they are never committed. If your context has none, ask him before you start.
 - **The environment's settings,** which Bob makes; ask for no value in chat. For the canon: the variables `CANON_URL`, `CANON_TOKEN` (a placeholder) and `NODE_USE_ENV_PROXY`, its Worker's host allowed, and its session token as a network secret for that host ([`tools/canon/README.md`](../../tools/canon/README.md)). Also the token for Cloudflare, the administration token (`CLAUDE.md`), and GitHub for both repositories. Step 0 of [`NEXT-SESSION-PROMPT.md`](NEXT-SESSION-PROMPT.md) says how to try them. Without the canon nothing can be folded.
-- **The port state page,** a private artifact of the old account (slug `80684570-1eb9-48b5-8d60-240d733b95a1`). If you can't open or update it, make a new one from [`port-state-notes.md`](port-state-notes.md); Bob can give you the old one's source text.
+- **The port state page,** a private artifact of this account, made on 26 December (slug `66f82dc2-d3b2-4aed-9038-7ba90232b7a4`; an older one of the same name, `15140722-35c1-4861-866d-d96e906bc28d`, is of 24 December). If you can't open or update it, make a new one from [`port-state-notes.md`](port-state-notes.md).
 
 ## To do first
 
