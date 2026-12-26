@@ -6,10 +6,11 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type DeterminationId, determinationOf } from "@civicsmith/slice-determinations";
 import { gate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import { stepOf } from "@civicsmith/slice-steps";
+import { type SuccessId, successOf } from "@civicsmith/slice-success-records";
 import { type EntityId, entitySeen } from "@civicsmith/substrate-entities";
 import { holderOf } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
-import type { HeldAction } from "./held.ts";
+import { type HeldAction, placeHeld } from "./held.ts";
 import { type ActionParts, isQuoted, isSlot, type Quoted, type Slot } from "./parts.ts";
 import { type State, sightInto } from "./state.ts";
 import { isObject } from "./values.ts";
@@ -71,6 +72,18 @@ export class Eyes {
     );
     return this.#unless(hidden, id);
   }
+  success(id: SuccessId): SuccessId | null {
+    const hidden = this.#once(
+      `hidden ${id}`,
+      () => !successOf(this.state.given.successes, this.ctx, id).ok || this.#tells(id),
+    );
+    return this.#unless(hidden, id);
+  }
+  /** Another action, which is its own project's to show. */
+  action(id: C.ActionId): C.ActionId | null {
+    const at = placeHeld(this.state, id);
+    return this.#unless(at === null || sightInto(this.state, this.ctx, at.project) === null, id);
+  }
   step(id: Exclude<C.ActionHeld["step"], null>): typeof id | null {
     return this.#unless(!stepOf(this.state.given.steps, this.ctx, id).ok, id);
   }
@@ -111,23 +124,23 @@ export class Eyes {
 
   // ---- the addressee ----
 
-  /** Who holds an office today, by the team's own day; `null` where the record names nobody, or nobody the call may
-   *  see. */
-  // canon:mfvt1j — Offices are addressed by their role, showing who holds the office that day, never a person
-  #heldBy(office: EntityId): EntityId | null {
-    const { view } = this.state.given.profiles();
-    const zone = isObject(view.time_zone) ? view.time_zone.zone : view.time_zone;
-    if (typeof zone !== "string") return null;
-    const now = `${this.state.instant().slice(0, 19)}Z`;
-    const value = localDay(now, zone);
-    if (typeof value !== "string") return null;
-    const holds = holderOf(this.state.given.organisations, this.ctx, office, { value, precision: "day", zone });
-    return holds.ok ? holds.value.holder : null;
-  }
   addressee(to: ActionParts["to"]): C.Addressee {
-    if (to.is === "office") return { ...to, heldBy: this.#heldBy(to.office) };
+    if (to.is === "office") return { ...to, heldBy: holderToday(this.state, this.ctx, to.office) };
     return this.read(to) as C.Addressee;
   }
+}
+
+/** Who holds an office today, by the team's own day; `null` where the record names nobody, or nobody the call may see. */
+// canon:mfvt1j — Offices are addressed by their role, showing who holds the office that day, never a person
+export function holderToday(state: State, ctx: CallContext, office: EntityId): EntityId | null {
+  const { view } = state.given.profiles();
+  const zone = isObject(view.time_zone) ? view.time_zone.value : null;
+  if (typeof zone !== "string") return null;
+  const now = `${state.instant().slice(0, 19)}Z`;
+  const value = localDay(now, zone);
+  if (typeof value !== "string") return null;
+  const holds = holderOf(state.given.organisations, ctx, office, { value, precision: "day", zone });
+  return holds.ok ? holds.value.holder : null;
 }
 
 /** A kept shape as it is read. */

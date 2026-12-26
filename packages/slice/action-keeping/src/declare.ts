@@ -33,8 +33,8 @@ export const ACTION_KEEPING_PACKAGE: PackageDeclaration<MeaningScope> = Object.f
   idKinds: Object.freeze([ACTION_ID, ENTRY_ID]),
   dependsOn: Object.freeze(
     ["kernel-store", "kernel-ops", "kernel-record"]
-      .concat("slice-determinations", "slice-project-stances", "slice-steps")
-      .concat("substrate-entities", "substrate-organisations")
+      .concat("slice-determinations", "slice-project-stances", "slice-steps", "slice-success-records")
+      .concat("substrate-entities", "substrate-obligations", "substrate-organisations")
       .map(nameOf),
   ),
 }) as PackageDeclaration<MeaningScope>;
@@ -98,6 +98,7 @@ const look = <A, T extends JsonValue, K extends string>(
 export const PARSE = {
   correspondence: parser<ArgsOf<typeof C.correspondence>>({ action: text, after: orNull(text), limit: number }),
   responsesOf: parser<ArgsOf<typeof C.responsesOf>>({ office: text, after: orNull(text), limit: number }),
+  projectActions: parser<ArgsOf<typeof C.projectActions>>({ project: text, after: orNull(text), limit: number }),
 };
 const { orNull: or, record, text: said, whole } = shapes;
 /** What every page of a read takes beside what it is of. */
@@ -115,4 +116,9 @@ export const responsesOf: typeof C.responsesOf = look("responses_of", PARSE.resp
   purpose:
     "Lists every reply the team had in one office's own words, newest first, with how many there are, how many of the team's sendings still wait and how many went unanswered. These are facts, and no pattern is drawn from them.",
   args: record("Which office.", { office: said("The office's id."), ...PAGE_SHAPE }),
+});
+export const projectActions: typeof C.projectActions = look("project_actions", PARSE.projectActions, {
+  purpose:
+    "Lists what one project sent out, newest first, in short: the kind of each action, whom it speaks to and how it stands. Nothing planned, confidential or of a counsel matter is in it. It is what somebody invited to the project may see of its actions.",
+  args: record("Which project.", { project: said("The project's id."), ...PAGE_SHAPE }),
 });

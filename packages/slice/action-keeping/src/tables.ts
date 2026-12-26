@@ -38,7 +38,7 @@ export const ACTION = table(
 );
 /** Each act on an action, in the order done: its history, and what the state is worked out from (`fold.ts`). `owed` is
  *  what the start or a change says of a reply, `yes`, `no` or `unsaid`, `null` where it says nothing of it; `resolution`
- *  a move's; `wrote` the slot of the words the history shows for it. */
+ *  a move's; `wrote` the slot of the words the history shows for it, as `value` below has one. */
 export const DEED = table(
   "deed",
   (t) => [

@@ -11,6 +11,7 @@ import {
   type HeldCases,
   startDeterminations,
 } from "@civicsmith/slice-determinations";
+import { GUIDE_WORK_KINDS, GUIDES_PACKAGE, startGuides } from "@civicsmith/slice-guides";
 import { SUCCESS_RECORDS_PACKAGE, SUCCESS_RECORDS_TYPES, startSuccessRecords } from "@civicsmith/slice-success-records";
 import { starter, value } from "@civicsmith/world";
 import { contentsOf } from "@civicsmith/world/slice-content";
@@ -107,10 +108,32 @@ export const successesOf = starter("slice-success-records", (w) => {
       bindings: bindingsOf(w),
       time: timeOf(w),
       entities: entitiesOf(w),
+      analysis: analysisOf(w),
       contribute: w.authority.contribute,
       demandKinds: w.demandKinds,
       jurisdiction: () => w.jurisdiction(),
       whole: w.whole,
+      clock: w.clock,
+      randomness: w.randomness,
+    }),
+  );
+});
+
+/** The guides of the team and of its place. Which kinds of action a member can start is told by the profile alone, until
+ *  `slice/action`, which tells it, stands. */
+export const guidesOf = starter("slice-guides", (w) => {
+  const own = w.holds(GUIDES_PACKAGE);
+  const kinds = w.jurisdiction().view.action_kinds;
+  const given = Array.isArray(kinds) ? kinds.flatMap((one: { readonly kind?: unknown }) => one.kind ?? []) : [];
+  return value(
+    startGuides({
+      store: own.store,
+      ops: own.ops,
+      work: own.work(GUIDE_WORK_KINDS),
+      contribute: w.authority.contribute,
+      jurisdiction: () => w.jurisdiction(),
+      actionKinds: () => given.map(String),
+      team: w.team,
       clock: w.clock,
       randomness: w.randomness,
     }),

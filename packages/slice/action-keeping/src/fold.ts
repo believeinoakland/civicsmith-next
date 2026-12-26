@@ -145,7 +145,8 @@ function states(done: readonly Done[]): readonly ActionState[] {
 export const stateAfter = (done: readonly Done[]): ActionState => states(done).at(-1) ?? "planned";
 
 /** The acts that put something in the place of what stood, whatever they do to the state: after one an action reads
- *  otherwise (`ActionSeen`), as after any other act that moved the state or took a layout away. */
+ *  otherwise (`ActionSeen`), as after any other act that moved the state or took a layout away. A change of an entry
+ *  alone, of what a reply says of quoting, is none. */
 const REPLACES: ReadonlySet<string> = new Set(["started", "changed", "moved", "reply_laid_out", "expunged"]);
 /** The act by which an action read as it does after the last of these, given how it stood before that one. */
 export function stampAfter(
@@ -158,7 +159,8 @@ export function stampAfter(
   const unlaid =
     last.did === "taken_back" &&
     done.some((one) => one.did === "reply_laid_out" && one.letter?.entry === last.letter?.entry);
-  return before === null || REPLACES.has(last.did) || unlaid || before.state !== state ? last.act : before.stamp;
+  const replaces = REPLACES.has(last.did) && !(last.did === "changed" && last.letter !== null);
+  return before === null || replaces || unlaid || before.state !== state ? last.act : before.stamp;
 }
 /** How an action stands after these acts, worked out act by act as it was when each was done: by what stood until the
  *  next taking back, since only that changes what counted before it. */

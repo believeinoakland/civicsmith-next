@@ -12,8 +12,8 @@ import type * as C from "../contract.ts";
 import { claimCheck } from "./bundle.ts";
 import * as D from "./declare.ts";
 import { placeHeld } from "./held.ts";
-import { kindNow as kindOf } from "./kinds.ts";
 import { correspondenceRun, projectOf, responsesOfRun } from "./letters.ts";
+import { projectActionsRun } from "./lists.ts";
 import { EDGES, State, sightInto, Writing } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -66,6 +66,7 @@ export const startActionKeeping: typeof C.startActionKeeping = (start) => {
   const provided = [
     provide(D.correspondence, PARSE.correspondence, correspondenceRun),
     provide(D.responsesOf, PARSE.responsesOf, responsesOfRun),
+    provide(D.projectActions, PARSE.projectActions, projectActionsRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept({
@@ -73,5 +74,3 @@ export const startActionKeeping: typeof C.startActionKeeping = (start) => {
     writing: new Writing(state) as unknown as C.HeldActionsWriter,
   });
 };
-
-export const kindNow: typeof C.kindNow = (held, kind) => kindOf(State.of(held), kind);

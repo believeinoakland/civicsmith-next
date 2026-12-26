@@ -13767,12 +13767,30 @@ importers:
 
   tools/world-actions:
     dependencies:
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../packages/kernel/grammar
+      '@civicsmith/slice-content':
+        specifier: workspace:*
+        version: link:../../packages/slice/content
       '@civicsmith/slice-determinations':
         specifier: workspace:*
         version: link:../../packages/slice/determinations
+      '@civicsmith/slice-guides':
+        specifier: workspace:*
+        version: link:../../packages/slice/guides
       '@civicsmith/slice-success-records':
         specifier: workspace:*
         version: link:../../packages/slice/success-records
+      '@civicsmith/substrate-norm-binding':
+        specifier: workspace:*
+        version: link:../../packages/substrate/norm-binding
+      '@civicsmith/substrate-norms':
+        specifier: workspace:*
+        version: link:../../packages/substrate/norms
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../packages/substrate/time
       '@civicsmith/world':
         specifier: workspace:*
         version: link:../world

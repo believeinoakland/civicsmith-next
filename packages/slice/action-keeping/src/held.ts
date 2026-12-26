@@ -5,10 +5,10 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type Done, type Letter, standingAfter } from "./fold.ts";
-import type { ActionParts, Arisen, EntryParts, EntrySays } from "./parts.ts";
+import type { ActionParts, Arisen, EntryParts, EntrySays, Slot } from "./parts.ts";
 import type { State } from "./state.ts";
 import { ACTION, DEED, ENTRY, SAID, STANDING, WORDS } from "./tables.ts";
-import { jsonOf, textOf } from "./values.ts";
+import { jsonOf } from "./values.ts";
 
 /** Who did an act, and when. */
 export type By = { readonly act: C.ActionActId; readonly by: Actor; readonly at: Instant };
@@ -20,7 +20,7 @@ export type Deed = By & {
   readonly pressure: C.ActionDeed["pressure"];
   readonly owed: Done["owed"];
   readonly resolution: C.Resolution | null;
-  readonly wrote: string | null;
+  readonly wrote: Slot | null;
 };
 /** Something stated, and by which act. */
 type Stated<T> = By & { readonly value: T };
@@ -62,7 +62,7 @@ export type HeldAction = By & {
 
 const moment = (at: string | null): number | null => (at === null ? null : Date.parse(at));
 /** The first and last moments an entry may have happened. */
-function spanOf(at: When): Pick<Letter, "earliest" | "latest"> {
+export function spanOf(at: When): Pick<Letter, "earliest" | "latest"> {
   const covers = bounds(at);
   if ("refused" in covers) return { earliest: null, latest: null };
   return { earliest: moment(covers.earliest), latest: moment(covers.latest) };
@@ -83,7 +83,7 @@ export function heldAction(state: State, action: string): HeldAction | null {
       pressure: one.pressure as Deed["pressure"],
       owed: one.owed as Deed["owed"],
       resolution: one.resolution as Deed["resolution"],
-      wrote: textOf(one.wrote),
+      wrote: one.wrote === null ? null : jsonOf<Slot>(one.wrote),
     }),
   );
   const doneBy = new Map(deeds.map((one) => [one.act, one]));

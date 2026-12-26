@@ -3,14 +3,21 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/beneath.ts"
+    ".": "./src/beneath.ts",
+    "./cases": "./src/cases.ts"
   },
   "scripts": {
     "typecheck": "tsc -b"
   },
   "dependencies": {
+    "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-determinations": "workspace:*",
+    "@civicsmith/slice-guides": "workspace:*",
     "@civicsmith/slice-success-records": "workspace:*",
+    "@civicsmith/substrate-norm-binding": "workspace:*",
+    "@civicsmith/substrate-norms": "workspace:*",
+    "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/world": "workspace:*",
     "@civicsmith/world-stances": "workspace:*"
   },
