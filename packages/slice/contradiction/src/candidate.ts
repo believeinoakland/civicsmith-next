@@ -1,6 +1,6 @@
 // A candidate as its row holds it, who may see it, and what it is now: its weight and state are worked out here alone,
 // at each reading, from what was judged, what was done and the question it was taken up as.
-import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type { LegKey, QuestionId } from "@civicsmith/slice-inquiry";
@@ -183,90 +183,127 @@ export function candidateSeen(eyes: Eyes, given: unknown): Candidate | null {
 }
 
 /** The candidates over two sides that the call may see: the conflict, and the judgment that there is none, one given on
- *  all of their text before one given on a part of it. With `isJoined`, something that the call may be told of joins the
- *  two, so that each stands by that, whatever it was raised by. */
+ *  all of their text before one given on a part of it. */
 export function candidatesOver(
   eyes: Eyes,
   a: Side,
   b: Side,
-  isJoined: boolean,
 ): { readonly conflict: Candidate | null; readonly none: Candidate | null } {
   const all = eyes.state
     .rows(sql`SELECT * FROM ${CANDIDATE} WHERE pair = ${pairKey(a, b)} AND gave_way = 0 ORDER BY hides, n`)
     .map(candidateRead)
-    .filter((one) => (isJoined ? seesSides(eyes, one) : seesWhole(eyes, one)));
+    .filter((one) => seesWhole(eyes, one));
   const none = all.filter(isNoConflict);
   return {
     conflict: all.find((one) => !isNoConflict(one)) ?? null,
     none: none.find(({ inPart }) => !inPart) ?? none[0] ?? null,
   };
 }
-export const noConflictOf = (eyes: Eyes, one: Candidate): JudgedNoConflict => {
-  const { words, ...left } = whyRaised(eyes, one);
-  return {
-    judged: one.id,
-    label: one.label === "precision" ? "precision" : "unrelated",
-    by: one.machine ? "machine" : { member: one.by },
-    reason: words,
-    ...left,
-    at: one.at,
-    readInPart: one.inPart,
-  };
-};
+export const noConflictOf = (eyes: Eyes, one: Candidate): JudgedNoConflict => ({
+  judged: one.id,
+  label: one.label === "precision" ? "precision" : "unrelated",
+  readInPart: one.inPart,
+  ...(isOfKept(eyes, one)
+    ? { by: null, at: null, reason: null, membersOnly: true }
+    : {
+        by: one.machine ? "machine" : { member: one.by },
+        at: one.at,
+        reason: textsOf(eyes.state, one.id).words,
+      }),
+});
 
-/** Whether the call sees what two sides were joined through. Two passages are joined through an entity that their
- *  documents name, which is not told where only a text kept from the call names it. */
+const arePassages = (sides: readonly [Side, Side]): sides is readonly [PassageSide, PassageSide] =>
+  sides.every((side) => "passage" in side);
+/** Whether a kept text may have joined two sides, for all that the call is told: two passages, the document of either of
+ *  which holds one. Then nothing is told by what a candidate over them keeps of its raising. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+const mayHideJoining = (eyes: Eyes, sides: readonly [Side, Side]): sides is readonly [PassageSide, PassageSide] =>
+  arePassages(sides) && sides.some(({ passage }) => eyes.keptIn(passage.document) !== null);
+
+/** Whether a question was opened of a candidate over two sides, which gave it the two as its legs. */
+const isOfThem = ({ state }: Eyes, question: string, [a, b]: readonly [Side, Side]): boolean =>
+  state.row(
+    sql`SELECT 1 AS found FROM ${TAKEN} t JOIN ${CANDIDATE} c ON c.candidate = t.candidate WHERE t.question = ${question} AND c.pair = ${pairKey(a, b)} LIMIT 1`,
+  ) !== null;
+
+/** Whether something joins two sides now, as the call may be told: the one place that says so, for a pair that is
+ *  formed and for a candidate over which something may be kept. An entity joins two passages by what both documents name
+ *  to the call, and by no naming that is disputed or stale. A question opened of a candidate over the two joins nothing
+ *  where a kept text may have joined them before. */
 // canon:m3nb22 — A count is a disclosure
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export function seesThrough(eyes: Eyes, through: Joining["through"], sides: readonly Side[]): boolean {
-  if ("question" in through) return eyes.thing(through.question);
-  if ("entity" in through)
-    return sides.every((side) => !("passage" in side) || eyes.mayTell(side.passage.document, through.entity));
-  return eyes.piece(through.passage.document, through.passage.address) !== null;
+export function joins(eyes: Eyes, through: Joining["through"], sides: readonly [Side, Side]): boolean {
+  if ("passage" in through) return eyes.piece(through.passage.document, through.passage.address) !== null;
+  if ("question" in through)
+    return eyes.thing(through.question) && !(mayHideJoining(eyes, sides) && isOfThem(eyes, through.question, sides));
+  if (!arePassages(sides)) return true;
+  return sides.every(({ passage }) => eyes.concerned(passage.document).since.has(through.entity));
 }
-/** What joins two passages now that the call may be told of: an entity that both documents name to it, or a question it
- *  sees, one basis of which has the two as legs of opposite roles; `null` for neither. */
+
+type JoinedOpenly = { readonly joining: Joining; readonly since: number };
+/** What joins two passages now, and since when: an entity, or a question one basis of which has the two as legs of
+ *  opposite roles; of several the one that is oldest, and `null` where nothing does. */
 // canon:8qveea — Six rules bring two assertions together to be compared
-function joiningOpen(eyes: Eyes, a: PassageSide, b: PassageSide): Joining | null {
-  const named = eyes.concerned(b.passage.document).entities;
-  const entity = eyes.concerned(a.passage.document).entities.find((one) => named.includes(one));
-  if (entity !== undefined) return { key: "same_entity", through: { entity }, roles: null };
-  for (const question of eyes.dependents(a.passage.document))
-    for (const { legs } of eyes.bases(question)) {
-      const as = ({ passage }: PassageSide, role: SideRole): boolean =>
-        legs.some(
-          ({ target, hunch, role: held }) =>
-            !hunch &&
-            held === role &&
-            target.kind === "content" &&
-            target.document === passage.document &&
-            target.address === passage.address,
-        );
-      const [supports, against] = ["supports", "cuts_against"] as const;
-      const through = { question };
-      if (as(a, supports) && as(b, against))
-        return { key: "opposite_roles", through, roles: { a: supports, b: against } };
-      if (as(a, against) && as(b, supports))
-        return { key: "opposite_roles", through, roles: { a: against, b: supports } };
+const joinedOpenly = (eyes: Eyes, a: PassageSide, b: PassageSide): JoinedOpenly | null =>
+  eyes.once("joined openly", pairKey(a, b), () => {
+    const found: JoinedOpenly[] = [];
+    const [one, other] = [eyes.concerned(a.passage.document), eyes.concerned(b.passage.document)];
+    for (const entity of one.entities) {
+      const through = { entity };
+      if (!joins(eyes, through, [a, b])) continue;
+      const since = Math.max(one.since.get(entity) ?? 0, other.since.get(entity) ?? 0);
+      found.push({ joining: { key: "same_entity", through, roles: null }, since });
     }
-  return null;
-}
-/** What joined two sides, as the call is told it: `null` where a member did, or where it may not see through what.
- *  Where that is an entity named to it by no text it is given, what joins the two openly now is told in its place; and
- *  `kept` where nothing does: for this call the candidate doesn't stand. It is the one place that says so, and is asked
- *  at each telling, so that a text kept later holds back what was made before. */
+    for (const question of eyes.dependents(a.passage.document)) {
+      const through = { question };
+      if (!joins(eyes, through, [a, b])) continue;
+      for (const { legs } of eyes.bases(question)) {
+        const citedAt = ({ passage }: PassageSide, role: SideRole): number =>
+          Math.min(
+            ...legs.flatMap(({ target, hunch, role: held, at }) =>
+              !hunch &&
+              held === role &&
+              target.kind === "content" &&
+              target.document === passage.document &&
+              target.address === passage.address
+                ? [Date.parse(at)]
+                : [],
+            ),
+          );
+        for (const roles of [
+          { a: "supports", b: "cuts_against" },
+          { a: "cuts_against", b: "supports" },
+        ] as const) {
+          const since = Math.max(citedAt(a, roles.a), citedAt(b, roles.b));
+          if (Number.isFinite(since)) found.push({ joining: { key: "opposite_roles", through, roles }, since });
+        }
+      }
+    }
+    return found.reduce<JoinedOpenly | null>(
+      (first, each) => (first === null || each.since < first.since ? each : first),
+      null,
+    );
+  });
+
+type Raising = Pick<Candidate, "a" | "b" | "joined">;
+/** What joined two sides, as the call is told it: `null` where a member did, or where it may not see through what. Where
+ *  a kept text may have, what joins the two openly now is told, whatever did; and `kept` where nothing does: for this
+ *  call the candidate doesn't stand. It is asked at each telling, so that a text kept later holds back what was made
+ *  before. */
 // canon:m3nb22 — A count is a disclosure
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export function joiningTold(
-  eyes: Eyes,
-  { a, b, joined }: Pick<Candidate, "a" | "b" | "joined">,
-): Joining | null | "kept" {
+export function joiningTold(eyes: Eyes, { a, b, joined }: Raising): Joining | null | "kept" {
+  const sides = [a, b] as const;
+  if (mayHideJoining(eyes, sides)) return joinedOpenly(eyes, ...sides)?.joining ?? "kept";
   if (joined === null) return null;
-  if (seesThrough(eyes, joined.through, [a, b])) return joined;
-  if (!("entity" in joined.through) || !("passage" in a) || !("passage" in b)) return null;
-  return joiningOpen(eyes, a, b) ?? "kept";
+  return "entity" in joined.through || joins(eyes, joined.through, sides) ? joined : null;
+}
+/** Since when something open joins the two sides of a candidate, where a kept text may have before; else `null`. */
+export function openSince(eyes: Eyes, { a, b }: Raising): number | null {
+  const sides = [a, b] as const;
+  return mayHideJoining(eyes, sides) ? (joinedOpenly(eyes, ...sides)?.since ?? null) : null;
 }
 /** The same, of a candidate that stands for the call. */
 export function joiningSeen(eyes: Eyes, one: Candidate): Joining | null {
@@ -354,21 +391,21 @@ export function textsOf(state: ContradictionState, act: string): Texts {
   return { words: text("own"), a: text("a"), b: text("b") };
 }
 
-/** Whether what the machine wrote of a candidate may rest on a text kept from the call: one in a document that a side is
- *  in, or in that of the passage which joined the two. It goes by the documents alone, so that nothing is told of what
- *  else joined them. */
+/** Whether who raised a candidate, when and why are kept from the call: a document that a side is in, or that of the
+ *  passage which joined the two, holds a text kept from it, on which the reason may rest, or which may have joined them.
+ *  It goes by the documents alone, so that nothing is told of what did. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export function isOfKept(eyes: Eyes, { a, b, joined }: Pick<Candidate, "a" | "b" | "joined">): boolean {
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function isOfKept(eyes: Eyes, { a, b, joined }: Raising): boolean {
   const through = joined !== null && "passage" in joined.through ? [joined.through.passage.document] : [];
   const documents = [...eyes.documentsOf(a), ...eyes.documentsOf(b), ...through];
   return documents.some((one) => eyes.keptIn(one) !== null);
 }
-/** Why a candidate was raised, in the words of whoever did; the machine's are left out, and said to be, where they may
- *  rest on a text kept from the call. */
-export function whyRaised(eyes: Eyes, one: Candidate): { readonly words: string | null; readonly membersOnly?: true } {
-  if (one.machine && isOfKept(eyes, one)) return { words: null, membersOnly: true };
-  return { words: textsOf(eyes.state, one.id).words };
-}
+/** A candidate's place in a list, by the order raised; of one whose raising is kept from the call a place above every
+ *  other, drawn from its id, since between two others it would tell when it was raised. */
+// canon:m3nb22 — A count is a disclosure
+export const placeOf = (eyes: Eyes, one: Candidate): number =>
+  isOfKept(eyes, one) ? 2 ** 46 + Number.parseInt(sha256(one.id).slice(0, 11), 16) : one.n;
 
 /** Whether an act where the sides stand is one that `reopened` takes back while it stands. */
 export const isUndoable = ({ did, question }: Act): boolean =>

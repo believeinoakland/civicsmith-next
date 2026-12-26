@@ -212,8 +212,7 @@ async function judge(reads: Reads, found: Found, standing: PairStanding): Promis
     return areAbout ? formedThrough(through) : null;
   }
   if (key === "same_entity" && "passage" in a && "passage" in b && "entity" in through) {
-    const areJoined = [a, b].every(({ passage }) => reads.concerns(passage.document).includes(idOf(through.entity)));
-    if (!areJoined || !isCited(reads, a.passage) || !isCited(reads, b.passage)) return null;
+    if (!isCited(reads, a.passage) || !isCited(reads, b.passage)) return null;
     const [one, other] = [await reads.side(a), await reads.side(b)];
     const [kindA, kindB] = [kindOf(one), kindOf(other)];
     const areKinds = kindA !== null && kindB !== null;

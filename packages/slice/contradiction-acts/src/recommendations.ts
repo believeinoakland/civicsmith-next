@@ -230,7 +230,9 @@ export async function faredRun(
       }
     }
     const lead = one.joined === null ? undefined : dismissals.get(one.joined.key);
-    if (lead === undefined || !one.raised.machine || one.weight !== "lead" || !isSince(one.raised.at)) continue;
+    // One whose raising isn't told is counted under no key: who raised it, and since when it is there, would be told so.
+    if (lead === undefined || one.raised?.machine !== true || one.weight !== "lead" || !isSince(one.raised.at))
+      continue;
     lead.judged += 1;
     if (one.dismissedAs !== null) lead.dismissed[one.dismissedAs] += 1;
   }

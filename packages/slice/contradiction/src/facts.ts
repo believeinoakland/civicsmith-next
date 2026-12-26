@@ -17,7 +17,7 @@ const NOT_READ: Unstated = { undetermined: "not_read" };
 
 /** The entities a side concerns, as the record holds them and the call may be told. */
 export const entitiesOf = (eyes: Eyes, side: Side): readonly Id<string>[] => concernedBy(eyes, side).entities;
-const concernedBy = (eyes: Eyes, side: Side): Concerned =>
+const concernedBy = (eyes: Eyes, side: Side): Omit<Concerned, "since"> =>
   "passage" in side ? eyes.concerned(side.passage.document) : { entities: statedOf(eyes, side), isInPart: false };
 /** The entities that whoever recorded a side stated of it; none of a passage. */
 function statedOf(eyes: Eyes, side: Side): readonly Id<string>[] {
@@ -106,7 +106,7 @@ export async function factsOn(stated: Stated, a: Side, b: Side): Promise<readonl
 
   const [first, second] = [concernedBy(eyes, a), concernedBy(eyes, b)];
   const [of, against] = [first.entities, second.entities];
-  const named = (side: Side, { entities, isInPart }: Concerned): Given =>
+  const named = (side: Side, { entities, isInPart }: Omit<Concerned, "since">): Given =>
     entities.length === 0
       ? isInPart
         ? NOT_READ

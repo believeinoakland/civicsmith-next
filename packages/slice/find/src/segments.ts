@@ -107,33 +107,38 @@ type Going = {
   isNumbers: boolean;
 };
 
-/** One table: its first row; its columns by their number, `null` for one that holds something else; whether all its
- *  cells are gone through; and the columns that were given. It is kept in a position as it is. */
+/** One table as a position keeps it: which it is; the position its first batch is read after; the columns that were
+ *  given; and whether it is too long for its columns to be told. What stands in it is read again, and never kept, since
+ *  a text of it may be kept from the call by then. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type Table = {
   readonly table: string;
-  readonly top: number;
-  readonly columns: readonly (readonly [number, Going | null])[];
-  readonly isWhole: boolean;
+  readonly from: string | null;
   readonly told: readonly number[];
+  readonly isLong: boolean;
 };
 
 const PLAIN_NUMBER = /^\(?[+-]?\d[\d,]*(?:\.\d+)?\)?$/;
 /** How much of a header is kept: a match shows no more of its words. */
 const HEADER_CHARS = EXCERPT_MAX;
 
-/** Gathers a table cell after cell, and tells which of its columns hold nothing but amounts or dates under their first
+/** Gathers a table cell after cell, from its first, and tells which of its columns hold nothing but amounts or dates under their first
  *  row. */
 // canon:r36beb — "Find in this", and browse
 export class Gathered {
   readonly #matchers: Matchers;
   readonly #currency: readonly RegExp[];
   readonly #table: string;
-  readonly #top: number;
-  readonly #columns: Map<number, Going | null>;
+  readonly #from: string | null;
+  /** The row of its headers: the first that holds something; or, where a text before that may be kept from the call, its
+   *  first of all, since the first told may hold no headers. */
+  #top: number | null;
+  readonly #columns = new Map<number, Going | null>();
   readonly #told: Set<number>;
-  isWhole: boolean;
+  isLong: boolean;
 
-  constructor(matchers: Matchers, view: View, from: Table | { readonly table: string; readonly top: number }) {
+  constructor(matchers: Matchers, view: View, { table, from, told, isLong }: Table, isInPart: boolean) {
+    this.#top = isInPart ? 1 : null;
     this.#matchers = matchers;
     const read = languageWords(view);
     this.#currency = read.ok
@@ -141,27 +146,25 @@ export class Gathered {
           ({ pattern }) => new RegExp(pattern.re, (pattern.flags ?? "i").replace("g", "")),
         )
       : [];
-    this.#table = from.table;
-    this.#top = from.top;
-    this.#columns = new Map("columns" in from ? from.columns.map(([n, going]) => [n, going && { ...going }]) : []);
-    this.#told = new Set("told" in from ? from.told : []);
-    this.isWhole = "isWhole" in from && from.isWhole;
+    this.#table = table;
+    this.#from = from;
+    this.#told = new Set(told);
+    this.isLong = isLong;
   }
 
-  /** As a position keeps it, those columns alone that may still be, or are, of amounts or dates. */
+  /** Whether a cell of it was met. */
+  get isBegun(): boolean {
+    return this.#columns.size > 0;
+  }
+
+  /** As a position keeps it. */
   kept(): Table {
-    const columns = [...this.#columns].filter(([, going]) => !this.isWhole || going !== null);
-    return {
-      table: this.#table,
-      top: this.#top,
-      columns: columns.map(([n, going]) => [n, going && { ...going }]),
-      isWhole: this.isWhole,
-      told: [...this.#told],
-    };
+    return { table: this.#table, from: this.#from, told: [...this.#told], isLong: this.isLong };
   }
 
   add({ cell, text, unit }: Segment): void {
     if (cell === null) return;
+    this.#top ??= cell.row;
     const isHeader = cell.row === this.#top;
     const held = this.#columns.get(cell.column);
     if (held === null || (isHeader && held !== undefined)) return;
@@ -189,9 +192,9 @@ export class Gathered {
     if (!going.isDates && !going.isNumbers) this.#columns.set(cell.column, null);
   }
 
-  /** What a column holds from end to end, `null` for neither. */
+  /** What a column holds from end to end, `null` for neither, and for every one of a table that is too long. */
   held(column: number): ColumnHeld | null {
-    const going = this.#columns.get(column) ?? null;
+    const going = this.isLong ? null : (this.#columns.get(column) ?? null);
     if (going === null || going.filled === 0) return null;
     const { header } = going;
     const isMoney = going.isAmounts || (going.isNumbers && this.#currency.some((sign) => sign.test(header)));

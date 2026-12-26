@@ -1,10 +1,12 @@
 // The world the cases run in: inquiry and every package it depends on, the log of looks and capture among them, bound
 // callers known by name; and
 // contradiction started over them, last.
+
 import assert from "node:assert/strict";
 import { keepTime, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import { type Combination, combine, get } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { CAPTURE_PACKAGE, INFORMATION } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
@@ -313,6 +315,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     >(),
     /** The documents whose whole text is kept inside the team. */
     kept: new Set<string>(),
+    /** Those of which a part is, each with the test of where. */
+    keptIn: new Map<string, (place: Extent) => boolean>(),
     /** The question the run of the caller `asking` is over. */
     question: null as string | null,
   };
@@ -697,7 +701,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     view: () => view,
     contribute,
     position,
-    kept: () => (document) => (here.kept.has(document) ? () => true : null),
+    kept: () => (document) => (here.kept.has(document) ? () => true : (here.keptIn.get(document) ?? null)),
     clock,
     randomness,
   });

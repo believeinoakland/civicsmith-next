@@ -144,6 +144,7 @@ import {
 } from "./src/declare.ts";
 import { MACHINE_INSTRUCTIONS as MACHINE_INSTRUCTIONSImpl } from "./src/instructions.ts";
 import { CONTRADICTION_ITEMS as CONTRADICTION_ITEMSImpl } from "./src/items.ts";
+import { mayHandOver as mayHandOverImpl } from "./src/judging.ts";
 import { KEYS_AWAITING_TEST as KEYS_AWAITING_TESTImpl, PAIRING_KEYS as PAIRING_KEYSImpl } from "./src/keys.ts";
 import {
   FALSE_CONFLICTS_MAX as FALSE_CONFLICTS_MAXImpl,
@@ -308,8 +309,9 @@ export type KeyReport = {
 /** Takes the keys to run (`null` for every one) and what the pairs must be of (`null` for the whole record), and
  *  answers the pairs, by key, with a report of every key. The same record and the same sight give the same pairs, but
  *  that a caller that is no member, the assistant with its member's sight too, is given none that one entity joins
- *  where a side's document names it only in a text kept inside the team, nor any count of one. It judges none of them,
- *  and no answer tells that something was not compared because the call may not see it or isn't told of it. It may
+ *  where a side's document names it only in a text kept inside the team, nor two passages, a document of which holds
+ *  such a text, joined by a question that was opened of a candidate over them; nor any count of one. It judges none of
+ *  them, and no answer tells that something was not compared because the call may not see it or isn't told of it. It may
  *  lag what is held by a moment, and has the same form while it does. */
 // canon:2kffvd — Pairing and judging are separate
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
@@ -422,7 +424,9 @@ export const JUDGMENT_WORK: WorkKind<{ readonly pairs: readonly PairAsked[] }, J
 /** Takes pairs, and asks for them to be judged: the request goes to the member, who may do it or hand it to the
  *  assistant by starting a run, so that no pair is asked for that is for members alone. Where a text was kept inside
  *  the team only since, so that one asked for is so now, the assistant is answered of it as of a pair that was never
- *  formed: `pairsToJudge` gives `null`, and its judgment is refused as `pair_unformed`. Rung: reversible. */
+ *  formed: `pairsToJudge` gives `null`, and its judgment is refused as `pair_unformed`. The request itself, which names
+ *  the pair and its key, is as it was made: whoever hands it on asks `mayHandOver` at that moment, and hands none on
+ *  that it says no of. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const askForJudgments: Op<
@@ -435,7 +439,8 @@ export const askForJudgments: Op<
 /** Takes a judgment of one pair, and holds it as a candidate, marked as the machine's or as the member's who judged
  *  it. The candidate is what is held of the proposal, and the acts on a candidate decide it: no other act accepts
  *  one or sets it aside. Over two sides that a candidate already joins, by whichever key, nothing is written and
- *  that one is answered, with two exceptions, a member's alone: their judgment stands over one that shows nobody a
+ *  that one is answered, with no proposal where its raising isn't told (`Raised` of `slice/contradiction`), with two
+ *  exceptions, a member's alone: their judgment stands over one that shows nobody a
  *  conflict, and makes another beside it; and their `record` over a lead between two things the team holds makes that
  *  lead a duty, as `flagCandidate` does. When a side changes, what was judged of the two as they were stays, and the
  *  pair they make now is judged afresh. The assistant's is held only where its AI has passed the test.
@@ -573,7 +578,7 @@ export type NotStanding = CandidateClosed | CandidateTakenUp;
 
 /** Takes a candidate, and asks in which respects its sides may differ: the request goes to the member, who may hand
  *  it to the assistant by starting a run, so that none is asked for on a candidate that is for members alone; of one
- *  that is so only since, the assistant is answered `candidate_unknown`. Rung: reversible. */
+ *  that is so only since, the assistant is answered `candidate_unknown`, and `mayHandOver` says no. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const askForRespects: Op<
@@ -589,6 +594,17 @@ export const askForRespects: Op<
   | ForeignCode,
   "authored"
 > = askForRespectsImpl;
+/** Takes the handle, the context of the member's call that hands a request on, and what the request of `askForJudgments`
+ *  or of `askForRespects` asks (`WorkRequest.ask` of `kernel/work`), and returns whether every pair in it, or its
+ *  candidate, is still there for a caller that is no member, by what `pairsToCompare` goes by. Whoever hands a request
+ *  to the assistant asks this as it does, and never goes by an answer given before. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const mayHandOver: (
+  acts: ContradictionActs,
+  ctx: CallContext,
+  asked: { readonly pairs: readonly PairAsked[] } | { readonly candidate: string },
+) => Promise<boolean> = mayHandOverImpl;
 /** Takes a recommendation, and holds it on its candidate until a member decides, marked as the machine's. The same
  *  respects recommended again for one candidate are held once. The assistant's is held only where its AI has
  *  passed the test for it. */
@@ -646,7 +662,8 @@ export type RespectTaken = {
  *  many of the machine's leads members dismissed, by key and by reason: counts, never a bare share, and of no member by
  *  name. The first two reasons count as false conflicts, also where a preliminary figure showed itself as one only
  *  after the machine had judged, so the count can say more against the machine than it earned; the third is none. A
- *  lead whose joining the caller may not see (`CandidateShown` of `slice/contradiction`) is counted under no key. */
+ *  lead whose joining the caller may not see (`CandidateShown` of `slice/contradiction`), or isn't told the raising of
+ *  (`Raised`), is counted under no key. */
 // canon:zhqat8 — The rate at which recommendations are accepted is reported per kind, with counts
 // canon:74sanv — The acceptance test is over-strictness, with recall reported beside it
 // canon:m3nb22 — A count is a disclosure

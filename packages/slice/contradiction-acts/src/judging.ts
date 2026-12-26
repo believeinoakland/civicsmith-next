@@ -28,7 +28,7 @@ import { type Answer, accept, type Judged, passOn, refuse } from "./outcome.ts";
 import { type Formed, formedBy } from "./pairing.ts";
 import { Reads } from "./reads.ts";
 import { askedOf, isTeams } from "./sides.ts";
-import { type ActsState, actRefused } from "./state.ts";
+import { ActsState, actRefused } from "./state.ts";
 
 type Worded = SideShown & { readonly words: string };
 /** The pair a key forms for the call now of two sides as they were asked for, with what each says; `null` where it
@@ -119,6 +119,21 @@ export async function askRun(
   for (const pair of pairs) if ((await formedBy(reads, pair, true)) === null) return refuse("pair_members_only");
   const asked = await askForWork(state.given.work, ctx, JUDGMENT_WORK, { pairs }, null);
   return asked.ok ? accept({ request: asked.value.request }) : refuse(asked.code as ForeignCode);
+}
+
+/** Whether every pair a request names, or the candidate it names, is still there for a caller that is no member. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export async function mayHandOver(
+  acts: C.ContradictionActs,
+  ctx: CallContext,
+  asked: Parameters<typeof C.mayHandOver>[2],
+): Promise<boolean> {
+  const state = ActsState.of(acts);
+  if ("candidate" in asked)
+    return candidateToActOn(state.given.acting, ctx, { candidate: asked.candidate, forAnyone: true }) !== null;
+  const reads = new Reads(state, ctx);
+  for (const pair of asked.pairs) if ((await formedBy(reads, pair, true)) === null) return false;
+  return true;
 }
 
 // ---- a judgment held ----

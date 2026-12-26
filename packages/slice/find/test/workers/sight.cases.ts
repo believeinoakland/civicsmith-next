@@ -21,6 +21,7 @@ import {
 import { gated } from "../../src/gate.ts";
 import { FindState } from "../../src/state.ts";
 import { asked, everyPage, hitsOf, idsOf, laneOf, searched, sorted, WHOLE } from "./asks.ts";
+import { docx } from "./made.ts";
 import { type CallerName, DUES, everyRow, id, TIPS, tableOf, value, type World, world } from "./support.ts";
 
 const para = (n: number) => ({ kind: "doc-para", para: n, ref: `paragraph ${n + 1}` });
@@ -312,6 +313,27 @@ export const Cases = casesObject({
       assert.deepEqual(await values("ann"), [byName(2), 0]);
       assert.deepEqual(await values("run"), [byName(1), 2]);
     },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a column's header kept inside the team between two pages is in none that follows": async (state, env) => {
+    const w = await world(state, env);
+    const table = [
+      ["Item", "Secret levy"],
+      ["Pier", "$5"],
+      ["Quay", "$6"],
+    ];
+    const document = await w.read(docx(["It cost $9."], table), { name: "levy.docx" });
+    const page = async (after: string | null) => {
+      const ask = { within: { in: "documents", documents: [document] }, kinds: ["money"], term: null } as const;
+      const { matches, next } = await w.done("run", findInThis, { ask, after, limit: 1 });
+      return { told: matches.map(({ words, read }) => [words, read.as === "column" && read.header]), next };
+    };
+    const first = await page(null);
+    assert.deepEqual(first.told, [["$9", false]]);
+    assert.deepEqual((await page(first.next)).told, [["Secret levy", "Secret levy"]]);
+    w.keptIn.set(document, (place) => place.kind === "doc-para" && [1, 2].includes(place.para));
+    assert.deepEqual((await page(first.next)).told, [["", null]]);
+  },
 
   // canon:xrdpye — A member's standing question that runs without a member's act only reads
   // canon:1y40v2 — Without the assistant: "Find and count", the team's own templates, and standing questions that still run

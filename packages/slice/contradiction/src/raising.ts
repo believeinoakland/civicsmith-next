@@ -5,7 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { aboutRead, isOf } from "./about.ts";
-import { candidatesOver, type Joining, noConflictOf, type Stretch, seesThrough } from "./candidate.ts";
+import { candidatesOver, isOfKept, type Joining, joins, noConflictOf, type Stretch } from "./candidate.ts";
 import { MARKED_MAX, TEXT_MAX } from "./limits.ts";
 import { accept, type Judged, refuse, textRead } from "./outcome.ts";
 import { Stated } from "./shown.ts";
@@ -51,9 +51,9 @@ export function pairsStanding(
       const [a, b] = [eyes.named(one), eyes.named(other)];
       if (a === null || b === null || !eyes.isHeld(a) || !eyes.isHeld(b) || eyes.areOne(a, b)) return null;
       const through = joined as Joining["through"] | null;
-      if (through !== null && !seesThrough(eyes, through, [a, b])) return null;
+      if (through !== null && !joins(eyes, through, [a, b])) return null;
       if (!isOf(eyes, read.value, { a, b, through })) return null;
-      const { conflict, none } = candidatesOver(eyes, a, b, through !== null);
+      const { conflict, none } = candidatesOver(eyes, a, b);
       return {
         a,
         b,
@@ -108,13 +108,14 @@ export function raiseCandidate(
   const { a, b, turned } = inOrder(one, other);
   const isMember = ctx.class === "interface";
   const label = judged?.label ?? null;
-  const over = candidatesOver(eyes, a, b, joined !== null);
+  const over = candidatesOver(eyes, a, b);
   // A judgment that there is no conflict, given on text read in part, is given anew once all of it is read.
   // canon:8ghvb1 — Undetermined is a first-class answer
   const none = over.none?.inPart === true && !eyes.areInPart(a, b) ? null : over.none;
   const saysConflict = label !== "precision" && label !== "unrelated";
   const held = over.conflict ?? (isMember && saysConflict ? null : none);
-  if (held !== null) return accept({ candidate: held.id, proposal: held.proposal, already: true });
+  if (held !== null)
+    return accept({ candidate: held.id, proposal: isOfKept(eyes, held) ? null : held.proposal, already: true });
 
   const turn = <T>(two: { readonly a: T; readonly b: T }) => (turned ? { a: two.b, b: two.a } : two);
   const places = quoted === null || quoted.a === null || quoted.b === null ? null : { a: quoted.a, b: quoted.b };

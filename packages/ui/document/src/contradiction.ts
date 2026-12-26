@@ -227,8 +227,10 @@ const wordsOr = (words: string | null): View => (words === null ? expunged : wri
 /** Whoever set them beside each other, and why: a machine's judgment is a proposal, said to be the machine's, and never
  *  that they do contradict each other. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-const whoRaised = ({ raised }: Candidate): View =>
-  raised.by === "machine"
+const whoRaised = ({ raised }: Candidate): View => {
+  // A member is told of every raising, and this screen is theirs.
+  if (raised.by === null) return layout("stack");
+  return raised.by === "machine"
     ? layout(
         "stack",
         origin({
@@ -247,6 +249,7 @@ const whoRaised = ({ raised }: Candidate): View =>
         ),
         paragraph(wordsOr(raised.reason)),
       );
+};
 
 /** What the record states of both that bears on how they may differ, each with what states it. It is the documents' word
  *  and answers nothing. */
@@ -459,7 +462,7 @@ function history({ memory, remember, readings }: TensionView): View {
                   key: id,
                   mark: withIcon("clock"),
                   words: said(codeWord("contradiction.candidate-act.did", did)),
-                  beneath: [called(by), moment(at)],
+                  beneath: [by === null ? null : called(by), at === null ? null : moment(at)],
                   ...(words !== null && { says: written(words) }),
                 }),
               ),

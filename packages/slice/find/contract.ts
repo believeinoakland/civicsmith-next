@@ -1009,7 +1009,8 @@ export type RecordedTold = {
  *  force is given to it. `event`: the item as the document's reader read it, found and opened by its place, since its
  *  key may be `null`; what was left out of its words is told by kind alone, as the fact `leftOut` of `Named`. `term`:
  *  nothing more. `column`: a column of a table that holds amounts or dates, by its header, at most `EXCERPT_MAX`
- *  characters of it, as one match for the whole column, whose rows are read by a calculation and not here. */
+ *  characters of it, as one match for the whole column, whose rows are read by a calculation and not here; but in a
+ *  table of more text than one call reads (12,000,000 characters) each cell is a match of its own. */
 // canon:r36beb — "Find in this", and browse
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type FoundAs =
@@ -1106,7 +1107,8 @@ export type KindCameOut = "found" | "nothing" | "none_so_far";
  *
  *  A document that comes into the scope between two pages is looked in, and one that leaves it is not counted. One read
  *  again before all of it was gone through, or of whose matches one last given is kept from the caller since, is gone
- *  through again from its start, so what it gave may be given twice, by the same keys. */
+ *  through again from its start, so what it gave may be given twice, by the same keys. Nothing of a document's words is
+ *  carried from one page to the next: a column's header and rows are read again for each. */
 // canon:r36beb — "Find in this", and browse
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type FoundInThis = {

@@ -14,8 +14,8 @@ import { idOf } from "./values.ts";
 export type Passage = Extract<MoneyFact["source"], { readonly passage: unknown }>["passage"];
 
 /** The entities a document names by a resolution that is established and that nobody disputes, those named in a text kept
- *  inside the team among them: whether a call may be told of one is for `pairsStanding` to say, which every pair is asked
- *  of before this. */
+ *  inside the team among them: for what pairs are looked for by alone, since what joins two for a call `pairsStanding`
+ *  says. */
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
 export const concernsOf = (state: ActsState, ctx: CallContext, document: string): readonly Id<string>[] => {
   const found = referencesIn(state.given.entities, ctx, idOf(document)).flatMap((one) =>
@@ -68,9 +68,6 @@ export class Reads {
       const read = factOf(this.state.given.money, this.ctx, id);
       return read.ok ? read.value : null;
     });
-  }
-  concerns(document: string): readonly Id<string>[] {
-    return this.#once(`concerns ${document}`, () => concernsOf(this.state, this.ctx, document));
   }
   /** What answers how pairs stand for the call, of what is asked about, or that it may not see that; with `forAnyone`,
    *  for any caller there may be. */

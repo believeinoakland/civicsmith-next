@@ -8,7 +8,7 @@ import {
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { type Candidate, candidateRead, isNoConflict, seesWhole, standingOf } from "./candidate.ts";
+import { type Candidate, candidateRead, isNoConflict, isOfKept, placeOf, seesWhole, standingOf } from "./candidate.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { orderAfter, positionAt } from "./positions.ts";
@@ -37,12 +37,21 @@ function* walked(eyes: Eyes, node: string): Generator<Candidate> {
   }
 }
 
+/** What a relationship is derived as of: when its candidate was raised; or, where that is kept from the call, the day of
+ *  the asking, since whether the two stand beside each other is worked out anew then. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+const asOfFor = (eyes: Eyes, one: Candidate): string =>
+  isOfKept(eyes, one) ? eyes.state.instant().slice(0, 10) : one.at;
+/** Whether one derived as of a date or an instant is that of a candidate still. */
+const isAsOf = (eyes: Eyes, one: Candidate, asOf: string): boolean =>
+  isOfKept(eyes, one) ? /^\d{4}-\d{2}-\d{2}$/.test(asOf) : one.at === asOf;
+
 // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
-function relationshipOf(state: ContradictionState, one: Candidate, isAt: boolean): Relationship {
+function relationshipOf(state: ContradictionState, one: Candidate, asOf: string, isAt: boolean): Relationship {
   const kind = state.tension;
   if (kind === null) throw new TypeError("contradiction: its kind of relationship is not registered");
   const [from, to] = [thingOf(one.a), thingOf(one.b)];
-  const derivation = { method: METHOD, asOf: one.at };
+  const derivation = { method: METHOD, asOf };
   return {
     id: derivedRelationshipId(kind, from, to, derivation),
     from,
@@ -68,9 +77,11 @@ export const declarationOf = (state: ContradictionState): DimensionDeclaration =
     if (!from.ok) return refuse("position_malformed" as ForeignCode);
     // Two found at one instant between the same two things are one relationship.
     const all = new Map<string, { readonly n: number; readonly item: Relationship }>();
-    for (const one of walked(new Eyes(state, ctx), ask.node)) {
-      const item = relationshipOf(state, one, ask.at !== null);
-      if (!all.has(item.id)) all.set(item.id, { n: one.n, item });
+    const eyes = new Eyes(state, ctx);
+    const met = [...walked(eyes, ask.node)].map((one) => ({ one, n: placeOf(eyes, one) }));
+    for (const { one, n } of met.sort((first, second) => first.n - second.n)) {
+      const item = relationshipOf(state, one, asOfFor(eyes, one), ask.at !== null);
+      if (!all.has(item.id)) all.set(item.id, { n, item });
     }
     if (all.size > TENSION.hubBound) return accept({ ...none, hub: { setSize: all.size } });
     const rest = [...all.values()].filter(({ n }) => n > from.value);
@@ -81,9 +92,10 @@ export const declarationOf = (state: ContradictionState): DimensionDeclaration =
   },
   rederive: (ctx: CallContext, { from, to, derivation }) => {
     if (derivation.method !== METHOD) return accept(null);
-    for (const one of walked(new Eyes(state, ctx), from as Id<string>))
-      if (one.at === derivation.asOf && thingOf(one.a) === from && thingOf(one.b) === to)
-        return accept(relationshipOf(state, one, false));
+    const eyes = new Eyes(state, ctx);
+    for (const one of walked(eyes, from as Id<string>))
+      if (isAsOf(eyes, one, derivation.asOf) && thingOf(one.a) === from && thingOf(one.b) === to)
+        return accept(relationshipOf(state, one, derivation.asOf, false));
     return accept(null);
   },
 });
