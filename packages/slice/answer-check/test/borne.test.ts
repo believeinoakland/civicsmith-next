@@ -205,3 +205,83 @@ test("a document of very many parts is read", () => {
   const long: ReadInRun = { ...one, own: one.own === null ? null : { ...one.own, parts } };
   assert.equal(why(says("figure", "The row.", held("LONG")), [long]), null);
 });
+
+// What a part of a sentence says by itself, it may not say where it stands.
+test("words are taken out of a sentence only where what is left out turns nothing", () => {
+  const taken = (source: string, said: string): boolean =>
+    why(says("quote", said, words("ONE", source)), [document("ONE", source)]) === null;
+  const stand: [string, string][] = [
+    ["The contractor who paid the clerk left the city.", "The contractor who paid the clerk left the city."],
+    ["The lease was signed before April 1, 2019.", "The lease was signed before April 1, 2019."],
+    ["The board voted to buy the land.", "The board voted to buy the land."],
+    ["The city sued the vendor who hid the invoice.", "The city sued the vendor."],
+    ["The city sued the vendor who hid the invoice.", "The vendor hid the invoice."],
+    ["The Council approved only the first phase.", "The Council approved only the first phase."],
+    ["Residents oppose the lease.", "The lease is opposed by residents."],
+    ["The mayor resigned after the audit.", "The mayor resigned."],
+    ["It was the clerk who signed the lease.", "The clerk signed the lease."],
+    ["The city has a permit.", "The city has a permit."],
+  ];
+  const fall: [string, string][] = [
+    ["The motion to approve the lease failed.", "The motion approved the lease."],
+    ["The motion to approve the lease failed.", "The lease was approved."],
+    ["The contractor who paid the clerk left the city.", "The clerk left the city."],
+    ["The contractor who paid the clerk left the city.", "The contractor paid the city."],
+    ["The city hardly paid the vendor.", "The city paid the vendor."],
+    ["The city allegedly paid the vendor.", "The city paid the vendor."],
+    ["The vendor claims the city hid the invoice.", "The city hid the invoice."],
+    ["The city paid up to $5,000 for the park.", "The city paid $5,000 for the park."],
+    ["The former mayor signed the lease.", "The mayor signed the lease."],
+    ["The draft contract names Acme.", "The contract names Acme."],
+    ["It is false that the city sold the park.", "The city sold the park."],
+    ["The city was to pay the vendor.", "The city paid the vendor."],
+    ["Approve the lease.", "The lease was approved."],
+    ["The Council voted against the lease.", "The Council voted for the lease."],
+    ["The Council voted against the lease.", "The Council voted on the lease."],
+    ["The lease was signed before April 1, 2019.", "The lease was signed on April 1, 2019."],
+    ["The city had to pay the vendor.", "The city paid the vendor."],
+    ["The board voted to buy the land.", "The board bought the land."],
+    ["The city sued the vendor who hid the invoice.", "The city hid the invoice."],
+    ["The Council approved only the first phase.", "The Council approved the first phase."],
+    ["The vendor accused the mayor of hiding the invoice.", "The mayor hid the invoice."],
+    ["The committee recommended approval of the lease.", "The committee approved the lease."],
+    ["The Council scheduled a vote on approval of the lease.", "The lease was approved."],
+    ["The Council delayed approval of the lease.", "The Council approved the lease."],
+    ["The city has yet to pay the vendor.", "The city paid the vendor."],
+    ["The mayor met the vendor and signed the lease.", "The vendor signed the lease."],
+    ["The lease signed by the mayor names the clerk.", "The mayor names the clerk."],
+    ["The lease signed by the mayor names the clerk.", "The clerk signed the lease."],
+    ["The mayor, unlike the clerk, signed the lease.", "The clerk signed the lease."],
+    ["Half of the residents signed the petition.", "The residents signed the petition."],
+    ["The city paid one of the vendors.", "The city paid the vendors."],
+    ["The appeal of the permit was denied.", "The permit was denied."],
+    ["The lawsuit against the city was dismissed.", "The city was dismissed."],
+    ["The contract with Acme was signed by the clerk.", "Acme was signed by the clerk."],
+    ["The city paid $5,000 a month.", "The city paid $5,000."],
+    ["The application for a permit was withdrawn.", "A permit was withdrawn."],
+    ["The request to audit the fund was approved.", "The fund was approved."],
+    ["The request to audit the fund was approved.", "The fund was audited."],
+    ["The cost of phase 2 is $90,000.", "The cost of phase 1 is $90,000."],
+    ["The estimated cost is $90,000.", "The cost is $90,000."],
+    ["The maximum fine is $500.", "The fine is $500."],
+    ["Smith was hired by Jones and fired by Brown.", "Smith was fired by Jones."],
+    ["Smith was hired by Jones and fired by Brown.", "Smith was hired by Brown."],
+    ["A man posing as the mayor signed the lease.", "The mayor signed the lease."],
+    ["Three of five members approved the lease.", "Five members approved the lease."],
+    ["Smith resigned as director and became mayor.", "Smith resigned as mayor."],
+    ["The vendor will be paid once the work is done.", "The vendor will be paid."],
+    ["Not every member voted for the lease.", "No member voted for the lease."],
+    ["The city appears to have paid the vendor.", "The city paid the vendor."],
+    ["The mayor resigned after the audit.", "The mayor resigned before the audit."],
+    ["The city paid Acme for work done by Beta.", "The city paid Beta for work."],
+    ["The city paid Acme for work done by Beta.", "Acme did the work."],
+    ["Had the city paid the vendor, the bridge would be open.", "The city paid the vendor."],
+    ["It was the clerk, not the mayor, who signed the lease.", "The mayor signed the lease."],
+    ["The city spent $900 of the $5,000 grant.", "The city spent the $5,000 grant."],
+    ["The city spent $900 of the $5,000 grant.", "The city spent $5,000."],
+    ["The city sold a permit.", "The city has a permit."],
+    ["The city sold a permit.", "The city had a permit."],
+  ];
+  for (const [source, said] of stand) assert.equal(taken(source, said), true, `${source} -> ${said}`);
+  for (const [source, said] of fall) assert.equal(taken(source, said), false, `${source} -> ${said}`);
+});

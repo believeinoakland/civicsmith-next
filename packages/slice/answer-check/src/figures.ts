@@ -227,7 +227,9 @@ const READERS: readonly Reader[] = [
     keys: (m, text) => {
       const after = text.slice(m.index + m[0].length);
       if (unitAfter(after) !== null || /^ ?(?:hundred|thousand|million|billion|trillion)\b/iu.test(after)) return null;
-      return { keys: [`n:${(m[1] ?? "").toLowerCase()}`] };
+      // Where words stand on a page is no number of a thing: "page 1" bears out no "phase 1".
+      const stands = /^(?:pages?|pp?\.|lines?|rows?)/iu.test(m[0]) ? "@" : "";
+      return { keys: [`n:${stands}${(m[1] ?? "").toLowerCase()}`] };
     },
   },
   {

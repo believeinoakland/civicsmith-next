@@ -33,6 +33,28 @@ export type Grammar = {
   /** Whoever speaks, is spoken to or was named before: no source says a thing of them. */
   readonly persons: ReadonlySet<string>;
   /** Whether a word after one of `be` tells what was done to what stands before it. */
+  /** Words that make another of what they stand before: "former", "deputy", "draft". */
+  readonly others: ReadonlySet<string>;
+  /** At the end of what stands before a figure or a date: that it is not the very one. */
+  readonly bounds: RegExp;
+  /** At the beginning of what follows a figure: how often it falls due. */
+  readonly rates: RegExp;
+  /** What is only allowed by one is named by it too: "the permit was denied". */
+  readonly named: ReadonlySet<string>;
+  /** Words before "of" that take some of what follows, and not all. */
+  readonly some: ReadonlySet<string>;
+  /** Words for all there are, which a denial before them leaves some of. */
+  readonly whole: ReadonlySet<string>;
+  /** Verbs that only help another, but where a thing follows them. */
+  readonly does: ReadonlySet<string>;
+  /** Words that say no more than where a thing stands: "an item appearing on the agenda". */
+  readonly stands: ReadonlySet<string>;
+  /** Words that begin what tells of the word before them alone. */
+  readonly asides: ReadonlySet<string>;
+  /** Verbs before "that" which say what is so. */
+  readonly shows: ReadonlySet<string>;
+  /** The end of a name of an act, by which nobody is told that it was done: "a vote on approval". */
+  readonly acts: RegExp;
   readonly participle: (word: string) => boolean;
 };
 

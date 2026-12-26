@@ -4,6 +4,7 @@
 import { type Numbered, numbersIn } from "./figures.ts";
 import { plainly, wordsOf } from "./form.ts";
 import type { WordLists } from "./lists/index.ts";
+import type { Grammar } from "./lists/lists.ts";
 
 /** A word that says something, that denies, or a figure or date, at its place in the order of the sentence. */
 export type Token = {
@@ -21,13 +22,29 @@ export type Token = {
   /** Which part of the sentence it is in, of those that say something each for itself. */
   readonly clause: number;
   readonly inside: boolean;
+  /** What makes another of it, as "former" does of "mayor", or keeps a figure or a date from being the very one, as "up
+   *  to" and "before" do; else "". */
+  readonly narrowed: string;
+  /** It names what is only to be done: "to approve", or "Approve the lease", as an agenda has it. */
+  readonly todo: boolean;
+  /** Its run only adds when, where, whose or with whom, so that the rest is said without it. */
+  readonly placed: boolean;
+  /** It is the first of a part of the sentence. */
+  readonly starts: boolean;
+  /** It follows "and" alone, as one more thing done by whoever the sentence is of may: "met the vendor and signed". */
+  readonly more: boolean;
 };
+/** What tells of the word before it alone, as "who paid the clerk" of the contractor: its first run, and its clause. */
+export type Aside = { readonly run: number; readonly clause: number };
 export type Parsed = {
   readonly tokens: readonly Token[];
   /** What is allowed, demanded or foretold, by clause. */
   readonly modals: readonly { readonly clause: number; readonly as: string }[];
   /** What keeps the whole of it from being said outright: a condition, who says it, that it was only tried. */
   readonly turns: ReadonlySet<string>;
+  readonly asides: readonly Aside[];
+  /** It begins with what was done, and not with who did it. */
+  readonly passive: boolean;
 };
 
 type Item = {
@@ -81,6 +98,38 @@ function ordered(items: readonly Item[], participle: (word: string) => boolean):
   return [...doer, ...own.slice(be + 1, verb + 1), ...own.slice(0, be), ...rest].filter(({ token }) => token !== null);
 }
 
+/** Whether "who", "which" or "that" begins what tells of the word before it, and not what somebody found or showed. */
+function aside(before: string, word: string, next: string, { asides, shows, begins, participle }: Grammar): boolean {
+  if (!asides.has(word)) return false;
+  return word !== "that" || !begins.has(next) || !(shows.has(before) || participle(before));
+}
+
+/** Whether a word that may allow something names it here: "the building permit", where "the law permits" allows. */
+function names(all: readonly { readonly word: string }[], n: number, grammar: Grammar): boolean {
+  const word = all[n]?.word ?? "";
+  if (!grammar.named.has(word)) return false;
+  const before = all[n - 1]?.word ?? "";
+  const next = all[n + 1]?.word ?? "";
+  if (grammar.begins.has(before) || grammar.be.has(next)) return true;
+  return !word.endsWith("s") && before !== "to" && !grammar.has.has(before) && !grammar.denies.has(before);
+}
+
+/** What keeps a figure or a date from being the very one: "up to", "before", "a month". */
+function boundOf(low: string, { from, to }: Numbered, { bounds, rates }: Grammar): string {
+  const before = bounds.exec(low.slice(0, from))?.[1]?.replace(/\s+/gu, " ") ?? "";
+  const rate = rates.exec(low.slice(to))?.[1] ?? "";
+  return `${before}${rate === "" ? "" : ` per ${rate}`}`.trim();
+}
+
+/** Whether a word at its place is a verb of what is only to be done. */
+function todo(all: readonly { readonly word: string }[], n: number, { participle, begins, be }: Grammar): boolean {
+  const word = all[n]?.word ?? "";
+  const before = all[n - 1]?.word;
+  if (before === "to") return true;
+  if (before !== undefined && be.has(before) && all[n - 2]?.word === "to") return true;
+  return n === 0 && !participle(word) && begins.has(all[1]?.word ?? "");
+}
+
 /** Takes a sentence in the one form, what of it counts, all where `null`, and whether "the price of the contract" is to
  *  be read as "the contract's price". */
 export function parsed(
@@ -94,6 +143,7 @@ export function parsed(
   const numbers = numbersIn(text);
   const modals: { clause: number; as: string }[] = [];
   const turns = new Set<string>();
+  const asides: Aside[] = [];
   const segments: Item[][] = [[]];
   let clause = 0;
   let run = 0;
@@ -103,11 +153,21 @@ export function parsed(
   let after = false;
   let ofRun = -1;
   let counted = -1;
+  /** What makes another of the next word. */
+  let narrowed = "";
+  let some = "";
+  /** The run of words that follows one that says when, where or whose. */
+  let placing = false;
+  let placedRun = -1;
+  /** The clause or segment that the last word was in. */
+  let started = -1;
+  let parts = 0;
   const add = (item: Item): void => {
     segments.at(-1)?.push(item);
   };
   const cut = (): void => {
     beside = false;
+    parts += 1;
     if ((segments.at(-1)?.length ?? 0) > 0) segments.push([]);
   };
   /** Whether the first of the segments, up to a comma, only says when or where. */
@@ -142,8 +202,15 @@ export function parsed(
             owns: false,
             under: false,
             run: ++run,
+            narrowed: boundOf(low, of, grammar),
+            todo: false,
+            placed: placing,
+            starts: started !== parts,
+            more: false,
           } as const;
           add({ at: "token", token: { ...token, ends: true, ...at } });
+          started = parts;
+          placing = false;
         }
         counted = number;
         beside = false;
@@ -168,13 +235,19 @@ export function parsed(
           under: false,
           run: ++run,
           ends: true,
+          narrowed: "",
+          todo: false,
+          placed: false,
+          starts: started !== parts,
+          more: false,
           ...at,
         },
       });
+      started = parts;
       beside = false;
       continue;
     }
-    const modal = grammar.modals.get(word);
+    const modal = names(all, n, grammar) ? undefined : grammar.modals.get(word);
     if (modal !== undefined) {
       // What isn't required may still be done, and what must not be done may not.
       const denies = segments.at(-1)?.at(-1)?.token?.is === "denies";
@@ -188,24 +261,48 @@ export function parsed(
     const turn = leaves ? "pending" : grammar.turns.get(word);
     if (turn !== undefined) turns.add(turn);
 
+    if (grammar.some.has(word) && grammar.of.has(all[n + 1]?.word ?? "")) some = word;
+    // "Not every member voted" is not "no member voted".
+    if (grammar.whole.has(word) && grammar.denies.has(all[n - 1]?.word ?? "")) turns.add("part");
     const joint = grammar.joints.has(word);
     if (joint) cut();
+    // "A man posing as the mayor signed" begins nothing at "the mayor".
+    if (joint && grammar.places.has(word)) started = parts;
+    if (joint && run > 0 && aside(all[n - 1]?.word ?? "", word, all[n + 1]?.word ?? "", grammar))
+      asides.push({ run: run + 1, clause });
+    // "The city was to pay" tells of no payment.
+    if (grammar.be.has(word) && all[n + 1]?.word === "to" && !grammar.begins.has(all[n + 2]?.word ?? ""))
+      turns.add("tried");
+    // "Acme did the work", "the city had a permit": there it is the verb itself.
+    const does = n > 0 && grammar.does.has(word) && grammar.begins.has(all[n + 1]?.word ?? "") && !turns.has("asks");
     if (grammar.be.has(word)) add({ at: "be", token: null });
     else if (grammar.by.has(word)) add({ at: "by", token: null });
     else if (grammar.of.has(word)) {
       add({ at: "of", token: null });
       after = true;
     } else if (grammar.places.has(word)) add({ at: "place", token: null });
+    if (grammar.of.has(word) || grammar.by.has(word) || grammar.places.has(word)) placing = true;
     if (
-      (joining.has(word) && !grammar.telling.has(word) && !grammar.persons.has(word)) ||
+      (joining.has(word) && !does && !grammar.telling.has(word) && !grammar.persons.has(word)) ||
       (turn !== undefined && joint)
     ) {
       beside = false;
       continue;
     }
-    if (!beside) run += 1;
+    // "Resigned after the audit" tells of the resigning without it.
+    if (!beside || grammar.places.has(word)) {
+      run += 1;
+      narrowed = after ? some : "";
+      some = "";
+    }
+    // "The former mayor signed": it is the mayor that is former, and not the signing.
+    if (grammar.participle(word)) narrowed = "";
     if (after) ofRun = run;
     after = false;
+    if (placing && !grammar.places.has(word)) {
+      placedRun = run;
+      placing = false;
+    }
     const owns = low.slice(from, to).endsWith("'s") || low[to] === "'";
     add({
       at: "token",
@@ -218,9 +315,16 @@ export function parsed(
         under: ofRun === run,
         run,
         ends: false,
+        narrowed,
+        todo: todo(all, n, grammar),
+        placed: placedRun === run || grammar.places.has(word) || grammar.stands.has(word),
+        starts: started !== parts,
+        more: grammar.adds.has(all[n - 1]?.word ?? ""),
         ...at,
       },
     });
+    started = parts;
+    if (grammar.others.has(word)) narrowed = `${narrowed} ${word}`.trim();
     beside = !grammar.places.has(word) && !grammar.persons.has(word) && !word.endsWith("ly");
     if (turn === "said") cut();
   }
@@ -236,11 +340,16 @@ export function parsed(
   for (const items of segments) for (const { token } of items) if (token !== null) ends.set(token.run, token);
   // Which word ends its run was decided by how they stood, before any was moved.
   const lastOf = new Set([...ends.values()].map((token) => `${token.run} ${token.word}`));
+  // What a rule demands "at least" is what it demands.
+  const floor = modals.some((modal) => modal.as === "must");
   return {
-    tokens: tokens.map((token) =>
-      token.is === "word" && lastOf.has(`${token.run} ${token.word}`) ? { ...token, ends: true } : token,
-    ),
+    tokens: tokens.map((token) => {
+      if (token.is === "number") return floor && token.narrowed === "at least" ? { ...token, narrowed: "" } : token;
+      return token.is === "word" && lastOf.has(`${token.run} ${token.word}`) ? { ...token, ends: true } : token;
+    }),
     modals,
     turns,
+    asides,
+    passive: segments[0]?.some(({ at }) => at === "be") === true && grammar.participle(tokens[0]?.word ?? ""),
   };
 }

@@ -14,6 +14,7 @@ const FORMS: ReadonlyMap<string, string> = new Map(
     fallen=fall began=begin begun=begin chose=choose chosen=choose broke=break broken=break drew=draw drawn=draw
     drove=drive driven=drive stole=steal stolen=steal hid=hide hidden=hide spoke=speak spoken=speak brought=bring tell=say tells=say stated=say
     thought=think meant=mean heard=hear won=win ran=run shown=show withdrew=withdraw withdrawn=withdraw stood=stand
+    did=do done=do does=do had=have has=have
     children=child people=person men=man women=woman feet=foot`).map((pair) => pair.split("=") as [string, string]),
 );
 
@@ -62,7 +63,9 @@ export const ENGLISH_GRAMMAR: Grammar = {
     ...of("asks", "ask asks asked asking questioned inquired wondered"),
     ...of(
       "said",
-      "say says said stated states tell tells told claimed argued alleged alleges believed believes according reported testified wrote",
+      `say says said stated states tell tells told claimed argued alleged alleges believed believes claim claims maintains maintained contends contended asserts
+      asserted insists insisted suggests suggested suspects suspected think thinks thought fears feared assumes assumed
+      accuses accused accusing accusation accusations according reported testified wrote`,
     ),
     ...of("part", "almost nearly partly partially barely hardly scarcely"),
     ...of(
@@ -71,12 +74,13 @@ export const ENGLISH_GRAMMAR: Grammar = {
     ),
     ...of(
       "refused",
-      "refuse refused refuses decline declined declines reject rejected rejects deny denied denies fail failed fails stopped rescind rescinded withdrew withdrawn revoke revoked repeal repealed canceled cancelled veto vetoed oppose opposed opposes",
+      "against refuse refused refuses decline declined declines reject rejected rejects deny denied denies fail failed fails stopped rescind rescinded withdrew withdrawn revoke revoked repeal repealed canceled cancelled delayed postponed prevented prevents avoided avoids blocked halted veto vetoed oppose opposed opposes",
     ),
+    ...of("false", "false falsely untrue incorrect incorrectly mistaken mistakenly wrongly erroneous erroneously"),
     ...of("motion", "motion recommend recommended recommends requested urge urged urges"),
     ...of(
       "pending",
-      "pending conditional conditionally tentative tentatively subject contingent instead except excluding apart rather",
+      "pending conditional conditionally tentative tentatively subject contingent instead unlike contrary except excluding apart rather",
     ),
   ]),
   joints: set(
@@ -95,5 +99,18 @@ export const ENGLISH_GRAMMAR: Grammar = {
   ),
   measures: set("time length period amount figure number sum count total value"),
   persons: set("i we me us my our you your he she him his her hers they them their"),
+  others: set(`former ex deputy vice assistant acting interim draft proposed unsigned unapproved uncertified would-be
+    alleged so-called fake forged estimated projected budgeted maximum minimum average median preliminary provisional initial`),
+  bounds:
+    /(?:^|\s)((?:one|two|three|four|five|six|seven|eight|nine|ten|[$]?[\d,.]+|half|some|most|none|any) of|up to|at least|at most|as (?:much|many) as|(?:no )?(?:more|less|fewer|later|earlier) than|over|under|above|below|about|around|approximately|roughly|some|nearly|almost|a (?:maximum|minimum) of|before|after|until|till|since|by|within)\s+(?:the )?[$]?$/u,
+  rates: /^\s*(?:a|an|per|each|every)\s+(year|month|week|day|hour|quarter|person|household|unit|foot|acre)\b/u,
+  named: set("permit permits"),
+  some: set("one some any many most few several part portion percent share member"),
+  stands: set("appearing listed contained included located situated"),
+  asides: set("who whom which that"),
+  shows: set("shows show finds notes concludes confirms provides reports states says requires indicates confirm find"),
+  does: set("do does did have has had"),
+  whole: set("all every each everybody everyone"),
+  acts: /(?:al|ment|ion|ing|ance)$/u,
   participle: (word) => DONE_TO.test(word),
 };
