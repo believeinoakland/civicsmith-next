@@ -1,6 +1,6 @@
 # The discussion session: handoff
 
-As of 26 December 2026, 08:40 UTC, `main` at pull request 862, by **Arch #14** (`session_01RAN5ekVz9tdMj8r4f1MeQU`), for **Arch #15, on another account**, which Bob starts from this page. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the port stands, what is written on which branch and what comes next, in [`HANDOFF.md`](HANDOFF.md).
+As of 26 December 2026, 08:50 UTC, `main` at pull request 864, by **Arch #14** (`session_01RAN5ekVz9tdMj8r4f1MeQU`), for **Arch #15, on another account**, which Bob starts from this page. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the port stands, what is written on which branch and what comes next, in [`HANDOFF.md`](HANDOFF.md).
 
 **No session of the old account can be reached.** Arch #14 and Port #21 (`session_01RAN5ejo7mHJp7qf4ztwgAs`) have ended; write to neither. The next porting session's id comes from Bob. He moved the work, typed to Port #21 at 06:45 UTC: "Complete the development work that has already started then stop so that development can be moved to another account."
 
@@ -40,12 +40,10 @@ Every contract is on `main`, in its package or on paper, and folded. Read on `ma
 
 **To make one:** the port says when a family wants it, and one worker makes it from the family's page under `port/owed/`, before the first piece lands. Read each entry again first, since a fold sets its whole text; `canon fold <file> --as architect --by "<session>"`; `canon package-keys <folder>` for each package whose list it makes out of date; name the change in its item; `canon applied <question> <change> --as architect`. The models are `fold-529-*`.
 
-**Notices owed that have no job:**
+**Notices owed,** beside those that [`HANDOFF.md`](HANDOFF.md) gives a unit (D for `slice/answer-check`, E for `slice/docket` and `docketOwes`, F for `substrate/time`, H for court orders in the kernel). Two were raised after that page was written, and no unit has them:
 
-- `kernel/store` (`n2qfkhbnv`, `ne7nsrbde`, `ntzaj0qr3`), `kernel/record` (`ndmq0sjcq`, `nm7pws44q`) and `kernel/record-forms` (`ne47fm3ct`, `nfgc61zfm`) still name a court's order over something published. No code gives that ground. They wait until those contracts are next opened.
-- `slice/answer-check` (`nv5kt4fz5`): two true sentences are withheld, one with a wrong reason, and a sentence with a broken end passes.
-- `substrate/time` (`ntw3924qd`): nobody is told that an event's date went with an expunged document. `slice/docket-signing` (`nf4ymd91k`): a response can be listed twice after a copy is put back.
-- **With no notice yet:** the telephone number below; and in `slice/docket`, an owner isn't told that a response filed again was withdrawn once (item [849](rulings/849.md) (3)).
+- `n7frxafb7` (`slice/project-journal`, `bringJournal`): an owner who begins a project from another isn't told of a milestone that stayed behind (item [862](rulings/862.md) (5), a fault by [526](rulings/526.md)). Mend it before `slice/projects` lands.
+- `np7wpnqy5` (`found/jurisdictions`, `contactFinder`): a telephone number followed by two or three digits, as "555-0100-12", passes for a parcel's number, so it isn't covered in a draft or a published copy (item [840](rulings/840.md); Bob's words in [756](rulings/756.md)). It can go with unit G, which opens that contract, and is due before a first case is published.
 
 **Not gone through:** whether the packages above the substrate refuse a reason that begins with a web address where nothing can cut it later (item [790](rulings/790.md)).
 
@@ -53,8 +51,7 @@ Every contract is on `main`, in its package or on paper, and folded. Read on `ma
 
 **No question is open in the viewer,** as `canon questions` said at 08:35 UTC on 26 December.
 
-- **To put to him in chat:** may one more blind reader go over `slice/answer-check` before `slice/assistant` is written? Arch #14 recommends it. The last reading, asked of him in chat, was made for 854: Port #21's own list has him typing "Run the blind reader", which stands in no ruling. It had 21 findings; of 88 sentences then tried on the mends, 13 false ones passed; and the last mend, 33ce251a5, was read by no blind reader (item [858](rulings/858.md)).
-- **A flaw to mend,** by Arch #14's reading of his words that a person's number "must never be published" ([756](rulings/756.md)): a telephone number followed by two or three digits after the same sign, as "555-0100-12", passes for a parcel's number, so it isn't covered in a draft or a published copy (item [840](rulings/840.md)). `found/jurisdictions` has no notice of it; raise one.
+- **The blind reader over `slice/answer-check`** is settled: he typed "Run the blind reader" to Port #21 (as its list on `claude/p21-scratch` has it), and it was made for 854. The last mend after it, 33ce251a5, is read by unit D's own blind checker, so nothing more is asked of him.
 - **No cut waits for his eye.** *Not drawn:* `intake/capture`, `slice/find`, `slice/contradiction` and the paper of `slice/determinations` have no room for an addition, nor has `intake/interpretation`. Each drawing goes to him first (528).
 - **Approved, waiting for his word to start:** measuring the folding once, on some 40 rulings (527).
 - **Not decided:** one reading across all packages, for what can't be undone, before a first team uses Civicsmith; whether a design may propose simpler rules to him where one rule makes dozens of cases; `canon notices --below` as a part of `ci` (531).
