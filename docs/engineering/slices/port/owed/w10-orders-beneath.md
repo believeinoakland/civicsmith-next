@@ -27,6 +27,8 @@ What must stay was walked at the end, and stands:
 - `test/workers`: `bringing.cases.ts` 141 to 200; `case.ts` 177 (`leftVisible`); `docket.cases.ts` 192 to 212, 310 to 325, 496 to 505; `publisher.ts` 11, 27 to 30, 92 to 104, 119 to 167.
 - `slice/import` reads `PreviousEdition` in `src/editions.ts:39` and `src/placing.ts:23`: it has one form now, so what it did of `deletedBy` or `withheldBy` there goes.
 
+`tools/world-published` has no `sealing` any more. Its users: `test/workers/editions.ts` of `slice/case-drafts` (`:16`, `:55` to `:63`), of `slice/review-copies` (`:16`, `:55` to `:63`) and of `slice/network` (`:14`, `:45`); `test/workers/reads.cases.ts:140` to `157` of `slice/question-keeping`. `slice/import`'s tests place their own.
+
 ## Must act
 
 - `slice/case-facts` `LeftVisible`, `Material` -> `ui/published`, `edge/words`, `tool/case-checker`, `slice/public-read`: the field `leftVisible` is gone from both kinds of document: `src/evidence.ts` and `test/published.test.ts:202` of the first; `screen.published.left-visible` of the second; of the third `src/specification.ts:156`, `158`, `161`, `345` and `360`, and `test/support.ts:370`, `469`; of the fourth `test/workers/support.ts:220`.
@@ -41,7 +43,7 @@ What must stay was walked at the end, and stands:
 - `slice/public-docket` `EntryBody`, `DocketEntry` -> `slice/import`, `slice/public-read`, `slice/case-drafts`, `slice/review-copies`, `slice/network`, `ui/published`, `edge/words`: no kind `court_order`, no kind `deletion`; the tests' helpers that placed one (`test/workers/editions.ts` of three of them, `test/workers/support.ts` of `slice/public-read`) go with them.
 - `slice/public-docket` `Stamp`, `EditionStanding` -> `slice/public-read`, `slice/case-drafts`, `ui/published`, `edge/words`: no stamp `ordered` or `deleted`, and a reason is always words; `deletedBy` and `withheld` are gone. `slice/case-drafts`: `contract.ts:758`, `src/reads.ts:72`.
 - `slice/public-docket` `PublishedEntry` -> `slice/public-read`, `slice/import`, `ui/published`: `says` is always the text, the entry and its signature.
-- `slice/public-docket` `EntryMove` -> `slice/question-keeping`, by `Move` of `slice/publication`: no `deleted`, no `ordered`.
+- `slice/public-docket` `EntryMove` -> `slice/question-keeping`: by `Move` of `slice/publication`, no `deleted`, no `ordered`.
 - `slice/public-docket` `barsOver`, `ActBrings` -> `slice/review-copies`: no words are judged, so `orderedOf` of `src/cover.ts:48` goes with its reason `by_order`.
 - `slice/public-docket` `OrderRef`, `OrderedPart`, `OrderEffect`, `Withholding`, `orderOverFiles`, `anyFindingWithheld` -> `slice/public-read`, `slice/import`, `slice/network`, `ui/published`, `edge/words`: gone, with all that read them.
 - `slice/public-docket` `OrderUnmatched`, `MaterialUnderOrder`, `WordsUnderOrder`, `EditionDeleted`, `EditionReached`, `EntryFile`, `EntryRefusal`, `AlreadyDeleted`, `BytesUnknown`, `EntryFinal` -> `edge/words`: the refusals' words, and `test/unmet-types.ts`; `bytes_unknown` now says that it can't be told whether the document was deleted as unlawful to hold.
@@ -52,7 +54,7 @@ What must stay was walked at the end, and stands:
 - `slice/publication` `WithheldLink`, `LinkToDeleted` -> `slice/public-read`, `ui/published`: gone, with the forms of a link they gave rise to (`src/pulled.ts:353`).
 - `slice/publication` `editionsNaming`, `Naming` -> `slice/network`, `slice/public-read`: no `withheld`: every naming given is one anybody can read. `names` in `src/open.ts:55` of the first; `src/seals.ts:99` of the second.
 - `slice/publication` `whereIs`, `FilePlace` -> `slice/public-read`, `ui/published`, `edge/words`: it refuses `file_unknown` alone, and what is `deletedBy` in an edition is a document of it, never the edition. `src/pages.ts:191`, `561` and `568` of the first.
-- `slice/publication` `readPublishedFile`, `publishedFileSize`, `FileWithheld`, `FileDeleted` -> `slice/public-read`, `app/plane`, `edge/words`: no `file_withheld`, and the detail of `file_deleted` is `by`, not `order`. `src/files.ts:132` to `158` of the first; `file_withheld: 451` in `src/door.ts:104` of the second, unless another package's refusal of that code comes through that door.
+- `slice/publication` `readPublishedFile`, `publishedFileSize`, `FileWithheld`, `FileDeleted` -> `slice/public-read`, `app/plane`, `edge/words`: no `file_withheld`, and the detail of `file_deleted` is `by`, not `order`. `src/files.ts:132` to `158` of the first; `file_withheld: 451` in `src/door.ts:104` of the second.
 - `slice/publication` `caseFileOf`, `signaturesOf`, `editionAsSigned` -> `slice/public-read`, `slice/question-keeping`: no `edition_deleted`, and no detail. The second: `src/consumer.ts:85` to `110`, with `became` of `HeldFlagEvent`.
 - `slice/publication` `PublishedCase` -> `slice/public-read`, `ui/published`, `ui/entry`: a title is always given. `ui/entry`, which court-orders.md doesn't name: `listedAs` and `standingOf` in `src/front.ts:143` and `148` with `screen.front.case-deleted`, and `test/entry.test.ts:102`.
 - `slice/publication` `removedFrom`, `RemovedFrom`, `RemovingStamp` -> `slice/public-read`, `slice/case-drafts`: a stamp there is always `document_deleted`. The first: `src/pulled.ts:507` to `511`; the second: `test/workers/states.cases.ts:253`.
@@ -61,5 +63,3 @@ What must stay was walked at the end, and stands:
 - `slice/publication` `Move`, `movesAfter` -> `slice/question-keeping`, `slice/network`: no `deleted`, no `ordered`: `src/consumer.ts:93` to `95` of the first; the comment of `openingsAfter` of the second.
 - `slice/publication` `NextEdition`, `linkPublished`, `publishedRemovedUnderHold` -> none: nobody above reads what went of them; the papers of the docket and of signing name none of it.
 - `slice/publication` * -> none: the other items' comments no longer speak of an order or of an edition deleted, and promise the same.
-
-`tools/world-published` has no `sealing` any more. Its users: `test/workers/editions.ts` of `slice/case-drafts` (`:16`, `:55` to `:63`), of `slice/review-copies` (`:16`, `:55` to `:63`) and of `slice/network` (`:14`, `:45`); `test/workers/reads.cases.ts:140` to `157` of `slice/question-keeping`. `slice/import`'s tests place their own.
