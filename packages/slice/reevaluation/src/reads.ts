@@ -10,7 +10,7 @@ import { actRead, actsOn, closedShown, seenNow } from "./closed.ts";
 import { idsOf, isTold, shown } from "./found.ts";
 import { since } from "./heard.ts";
 import { looks, movedSince, type Place, placeFor, placeOf, placesAfter } from "./met.ts";
-import { type Look, lookAt, narrowed, Reading } from "./reading.ts";
+import { type Look, lookAt, narrowed, Reading, unseenIds } from "./reading.ts";
 import { isDrawnOnBy, isFinding, orderIn, positionAfter, projectRefused } from "./sight.ts";
 import { State } from "./state.ts";
 import { accept, limitOf, PAGE_MAX, refuse } from "./values.ts";
@@ -39,12 +39,41 @@ export async function reevaluationOfRun(
   return accept({ ...toldOf(look.value), closed: await closedShown(state, ctx, question.id, legs) });
 }
 
-export const causesOn: typeof C.causesOn = async (handle, ctx, question, version) => {
-  const look = await lookAt(new Reading(State.of(handle), ctx), question);
-  if (!look.ok) return look;
+/** A look at one version of a question, or at its live basis. */
+async function lookAtOne(reading: Reading, question: string, version: string | null) {
   // An edition speaks for one version, and never for the live basis.
+  const look = await lookAt(reading, question, version === null ? "basis" : "whole");
+  if (!look.ok) return look;
   const itself = (about: string | null) => about !== null && about === version;
-  return accept(toldOf(narrowed(look.value, { through: (leg) => leg.version === version, itself })));
+  return accept(narrowed(look.value, { through: (leg) => leg.version === version, itself }));
+}
+export const causesOn: typeof C.causesOn = async (handle, ctx, question, version) => {
+  const look = await lookAtOne(new Reading(State.of(handle), ctx), question, version);
+  return look.ok ? accept(toldOf(look.value)) : look;
+};
+export const causesOnEach: typeof C.causesOnEach = async (handle, ctx, questions) => {
+  const reading = new Reading(State.of(handle), ctx);
+  const each: (C.Reevaluation | null)[] = [];
+  for (const question of questions) {
+    const look = await lookAtOne(reading, question, null);
+    each.push(look.ok ? toldOf(look.value) : null);
+  }
+  return each;
+};
+export const causesStanding: typeof C.causesStanding = async (handle, ctx, questions) => {
+  const state = State.of(handle);
+  const reading = new Reading(state, ctx);
+  const each: (readonly C.CauseId[])[] = [];
+  for (const question of questions) {
+    const look = await lookAtOne(reading, question, null);
+    if (!look.ok) each.push([]);
+    else {
+      const { causes, closings, unseen } = look.value;
+      const others = unseen.flatMap((one) => unseenIds(state, look.value.question.id, one, closings));
+      each.push([...new Set([...causes.map(({ cause }) => cause), ...others])]);
+    }
+  }
+  return each;
 };
 
 // ---- the lists ----

@@ -1,5 +1,7 @@
 // What a call may know of the documents that its answer rests on, each asked of its owner once and many at a time, and
 // how a condition on a document stands of one.
+
+import { readExtent } from "@civicsmith/found-passages";
 import { conditionStands, type Holding, instantHeld, keysHeld, type Stands } from "@civicsmith/found-query";
 import { textStatesOf } from "@civicsmith/intake-acquisition";
 import { kindsTold, laterAmong, type StatesOfData, statesOfDocuments } from "@civicsmith/intake-interpretation";
@@ -25,6 +27,10 @@ type Owned = { readonly asked: Set<string>; readonly truths: Map<string, readonl
 
 /** What is told of a document's data, and which others were found to hold the same. */
 type DataKnown = { readonly told: DataTold; readonly states: StatesOfData["states"] };
+
+/** The references read in a document that the call is given, and whether a text of it is kept from the call, which may
+ *  hold others. */
+type ReferencesGiven = { readonly given: ReturnType<typeof referencesIn>; readonly isInPart: boolean };
 
 /** What is known of the things asked, each kept once read; `null` of one the call does not see. */
 class Known<T> {
@@ -64,6 +70,7 @@ export class DocumentFacts {
   readonly #usable: Known<true>;
   readonly #newer: Known<"held" | "none" | "untold">;
   readonly #observations: Known<ItemHeld>;
+  readonly #references = new Map<string, ReferencesGiven>();
   readonly #owned = new Map<FieldAsked, Owned>();
   readonly #narrowed = new Map<FieldAsked, Map<string, Narrowed>>();
   /** The lanes whose owners had more to go through than was read to say how what is asked stands of a document. */
@@ -241,7 +248,7 @@ export class DocumentFacts {
       case "document_kind":
         return this.#kindHolds(name, id);
       case "about":
-        return keysHeld(...this.#concerned(id));
+        return this.#concerned(id);
       default:
         return rowHolds(row, name);
     }
@@ -278,24 +285,50 @@ export class DocumentFacts {
     }
   }
 
-  /** The entities a document's references resolve to. */
-  #concerned(id: Id<string>): readonly string[] {
-    const { entities } = this.#call.state.given;
-    return referencesIn(entities, this.#call.ctx, id).flatMap((one) => ("entity" in one ? [one.entity] : []));
+  /** The references of a document, but for those that stand in a text kept from the call. One that a later reading no
+   *  longer gives is left out wherever any text of the document is kept, since nothing tells where it would stand now.
+   *  Whether something may be left out is said by the document alone, never by what was. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  references(document: Id<string>): ReferencesGiven {
+    const read = this.#references.get(document) ?? this.#referencesOf(document);
+    this.#references.set(document, read);
+    return read;
+  }
+  #referencesOf(document: Id<string>): ReferencesGiven {
+    const all = referencesIn(this.#call.state.given.entities, this.#call.ctx, document);
+    const isKept = this.#call.keptIn(document);
+    if (isKept === null) return { given: all, isInPart: false };
+    const given = all.filter(({ reference, stale }) => {
+      const place = readExtent(reference.passage.extent);
+      return stale === undefined && place.ok && !isKept(place.extent);
+    });
+    return { given, isInPart: true };
+  }
+
+  /** The entities a document's references resolve to; undetermined where none does and a text of it is kept from the
+   *  call. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  #concerned(id: Id<string>): Holding | null {
+    const { given, isInPart } = this.references(id);
+    const held = keysHeld(...given.flatMap((one) => ("entity" in one ? [one.entity] : [])));
+    return held === null && isInPart ? UNTOLD : held;
   }
 
   /** Whether a document names or concerns an entity: a reference in it resolves to it, or is written as one of the
-   *  names it holds. */
-  concerns(id: Id<string>, entity: string): boolean {
+   *  names it holds. Undetermined where none does and a text of the document is kept from the call. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  concerns(id: Id<string>, entity: string): Stands {
     if (!isDocumentId(id)) return this.#observations.of(id)?.about.some((one) => one === entity) ?? false;
     const names = this.#call.namesOf(entity);
     if (names === null) return false;
-    const { entities } = this.#call.state.given;
-    return referencesIn(entities, this.#call.ctx, id).some((one) => {
+    const { given, isInPart } = this.references(id);
+    const isNamed = given.some((one) => {
       if ("entity" in one && one.entity === entity) return true;
       const { text, name } = one.reference;
       return [text, name].some((said) => said !== null && names.has(wordsOf(said).join(" ")));
     });
+    return isNamed || (isInPart ? "undetermined" : false);
   }
 
   // ---- what only an owner can judge ----

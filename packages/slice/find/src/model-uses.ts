@@ -68,17 +68,17 @@ export const VOCABULARY_USE = use(
   {},
 );
 export const SEARCH_USE = use(
-  "Searches the record. It answers in lanes, each in its own order: documents, passages of their text, the team's own notes, passages already marked, people and bodies, and each kind of fact. A hit is an address and no evidence that what it says is so; words marked machineRead may be wrong, and those that say envelope are not the document's own text. Each lane says how far it was looked in: finding nothing in one that was cut, or at one level, says nothing of the rest. Where the tally gives membersOnly, passages of that many documents were left out, since only members may read them.",
+  "Searches the record. It answers in lanes, each in its own order: documents, passages of their text, the team's own notes, passages already marked, people and bodies, and each kind of fact. A hit is an address and no evidence that what it says is so; words marked machineRead may be wrong, and those that say envelope are not the document's own text. Each lane says how far it was looked in: finding nothing in one that was cut, or at one level, says nothing of the rest. Where the tally gives membersOnly, passages of that many documents were left out, since only members may read them; such a document is marked undetermined in about unless the rest of its text names the entity.",
   "What to search for, and which page.",
   { ask, after, limit },
 );
 export const COUNT_USE = use(
-  "Counts what a search would find, lane by lane. The counts are never added together.",
+  "Counts what a search would find, lane by lane. The counts are never added together. A document with text that only members may read counts as undetermined in about unless the rest of its text names the entity.",
   "What to search for.",
   { ask },
 );
 export const VALUES_USE = use(
-  "Counts how many things a search finds in one lane hold each value of a field, the most first.",
+  "Counts how many things a search finds in one lane hold each value of a field, the most first. A document with text that only members may read counts as undetermined in about too, whatever the rest of its text names.",
   "What to search for, and the lane and field to count by.",
   { ask, lane: text("The lane's name."), field: text("The field's name, as the vocabulary gives it.") },
 );
