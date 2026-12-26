@@ -290,11 +290,9 @@ function ofFiling(
   state: State,
   ctx: CallContext,
   brings: Weighed | null,
-  own: C.PlacingId | null,
 ): Result<{ readonly said: Said; readonly shown: Published }> | GatherAgain {
   const { edition, states } = filing;
   const items = [filing.filing];
-  if (!isToPlace(filing, own)) return refuse("filing_settled", { items });
   let reason = "";
   if (asked.place === "receipt") {
     // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
@@ -486,6 +484,9 @@ export function compose(
   if (team === null) return refuse("team_differs");
   const next = nextDocketEntry(state.given.publicDocket, of);
   if (!next.ok) return refuse(next.code);
+  // Before whatever else is being placed there, since the filing's own entry may be that.
+  if (filing !== null && !isToPlace(filing, signed?.own ?? null))
+    return refuse("filing_settled", { items: [filing.filing] });
   if (waits) {
     // One whose number the docket has an entry for is public already, or never will be.
     const [going] = state.rows(
@@ -496,7 +497,7 @@ export function compose(
 
   const made =
     "filing" in asked
-      ? ofFiling(asked, filing ?? must(refuse("filing_unknown"), "a filing"), state, ctx, brings, signed?.own ?? null)
+      ? ofFiling(asked, filing ?? must(refuse("filing_unknown"), "a filing"), state, ctx, brings)
       : ofTheOwners(asked, of, state, ctx, brings);
   if (!made.ok) return made;
   const { said, shown } = made.value;

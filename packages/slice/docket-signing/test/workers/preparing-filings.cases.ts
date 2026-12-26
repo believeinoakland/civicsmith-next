@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { recordGiver, sourcesOf } from "@civicsmith/intake-sources";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { HomeDetailsPrinted } from "@civicsmith/slice-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -116,10 +117,14 @@ export const Cases = casesObject({
     // An archive's file is the team's own copy only where the original archive didn't hold it so.
     const files = { "same.txt": "Ten votes.\n", "roll.txt": "Pat lives at 14 Elm Street.\n" };
     const archive = await w.brought(zipOf(files), { name: "roll.zip" });
+    const [arrival] = (await w.done("ann", sourcesOf, { document: archive })).arrivals;
+    const arrived = arrival?.arrived ?? assert.fail("the archive came by nothing");
+    const lies = "It lies at the counter for anybody.";
+    await w.done("ann", recordGiver, { document: archive, arrived, giver: "no_one", reason: lies });
     await w.settle();
     const cut = await redacted(w, archive, zipOf({ ...files, "roll.txt": "Pat lives at [covered]!\n" }));
     const held = await filesOf(w, cut);
-    assert.equal(await pointsAt(held["roll.txt"] ?? cut, page), true);
+    assert.equal(await pointsAt(held["roll.txt"] ?? cut, page, { is: "none" }), true);
     assert.equal(await pointsAt(held["same.txt"] ?? cut, page, { is: "none" }), false);
   },
 
