@@ -1,6 +1,8 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "extends": ["//"],
+  "extends": [
+    "//"
+  ],
   "tasks": {
     "test": {
       "inputs": [
@@ -15,7 +17,8 @@
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "$TURBO_ROOT$/tools/world-published/src/**",
         "$TURBO_ROOT$/tools/world-questions/src/**",
-        "$TURBO_ROOT$/tools/world-sources/src/**"
+        "$TURBO_ROOT$/tools/world-sources/src/**",
+        "$TURBO_ROOT$/tools/world-stances/src/**"
       ]
     }
   }

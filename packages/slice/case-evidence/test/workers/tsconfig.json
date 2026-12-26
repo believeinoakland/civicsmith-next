@@ -3,7 +3,9 @@
   "compilerOptions": {
     "outDir": "../../dist/test/workers"
   },
-  "include": ["*.ts"],
+  "include": [
+    "*.ts"
+  ],
   "references": [
     {
       "path": "../.."
@@ -229,6 +231,24 @@
     },
     {
       "path": "../../../../substrate/traverse"
+    },
+    {
+      "path": "../../../../slice/docket"
+    },
+    {
+      "path": "../../../../slice/import"
+    },
+    {
+      "path": "../../../../slice/import-keeping"
+    },
+    {
+      "path": "../../../../slice/standing-acts"
+    },
+    {
+      "path": "../../../../slice/steps"
+    },
+    {
+      "path": "../../../../slice/reevaluation"
     }
   ]
 }

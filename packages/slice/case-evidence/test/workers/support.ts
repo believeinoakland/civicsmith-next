@@ -4,7 +4,6 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { type Attribution, projectStore, type Transaction, transact } from "@civicsmith/kernel-store";
 import { type CaseDraftId, draftHeld, draftWasPublished, nameDraft } from "@civicsmith/slice-case-drafts";
 import { recordObservation } from "@civicsmith/slice-content";
-import { conclude, drawOn } from "@civicsmith/slice-project-stances";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { drawCaseId } from "@civicsmith/slice-publication";
 import { actor, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
@@ -13,6 +12,7 @@ import type { Brought } from "@civicsmith/world/intake-capture";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { caseDraftsOf } from "@civicsmith/world-drafts";
+import { concludedFor } from "@civicsmith/world-stances/cases";
 import * as C from "../../contract.ts";
 import { evidenceOf, PREPARING } from "./world.ts";
 
@@ -29,7 +29,7 @@ export const account = async (
   (
     await w.done(who, recordObservation, {
       words,
-      observedAt: { precision: "day", day: "2026-12-01" },
+      observedAt: "2026-12-01",
       where: null,
       basis: "I stood there.",
       relays: null,
@@ -44,18 +44,7 @@ export async function finding(w: World, rests: readonly string[], words = "Was t
   const question = await opened(w, words);
   for (const document of rests) await cited(w, question, { document, place: null });
   await accepted(w, question, "The lease was approved without a vote");
-  const { stance } = await w.done("ann", drawOn, { project: TIPS, question });
-  await w.done("ann", conclude, {
-    project: TIPS,
-    question,
-    version: "first",
-    falsifier: { none: true },
-    falsifierDrafted: null,
-    comment: null,
-    limited: false,
-    seen: null,
-    was: stance.act,
-  } as never);
+  await concludedFor(w, TIPS, question);
   await w.settle();
   return question as string;
 }
@@ -95,6 +84,18 @@ export const lapsed = async (
   C.evidenceStill(evidenceOf(w), who === null ? null : await w.as(who), hereOf(w, draft), pins)
     .lapsed.map(({ why }) => why)
     .sort();
+
+/** Looks through a document for a draft, all that is found said to be no person's or covered, and covers what is marked. */
+export async function lookThrough(w: World, draft: string, document: string, notPersonal: "all" | "none" = "all") {
+  const { shown, found } = await w.done("ann", C.homeDetails, { ...on(draft), document });
+  return await w.done("ann", C.checkHomeDetails, {
+    ...on(draft),
+    document,
+    shown,
+    notPersonal: notPersonal === "all" ? found.map(({ key }) => key) : [],
+    marked: [],
+  });
+}
 
 /** Runs what the package above does in a transaction of its own in the project's scope. */
 function above<T, K extends string>(w: World, work: (tx: Transaction) => Outcome<T, K>): T {

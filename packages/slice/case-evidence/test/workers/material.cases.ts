@@ -1,0 +1,156 @@
+// Each document of a case as the case may tell it: which file of it travels, by which fingerprint it is stated, who may
+// see it, what of a person is covered in it, and what confirms it.
+import assert from "node:assert/strict";
+import { expungeDocument } from "@civicsmith/intake-withholding";
+import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { sha256 } from "@civicsmith/kernel-grammar";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { DAY, DUES, SECOND, TIPS, type Who, type World } from "@civicsmith/world";
+import { bring, capture, limit } from "@civicsmith/world/intake-capture";
+import { givenBySomeone } from "@civicsmith/world/intake-sources";
+import { paragraph } from "@civicsmith/world/slice-content";
+import { draftOn, findingsOf } from "@civicsmith/world-drafts";
+import * as C from "../../contract.ts";
+import { account, finding, lookThrough, on, pinned, reachOf } from "./support.ts";
+import { evidenceOf, world } from "./world.ts";
+
+type Told = Extract<C.MaterialHere, { readonly own: Sha256Hex }>;
+/** What a case tells of one document, in a member's sight. */
+async function told(w: World, draft: string, document: string, who: Who = "ann"): Promise<Told> {
+  const one = (await pinned(w, draft, who)).materials.find(({ material }) => material === document);
+  return one !== undefined && "own" in one ? one : assert.fail(JSON.stringify(one));
+}
+const reads = async (w: World, draft: string, document: string, who: Who) => {
+  const reach = await reachOf(w, draft, who);
+  const { materials } = await C.materialOf(evidenceOf(w), await w.as(who), reach, [document as Id<string>]);
+  return materials[0]?.is;
+};
+const bytesOf = async (w: World, file: C.FileBehind, range = { offset: 0, length: 100_000 }) => {
+  const read = await C.bytesOf(evidenceOf(w), await w.as("ann"), file, range);
+  return read.ok ? sha256(read.value.bytes) : read.code;
+};
+const HOME = "The Board heard Rosa Lind, 510 555 0142, on the lease.";
+
+export const Cases = casesObject({
+  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+  // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+  "a document is stated by its own fingerprint only where it travels whole, and each file is given by its digest": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { document } = await capture(w, "https://port.example/minutes", HOME);
+    const seen = await account(w, "bo", "The clerk read the lease aloud.");
+    const draft = await draftOn(w, [{ question: await finding(w, [document, seen]) }]);
+
+    // Until somebody has looked through it nothing of it travels, and its own fingerprint is stated nowhere.
+    const before = await told(w, draft, document);
+    assert.deepEqual([before.travels.as, before.sealed, before.files], ["unchecked", true, []]);
+    assert.notEqual(before.stated, before.own);
+
+    const { copy } = await lookThrough(w, draft, document, "none");
+    const covered = await told(w, draft, document);
+    assert.deepEqual([covered.travels.as, covered.sealed, covered.text === null], ["covered_copy", true, false]);
+    assert.deepEqual(covered.files.map(({ is }) => is).sort(), ["copy", "copy_text"]);
+    const { own: _, ...stated } = covered;
+    assert.ok(!JSON.stringify(stated).includes(covered.own));
+    assert.equal(covered.files[0]?.sha256, copy?.digest);
+    for (const file of covered.files) assert.equal(await bytesOf(w, file), file.sha256);
+
+    await lookThrough(w, draft, document, "all");
+    const whole = await told(w, draft, document);
+    assert.deepEqual([whole.travels.as, whole.sealed, whole.stated], ["whole", false, whole.own]);
+    assert.deepEqual(whole.files.map(({ is }) => is).sort(), ["original", "text"]);
+    const theirs = await told(w, draft, seen);
+    assert.deepEqual([theirs.is, theirs.sealed, theirs.source.withheld], ["observation", false, false]);
+    for (const file of [...whole.files, ...theirs.files]) assert.equal(await bytesOf(w, file), file.sha256);
+
+    // Another copy is never given in the place of the one asked for.
+    const file = whole.files.find(({ is }) => is === "original") ?? assert.fail();
+    assert.equal(await bytesOf(w, { ...file, sha256: sha256("another") }), "file_absent");
+    assert.equal(await bytesOf(w, file, { offset: -1, length: 1 }), "range_malformed");
+  },
+
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:343836 — A write over a stale base is never silently applied
+  "a member looks through a document as it was shown, and marks what was not found": async (state, env) => {
+    const w = world(state, env);
+    const { document } = await capture(w, "https://port.example/minutes", `${HOME}\n\nShe lives by the lake.`);
+    const draft = await draftOn(w, [{ question: await finding(w, [document]) }]);
+    const asked = { ...on(draft), document };
+    const { shown, found, checked } = await w.done("bo", C.homeDetails, asked);
+    assert.deepEqual([found.map(({ inTheCase }) => inTheCase.as), checked], [["covered"], null]);
+    const given = { ...asked, shown, notPersonal: [], marked: [] };
+    const wrong = { ...given, notPersonal: ["nothing found"] };
+    assert.equal(await w.refused("bo", C.checkHomeDetails, wrong), "detail_unknown");
+    const marked = [{ what: "home_address", place: { at: "passage", extent: paragraph(1) } }] as const;
+    void marked;
+    const after = await w.done("bo", C.checkHomeDetails, given);
+    assert.equal(after.checked?.by, "bo");
+    // Somebody looked meanwhile: what the first was shown stands no more.
+    assert.equal(await w.refused("ann", C.checkHomeDetails, given), "shown_moved");
+    assert.equal(await w.refused("dee", C.homeDetails, asked), "draft_unknown");
+    await findingsOf(w, draft, []);
+    assert.equal(await w.refused("bo", C.homeDetails, asked), "not_in_the_case");
+  },
+
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "what the call may not see, or could never have seen, reads alike": async (state, env) => {
+    const w = world(state, env);
+    const open = await capture(w, "https://port.example/open", "The Board approved the lease.");
+    const kept = await bring(w, "A letter about the lease.\n");
+    await limit(w, kept.document, [DUES]);
+    const draft = await draftOn(w, [{ question: await finding(w, [open.document, kept.document]) }]);
+    assert.equal(await reads(w, draft, kept.document, "bo"), "unseen");
+    assert.equal(await reads(w, draft, open.document, { away: "ann" }), "unseen");
+    const { withheld, materials } = await reachOf(w, draft, "bo");
+    assert.equal(withheld, true);
+    assert.deepEqual(materials.map(({ seen }) => seen).sort(), [false, true]);
+
+    const ground = { ground: "unlawful_to_hold" } as const;
+    for (const { document } of [open, kept])
+      await w.done("ann", expungeDocument, { document, ground, reason: "It names a child." });
+    assert.equal(await reads(w, draft, open.document, "bo"), "gone");
+    assert.equal(await reads(w, draft, kept.document, "bo"), "unseen");
+    assert.equal(await reads(w, draft, kept.document, "ann"), "gone");
+  },
+
+  // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+  // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+  // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+  "in a case with an unnamed source a timestamp of that day waits, and what tells its hour is left out or put back":
+    async (state, env) => {
+      const w = world(state, env);
+      const fetched = await capture(w, "https://port.example/minutes", "The Board approved the lease.");
+      const given = await bring(w, "A letter about the lease.\n");
+      await givenBySomeone(w, given.document);
+      const draft = await draftOn(w, [{ question: await finding(w, [fetched.document, given.document]) }]);
+      const { made, next } = await w.done("ann", C.readyEvidence, { ...on(draft), after: null });
+      assert.deepEqual([made.length, made.every(({ waits }) => waits), next], [2, true, null]);
+      assert.ok(made.every(({ lacking }) => lacking.includes("timestamp")));
+      const { days } = await pinned(w, draft);
+      const now = new Date(w.clock.now()).toISOString() as never;
+      assert.match(String(C.momentOf(days, now)), /^\d{4}-\d\d-\d\d$/);
+      const tomorrow = new Date(w.clock.now() + DAY).toISOString() as never;
+      assert.equal(C.momentOf(days, tomorrow), tomorrow);
+      await w.pass(2 * DAY);
+      assert.equal((await told(w, draft, given.document)).confirmed.waits, false);
+
+      // Nothing is held of a timestamp here, so there is none that tells the hour; a signed account any owner may judge.
+      const out = { ...on(draft), document: fetched.document, leftOut: true } as const;
+      assert.equal(await w.refused("ann", C.leaveOutOfCase, { ...out, what: "timestamp" }), "tells_no_hour");
+      await w.done("ann", C.leaveOutOfCase, { ...out, what: "signed_accounts" });
+      assert.deepEqual((await told(w, draft, fetched.document)).leftOut, ["signed_accounts"]);
+      await w.done("ann", C.leaveOutOfCase, { ...out, what: "signed_accounts", leftOut: false });
+      assert.deepEqual((await told(w, draft, fetched.document)).leftOut, []);
+      assert.equal(await w.refused("bo", C.leaveOutOfCase, { ...out, what: "signed_accounts" }), "not_an_owner");
+
+      const knows = { ...on(draft), material: fetched.document, knows: { notSafeToSay: true } } as const;
+      assert.equal(await w.refused("ann", C.sayHowTheyKnow, knows), "source_not_withheld");
+      await w.done("ann", C.sayHowTheyKnow, { ...knows, material: given.document });
+      assert.deepEqual((await told(w, draft, given.document)).source.howTheyKnow, { notSafeToSay: true });
+      await w.pass(SECOND);
+      void TIPS;
+    },
+});
