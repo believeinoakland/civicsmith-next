@@ -2,12 +2,26 @@
 
 ## Met
 
-- `slice/action-keeping`: of [`w14-action-contracts.md`](w14-action-contracts.md), "Owes": the table of states is one fold in code (`src/fold.ts`), over what stands, in the order recorded, and begins anew where a taking back left nothing sent; an index each from a document, an office, a determination, a state, an act and a mark of pressure (`src/derive.ts`).
+- `slice/action-keeping`: of [`w14-action-contracts.md`](w14-action-contracts.md), "Owes": the table of states is one fold in code (`src/fold.ts`), over what stands, in the order recorded, and begins anew where a taking back left nothing sent; `writeAction` is the only place that has it worked out (`derive`), beside the start and the rebuild, and one test walks it; an index each from a document, an office, a determination, a state, an act and a mark of pressure (`src/derive.ts`); `mayGoOut` alone asks whether an action is confidential or a counsel matter's.
+- `slice/action-keeping`: `n5w9a03y0` (`actionsResting`), on `w16ang`: closed by this pull request, as `w14-action-contracts.md`, C9, has it; `holdsResting` and `datesResting` come with their own packages. Its share of `n90awym4h`: the class of each table, and `ACTION_KEEPING_READINGS`.
+- `slice/success-records`, "Owes" of [`six-success-records.md`](six-success-records.md): `app/plane` fills `registerOwnActs`.
+- `app/plane`, of `w14-action-contracts.md`, "from the keeper": `ownActsReader`, `requestsPursued`, `actionTimeline`, `requestsSent`, `ownSendingCheck`, `actionsResting`, `ACTION_TEAM_TEXTS`; its package, readings and rebuild.
+
+## Contract changed
+
+- `ActionKeepingStart`: `successes: Successes`. Without it nobody could tell that a success an action rests on was replaced (`basisMoved`), and a member whom a published case alone lets in was told that a success is withheld which they may see (`98qhc1`).
+- `ActionKeepingStart`: `obligations: Obligations`. `TriggerAsk` names an obligation by its id alone, and `requestsSent` answers by its obligor and by the kind that its rule applies to (`8ynaf1`).
 
 ## Owed by others
 
-- `slice/action-keeping`, contract, `ActionKeepingStart`: it takes no handle of `slice/success-records`. So whether a call sees a success record that an action rests on is asked of the record (`thingsSeen`), and a member whom a published case alone lets into the project is told that something is withheld, where `successOf` would show it. *Recommended:* `successes: SuccessRecords` in the start, given by the root as `determinations` is; `98qhc1`. Nothing is shown that shouldn't be.
 - `slice/action-keeping`, contract, `kindNow`: it doesn't say in whose words `stages` are. They are given in those of `SentStage` and `ReceivedStage`, where a profile's differ (`appeal`, `appeal_decision`, `extension_notice`), and a court's filing is left out (`vrby7r`), so that `slice/action` compares an entry's stage with them as they are. *Recommended:* say so in its comment.
+- `slice/action-keeping`, contract, `requestsSent`: every letter sent under such an action starts the duty, a request to waive the fee and a bare reminder too, as its comment has it. *Recommended:* the first sending, and one whose stage is `request`; `yref5t`, `687gyk`.
+- `slice/action`, with its code: the words of what this package's refusals tell as a fact: `state`, an `ActionState`, which has words under `slice/action`; and `why` of `no_reply_owed`, `nobody_said` or `none_owed`, which has none yet. And the types listed for `slice/action-keeping` in `test/unmet-types.ts` of `edge/words`, "between_packages", are met once its ops answer them.
+- `slice/projects`, with its code (`claude/w12-projects`): `app/plane` gives `noneExistsReader(actions)` to `registerNoneExists`. Whichever of the two lands second does it.
+- `slice/network`: `worked` has no place for actions, so `actionsChangedAfter` isn't given to it: each change there is a member's act (`byMember`).
+- `slice/case-preparation`, with its code: takes the place of `preparedOf` in `tools/world-actions`, under that name.
+- `tools/world-actions`: the drafts, by `tools/world-drafts`, once `claude/w13-case-checks` lands.
+- `slice/litigation-holds`: a source of `registerRemovedUnderHold` from `actionsExpungedUnderHold`, in `app/plane`.
 
 ## Decided
 
@@ -18,9 +32,17 @@
 - An addressee's entity is always shown, since its type has no `null` and the registry is everybody's; another entity named beside it is withheld where `entitySeen` says so.
 - An office's own words in a reply to another addressee's action (`saidBy` another entity) are listed by `responsesOf` as that office's.
 - Whoever a sending was spoken by stays after an expunging: it is a member's handle, as who recorded it is.
+- The history orders by an act's instant and then by its id, which has the act's place on the action. So the packages whose acts are told beside these page through one history by the same two, and acts of one commit stand in the order done. *Tradeoff:* an act's id tells how many acts came before it on that action, to those who see them all.
+- What a reply says of quoting has no name of its own in the history: it is `changed`, of the entry, and moves no `ActionSeen`.
+- An expunging that takes an earlier name, request or outcome removes every version of the bundle but the live one, not only those that held the words: what those versions said stands in the history here. *Tradeoff:* the record's own history of the bundle is shorter.
+- Of a kind that thanks, `thanksFor` is `null` where something it rests on is withheld and nothing seen decides it, so that nobody reads "only promised" of what they can't see.
+- A request made (`requestsPursued`) is an action that seeks evidence, at the moment the first thing sent under it that stands was sent; one with no date that tells it, when it was recorded.
+- A trigger's label is `null`, since obligations keep it with a change of state, where an expunging here wouldn't reach it.
+- A copy put back numbers its feed from the clock's milliseconds, since no position travels. *Tradeoff:* none; positions only increase.
 - `tools/world-stances` offers `docketOf` and `stepsOf`, by the names that `claude/w12-project-journal` and `claude/w13-case-checks` give them; whichever lands later keeps the other's form.
-- `tools/world-actions` begins with the determinations, the success records, the steps and the docket.
+- `edge/words`: how an action stands has its words under `slice/action` now, since a member meets it in `project_actions`; what the letters say has them under `slice/action-keeping`.
 
 ## Must act
 
+- `slice/action-keeping` `ActionKeepingStart` -> none: `app/plane` alone starts it, in this pull request.
 - `slice/action-keeping` * -> none: what is bound stands as its contract had it.

@@ -171,6 +171,10 @@ export const READ_AS: Readonly<
   "kernel/work": {
     refusal: ["ArgumentsMalformed", "DraftMarkMalformed", "OwnWordsRequired", "RouteAbsent"],
   },
+  "slice/action-keeping": {
+    // What `slice/action` passes on is said under it.
+    action: ["ActionState", "OverrideGround", "SentStage"],
+  },
   "slice/ai-catalog": {
     "ai-accounts.account-owner.kind": ["SettingsOwner"],
     refusal: ["PlanUnknown"],
@@ -576,6 +580,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   position_malformed: [
     "intake/capture",
     "intake/file-safety",
+    "slice/action-keeping",
     "slice/case-drafts",
     "slice/contradiction",
     "slice/determinations",
