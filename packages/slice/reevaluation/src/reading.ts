@@ -36,7 +36,7 @@ import { type EventKey, eventKey, flagRead } from "./events.ts";
 import { openFlags } from "./flags.ts";
 import { Gathered, type HeldCause, held, type LegHeld, newestFirst, thingOf } from "./found.ts";
 import { actsSince, contestsOf } from "./heard.ts";
-import { actedAt, heldBackAtLastLook, metSince, seenByNobody } from "./met.ts";
+import { actedAt, heldBackAtLastLook, metSince, seenByNobody, timesMet } from "./met.ts";
 import { isOwnSession, takesPart } from "./sight.ts";
 import type { State } from "./state.ts";
 import { AXES, fallNow, isWeaker, type Letter, strongestOf } from "./strengths.ts";
@@ -443,7 +443,7 @@ function foundWrong({ state, ctx }: Reading, question: string, { legs, chains, c
           const { last } = closings.of("found_wrong_unseen", thing);
           if (last === null || isAfter(at, last)) unseen.push(cause);
         } else if (one.mark === "found_wrong_unseen") {
-          const move = timesFoundWrong(state, question, thing, closings);
+          const move = timesFoundWrong(state, question, thing, closings, null);
           const says = { project: one.project };
           causes.push(held(question, "found_wrong_unseen", { thing, move, since: null, says, legs: [leg] }));
         }
@@ -452,14 +452,30 @@ function foundWrong({ state, ctx }: Reading, question: string, { legs, chains, c
   }
   return { causes, unread, unseen };
 }
-/** Which time a side was found wrong, for whoever is told no instant: one more than those closed, where the consumer met
- *  one since the last was; else the last of those closed. */
-function timesFoundWrong(state: State, question: string, candidate: string, closings: AllClosings): number {
+/** Which time a side was found wrong, for whoever is told no instant: as many as the consumer met, though nobody closed
+ *  the one before; and never the number of one that was closed, where it met another since. `next` is the instant of one
+ *  that it may not have met yet, for how many there are once it has. */
+// canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
+function timesFoundWrong(
+  state: State,
+  question: string,
+  candidate: string,
+  closings: AllClosings,
+  next: Instant | null,
+): number {
   const { times, last } = closings.of("found_wrong_unseen", candidate);
-  if (last === null) return 1;
   const met = metSince(state, question, "found_wrong", candidate);
-  return met !== null && isAfter(met, last) ? times + 1 : times;
+  const isUnmet = next !== null && (met === null || isAfter(next, met));
+  const latest = isUnmet ? next : met;
+  const count = timesMet(state, question, "found_wrong", candidate) + (isUnmet ? 1 : 0);
+  return Math.max(1, count, times + (latest !== null && last !== null && isAfter(latest, last) ? 1 : 0));
 }
+/** The ids by which a side found wrong is told to whoever sees one side alone: until the consumer met it, and from then
+ *  on. */
+export const unseenIds = (state: State, question: string, { thing, since }: HeldCause, closings: AllClosings) =>
+  [null, since].map((next) =>
+    causeId(question, "found_wrong_unseen", thing, timesFoundWrong(state, question, thing, closings, next)),
+  );
 
 /** The open flags on the editions of other teams that a leg cites. The scheduler reads none: import's feed tells it. */
 async function flagged({ state, ctx }: Reading, question: string, { legs }: Moved) {
@@ -617,11 +633,12 @@ export function narrowed(
   };
 }
 
-/** Looks at a question whole, as the call may see it. */
+/** Looks at a question whole, as the call may see it; or, for `basis`, leaves out what is told of its editions alone. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 export async function lookAt(
   reading: Reading,
   asked: string,
+  of: "whole" | "basis" = "whole",
 ): Promise<Outcome<Look, "question_unknown" | "question_divided">> {
   const known = questionOf(reading.state.given.inquiries, reading.ctx, asked);
   if (!known.ok) return refuse("question_unknown");
@@ -629,7 +646,7 @@ export async function lookAt(
   const { id } = known.value;
   const its = await reading.moved(id);
   if (its === null) return refuse("question_unknown");
-  const published = editionsOf(reading.state, id);
+  const published = of === "basis" ? [] : editionsOf(reading.state, id);
   const wrong = foundWrong(reading, id, its);
   const flags = await flagged(reading, id, its);
   const reads = await weakened(reading, id, editionsNow(published));

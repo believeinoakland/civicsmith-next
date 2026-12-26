@@ -289,7 +289,14 @@ export function forceSeen(state: NormsState, ctx: CallContext, norm: Row, force:
 export function knownSeen(state: NormsState, ctx: CallContext, norm: Row, known: Row): boolean {
   const source = json<CitedPassage>(known.source);
   if (!state.sees(ctx, source.document)) return false;
-  return textKnown(state, ctx, norm) || !within(source, heldText(norm) ?? []);
+  return textKnown(state, ctx, norm) || !inText(norm, source);
+}
+
+/** Whether a passage lies in the norm's own text. One whose document was expunged has no place there any more, and lies
+ *  in it where the document was part of it. */
+export function inText(norm: Row, one: CitedPassage): boolean {
+  const own = (heldText(norm) ?? []).filter(({ document }) => document === one.document);
+  return (one as { readonly extent?: unknown }).extent === undefined ? own.length > 0 : within(one, own);
 }
 
 /** The fact's index row: its kind and the norm it is about. */

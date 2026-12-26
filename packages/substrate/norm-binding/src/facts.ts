@@ -44,6 +44,7 @@ import { type FactKind, factKind, tell } from "./feed.ts";
 import { accept, refuse } from "./outcome.ts";
 import { proposalRow } from "./proposal-sight.ts";
 import { textRefused, toldPart } from "./refusals.ts";
+import type { Sees } from "./seen-once.ts";
 import {
   calendarDate,
   canonical,
@@ -421,15 +422,21 @@ export function* standingFacts(state: BindingState): Iterable<Named> {
 }
 
 /** Whether the call may see every norm that the fact's row names, the document each of its passages lies in, a
- *  restriction included, and every event. */
+ *  restriction included, and every event: as they stand, or, by `seenOnce`, as once. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export function rowSeen(state: BindingState, ctx: CallContext, kind: FactKind, row: Row): boolean {
+export function rowSeen(
+  state: BindingState,
+  ctx: CallContext,
+  kind: FactKind,
+  row: Row,
+  sees: Sees = { document: (one) => state.sees(ctx, one), event: (one) => state.seesEvent(ctx, one) },
+): boolean {
   const { norms, passages, events } = namedBy(kind, row);
   return (
     norms.every((norm) => state.sees(ctx, norm)) &&
-    passages.every((one) => state.sees(ctx, one.document)) &&
-    events.every((event) => state.seesEvent(ctx, event))
+    passages.every((one) => sees.document(one.document)) &&
+    events.every(sees.event)
   );
 }
 
@@ -438,11 +445,12 @@ export function factSeen(
   state: BindingState,
   ctx: CallContext,
   id: string,
+  sees?: Sees,
 ): { readonly kind: FactKind; readonly row: Row } | null {
   const kind = factKind(state, id);
   if (kind === null) return null;
   const [row] = state.rows(sql`SELECT * FROM ${TABLE_OF[kind]} WHERE id = ${id}`);
-  return row !== undefined && rowSeen(state, ctx, kind, row) ? { kind, row } : null;
+  return row !== undefined && rowSeen(state, ctx, kind, row, sees) ? { kind, row } : null;
 }
 
 /** Withdraws a standing fact with a reason, kept with who withdrew it and when. */
