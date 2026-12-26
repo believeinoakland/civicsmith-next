@@ -1596,10 +1596,7 @@ export const REFUSALS = {
   ],
   sides_over: ["You named more things than can be compared at once.", "Choose fewer."],
   determination_unknown: ["There is no such determination that you can see.", "Go back to the list."],
-  edition_not_standing: [
-    "This edition was withdrawn, or a newer one replaced it.",
-    "Begin from the current edition.",
-  ],
+  edition_not_standing: ["This edition was withdrawn, or a newer one replaced it.", "Begin from the current edition."],
   held_untold: [
     "A case your project has prepared holds this finding, and whether its check still holds can't be told now.",
     "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
