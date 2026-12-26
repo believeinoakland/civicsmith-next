@@ -27,7 +27,9 @@ const SUNSHINE_READ =
   "2026-12-26 https://cao-94612.s3.us-west-2.amazonaws.com/documents/Item-6a-Oakland-Sunshine-Ordinance.pdf";
 
 // Whom the state's laws bind here: its local bodies, by the Brown Act (Gov. Code § 54951); those and the state's own, by
-// the Public Records Act and the law of claims against a public entity (Gov. Code §§ 900.4, 900.6).
+// the Public Records Act and the law of claims against a public entity (Gov. Code §§ 900.4, 900.6). A grand jury has a
+// county's own offices, its cities and its districts to review (Pen. Code §§ 925, 925a, 933.5), so those answer it; of
+// single officers, a county's alone (§ 933(c)).
 const LOCAL = ["county", "city", "district"];
 const LOCAL_AND_STATE = ["state", ...LOCAL];
 
@@ -1472,6 +1474,7 @@ export const oaklandAlameda: Profile = {
         basis: "2026-12-23 https://www.oaklandca.gov/Government/Public-Records",
         receipt: {
           rule: "next_business_day",
+          closures: "city",
           citation: "Oakland City Attorney, Public Records Act staff guide § 5 (2025-04-29)",
           status: "researched",
           basis:
@@ -1678,7 +1681,7 @@ export const oaklandAlameda: Profile = {
         status: "researched",
         basis: RECORDS_LAW_READ,
       },
-      observed: { closures: "city", status: "researched", basis: "NOT_YET_REREAD" },
+      observed: { closures: "city", bodies: ["city"], status: "researched", basis: "NOT_YET_REREAD" },
       owed_by: "body",
       citation: "Cal. Gov. Code § 7922.535(a)",
       status: "researched",
@@ -1956,6 +1959,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "grand_jury_body_comment",
       applies_to: "grand_jury",
+      bodies: LOCAL,
       units: "days",
       amount: 90,
       count: "calendar",
@@ -1973,6 +1977,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "grand_jury_officer_comment",
       applies_to: "grand_jury",
+      bodies: ["county"],
       units: "days",
       amount: 60,
       count: "calendar",
@@ -1990,6 +1995,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "grand_jury_further_analysis",
       applies_to: "grand_jury",
+      bodies: LOCAL,
       units: "months",
       amount: 6,
       direction: "forward",

@@ -77,8 +77,6 @@ export const civilTime = vocabulary<Met>()({
     "The rule changed while the time was running, and it is not settled which text governs. Both readings are kept.",
   receipt_rule_open:
     "Some offices may count what comes to them on {from} as received later, on {to}. It isn't known at which level of government this office is, so it isn't known whether it does. Both readings are kept.",
-  receipt_closures_open:
-    "What comes in on a closed day counts as received on the next business day. It isn't said whose closed days those are: by one list it was received on {from}, by another on {to}. Both readings are kept.",
   start_may_be_later:
     "The law lets the time start later than the day of receipt, by {to} at the latest, if {when}. Both readings are kept.",
   calendar_unconfirmed: "It was counted by a calendar for {year} that nobody has confirmed yet.",

@@ -918,7 +918,13 @@ export const portEllery: Profile = {
         outages: [
           { from: "2026-03-02T09:00:00-04:00", to: "2026-03-02T13:30:00-04:00", status: "researched", basis: "TEST" },
         ],
-        receipt: { rule: "next_business_day", citation: "P.E.B.L. § 4(2)", status: "researched", basis: "TEST" },
+        receipt: {
+          rule: "next_business_day",
+          closures: "town",
+          citation: "P.E.B.L. § 4(2)",
+          status: "researched",
+          basis: "TEST",
+        },
         hours: {
           weekly: ["mon", "tue", "wed", "thu", "fri"].map((day) => ({ day, open: "08:00", close: "18:00" })),
           status: "ruled",
@@ -1084,7 +1090,7 @@ export const portEllery: Profile = {
       starts: "received",
       closures: "town",
       extension: { days: 5, count: "business", when: "the records are held off site", citation: "Test Stat. § 1.141" },
-      observed: { closures: "court", status: "researched", basis: "TEST" },
+      observed: { closures: "court", bodies: ["city"], status: "researched", basis: "TEST" },
       citation: "Test Stat. § 1.140",
       status: "researched",
       basis: "TEST",

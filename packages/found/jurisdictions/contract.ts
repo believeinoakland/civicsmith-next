@@ -49,6 +49,13 @@ export type ViewId = string & { readonly __brand: "ViewId" };
  * `records_request` or its `shape` says `records_request`, never by its word alone; it goes by the laws, stages,
  * deadlines, guide and templates of its own entry.
  *
+ * On whose closed days a request waits is said by the venue's `receipt`: its `closures` names the closure list by which
+ * the next business day is told, for its rule and for what comes after the venue's `cutoff` alike, whatever list the
+ * deadline is counted on; a venue with a `cutoff` always has a `receipt`. Whose practice a deadline's `observed` is, is
+ * said by its `bodies`, levels among the deadline's own, always where the deadline is for more than one; one that says
+ * nothing is the practice of the deadline's single level. It is no other body's practice, and where the level of the body
+ * isn't known, or the deadline doesn't say whom it is for either, whether it is that body's isn't known.
+ *
  * A venue that a profile can't know has, in place of `name` and `how`, `undetermined`, the reason in words, with its
  * `citation`. A deadline whose count may start later than the receipt it is counted from has `start_delay`,
  * `{days, count, when, citation}`: by how many days at most, and when. Its date is then between the one counted from

@@ -1140,6 +1140,27 @@ test("A venue's channel facts: cutoff {time, citation, status, basis}, outages [
       `${V}.receipt.citation`,
     ),
   );
+  for (const bad of ["nowhere", undefined] as any[])
+    assert.ok(
+      hasError(
+        breakT((p: any) => {
+          venue(p).receipt.closures = bad;
+        }),
+        "closures_unknown",
+        `${V}.receipt.closures`,
+      ),
+      "on whose closed days a request waits is always said",
+    );
+  assert.ok(
+    hasError(
+      breakT((p: any) => {
+        delete venue(p).receipt;
+      }),
+      "channel_invalid",
+      `${V}.receipt`,
+    ),
+    "a cutoff says nothing of the next open day without a receipt rule",
+  );
   assert.ok(
     breakT((p: any) => {
       delete venue(p).cutoff;

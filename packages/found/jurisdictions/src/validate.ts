@@ -218,7 +218,8 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       });
   };
 
-  // A venue's channel facts: its daily cutoff, its outages and how receipt on a closed day is counted.
+  // A venue's channel facts: its daily cutoff, its outages and how receipt on a closed day is counted. What comes after
+  // the cutoff is received on the next open day, and only the receipt rule says by whose closure list that is.
   const channel = (path: Raw, v: Raw) => {
     if (own(v, "cutoff")) {
       const c = v.cutoff,
@@ -253,12 +254,13 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         ra = `${path}.receipt`;
       if (!isObj(r)) err(ra, "channel_invalid");
       else {
-        fields(ra, r, ["rule", "citation", "status", "confirm_by", "basis"]);
+        fields(ra, r, ["rule", "closures", "citation", "status", "confirm_by", "basis"]);
         if (!oneOf(receiptRules, r.rule)) err(`${ra}.rule`, "channel_invalid");
+        if (!closureLists.has(r.closures)) err(`${ra}.closures`, "closures_unknown");
         if (!isStr(r.citation)) err(`${ra}.citation`, "channel_invalid");
         statusBasis(ra, r, true);
       }
-    }
+    } else if (own(v, "cutoff")) err(`${path}.receipt`, "channel_invalid");
   };
 
   // A normal form's parts: literals, or the pattern's groups by number.
@@ -1355,8 +1357,15 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         const o = d.observed;
         if (!isObj(o)) err(`${at}.observed`, "value_invalid");
         else {
-          fields(`${at}.observed`, o, ["closures", "status", "confirm_by", "basis"]);
+          fields(`${at}.observed`, o, ["closures", "bodies", "status", "confirm_by", "basis"]);
           if (!closureLists.has(o.closures)) err(`${at}.observed.closures`, "closures_unknown");
+          // A deadline for the bodies of one level says by that whose practice it is; for more, the practice must say.
+          const its: Raw[] | null = Array.isArray(d.bodies) ? d.bodies : null;
+          if (own(o, "bodies")) {
+            levelsOf(`${at}.observed.bodies`, o.bodies);
+            if (its && Array.isArray(o.bodies) && o.bodies.some((level: Raw) => !its.includes(level)))
+              err(`${at}.observed.bodies`, "value_invalid");
+          } else if (its && its.length > 1) err(`${at}.observed.bodies`, "value_invalid");
           statusBasis(`${at}.observed`, o, true);
         }
       }
