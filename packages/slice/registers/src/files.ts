@@ -10,7 +10,7 @@ import type { World } from "./history.ts";
 import { fileTold } from "./kept.ts";
 import { goesBy, isBetter, placesOf } from "./order.ts";
 import { parsed, runIn, type State, textOrNull } from "./state.ts";
-import { CUT_TOLD, DATA, DATA_ALONE, FILE, FILE_ALONE, LESSER, PASS, PLACED } from "./tables.ts";
+import { CUT_TOLD, DATA, DATA_ALONE, FILE, FILE_ALONE, KEPT_FILE, LESSER, PASS, PLACED } from "./tables.ts";
 import { digestOf, jsonOf } from "./values.ts";
 
 // ---- the data a file holds ----
@@ -362,7 +362,12 @@ export const tellFile = (state: State, ctx: CallContext, file: FileRow, places: 
   fileTold(
     state,
     ctx,
-    file.from.document,
+    [
+      file.from.document,
+      ...state
+        .rows(sql`SELECT document FROM ${KEPT_FILE} WHERE register = ${file.register} AND file = ${file.n}`)
+        .map((kept) => textOrNull(kept.document)),
+    ],
     toldOf(state, file, { file: file.file, order: orderIn(places, file.n), why: whyOf(state, ctx, file, places) }),
   );
 export const nameFile = (told: C.SourceFile): C.FileNamed => ({
@@ -397,5 +402,5 @@ export function sourceOf(state: State, ctx: CallContext, register: string, file:
     order: null,
     why: file.reason ?? "none_needed",
   });
-  return fileTold(state, ctx, file.from.document, told);
+  return fileTold(state, ctx, [file.from.document], told);
 }
