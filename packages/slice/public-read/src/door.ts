@@ -28,7 +28,7 @@ export const openPublic: typeof Contract.openPublic = async (publicRead, target,
     const first = await file.value.read({ offset: 0, length: 1 });
     if (!first.ok) {
       if (first.code === "range_malformed") throw new Error("public-read: a file has no first byte");
-      return refuse(first.code, first.order === undefined ? {} : { order: first.order });
+      return refuse(first.code, first.by === undefined ? {} : { by: first.by });
     }
   }
   return accept({ as: "file", file: file.value, tag });

@@ -2,8 +2,7 @@
 // on and what would overturn it.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { ChainFinding } from "@civicsmith/slice-case-facts";
-import type { Withholding } from "@civicsmith/slice-public-docket";
+import type { CaseLeg, ChainFinding, DividedFrom } from "@civicsmith/slice-case-facts";
 import type { CasePage, FindingOpening, FindingPage } from "@civicsmith/slice-public-read";
 import {
   article,
@@ -32,17 +31,13 @@ import {
 import { editionAddress } from "./addresses.ts";
 import { chainedOf, documentCalled, findingCalled, materialOf, numberOf } from "./cites.ts";
 import { gradeOfCopy } from "./evidence.ts";
-import { any, each, type Facts, isWithheld, type Partly, seen, told, withheldBy } from "./facts.ts";
+import type { Facts } from "./facts.ts";
 import {
   credited,
-  given,
-  isGiven,
   joined,
   layer,
   line,
   named,
-  plain,
-  quoted,
   sentences,
   space,
   standsAs,
@@ -52,8 +47,6 @@ import {
 } from "./parts.ts";
 import { differs, opens } from "./strength.ts";
 
-type Beneath = Exclude<Partly<ChainFinding>, Withholding>;
-type Leg = Exclude<Partly<ChainFinding["legs"][number]>, Withholding>;
 type IconName = Parameters<typeof withIcon>[0];
 /** What the evidence is looked up in. A draft has its facts in parts, some of which may not be there yet. */
 export type Held = { readonly [K in "findings" | "chain" | "materials"]: Facts[K] | null };
@@ -61,150 +54,119 @@ export type Held = { readonly [K in "findings" | "chain" | "materials"]: Facts[K
 /** What one leg rests on, by its kind: never a bare id. */
 function restsOn(
   facts: Held,
-  leg: Leg,
-): { readonly icon: IconName | null; readonly is: ViewPart; readonly more: ViewPart[] } {
-  if ("accepted" in leg)
+  leg: CaseLeg,
+): { readonly icon: IconName | null; readonly is: ViewPart; readonly more: readonly ViewPart[] } {
+  if ("accepted" in leg) {
+    const { accepted: work } = leg;
     return {
       icon: "elsewhere",
-      is: seen(leg.accepted, (work) =>
-        // canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
-        // canon:yqe3tz — The origin family: the team's own work carries no mark, and everything else says who made it
-        madeBy(
-          { by: "elsewhere", team: together(plain(work.team)) },
-          line(
-            plain(work.case),
-            seen(work.edition, (edition) => said({ key: "screen.published.edition", values: { edition } })),
-            seen(work.recreated, (how) => recreated(how === "recreated" ? "recreated" : "in_part")),
-            origin({
-              by: "accepted",
-              facts: seen(work.accepted, ({ by, at, reason }) => line(credited(by), when(at), quoted(reason))),
-            }),
-          ),
-          seen(work.shownTheirs, (shown) =>
-            layout("small", said(shown === true ? "screen.published.theirs" : "screen.published.theirs-not-shown")),
-          ),
-          seen(work.address, (address) => layout("small", identifier(address as string))),
-          ...notes("screen.published.work-missing", work.missing),
-          ...notes("screen.published.work-unconfirmed", work.unconfirmed),
-          ...notes("screen.published.work-issues", work.openIssues),
+      // canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
+      // canon:yqe3tz — The origin family: the team's own work carries no mark, and everything else says who made it
+      is: madeBy(
+        { by: "elsewhere", team: called(work.team) },
+        line(
+          called(work.case),
+          said({ key: "screen.published.edition", values: { edition: work.edition } }),
+          recreated(work.recreated === "recreated" ? "recreated" : "in_part"),
+          origin({
+            by: "accepted",
+            facts: line(credited(work.accepted.by), when(work.accepted.at), written(work.accepted.reason)),
+          }),
         ),
+        layout("small", said(work.shownTheirs ? "screen.published.theirs" : "screen.published.theirs-not-shown")),
+        layout("small", identifier(work.address)),
+        notes("screen.published.work-missing", work.missing),
+        notes("screen.published.work-unconfirmed", work.unconfirmed),
+        notes("screen.published.work-issues", work.openIssues),
       ),
       more: [],
     };
+  }
   if ("published" in leg)
     return {
       icon: "finding",
       is: said("screen.published.leg-published"),
-      more: [seen(leg.published, ({ address }) => seen(address, (at) => identifier(at as string)))],
+      more: [identifier(leg.published.address)],
     };
-  if ("standard" in leg)
+  if ("standard" in leg) {
+    const { title, madeBy: maker, citedAs, access, binding, text } = leg.standard;
     return {
       icon: "standard",
-      is: seen(leg.standard, ({ title }) => plain(title)),
+      is: called(title),
       more: [
-        seen(leg.standard, ({ madeBy: maker, citedAs, access, binding }) =>
-          line(
-            plain(maker),
-            plain(citedAs),
-            seen(access, (how) => said(codeWord("case-facts", how as "free"))),
-            seen(binding, ({ answer, body, because }) =>
-              sentences(
-                seen(answer, (is) =>
-                  said({ key: codeWord("case-facts", is as "binds"), values: { body: told(body) ?? "" } } as Phrase),
-                ),
-                quoted(because),
-              ),
-            ),
+        line(
+          called(maker),
+          called(citedAs),
+          said(codeWord("case-facts", access)),
+          sentences(
+            said({ key: codeWord("case-facts", binding.answer), values: { body: binding.body } }),
+            written(binding.because),
           ),
         ),
-        seen(leg.standard, ({ text }) =>
-          seen(text, (portion) => (portion === null ? null : written(portion as string))),
-        ),
+        text === null ? null : written(text),
       ],
     };
-  if ("occurrence" in leg)
+  }
+  if ("occurrence" in leg) {
+    const { duty, owedBy, owedTo, due } = leg.occurrence;
     return {
       icon: "due",
-      is: seen(leg.occurrence, ({ duty }) => plain(duty)),
+      is: called(duty),
       more: [
-        seen(leg.occurrence, ({ owedBy, owedTo, due }) =>
-          line(
-            named("screen.published.owed-by", plain(owedBy)),
-            seen(owedTo, (to) => (to === null ? null : named("screen.published.owed-to", called(to as string)))),
-            seen(due, (at) => (at === null ? null : named("screen.published.fell-due", worldTime(at)))),
-          ),
+        line(
+          named("screen.published.owed-by", called(owedBy)),
+          owedTo === null ? null : named("screen.published.owed-to", called(owedTo)),
+          due === null ? null : named("screen.published.fell-due", worldTime(due)),
         ),
       ],
     };
-  if ("connection" in leg)
+  }
+  if ("connection" in leg) {
+    const { from, relationship, to, asserted } = leg.connection;
     return {
       icon: "connection",
-      is: seen(leg.connection, ({ from, relationship, to }) =>
-        together(plain(from), space, plain(relationship), space, plain(to)),
-      ),
-      more: [
-        seen(leg.connection, ({ asserted }) =>
-          seen(asserted, ({ by, says }) => line(plain(by as string), quoted(says))),
-        ),
-      ],
+      is: together(called(from), space, called(relationship), space, called(to)),
+      more: [line(called(asserted.by), written(asserted.says))],
     };
+  }
   if ("version" in leg) {
-    const cited = told(leg.version);
-    const capture = cited === null || cited === "undetermined" ? null : (told(cited.capture) as string | null);
+    const capture = leg.version === "undetermined" ? null : leg.version.capture;
     const material = materialOf(facts, capture);
     return {
       icon: "document",
-      is: seen(leg.version, (version) =>
-        version === "undetermined" ? said("screen.published.version-untold") : documentCalled(facts, capture),
-      ),
+      is: capture === null ? said("screen.published.version-untold") : documentCalled(facts, capture),
       more: [
         material === null || material.is === "observation" ? null : gradeOfCopy(material),
-        ...each(leg.passages, ({ quoted: words }) => together(quoted(words))),
+        ...leg.passages.map(({ quoted }) => written(quoted)),
       ],
     };
   }
-  const target = told(leg.target);
-  if (target !== null && target.kind === "inquiry") {
-    const asked = told(target.inquiry);
-    const key = told(facts.chain ?? [])?.flatMap((one) => {
-      const held = told(one) as Beneath | null;
-      return held !== null && told(held.inquiry) === asked ? [told(held.key) as string | null] : [];
-    })[0];
-    return { icon: "finding", is: findingCalled(facts, key ?? null), more: [] };
-  }
+  const { target } = leg;
+  if (target.kind === "inquiry")
+    return { icon: "finding", is: findingCalled(facts, keyOf(facts, target.inquiry)), more: [] };
   return { icon: null, is: said(codeWord("basis", "calculation")), more: [] };
 }
 
+/** The key of the finding that answers a question here, `null` where none does. */
+const keyOf = ({ chain }: Held, question: string): string | null =>
+  chain?.find(({ inquiry }) => inquiry === question)?.key ?? null;
+
 /** Several short facts under a name, or nothing where there is none. */
-const notes = (name: Phrase, all: readonly Partly<string>[] | Withholding): readonly View[] =>
-  any(all)
-    ? [
-        layout(
-          "small",
-          named(
-            name,
-            joined(
-              each(all, (one) => called(one as string)),
-              "; ",
-            ),
-          ),
-        ),
-      ]
-    : [];
+const notes = (name: Phrase, all: readonly string[]): ViewPart =>
+  all.length === 0 ? null : layout("small", named(name, joined(all.map(called), "; ")));
 
 /** A finding's legs, in order, each supporting it or cutting against it. */
-export const legsOf = (facts: Held, { legs }: Beneath): View =>
+export const legsOf = (facts: Held, { legs }: ChainFinding): View =>
   layout(
     "sheet",
-    ...each(legs, (held, at) => {
-      const leg = held as Leg;
+    ...legs.map((leg, at) => {
       const { icon, is, more } = restsOn(facts, leg);
       return row({
         key: `leg-${at}`,
         mark: icon === null ? null : withIcon(icon),
         words: line(
           strong(said({ key: "screen.published.leg", values: { n: at + 1 } })),
-          seen(leg.role, (role) => said(codeWord("basis", role as "supports"))),
+          said(codeWord("basis", leg.role)),
           is,
         ),
         beneath: more,
@@ -220,66 +182,52 @@ const OFFICE = [
 ] as const;
 /** The form of a finding against an office: what it was to do, what it did, why, and what came of it. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
-export const againstOffice = ({ againstOffice: held }: Beneath): ViewPart =>
-  seen(held, (form) =>
-    form === null
-      ? null
-      : factsOfNames([
-          ["screen.published.office", plain(form.office)],
-          ...OFFICE.flatMap(([part, name]) => {
-            const stated = form[part];
-            return stated === null
-              ? []
-              : [
-                  [
-                    name,
-                    seen(stated as Partly<{ says: string } | "not_established">, (one) =>
-                      typeof one === "string"
-                        ? said("screen.published.cause-not-established")
-                        : quoted((one as { says: Partly<string> }).says),
-                    ),
-                  ] as const,
-                ];
-          }),
-          ...(form.recommendation === null
+export const againstOffice = ({ againstOffice: form }: ChainFinding): ViewPart =>
+  form === null
+    ? null
+    : factsOfNames([
+        ["screen.published.office", called(form.office)],
+        ...OFFICE.flatMap(([part, name]) => {
+          const stated = form[part];
+          return stated === null
             ? []
-            : [["screen.published.recommendation", quoted(form.recommendation as Partly<string>)] as const]),
-        ]),
-  );
+            : [
+                [
+                  name,
+                  stated === "not_established" ? said("screen.published.cause-not-established") : written(stated.says),
+                ] as const,
+              ];
+        }),
+        ...(form.recommendation === null
+          ? []
+          : [["screen.published.recommendation", written(form.recommendation)] as const]),
+      ]);
 
 /** What would overturn it, or who chose to publish it with nothing stated, and when. */
-const falsifierOf = ({ falsifier }: Beneath): ViewPart =>
-  seen(falsifier, (held) =>
-    "stated" in held
-      ? paragraph(quoted(held.stated))
-      : together(
-          paragraph(said("screen.published.falsifier-none")),
-          layout("small", line(credited(held.acceptedBy), when(held.acceptedAt))),
-        ),
-  );
+const falsifierOf = ({ falsifier: held }: ChainFinding): View =>
+  "stated" in held
+    ? paragraph(written(held.stated))
+    : together(
+        paragraph(said("screen.published.falsifier-none")),
+        layout("small", line(credited(held.acceptedBy), when(held.acceptedAt))),
+      );
 
 /** Whether its sets of reasons share an origin, and what they share. */
-const independenceOf = ({ independence }: Beneath): ViewPart =>
-  seen(independence, ({ state: stands, shared }) =>
-    together(
-      paragraph(said(codeWord("basis", stands))),
-      ...each(shared, (pair) =>
-        layout(
-          "small",
-          plain(pair.first),
-          called(" · "),
-          plain(pair.second),
-          called(": "),
-          joined(
-            each(pair.through, (kind) =>
-              said(
-                kind === "not_stated"
-                  ? codeWord("case-facts", "not_stated")
-                  : codeWord("basis.origin-kind", kind as "document"),
-              ),
-            ),
-            ", ",
+const independenceOf = ({ independence: { state: stands, shared } }: ChainFinding): View =>
+  together(
+    paragraph(said(codeWord("basis", stands))),
+    ...shared.map(({ first, second, through }) =>
+      layout(
+        "small",
+        called(first),
+        called(" · "),
+        called(second),
+        called(": "),
+        joined(
+          through.map((kind) =>
+            said(kind === "not_stated" ? codeWord("case-facts", "not_stated") : codeWord("basis.origin-kind", kind)),
           ),
+          ", ",
         ),
       ),
     ),
@@ -290,21 +238,15 @@ export type PublishedOf = (question: string) => Reading<FindingPage> | null;
 
 /** A question by the finding that answers it: here, or in the newest published edition that has it, with its claim. */
 function answeredBy(facts: Held, question: string, publishedOf: PublishedOf): View {
-  const key = (told(facts.chain ?? []) ?? []).flatMap((one) => {
-    const held = told(one) as Beneath | null;
-    return held !== null && told(held.inquiry) === question ? [told(held.key) as string | null] : [];
-  })[0];
-  if (key != null) return together(findingCalled(facts, key));
+  const key = keyOf(facts, question);
+  if (key !== null) return findingCalled(facts, key);
   const page = publishedOf(question);
   const last = page?.is === "read" ? page.value.published.at(-1) : undefined;
   return last === undefined
     ? identifier(question)
     : line(
-        given(last.claim, (claim) => written(claim)),
-        link(
-          editionAddress(last.in),
-          given(last.title, (title) => called(title)),
-        ),
+        written(last.claim),
+        link(editionAddress(last.in), called(last.title)),
         said({ key: "screen.published.edition", values: { edition: last.in.edition } }),
         standsAs(last.in, last.standing),
         toBuildOn(last.in, last),
@@ -312,47 +254,31 @@ function answeredBy(facts: Held, question: string, publishedOf: PublishedOf): Vi
 }
 
 /** The questions a case's findings were divided from or beside, that no finding here answers. */
-export function dividedElsewhere(facts: Held): readonly string[] {
-  const chain = (told(facts.chain ?? []) ?? []).flatMap((one) => {
-    const held = told(one) as Beneath | null;
-    return held === null ? [] : [held];
-  });
-  const here = chain.map((one) => told(one.inquiry) as string | null);
-  const named = chain.flatMap(({ dividedFrom }) => {
-    const held = told(dividedFrom);
-    return held === null ? [] : [told(held.parent), ...(told(held.siblings) ?? []).map((one) => told(one))];
-  }) as readonly (string | null)[];
-  return [...new Set(named)].filter(
-    (one) => one !== null && one !== "not_published" && !here.includes(one),
-  ) as string[];
-}
+export const dividedElsewhere = (facts: Held): readonly string[] => {
+  const named = (facts.chain ?? []).flatMap(({ dividedFrom }) =>
+    dividedFrom === null ? [] : [dividedFrom.parent, ...dividedFrom.siblings],
+  );
+  return [...new Set<string>(named)].filter((one) => one !== "not_published" && keyOf(facts, one) === null);
+};
 
 /** Where its question was divided from another's: that this is one part, and the rest, by name where it is published. */
 // canon:7xjzw9 — A published child names its parent and its siblings
-const dividedOf = (facts: Held, { dividedFrom }: Beneath, publishedOf: PublishedOf): ViewPart =>
-  seen(dividedFrom, (held) =>
-    held === null
-      ? null
-      : together(
-          paragraph(said("screen.published.divided-says")),
-          seen(held.parent, (parent) =>
-            parent === "not_published"
-              ? layout("small", said("screen.published.divided-parent-not"))
-              : paragraph(named("screen.published.divided-parent", answeredBy(facts, parent as string, publishedOf))),
-          ),
-          ...each(held.siblings, (one) =>
-            paragraph(named("screen.published.divided-other", answeredBy(facts, one as string, publishedOf))),
-          ),
-          seen(held.othersNotPublished, (others) =>
-            others === true ? layout("small", said("screen.published.divided-others-not")) : null,
-          ),
-        ),
+const dividedOf = (facts: Held, held: DividedFrom, publishedOf: PublishedOf): View =>
+  together(
+    paragraph(said("screen.published.divided-says")),
+    held.parent === "not_published"
+      ? layout("small", said("screen.published.divided-parent-not"))
+      : paragraph(named("screen.published.divided-parent", answeredBy(facts, held.parent, publishedOf))),
+    ...held.siblings.map((one) =>
+      paragraph(named("screen.published.divided-other", answeredBy(facts, one, publishedOf))),
+    ),
+    held.othersNotPublished ? layout("small", said("screen.published.divided-others-not")) : null,
   );
 
 /** Everything beneath a finding, a layer for each. */
 export function layersOf(
   facts: Held,
-  held: Beneath,
+  held: ChainFinding,
   key: string,
   printing: boolean,
   publishedOf: PublishedOf = () => null,
@@ -362,62 +288,49 @@ export function layersOf(
     againstOffice(held),
     layer(printing, at("rests"), "screen.published.rests-on", legsOf(facts, held)),
     layer(printing, at("overturn"), "screen.published.overturn", falsifierOf(held)),
-    any(held.grounds)
-      ? layer(printing, at("grounds"), "screen.published.grounds", groundsOf(held), independenceOf(held))
-      : null,
+    held.grounds.length === 0
+      ? null
+      : layer(printing, at("grounds"), "screen.published.grounds", groundsOf(held), independenceOf(held)),
     held.dividedFrom === null
       ? null
-      : layer(printing, at("divided"), "screen.published.divided", dividedOf(facts, held, publishedOf)),
+      : layer(printing, at("divided"), "screen.published.divided", dividedOf(facts, held.dividedFrom, publishedOf)),
     held.concludedUnder === "in_force"
       ? null
-      : seen(held.concludedUnder, (under) =>
-          layout(
-            "small",
-            said(
-              under === "another"
-                ? "screen.published.concluded-under-another"
-                : "screen.published.concluded-under-untold",
-            ),
+      : layout(
+          "small",
+          said(
+            held.concludedUnder === "another"
+              ? "screen.published.concluded-under-another"
+              : "screen.published.concluded-under-untold",
           ),
         ),
   );
 }
 /** The sets of reasons said to be enough, and by whom. */
-const groundsOf = ({ grounds }: Beneath): View =>
+const groundsOf = ({ grounds }: ChainFinding): View =>
   list(
-    each(grounds, ({ label, assertedBy, at, statement }) =>
-      line(
-        plain(label),
-        credited(assertedBy),
-        when(at),
-        seen(statement, (says) => (says === null ? null : written(says as string))),
-      ),
+    grounds.map(({ label, assertedBy, at, statement }) =>
+      line(called(label), credited(assertedBy), when(at), statement === null ? null : written(statement)),
     ),
   );
 
 /** The findings the case's own rest on further down, which it reaches and doesn't put forward. */
-export function beneathOf(facts: Held, printing: boolean, publishedOf?: PublishedOf): ViewPart {
-  const { chain } = facts;
-  // Where all of them are withheld, each leg that rests on one says that it can't be shown.
-  if (chain === null || isWithheld(chain)) return null;
-  return chain
-    .map((one, at) => {
-      if (isWithheld(one)) return withheldBy(one.by);
-      const held = one as Beneath;
-      const key = told(held.key) as string | null;
-      if (numberOf(facts, key) !== null) return null;
-      return article({
-        key: `beneath-${at}`,
-        over: "screen.published.beneath",
-        finds: plain(held.claim),
-        body: together(
-          paragraph(quoted(held.question)),
-          layersOf(facts, held, `beneath-${key ?? at}`, printing, publishedOf),
-        ),
-      });
-    })
-    .filter((one) => one !== null);
-}
+export const beneathOf = (facts: Held, printing: boolean, publishedOf?: PublishedOf): ViewPart =>
+  (facts.chain ?? []).flatMap((held, at) =>
+    numberOf(facts, held.key) !== null
+      ? []
+      : [
+          article({
+            key: `beneath-${at}`,
+            over: "screen.published.beneath",
+            finds: called(held.claim),
+            body: together(
+              paragraph(written(held.question)),
+              layersOf(facts, held, `beneath-${held.key}`, printing, publishedOf),
+            ),
+          }),
+        ],
+  );
 
 /** The grades other published editions give the same finding, each under its own case, where any differ. */
 // canon:5ph26k — A case has no strength of its own
@@ -445,10 +358,7 @@ export function elsewhere(
             key: `${one.in.case}-${one.in.edition}`,
             mark: withIcon("case"),
             words: line(
-              link(
-                editionAddress(one.in),
-                given(one.title, (title) => called(title)),
-              ),
+              link(editionAddress(one.in), called(one.title)),
               said({ key: "screen.published.edition", values: { edition: one.in.edition } }),
             ),
             // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
@@ -470,17 +380,15 @@ export function findingOf(
   publishedOf: PublishedOf,
   printing: boolean,
 ): View {
-  const published = isGiven(opening.question) ? publishedOf(opening.question) : null;
-  const key = isGiven(opening.key) ? opening.key : null;
-  const held = chainedOf(facts, key);
+  const held = chainedOf(facts, opening.key);
   return article({
     key: `finding-${at}`,
     over: { key: "screen.published.finding", values: { n: at + 1 } },
-    finds: held !== null ? plain(held.claim) : given(opening.key, () => null),
+    finds: held === null ? null : called(held.claim),
     body: together(
       opens(opening),
-      elsewhere(page, opening, published),
-      held === null ? null : layersOf(facts, held as Beneath, key ?? String(at), printing, publishedOf),
+      elsewhere(page, opening, publishedOf(opening.question)),
+      held === null ? null : layersOf(facts, held, opening.key, printing, publishedOf),
     ),
   });
 }

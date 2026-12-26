@@ -38,9 +38,7 @@ const listed = ({ document, text }: Packed, ...stamps: readonly Stamp[]): Listed
   standing: {
     newest: null,
     withdrawn: stamps.some(({ is }) => is === "withdrawn"),
-    deletedBy: null,
     stamps,
-    withheld: [],
   },
 });
 const said = (...editions: readonly Listed[]): C.PageSaid => ({

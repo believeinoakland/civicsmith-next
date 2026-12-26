@@ -7,7 +7,6 @@ import {
   changed,
   empty,
   heading,
-  identifier,
   layout,
   link,
   moment,
@@ -24,24 +23,12 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { AT, caseAddress } from "./addresses.ts";
-import { withheldBy } from "./facts.ts";
-import {
-  identityOf,
-  lacksDocument,
-  line,
-  matterStake,
-  mayLack,
-  type Turned,
-  teamStake,
-  titleOrder,
-  turning,
-} from "./parts.ts";
+import { identityOf, lacksDocument, line, matterStake, mayLack, type Turned, teamStake, turning } from "./parts.ts";
 
 type Listed = CasesPage["cases"][number];
 
-/** A case by its title; by its number where an order withholds that, which is said, or its newest edition was deleted. */
+/** A case by its title, with what has become of its newest edition and the first finding that relies on. */
 // canon:5c6yd3 — Published cases
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 const listed = ({
   case: id,
   title,
@@ -51,35 +38,23 @@ const listed = ({
   firstReliedOn,
   matterStake: stake,
   laterMissing,
-}: Listed): View => {
-  const order = title === null && standing.deletedBy === null ? titleOrder(standing) : null;
-  return row({
+}: Listed): View =>
+  row({
     key: id,
     mark: withIcon("case"),
-    words: [
-      strong(link(caseAddress(id), title === null ? identifier(id) : called(title))),
-      order === null ? null : together(called(" "), withheldBy(order)),
-    ],
+    words: strong(link(caseAddress(id), called(title))),
     beneath: [
       line(said({ key: "screen.published.edition", values: { edition: newest } }), moment(publishedAt)),
       // canon:jz05sp — Change weighs as much as state
-      standing.deletedBy !== null
-        ? changed("screen.front.case-deleted")
-        : standing.withdrawn
-          ? changed("screen.front.case-withdrawn")
-          : null,
-      standing.withheld.length === 0 ? null : changed(codeWord("public-docket", "ordered")),
+      standing.withdrawn ? changed("screen.front.case-withdrawn") : null,
       lacksDocument(standing) ? changed(codeWord("public-docket", "document_deleted")) : null,
       mayLack(laterMissing),
     ],
     says: together(
-      firstReliedOn === null
-        ? null
-        : paragraph(typeof firstReliedOn === "string" ? called(firstReliedOn) : withheldBy(firstReliedOn.withheld)),
+      firstReliedOn === null ? null : paragraph(called(firstReliedOn)),
       layout("small", matterStake(stake)),
     ),
   });
-};
 
 /** The way back to the list, in the path of a case. */
 export const toCases: PathStep = { words: said("screen.cases.title"), to: screenAddress(AT.case) };

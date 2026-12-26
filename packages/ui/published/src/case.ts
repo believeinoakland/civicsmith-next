@@ -1,7 +1,7 @@
 // A published case, as anyone reads it, at the edition its address names or at its newest.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { EditionStanding, EntryRef, Stamp } from "@civicsmith/slice-public-docket";
+import type { Stamp } from "@civicsmith/slice-public-docket";
 import type {
   CasePage,
   CasesPage,
@@ -41,22 +41,13 @@ import {
   type View,
   type ViewPart,
 } from "@civicsmith/ui-shell";
-import {
-  accountOf,
-  contradictionsOf,
-  detailsOf,
-  fieldsOf,
-  leftOutOf,
-  lensOf,
-  peopleOf,
-  restOf,
-  timelineOf,
-} from "./about.ts";
+import { accountOf, contradictionsOf, detailsOf, leftOutOf, lensOf, peopleOf, restOf, timelineOf } from "./about.ts";
 import { AT, docketAddress, editionAddress, entryAddress, fileAt, specificationAt } from "./addresses.ts";
 import { casesOf, toCases } from "./cases.ts";
 import { checkButton, fileSection, filesOf, type HeldFile, type SignatureCheck, signatureSection } from "./checking.ts";
+import { materialOf } from "./cites.ts";
 import { evidenceOf, type Gone } from "./evidence.ts";
-import { type Facts, factsOf, isWithheld, told, withheldBy } from "./facts.ts";
+import { type Facts, factsOf } from "./facts.ts";
 import { beneathOf, dividedElsewhere, findingOf, type PublishedOf } from "./findings.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -64,7 +55,6 @@ import {
   caseWhen,
   deletedBy,
   identityOf,
-  isGiven,
   joined,
   laterNote,
   layer,
@@ -104,17 +94,9 @@ type Shown = ScreenView<Reads, Memory>;
 const editionAt = ({ within }: Address): number | null =>
   within === null ? null : /^[1-9][0-9]{0,8}$/.test(within) ? Number(within) : 0;
 
-const questionsOf = ({ findings }: CasePage): readonly string[] =>
-  isGiven(findings) ? findings.flatMap((one) => (isGiven(one) && isGiven(one.question) ? [one.question] : [])) : [];
-/** What a case's facts are looked up in. */
-const heldIn = (facts: Facts | null) => ({
-  findings: facts?.findings ?? null,
-  chain: facts?.chain ?? null,
-  materials: facts?.materials ?? null,
-});
 /** The questions asked after: those of its findings, and those they were divided from or beside. */
 const askedOf = (page: CasePage): readonly string[] => [
-  ...new Set([...questionsOf(page), ...dividedElsewhere(heldIn(factsOf(page.edition)))]),
+  ...new Set<string>([...page.findings.map(({ question }) => question), ...dividedElsewhere(factsOf(page.edition))]),
 ];
 const beside = (page: CasePage): readonly Ask<FindingPage | SealsPage>[] => [
   ...askedOf(page).map((question) => look(OPS.readPublishedFinding, { question, after: null, limit: PAGE })),
@@ -126,17 +108,12 @@ const beside = (page: CasePage): readonly Ask<FindingPage | SealsPage>[] => [
   }),
 ];
 
-/** What the case is called: its title, or `null` where it can't be said. */
-const titleOf = (facts: Facts | null): View | null =>
-  facts === null || isWithheld(facts.title) ? null : called(facts.title as string);
-
 /** The case's name, its edition, when that was signed and when it was published, and its other editions. */
 // canon:wbh9js — The public page of an edition shows when it was signed and when it was published
-function headOf({ edition, editions }: CasePage, facts: Facts | null): View {
-  const title = facts !== null && isWithheld(facts.title) ? withheldBy(facts.title.by) : titleOf(facts);
-  return heading(
+const headOf = ({ edition, editions }: CasePage, { title }: Facts): View =>
+  heading(
     "screen.published.purpose",
-    title === null ? "screen.published.title" : { thing: title, card: [] },
+    { thing: called(title), card: [] },
     joined(
       [
         said({ key: "screen.published.edition", values: { edition: edition.edition } }),
@@ -159,87 +136,35 @@ function headOf({ edition, editions }: CasePage, facts: Facts | null): View {
     ),
     { as: "published" },
   );
-}
 
-/** A document of the edition by its title, where its text states one that may be shown, and by its fingerprint. */
-function namedIn(facts: Facts | null, material: string): View {
-  const all = facts === null ? null : told(facts.materials);
-  const one = (all ?? []).find((held) => !isWithheld(held) && held.sha256 === material);
-  const title = one === undefined || isWithheld(one) ? null : (told(one.title) as string | null);
+/** A document of the edition by its title, where its text states one, and by its fingerprint. */
+function namedIn(facts: Facts, material: string): View {
+  const title = materialOf(facts, material)?.title ?? null;
   return title === null ? shortly(material) : together(called(title), called(" "), shortly(material));
 }
 
-/** What stands in the place of each document destroyed alone in the edition, or withheld from it now by an order: what
- *  was done, on what ground, and why, or the entry that says it. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+/** What stands in the place of each document destroyed alone in the edition: that it was, on what ground, and the entry
+ *  that says why. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 function goneFrom({ edition: { standing }, documentsTaken }: CasePage): Gone {
   const gone = new Map<number, View>();
-  for (const one of documentsTaken) gone.set(one.at, together(gone.get(one.at) ?? null, noteOf(standing.stamps, one)));
+  for (const { at, deleted } of documentsTaken) {
+    const stamp = standing.stamps.find((one) => one.is === "document_deleted" && one.entry === deleted.entry);
+    const note = layout(
+      "note",
+      stamp?.is === "document_deleted" ? together(said(codeWord("public-docket", stamp.ground)), called(". ")) : null,
+      deletedBy(deleted),
+    );
+    gone.set(at, together(gone.get(at) ?? null, note));
+  }
   return gone;
 }
-function noteOf(stamps: readonly Stamp[], taken: CasePage["documentsTaken"][number]): View {
-  if ("deleted" in taken) {
-    const stamp = stamps.find((one) => one.is === "document_deleted" && one.entry === taken.deleted.entry);
-    const ground = stamp?.is === "document_deleted" ? stamp.ground : null;
-    return layout(
-      "note",
-      ground === null ? null : together(said(codeWord("public-docket", ground)), called(". ")),
-      deletedBy(taken.deleted),
-    );
-  }
-  const by = taken.withheld;
-  const stamp = stamps.find((one) => one.is === "ordered" && one.by.case === by.case && one.by.entry === by.entry);
-  return layout("note", withheldBy(by), stamp?.is === "ordered" ? reasoned(stamp.why) : null);
-}
-
-/** Why something was done, in its entry's words, or the order that withholds that entry. */
-const reasoned = (why: string | { readonly withheld: EntryRef }): View =>
-  together(called(" · "), typeof why === "string" ? called(why) : withheldBy(why.withheld));
-
-type Ordered = Extract<Stamp, { readonly is: "ordered" }>;
-/** An edition an order names whole: this one, or another whose words this one repeats. Once the order has ended nothing
- *  here tells which. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-const wholeEdition = ({ by }: Ordered, { withheld }: EditionStanding): View => {
-  const its = withheld.filter(
-    (one) => one.part.part === "edition" && one.by.case === by.case && one.by.entry === by.entry,
-  );
-  if (its.length === 0) return said("screen.published.order-edition");
-  return its.some(({ at }) => at === null)
-    ? said(codeWord("public-docket", "edition"))
-    : said("screen.published.order-repeats");
-};
-/** What an order did, and to which parts: a document by its title, everything else by what it is. */
-const orderedTo = (stamp: Ordered, standing: EditionStanding, facts: Facts | null): View => {
-  const { effect, parts } = stamp;
-  const kinds = [...new Set(parts.flatMap(({ part }) => (part === "material" ? [] : [part])))];
-  const materials = [...new Set(parts.flatMap((one) => (one.part === "material" ? [one.material] : [])))];
-  return together(
-    said(codeWord("public-docket.stamp.effect", effect)),
-    called(": "),
-    joined(
-      [
-        ...materials.map((one) => namedIn(facts, one)),
-        ...kinds.map((one) =>
-          one === "edition" ? wholeEdition(stamp, standing) : said(codeWord("public-docket", one)),
-        ),
-      ],
-      ", ",
-    ),
-  );
-};
 
 /** What has become of the edition: a newer one, said and never followed; and each stamp, with the entry that put it. */
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-const stampOf = (caseId: string, stamp: Stamp, standing: EditionStanding, facts: Facts | null): View => {
-  const [entry, reason] =
-    stamp.is === "ordered"
-      ? [entryAddress(stamp.by), stamp.why]
-      : [entryAddress({ case: caseId, entry: stamp.entry }), stamp.reason];
-  return paragraph(
+const stampOf = (caseId: string, stamp: Stamp, facts: Facts): View =>
+  paragraph(
     changed(codeWord("public-docket", stamp.is)),
     called(" "),
     stamp.is === "document_deleted"
@@ -249,38 +174,20 @@ const stampOf = (caseId: string, stamp: Stamp, standing: EditionStanding, facts:
           said(codeWord("public-docket", stamp.ground)),
           called(" · "),
         )
-      : stamp.is === "ordered"
-        ? together(called("· "), orderedTo(stamp, standing, facts), called(" · "))
-        : null,
+      : null,
     moment(stamp.at),
     called(" · "),
-    link(entry, said("screen.published.stamp-entry")),
-    reasoned(reason),
-    stamp.is !== "ordered" || stamp.endedBy.length === 0
-      ? null
-      : together(
-          called(" · "),
-          said("screen.published.order-ended"),
-          called(" "),
-          joined(
-            stamp.endedBy.map((ended) =>
-              link(
-                entryAddress({ case: stamp.by.case, entry: ended }),
-                said({ key: "screen.docket-public.entry", values: { n: ended } }),
-              ),
-            ),
-            ", ",
-          ),
-        ),
+    link(entryAddress({ case: caseId, entry: stamp.entry }), said("screen.published.stamp-entry")),
+    called(" · "),
+    called(stamp.reason),
   );
-};
 /** All of that, below what may be missing of it here. */
-const standingOf = (page: CasePage, facts: Facts | null): readonly View[] => {
+const standingOf = (page: CasePage, facts: Facts): readonly View[] => {
   const later = laterNote(page.laterMissing);
   const build = toBuildOn(page.edition, page);
   return [...(later === null ? [] : [later]), ...stampsOf(page, facts), ...(build === null ? [] : [paragraph(build)])];
 };
-const stampsOf = ({ edition: { case: id, edition, standing } }: CasePage, facts: Facts | null): readonly View[] => [
+const stampsOf = ({ edition: { case: id, edition, standing } }: CasePage, facts: Facts): readonly View[] => [
   ...(standing.newest !== null && standing.newest !== edition
     ? [
         paragraph(
@@ -293,7 +200,7 @@ const stampsOf = ({ edition: { case: id, edition, standing } }: CasePage, facts:
         ),
       ]
     : []),
-  ...standing.stamps.map((stamp) => stampOf(id, stamp, standing, facts)),
+  ...standing.stamps.map((stamp) => stampOf(id, stamp, facts)),
 ];
 
 /** Whose work it is, and how to read it. */
@@ -326,7 +233,7 @@ const howToRead = ({ identity, edition, matterStake }: CasePage, printing: boole
     stakesOf(identity, matterStake),
   );
 
-/** Corrections, withdrawals and orders are the docket's. */
+/** Corrections and withdrawals are the docket's. */
 const docketOf = ({ edition, docketEntries, laterMissing }: CasePage): View =>
   article({
     key: "docket",
@@ -348,17 +255,12 @@ const docketOf = ({ edition, docketEntries, laterMissing }: CasePage): View =>
   });
 
 /** The findings that reach what the reader asks for, or all of them. */
-function findingsOf(view: Shown, page: CasePage, facts: Facts | null, publishedOf: PublishedOf): ViewPart {
+const findingsOf = (view: Shown, page: CasePage, facts: Facts, publishedOf: PublishedOf): ViewPart => {
   const { floor, printing } = view.memory;
-  const { findings } = page;
-  if (!isGiven(findings)) return "withheld" in findings ? withheldBy(findings.withheld) : deletedBy(findings.deleted);
-  const held = heldIn(facts);
-  return findings.flatMap((opening, at) => {
-    if (!isGiven(opening)) return floor === null ? [withheldBy(opening.withheld)] : [];
-    if (floor !== null && !reaches(opening, floor)) return [];
-    return [findingOf(page, held, opening, at, publishedOf, printing)];
-  });
-}
+  return page.findings.flatMap((opening, at) =>
+    floor !== null && !reaches(opening, floor) ? [] : [findingOf(page, facts, opening, at, publishedOf, printing)],
+  );
+};
 
 const LETTERS = ["C", "B", "A"] as const;
 const asLetter = (value: string | null): Floor["capture"] => LETTERS.find((one) => one === value) ?? null;
@@ -422,8 +324,8 @@ const toPrint = ({ remember }: Shown): View =>
 
 /** How many findings a reader's own view shows of how many. */
 function partly(page: CasePage, floor: Floor): View {
-  const all = isGiven(page.findings) ? page.findings : [];
-  const shown = all.filter((one) => isGiven(one) && reaches(one, floor)).length;
+  const all = page.findings;
+  const shown = all.filter((one) => reaches(one, floor)).length;
   return together(
     paragraph(
       said({
@@ -447,56 +349,38 @@ const sealsOf = (reading: Reading<SealsPage> | undefined): ViewPart =>
     : section(
         "screen.published.seals",
         state(reading, ({ openings, next }) =>
-          !isGiven(openings)
-            ? "withheld" in openings
-              ? withheldBy(openings.withheld)
-              : deletedBy(openings.deleted)
-            : together(
-                openings.length === 0
-                  ? layout("note", said("screen.published.seals-none"))
-                  : list(
-                      openings.map((one) =>
-                        isGiven(one)
-                          ? line(
-                              identifier(one.week),
-                              together(said("screen.published.seal-opened"), called(" "), moment(one.openedAt)),
-                              link(fileAt(one.sha256), said("screen.published.seal-file")),
-                            )
-                          : withheldBy(one.withheld),
-                      ),
+          together(
+            openings.length === 0
+              ? layout("note", said("screen.published.seals-none"))
+              : list(
+                  openings.map((one) =>
+                    line(
+                      identifier(one.week),
+                      together(said("screen.published.seal-opened"), called(" "), moment(one.openedAt)),
+                      link(fileAt(one.sha256), said("screen.published.seal-file")),
                     ),
-                next === null ? null : layout("note", said("screen.published.seals-more")),
-                layout("note", said("screen.published.seals-prove")),
-                layout(
-                  "small",
-                  link(specificationAt("civicsmith-weekly-seal/1"), said("screen.published.specification")),
+                  ),
                 ),
-              ),
+            next === null ? null : layout("note", said("screen.published.seals-more")),
+            layout("note", said("screen.published.seals-prove")),
+            layout("small", link(specificationAt("civicsmith-weekly-seal/1"), said("screen.published.specification"))),
+          ),
         ),
         { means: "screen.published.seals-means" },
       );
 
-/** The page as it was signed, whole, but for its last line, which says the same again for a program to read; and where an
- *  order withholds part of it, all the rest that it states, field by field. */
-const signedText = ({ edition: { document } }: CasePage, facts: Facts | null): ViewPart =>
-  document.shown === "whole"
-    ? pageText({
-        passages: document.text
-          .trimEnd()
-          .split("\n")
-          .slice(0, -1)
-          .flatMap((text, at) => (text.trim() === "" ? [] : [{ key: String(at), text }])),
-      })
-    : facts === null
-      ? layout("note", said("screen.published.text-not-shown"))
-      : together(
-          layout("note", said("screen.published.text-in-part")),
-          fieldsOf(facts),
-          layout("small", link(specificationAt("civicsmith-case/1"), said("screen.published.specification"))),
-        );
+/** The page as it was signed, whole, but for its last line, which says the same again for a program to read. */
+const signedText = ({ edition: { document } }: CasePage): View =>
+  pageText({
+    passages: document.text
+      .trimEnd()
+      .split("\n")
+      .slice(0, -1)
+      .flatMap((text, at) => (text.trim() === "" ? [] : [{ key: String(at), text }])),
+  });
 
 /** Everything the case states, in the order a reader can stop early in. */
-function contentsOf(view: Shown, { given: page, each: others }: Read, facts: Facts | null): View {
+function contentsOf(view: Shown, { given: page, each: others }: Read, facts: Facts): View {
   const { printing, floor } = view.memory;
   const asked = askedOf(page);
   const publishedOf: PublishedOf = (question) => {
@@ -508,33 +392,29 @@ function contentsOf(view: Shown, { given: page, each: others }: Read, facts: Fac
   const seals = others.at(-1) as Reading<SealsPage> | undefined;
   return together(
     findings,
-    beneathOf(heldIn(facts), printing, publishedOf),
+    beneathOf(facts, printing, publishedOf),
     docketOf(page),
-    facts === null
-      ? null
-      : together(
-          peopleOf(facts),
-          accountOf(facts),
-          timelineOf(facts),
-          section("screen.published.details", detailsOf(facts)),
-          leftOutOf(facts),
-          contradictionsOf(facts),
-          lensOf(facts, printing),
-          section("screen.published.evidence", evidenceOf(facts, printing, goneFrom(page)), {
-            means: "screen.published.evidence-means",
-          }),
-          restOf(facts, printing),
-        ),
+    peopleOf(facts),
+    accountOf(facts),
+    timelineOf(facts),
+    section("screen.published.details", detailsOf(facts)),
+    leftOutOf(facts),
+    contradictionsOf(facts),
+    lensOf(facts, printing),
+    section("screen.published.evidence", evidenceOf(facts, printing, goneFrom(page)), {
+      means: "screen.published.evidence-means",
+    }),
+    restOf(facts, printing),
     sealsOf(seals),
     printing
-      ? section("screen.published.signed-text", signedText(page, facts))
-      : fold("signed-text", "screen.published.signed-text", signedText(page, facts)),
+      ? section("screen.published.signed-text", signedText(page))
+      : fold("signed-text", "screen.published.signed-text", signedText(page)),
   );
 }
 
 /** The case to print: every layer open, the signed text whole, and at its foot who signed it and whether it is whole.
  *  What is about the printing itself stays on the screen. */
-function toBePrinted(view: Shown, read: Read, facts: Facts | null): View {
+function toBePrinted(view: Shown, read: Read, facts: Facts): View {
   const { floor } = view.memory;
   const page = read.given;
   return together(
@@ -588,7 +468,7 @@ function shown(view: Shown, read: Read): View {
     ),
     filesOf(page),
     signatureSection(page, facts, asked(view.readings.checker), memory.signature),
-    isGiven(page.findings) && page.findings.length > 0 ? minimum(view) : null,
+    page.findings.length > 0 ? minimum(view) : null,
     fileSection(page, facts, memory.held, asked(view.readings.held), (held) => remember({ held })),
   );
 }
@@ -613,7 +493,7 @@ const screenOf = (id: "published" | "published-edition", at: readonly string[]):
   named: ({ address, readings }) => {
     if (address.subject === null) return said("screen.cases.title");
     const page = asked(readings.page);
-    return page.is === "read" ? titleOf(factsOf(page.value.given.edition)) : null;
+    return page.is === "read" ? called(factsOf(page.value.given.edition).title) : null;
   },
   path: ({ address }) => (address.subject === null ? [] : [toCases]),
   memory: { floor: null, printing: false, signature: null, held: null, turned: [] },

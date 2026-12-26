@@ -102,10 +102,6 @@ export const PUBLICATION_READINGS: OwnerReadings = Object.freeze({
     [DELETIONS.name]: SAYS_NOTHING,
     [REMOVED_UNDER_HOLD.name]: SAYS_NOTHING,
   }),
-  // A text goes only with an edition deleted for cause, and every row of it goes by its digest.
-  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-  accounts: ({ table, key }) => {
-    const text = table === TEXTS.name ? digestOf(key["sha256"]) : null;
-    return { items: [], texts: text === null ? [] : [text] };
-  },
+  // No row of it is ever removed.
+  accounts: () => ({ items: [], texts: [] }),
 });

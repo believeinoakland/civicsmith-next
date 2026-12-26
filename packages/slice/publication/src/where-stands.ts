@@ -7,7 +7,7 @@ import type * as Contract from "../contract.ts";
 import type { Stands } from "../contract.ts";
 import { editionRef, Kernel, text, whole } from "./kernel.ts";
 import { type EntryPlace, type Place, page } from "./positions.ts";
-import { DELETIONS, FILES, SIGNATURES, TAKEN } from "./tables.ts";
+import { FILES, SIGNATURES, TAKEN } from "./tables.ts";
 
 /** The original an edition carries of a document, or the copy in its place, by the fingerprint it states; `null` for one
  *  that was deleted from it too. */
@@ -24,7 +24,7 @@ type Placed = { readonly place: Place; readonly item: Stands };
 const inEditions = (kernel: Kernel, document: Id<string>, after: number, most: number): readonly Placed[] =>
   kernel
     .rows(
-      sql`SELECT s.case_id, s.edition, s.named, s.write_order FROM ${SIGNATURES} s WHERE s.of_kind = 'material' AND s.id = ${document} AND s.write_order > ${after} AND NOT EXISTS (SELECT 1 FROM ${DELETIONS} d WHERE d.case_id = s.case_id AND d.edition = s.edition) ORDER BY s.write_order LIMIT ${most}`,
+      sql`SELECT s.case_id, s.edition, s.named, s.write_order FROM ${SIGNATURES} s WHERE s.of_kind = 'material' AND s.id = ${document} AND s.write_order > ${after} ORDER BY s.write_order LIMIT ${most}`,
     )
     .map((row) => {
       const at = editionRef(row);

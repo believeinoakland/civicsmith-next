@@ -10,9 +10,6 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
-    "@civicsmith/found-calc": "workspace:*",
-    "@civicsmith/found-civil-time": "workspace:*",
-    "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/intake-withholding": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
@@ -30,7 +27,9 @@
   },
   "devDependencies": {
     "@civicsmith/clock": "workspace:*",
+    "@civicsmith/found-calc": "workspace:*",
     "@civicsmith/found-formats-container": "workspace:*",
+    "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-runtime-limits": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",
