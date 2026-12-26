@@ -47,37 +47,27 @@ const resting = (over: object = {}): CaseDocument => {
 };
 
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-test("a covered copy is read back with what it covers and what is left visible and why, and a reader is told of each", () => {
+test("a covered copy is read back with what it covers, and a reader is told of it", () => {
   const doc = resting();
   assert.deepEqual(readCaseDocument(writeCaseDocument(doc)), { ok: true, value: doc });
-  const reason = "Whether she lives in the district is the question";
-  const both = {
-    travels: { ...covered, covered: ["phone_number"], leftOut: ["links", "fonts"] },
-    leftVisible: [{ what: "home_address", reason }],
-  };
-  const page = writeCaseDocument(resting(both));
+  const page = writeCaseDocument(
+    resting({ travels: { ...covered, covered: ["phone_number"], leftOut: ["links", "fonts"] } }),
+  );
   for (const key of [
     "travels.covered_copy",
     "copy.covered.phone_number",
     "copy.left_out",
     "copy.own_text",
-    "copy.left_visible.home_address",
     "label.fingerprint_sealed",
   ] as const)
     assert.ok(page.includes(opening(key)), key);
-  assert.ok(page.includes(reason));
   assert.equal(page.includes(opening("copy.covered.home_address")), false);
   assert.ok(page.includes(`${words["copy.left_out.links"]}; ${words["copy.left_out.fonts"]}`));
-  const written = writeCaseDocument(resting(both));
-  // No number is left visible, whatever the reason.
-  const number = readCaseDocument(written.replace('"what":"home_address"', '"what":"phone_number"'));
-  assert.ok(!number.ok && number.code === "case_malformed");
-  assert.match(String(number.at), /leftVisible/);
   for (const [one, wrong] of [
     ["phone_number", "shoe_size"],
     ["links", "the dog"],
   ]) {
-    const read = readCaseDocument(written.replaceAll(`"${one}"`, `"${wrong}"`));
+    const read = readCaseDocument(page.replaceAll(`"${one}"`, `"${wrong}"`));
     assert.equal(read.ok ? null : read.code, "case_malformed");
   }
 });
@@ -123,8 +113,6 @@ test("the page is told what its fingerprints are of, and whether the copy's text
   assert.ok(alone.includes(after("label.fingerprint_sealed_alone")));
   assert.equal(alone.includes(after("label.fingerprint_sealed")), false);
   assert.ok(page.includes(after("label.fingerprint_sealed")));
-  // One address may be covered and another left visible, so why one is covered must not deny the other.
-  assert.match(words["copy.covered.home_address"], /unless it says that it does and why/);
   // A workbook's original is stated sealed as a document's is.
   const book = writeCaseDocument(caseOf({ calculations: [workbook()] }));
   assert.ok(book.includes(words["label.workbook_original"].replace("{original}", workbook().workbook.original)));

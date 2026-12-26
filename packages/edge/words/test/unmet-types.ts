@@ -1222,15 +1222,21 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/contradiction": {
     starting: ["RegistrationRefused"],
-    between_packages: ["ActToKeep", "ToDisclose"],
+    between_packages: ["ActToKeep", "SideNamed", "ToDisclose"],
   },
   "slice/contradiction-acts": {
     starting: ["MeasuredRegistered", "RegistrationRefused"],
     between_packages: ["Measured"],
   },
   "slice/docket": {
+    starting: ["FilingExpungedRegistered", "PlacingsRegistered"],
+    between_packages: ["DocketMoved", "EntryDid", "FilingToMake", "ToPublish"],
+  },
+  "slice/docket-inbox": {
+    starting: ["RegistrationRefused"],
+  },
+  "slice/docket-signing": {
     starting: ["LateDisclosuresRegistered", "RegistrationRefused"],
-    between_packages: ["DocketMoved"],
   },
   "slice/export": {
     starting: ["LeftOutRegistered", "ReadingsRegistered", "SlotClosed"],
@@ -1359,8 +1365,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "AlreadyWithdrawn",
       "BytesUnknown",
       "DeletionPlaced",
-      "EditionDeleted",
-      "EditionReached",
       "EntryFile",
       "EntryFinal",
       "EntryMalformed",
@@ -1370,17 +1374,13 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "FileBeingDestroyed",
       "FileNotCarried",
       "KeyNotAccepted",
-      "MaterialUnderOrder",
       "MaterialUnknown",
       "MaterialUnlawful",
       "NumbersUnsure",
-      "OrderUnmatched",
       "QuoteDiffers",
       "SignatureRefused",
-      "SignatureWhy",
       "SignerNotOwner",
       "TeamDiffers",
-      "WordsUnderOrder",
     ],
   },
   "slice/publication": {

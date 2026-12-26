@@ -2,20 +2,7 @@
 // row and answers from it alone, `null` for one it cannot read.
 import { parseSha256, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type NamedBytes, type OwnerReadings, type Row, type RowNames, SAYS_NOTHING } from "@civicsmith/kernel-store";
-import {
-  BYTES,
-  ENDS,
-  ENTRIES,
-  HOLDS,
-  KEYS,
-  LET_IN,
-  NUMBERS,
-  PACKAGE_NAME,
-  PUT_BACK,
-  REACH,
-  STAMPS,
-  TEXTS,
-} from "./tables.ts";
+import { BYTES, ENTRIES, KEYS, LET_IN, NUMBERS, PACKAGE_NAME, PUT_BACK, STAMPS, TEXTS } from "./tables.ts";
 import { PIECE_BYTES } from "./texts.ts";
 
 const digestOf = (value: unknown): Sha256Hex | null => {
@@ -62,9 +49,7 @@ export const PUBLIC_DOCKET_READINGS: OwnerReadings = Object.freeze({
       },
     }),
     [ENTRIES.name]: Object.freeze({ says: Object.freeze(["names"] as const), read: namedByEntry }),
-    ...Object.fromEntries(
-      [STAMPS, HOLDS, ENDS, REACH, LET_IN, BYTES, KEYS, PUT_BACK, NUMBERS].map(({ name }) => [name, SAYS_NOTHING]),
-    ),
+    ...Object.fromEntries([STAMPS, LET_IN, BYTES, KEYS, PUT_BACK, NUMBERS].map(({ name }) => [name, SAYS_NOTHING])),
   }),
   // No row of it is ever removed.
   accounts: () => ({ items: [], texts: [] }),

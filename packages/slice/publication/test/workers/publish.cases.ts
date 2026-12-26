@@ -137,7 +137,7 @@ export const Cases = casesObject({
 
     const read = value(publishedEdition(w.publication, at(of)));
     assert.deepEqual(
-      { ...read, document: read.document.shown },
+      { ...read, document: null },
       {
         case: of,
         edition: 1,
@@ -148,12 +148,11 @@ export const Cases = casesObject({
         publishedAt: now(w),
         delivered: "by_another_member",
         displayName: "Harbor Watch of Oakland",
-        document: "whole",
+        document: null,
         links: [],
-        standing: { newest: null, withdrawn: false, deletedBy: null, stamps: [], withheld: [] },
+        standing: { newest: null, withdrawn: false, stamps: [] },
       },
     );
-    assert.ok(read.document.shown === "whole");
     assert.equal(read.document.text, text);
     assert.deepEqual(read.document.document, JSON.parse(JSON.stringify(doc)));
 
@@ -396,7 +395,6 @@ export const Cases = casesObject({
           },
         ],
       },
-      withheld: [],
     });
     refused(await clearing(w, caseOf(of, { title: "Another text" })), "edition_held");
     refused(await clearing(w, caseOf(of), BO_M), "edition_held");
@@ -436,7 +434,7 @@ export const Cases = casesObject({
     assert.match(one, /^CASE-2026-[a-z0-9]{16}$/);
     assert.notEqual(one, two);
     refused(publishedEdition(w.publication, at(one)), "edition_unknown");
-    assert.deepEqual(nextEdition(w.publication, one), { edition: 1, previous: null, withheld: [] });
+    assert.deepEqual(nextEdition(w.publication, one), { edition: 1, previous: null });
     w.now.randomStuck = true;
     newCase(w);
     refused(drawCaseId(w.publication), "ids_exhausted");
@@ -636,7 +634,7 @@ export const Cases = casesObject({
         await clearing(w, doc),
         "bytes_unknown",
         { file: letter },
-        "nobody can tell what an order has against it",
+        "nobody can tell whether it was deleted as unlawful to hold",
       );
       w.now.bytes.set("INFO-2026-0005-letter", sha256("the letter itself"));
       const cleared = value(await clearing(w, doc));
@@ -788,6 +786,39 @@ export const Cases = casesObject({
     refused(await readPublishedFile(w.publication, MINUTES, whole), "files_unavailable");
   },
 
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  "a file whose drop the bucket failed at first is carried anew a minute after a later drop is answered": async (
+    state,
+    env,
+  ) => {
+    let down = false;
+    const bucket = new Proxy(env.FILES, {
+      get: (target, name) => {
+        const its = Reflect.get(target, name) as unknown;
+        return typeof its !== "function"
+          ? its
+          : (...given: unknown[]) => {
+              if (down) throw new Error("the bucket is down");
+              return Reflect.apply(its, target, given);
+            };
+      },
+    });
+    const w = await world(state, env, bucket);
+    const cleared = value(await clearing(w, caseOf(newCase(w))));
+    await carry(w, cleared);
+    down = true;
+    refused(await dropCarried(w.publication, MINUTES), "files_unavailable");
+    down = false;
+    assert.equal(value(await dropCarried(w.publication, MINUTES)), "dropped");
+    await carry(w, cleared);
+    // What failed may still land for a moment, and then no more.
+    const early = value(await readyEdition(w.publication, w.ctx, cleared));
+    refused(publishEdition(w.publication, early), "file_being_destroyed", { file: MINUTES });
+    w.clock.advance(60_000);
+    await publish(w, caseOf(newCase(w)));
+    assert.ok(await hasFile(w.files, MINUTES));
+  },
+
   // canon:0m1gtg — For publishing, the capability governs the surface and the key the authority
   // canon:ben2x2 — A case is committed only under an owner's signature
   "the key is asked again after the files, and the owners in the commit": async (state, env) => {
@@ -860,7 +891,7 @@ export const Cases = casesObject({
     const text = new TextEncoder().encode(writeCaseDocument(doc));
     assert.ok(text.length > 2_000_000);
     const read = value(publishedEdition(w.publication, at(of))).document;
-    assert.ok(read.shown === "whole" && read.text === writeCaseDocument(doc));
+    assert.ok(read.text === writeCaseDocument(doc));
     for (const [offset, length] of [
       [0, 10],
       [999_990, 20],

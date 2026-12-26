@@ -17,9 +17,10 @@ export type Quoting = {
   readonly stray: readonly { readonly from: number; readonly to: number; readonly words: string }[];
 };
 
-/** Takes out the quotes of a text. What is quoted is judged as nothing else, so it goes by its marks alone, or as the
- *  whole of the words: a quote's words that stand in a sentence with no marks are the sentence's own. */
-export function unquoted(of: Formed, from: readonly Formed[]): Quoting {
+/** Takes out the quotes of a text. What is quoted is judged as nothing else, so it goes by its marks alone, or, where the
+ *  words are said to be a quote (`isQuote`), as the whole of them: a quote's words that stand with no marks in any other
+ *  are its own, as in a draft, which is offered to a member for theirs. */
+export function unquoted(of: Formed, from: readonly Formed[], isQuote: boolean): Quoting {
   let text = of.text;
   const written: { from: number; to: number; words: string }[] = [];
   const stray: { from: number; to: number; words: string }[] = [];
@@ -32,7 +33,7 @@ export function unquoted(of: Formed, from: readonly Formed[]): Quoting {
   };
   const bare = text.trim();
   const start = text.indexOf(bare);
-  for (const quote of from) {
+  for (const quote of isQuote ? from : []) {
     if (bare !== "" && quote.text.trim() === bare) {
       return {
         text: blank(text, start, start + bare.length),

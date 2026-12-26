@@ -175,8 +175,9 @@ export type RegistrationRefused = "registration_refused";
 /** Takes what time is given (its work hold already bound with `TIME_WORK_KIND`); registers its event id kind as a row
  *  kind with `kernel/record` (an event is held while time holds it, standing or absorbed), its relationship kinds, its
  *  read and what it answers to a search (`TimeRecordType`, `TimeField`) with `kernel/dimension`, and the consumer
- *  `when-rebuild` with `kernel/scheduler` (it rebuilds, idempotently, each event's when that rested on a dated fact
- *  since purged with its document, and sets off the cascade over the event); provides every op below; and returns the
+ *  `when-rebuild` with `kernel/scheduler` (it rebuilds, idempotently, each event's when that rested on an attestation
+ *  one of whose documents was purged since, its dated fact's or its passage's, and sets off the cascade over each event
+ *  whose date that moved); provides every op below; and returns the
  *  handle, or refuses. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const startTime: (
@@ -783,12 +784,15 @@ export const holdEventFound: Op<
   "authored"
 > = holdEventFoundImpl;
 
-/** Takes an event and a further attestation, and adds it, rebuilding the event's when in the same transaction. It
- *  carries no rung, on the ground of an observation. */
+/** Takes an event and a further attestation, and adds it, rebuilding the event's when in the same transaction. Where that
+ *  moves the event's date, as a first day does (`CascadeReach`), the cascade is set off over the event's direct
+ *  dependents, and what it reached and could not reach is answered with the event. It carries no rung, on the ground of
+ *  an observation. */
+// canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 // canon:7wncy1 — One event is attested by several records and kept apart from them, never one event per document
 export const attest: Op<
   { readonly event: string; readonly attestation: unknown },
-  Event,
+  Event & { readonly cascade: CascadeReach },
   | ArgumentsMalformed
   | CitationRefused
   | NotAMember
@@ -808,17 +812,29 @@ export const attest: Op<
  *  flag it, or any project's scope, which time's commit never reads. */
 export type CascadeLimit = "other_scope";
 
-/** What an act that moves an event's when, or corrects a participant, reached through `kernel/record`'s cascade (cause
- *  `date_moved` over the event, or `participant_corrected` over the participant and over its event, whose dependents
- *  may rest on who took part without citing the participant): the dependents held in time's scope it flagged that the
- *  call may see; the dependents the cascade named in another team-wide scope, which this commit cannot flag, that the
+/** What an act that moves an event's date, or corrects a participant, reached through `kernel/record`'s cascade (cause
+ *  `date_moved` over the event and those absorbed into it, or `participant_corrected` over the participant, its event and
+ *  those absorbed into that, whose dependents may rest on who took part without citing the participant): the dependents
+ *  held in time's scope it flagged that the call may see; the dependents the cascade named in another team-wide scope, which this commit cannot flag, that the
  *  call may see; and each moved event or corrected participant whose dependents it could not all reach, with why. A
  *  fact it could not reach is always answered here, never dropped: since no project's scope is read in time's commit,
  *  every moved event and corrected participant is answered `other_scope`, and each cascade is kept in the record's feed
- *  of cascades (`kernel/record`'s `cascadesSetOff`), which the owners of what other scopes hold replay there. */
+ *  of cascades (`kernel/record`'s `cascadesSetOff`), which the owners of what other scopes hold replay there.
+ *
+ *  An event's date moves where somebody read a day as its when and now reads another or none, and where what it gives to
+ *  what is dated by it (`dateGiven`) is another than it was for whoever reads it: it is canceled or put off, or stands
+ *  again, or is given a first day. It moves for all, or only for those who see the attestations that tell it. Whichever
+ *  act moves it sets the cascade off once over the event, in the act's own transaction, and once over each event absorbed
+ *  into it, whose id gives its date; one that moves it for nobody, as a status stated again, sets off none. An act's
+ *  answer tells of a date only where it moved by what the caller may see: where an attestation hidden from them alone
+ *  makes it one that moved, the cascade is set off all the same, and the answer holds nothing of it. Who could see a
+ *  document that was purged is not known afterward, so a purge moves a date where it would for somebody who saw any of
+ *  the documents purged, and not the others. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 // canon:tnxf4b — The removal of cited material is never silent
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type CascadeReach = {
   readonly flagged: readonly Id<string>[];
   readonly named: readonly Id<string>[];
@@ -826,11 +842,12 @@ export type CascadeReach = {
 };
 
 /** Takes an event, where it took place (or `null` for not known) and the attestation that states it, and records it.
- *  Rung: reversible, by setting it again. */
+ *  A further attestation is added as `attest` adds it, and `cascade` tells what it tells there. Rung: reversible, by
+ *  setting it again. */
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 export const setWhere: Op<
   { readonly event: string; readonly where: unknown; readonly attestation: unknown },
-  Event,
+  Event & { readonly cascade: CascadeReach },
   | ArgumentsMalformed
   | CitationRefused
   | NotAMember
@@ -857,11 +874,15 @@ export const chooseGoverning: Op<
   "authored"
 > = chooseGoverningImpl;
 
-/** Takes an event, a status and the attestation that states it, and records the status. Rung: reversible, by setting it
- *  again. */
+/** Takes an event, a status and the attestation that states it, and records the status. Where that moves the event's
+ *  date, as canceling it, putting it off or setting it back does (`CascadeReach`), the cascade is set off as for
+ *  `chooseGoverning`, and what it reached and could not reach is answered with the event. Rung: reversible, by setting
+ *  it again. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 export const setStatus: Op<
   { readonly event: string; readonly status: string; readonly attestation: unknown },
-  Event,
+  Event & { readonly cascade: CascadeReach },
   | ArgumentsMalformed
   | CitationRefused
   | NotAMember
@@ -906,7 +927,8 @@ export const correctParticipant: Op<
  *  transaction; the absorbed id becomes an alias. What each attestation states of either event stays stated by it. Where
  *  the two state otherwise, the kept event's kind, status, where, when and larger event stand for whoever sees them
  *  stated, and the absorbed one's for whoever sees only those; neither lies within the other any more, nor, as `Event`
- *  has it, within itself. Where the kept event's date moves, the cascade is set off as for `chooseGoverning`. */
+ *  has it, within itself. Where the kept event's date moves, or the absorbed one's, whose id gives the kept
+ *  one's now, the cascade is set off as for `chooseGoverning`. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export const mergeEvents: Op<
   { readonly keep: string; readonly absorb: string; readonly reason: string },
@@ -979,18 +1001,19 @@ export type FollowsUnreadable = "follows_unreadable";
  *  }`: the identifier, the event's kind, the date the row states or `null`, its status, the words of where, the key of
  *  the row of the larger event, and each participant's entity, role and vote), and writes the events they state,
  *  attested by those rows, each concerning the body; a row dated outside the period is refused as not followed; a row
- *  already imported is matched by its identifier, and where its date moved, the cascade is set off over the event's
- *  direct dependents. A date the row writes plainly, with no zone of its own, has not moved where only the team's zone
- *  changed since it was last read plainly: the event is read in the new zone, and nothing is set off. Where the row now
- *  states another place, that one takes the place of the one it stated before and is the latest stated; one that states
- *  no place says nothing against the one held, and a place a member stated is never taken away. Where it now states
- *  another vote of somebody whose vote it stated before, or another mover or seconder than the one it stated, that
- *  participant is corrected forward: another takes its place, the one before is kept as replaced with when and why, and
- *  the cascade is set off as `correctParticipant` sets it off; whom a member resolved the participant to stays, but
- *  where the row names somebody else. Of two votes it once stated of one person, the one it no longer states gives way
- *  likewise to the other. A participant or a vote the row no longer states stays, since a row may be read in part. It
- *  answers the events written, those whose date moved, those of whom a participant was corrected, and what the cascade
- *  reached and could not reach.
+ *  already imported is matched by its identifier, and where the event's date moves (`CascadeReach`), by the day or the
+ *  status the row states now, the cascade is set off over the event's direct dependents. A date the row writes
+ *  plainly, with no zone of its own, has not moved where only the team's zone changed since it was last read plainly:
+ *  the event is read in the new zone, and nothing is set off. Where the row now states another place, that one takes
+ *  the place of the one it stated before and is the latest stated; one that states no place says nothing against the
+ *  one held, and a place a member stated is never taken away. Where it now states another vote of somebody whose vote
+ *  it stated before, or another mover or seconder than the one it stated, that participant is corrected forward:
+ *  another takes its place, the one before is kept as replaced with when and why, and the cascade is set off as
+ *  `correctParticipant` sets it off; whom a member resolved the participant to stays, but where the row names somebody
+ *  else. Of two votes it once stated of one person, the one it no longer states gives way likewise to the other. A
+ *  participant or a vote the row no longer states stays, since a row may be read in part. It answers the events
+ *  written, those whose when is another day than it was or none, by what the call may see, those of whom a participant
+ *  was corrected, and what the cascade reached and could not reach.
  *
  *  `mark` is an opaque text of the caller's own, of at most 200 characters, one for each handing on of one set of rows;
  *  left out or `null`, there is none. Each row given under a mark is kept with it, and what was done for it, in
@@ -1525,11 +1548,12 @@ export type ProposalUnknown = "proposal_unknown";
  *  member's testimony: the fact drawn from that passage, else the document's one dated fact; `part_unknown` where the
  *  document holds none, or several and none drawn from the passage. It weighs as the heaviest of the acts it performs,
  *  `holdEvent`, though a relation can be withdrawn by `withdrawEventRelation`: it carries no rung, on the ground of an
- *  observation. */
+ *  observation. Where attesting a participant moves the event's date, as `attest` does, `cascade` tells what was
+ *  reached and what was not; otherwise it holds nothing. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 export const acceptTimeProposal: Op<
   Acceptance<TimeProposal>,
-  { readonly made: Id<string> | RelationshipId | ParticipantId | DatedFactId | null },
+  { readonly made: Id<string> | RelationshipId | ParticipantId | DatedFactId | null; readonly cascade: CascadeReach },
   | ArgumentsMalformed
   | NotAMember
   | EventUnknown

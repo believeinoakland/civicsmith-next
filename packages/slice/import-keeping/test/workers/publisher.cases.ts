@@ -32,7 +32,7 @@ const listing = (edition: number, document: Sha256Hex, stamps: Stamps = []): Lis
   edition,
   document,
   publishedAt: READ,
-  standing: { newest: null, withdrawn: false, deletedBy: null, stamps, withheld: [] },
+  standing: { newest: null, withdrawn: false, stamps },
 });
 /** What a page of the publisher's says that lists these editions. */
 const saying = (editions: C.PageSaid["editions"], over: Partial<C.PageSaid> = {}): C.PageSaid => ({

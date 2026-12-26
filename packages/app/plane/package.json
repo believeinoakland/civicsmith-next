@@ -74,6 +74,7 @@
     "@civicsmith/slice-determinations": "workspace:*",
     "@civicsmith/slice-docket": "workspace:*",
     "@civicsmith/slice-docket-inbox": "workspace:*",
+    "@civicsmith/slice-docket-signing": "workspace:*",
     "@civicsmith/slice-export": "workspace:*",
     "@civicsmith/slice-find": "workspace:*",
     "@civicsmith/slice-follow-readings": "workspace:*",

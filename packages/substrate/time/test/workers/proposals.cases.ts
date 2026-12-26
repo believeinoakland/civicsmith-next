@@ -137,7 +137,7 @@ export const Cases = casesObject({
     const due = await propose(5, { deadline: { rule: "minutes_due", anchor: meeting.id, office: null } });
     assert.deepEqual(
       await wrote(w, acceptTimeProposal, { proposal: due, taken: { uptake: "as_proposed" } }),
-      { made: null },
+      { made: null, cascade: { flagged: [], named: [], unreached: [] } },
       "a deadline is adopted by its owner",
     );
   },
