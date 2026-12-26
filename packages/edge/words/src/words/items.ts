@@ -622,6 +622,7 @@ export const ITEMS = {
     name: "New on a docket you watch",
     says: {
       entry_response: "A response is on the docket.",
+      entry_response_withdrawn: "A response was taken back before it was listed.",
       entry_statement: "Something the subject said elsewhere is on the docket.",
       entry_reaction: "A reaction is on the docket.",
       entry_receipt: "A receipt is on the docket.",
@@ -629,14 +630,13 @@ export const ITEMS = {
       entry_disclosure: "The publisher put a disclosure on the docket.",
       entry_outcome: "The publisher put an outcome on the docket.",
       entry_withdrawal: "The publisher says that the case is withdrawn, or some of its editions.",
-      entry_deletion: "The publisher says that it deleted an edition.",
+      entry_document_deletion:
+        "The publisher says that it deleted a document from the case. The rest stays, and so does your team's copy.",
       entry_copy_deletion: "The publisher says that it deleted the copy an entry of the docket carried.",
       entry_standing_granted: "The publisher gave somebody the right to have their responses listed.",
       entry_standing_withdrawn: "The publisher ended somebody's right to have their responses listed.",
       entry_take_back: "The publisher took back an entry of the docket.",
-      entry_court_order: "The publisher put a court order on the docket.",
       entry_refused: "An entry is on the docket that can't be taken for the publisher's. It says why.",
-      entry_withheld: "An entry is on the docket that a court order withholds.",
       entries_there_already: "These entries were on the docket when you began to watch it.",
     },
   },
@@ -645,8 +645,6 @@ export const ITEMS = {
     says: {
       newer_edition: "Its publisher has a newer edition. Keep the acceptance, or withdraw it.",
       withdrawn_by_publisher: "Its publisher withdrew it. Keep the acceptance, or withdraw it.",
-      deleted_by_publisher:
-        "Its publisher deleted it, because a court ordered that or its material is unlawful to hold. Keep the acceptance, or withdraw it.",
       key_not_listed: "Its docket says that it has changed, signed with a key the publisher's page does not list.",
       no_longer_recreates:
         "A finding your team accepted did not recreate in a later check, so the acceptance is suspended.",

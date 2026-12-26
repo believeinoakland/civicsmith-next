@@ -343,6 +343,11 @@ export const REFUSED_WORDS = {
   "refusal.fact.axis": "Grade on",
   "refusal.fact.earned": "Grade the record gives there",
   "refusal.fact.leg": "Thing the answer rests on",
+  "refusal.fact.legs": "Things it rests on",
+  "refusal.fact.statement": "Statement",
+  "refusal.fact.file": "File",
+  "refusal.fact.index": "Piece",
+  "refusal.fact.state": "How it stands",
   "refusal.fact.ground": "Set of reasons",
   // The fields of a place in a document, by which a refusal says what a passage lies outside.
   "refusal.fact.page": "Page",

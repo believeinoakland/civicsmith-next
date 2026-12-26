@@ -164,13 +164,18 @@ import {
   importedBringing,
   importedBringingFailure,
   importedBringingWaits,
-  importedCheckList,
   importedDocketWatchWhy,
   importedExpungedPlaceAt,
-  importedFindingMark,
   importedImportActDid,
-  importedMaterialHeld,
 } from "./slice-import.ts";
+import {
+  importKeeping,
+  importKeepingBringInto,
+  importKeepingCheckList,
+  importKeepingFindingMark,
+  importKeepingMaterialHeld,
+  importKeepingUnplaced,
+} from "./slice-import-keeping.ts";
 import { inquiry } from "./slice-inquiry.ts";
 import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
@@ -369,13 +374,16 @@ export const VOCABULARIES = {
   guides,
   "guides.shared-for": guidesSharedFor,
   "guides.guide-act.did": guidesGuideActDid,
+  "import-keeping": importKeeping,
+  "import-keeping.finding-mark": importKeepingFindingMark,
+  "import-keeping.edition-unplaced": importKeepingUnplaced,
+  "import-keeping.bring-into": importKeepingBringInto,
+  "import-keeping.check-list": importKeepingCheckList,
+  "import-keeping.imported-material.held": importKeepingMaterialHeld,
   import: imported,
-  "import.finding-mark": importedFindingMark,
   "import.bringing": importedBringing,
   "import.bringing-waits.why": importedBringingWaits,
   "import.bringing-failure": importedBringingFailure,
-  "import.check-list": importedCheckList,
-  "import.imported-material.held": importedMaterialHeld,
   "import.acceptance.stands": importedAcceptance,
   "import.acceptance-given": importedAcceptanceGiven,
   "import.import-act.did": importedImportActDid,

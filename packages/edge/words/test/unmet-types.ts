@@ -1224,8 +1224,13 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/guides": {
     starting: ["RulesCheckRegistered"],
   },
+  "slice/import-keeping": {
+    starting: ["ImportsHeldToldRegistered", "RegistrationRefused"],
+    names: ["HeldCaseConsumer"],
+    between_packages: ["CaseFileGone", "FilePut", "ImportsHeldChange", "MoveShown"],
+  },
   "slice/import": {
-    starting: ["ProjectsRegistered", "RegistrationRefused"],
+    starting: ["ProjectsRegistered"],
     names: ["ImportConsumer"],
     between_packages: ["ImportChange", "ProjectsReader"],
   },

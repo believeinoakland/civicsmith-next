@@ -223,6 +223,9 @@ importers:
       '@civicsmith/slice-import-arrivals':
         specifier: workspace:*
         version: link:../../slice/import-arrivals
+      '@civicsmith/slice-import-keeping':
+        specifier: workspace:*
+        version: link:../../slice/import-keeping
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../../slice/inquiry
@@ -822,6 +825,9 @@ importers:
       '@civicsmith/slice-import-arrivals':
         specifier: workspace:*
         version: link:../../slice/import-arrivals
+      '@civicsmith/slice-import-keeping':
+        specifier: workspace:*
+        version: link:../../slice/import-keeping
       '@civicsmith/slice-import-lens':
         specifier: workspace:*
         version: link:../../slice/import-lens

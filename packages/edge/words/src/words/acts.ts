@@ -1156,7 +1156,15 @@ export const WARNED_ACTS = {
   divide_question: ["Divide this question", "It is closed for good, and the new questions carry on what it rests on."],
   expunge_imported: [
     "Remove this from the imported case for good",
-    "What you chose is destroyed. A mark stays that something was removed, by whom and on what ground. If you chose the whole edition, what your team accepted of it ends too. This can never be undone.",
+    "What you chose is destroyed. A mark stays that something was removed, by whom and on what ground. If you chose the whole edition, what your team accepted of it ends too. A document goes from every edition your team holds that has it, and those editions stay. This can never be undone.",
+  ],
+  expunge_docket_entry: [
+    "Remove these words for good",
+    "What the publisher's docket says in this entry is destroyed here. What the publisher did by it stays. This can never be undone.",
+  ],
+  expunge_applied_words: [
+    "Remove these words for good",
+    "Why the statement was applied, and why it was taken off, is destroyed. That it was applied stays. This can never be undone.",
   ],
   expunge_from_question: [
     "Remove these words for good",
