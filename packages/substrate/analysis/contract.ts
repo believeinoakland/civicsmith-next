@@ -1159,9 +1159,9 @@ export const calculationForCase: (
 export type StalePosition = Branded<string, "StalePosition">;
 
 /** One calculation become stale: the calculation, an input whose change makes it so, and when it was marked. An input
- *  changes too where the call now reads otherwise which of its figures count, or how settled their sources say they are.
- *  Of one that went with a letter's old file, `removed` names the letter, a passage of which was removed, and the day
- *  (`removedNotes` of `kernel/passages`); it is empty for any other. */
+ *  changes too where the call now reads otherwise which of its figures count, or how settled their sources say they
+ *  are. Of one that went with a letter's old file, `removed` names the letter, a passage of which was removed, and the
+ *  day (`removedNotes` of `kernel/passages`); it is empty for any other. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type Staled = {
   readonly calculation: CalculationId;

@@ -68,18 +68,24 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
     args: record("The two facts.", { a: fact, b: text("The other fact's id.") }),
   },
   contract_checks: {
-    purpose: "Check the amounts held for a contract against one another, such as payments over the sum committed.",
+    purpose:
+      "Check the amounts held for a contract against one another, such as payments over the sum committed. `shareRemoved` names a letter from which the share a check is measured by was removed, and the day: say so.",
     args: record("The contract.", { contract: text("The contract's entity id."), chosen }),
   },
   flow_checks: {
-    purpose: "Check the amounts held for one instance of a declared flow against one another.",
+    purpose:
+      "Check the amounts held for one instance of a declared flow against one another. `shareRemoved` names a letter from which the share a check is measured by was removed, and the day: say so.",
     args: record("The instance.", {
       progression: text("The declared flow's key."),
       entity: text("The entity id of the instance."),
       chosen,
     }),
   },
-  detectors: { purpose: "Read the detectors that look for unusual money facts.", args: record("Nothing.", {}) },
+  detectors: {
+    purpose:
+      "Read the detectors that look for unusual money facts. `removed` on a parameter names a letter from which its value was removed, and the day: say so.",
+    args: record("Nothing.", {}),
+  },
   detector_results: {
     purpose: "List what the detectors switched on for a project noticed. Each is a prompt to look, not a finding.",
     args: record("The project.", { project: text("The project's id."), after, limit: limit(500) }),

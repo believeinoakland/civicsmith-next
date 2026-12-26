@@ -454,8 +454,8 @@ export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly re
  *  the obligation held all the same), derived on the read, and `null` for any other obligor; and, for a power, how many
  *  held uses the call may see. Of what was read in a letter a passage of which was removed since, whoever may see the
  *  letter is told that it went, and the day (`removedNotes` of `kernel/passages`): by `passagesRemoved`, a place that a
- *  version cites, which it names whole then; by `proposedBy.whyRemoved`, why it was proposed; and by the binding's own
- *  `removed`. Each is empty for anybody else, and wherever nothing went. */
+ *  version cites, which it names whole then, or the clause it was adopted from; by `proposedBy.whyRemoved`, why it was
+ *  proposed; and by the binding's own `removed`. Each is empty for anybody else, and wherever nothing went. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:kv68j0 — Obligation
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -688,10 +688,10 @@ export type Place = "obligor" | "obligee" | "enforcer";
 
 /** Takes an entity, its place, modalities (`null` for all), a calendar date, whether withdrawn obligations are listed,
  *  a position and a limit (at most 500), and answers a page of obligations as read on that date; and as `removed`, on
- *  every page and whatever modalities are asked for, what the call is told went from the entity's standing obligations in
- *  that place (`removedNotes` of `kernel/passages`): that one was read in a letter a passage of which was removed since,
- *  and the day, whatever is read again. Since it is told of an entity, what went as confidential is told only to whoever
- *  could see the document that was removed too. It is empty for anybody else, and wherever nothing went. */
+ *  every page and whatever modalities are asked for, what the call is told went from the entity's standing obligations
+ *  in that place (`removedNotes` of `kernel/passages`): that one was read in a letter a passage of which was removed
+ *  since, and the day, whatever is read again. Since it is told of an entity, what went as confidential is told only to
+ *  whoever could see the document that was removed too. It is empty for anybody else, and wherever nothing went. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const obligationsOf: Op<
@@ -781,10 +781,11 @@ export type SourceUnread = {
 
 /** The occurrences of an obligation in a window, as of an instant; and apart from them those started by an event the
  *  call sees that gives no date, which may lie in the window or not: one with none is undetermined, as is what is timed
- *  from one put off, and for one canceled nothing is owed. None is passed over. `removed` tells whoever may see a letter
- *  that a recorded change went whose day was read in it, a passage of the letter having been removed, and the day
- *  (`removedNotes` of `kernel/passages`), whatever window is asked for and whatever is recorded again: the occurrences are
- *  derived anew from what is left, so their days may have moved. It is empty for anybody else, and where nothing went. */
+ *  from one put off, and for one canceled nothing is owed. None is passed over. `removed` tells whoever may see a
+ *  letter that a recorded change went whose day was read in it, a passage of the letter having been removed, and the
+ *  day (`removedNotes` of `kernel/passages`), whatever window is asked for and whatever is recorded again: the
+ *  occurrences are derived anew from what is left, so their days may have moved. It is empty for anybody else, and
+ *  where nothing went. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Occurrences = {

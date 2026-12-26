@@ -53,12 +53,17 @@ const textsOf = (row: Pick<Row, string>): ReadonlySet<string> =>
 
 // ---- on a duty that stays ----
 
-/** What the call is told went from the places that the versions of an obligation it sees cite. */
+/** What the call is told went from the places that the versions of an obligation it sees cite, or from the clause that one
+ *  is adopted from. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:te0cnm — An obligation adopted from the text of a norm or a contract stays once the team's copy of that text is expunged
 export function passagesRemoved(state: ObligationsState, ctx: CallContext, held: Held): readonly RemovedNote[] {
-  const rests = held.versions.flatMap(({ fields, at }) =>
-    namedIn(fields).passages.map(({ document }) => ({ readIn: asIds([document]), seenBy: [], at })),
+  const clauses = behindOf(held.row).filter(({ by, named }) => by === "text" && named !== undefined);
+  const rests = held.versions.flatMap(({ version, fields, at }) =>
+    [...namedIn(fields).passages, ...clauses.filter((one) => one.version === version)].map(({ document }) => ({
+      ...{ readIn: asIds([document]), seenBy: [] },
+      at,
+    })),
   );
   const place = { of: text(held.row.id) as Id<string>, field: "passages" };
   return removedNotes(keeps(state), ctx, place, { holds: "several", rests, about: "other" });
