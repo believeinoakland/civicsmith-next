@@ -14,6 +14,7 @@ import {
   finding,
   type Id,
   irreconcilable,
+  pause,
   prepare,
   publish,
   readBack,
@@ -66,8 +67,12 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const { draft } = await ready(w);
+      await pause();
       const { preparation } = await prepare(w, draft);
-      await w.pass(40 * DAY);
+      for (let days = 0; days < 40; days += 5) {
+        await pause();
+        await w.pass(5 * DAY);
+      }
       assert.deepEqual((await readBack(w, preparation)).state, { is: "held" });
       const act = { project: TIPS, preparation, reason };
       assert.equal(await w.refused("bo", C.endHold, act), "not_an_owner");
