@@ -400,7 +400,8 @@ function removedByStamps({ edition, editions }: PulledCase) {
   return { by, conclusions: "unchanged", next: sound.at(-1)?.edition ?? null };
 }
 
-/** A case's page: its text is of the digest it gives, and its edition is among those it lists, each after the one before, and the last of them where it is answered as the newest. */
+/** A case's page: its text is of the digest it gives, and its edition is among those it lists, each after the one
+ *  before, and the last of them where it is answered as the newest. */
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
 const casePage: Shape<PulledCase> = (value, at) => {
   const bad = caseFields(value, at);

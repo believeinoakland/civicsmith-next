@@ -999,19 +999,19 @@ export type ProgramStatus = 0 | 1 | 2;
  *
  *  `--document` supplies a missing file, and may be given again; `--keys` names a file of the team's published keys, in
  *  the form `readPublishedKeys` reads, and `--keys-after` says that they were taken after the edition was published
- *  (`KeysTaken`); `--lens` also weighs the case with bias removed, or under the reader's own
- *  lens as JSON; `--seal` names an opened seal to check beside the case, and may be given again. Where a file it is
- *  named cannot be read, or the keys, a seal or the lens are refused, a lens that does not fit
- *  the case included, it says which and why and ends with 2, having checked nothing.
+ *  (`KeysTaken`); `--lens` also weighs the case with bias removed, or under the reader's own lens as JSON; `--seal`
+ *  names an opened seal to check beside the case, and may be given again. Where a file it is named cannot be read, or
+ *  the keys, a seal or the lens are refused, a lens that does not fit the case included, it says which and why and ends
+ *  with 2, having checked nothing.
  *
  *  It prints each finding's result first, then each calculation's, then what differs, what is missing and where to find
  *  it, what the check does not show, whether each signature holds and how its key stands to the team's, the editions it
- *  rests on, and always that recreating is not endorsing, whether the
- *  keys were compared with the team's, and that the docket says whether the case still stands or was withdrawn.
- *  Under a lens it always prints the limit. For each seal it prints that it agrees or what does not, then each line it opens, and after
- *  the last seal, always, every one of `SealLimits`. `--json` prints the answers themselves instead, as canonical JSON on
- *  one line: `check`, `parts`, `unused`, `reweighing` and `seals`, or `refused`. A case's own text is printed
- *  with every character that is not seen shown by its number and never sent to the terminal, in JSON by its escape.
+ *  rests on, and always that recreating is not endorsing, whether the keys were compared with the team's, and that the
+ *  docket says whether the case still stands or was withdrawn. Under a lens it always prints the limit. For each seal it
+ *  prints that it agrees or what does not, then each line it opens, and after the last seal, always, every one of
+ *  `SealLimits`. `--json` prints the answers themselves instead, as canonical JSON on one line: `check`, `parts`,
+ *  `unused`, `reweighing` and `seals`, or `refused`. A case's own text is printed with every character that is not seen
+ *  shown by its number and never sent to the terminal, in JSON by its escape.
  *
  *  This is the whole of the program but its entry, which the edge builds: with it and the words bundled, it is one file
  *  that needs nothing installed beside its runtime. Never throws. */

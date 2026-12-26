@@ -1,7 +1,6 @@
 // What a new draft begins with where it is to be the next edition of a published case: the newest edition's findings,
-// title, addressee, area and related work, and its scope, with what that cites from the
-// draft the edition was published from.
-import type { Id } from "@civicsmith/kernel-grammar";
+// title, addressee, area and related work, and its scope, with what that cites from the draft the edition was published
+// from.
 import { sql } from "@civicsmith/kernel-store";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
