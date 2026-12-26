@@ -31,10 +31,13 @@ import {
   deleted,
   deletionOf,
   LETTER,
+  letterFiled,
   placed,
+  prepared,
   preparedAndSigned,
   standing,
   stoppedAt,
+  told,
   uncited,
   unprepared,
 } from "./support.ts";
@@ -289,23 +292,78 @@ export const Cases = casesObject({
     },
 
   // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
-  "a copy of the team put back whose docket was read before a response was followed, and its placings after, owes it no more":
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
+  "a copy of the team put back whose docket was read before a response was followed, and its placings before or after, owes it no more, or says that it may be listed":
     async (state, env) => {
       const w = await family(state, env);
-      const { case: of } = await published(w);
+      const [{ case: of }, other] = [await published(w), await published(w)];
       const { filing } = await answered(w, of, LETTER);
       await placed(w, { place: "filing", filing });
+      // Of two letters of one day, each to go as a receipt, no receipt says which it is of.
+      const naming = { namesPrivatePerson: true };
+      const letters = [
+        (await letterFiled(w, other.case, naming, "Our clerk Ada Reyes was there.\n")).filing,
+        (await letterFiled(w, other.case, naming, "Our clerk Ada Reyes was not there.\n")).filing,
+      ] as const;
+      const receipt = {
+        place: "receipt",
+        filing: letters[0],
+        reason: "It names somebody with no part in this.",
+      } as const;
+      await placed(w, receipt);
       const { sql } = state.storage;
-      for (const table of ["meaning__slice_docket__act", "meaning__slice_docket__session"]) {
+      const lacks = (table: string, where: string, ...values: readonly string[]) => {
         // Such a table takes no removal, and the copy never had the row.
         const guards = sql.exec("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ?", table);
         for (const { name } of guards.toArray()) sql.exec(`DROP TRIGGER "${name}"`);
-        sql.exec(`DELETE FROM ${table} WHERE filing = ? AND act = 2`, filing);
-      }
+        sql.exec(`DELETE FROM ${table} WHERE ${where}`, ...values);
+      };
+      const unfollowed = (of: string) => {
+        for (const table of ["act", "session"]) lacks(`meaning__slice_docket__${table}`, "filing = ? AND act = 2", of);
+      };
+      unfollowed(filing);
       assert.equal((await standsNow(w, filing)).is, "to_place");
       putBack(state, w);
       await w.settle();
       assert.deepEqual(await standsNow(w, filing), { is: "placed", entry: 1, takenBackBy: null });
       assert.deepEqual(await owed(w, of), ["numbers"]);
+
+      // The next copy has no placing's row either.
+      await w.pass(MINUTE);
+      for (const one of [filing, letters[0]]) unfollowed(one);
+      for (const table of ["placed", "sessions", "brought"]) lacks(`meaning__slice_docket_signing__${table}`, "true");
+      putBack(state, w);
+      await w.settle();
+      assert.deepEqual(await standsNow(w, filing), { is: "placed", entry: 1, takenBackBy: null });
+      const { history } = await w.done("ann", readFiling, { filing });
+      assert.deepEqual(
+        history.slice(1).map((one) => [one.did, one.by]),
+        [["placed", null]],
+      );
+      assert.deepEqual([await standing(w, of), await owed(w, of)], [[], ["numbers"]]);
+
+      const { items } = await w.done("bo", docketOwes, { case: other.case, after: null, limit: 50 });
+      const unsure = items.flatMap((one) => (one.owes === "filing" ? [[one.filing, one.mayBeListedAs]] : []));
+      assert.deepEqual(new Map(unsure as [string, readonly number[]][]), new Map(letters.map((one) => [one, [1]])));
+      const listing = (await told(w, "bo")).filter(({ summary }) => summary.code === "listing_unsure");
+      assert.deepEqual(
+        listing.map(({ summary, detail }) => [summary.values.entries, detail.code]),
+        letters.map(() => ["1", "response_owed"]),
+      );
+      const { text } = value(editionAsSigned(w.publication, { case: other.case, edition: 1 }));
+      const last = value(docketEntryAt(w.publicDocket, other.case, 1));
+      await w.done("bo", settleCaseNumbers, {
+        case: other.case,
+        project: TIPS,
+        edition: { number: 1, sha256: sha256(text) },
+        entry: { number: 1, sha256: last.sha256 },
+        why: "Nothing later is at our address.",
+      });
+      assert.deepEqual((await prepared(w, receipt)).told.mayBeListedAs, [1]);
+      // Whoever lists the second all the same is told no more of it, and of the first as before.
+      await placed(w, { ...receipt, filing: letters[1] });
+      assert.deepEqual((await prepared(w, receipt)).told.mayBeListedAs, [1]);
+      assert.deepEqual(await owed(w, other.case), [letters[0]]);
     },
 });

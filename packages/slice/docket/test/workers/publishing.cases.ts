@@ -67,7 +67,7 @@ export const Cases = casesObject({
       if (withdrawn.may) {
         const day = (await w.shown(filing)).withdrawn;
         assert.notEqual(day, null);
-        const nothing = { brings: null, captured: null, file: null, senderUntold: false };
+        const nothing = { brings: null, captured: null, file: null, senderUntold: false, withdrawnOnce: false };
         assert.deepEqual(withdrawn, { may: true, ...nothing, withdrawn: day });
       }
       const untold = receipt.may && receipt.senderUntold;
@@ -90,7 +90,8 @@ export const Cases = casesObject({
     assert.deepEqual(await told(either), { ...LISTED, untold: true });
 
     // Nobody has said who gave it; then somebody did, takes it back, and agrees anew.
-    const letter = await w.read(w.letter());
+    const words = w.letter();
+    const letter = await w.read(words);
     const { filing } = await w.file(w.states("response"), w.on(letter));
     assert.deepEqual(await told(filing), { ...LISTED, untold: true });
     const { arrivals } = await w.done("ann", arrivalsToName, { document: letter });
@@ -125,6 +126,17 @@ export const Cases = casesObject({
     await w.done("ann", recordWithdrawal, { source, of: "everything", given: earlier, evidence });
     assert.deepEqual(whyNot(await judging(w, before)), ["weigh_again"]);
     assert.deepEqual(await told(filing), WITHDRAWN);
+
+    // The same letter comes once more, and nobody has said from whom: it may be listed, and both are said of it.
+    await w.pass(1000);
+    await w.read(words);
+    const second = (await w.done("ann", arrivalsToName, { document: letter })).arrivals.at(-1);
+    const came = { of: letter, at: second?.at ?? "" };
+    const { filing: again } = await w.file(w.states("response"), w.on(letter, came));
+    assert.deepEqual(await told(again), { ...LISTED, untold: true });
+    for (const as of ["whole", "receipt"] as const)
+      assert.equal(goes(await judge(w, { filing: again, as })).withdrawnOnce, true);
+    assert.deepEqual([(await w.shown(again)).withdrawnOnce, (await w.shown(filing)).withdrawnOnce], [true, false]);
 
     // Of one that the docket doesn't owe nothing says that it came.
     const from = { who: "other", name: "Kim Lee" } as const;
@@ -190,6 +202,7 @@ export const Cases = casesObject({
         },
         file: { sha256: digest, bytes, signedIn: false, supplied: true },
         senderUntold: true,
+        withdrawnOnce: false,
         withdrawn: null,
       });
       const receipt = goes(await judge(w, { filing: response, as: "receipt" }));

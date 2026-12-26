@@ -23,6 +23,7 @@ import type * as C from "../contract.ts";
 import { answeredOn, later, type Undisclosed, undisclosedPage } from "./conflicts.ts";
 import { casesOf, entriesOf } from "./entries.ts";
 import { isSession, owns, State } from "./state.ts";
+import { mayBeAnswered, mayBeListed } from "./unnamed.ts";
 import { accept, must, refuse, type Told } from "./values.ts";
 
 /** What a disclosure is said to answer: a conflict of a finding, or a late disclosure. */
@@ -143,8 +144,9 @@ async function lateOf(state: State, ctx: CallContext, ref: EditionRef) {
   }
   const others = await othersOf(state, ctx, ref);
   if (others === null) untold.add("other_disclosures");
+  const mayBeDisclosed = mayBeAnswered(state, ref);
   for (const late of others ?? [])
-    owed.push({ owes: "late", case: ref.case, edition: ref.edition, late, since: late.since });
+    owed.push({ owes: "late", case: ref.case, edition: ref.edition, late, mayBeDisclosed, since: late.since });
   return { owed, untold };
 }
 
@@ -181,8 +183,10 @@ export async function answersOwed(
 
 // ---- of a case ----
 
+/** A filing that waits for an owner, with the entries that may list it already. */
+export type Due = FilingDue & { readonly mayBeListedAs: readonly number[] };
 /** Every filing on a case that waits for an owner, whether the docket owes it or not. */
-export async function filingsDue(state: State, ctx: CallContext, of: Id<"CASE">): Promise<readonly FilingDue[]> {
+export async function filingsDue(state: State, ctx: CallContext, of: Id<"CASE">): Promise<readonly Due[]> {
   const due: FilingDue[] = [];
   let after: DocketPosition | null = null;
   do {
@@ -196,7 +200,8 @@ export async function filingsDue(state: State, ctx: CallContext, of: Id<"CASE">)
     due.push(...page.items);
     after = page.next;
   } while (after !== null);
-  return due;
+  const listed = due.length === 0 ? null : mayBeListed(state, of);
+  return due.map((one) => ({ ...one, mayBeListedAs: listed?.get(one.filing) ?? [] }));
 }
 
 /** Each later edition that no standing entry quotes, since it was published or the entry that quoted it was taken back. */
@@ -238,13 +243,17 @@ export async function owedBeside(state: State, ctx: CallContext, of: Id<"CASE">)
   return { owed: [...owed, ...late.owed], untold: late.untold };
 }
 /** A filing as the docket owes it. */
-export const filingOwed = (of: Id<"CASE">, { filing, kind, bars, withdrawn, since }: FilingDue): OwedOf<"filing"> => ({
+export const filingOwed = (
+  of: Id<"CASE">,
+  { filing, kind, bars, withdrawn, mayBeListedAs, since }: Due,
+): OwedOf<"filing"> => ({
   owes: "filing",
   case: of,
   filing,
   kind,
   bars,
   withdrawn,
+  mayBeListedAs,
   since,
 });
 

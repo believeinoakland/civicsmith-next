@@ -26,7 +26,7 @@ import { unknownFiling } from "./judge.ts";
 import { mustBeListed } from "./stands.ts";
 import { State } from "./state.ts";
 import { accept, refuse, textRefused } from "./values.ts";
-import { withdrawalOf } from "./withdrawal.ts";
+import { withdrawalOf, withdrawnOnce } from "./withdrawal.ts";
 
 // ---- weighing ----
 
@@ -234,7 +234,7 @@ function answer(why: readonly C.PublishBar[], what: () => Goes | null, more: Par
   const its = what();
   // What can't be told of a document stands in its way.
   if (its === null) return { may: false, why: [{ bar: "document_gone" }] };
-  return { may: true, senderUntold: false, withdrawn: null, ...its, ...more };
+  return { may: true, senderUntold: false, withdrawnOnce: false, withdrawn: null, ...its, ...more };
 }
 
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
@@ -285,11 +285,14 @@ export const mayPublish: typeof C.mayPublish = (docket, ctx, given) => {
   // One that the call sees no more is as one that isn't held.
   if (held === null) return answer([{ bar: "document_gone" }], () => null);
   const changed = statedNow(held) !== weighed.filing?.stated;
-  const senderUntold = withdrawalOf(state, ctx, held)?.untold ?? false;
+  const told = {
+    senderUntold: withdrawalOf(state, ctx, held)?.untold ?? false,
+    withdrawnOnce: withdrawnOnce(state, ctx, held),
+  };
   const all = barsOf(state, ctx, held, copies);
   if (what.as === "receipt") {
     const bars = barred(all.filter((bar) => RECEIPT_BARS.has(bar)));
-    return answer(changed ? [...bars, AGAIN] : bars, () => NOTHING_GOES, { senderUntold });
+    return answer(changed ? [...bars, AGAIN] : bars, () => NOTHING_GOES, told);
   }
   const { document } = held.stated;
   if (document === null) return answer(changed ? [...barred(all), AGAIN] : barred(all), () => NOTHING_GOES);
@@ -297,6 +300,6 @@ export const mayPublish: typeof C.mayPublish = (docket, ctx, given) => {
   return answer(
     againstDocument(state, weighed, document, all, changed),
     () => (says === null ? null : goes(state, ctx, weighed, held.kind, document, says.origin)),
-    { senderUntold },
+    told,
   );
 };

@@ -171,7 +171,11 @@ import { startDocketSigning as startDocketSigningImpl } from "./src/start.ts";
  *  since none is a source's. The session that delivered an act travels for administrators only, and so does a signed
  *  entry whose placing is not done: put back, it is followed as after any stop where the public docket has it there,
  *  and is dropped where it has not, since it may have gone on where the copy was made. The filing of each entry placed
- *  that the public docket has there is seen to say so, though the copy's docket was read before that was kept. */
+ *  that the public docket has there is seen to say so, though the copy's docket was read before that was kept. So is
+ *  that of an entry which became public after these tables were read into the copy, of which nothing here tells, where
+ *  one filing alone fits it (`filingsFitting` of `slice/docket`) and that one no other such entry: nobody is said to
+ *  have signed it, since the public entry has the key and the signature and nothing here says whose they are, and
+ *  `placings` has none of it. Where that can't be told, `Owed` says what may be listed or disclosed already. */
 // canon:x5344y — Every package declares its scope, and the store hands out handles by scope
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
@@ -245,7 +249,8 @@ export type RegistrationRefused = "registration_refused";
  *  - `docket-placing` finishes each placing, of any act, that the call that signed it did not: it carries the file on
  *    from where it stood, places the entry unless the public docket has it, and then does what follows from it. It does
  *    an act of an owner's already signed, and never one of its own; it verifies the signature, the key and the
- *    ownership again before the entry is placed, and asks again whether what the entry brings may be published.
+ *    ownership again before the entry is placed, and asks again whether what the entry brings may be published. In a
+ *    team's copy put back it first settles what that brought (`DOCKET_SIGNING_PACKAGE`).
  *  - `docket-cited` works out, for each document newer than one that a case's newest standing edition cites, whether
  *    each passage quoted from it still stands there, and keeps only that the owners were told (`DOCKET_SIGNING_ITEMS`).
  *  - `docket-late` keeps what changed of each conflict, by which `docketOwes` says since when one is owed and whether
@@ -303,8 +308,11 @@ export const registerLateDisclosures: (
  *    nothing of it can be placed until an owner has (`settleCaseNumbers`). The last edition and entry held here, by
  *    number;
  *  - `filing`: a filing the docket owes, with what keeps it from being placed, as `slice/docket`'s `filingsOwed`
- *    answers it; and, for a response that its sender withdrew, the day they did: what is owed is then the entry that
- *    says so;
+ *    answers it; for a response that its sender withdrew, the day they did: what is owed is then the entry that says
+ *    so; and `mayBeListedAs`, the entries, by number, of which one may list it already: each became public before a
+ *    copy of the team was put back that doesn't tell what it lists, and may be of this filing or of another. It is
+ *    empty for all else. An owner compares them; once such an entry is taken back it lists nothing, and is named no
+ *    more;
  *  - `new_edition`: a later edition that no entry quotes;
  *  - `contradiction`: a conflict a signing today would have to disclose of a finding of the newest standing edition,
  *    unresolved or held irreconcilable (rule: newest standing edition), that neither the edition nor an entry
@@ -315,7 +323,9 @@ export const registerLateDisclosures: (
  *    is of that one, and, where it states no other side, that this stood as the edition was signed, not as it was
  *    published. Where it can't, as where it may be of another in the same words, one settled, purged or
  *    expunged since among them, each that it may be of is owed, and `mayBeDisclosed` says so; so too, of what was
- *    acknowledged before a copy of the team was put back, where it may be of one that the copy doesn't tell of.
+ *    acknowledged before a copy of the team was put back, where it may be of one that the copy doesn't tell of; and of
+ *    every conflict of an edition with an entry that discloses something and of which such a copy doesn't tell what it
+ *    answered.
  *    `mayBeDisclosed` goes by what the owner may be told: of a conflict whose other side they may not see, or that was
  *    settled or went, only that it is there. So one may be owed to them
  *    that an owner who sees more is not told of. For those whose other side they may not see it is `true` where it is so
@@ -323,7 +333,7 @@ export const registerLateDisclosures: (
  *    finding rests on a side in conflict with a record not shown, and nothing of what that is or whose. `readInPart`:
  *    more stands at a side the owner may see than was read, or may, so that the words of the disclosure claim no more.
  *    The sides are read at their candidate (`slice/contradiction`);
- *  - `late`: what `LateDisclosures` gave, that no entry discloses.
+ *  - `late`: what `LateDisclosures` gave, that no entry discloses; and `mayBeDisclosed`, that such an entry may.
  *
  *  An entry since taken back lists, quotes and discloses nothing: what it answered is owed again.
  *
@@ -344,6 +354,7 @@ export type Owed = { readonly case: Id<"CASE">; readonly since: Instant } & (
       readonly kind: FilingKind;
       readonly bars: readonly PlacingBar[];
       readonly withdrawn: EntryDay | null;
+      readonly mayBeListedAs: readonly number[];
     }
   | { readonly owes: "new_edition"; readonly newer: number }
   | {
@@ -356,7 +367,12 @@ export type Owed = { readonly case: Id<"CASE">; readonly since: Instant } & (
       readonly readInPart: boolean;
       readonly mayBeDisclosed: boolean;
     }
-  | { readonly owes: "late"; readonly edition: number; readonly late: LateDisclosure }
+  | {
+      readonly owes: "late";
+      readonly edition: number;
+      readonly late: LateDisclosure;
+      readonly mayBeDisclosed: boolean;
+    }
 );
 
 /** Takes a case or `null` for every one, a position (or `null`) and a limit, and answers what the public docket still
@@ -605,6 +621,10 @@ export type ContactTold = {
  *  - `senderUntold`: whether it lists a response, or that one was received, of which it can't be told whether its
  *    sender withdrew it, since nobody has said who gave it to the team (`slice/docket`'s `mayPublish`): a member can
  *    say so, or ask them, before it is public;
+ *  - `withdrawnOnce`: whether it lists a response, or that one was received, whose very document was sent as a response
+ *    to the same case before and withdrawn (`slice/docket`'s `mayPublish`). It is told whatever `senderUntold` says;
+ *  - `mayBeListedAs`: for a filing, the entries of which one may list it already, as `Owed` has them, so that nobody
+ *    lists it twice unawares;
  *  - `persons`, `truncated`: the persons in no public role whom the team's own words in it may name, whoever of the team
  *    wrote them, as a filing's summary, whom it is from or where it came from, and whether more were possible than were
  *    looked for. Whether what a sender wrote names one, the member who files it says (`slice/docket`), and it is barred;
@@ -637,6 +657,8 @@ export type EntryTold = {
   readonly final: boolean;
   readonly otherLimited: boolean;
   readonly senderUntold: boolean;
+  readonly withdrawnOnce: boolean;
+  readonly mayBeListedAs: readonly number[];
   readonly persons: readonly PersonNamed[];
   readonly truncated: boolean;
   readonly contacts: { readonly found: readonly ContactTold[]; readonly readsStreets: ContactFinder["readsStreets"] };
@@ -1045,8 +1067,10 @@ export const citationsMoved: Op<
 /** What an item about the public docket says is to be done: say whether something later was published than a team's
  *  copy put back holds; list a response, a statement, a newer edition or a disclosure the docket owes; say that a
  *  response was withdrawn, or, of one the docket doesn't owe, decline it; disclose a contradiction, one that the edition
- *  may disclose already among them, where nobody can tell, or something else found since; or decide on an outcome, or on something a member chose for the public docket. The
- *  last says that not all could be looked for, so that more may have to be disclosed. */
+ *  or an entry may disclose already among them, where nobody can tell, or something else found since, the same
+ *  (`late_unsure`); decide on an outcome, or on something a member chose for the public docket; or, of any filing that
+ *  may be listed already (`mayBeListedAs` of `Owed`), compare it with those entries first (`listing_unsure`). The last
+ *  says that not all could be looked for, so that more may have to be disclosed. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
@@ -1060,7 +1084,9 @@ export type DocketOwesCode =
   | "contradiction_found"
   | "contradiction_unsure"
   | "late_disclosure"
+  | "late_unsure"
   | "listing_chosen"
+  | "listing_unsure"
   | "not_looked_for";
 
 /** What an item about a placing that stopped says: that the entry is to be prepared and signed again. */
@@ -1099,7 +1125,8 @@ export type StillHeldCode = "unlawful_still_held";
  *  A To-do for each thing `docketOwes` answers, and for each filing a member chose to have in public that is not owed,
  *  to the owners. It leaves by `placeEntry`, `settleCaseNumbers` or `declineFiling`, as fits, and by
  *  itself once it is no longer owed. For a response that its sender withdrew it says so, and offers `placeEntry` alone,
- *  for the entry that one was withdrawn; for one the docket doesn't owe, `declineFiling` alone.
+ *  for the entry that one was withdrawn; for one the docket doesn't owe, `declineFiling` alone. Of one that may be
+ *  listed already it says that first, with the entries, and what is to be done of it in its detail.
  *
  *  Of the same kind, one To-do for each case, to the owners, while something could not be looked for that its newest
  *  standing edition may have to disclose: which, as `docketOwes` names it in `untold`; raised as of when that edition
