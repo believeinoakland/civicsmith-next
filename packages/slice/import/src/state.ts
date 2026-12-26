@@ -1,23 +1,20 @@
-// Import's state, which its handle is: what the composition root gave it, and the slot filled at startup. It holds
+// Import's state, which its handle is: what the composition root gave it, and the slots filled at startup. It holds
 // nothing read from storage, so nothing outlives a request.
 import { type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
-  acquireClaim,
   parseActor,
   type Row,
   read,
-  releaseClaim,
   run,
   type Statement,
   sql,
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { ImportHold, Importing, ImportStart, WrittenOnEdition } from "../contract.ts";
+import type { ArrivalsAbove, ImportHold, Importing, ImportStart, WrittenOnEdition } from "../contract.ts";
 import { drawn } from "./ids.ts";
-import { CLAIM_MS } from "./limits.ts";
 import { PRODUCED_BY } from "./names.ts";
 import { must } from "./outcome.ts";
 import { REACHED, SECRET } from "./tables.ts";
@@ -30,6 +27,8 @@ export class ImportState {
   readonly given: ImportStart;
   /** What removes the words that `slice/import-lens` keeps on an edition; `null` until that package gives it. */
   writtenOn: WrittenOnEdition | null = null;
+  /** What `slice/import-arrivals` answers and does here; `null` until it says. */
+  arrivals: ArrivalsAbove | null = null;
 
   constructor(given: ImportStart) {
     this.given = given;
@@ -87,21 +86,6 @@ export class ImportState {
   reached(name: string): number | null {
     const row = this.row(sql`SELECT value FROM ${REACHED} WHERE name = ${name}`);
     return row === null ? null : Number(row.value);
-  }
-
-  /** Does a piece of work under a claim on it; or, where another run holds it, or was stopped with it, answers until
-   *  when, for the work to be looked at again then. */
-  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
-  // canon:amzw46 — A claim carries its time and expires by itself
-  async claimed(key: string, work: () => Promise<unknown>): Promise<{ readonly heldUntil: number } | null> {
-    const claim = acquireClaim(this.given.store, key, ITSELF, CLAIM_MS);
-    if (!claim.ok) return { heldUntil: Date.parse(claim.until ?? this.instant()) + 1 };
-    try {
-      await work();
-      return null;
-    } finally {
-      releaseClaim(this.given.store, claim.value);
-    }
   }
 }
 

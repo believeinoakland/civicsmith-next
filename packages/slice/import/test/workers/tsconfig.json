@@ -11,148 +11,40 @@
       "path": "../.."
     },
     {
-      "path": "../../../../../tools/clock"
-    },
-    {
       "path": "../../../../../tools/workers-test/test/workers"
     },
     {
       "path": "../../../../../tools/world-imported"
     },
     {
-      "path": "../../../../fleet/file-scanner"
-    },
-    {
-      "path": "../../../../found/calc"
-    },
-    {
-      "path": "../../../../found/jurisdictions"
-    },
-    {
-      "path": "../../../../found/passages"
-    },
-    {
-      "path": "../../../../found/signatures"
-    },
-    {
-      "path": "../../../../intake/attestations"
-    },
-    {
-      "path": "../../../../intake/capture"
-    },
-    {
-      "path": "../../../../intake/fetch"
-    },
-    {
-      "path": "../../../../intake/file-safety"
-    },
-    {
-      "path": "../../../../intake/interpretation"
-    },
-    {
-      "path": "../../../../intake/member-sign-ins"
-    },
-    {
-      "path": "../../../../intake/text"
-    },
-    {
-      "path": "../../../../kernel/authority"
-    },
-    {
-      "path": "../../../../kernel/credentials"
-    },
-    {
-      "path": "../../../../kernel/dimension"
+      "path": "../../../../intake/withholding"
     },
     {
       "path": "../../../../kernel/grammar"
     },
     {
-      "path": "../../../../kernel/notice"
-    },
-    {
       "path": "../../../../kernel/ops"
-    },
-    {
-      "path": "../../../../kernel/passages"
     },
     {
       "path": "../../../../kernel/provenance"
     },
     {
-      "path": "../../../../kernel/record"
-    },
-    {
-      "path": "../../../../kernel/scheduler"
-    },
-    {
       "path": "../../../../kernel/store"
     },
     {
-      "path": "../../../../kernel/work"
-    },
-    {
-      "path": "../../../../slice/basis"
-    },
-    {
-      "path": "../../../../slice/case-document"
-    },
-    {
-      "path": "../../../../slice/content"
-    },
-    {
-      "path": "../../../../slice/inquiry"
-    },
-    {
-      "path": "../../../../slice/looks"
-    },
-    {
-      "path": "../../../../slice/public-read"
-    },
-    {
-      "path": "../../../../slice/publication"
-    },
-    {
-      "path": "../../../../substrate/calendar"
-    },
-    {
-      "path": "../../../../substrate/contracts"
-    },
-    {
-      "path": "../../../../substrate/entities"
-    },
-    {
-      "path": "../../../../substrate/money"
-    },
-    {
-      "path": "../../../../substrate/norms"
-    },
-    {
-      "path": "../../../../substrate/obligations"
-    },
-    {
-      "path": "../../../../substrate/organisations"
-    },
-    {
-      "path": "../../../../substrate/policies"
-    },
-    {
-      "path": "../../../../substrate/ties"
-    },
-    {
-      "path": "../../../../substrate/time"
-    },
-    {
-      "path": "../../../../substrate/traverse"
-    },
-    {
-      "path": "../../../../tool/case-checker"
+      "path": "../../../case-judging"
     },
     {
       "path": "../../../citing"
     },
     {
       "path": "../../../import-keeping"
+    },
+    {
+      "path": "../../../inquiry"
+    },
+    {
+      "path": "../../../question-reading"
     }
   ]
 }
