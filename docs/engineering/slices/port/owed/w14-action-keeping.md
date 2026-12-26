@@ -5,7 +5,8 @@
 - `slice/action-keeping`: of [`w14-action-contracts.md`](w14-action-contracts.md), "Owes": the table of states is one fold in code (`src/fold.ts`), over what stands, in the order recorded, and begins anew where a taking back left nothing sent; `writeAction` is the only place that has it worked out (`derive`), beside the start and the rebuild, and one test walks it; an index each from a document, an office, a determination, a state, an act and a mark of pressure (`src/derive.ts`); `mayGoOut` alone asks whether an action is confidential or a counsel matter's.
 - `slice/action-keeping`: `n5w9a03y0` (`actionsResting`), on `w16ang`: closed by this pull request, as `w14-action-contracts.md`, C9, has it; `holdsResting` and `datesResting` come with their own packages. Its share of `n90awym4h`: the class of each table, and `ACTION_KEEPING_READINGS`.
 - `slice/success-records`, "Owes" of [`six-success-records.md`](six-success-records.md): `app/plane` fills `registerOwnActs`.
-- `app/plane`, of `w14-action-contracts.md`, "from the keeper": `ownActsReader`, `requestsPursued`, `actionTimeline`, `requestsSent`, `ownSendingCheck`, `actionsResting`, `ACTION_TEAM_TEXTS`; its package, readings and rebuild.
+- `app/plane`, of `w14-action-contracts.md`, "from the keeper": `ownActsReader`, `requestsPursued`, `actionTimeline`, `requestsSent`, `ownSendingCheck`, `actionsResting`, `ACTION_TEAM_TEXTS`; its package, readings and rebuild. And `noneExistsReader`, given to `registerNoneExists` of `slice/projects`.
+- `slice/action-keeping`: `nt86ycmd0`, on `ActionWrite`: something arises from any entry that stands, a silence or a sending too. A sending is taken with the reply it answers, and shown with it (`1j8n2m`). Closed by this pull request.
 
 ## Contract changed
 
@@ -14,12 +15,12 @@
 - `EntryShown`, `ResponseShown`, `ActionDeed`: `withheld`. A claim laid out, what arose from a reply, and words that tell of a source were left out of these with nothing said, though the head promises that whoever may not see something named is told that something is withheld; and words so withheld read as if they had been expunged.
 - `EntryShown.expunged`, its words alone: it says that some words or names of the entry were removed for good, whichever act wrote them. It said that every one then reads `null`, which no expunging of one act could keep: what a receipt stated later stays, since nobody asked for its removal.
 - `requestsSent`: what starts a body's duty to answer is the first thing sent under an action, and each whose stage is `request`. By its comment every letter did, so that a reminder opened a second clock on one request (`yref5t`, `687gyk`). A second request that a member doesn't mark as one starts none.
+- `ActionSays`: a `null` in place of a law's citation, or of a partner's role, leaves what stands there. Without it a law whose citation was expunged fell from each new list, or had every change of the laws refused (`d5kpaf`).
 - `kindNow`, its comment alone: `stages` are in the words of `SentStage` and `ReceivedStage`, where a profile's differ (`appeal`, `appeal_decision`, `extension_notice`), and a court's filing is left out (`vrby7r`), so that `slice/action` compares an entry's stage with them as they are.
 
 ## Owed by others
 
 - `slice/action`, with its code: the words of what this package's refusals tell as a fact: `state`, an `ActionState`, which has words under `slice/action`; and `why` of `no_reply_owed`, `nobody_said` or `none_owed`, which has none yet. And the types listed for `slice/action-keeping` in `test/unmet-types.ts` of `edge/words`, "between_packages", are met once its ops answer them.
-- `slice/projects`, with its code (`claude/w12-projects`): `app/plane` gives `noneExistsReader(actions)` to `registerNoneExists`. Whichever of the two lands second does it.
 - `slice/network`: `worked` has no place for actions, so `actionsChangedAfter` isn't given to it: each change there is a member's act (`byMember`).
 - `slice/case-preparation`, with its code: takes the place of `preparedOf` in `tools/world-actions`, under that name.
 - `tools/world-actions`: the drafts, by `tools/world-drafts`, which `claude/w13-case-checks` makes. A second starter of them here would be another's work twice. `oneOfEach` makes what an action rests on, and `succeeded` a success, for the tests that need one.
@@ -54,5 +55,6 @@
 
 - `slice/action-keeping` `ActionKeepingStart` -> none: `app/plane` alone starts it, in this pull request.
 - `slice/action-keeping` `EntryShown`, `ResponseShown`, `ActionDeed` -> none: `slice/action`, `slice/litigation-holds` and `slice/action-dates` name them in contracts that have no code yet, and pass them on as they are.
+- `slice/action-keeping` `ActionSays` -> none: only `slice/action` writes by it, and it has no code yet.
 - `slice/action-keeping` `requestsSent`, `kindNow` -> none: `app/plane` hands the first over whole, and the second gives what it gave.
 - `slice/action-keeping` * -> none: what else is bound stands as its contract had it.
