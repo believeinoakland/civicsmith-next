@@ -147,7 +147,7 @@ export class Making {
   readonly standards = new Map<string, Extract<Travels, { readonly as: "passages_only" }>>();
   /** What of each document goes along, what the files in it are held as, and the archive that would travel with it, with
    *  the same (`pins.ts`). */
-  readonly archives = new Map<string, Pick<MaterialPin, "inside" | "archive" | "goes">>();
+  readonly archives = new Map<string, Pick<MaterialPin, "inside" | "archive" | "opened" | "goes">>();
   readonly #credits = new Map<string, { readonly of: ContributionIn; readonly held: CreditHeld | null }>();
   readonly project: Id<string>;
   readonly state: State;
@@ -257,7 +257,7 @@ export class Making {
       material,
       behind,
       opens: opensOf(this.state, this.ctx, material),
-      ...(this.archives.get(material) ?? { inside: [], archive: null, goes: null }),
+      ...(this.archives.get(material) ?? { inside: [], archive: null, opened: [], goes: null }),
       tells: this.stated(material)?.source.sources.length !== 0,
     }));
   }

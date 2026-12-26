@@ -97,8 +97,9 @@ const WHOLE = { kind: "document", ref: "the whole document" } as const;
 type Unfree = { readonly access: PassagesOnly["access"]; readonly citedAs: string | null };
 const UNTOLD: Unfree = { access: "undetermined", citedAs: null };
 /** A document of a case, by what stands behind it, what its own files are held as, the archive that travels with it
- *  unless a file there holds such a text, `null` for none, and what of it goes along. */
-type Reached = Pick<MaterialPin, "material" | "behind" | "inside" | "archive" | "goes">;
+ *  unless a file there holds such a text, `null` for none, which of all these are archives whose files were listed, and
+ *  what of it goes along. */
+type Reached = Pick<MaterialPin, "material" | "behind" | "inside" | "archive" | "opened" | "goes">;
 const askedOf = ({ material, behind, inside, archive }: Reached) => [
   material,
   ...behind,
@@ -160,15 +161,13 @@ function holdsFiles({ given }: State, document: Id<string>, held: TextHeld): boo
 }
 /** Whether what stands in a file can't be told, `itself` being whether the file goes and not a copy, which keeps none
  *  that was attached: its words aren't all read, as of an e-mail, a scan or a photo; or it has files in it. Whoever
- *  declared that a norm which is free is all of it said what its words are. An archive that is opened has files that
- *  are asked of each by itself. */
+ *  declared that a norm which is free is all of it said what its words are. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 function isUntold(state: State, norms: readonly TextIn[], one: string, itself: boolean): boolean {
   const { given } = state;
   const document = one as Id<string>;
   const [held] = textsHeld(given.text, given.whole(), [document]);
   const isRead = typeof held === "object" && held !== null;
-  if (isRead && held.stands === "refused" && held.why?.why === "archive") return false;
   const isFree = norms.some(({ by, kept, stands, whole }) => by === "document" && kept === false && stands && whole);
   if (!isFree && !textsRead(given).isAllText(document)) return true;
   return itself && (!isRead || holdsFiles(state, document, held));
@@ -203,11 +202,14 @@ class Texts {
   readonly #state: State;
   readonly #words = new Map<string, SoldText>();
   readonly #isAsked: boolean;
+  /** The archives whose files are asked of, each by itself. */
+  readonly #opened: ReadonlySet<string>;
   readonly #untold = new Map<string, boolean>();
   constructor(state: State, reached: readonly Reached[]) {
     this.#state = state;
     this.#norms = normsIn(state, reached);
     this.standards = (one) => this.#norms(one).filter(({ kind }) => kind === "standard");
+    this.#opened = new Set(reached.flatMap(({ opened }) => opened));
     const last = lastUnfree(state);
     this.#isAsked = last !== null;
     if (last === null) return;
@@ -225,7 +227,7 @@ class Texts {
   #said = (one: string, archive: string): SoldText | null => this.#words.get(one) ?? this.#words.get(archive) ?? null;
   /** Whether it can't be told what stands in a file, by the file alone. */
   #isUntold(one: string, itself: boolean): boolean {
-    if (!this.#isAsked) return false;
+    if (!this.#isAsked || this.#opened.has(one)) return false;
     const key = `${itself} ${one}`;
     const is = this.#untold.get(key) ?? isUntold(this.#state, this.#norms(one), one, itself);
     this.#untold.set(key, is);
@@ -333,23 +335,32 @@ const goesOf = ({ travels }: Stated): Reached["goes"] =>
 /** The archive that would travel with a document, with the documents that its files are held as, however deep; `null`
  *  where there is none, or where the call isn't told of each: what it holds isn't known then, so it stays. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-async function archiveOf(making: Making, { travels }: Stated, behind: readonly string[]): Promise<Archive | null> {
+async function archiveOf(
+  making: Making,
+  { travels }: Stated,
+  behind: readonly string[],
+  opened: Set<string>,
+): Promise<Archive | null> {
   if (travels.as !== "whole" || travels.is !== "document" || !travels.container?.travels) return null;
   const { capture } = travels.container;
   for (const document of behind)
     if ((await heldAs(making, document))?.capture === capture) {
-      const files = await filesIn(making, document);
+      const files = await filesIn(making, document, opened);
       return files === null ? null : { document, files };
     }
   return null;
 }
 /** What the files of a document that is an archive itself are held as (`filesIn`). It is asked of whatever would go along
  *  with its own file, or a copy of it; of any other nothing goes that could hold a text. */
-const insideOf = async (making: Making, { material, travels }: Stated): Promise<readonly string[] | null> =>
+const insideOf = async (
+  making: Making,
+  { material, travels }: Stated,
+  opened: Set<string>,
+): Promise<readonly string[] | null> =>
   (travels.as === "whole" && travels.is === "document") ||
   travels.as === "cleaned_copy" ||
   travels.as === "covered_copy"
-    ? filesIn(making, material)
+    ? filesIn(making, material, opened)
     : [];
 type Archive = NonNullable<MaterialPin["archive"]>;
 /** In whose sight something is asked. */
@@ -357,10 +368,11 @@ type Asking = Pick<Making, "state" | "ctx">;
 /** The most entries of an archive listed at once. */
 const LISTED = 200;
 /** The documents that an archive's files are held as, and those in an archive among them; none for what is no archive,
- *  and `null` where one isn't told, or where an archive holds itself. */
+ *  and `null` where one isn't told, or where an archive holds itself. Each that is one is put into `opened`. */
 async function filesIn(
   asking: Asking,
   archive: string,
+  opened: Set<string>,
   above: readonly string[] = [],
 ): Promise<readonly string[] | null> {
   if (above.includes(archive)) return null;
@@ -372,11 +384,12 @@ async function filesIn(
     const listed: Awaited<ReturnType<typeof listedAfter>> = await listedAfter(after);
     if (!listed.ok) return listed.code === "not_an_archive" ? [] : null;
     if (listed.value.refused !== null || listed.value.waits !== null) return null;
+    opened.add(archive);
     const { items, next } = listed.value.entries;
     for (const { state } of items) {
       if (state.entry === "no_file") continue;
       const document = "document" in state ? state.document : null;
-      const inside = document === null ? null : await filesIn(asking, document, [...above, archive]);
+      const inside = document === null ? null : await filesIn(asking, document, opened, [...above, archive]);
       if (document === null || inside === null) return null;
       files.push(document, ...inside);
     }
@@ -400,9 +413,10 @@ export class UnfreeTexts {
     const reached: Reached[] = [];
     for (const { material, behind } of making.reach.materials) {
       const one = making.stated(material);
-      const archive = one === null ? null : await archiveOf(making, one, behind);
-      const inside = one === null ? [] : await insideOf(making, one);
-      const kept = { inside, archive, goes: one === null ? null : goesOf(one) };
+      const opened = new Set<string>();
+      const archive = one === null ? null : await archiveOf(making, one, behind, opened);
+      const inside = one === null ? [] : await insideOf(making, one, opened);
+      const kept = { inside, archive, opened: [...opened], goes: one === null ? null : goesOf(one) };
       making.archives.set(material, kept);
       reached.push({ material, behind, ...kept });
     }
@@ -481,9 +495,10 @@ export async function gatherTexts(
   const gathered = new Map<string, Reached>();
   for (const material of new Set(documents)) {
     if ((await heldAs(asking, material)) === null) continue;
-    const inside = await filesIn(asking, material);
+    const opened = new Set<string>();
+    const inside = await filesIn(asking, material, opened);
     const behind = materialBehind(state.given.evidencing, material);
-    gathered.set(material, { material, behind, inside, archive: null, goes: "itself" });
+    gathered.set(material, { material, behind, inside, archive: null, opened: [...opened], goes: "itself" });
   }
   return gathered;
 }

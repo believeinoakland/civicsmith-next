@@ -12,6 +12,7 @@ import {
 } from "@civicsmith/intake-gathering";
 import { heldDocument } from "@civicsmith/intake-review";
 import { recordDisclosure } from "@civicsmith/intake-sources";
+import { unreadOf } from "@civicsmith/intake-text";
 import {
   approveRedaction,
   expungeDocument,
@@ -70,9 +71,12 @@ function pdfWith(says: string, embedded: string): Uint8Array {
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
     stream(`BT /F1 12 Tf 72 700 Td (${says}) Tj ET`),
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 8 0 R >>",
     "<< /Type /Filespec /F (code.txt) /EF << /F 7 0 R >> >>",
     stream(embedded, "/Type /EmbeddedFile"),
+    stream(
+      "begincmap 1 begincodespacerange <00> <FF> endcodespacerange 1 beginbfrange <20> <7E> <0020> endbfrange endcmap",
+    ),
   ];
   let file = "%PDF-1.4\n";
   const places = objects.map((object, at) => {
@@ -441,6 +445,9 @@ export const Cases = casesObject({
       };
       const before = await standing();
       assert.deepEqual([before.how, before.open], [["whole", "whole", "whole", "whole"], []]);
+      // All that the PDF says itself is read.
+      const { items: unread } = await w.done("ann", unreadOf, { document: held, after: null, limit: 9 });
+      assert.deepEqual(unread, []);
       const nothing = [false, false];
       assert.deepEqual(await textsKnown(w, documents), [nothing, nothing, nothing, nothing]);
 

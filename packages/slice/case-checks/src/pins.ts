@@ -37,6 +37,8 @@ export type MaterialPin = {
   /** The archive that travels with it unless a file there holds a text not free to publish, with the documents that its
    *  files are held as; `null` for none. */
   readonly archive: { readonly document: string; readonly files: readonly string[] } | null;
+  /** Which of it, those files and that archive are archives whose files were listed. */
+  readonly opened: readonly string[];
   /** What of it goes along: its own file, a copy, or `null` for nothing in which a text could stand. */
   readonly goes: "itself" | "copy" | null;
   /** Whether the case tells of who gave it, names them or withholds them: a change of that is a cause. */
