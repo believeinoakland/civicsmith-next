@@ -24,7 +24,14 @@ Rules a change must keep:
 
 ## How it is built
 
-No code is written yet: `src/later.ts` stands for every item but those that `src/declare.ts` and `src/readings.ts` bind, and throws when one is called. `src/tables.ts` declares no table. Each item written is bound in the place of its `later`, and the file goes with the last.
+- `src/state.ts`: its head has what goes through states here and which one place answers each fact; `PLACING_MOVES`, `FILE_MOVES` and `SAID_MOVES` are the tables as data, and `moved` the only way from one state to the next.
+- `src/tables.ts`: the storage of every part. A placing stands in `under_way`, which never leaves the team, until the public docket has its entry, and then in `placed` alone.
+- `src/declare.ts`: the declaration, and each op with its parser; `ASKED` has the fields of everything an owner may sign.
+- `src/prepare.ts`: an entry prepared, in three steps that the acts placing one go through too. `gather` waits for what must be waited for; `compose` waits for nothing, asks everything afresh and gives the text for a day; `tell` says what the owner is told. `HELD_TO` says of each thing signed whether it waits for another placing, whether a counsel matter may have it, and whether it is final. `gather_again` never leaves the package: what was weighed changed.
+- `src/originals.ts`: whether an entry's address may show the original of a copy that leaves something out.
+- `src/owed.ts`: what a disclosure is to answer, asked of what is owed.
+- `src/later.ts` stands for every item that isn't written yet, and throws when one is called; the file goes with the last.
+- Tests: `test/workers/world.ts` starts the docket and this package over `tools/world-docket`; `preparing-filings` holds what needs the docket's own code.
 
 ## Dependencies
 
@@ -32,6 +39,7 @@ No code is written yet: `src/later.ts` stands for every item but those that `src
 - `slice/docket`: what a filing is, and whether something may be published. `slice/public-docket`, `slice/publication`: the public docket, the editions and the files.
 - `slice/contradiction`: what a signing today would have to disclose. `slice/content`, `intake/review`: how a cited passage stands in a newer copy. `slice/renditions`: the copy in which a document travels. `slice/inquiry`: the persons an entry's words may name.
 - `intake/capture`, `intake/captured-files`, `intake/withholding`, `intake/file-safety`: a document held, its bytes, and one expunged.
+- `found/signatures`: the statement an owner signs over an entry.
 - `found/jurisdictions`, `found/civil-time`: a number or an address in an entry's words, and the team's day. `substrate/time`: the form of the timeline's lane.
 
 No third-party dependency.

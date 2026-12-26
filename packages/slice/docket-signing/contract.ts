@@ -136,9 +136,14 @@ import type {
 import type { FilePlace, Publication } from "@civicsmith/slice-publication";
 import type { Renditions } from "@civicsmith/slice-renditions";
 import type { TimelineSource } from "@civicsmith/substrate-time";
-import { DOCKET_SIGNING_PACKAGE as DOCKET_SIGNING_PACKAGEImpl, PLACING_ID as PLACING_IDImpl } from "./src/declare.ts";
+import {
+  DOCKET_SIGNING_PACKAGE as DOCKET_SIGNING_PACKAGEImpl,
+  PLACING_ID as PLACING_IDImpl,
+  prepareEntry as prepareEntryImpl,
+} from "./src/declare.ts";
 import { later } from "./src/later.ts";
 import { DOCKET_SIGNING_READINGS as DOCKET_SIGNING_READINGSImpl } from "./src/readings.ts";
+import { startDocketSigning as startDocketSigningImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -241,7 +246,7 @@ export const startDocketSigning: (
   DocketSigning,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startDocketSigning");
+> = startDocketSigningImpl;
 
 // ---- what the docket owes ----
 
@@ -636,7 +641,7 @@ export const prepareEntry: Op<
   EntryPrepared,
   ArgumentsMalformed | NotASession | NotAnOwner | PrepareRefused,
   "look"
-> = later("prepareEntry");
+> = prepareEntryImpl;
 
 // ---- placing it in public ----
 

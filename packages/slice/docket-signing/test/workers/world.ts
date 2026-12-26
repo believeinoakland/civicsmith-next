@@ -1,0 +1,35 @@
+// The world of this package's tests: what stands beneath the docket, by the starter its pieces share, and the docket and
+// this package over it.
+import { registerRestingReader } from "@civicsmith/intake-withholding";
+import { DOCKET_PACKAGE, type Docket, restingReader, startDocket } from "@civicsmith/slice-docket";
+import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import { aboveOf, type World as Beneath, startBeneathDocket, value } from "@civicsmith/world-docket";
+import { DOCKET_SIGNING_PACKAGE, type DocketSigning, startDocketSigning } from "../../contract.ts";
+
+const ABOVE = aboveOf([DOCKET_PACKAGE, DOCKET_SIGNING_PACKAGE]);
+
+export type World = Beneath & { readonly docket: Docket; readonly signing: DocketSigning };
+
+export async function world(state: DurableObjectState, env: CasesEnv): Promise<World> {
+  const w = await startBeneathDocket(state, env, { above: ABOVE, resting: [DOCKET_PACKAGE.name] });
+  const docket = value(
+    startDocket({
+      ...w.gives,
+      ...w.holds(DOCKET_PACKAGE),
+      record: w.recordOf(DOCKET_PACKAGE),
+      docket: w.gives.publicDocket,
+    }),
+  );
+  value(registerRestingReader(w.gives.withholding, DOCKET_PACKAGE.name, restingReader(docket)));
+  const signing = value(
+    startDocketSigning({
+      ...w.gives,
+      ...w.holds(DOCKET_SIGNING_PACKAGE),
+      record: w.recordOf(DOCKET_SIGNING_PACKAGE),
+      items: w.itemsOf(DOCKET_SIGNING_PACKAGE, []),
+      docket,
+    }),
+  );
+  await w.open();
+  return { ...w, docket, signing };
+}
