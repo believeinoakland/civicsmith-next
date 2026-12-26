@@ -10990,6 +10990,9 @@ importers:
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance
+      '@civicsmith/kernel-record':
+        specifier: workspace:*
+        version: link:../../kernel/record
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
