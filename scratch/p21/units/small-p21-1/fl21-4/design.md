@@ -8,7 +8,8 @@
  - A row that goes whole, or gives way to one that has its key there: told `period_corrected` under its id. Good.
  - A row that stays, held by other files, of which the corrected file's version goes to another row: nothing was told (`recover`, isElsewhere). The cited place is another row's then, and whoever kept the first id never learns of it, nor of what moves after. Likewise the row there, when corrected back.
    Mend: `period_corrected` is told of each row from which something goes. Whoever kept an id asks for the extract again then, and keeps the id it gives now. One sentence in `RowExtract`; `RowMoved` and the line at `RowStanding` say it.
- - Like of it, same function: where the row that receives the version was found alike by the very file before (its reading under that period stands), nothing was written of it, so the cited line named no live row: `extractOf` answered `not_a_row` for a cited row. Mend: it is always written.
+ - Suspected and tried, not a fault: that the receiving row, alike already, might have nothing written, so that the cited line names no live row. What the file said is written as it leaves its first period, so it holds.
+ - Like of it, in `restate`: a row looked for no longer was told no `changed` when its last version came to be another (tried: a date stated by a member). Mend: told as for any row.
  - While the rows of a corrected file are being moved in parts, `rowAt` could choose a row of the other period, or of a third, before its turn, which nothing tells later. Mend: a row not yet reached is found where the file stood, as `worldFor` has it.
 2. Not changed: a new file that says something of a row, or a date that moves neither version nor standing, is not told, as the contract says.
 3. Contract: `RowExtract` (two fields, two sentences), `RowMoved`, one clause at `RowStanding`. No signature changes.
