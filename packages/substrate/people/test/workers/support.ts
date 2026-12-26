@@ -38,7 +38,7 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
+import { type PassageReader, registerPassageReader, registerWentReader } from "@civicsmith/kernel-passages";
 import {
   bindRecordPackage,
   cascade,
@@ -48,6 +48,7 @@ import {
   deleteBundle,
   expungeHistory,
   heldAndVisible,
+  originalsOf,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
@@ -288,6 +289,8 @@ export type World = {
   /** Puts another file in the place of a document's own, by the act that expunged the document named, as the removal of a
    *  passage from a letter does. */
   readonly givesWay: (document: string, follows: string) => Promise<void>;
+  /** The ground of each document expunged, and, by the instant a file gave way, of the one it followed. */
+  readonly grounds: Map<string, ExpungeGround["ground"]>;
   /** What happens once while an act waits for a passage to be judged. */
   readonly meanwhile: { then: (() => Promise<void>) | null };
   /** Why a captured document is held out of use, by its id; any other is released. */
@@ -329,6 +332,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "harbor-team" as never));
+  // What went from a letter as confidential was of a document that Bo could not see.
+  const grounds: World["grounds"] = new Map();
+  value(
+    registerWentReader(record, (ctx, _letter, until) => ctx.caller !== "bo" || grounds.get(until) !== "confidential"),
+  );
   value(
     registerProjectReader(record, (project) =>
       project === PROJECT_A || project === PROJECT_B ? { owners: [actor("ada")] } : null,
@@ -519,6 +527,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     heldFor,
     inside,
     meanwhile,
+    grounds,
     givesWay: (document, follows) => {
       const bundle = document as Id<string>;
       const by = { producedBy: { component: DOCS.name, version: "1.0.0" }, actor: ctx.admin.caller };
@@ -531,6 +540,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
             return cascade(docsHold, tx, ctx.admin, { cause: "source_status", source: bundle });
           }),
         );
+        grounds.set(originalsOf(docsHold, bundle).gone.at(-1)?.at ?? "", grounds.get(follows) ?? "confidential");
       });
     },
   };
@@ -664,6 +674,7 @@ export async function expungeDocument(w: World, document: string, ground: Expung
       transact(store, by, (tx) => expungeHistory(docs, tx, w.ctx.admin, { bundle, versions: "every", ground, hold })),
     ),
   );
+  w.grounds.set(document, ground.ground);
 }
 
 /** Holds a document's own date as time holds it (a dated fact of kind `issued`), drawn for a member's request, a

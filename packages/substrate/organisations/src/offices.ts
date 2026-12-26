@@ -4,12 +4,13 @@ import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type { HeldPassage } from "@civicsmith/substrate-contracts";
-import { createEntity, type EntityId, entitiesNamed } from "@civicsmith/substrate-entities";
+import { createEntity, type EntityId, entitiesNamed, type Removed } from "@civicsmith/substrate-entities";
 import type { CitationRefused, Sector, SectorHeld, SeededOffice } from "../contract.ts";
 import { administers, inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { ORGANISATION_KINDS, oneOf, parseNothing, parseSectorsOf, parseSetSector, SECTORS } from "./declare.ts";
 import { entityAt, moveLinesMark } from "./lines.ts";
+import { sectorGone } from "./notes.ts";
 import { aboutField, accept, refuse } from "./outcome.ts";
 import { isObject, json, passage, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
@@ -90,6 +91,20 @@ export async function sectorsOfRun(
   const entity = entityAt(state, ctx, args.value.entity);
   if (entity === null || !ORGANISATION_KINDS.includes(entity.kind)) return refuse("entity_refused");
   return accept([...sectorsSeen(state, ctx, entity.id)]);
+}
+
+/** What the call is told went from what an organisation's sector rests on. */
+// canon:tnxf4b — The removal of cited material is never silent
+export async function sectorRemovedRun(
+  state: OrgState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<Removed, "arguments_malformed" | "entity_refused"> {
+  const args = parseSectorsOf(given);
+  if (!args.ok) return args;
+  const entity = entityAt(state, ctx, args.value.entity);
+  if (entity === null || !ORGANISATION_KINDS.includes(entity.kind)) return refuse("entity_refused");
+  return accept({ removed: sectorGone(state, ctx, entity.id) });
 }
 
 /** The office entries the active profiles hold: each counterparty's role and body, keyed by the profile that first

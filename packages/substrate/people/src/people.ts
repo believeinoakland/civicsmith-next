@@ -14,7 +14,7 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type { HeldPassage } from "@civicsmith/substrate-contracts";
-import type { AsJson, EntityId } from "@civicsmith/substrate-entities";
+import type { AsJson, EntityId, Removed } from "@civicsmith/substrate-entities";
 import type { CitationRefused, ContactInText } from "@civicsmith/substrate-organisations";
 import type { PersonFact, PersonFactId, PersonFactKind, SourceLink } from "../contract.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
@@ -32,6 +32,7 @@ import {
   ROW_ID,
 } from "./declare.ts";
 import { type Fingerprint, type Pair, readyPair, type Sealed, testerOf, unseal } from "./fingerprint.ts";
+import { factsGone } from "./notes.ts";
 import { aboutField, accept, must, refuse } from "./outcome.ts";
 import { idText, json, memberReason, memberText, NAME_MAX, passage, text } from "./shapes.ts";
 import { personOf } from "./sight.ts";
@@ -204,6 +205,20 @@ export async function personFactsOfRun(
   const person = personOf(state, ctx, args.value.person);
   if (person === null) return refuse("entity_refused");
   return accept(factsOfPerson(state, ctx, person.id));
+}
+
+/** What the call is told went from a person's facts, for whatever shows them. */
+// canon:tnxf4b — The removal of cited material is never silent
+export async function personFactsRemovedRun(
+  state: PeopleState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<Removed, "arguments_malformed" | "entity_refused"> {
+  const args = parsePersonArgs(given);
+  if (!args.ok) return args;
+  const person = personOf(state, ctx, args.value.person);
+  if (person === null) return refuse("entity_refused");
+  return accept({ removed: factsGone(state, ctx, person.id) });
 }
 
 /** Moves a governing link among those replaced, as it stood; what it is replaced by is the caller's to say. */

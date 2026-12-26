@@ -1,11 +1,14 @@
 // Expunging a line, by whom and on what ground, and what the packages above are told of one since expunged.
 import assert from "node:assert/strict";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { purge } from "@civicsmith/kernel-store";
+import type { EntityId, Removed } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import {
   acceptOrganisationsProposal,
+  careerOf,
   declareTie,
   expunge,
   type HolderAt,
@@ -13,17 +16,22 @@ import {
   type Line,
   lineSeenBy,
   linesAboveMark,
+  linesConcerning,
   linesExpungedUnderHold,
   linesMark,
   linesOf,
   linesRemovedOf,
   openOrganisationsProposals,
+  proceedingLinks,
   proposeToOrganisations,
   type RemovedForGood,
   readLine,
   type SectorHeld,
+  sectorRemoved,
   sectorsOf,
   setSector,
+  staffingAt,
+  structureAt,
   withdrawLine,
 } from "../../contract.ts";
 import {
@@ -215,11 +223,13 @@ export const Cases = casesObject({
     ];
     const [pat, office] = [await entity(w, "person", "Pat Lee"), await entity(w, "office", "Town Clerk")];
     const [bureau, city] = [await entity(w, "body", "Water Bureau"), await entity(w, "body", "Harbor City")];
+    const [appeal, first] = [await entity(w, "proceeding", "Appeal"), await entity(w, "proceeding", "First case")];
     const from = (page: number) => ({ basis: { passage: onPage(letter, page) } });
     /** What a member and the assistant read in the letter; answers the line of who held the office. */
     const reads = async (title: string) => {
       const id = await line(w, pat, office, { ...from(3), title });
       await line(w, bureau, city, { kind: "part_of", capacity: null, ...from(4) });
+      await line(w, appeal, first, { kind: "appeal_of", capacity: null, ...from(7) });
       await wrote(w, setSector, { entity: bureau, sector: "nonprofit", basis: onPage(letter, 5) });
       const proposal = { person: { label: `${title}, proposed`, passage: onPage(letter, 6) } };
       await looked(w, proposeToOrganisations, { request: null, proposal }, w.ctx.assistant);
@@ -236,6 +246,26 @@ export const Cases = casesObject({
       return [held.holder, lines, sector?.sector, more === undefined ? label : more];
     };
     const HIDDEN = [null, 0, "company", null];
+    /** The days on which a call is told that something went: of the lines at the person and at the bureau, in two reads each,
+     *  and at the city and its parts; of the office's holder; of the bureau's sector; and of the first case's links. */
+    const notes = async (ctx: CallContext) => {
+      const paged = { after: null, limit: 9 };
+      const at = "2024-06-01";
+      const all = { kinds: null, direction: "both", withdrawn: false, ...paged };
+      const concerning = linesConcerning(w.organisations, ctx, bureau as EntityId, ["part_of"], "both", null, 9);
+      const told = [
+        await looked<unknown, Removed, string>(w, linesOf, { entity: pat, ...all }, ctx),
+        await looked<unknown, Removed, string>(w, careerOf, { person: pat, ...paged }, ctx),
+        await looked<unknown, Removed, string>(w, structureAt, { entity: bureau, at, kinds: null }, ctx),
+        value(concerning),
+        await looked<unknown, Removed, string>(w, staffingAt, { organisation: city, at }, ctx),
+        await looked<unknown, Removed, string>(w, holderAt, { office, at }, ctx),
+        await looked<unknown, Removed, string>(w, sectorRemoved, { entity: bureau }, ctx),
+        await looked<unknown, Removed, string>(w, proceedingLinks, { proceeding: first }, ctx),
+      ];
+      return told.map(({ removed }) => removed.map((one) => (one.document === letter ? one.on : "another")).join());
+    };
+    const UNTOLD = Array(8).fill("");
     const standing = (...of: readonly string[]) => of.filter((text) => heldIn(s, text).length > 0);
     const above = [linesAboveMark(w.organisations, bureau)];
     /** The mark of the lines above the body moved, and never to one it was before. */
@@ -252,12 +282,17 @@ export const Cases = casesObject({
     const old = await reads("First Clerk");
     moved("a line was recorded");
     assert.deepEqual(await shown(), [pat, 1, "nonprofit", "First Clerk, proposed"]);
+    assert.deepEqual(await notes(w.ctx.ann), UNTOLD);
     await expungeDocument(w, confidence, { ground: "confidential" });
     await expungeDocument(w, court, { ground: "court_order", order: "Order 14" });
     await expungeDocument(w, another, { ground: "confidential" });
     w.clock.advance(DAY);
     await w.givesWay(letter, confidence);
     assert.deepEqual(await shown(), HIDDEN);
+    // Whoever could not see the document removed is told of nothing that stands on a person or an organisation.
+    const [day1, day2] = ["2026-12-22", "2026-12-23"];
+    assert.deepEqual(await notes(w.ctx.ann), Array(8).fill(day1));
+    assert.deepEqual(await notes(w.ctx.bo), [...Array(7).fill(""), day1]);
     refusedWith(await act(w, readLine, { line: old }), "line_unknown");
     assert.deepEqual(lineSeenBy(w.organisations, old as never)?.purged, true);
     moved("the file gave way");
@@ -271,23 +306,30 @@ export const Cases = casesObject({
     await reads("First Clerk");
     assert.deepEqual(await shown(), [pat, 1, "nonprofit", "First Clerk, proposed"]);
     moved("a line was read in the copy");
+    // A list read again keeps its note; who held the office, and the sector, are told by what was read since.
+    const since = (day: string) => [day, day, day, day, day, "", "", day];
+    assert.deepEqual(await notes(w.ctx.ann), since(day1));
 
     // No hold stops a court's order: what was read in both files goes with the second, and nobody is told by which act.
-    w.clock.advance(DAY / 2);
+    w.clock.advance(DAY);
     await w.givesWay(letter, court);
     assert.deepEqual(await shown(), HIDDEN);
+    assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [Array(8).fill(day2), Array(8).fill(day2)]);
     moved("the copy gave way");
     // An act that waits meanwhile rests on the file that stands as it writes.
     const [title, wait] = ["Third Clerk", w.meanwhile];
+    await fireOnce(w);
+    assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [Array(8).fill(day2), Array(8).fill(day2)]);
     const third = await reads(title);
     await fireOnce(w);
+    assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [since(day2), since(day2)]);
     assert.deepEqual(standing("First Clerk", title), [title]);
     assert.deepEqual(await shown(), [pat, 1, "nonprofit", `${title}, proposed`]);
     moved("the old lines went, and one was read in the copy");
     assert.equal(lineSeenBy(w.organisations, old as never), null, "nothing is kept of a line that went");
     assert.deepEqual([await removed(pat), await removed(bureau)], [[], []]);
     const feed = () => linesExpungedUnderHold(w.organisations, null, 50).expunged.map((one) => one.ground);
-    assert.deepEqual(feed(), Array(6).fill("court_order"), "of each line, and once of each file");
+    assert.deepEqual(feed(), Array(8).fill("court_order"), "of each line, and once of each file");
 
     // It gives way once more, a member being about to cite it, and is expunged before the hold lets go of what was old.
     wait.then = async () => {
@@ -305,6 +347,7 @@ export const Cases = casesObject({
     assert.deepEqual(lineSeenBy(w.organisations, last as never)?.purged, true);
     await fireOnce(w);
     assert.deepEqual(standing(title, "Last Clerk"), []);
+    assert.deepEqual(await notes(w.ctx.ann), UNTOLD);
     assert.deepEqual(await removed(pat), ["unlawful_to_hold"], "of the line that was read in the file as it stood");
     assert.deepEqual(await removed(bureau), []);
     moved("the last lines went");

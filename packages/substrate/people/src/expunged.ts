@@ -19,6 +19,7 @@ import { expunge, type Row, sql, type Transaction } from "@civicsmith/kernel-sto
 import type { People } from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { claimRests, isStated, statedStill } from "./identity.ts";
+import { keepFactNote, linesUnder } from "./notes.ts";
 import { must } from "./outcome.ts";
 import { KEPT, KEPT_OF_CONTACT, keepRemoved } from "./removed.ts";
 import { json, text } from "./shapes.ts";
@@ -60,8 +61,8 @@ function heldOf(tx: Transaction, asked: readonly Went[]): readonly Went[] {
 }
 
 /** Expunges each person fact that goes by the fact's own id, and keeps what is kept of one a member expunges, by which it is
- *  told of. Of one read in a file that gave way nothing is kept, though its document is expunged by now: whoever sees the
- *  document was told that a passage went, and no more. */
+ *  told of. Of one read in a file that gave way nothing is kept but the note that something read there went, though its
+ *  document is expunged by now. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
@@ -69,11 +70,13 @@ function heldOf(tx: Transaction, asked: readonly Went[]): readonly Went[] {
 function takeFacts(state: PeopleState, tx: Transaction, went: ExpungedDocument): void {
   const { document, ground, by, hold } = went;
   for (const table of PERSON_FACTS)
-    for (const { id, person, made_at: at } of runIn(
+    for (const row of runIn(
       tx,
-      sql`SELECT id, person, made_at FROM ${table} WHERE document = ${document} ORDER BY seq`,
+      sql`SELECT id, person, document, made_at, withdrawn_at FROM ${table} WHERE document = ${document} ORDER BY seq`,
     )) {
+      const { id, person, made_at: at } = row;
       if (!goesWith(went, text(at))) continue;
+      keepFactNote(state, tx, row);
       must(expunge(tx, table, { id: text(id) } as Row, ground, by, hold), "an expunging of a person fact");
       if (readBefore(state.record, document, text(at) as Instant)) continue;
       const kept = {
@@ -89,7 +92,8 @@ function takeFacts(state: PeopleState, tx: Transaction, went: ExpungedDocument):
 
 /** Expunges each identity claim that rests on what went, and writes it again under its own id without what it said: it
  *  keeps its two records, who made it, when and at what grade, and its withdrawal. Its note and its basis say what the
- *  document does, and its validity is made of its documents' dates. One whose identifier something else states, the copy
+ *  document does, and its validity is made of its documents' dates. In the place of a line that goes with what it cites
+ *  it names the line's document, since organisations keeps nothing of that line. One whose identifier something else states, the copy
  *  of the letter among it, stands, resting on that. */
 // canon:2fvj3r — Expunging
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -119,9 +123,11 @@ function takeClaims(state: PeopleState, tx: Transaction, went: ExpungedDocument)
       }
     }
     must(expunge(tx, IDENTITY_CLAIM, { id }, ground, by, hold), "an expunging of what a claim says");
+    const under = linesUnder(state, row, stands);
+    const documents = [...new Set([...claimRests(row).documents, ...under.documents])];
     runIn(
       tx,
-      sql`INSERT INTO ${IDENTITY_CLAIM} (seq, id, a, b, kind, basis, grade, note, valid, documents, lines, author, made_at, withdrawn_by, withdrawn_at, withdrawn_reason, stated_in) VALUES (${Number(row.seq)}, ${id}, ${text(row.a)}, ${text(row.b)}, ${text(row.kind)}, '{}', ${text(row.grade)}, '', ${UNBOUNDED}, ${cites ? text(row.documents) : canonicalJson([document])}, ${text(row.lines)}, ${text(row.author)}, ${text(row.made_at)}, ${row.withdrawn_by ?? null}, ${row.withdrawn_at ?? null}, ${row.withdrawn_reason ?? null}, NULL)`,
+      sql`INSERT INTO ${IDENTITY_CLAIM} (seq, id, a, b, kind, basis, grade, note, valid, documents, lines, author, made_at, withdrawn_by, withdrawn_at, withdrawn_reason, stated_in, stated_at) VALUES (${Number(row.seq)}, ${id}, ${text(row.a)}, ${text(row.b)}, ${text(row.kind)}, '{}', ${text(row.grade)}, '', ${UNBOUNDED}, ${canonicalJson(cites ? documents : [document])}, ${canonicalJson([...under.lines])}, ${text(row.author)}, ${text(row.made_at)}, ${row.withdrawn_by ?? null}, ${row.withdrawn_at ?? null}, ${row.withdrawn_reason ?? null}, NULL, ${row.stated_at ?? null})`,
     );
   }
 }

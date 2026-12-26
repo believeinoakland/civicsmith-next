@@ -3,7 +3,7 @@
 import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { Page } from "@civicsmith/substrate-entities";
+import type { Page, Removed } from "@civicsmith/substrate-entities";
 import type { Line, LineId, LineKind, SourceRowRefusal } from "../contract.ts";
 import { seenByRemoved } from "./above.ts";
 import { hypothesisIn, inTransaction, isMember } from "./acts.ts";
@@ -36,6 +36,7 @@ import {
   removedFrom,
   withdrawalOf,
 } from "./lines.ts";
+import { linesGone } from "./notes.ts";
 import { aboutField, accept, refuse } from "./outcome.ts";
 import { seesEvent } from "./removed.ts";
 import { isObject, json, markFits, memberReason, pageLimit, text } from "./shapes.ts";
@@ -307,7 +308,10 @@ export async function linesOfRun(
   state: OrgState,
   ctx: CallContext,
   given: unknown,
-): Answer<Page<Line>, "arguments_malformed" | "entity_refused" | "vocabulary_unknown" | "position_malformed"> {
+): Answer<
+  Page<Line> & Removed,
+  "arguments_malformed" | "entity_refused" | "vocabulary_unknown" | "position_malformed"
+> {
   const args = parseLinesOf(given);
   if (!args.ok) return args;
   const limit = pageLimit(args.value.limit);
@@ -333,7 +337,11 @@ export async function linesOfRun(
   }
   const read = linesAt(state, ctx, entity.id, kinds as LineKind[], direction, args.value.withdrawn, limit, after);
   const last = read.lines[read.lines.length - 1];
-  return accept({ items: read.lines.map(bare), next: read.more && last !== undefined ? last.id : null });
+  return accept({
+    items: read.lines.map(bare),
+    next: read.more && last !== undefined ? last.id : null,
+    removed: args.value.after === null ? linesGone(state, ctx, entity.id) : [],
+  });
 }
 
 /** Whether a row is a standing line, not a declared tie, held and seen by the call. */

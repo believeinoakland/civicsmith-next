@@ -93,6 +93,7 @@ import type {
   JurisdictionReader,
   Page,
   PositionMalformed,
+  Removed,
 } from "@civicsmith/substrate-entities";
 import type { LineReader, Money, MoneyFactId, PassageAsked, PositionReader } from "@civicsmith/substrate-money";
 import type { Time } from "@civicsmith/substrate-time";
@@ -133,6 +134,7 @@ import {
   proposeToOrganisations as proposeToOrganisationsImpl,
   readLine as readLineImpl,
   recordLine as recordLineImpl,
+  sectorRemoved as sectorRemovedImpl,
   sectorsOf as sectorsOfImpl,
   seedOffices as seedOfficesImpl,
   setAsideOrganisationsProposal as setAsideOrganisationsProposalImpl,
@@ -873,6 +875,11 @@ export const sectorsOf: Op<
   "look"
 > = sectorsOfImpl;
 
+/** Takes an organisation, and answers what the call is told went from its sector (`Removed`), until somebody sets it
+ *  after: an earlier act governs meanwhile, or none. */
+export const sectorRemoved: Op<{ readonly entity: string }, Removed, ArgumentsMalformed | EntityRefused, "look"> =
+  sectorRemovedImpl;
+
 /** An office seeded from a profile, as organisations' own table holds it (the entity registry holds no mark of its
  *  own; the head's rule "an office"): the office entity, the system rule that asserts it (the profile and its entry,
  *  the key that keeps seeding idempotent), machine-written, and when. `rule.entry` is written
@@ -960,7 +967,9 @@ export const readLine: Op<{ readonly line: string }, Line, ArgumentsMalformed | 
 
 /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines
  *  are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a
- *  member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. */
+ *  member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Here, as
+ *  in each read below, `removed` is of every line at the entity asked, and on a page the first alone gives it. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:g7n2jv — Lines are not walked by this dimension; every chain is a preset of the one exploration
 export const linesOf: Op<
   {
@@ -971,7 +980,7 @@ export const linesOf: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<Line>,
+  Page<Line> & Removed,
   ArgumentsMalformed | EntityRefused | VocabularyUnknown | PositionMalformed,
   "look"
 > = linesOfImpl;
@@ -982,12 +991,13 @@ export type Truncated = { readonly truncated: boolean };
 
 /** The structure around an entity as of a date: the lines of the structure kinds asked that hold then, and those whose
  *  validity neither includes nor excludes the date, each with why. */
-export type Structure = Truncated & {
-  readonly entity: EntityId;
-  readonly at: AsJson<DateTime>;
-  readonly held: readonly Line[];
-  readonly undetermined: readonly { readonly line: Line; readonly why: string }[];
-};
+export type Structure = Truncated &
+  Removed & {
+    readonly entity: EntityId;
+    readonly at: AsJson<DateTime>;
+    readonly held: readonly Line[];
+    readonly undetermined: readonly { readonly line: Line; readonly why: string }[];
+  };
 
 /** Takes an entity, a date and the structure kinds (or `null` for all), and answers its structure as of the date. */
 // canon:2ks885 — The organizations ladder
@@ -1000,17 +1010,18 @@ export const structureAt: Op<
 
 /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming
  *  the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither
- *  includes nor excludes the date (`line_undetermined`), or the read was cut. */
+ *  includes nor excludes the date (`line_undetermined`), or the read was cut. `removed` is of the office's `holds` lines,
+ *  whatever their dates, until one that covers the date is recorded after. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:s2den0 — Who held an office on a date is undetermined when no line covers the date or two overlap
 // canon:1vfg70 — Only a "holds" line to an office counts when asking who held it
 export type HolderAt =
-  | { readonly holder: EntityId; readonly line: Line }
-  | {
+  | ({ readonly holder: EntityId; readonly line: Line } & Removed)
+  | ({
       readonly holder: null;
       readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated";
       readonly lines: readonly LineId[];
-    };
+    } & Removed);
 
 /** Takes an office (an entity of kind `office`) and a date, and answers who held it then, read over its `holds` lines
  *  alone, never a member's declared tie (`LineEnd`). */
@@ -1037,10 +1048,11 @@ export const holderOf: (
 /** A proceeding's parties as read on a date: each party with its role and line, those undetermined on the date with
  *  why, and whether the read was cut. */
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
-export type ProceedingParties = Truncated & {
-  readonly parties: readonly { readonly party: EntityId; readonly role: string | null; readonly line: Line }[];
-  readonly undetermined: readonly { readonly party: EntityId; readonly line: Line; readonly why: string }[];
-};
+export type ProceedingParties = Truncated &
+  Removed & {
+    readonly parties: readonly { readonly party: EntityId; readonly role: string | null; readonly line: Line }[];
+    readonly undetermined: readonly { readonly party: EntityId; readonly line: Line; readonly why: string }[];
+  };
 
 /** Takes a proceeding (an entity of kind `proceeding`) and a date (or `null` for every party ever held), and answers
  *  its parties, each with its role and line, and those undetermined on the date. */
@@ -1064,14 +1076,15 @@ export const partiesFor: (
 /** Takes a proceeding, and answers its links to other proceedings, each with its kind, direction and line. */
 export const proceedingLinks: Op<
   { readonly proceeding: string },
-  Truncated & {
-    readonly links: readonly {
-      readonly kind: LineKind;
-      readonly direction: "out" | "in";
-      readonly other: EntityId;
-      readonly line: Line;
-    }[];
-  },
+  Truncated &
+    Removed & {
+      readonly links: readonly {
+        readonly kind: LineKind;
+        readonly direction: "out" | "in";
+        readonly other: EntityId;
+        readonly line: Line;
+      }[];
+    },
   ArgumentsMalformed | EntityRefused,
   "look"
 > = proceedingLinksImpl;
@@ -1083,7 +1096,7 @@ export const proceedingLinks: Op<
 // canon:f85s4t — Every fact about a person lives with its one owner
 export const careerOf: Op<
   { readonly person: string; readonly after: string | null; readonly limit: number },
-  Page<Line>,
+  Page<Line> & Removed,
   ArgumentsMalformed | EntityRefused | PositionMalformed,
   "look"
 > = careerOfImpl;
@@ -1093,15 +1106,16 @@ export const careerOf: Op<
  *  level, or that the payroll is held as a table and not read for overlaps. */
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 // canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
-export type Staffing = Truncated & {
-  readonly organisation: EntityId;
-  readonly at: AsJson<DateTime>;
-  readonly units: readonly EntityId[];
-  readonly staff: readonly Line[];
-  readonly undetermined: readonly { readonly line: Line; readonly why: string }[];
-  readonly rosters: readonly ({ readonly source: string } & (RosterAnswer | { readonly refused: ForeignCode }))[];
-  readonly rostersRead: boolean;
-};
+export type Staffing = Truncated &
+  Removed & {
+    readonly organisation: EntityId;
+    readonly at: AsJson<DateTime>;
+    readonly units: readonly EntityId[];
+    readonly staff: readonly Line[];
+    readonly undetermined: readonly { readonly line: Line; readonly why: string }[];
+    readonly rosters: readonly ({ readonly source: string } & (RosterAnswer | { readonly refused: ForeignCode }))[];
+    readonly rostersRead: boolean;
+  };
 
 /** Takes an organisation (an entity of kind institution, body or movement) and a date, and answers its staffing then:
  *  its parts and their `holds` lines read up to the fan-out bound in all, saying so where cut. */
@@ -1116,7 +1130,7 @@ export const staffingAt: Op<
 // ---- what the packages above read here ----
 
 /** An entity's lines as one read answers them, in the order recorded, and whether the call may see more of them. */
-export type LinesConcerning = { readonly lines: readonly Line[]; readonly more: boolean };
+export type LinesConcerning = { readonly lines: readonly Line[]; readonly more: boolean } & Removed;
 
 /** Takes the handle, the call's context, an entity, line kinds, the direction (from it, to it, or both), the id of the
  *  line to read after (or `null` for the start; one that the call may not see is refused as one never made) and a limit

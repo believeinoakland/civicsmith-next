@@ -35,6 +35,7 @@ import {
   parsePersonArgs,
   parseWithdrawClaim,
 } from "./declare.ts";
+import { claimsGone } from "./notes.ts";
 import { aboutField, accept, must, refuse } from "./outcome.ts";
 import { factsOfPerson } from "./people.ts";
 import { isObject, json, keysAre, memberReason, memberText, passage, text } from "./shapes.ts";
@@ -430,11 +431,12 @@ export function clusterOf(state: PeopleState, ctx: CallContext, person: EntityId
       records.add(claim.a).add(claim.b);
     }
   const apart = against.filter((claim) => records.has(claim.a) && records.has(claim.b));
+  const removed = claimsGone(state, ctx, records);
   if (apart.length > 0) {
     for (const claim of apart) claims.set(claim.id, claim);
-    return { person, undetermined: true, claims: [...claims.values()] };
+    return { person, undetermined: true, claims: [...claims.values()], removed };
   }
-  return { person, records: [...records].sort(), claims: [...claims.values()] };
+  return { person, records: [...records].sort(), claims: [...claims.values()], removed };
 }
 
 export async function identityOfRun(

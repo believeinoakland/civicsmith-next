@@ -7,6 +7,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import { ENTITY_ID, type EntityId, type Page } from "@civicsmith/substrate-entities";
 import type { LineKind, LineSeenBy, LinesConcerning, Organisations, SectorHeld } from "../contract.ts";
 import { bare, entityAt, isTie, lineRow, lineStands, linesAt, linesMarkOf, lineView, seenBy } from "./lines.ts";
+import { linesGone } from "./notes.ts";
 import { sectorsSeen } from "./offices.ts";
 import { accept, refuse } from "./outcome.ts";
 import { json, text } from "./shapes.ts";
@@ -32,7 +33,7 @@ export function linesConcerning(
   if (after !== null && (last === undefined || lineView(state, ctx, last, "no ties") === null))
     return refuse("position_malformed");
   const { lines, more } = linesAt(state, ctx, entity, kinds, direction, false, limit, Number(last?.seq ?? 0));
-  return accept({ lines: lines.map(bare), more });
+  return accept({ lines: lines.map(bare), more, removed: after === null ? linesGone(state, ctx, entity) : [] });
 }
 
 export function peopleWithLines(

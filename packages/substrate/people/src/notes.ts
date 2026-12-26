@@ -1,0 +1,125 @@
+// What people tells of what it read in a letter whose file gave way since: that a person fact went, or an identity claim,
+// on each of its two records, and the day. `kernel/passages` judges who is told and says it, as on a party; here is where
+// each is noted. A contact went as any other fact: nothing says that it was one. (`removed.ts` tells of what somebody
+// expunged.)
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  type KeepsNotes,
+  keepRemovedNote,
+  type NotePlace,
+  type ReadThen,
+  type RemovedNote,
+  removedNotes,
+} from "@civicsmith/kernel-passages";
+import { originalsOf } from "@civicsmith/kernel-record";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { lineSeenBy } from "@civicsmith/substrate-organisations";
+import { claimRests, statedStill } from "./identity.ts";
+import { factStands } from "./people.ts";
+import { json, text } from "./shapes.ts";
+import { lineSeen } from "./sight.ts";
+import type { PeopleState, Standing } from "./state.ts";
+import { EXPUNGED, IDENTITY_CLAIM, PERSON_FACTS } from "./tables.ts";
+
+const noted = (person: unknown, field: "facts" | "identity"): NotePlace => ({ of: text(person) as Id<string>, field });
+
+/** Besides the documents, what a claim is seen by is the lines that corroborate it. */
+const keeps = (state: PeopleState): KeepsNotes => ({
+  store: state.store,
+  record: state.record,
+  tables: EXPUNGED,
+  sees: (ctx, id) => state.sees(ctx, id) || lineSeen(state, ctx, id),
+});
+
+const factRead = (row: Row): ReadThen => ({
+  readIn: [text(row.document) as Id<string>],
+  seenBy: [],
+  at: text(row.made_at) as Instant,
+});
+
+/** What the call is told went from a person's facts; one withdrawn is missed by nobody. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export function factsGone(state: PeopleState, ctx: CallContext, person: string): readonly RemovedNote[] {
+  const stands = state.standing();
+  const rests = PERSON_FACTS.flatMap((table) =>
+    state.rows(sql`SELECT document, made_at FROM ${table} WHERE person = ${person} AND withdrawn_at IS NULL`),
+  )
+    .filter((row) => !factStands(row, stands))
+    .map(factRead);
+  return removedNotes(keeps(state), ctx, noted(person, "facts"), { holds: "several", rests, about: "party" });
+}
+
+/** Marks that a person fact goes, given its row. */
+export function keepFactNote(state: PeopleState, tx: Transaction, row: Row): void {
+  if (row.withdrawn_at === null) keepRemovedNote(tx, keeps(state), noted(row.person, "facts"), [factRead(row)]);
+}
+
+/** The lines that corroborate a claim, given its row: those it takes to see it, and the documents of those that went with
+ *  what they were read in, by which such a line is told of once nothing is kept of it. */
+export function linesUnder(
+  state: PeopleState,
+  row: Row,
+  stands: Standing,
+): { readonly lines: readonly string[]; readonly documents: readonly string[] } {
+  const lines: string[] = [];
+  const documents: string[] = [];
+  for (const line of claimRests(row).lines) {
+    const by = lineSeenBy(state.organisations, line as Id<string>);
+    const isGone =
+      by !== null &&
+      !by.held &&
+      by.events.length === 0 &&
+      by.documents.length > 0 &&
+      by.documents.every((one) => !stands(one, text(row.made_at) as Instant));
+    if (isGone) documents.push(...by.documents);
+    else lines.push(line);
+  }
+  return { lines, documents };
+}
+
+/** What a claim that no longer stands was read in, by its row: each document it cites that gave way, or the one by which
+ *  its identifier was last stated of a record; and what else it takes to see it. Nothing for one that stands, and for one
+ *  that a line alone corroborated which went, since the claim says nothing of what that was read in. */
+function claimRead(state: PeopleState, row: Row, stands: Standing): readonly ReadThen[] {
+  const cited = claimRests(row).documents;
+  // An identifier was read when it was last found stated, and the rest as the claim was made.
+  const at = text(row.stated_at ?? row.made_at) as Instant;
+  const goneAt = (document: string) => originalsOf(state.record, document as Id<string>).gone.at(-1)?.at ?? "";
+  const gone = cited.filter((one) => !stands(one, at));
+  if (gone.length === 0 && row.stated_in !== null) {
+    const kept = json<ReturnType<typeof statedStill>>(row.stated_in);
+    const lost = Object.entries(statedStill(state, row, stands))
+      .filter(([, stated]) => stated.length === 0)
+      .flatMap(([record]) => kept[record] ?? [])
+      .filter((one): one is string => one !== null && goneAt(one) !== "")
+      .sort((one, other) => (goneAt(one) < goneAt(other) ? 1 : -1));
+    gone.push(...lost.slice(0, 1));
+  }
+  if (gone.length === 0) return [];
+  const { lines, documents } = linesUnder(state, row, stands);
+  const readIn = [...new Set([...gone, ...documents])] as Id<string>[];
+  const others = [...new Set([...cited, ...lines])].filter((one) => !(readIn as string[]).includes(one));
+  return [{ readIn, seenBy: others as Id<string>[], at }];
+}
+
+/** What the call is told went from the identity claims on records that are read together, each letter once, with the last
+ *  day told of it. A claim's row stays with its documents and its time, so no mark is left of it. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export function claimsGone(state: PeopleState, ctx: CallContext, records: Iterable<string>): readonly RemovedNote[] {
+  const stands = state.standing();
+  const told = new Map<string, RemovedNote>();
+  for (const record of records) {
+    const rests = state
+      .rows(sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE (a = ${record} OR b = ${record}) AND withdrawn_at IS NULL`)
+      .flatMap((row) => claimRead(state, row, stands));
+    const field = { holds: "several", rests, about: "party" } as const;
+    for (const one of removedNotes(keeps(state), ctx, noted(record, "identity"), field)) {
+      const held = told.get(one.document);
+      if (held === undefined || held.on < one.on) told.set(one.document, one);
+    }
+  }
+  return [...told.values()];
+}

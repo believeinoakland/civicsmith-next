@@ -4,7 +4,7 @@
 // document's id alone, by which the act is seen by nobody. The mark of the lines moves as the document is marked, since
 // every reader loses them by then, whatever keeps the rows. Of a file, that goes which was read up to when it gave way,
 // hidden since then by the reads themselves (`standing` of `OrgState`), and nothing is kept that tells by which act; what
-// was read in the copy stays.
+// was read in the copy stays. Where a line stood, a member is told that something read there went (`src/notes.ts`).
 import { canonicalJson, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import {
   type DocumentWent,
@@ -16,7 +16,8 @@ import {
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { expunge, type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import { PRODUCED_BY } from "./declare.ts";
-import { countWent, keepRemoved, moveLinesMark } from "./lines.ts";
+import { countWent, keepRemoved, moveLinesMark, withdrawalOf } from "./lines.ts";
+import { keepLineNotes } from "./notes.ts";
 import { must } from "./outcome.ts";
 import { text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
@@ -83,6 +84,7 @@ function tell(tx: Transaction, asked: readonly Went[]): void {
 function takeLines(state: OrgState, tx: Transaction, went: ExpungedDocument): void {
   const { document, ground, by, hold } = went;
   for (const row of runIn(tx, linesWith(went))) {
+    keepLineNotes(state, tx, row, withdrawalOf(state, row) !== null);
     must(expunge(tx, LINE, { id: text(row.id) } as Row, ground, by, hold), "an expunging of a line");
     if (readBefore(state.record, document, text(row.made_at) as Instant)) countWent(tx, row);
     else keepRemoved(state, tx, row, true);

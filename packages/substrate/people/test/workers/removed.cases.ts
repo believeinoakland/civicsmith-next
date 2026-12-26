@@ -2,10 +2,11 @@
 // person's page is told that something of theirs was removed, and the package that keeps the holds is told of the acts
 // made under one.
 import assert from "node:assert/strict";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { fire } from "@civicsmith/kernel-scheduler";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { exportTombstones, nameExporter, purge } from "@civicsmith/kernel-store";
-import { addIdentifier, type Page } from "@civicsmith/substrate-entities";
+import { addIdentifier, type Page, type Removed } from "@civicsmith/substrate-entities";
 import { expunge, type RemovedForGood } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
@@ -16,7 +17,9 @@ import {
   identityOf,
   linkSourceToPerson,
   peopleExpungedUnderHold,
+  personAt,
   personFactsOf,
+  personFactsRemoved,
   recordPersonFact,
   removedOfPerson,
   withdrawIdentityClaim,
@@ -308,6 +311,17 @@ export const Cases = casesObject({
       return [facts.map((one) => one.value), claims.map((one) => one.id)];
     };
     const HIDDEN = [[], []];
+    /** The days on which a call is told that something went: of Pat's facts, in two reads, and of the claims on each. */
+    const notes = async (ctx: CallContext) => {
+      const told = [
+        await looked<unknown, Removed, string>(w, personFactsRemoved, { person: pat }, ctx),
+        await looked<unknown, Removed, string>(w, personAt, { person: pat, at: "2024-06-01" }, ctx),
+        await looked<unknown, Removed, string>(w, identityOf, { person: pat }, ctx),
+        await looked<unknown, Removed, string>(w, identityOf, { person: kim }, ctx),
+      ];
+      return told.map(({ removed }) => removed.map((one) => (one.document === letter ? one.on : "another")).join());
+    };
+    const every = (day: string) => [day, day, day, day];
     const standing = (...of: readonly string[]) => of.filter((text) => heldIn(s, text).length > 0);
     const told = async () => {
       const of = async (person: string) =>
@@ -327,12 +341,16 @@ export const Cases = casesObject({
       ["Ada Vane", "ada@quay.example"],
       [shared, old],
     ]);
+    assert.deepEqual(await notes(w.ctx.ann), every(""));
     await expungeDocument(w, confidence, { ground: "confidential" });
     await expungeDocument(w, court, ORDER);
     await expungeDocument(w, another, { ground: "confidential" });
     w.clock.advance(DAY);
     await w.givesWay(letter, confidence);
     assert.deepEqual(await shown(), HIDDEN);
+    // Whoever could not see the document removed is told of nothing on a person.
+    const [day1, day2] = ["2026-12-22", "2026-12-23"];
+    assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [every(day1), every("")]);
     held.add(letter);
     await fire(w.scheduler);
     assert.deepEqual(standing("Ada Vane", "P-12"), ["Ada Vane", "P-12"], "a hold keeps the rows");
@@ -343,13 +361,16 @@ export const Cases = casesObject({
     assert.deepEqual(await shown(), [["Ada Vane", "ada@quay.example"], [again]]);
     await states(kim, days("2011-01-01", null), onPage(letter, 7));
     assert.deepEqual((await shown())[1], [shared, again]);
+    assert.deepEqual(await notes(w.ctx.ann), every(day1), "a list read again keeps its note");
 
     // No hold stops a court's order: what was read in both files goes with the second, and nobody is told by which act.
-    w.clock.advance(DAY / 2);
+    w.clock.advance(DAY);
     await w.givesWay(letter, court);
     assert.deepEqual(await shown(), HIDDEN);
+    assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [every(day2), every(day2)]);
     const third = await reads("Bea Vane");
     await fire(w.scheduler);
+    assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [every(day2), every(day2)]);
     assert.deepEqual(standing("Ada Vane", "ada@quay.example", "P-12", "One number."), []);
     assert.deepEqual(await shown(), [["Bea Vane", "bea@quay.example"], [third]]);
     assert.deepEqual(await told(), [[], []]);
@@ -370,6 +391,7 @@ export const Cases = casesObject({
     assert.deepEqual(await shown(), HIDDEN);
     await fire(w.scheduler);
     assert.deepEqual(standing("Bea Vane", "Cy Vane"), []);
+    assert.deepEqual(await notes(w.ctx.ann), every(""));
     assert.deepEqual(await told(), [["unlawful_to_hold"], []], "of the fact that was read in the file as it stood");
   },
 
