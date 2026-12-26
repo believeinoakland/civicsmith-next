@@ -10,6 +10,23 @@ import { reevaluation } from "./codes/slice-reevaluation.ts";
 const { not_said: _, ...AGAIN } = reevaluation.words;
 
 export const ITEMS = {
+  hold_unsaid: {
+    name: "A legal threat",
+    says: {
+      hold_unsaid:
+        "{by} marked this as a legal threat, and nobody has said whether what it may reach has to be kept. Place a litigation hold, or say that none is needed.",
+    },
+  },
+  hold_told: {
+    name: "About a litigation hold",
+    says: {
+      hold_released: "{by} released this litigation hold. What it alone kept can be removed again.",
+      removed_under_hold:
+        "{by} removed something for good as unlawful to hold, while a litigation hold covered it. The hold doesn't stop that.",
+      removed_by_unsaid:
+        "Something was removed for good as unlawful to hold, while a litigation hold covered it. The hold doesn't stop that, and the record doesn't say who removed it.",
+    },
+  },
   reading_ended: {
     name: "A document was read",
     says: {
@@ -391,6 +408,34 @@ export const ITEMS = {
       worked_out_from: "Worked out from the record as it stands now, by what the project's conclusion rests on.",
     },
   },
+  action_date_passed: {
+    name: "A date has passed",
+    says: {
+      no_reply_by: "What is named here was due from them by {day}, and no reply is recorded. Did one come?",
+      ours_not_done: "What is named here was due from your team by {day}, and isn't recorded as done. Was it done?",
+      date_passed: "What is named here was due by {day}, and nothing says how that ended. What became of it?",
+    },
+  },
+  action_date_reminder: {
+    name: "A reminder you asked for",
+    says: { reminder: "You asked to be reminded of this." },
+  },
+  action_dates_left: {
+    name: "Dates that nobody is told of",
+    says: {
+      dates_of_one_who_left:
+        "{member} was to be told of the dates named here, and takes no part here now. Dates still to come: {dates}. Name somebody else to answer for these actions.",
+    },
+  },
+  action_basis_moved: {
+    name: "What an action rests on has changed",
+    says: {
+      basis_undetermined:
+        "An action rests on a determination that reads undetermined now. Look at it before anything more is sent.",
+      basis_superseded: "An action rests on a determination, and a later one has taken its place since.",
+      breach_not_found: "An action says that a rule was broken, and a determination it rests on no longer finds that.",
+    },
+  },
   determination_undetermined: {
     name: "A determination to look at again",
     says: {
@@ -516,50 +561,57 @@ export const ITEMS = {
   docket_owes: {
     name: "Something waits to be put on a case's docket",
     says: {
-      response_owed: "A response waits to be listed.",
+      numbers_to_compare:
+        "Your team's Civicsmith was put back from a copy. Say whether anything of this case was published after that copy was made. Nothing new of it can be published until then.",
+      response_owed: "A response to this case waits to be listed.",
+      response_withdrawn:
+        "Whoever sent this response took it back on {withdrawn}. Say so on the docket or, where the docket doesn't have to list it, decline it.",
       statement_owed: "Something the subject said in public elsewhere waits to be listed.",
-      edition_owed: "A newer edition was published, and the docket doesn't say yet what changed.",
+      edition_owed: "Edition {newer} was published, and the docket doesn't say yet what changed.",
       disclosure_owed: "Something the case would have had to disclose waits to be listed.",
-      order_to_enter: "A court order waits to be entered.",
-      contradiction_found: "A contradiction was found since this case was signed, and has to be disclosed.",
-      late_disclosure: "Something else has come up since this case was signed, and has to be disclosed.",
+      contradiction_found:
+        "The record holds something that contradicts a finding of edition {edition}, and neither the case nor its docket says so.",
+      late_disclosure: "Edition {edition} would have to disclose something it doesn't. The docket has to say so.",
       listing_chosen: "A member chose this for the public docket. An owner lists it or declines.",
+      not_looked_for:
+        "Not everything that edition {edition} may have to disclose could be looked for, so there may be more.",
     },
   },
   docket_placing_stopped: {
     name: "An entry that was signed was not published",
     says: {
-      sign_again: "This entry was not published. Prepare it again and sign it.",
+      sign_again:
+        "Entry {entry} was signed and could not be published. The list of what was signed for this docket says why. Prepare it again and sign it.",
     },
   },
-  docket_cited_passage: {
+  published_citation_moved: {
     name: "A passage a published case quotes may have changed at its source",
     says: {
-      changed: "A newer copy of the document holds this passage with other words.",
-      not_found: "A newer copy of the document no longer holds this passage.",
-      undetermined: "It can't be told whether a newer copy of the document still holds this passage.",
-      newer_copy: "Your team holds a newer copy of a document this case quotes. The published case stays as it is.",
+      changed: "A passage that edition {edition} quotes reads otherwise there now.",
+      not_found: "A passage that edition {edition} quotes no longer stands there.",
+      undetermined: "It can't be told whether a passage that edition {edition} quotes still stands there.",
+      newer_copy: "Your team holds a newer copy of the document. The published case stays as it is.",
+      newer_copies_unknown:
+        "It can't be told which newer copies of the document there are. The published case stays as it is.",
       by_comparison: "The two texts were compared.",
     },
   },
-  docket_still_published: {
+  removed_still_published: {
     name: "Something removed elsewhere is still published",
     says: {
       unlawful_still_published:
-        "Something this case or its docket carries was removed elsewhere because it is unlawful to hold.",
+        "Something this case or its docket carries was removed elsewhere on {on} because it is unlawful to hold.",
       ordered_still_published:
-        "Something this case or its docket carries was removed elsewhere because a court ordered it.",
+        "Something this case or its docket carries was removed from your team's record on {on} because a court ordered it. It may stay published.",
       demanded_still_published:
-        "Something this case or its docket carries was removed from your team's record on a lawful demand. It may stay published.",
+        "Something this case or its docket carries was removed from your team's record on {on} on a lawful demand. It may stay published.",
     },
   },
-  docket_still_held: {
+  deleted_still_held: {
     name: "Something deleted from what is published is still held here",
     says: {
       unlawful_still_held:
-        "A file of this document was deleted from what your team has published because it is unlawful to hold. The document is still in your team's record.",
-      ordered_still_held:
-        "A file of this document was deleted from what your team has published because a court ordered it. The document is still in your team's record.",
+        "A file of this document was deleted from what your team has published on {on}, because it is unlawful to hold. The document is still in your team's record.",
     },
   },
   standing_found: {

@@ -1,0 +1,219 @@
+// What litigation holds are given of the packages around them: which cases a call may see, and each package's feed of
+// what it removed while a hold stood.
+import { expungedUnderHold as inboxExpungedUnderHold } from "@civicsmith/intake-inbox";
+import { detailsExpungedUnderHold } from "@civicsmith/intake-sources";
+import { expungedUnderHold as documentsExpungedUnderHold } from "@civicsmith/intake-withholding";
+import { authorityWordsExpungedUnderHold, type EveryProjectReader } from "@civicsmith/kernel-authority";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { memberWordsExpungedUnderHold } from "@civicsmith/kernel-members";
+import type { Actor } from "@civicsmith/kernel-store";
+import { type Actions, actionsExpungedUnderHold } from "@civicsmith/slice-action";
+import { type ActionDates, datesExpungedUnderHold } from "@civicsmith/slice-action-dates";
+import { aspirationsExpungedUnderHold } from "@civicsmith/slice-aspirations";
+import { type Preparing, preparedCaseSeen } from "@civicsmith/slice-case-preparation";
+import { questionsExpungedUnderHold } from "@civicsmith/slice-citing";
+import { observationsExpungedUnderHold } from "@civicsmith/slice-content";
+import { contradictionsExpungedUnderHold } from "@civicsmith/slice-contradiction";
+import { determinationsExpungedUnderHold } from "@civicsmith/slice-determinations";
+import { docketExpungedUnderHold } from "@civicsmith/slice-docket";
+import { docketInboxExpungedUnderHold } from "@civicsmith/slice-docket-inbox";
+import { signingExpungedUnderHold } from "@civicsmith/slice-docket-signing";
+import { followWordsExpungedUnderHold } from "@civicsmith/slice-following";
+import { guideWordsExpungedUnderHold } from "@civicsmith/slice-guides";
+import { importsExpungedUnderHold } from "@civicsmith/slice-import";
+import { entriesExpungedUnderHold } from "@civicsmith/slice-import-arrivals";
+import { appliedExpungedUnderHold } from "@civicsmith/slice-import-lens";
+import type { CaseReader, RemovedUnderHold, RemovedUnderHoldSource } from "@civicsmith/slice-litigation-holds";
+import { wordsExpungedUnderHold } from "@civicsmith/slice-looks";
+import { projectsExpungedUnderHold } from "@civicsmith/slice-project-stances";
+import type { PublishedPosition } from "@civicsmith/slice-public-docket";
+import { type Publication, publishedCases, publishedRemovedUnderHold } from "@civicsmith/slice-publication";
+import { reevaluationExpungedUnderHold } from "@civicsmith/slice-reevaluation";
+import { registerWordsExpungedUnderHold } from "@civicsmith/slice-register-imports";
+import { rowsRemovedUnderHold } from "@civicsmith/slice-registers";
+import { draftsExpungedUnderHold } from "@civicsmith/slice-review-copies";
+import { standingWordsExpungedUnderHold } from "@civicsmith/slice-standing-acts";
+import { stepsExpungedUnderHold } from "@civicsmith/slice-steps";
+import { successesExpungedUnderHold } from "@civicsmith/slice-success-records";
+import { understandingExpungedUnderHold } from "@civicsmith/slice-understanding";
+import { notesExpungedUnderHold } from "@civicsmith/slice-watches";
+import { linesExpungedUnderHold } from "@civicsmith/substrate-organisations";
+import { peopleExpungedUnderHold } from "@civicsmith/substrate-people";
+
+// ---- the cases ----
+
+const CASES = 200;
+/** A published case is the whole team's to see; one only prepared, its project's. */
+// canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+export const casesOf =
+  (publication: Publication, preparing: Preparing): CaseReader =>
+  (ctx, project, id) => {
+    if (typeof project !== "string" || typeof id !== "string") return null;
+    const of = project as Id<string>;
+    for (let after: Parameters<typeof publishedCases>[2] = null; ; ) {
+      const { items, next } = publishedCases(publication, of, after, CASES);
+      const found = items.find((one) => one.case === id);
+      if (found !== undefined) return { case: found.case, project: of };
+      if (next === null) return preparedCaseSeen(preparing, ctx, project, id);
+      after = next;
+    }
+  };
+
+// ---- what was removed under a hold ----
+
+/** One line of a package's feed. What the hold was asked of is there as `over`, or is said by whoever reads the feed. */
+type Line<P extends string | number> = {
+  readonly position: P;
+  readonly over?: Id<string> | null;
+  readonly project?: Id<string> | null;
+  readonly ground: RemovedUnderHold["ground"];
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly hold: "in_place" | "unknown";
+};
+/** A package's feed, as its contract offers it. */
+type Feed<H, P extends string | number, L extends Line<P>> = (
+  handle: H,
+  after: P | null,
+  limit: number,
+) => { readonly expunged: readonly L[] } | { readonly removed: readonly L[] };
+
+/** A feed read by its own position, which is kept as text; `over` says of a line what the hold was asked of. */
+const source =
+  <H, P extends string | number, L extends Line<P>>(
+    read: Feed<H, P, L>,
+    handle: H,
+    over: (line: L) => Id<string> | null = (line) => line.over ?? null,
+  ): RemovedUnderHoldSource =>
+  (after, limit) => {
+    const found = read(handle, after === null ? null : (JSON.parse(after) as P), limit);
+    const lines = "expunged" in found ? found.expunged : found.removed;
+    const last = lines.at(-1);
+    return {
+      removed: lines.map((line) => ({
+        over: over(line),
+        project: line.project ?? null,
+        ground: line.ground,
+        by: line.by,
+        at: line.at,
+        hold: line.hold,
+      })),
+      next: last === undefined ? after : JSON.stringify(last.position),
+    };
+  };
+
+/** The same of a package that keeps its feed by project: every project is gone through, each by a position of its own,
+ *  and all of them together are the position. */
+const byProject =
+  <H, P extends string | number, L extends Line<P>>(
+    read: (handle: H, project: Id<string>, after: P | null, limit: number) => { readonly expunged: readonly L[] },
+    handle: H,
+    projects: EveryProjectReader,
+  ): RemovedUnderHoldSource =>
+  (after, limit) => {
+    const at: Record<string, string> = after === null ? {} : JSON.parse(after);
+    const removed: RemovedUnderHold[] = [];
+    for (const project of projects()) {
+      if (removed.length >= limit) break;
+      const feed = source((of: H, from: P | null, most: number) => read(of, project, from, most), handle);
+      const one = feed(at[project] ?? null, limit - removed.length);
+      removed.push(...one.removed.map((line) => ({ ...line, project })));
+      if (one.next !== null) at[project] = one.next;
+    }
+    return { removed, next: removed.length === 0 ? after : JSON.stringify(at) };
+  };
+/** `slice/import` tells when of a line by another name than the rest, and what of by `at`. */
+const importsRemoved = (...asked: Parameters<typeof importsExpungedUnderHold>) => ({
+  expunged: importsExpungedUnderHold(...asked).expunged.map(({ when, ...line }) => ({ ...line, at: when })),
+});
+
+/** What was published names a deletion by the key that signed it, and is asked of no one thing. */
+const publishedSource =
+  (publication: Publication): RemovedUnderHoldSource =>
+  (after, limit) => {
+    const { removed, next } = publishedRemovedUnderHold(publication, after as PublishedPosition | null, limit);
+    return {
+      removed: removed.map(({ project, ground, by, at, hold }) => ({ over: null, project, ground, by, at, hold })),
+      next: next ?? after,
+    };
+  };
+
+type First<F> = F extends (first: infer A, ...rest: never[]) => unknown ? A : never;
+export type HoldFeedsGiven = {
+  readonly members: First<typeof memberWordsExpungedUnderHold>;
+  readonly authority: First<typeof authorityWordsExpungedUnderHold>;
+  readonly projects: EveryProjectReader;
+  readonly looks: First<typeof wordsExpungedUnderHold>;
+  readonly withholding: First<typeof documentsExpungedUnderHold>;
+  readonly inbox: First<typeof inboxExpungedUnderHold>;
+  readonly sources: First<typeof detailsExpungedUnderHold>;
+  readonly organisations: First<typeof linesExpungedUnderHold>;
+  readonly people: First<typeof peopleExpungedUnderHold>;
+  readonly contents: First<typeof observationsExpungedUnderHold>;
+  readonly citing: First<typeof questionsExpungedUnderHold>;
+  readonly publication: Publication;
+  readonly contradictions: First<typeof contradictionsExpungedUnderHold>;
+  readonly steps: First<typeof stepsExpungedUnderHold>;
+  readonly understanding: First<typeof understandingExpungedUnderHold>;
+  readonly aspiring: First<typeof aspirationsExpungedUnderHold>;
+  readonly acts: First<typeof standingWordsExpungedUnderHold>;
+  readonly following: First<typeof followWordsExpungedUnderHold>;
+  readonly watches: First<typeof notesExpungedUnderHold>;
+  readonly registers: First<typeof rowsRemovedUnderHold>;
+  readonly registerImports: First<typeof registerWordsExpungedUnderHold>;
+  readonly importing: First<typeof importsExpungedUnderHold>;
+  readonly lens: First<typeof appliedExpungedUnderHold>;
+  readonly arrivals: First<typeof entriesExpungedUnderHold>;
+  readonly docket: First<typeof docketExpungedUnderHold>;
+  readonly docketInbox: First<typeof docketInboxExpungedUnderHold>;
+  readonly signing: First<typeof signingExpungedUnderHold>;
+  readonly reevaluating: First<typeof reevaluationExpungedUnderHold>;
+  readonly stances: First<typeof projectsExpungedUnderHold>;
+  readonly determining: First<typeof determinationsExpungedUnderHold>;
+  readonly successes: First<typeof successesExpungedUnderHold>;
+  readonly copies: First<typeof draftsExpungedUnderHold>;
+  readonly guides: First<typeof guideWordsExpungedUnderHold>;
+  readonly actions: Actions;
+  readonly dates: ActionDates;
+};
+
+/** Every package's feed, by its name. Where a line doesn't say what the hold was asked of, it is said here, or `null`:
+ *  of what is asked of the whole store, of a register's words, and of what was published, which is asked of no one
+ *  thing. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, RemovedUnderHoldSource>> => ({
+  "kernel/members": source(memberWordsExpungedUnderHold, given.members),
+  "kernel/authority": source(authorityWordsExpungedUnderHold, given.authority, ({ project }) => project),
+  "slice/looks": source(wordsExpungedUnderHold, given.looks),
+  "intake/withholding": source(documentsExpungedUnderHold, given.withholding, ({ document }) => document),
+  "intake/inbox": source(inboxExpungedUnderHold, given.inbox),
+  "intake/sources": source(detailsExpungedUnderHold, given.sources),
+  "substrate/organisations": source(linesExpungedUnderHold, given.organisations),
+  "substrate/people": source(peopleExpungedUnderHold, given.people),
+  "slice/content": source(observationsExpungedUnderHold, given.contents, ({ observation }) => observation),
+  "slice/citing": source(questionsExpungedUnderHold, given.citing, ({ question }) => question),
+  "slice/publication": publishedSource(given.publication),
+  "slice/contradiction": source(contradictionsExpungedUnderHold, given.contradictions),
+  "slice/steps": source(stepsExpungedUnderHold, given.steps),
+  "slice/understanding": source(understandingExpungedUnderHold, given.understanding),
+  "slice/aspirations": source(aspirationsExpungedUnderHold, given.aspiring),
+  "slice/standing-acts": source(standingWordsExpungedUnderHold, given.acts),
+  "slice/following": source(followWordsExpungedUnderHold, given.following),
+  "slice/watches": source(notesExpungedUnderHold, given.watches),
+  "slice/registers": source(rowsRemovedUnderHold, given.registers),
+  "slice/register-imports": source(registerWordsExpungedUnderHold, given.registerImports),
+  "slice/import": source(importsRemoved, given.importing),
+  "slice/import-lens": source(appliedExpungedUnderHold, given.lens),
+  "slice/import-arrivals": source(entriesExpungedUnderHold, given.arrivals),
+  "slice/docket": source(docketExpungedUnderHold, given.docket),
+  "slice/docket-inbox": source(docketInboxExpungedUnderHold, given.docketInbox),
+  "slice/docket-signing": source(signingExpungedUnderHold, given.signing),
+  "slice/reevaluation": source(reevaluationExpungedUnderHold, given.reevaluating),
+  "slice/project-stances": byProject(projectsExpungedUnderHold, given.stances, given.projects),
+  "slice/determinations": source(determinationsExpungedUnderHold, given.determining),
+  "slice/success-records": source(successesExpungedUnderHold, given.successes),
+  "slice/review-copies": byProject(draftsExpungedUnderHold, given.copies, given.projects),
+  "slice/guides": source(guideWordsExpungedUnderHold, given.guides),
+  "slice/action-keeping": (after, most) => actionsExpungedUnderHold(given.actions, after, most),
+  "slice/action-dates": (after, most) => datesExpungedUnderHold(given.dates, after, most),
+});

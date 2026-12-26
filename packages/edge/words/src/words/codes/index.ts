@@ -144,6 +144,19 @@ import {
 } from "./slice-contradiction.ts";
 import { contradictionActs } from "./slice-contradiction-acts.ts";
 import { determinations, determinationsOtherStates } from "./slice-determinations.ts";
+import {
+  docket,
+  docketFilingActDid,
+  docketFilingStandsIs,
+  docketHomeDetails,
+  docketHomeDetailsPrinted,
+  docketPressureKind,
+} from "./slice-docket.ts";
+import {
+  docketSigning,
+  docketSigningDeletionToldOwnWords,
+  docketSigningReasonPlaceAt,
+} from "./slice-docket-signing.ts";
 import { exported, exportedUnmet } from "./slice-export.ts";
 import { filings, filingsBlankFilledFrom, filingsFaceLineLine, filingsUnmet } from "./slice-filings.ts";
 import {
@@ -185,6 +198,7 @@ import {
 } from "./slice-import-keeping.ts";
 import { importLens } from "./slice-import-lens.ts";
 import { inquiry } from "./slice-inquiry.ts";
+import { litigationHolds } from "./slice-litigation-holds.ts";
 import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
 import { operations, operationsFoundUnreachableFound, operationsLookBecause } from "./slice-operations.ts";
@@ -348,6 +362,7 @@ export const VOCABULARIES = {
   action,
   "action-dates": actionDates,
   "action-keeping": actionKeeping,
+  "litigation-holds": litigationHolds,
   "ai-catalog": aiCatalog,
   "ai-catalog.check-answer.met": aiCatalogCheckAnswerMet,
   "ai-catalog.not-offered.by": aiCatalogNotOfferedBy,
@@ -400,6 +415,15 @@ export const VOCABULARIES = {
   "find.found-here.says": findFoundHereSays,
   "find.found-as.as": findFoundAsAs,
   "find.listed-by": findListedBy,
+  docket,
+  "docket.filing-stands.is": docketFilingStandsIs,
+  "docket.filing-act.did": docketFilingActDid,
+  "docket.home-details": docketHomeDetails,
+  "docket.home-details-printed": docketHomeDetailsPrinted,
+  "docket.pressure-kind": docketPressureKind,
+  "docket-signing": docketSigning,
+  "docket-signing.deletion-told.own-words": docketSigningDeletionToldOwnWords,
+  "docket-signing.reason-place.at": docketSigningReasonPlaceAt,
   "follow-readings": followReadings,
   "follow-readings.follow-wrote": followReadingsFollowWrote,
   "follow-readings.why-nothing-read": followReadingsWhyNothingRead,

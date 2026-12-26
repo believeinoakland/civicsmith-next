@@ -1,0 +1,252 @@
+// The world of this package's tests: what stands beneath the packages of actions (`tools/world-actions`), the packages
+// of actions over it, and this one.
+import type { CustodyReader } from "@civicsmith/kernel-authority";
+import {
+  ACTION_ITEMS,
+  ACTION_PACKAGE,
+  type ActionAsked,
+  type ActionId,
+  actionOf,
+  changeWithReason,
+  createAction,
+  type LawAsked,
+  type MoveAsked,
+  moveAction,
+  type ReasonedChange,
+  startActions,
+  takeBackEntry,
+} from "@civicsmith/slice-action";
+import {
+  ACTION_KEEPING_PACKAGE,
+  ACTION_TYPES,
+  ownActsReader,
+  requestsSent,
+  startActionKeeping,
+} from "@civicsmith/slice-action-keeping";
+import { CASE_DRAFTS_PACKAGE, DRAFTING_WORK, registerCopyKeeper, startCaseDrafts } from "@civicsmith/slice-case-drafts";
+import {
+  LITIGATION_HOLDS_ITEMS,
+  LITIGATION_HOLDS_PACKAGE,
+  startLitigationHolds,
+} from "@civicsmith/slice-litigation-holds";
+import { registerOwnActs } from "@civicsmith/slice-success-records";
+import { registerTriggerSource } from "@civicsmith/substrate-obligations";
+import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import { actor, world as begin, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { biasOf } from "@civicsmith/world/slice-bias";
+import { inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
+import { publicationOf } from "@civicsmith/world/slice-publication";
+import { calendarOf } from "@civicsmith/world/substrate-calendar";
+import { entitiesOf } from "@civicsmith/world/substrate-entities";
+import { obligationsOf } from "@civicsmith/world/substrate-obligations";
+import { organisationsOf } from "@civicsmith/world/substrate-organisations";
+import { normsOf } from "@civicsmith/world/substrate-policies";
+import { determinationsOf, docketOf, stancesOf, stepsOf, successesOf } from "@civicsmith/world-actions";
+import {
+  ACTION_DATES_ITEMS,
+  ACTION_DATES_PACKAGE,
+  ACTION_WORK,
+  type ClockAsked,
+  type ReceivedWithNext,
+  recordSent,
+  type SentWithNext,
+  startActionDates,
+  stateClock,
+} from "../../contract.ts";
+
+const kept = starter("slice-action-keeping", (w) => {
+  const own = w.holds(ACTION_KEEPING_PACKAGE);
+  const { authority } = w;
+  const successes = successesOf(w);
+  const made = value(
+    startActionKeeping({
+      store: own.store,
+      ops: own.ops,
+      record: own.record(ACTION_TYPES),
+      determinations: determinationsOf(w),
+      successes,
+      steps: stepsOf(w),
+      obligations: obligationsOf(w),
+      entities: entitiesOf(w),
+      organisations: organisationsOf(w),
+      stances: stancesOf(w),
+      joined: authority.joined,
+      owners: authority.owners,
+      activeMember: authority.activeMember,
+      counselMatter: authority.counselMatter,
+      profiles: () => w.jurisdiction(),
+      whole: w.whole,
+      clock: w.clock,
+      randomness: w.randomness,
+    }),
+  );
+  value(registerOwnActs(successes, ownActsReader(made.held)));
+  value(registerTriggerSource(obligationsOf(w), "requests_sent", requestsSent(made.held)));
+  return made;
+});
+export const actionsOf = starter("slice-action", (w) => {
+  const own = w.holds(ACTION_PACKAGE);
+  return value(
+    startActions({
+      ...kept(w),
+      ...{ store: own.store, ops: own.ops, record: own.record([]), scheduler: own.scheduler },
+      ...{ items: own.items(ACTION_ITEMS), opener: openerOf(w, ACTION_PACKAGE.name) },
+      ...{ determinations: determinationsOf(w), successes: successesOf(w), inquiries: inquiriesOf(w) },
+      ...{ steps: stepsOf(w), norms: normsOf(w), calendar: calendarOf(w), entities: entitiesOf(w) },
+      ...{ organisations: organisationsOf(w), stances: stancesOf(w) },
+      ...{ contribute: w.authority.contribute, activeMember: w.authority.activeMember },
+      ...{ profiles: () => w.jurisdiction(), jurisdiction: () => w.jurisdiction() },
+      ...{ whole: w.whole, clock: w.clock, randomness: w.randomness },
+    }),
+  );
+});
+
+/** The drafts, with a keeper of copies that holds none. */
+const draftsOf = starter("slice-case-drafts", (w) => {
+  const own = w.holds(CASE_DRAFTS_PACKAGE);
+  const { authority } = w;
+  const drafts = value(
+    startCaseDrafts({
+      store: own.store as never,
+      ops: own.ops,
+      scheduler: own.scheduler,
+      work: own.work([DRAFTING_WORK]),
+      inquiries: inquiriesOf(w),
+      bias: biasOf(w),
+      publication: publicationOf(w),
+      contribute: authority.contribute,
+      position: authority.position,
+      projects: authority.everyProject,
+      jurisdiction: () => w.jurisdiction(),
+      clock: w.clock,
+      randomness: w.randomness,
+    }),
+  );
+  value(
+    registerCopyKeeper(drafts, {
+      takeAway: () => undefined,
+      evidence: async () => false,
+      links: () => ({ live: 0, named: null }),
+      endLinks: () => 0,
+      comments: (_of, asked) => asked.map(() => false),
+      sees: (_ctx, _project, cites) => cites.map(() => true),
+    }),
+  );
+  return drafts;
+});
+
+const administered: CustodyReader = () => ({ administrators: [actor("ann")], founder: actor("ann") });
+/** The holds, over a stand-in for the cases prepared, of which there are none. */
+export const holdsOf = starter("slice-litigation-holds", (w) => {
+  const own = w.holds(LITIGATION_HOLDS_PACKAGE);
+  const { authority } = w;
+  return value(
+    startLitigationHolds({
+      ...{ store: own.store, ops: own.ops, record: own.record(), scheduler: own.scheduler },
+      ...{ items: own.items(LITIGATION_HOLDS_ITEMS), opener: openerOf(w, LITIGATION_HOLDS_PACKAGE.name) },
+      ...{ actions: actionsOf(w), docket: docketOf(w), caseDrafts: draftsOf(w) },
+      preparing: { registerHolds: () => undefined, released: () => undefined } as never,
+      cases: () => null,
+      ...{ contribute: authority.contribute, stances: stancesOf(w), owners: authority.owners },
+      ...{ custody: administered, activeMember: authority.activeMember, demandKinds: w.demandKinds },
+      ...{ jurisdiction: () => w.jurisdiction(), whole: w.whole, clock: w.clock, randomness: w.randomness },
+    }),
+  );
+});
+
+export const datesOf = starter("slice-action-dates", (w) => {
+  const own = w.holds(ACTION_DATES_PACKAGE);
+  const { authority } = w;
+  return value(
+    startActionDates({
+      ...{ store: own.store, ops: own.ops, record: own.record([]), scheduler: own.scheduler },
+      ...{ work: own.work([ACTION_WORK]), items: own.items(ACTION_DATES_ITEMS) },
+      ...{ actions: actionsOf(w), holds: holdsOf(w) },
+      ...{ determinations: determinationsOf(w), steps: stepsOf(w), norms: normsOf(w), calendar: calendarOf(w) },
+      ...{ entities: entitiesOf(w), obligations: obligationsOf(w), stances: stancesOf(w) },
+      ...{ contribute: authority.contribute, joined: authority.joined, owners: authority.owners },
+      ...{
+        custody: administered,
+        counselMatter: authority.counselMatter,
+        activeMember: authority.activeMember,
+        demandKinds: w.demandKinds,
+      },
+      profiles: () => w.jurisdiction(),
+      jurisdiction: () => w.jurisdiction(),
+      ...{ whole: w.whole, clock: w.clock, randomness: w.randomness },
+    }),
+  );
+});
+
+export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}) {
+  const w = begin(state, env, { jurisdiction: "test-port-ellery", ...given });
+  datesOf(w);
+  return w;
+}
+
+// ---- what `slice/action` does ----
+
+export const words = (text: string) => ({ words: text, drafted: null });
+
+/** What an action to an office states, as far as a test says nothing else: a records request of `TIPS`. */
+export const states = (office: string, given: Partial<ActionAsked> = {}): ActionAsked => ({
+  ...{ project: TIPS, kind: "records_request", name: words("The lease of the pier"), asks: null },
+  ...{ to: { is: "office", office }, rests: [], claimsBreach: false, override: null, replyOwed: null },
+  ...{ follows: null, forStep: null },
+  ...given,
+});
+/** Has a member start an action, under laws where a test gives some. */
+export async function opened(
+  w: World,
+  office: string,
+  { laws = [], ...given }: Partial<ActionAsked> & { readonly laws?: readonly LawAsked[] } = {},
+  who: Who = "ann",
+): Promise<ActionId> {
+  const { action } = (await w.done(who, createAction, states(office, given))).action;
+  if (laws.length > 0) await changed(w, action, { set: "laws", laws }, who);
+  return action;
+}
+export const shown = async (w: World, action: string, who: Who = "ann") =>
+  value(actionOf(actionsOf(w), await w.as(who), action));
+export async function changed(w: World, action: string, change: ReasonedChange, who: Who = "ann") {
+  const { seen } = await shown(w, action, who);
+  return w.done(who, changeWithReason, { action, seen, change, reason: words("It must be so.") });
+}
+export const takenBack = (w: World, entry: string) =>
+  w.done("ann", takeBackEntry, { entry, reason: words("It never went out.") });
+export async function moved(w: World, action: string, move: MoveAsked) {
+  const { seen } = await shown(w, action);
+  return w.done("ann", moveAction, { action, seen, move, reason: words("No use.") });
+}
+export const ended = (w: World, action: string) => moved(w, action, ENDS);
+const ENDS: MoveAsked = { to: "abandoned" };
+
+// ---- this package's own acts ----
+
+export const ZONE = "America/Halifax";
+export const day = (text: string) => ({ value: text, precision: "day", zone: ZONE }) as const;
+/** A date the team set itself, unless a test says what else it is. */
+export const clock = (given: Partial<ClockAsked> = {}): ClockAsked => ({
+  says: words("Their answer"),
+  basis: { basis: "window", date: day("2026-12-29") },
+  ...{ owedBy: "them", law: null, proposed: null },
+  ...given,
+});
+export const stated = async (w: World, of: string, given: Partial<ClockAsked> = {}, who: Who = "ann") =>
+  (await w.done(who, stateClock, { action: of, entry: null, states: clock(given) })).clock;
+export const letter = (of: string, on: string, given: Partial<SentWithNext> = {}): SentWithNext => ({
+  ...{ action: of, at: day(on), by: "email", held: { account: words("We asked for the lease.") } },
+  ...{ stage: null, spokenBy: null, answers: null, receipt: null, next: null },
+  ...given,
+});
+export const receivedOn = (on: string) => ({
+  ...{ at: day(on), how: "received" as const, means: "email", on: null, held: { account: words("They wrote so.") } },
+});
+export const sent = async (w: World, of: string, on: string, given: Partial<SentWithNext> = {}) =>
+  (await w.done("ann", recordSent, letter(of, on, given))).entry;
+/** A reply in the addressee's own words, as far as a test says nothing else. */
+export const replyTo = (action: string, on: string, given: Partial<ReceivedWithNext> = {}): ReceivedWithNext => ({
+  ...{ action, at: day(on), saidBy: "addressee", came: "to_us", held: { account: words("They said they'd look.") } },
+  ...{ answers: null, stage: null, decided: null, fee: null, pressure: null, next: null },
+  ...given,
+});

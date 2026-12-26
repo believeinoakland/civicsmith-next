@@ -48,8 +48,6 @@ export type EntryParts = {
   readonly pressure: PressureSays | null;
   readonly arisen: Arisen;
   readonly taken_back: { readonly why: Slot };
-  /** Stated by an expunging that took all its words, by the entry or by the act that recorded it. */
-  readonly expunged: true;
 };
 /** The parts of an action, each as `said` keeps it. An override stands with the claim it carries, `asks` is `null` where
  *  nothing is asked, and `outcome` is an end's, which counts while the action stands ended by that move. */

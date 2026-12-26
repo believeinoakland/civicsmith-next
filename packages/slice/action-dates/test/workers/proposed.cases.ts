@@ -1,0 +1,174 @@
+// What is proposed for an action and what a member makes of it, and what is told before an action is started.
+import assert from "node:assert/strict";
+import { layOutReply } from "@civicsmith/slice-action";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { aiIn, TIPS } from "@civicsmith/world";
+import { oneOfEach } from "@civicsmith/world-actions/cases";
+import {
+  type ActionProposal,
+  acceptForAction,
+  askAboutAction,
+  beforeStarting,
+  clocks,
+  openActionProposals,
+  proposeForAction,
+  recordReceived,
+  setActionProposalAside,
+} from "../../contract.ts";
+import { changed, day, opened, replyTo, sent, shown, states, takenBack, words, world } from "./world.ts";
+
+const AI = aiIn(TIPS);
+const OPEN = { request: null, after: null, limit: 50 };
+const AS_PROPOSED = { uptake: "as_proposed" } as const;
+
+export const Cases = casesObject({
+  // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  "each thing proposed is held apart, and is a member's once they take it up": async (state, env) => {
+    const w = world(state, env);
+    const { office, norm, question } = await oneOfEach(w);
+    const rests = [{ on: { question }, as: "advances" }] as const;
+    const action = await opened(w, office, { rests });
+    const { request } = await w.done("ann", askAboutAction, { action, about: "laws" });
+    assert.deepEqual(
+      w.requests.map((one) => [one.id, one.ask, one.subject]),
+      [[request, { action, about: "laws" }, action]],
+    );
+
+    const propose = async (proposal: ActionProposal, asked: string | null = null) =>
+      String((await w.done(AI, proposeForAction, { request: asked as never, proposal })).proposal);
+    const accept = async (proposal: string, taken: object, reason: string | null = null, seen?: string) =>
+      (
+        await w.done("ann", acceptForAction, {
+          ...{ proposal: proposal as never, taken: taken as never, reason: reason === null ? null : words(reason) },
+          seen: seen ?? (await shown(w, action)).seen,
+        })
+      ).action;
+    const why = "The harbour is the city's.";
+    const laws = [{ level: "city", citation: "Harbour Ordinance 4", norm }] as const;
+    const before = await shown(w, action);
+    const first = await propose({ action, propose: "laws", laws: laws as never, why }, request);
+    const [open] = await w.done("ann", openActionProposals, { ...OPEN, request });
+    assert.deepEqual([open?.id, open?.machine, open?.by], [first, true, "ai-1"]);
+    assert.deepEqual(await shown(w, action), before);
+    // What an outsider may not see is not among what is open, nor theirs to decide on.
+    assert.deepEqual(await w.done("cy", openActionProposals, OPEN), []);
+    const aside = { proposal: first as never, reason: null };
+    assert.equal(await w.refused("cy", setActionProposalAside, aside), "proposal_unknown");
+
+    const edited = { action, propose: "laws", laws: [{ ...laws[0], citation: "Harbour Ordinance 4, s. 2" }], why };
+    const listed = await accept(first, { uptake: "edited", content: edited }, "It is the one on leases.");
+    const [law] = listed.laws;
+    assert.deepEqual(
+      [law?.citation.words, law?.citation.drafted?.edited, law?.norm],
+      [edited.laws[0]?.citation, true, norm],
+    );
+    const tier = await propose({ action, propose: "tier", tier: "file_with_caution", why });
+    assert.equal((await accept(tier, AS_PROPOSED, "A fine may follow.")).tier.stated, "file_with_caution");
+
+    // A date only adds, so it is taken up though the action moved since.
+    const basis = { basis: "window", date: day("2027-01-20") } as const;
+    const date = { action, propose: "clock", entry: null, says: "Ask again", basis, owedBy: "us", law: null } as const;
+    const dated = await propose(date);
+    await changed(w, action, { set: "confidential", confidential: true });
+    const { next } = await accept(dated, AS_PROPOSED, null, before.seen);
+    assert.deepEqual(
+      [next?.says.words, next?.proposed, next?.says.drafted?.edited, next?.statedBy],
+      ["Ask again", "machine", false, "ann"],
+    );
+    assert.deepEqual(await w.done("ann", openActionProposals, OPEN), []);
+  },
+
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a proposal is held until it is taken up or set aside, each for good": async (state, env) => {
+    const w = world(state, env);
+    const { office } = await oneOfEach(w);
+    const action = await opened(w, office);
+    const { entry } = await sent(w, action, "2026-12-21");
+    const basis = { basis: "window", date: day("2027-01-20") } as const;
+    const date = { action, propose: "clock", entry, says: "Their answer", basis, owedBy: "them", law: null } as const;
+    const propose = async () =>
+      (await w.done("bo", proposeForAction, { request: null, proposal: date })).proposal as never;
+    const { seen } = await shown(w, action);
+    const take = (proposal: never) => ({ proposal, taken: AS_PROPOSED, seen, reason: null });
+    const over = async (proposal: never) => {
+      assert.equal(await w.refused("ann", acceptForAction, take(proposal)), "proposal_unknown");
+      const aside = { proposal, reason: null };
+      assert.equal(await w.refused("ann", setActionProposalAside, aside), "proposal_unknown");
+    };
+    const taken = await propose();
+    await w.done("ann", acceptForAction, take(taken));
+    await over(taken);
+    const aside = await propose();
+    const answer = await w.done("ann", setActionProposalAside, { proposal: aside, reason: "Too soon." });
+    assert.deepEqual([answer.by, answer.reason], ["ann", "Too soon."]);
+    await over(aside);
+    // What it names is gone, and is back for nobody: it is unknown, as one that never was.
+    const stale = await propose();
+    await takenBack(w, entry);
+    await over(stale);
+    await over("proposal-00000000000000000000000000000000" as never);
+    const by = { project: null, action, owedBy: null, stands: null, after: null, limit: 9 };
+    assert.equal((await w.done("ann", clocks, by)).items.length, 1);
+    // What can't be done is refused as it is sent, with what is wrong.
+    const send = async (proposal: object) =>
+      w.refused(AI, proposeForAction, { request: null, proposal: { action, why: "It is so.", ...proposal } as never });
+    assert.equal(
+      await send({ propose: "laws", laws: [{ level: "moon", citation: "One", norm: null }] }),
+      "level_unknown",
+    );
+    const seeks = [{ progression: "none", of: office, stage: "one" }];
+    assert.equal(await send({ propose: "seeks", seeks }), "progression_unknown");
+    assert.equal(await send({ propose: "laws", laws: [], action: "none" }), "action_unknown");
+  },
+
+  // canon:37bgcp — A reply to a request for comment is laid out claim by claim by a member, and nothing rates it
+  "a reply's layout is proposed claim by claim, and is the member's once taken up": async (state, env) => {
+    const w = world(state, env);
+    const { office, question } = await oneOfEach(w);
+    const rests = [{ on: { question }, as: "advances" }] as const;
+    const action = await opened(w, office, { kind: "request_for_comment", rests });
+    await sent(w, action, "2026-12-21");
+    const { entry } = (await w.done("ann", recordReceived, replyTo(action, "2026-12-22"))).entry;
+    const claims = [{ claim: question, bearing: "disputed_without_evidence", note: "They say it was." }] as const;
+    const proposal = { action, propose: "layout", entry, claims } as const;
+    const unknown = { ...proposal, claims: [{ ...claims[0], claim: office }] };
+    assert.equal(await w.refused(AI, proposeForAction, { request: null, proposal: unknown }), "claim_unknown");
+    const held = await w.done(AI, proposeForAction, { request: null, proposal });
+    const { seen } = await shown(w, action);
+    const take = { proposal: held.proposal as never, taken: AS_PROPOSED, reason: null };
+    // Another laid it out meanwhile, so what the member read has moved.
+    await w.done("bo", layOutReply, { entry, seen, claims: [{ ...claims[0], bearing: "not_addressed", note: null }] });
+    assert.equal(await w.refused("ann", acceptForAction, { ...take, seen }), "action_moved");
+    await w.done("ann", acceptForAction, { ...take, seen: (await shown(w, action)).seen });
+  },
+
+  // canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
+  // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
+  "before an action is started it is told what that would do": async (state, env) => {
+    const w = world(state, env);
+    const { office, determination } = await oneOfEach(w);
+    const first = await opened(w, office);
+    const asked = states(office, { claimsBreach: true });
+    const countedFrom = { at: day("2026-12-21") };
+    const told = await w.done("ann", beforeStarting, { states: asked, countedFrom });
+    assert.deepEqual(told.refusedFor, ["breach_ungrounded"]);
+    assert.deepEqual(told.openWithOffice, [first]);
+    const [date] = told.dates;
+    assert.ok(date !== undefined && "due" in date.due);
+    const unsaid = await w.done("ann", beforeStarting, { states: asked, countedFrom: null });
+    assert.ok(unsaid.dates[0] !== undefined && "undetermined" in unsaid.dates[0].due);
+    const rests = [{ on: { determination }, as: "rests_on" }] as const;
+    const carried = await w.done("ann", beforeStarting, { states: { ...asked, rests }, countedFrom });
+    assert.deepEqual([carried.refusedFor, carried.rests.length], [[], 1]);
+    assert.deepEqual(
+      carried.discloses.map((one) => one.discloses),
+      ["checked_not_published"],
+    );
+    const from = { event: "EVT-2026-none" };
+    assert.equal(await w.refused("ann", beforeStarting, { states: asked, countedFrom: from }), "event_unknown");
+  },
+});

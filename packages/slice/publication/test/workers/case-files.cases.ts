@@ -1,5 +1,4 @@
-// The archives of a case file: written by the consumer after the case is public, whatever stops it, and what an order
-// withholds of them.
+// The archives of a case file: written by the consumer after the case is public, whatever stops it.
 import assert from "node:assert/strict";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
@@ -31,14 +30,10 @@ import {
   MINUTES,
   newCase,
   now,
-  order,
-  place,
   publish,
   refused,
-  revised,
   runCaseFiles,
   sound,
-  unseal,
   value,
   world,
   written,
@@ -195,7 +190,7 @@ export const Cases = casesObject({
     await sound(w, other);
     refused(await readPublishedFile(w.publication, lost, { offset: 0, length: 1 }), "file_lost");
     assert.equal(value(publishedFileSize(w.publication, lost)), 5_600_000 + "a file of megabytes 1 ".length);
-    assert.equal(value(publishedEdition(w.publication, at(of))).document.shown, "whole");
+    assert.ok(publishedEdition(w.publication, at(of)).ok);
     assert.equal(await armCaseFiles(w.publication), null);
     assert.ok(
       movesAfter(w.publication, null, 9).items.some(
@@ -246,33 +241,6 @@ export const Cases = casesObject({
     w.clock.advance(DAY);
     await fire(w.scheduler);
     assert.deepEqual([archives(w, of), abandoned], [{ state: "stopped", lost: memo }, 1]);
-  },
-
-  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-  "an archive is withheld while an order withholds anything in it, and is written all the same": async (state, env) => {
-    const w = await world(state, env);
-    const [of, other] = [newCase(w), newCase(w)];
-    await publish(w, caseOf(of));
-    await publish(w, caseOf(other));
-    const by = { case: of, entry: await place(w, of, order("seal", [{ part: "material", material: MINUTES }])) };
-    await runCaseFiles(w);
-    const all = [...written(w, of), ...written(w, other)].map((part) => part.sha256);
-    assert.equal(new Set(all).size, 2);
-    for (const digest of all) {
-      refused(whereIs(w.publication, digest), "file_withheld", { order: by });
-      refused(await readPublishedFile(w.publication, digest, { offset: 0, length: 1 }), "file_withheld", { order: by });
-    }
-    await place(w, of, unseal(by.entry));
-    await sound(w, of);
-    // A field of one case's own alone reaches that case's archive and no other.
-    const own = {
-      case: of,
-      entry: await place(w, of, order("seal", [{ part: "field", edition: 1, at: "preparedAt" }])),
-    };
-    refused(whereIs(w.publication, all[0] ?? MINUTES), "file_withheld", { order: own });
-    assert.ok(whereIs(w.publication, all[1] ?? MINUTES).ok);
-    w.clock.advance(1_000);
-    assert.ok(revised(w, of).previous !== null);
   },
 
   // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed

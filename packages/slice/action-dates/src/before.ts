@@ -1,0 +1,43 @@
+// What starting an action would do, told before anything is written.
+import type { When } from "@civicsmith/found-civil-time";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { judgeStated } from "@civicsmith/slice-action";
+import type { EventId } from "@civicsmith/substrate-time";
+import type * as C from "../contract.ts";
+import { Eyes } from "./eyes.ts";
+import { disclosed } from "./page.ts";
+import { ruleDates } from "./proposed.ts";
+import type { State } from "./state.ts";
+import { accept, inField, refuse } from "./values.ts";
+
+type Before = Parameters<typeof judgeStated>[2];
+/** What an action states is judged by `slice/action` alone; here its dates are added, and whose finding it discloses. */
+// canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
+export async function beforeStartingRun(
+  state: State,
+  ctx: CallContext,
+  {
+    states,
+    countedFrom,
+  }: {
+    readonly states: Before;
+    readonly countedFrom: { readonly at: When } | { readonly event: string } | null;
+  },
+) {
+  const eyes = new Eyes(state, ctx);
+  const event = countedFrom !== null && "event" in countedFrom ? (countedFrom.event as EventId) : null;
+  if (event !== null && !eyes.sees(event)) return refuse("event_unknown", inField("event"));
+  const start = event === null ? (countedFrom as { readonly at: When } | null) : { event };
+  const judged = judgeStated(state.given.actions, ctx, states);
+  if (!judged.ok) return judged;
+  const { refusedFor, kind, rests, discloses, openWithOffice } = judged.value;
+  const whole = await disclosed(state, ctx, discloses);
+  return accept({
+    refusedFor: refusedFor.map(({ code }) => code),
+    kind,
+    dates: kind === null ? [] : (ruleDates(eyes, states.kind, states.to, () => start) as C.ClockProposed[]),
+    rests,
+    discloses: whole.discloses,
+    openWithOffice,
+  });
+}

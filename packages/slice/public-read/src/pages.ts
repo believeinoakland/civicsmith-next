@@ -11,8 +11,8 @@ import {
   type Sha256Hex,
   sha256,
 } from "@civicsmith/kernel-grammar";
+import type { CaseDocument } from "@civicsmith/slice-case-document";
 import {
-  anyFindingWithheld,
   type CaseUnknown,
   DOCKET_FORMAT,
   docketEntryAt,
@@ -21,7 +21,6 @@ import {
   type EntryUnknown,
   nextDocketEntry,
   numbersOf,
-  type OrderRef,
   type PositionUnknown,
   type PublishedEntry,
   type PublishedPage,
@@ -37,7 +36,6 @@ import {
   type PublishedList,
   publishedCases,
   publishedEdition,
-  publishedFileSize,
   type RemovedFrom,
   readPosition,
   removedFrom,
@@ -64,7 +62,6 @@ import type {
   SealsPage,
   SignedStatement,
   TeamPage,
-  Withheld,
 } from "../contract.ts";
 import { accountOf, identityOf, matterStakeOf } from "./face.ts";
 import type { Kernel } from "./kernel.ts";
@@ -72,17 +69,15 @@ import { teamKeys } from "./keys.ts";
 import { casesLacking, laterMissing } from "./later.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { addressOf } from "./paths.ts";
-import { openingDeletedBy, openingOf, openingOrder, openingsOf, openingWithheldBy } from "./seals.ts";
-import { deletedOf, editionShown, partStatement, pathJudge, Shown, wholeWithheldBy, withheld } from "./shown.ts";
+import { openingOf, openingsOf } from "./seals.ts";
+import { documentsTaken, editionShown, findingOf, firstReliedOn, openings, partStatement } from "./shown.ts";
 import { fromUtf8, utf8Length } from "./text.ts";
 
 export const PUBLIC_FORMAT: PublicFormat = "civicsmith-public/1";
 export const PUBLIC_PAGE_MOST = 100;
 export const PUBLIC_PAGE_BYTES = 8_388_608;
 export const PUBLIC_PAGE_DEPTH = 32;
-/** The depth is that of an edition shown in part, since all else on the page nests less: 3 for the page, the edition and
- *  its document, 32 for the facts, as `CASE_LIMITS` bounds them, and 2 for a `Withholding` in the deepest of them. */
-export const PUBLIC_CASE_LIMITS = Object.freeze({ bytes: 33_554_432, depth: 37 } as const);
+export const PUBLIC_CASE_LIMITS = Object.freeze({ bytes: 33_554_432, depth: PUBLIC_PAGE_DEPTH } as const);
 
 // canon:ezdzd5 — Everything public is the team's; its name heads every public page
 const headOf = (kernel: Kernel, target: PageTarget): PageHead => ({
@@ -154,7 +149,7 @@ export function casesPage(
     const cases = publishedCases(publication, project, position.value, most);
     const items = cases.items.map((one) => ({
       ...one,
-      firstReliedOn: new Shown(publication, editionAt(kernel, one.case, one.newest)).firstReliedOn(),
+      firstReliedOn: firstReliedOn(documentAt(kernel, one.case, one.newest)),
       matterStake: matterStakeOf(kernel, one.project),
       laterMissing: laterMissing(kernel, one.case),
     }));
@@ -168,6 +163,9 @@ const newestOf = (kernel: Kernel, of: Id<"CASE">): number | null =>
 
 const editionAt = (kernel: Kernel, of: Id<"CASE">, edition: number): PublishedEdition =>
   must(publishedEdition(kernel.start.publication, { case: of, edition }), "an edition of a published case");
+
+const documentAt = (kernel: Kernel, of: Id<"CASE">, edition: number): CaseDocument =>
+  editionAt(kernel, of, edition).document.document;
 
 const editionsListed = (kernel: Kernel, of: Id<"CASE">): readonly EditionListed[] =>
   editionsOf(kernel.start.publication, of).map(({ edition, sha256: document, publishedAt, standing }) => ({
@@ -183,57 +181,38 @@ const statement = (bytes: Uint8Array): string => {
   return text;
 };
 
-/** The signature of a part of an edition, or `null` where an order withholds the file it is or the text it is over. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-function signatureShown(kernel: Kernel, { standing }: PublishedEdition, over: Sha256Hex, signature: string) {
-  const isWithheld = (digest: Sha256Hex): boolean => {
-    const places = whereIs(kernel.start.publication, digest);
-    return !places.ok && places.code === "file_withheld";
-  };
-  // An order that reaches a file reaches every edition that carries it, so most editions need no such look.
-  return standing.withheld.length > 0 && [over, sha256(signature)].some(isWithheld) ? null : signature;
-}
-
 /** Every signature of an edition with the statement it is over, the case's own first. */
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
 // canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
-function signaturesShown(kernel: Kernel, shown: Shown): readonly (SignedStatement | Withheld)[] {
-  const { case: of, edition, sha256: digest, document } = shown.edition;
+function signaturesShown(kernel: Kernel, published: PublishedEdition): readonly SignedStatement[] {
+  const { case: of, edition, sha256: digest, document } = published;
   const signed = sha256Hex(digest);
   if (signed === null) throw new Error("public-read: a published digest is not one");
-  const parts = must(signaturesOf(kernel.start.publication, shown.edition), "a published edition's signatures");
+  const parts = must(signaturesOf(kernel.start.publication, published), "a published edition's signatures");
   return [
     {
       over: "case",
       statement: statement(caseRatifyStatement(of, edition, signed)),
       namespace: NS_RATIFY,
-      signature: document.shown === "whole" ? document.signature : null,
+      signature: document.signature,
     },
-    ...parts.map((part): SignedStatement | Withheld => {
-      const by = shown.signatureBy(part);
-      if (by !== null) return withheld(by);
-      return {
-        over: part.of,
-        statement: statement(partStatement(part)),
-        namespace: NS_RATIFY,
-        signature: signatureShown(kernel, shown.edition, part.sha256, part.signature),
-      };
-    }),
+    ...parts.map((part) => ({
+      over: part.of,
+      statement: statement(partStatement(part)),
+      namespace: NS_RATIFY,
+      signature: part.signature,
+    })),
   ];
 }
 
 function caseFileShown(kernel: Kernel, edition: PublishedEdition): CasePage["caseFile"] {
-  const { publication } = kernel.start;
-  const its = must(caseFileOf(publication, edition), "a published edition's case file");
-  const listing = publishedFileSize(publication, its.sha256);
-  const order = !listing.ok && listing.code === "file_withheld" ? listing.order : undefined;
+  const its = must(caseFileOf(kernel.start.publication, edition), "a published edition's case file");
   return {
     manifest: its.sha256,
     completeEdition: its.completeEdition,
     files: its.manifest.files.length,
     archives: its.archives,
-    // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-    filesDeleted: its.deleted.map(({ path, by }) => ({ path: order === undefined ? path : withheld(order), by })),
+    filesDeleted: its.deleted,
   };
 }
 
@@ -248,39 +227,32 @@ export function casePage(
   of: Id<"CASE">,
   asked: number | null,
 ): Outcome<CasePage, CaseUnknown | EditionUnknown> {
-  const { publication } = kernel.start;
   const newest = newestOf(kernel, of);
   if (newest === null) return refuse("case_unknown");
-  const found = publishedEdition(publication, { case: of, edition: asked ?? newest });
+  const found = publishedEdition(kernel.start.publication, { case: of, edition: asked ?? newest });
   if (!found.ok) return found;
   const edition = found.value;
-  const shown = new Shown(publication, edition);
-  const findings = shown.openings();
   return accept({
     ...headOf(kernel, { at: "case", case: of, edition: edition.edition }),
     at: "case",
     asked: asked === null ? "newest" : "this_edition",
     edition: editionShown(edition),
-    documentsTaken: shown.documentsTaken(kernel.start.docket),
+    documentsTaken: documentsTaken(edition),
     // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
     removed: removedOf(kernel, edition),
     laterMissing: laterMissing(kernel, of),
-    findings,
-    signatures: "withheld" in findings || "deleted" in findings ? findings : signaturesShown(kernel, shown),
+    findings: openings(edition.document.document),
+    signatures: signaturesShown(kernel, edition),
     matterStake: matterStakeOf(kernel, edition.project),
     editions: editionsListed(kernel, of),
-    caseFile: deletedOf(edition) ?? caseFileShown(kernel, edition),
+    caseFile: caseFileShown(kernel, edition),
     docketEntries: entryNumbers(kernel, of).length,
   });
 }
 
 // ---- a finding ----
 
-const RAW_AT_ONCE = 50;
-
-/** The editions that may be shown to have the question as a finding, and where the next page begins. An edition left out
- *  is passed over and never counted, so that neither the page's length nor its position tells of it. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+/** What each edition that has the question as a finding says of it. */
 // canon:5ph26k — A case has no strength of its own
 export function findingPage(
   kernel: Kernel,
@@ -288,69 +260,36 @@ export function findingPage(
   after: string | null,
   limit: number,
 ): Outcome<FindingPage, PositionUnknown> {
-  const { docket, publication } = kernel.start;
+  const { publication } = kernel.start;
   const position = positionIn({ of: "editionsOfFinding", finding: question, sha256: null }, after);
   if (!position.ok) return position;
-  const head = {
-    ...headOf(kernel, { at: "finding", question, after }),
-    at: "finding" as const,
-    question,
-    someWithheld: anyFindingWithheld(docket),
-  };
-  const ask = (from: PublishedPosition | null, most: number) =>
-    editionsOfFinding(publication, question, null, from, most);
-  type Listed = FindingPage["published"][number];
-  const listed: { readonly item: Listed; readonly from: PublishedPosition | null; readonly place: number }[] = [];
-  let from = position.value;
-  // One more than the page holds is looked for, since only an edition that may be shown says that more follows.
-  while (listed.length <= limit) {
-    const { items, next } = ask(from, RAW_AT_ONCE);
-    for (const [place, { at }] of items.entries()) {
-      const item = publishedFinding(kernel, at.case, at.edition, question);
-      if (item !== null) listed.push({ item, from, place });
-      if (listed.length > limit) break;
-    }
-    if (next === null) break;
-    from = next;
-  }
-  const page = listed.slice(0, limit);
-  const kept = page.slice(
-    0,
-    fitting(
-      head,
-      page.map(({ item }) => item),
-    ),
-  );
-  const last = kept.at(-1);
-  const more = listed.length > kept.length;
-  return accept({
-    ...head,
-    published: kept.map(({ item }) => item),
-    next: last !== undefined && more ? ask(last.from, last.place + 1).next : null,
+  const page = { ...headOf(kernel, { at: "finding", question, after }), at: "finding" as const, question };
+  const { items, next } = fill(page, limit, (most) => {
+    const editions = editionsOfFinding(publication, question, null, position.value, most);
+    return {
+      ...editions,
+      items: editions.items.map(({ at }) => publishedFinding(kernel, at.case, at.edition, question)),
+    };
   });
+  return accept({ ...page, published: items, next });
 }
 
-/** What one edition says of a question that is a finding of it, or `null` where no reader may be told that it is. */
 function publishedFinding(
   kernel: Kernel,
   of: Id<"CASE">,
   edition: number,
   question: Id<"INQ">,
-): FindingPage["published"][number] | null {
-  const shown = new Shown(kernel.start.publication, editionAt(kernel, of, edition));
-  const place = shown.placeOf(question);
-  const { title } = shown;
-  if (place === null || (typeof title === "object" && "deleted" in title)) return null;
+): FindingPage["published"][number] {
+  const published = editionAt(kernel, of, edition);
+  const { document } = published.document;
   return {
     in: { case: of, edition },
-    title,
-    matterStake: matterStakeOf(kernel, shown.edition.project),
+    title: document.title,
+    matterStake: matterStakeOf(kernel, published.project),
     laterMissing: laterMissing(kernel, of),
-    findingEdition: shown.editionAt(place),
-    claim: shown.claimAt(place),
-    opening: shown.opening(place),
-    standing: shown.edition.standing,
-    removed: removedOf(kernel, shown.edition),
+    ...findingOf(document, question),
+    standing: published.standing,
+    removed: removedOf(kernel, published),
   };
 }
 
@@ -379,10 +318,10 @@ function entryNumbers(kernel: Kernel, of: Id<"CASE">): readonly number[] {
 /** What every page of a case's docket says of the case: its newest edition's title, the stake in its matter, and whether
  *  something later of it may be missing. */
 function caseNamed(kernel: Kernel, of: Id<"CASE">, edition: number) {
-  const shown = new Shown(kernel.start.publication, editionAt(kernel, of, edition));
+  const { document, project } = editionAt(kernel, of, edition);
   return {
-    title: shown.title,
-    matterStake: matterStakeOf(kernel, shown.edition.project),
+    title: document.document.title,
+    matterStake: matterStakeOf(kernel, project),
     laterMissing: laterMissing(kernel, of),
   };
 }
@@ -438,13 +377,6 @@ export function entryPage(
 const latest = (first: Instant, ...rest: readonly Instant[]): Instant =>
   rest.reduce((last, one) => (compareInstants(one, last) > 0 ? one : last), first);
 
-/** When the order that withholds something was placed, or nothing where none does. */
-const orderedAt = (kernel: Kernel, given: object | string): readonly Instant[] => {
-  if (typeof given === "string" || !("withheld" in given)) return [];
-  const { case: of, entry } = given.withheld as OrderRef;
-  return [entryAt(kernel, of, entry).publishedAt];
-};
-
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
 export function feedPage(kernel: Kernel, of: Id<"CASE">): Outcome<FeedPage, CaseUnknown> {
   const editions = editionsOf(kernel.start.publication, of);
@@ -462,19 +394,17 @@ export function feedPage(kernel: Kernel, of: Id<"CASE">): Outcome<FeedPage, Case
         ...[takenBack, copyDeleted].flatMap((later) =>
           later === null ? [] : [entryAt(kernel, of, later.by).publishedAt],
         ),
-        ...orderedAt(kernel, entry.says),
       ),
       entry,
     };
   });
-  const named = caseNamed(kernel, of, newest.edition);
   return accept({
     ...headOf(kernel, { at: "feed", case: of }),
     at: "feed",
     case: of,
     firstEdition: first.sha256,
-    ...named,
-    updated: latest(first.publishedAt, ...entries.map(({ updated }) => updated), ...orderedAt(kernel, named.title)),
+    ...caseNamed(kernel, of, newest.edition),
+    updated: latest(first.publishedAt, ...entries.map(({ updated }) => updated)),
     entries,
   });
 }
@@ -493,8 +423,6 @@ function passed(of: Id<"CASE">, edition: number, after: string | null): number |
 }
 
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-// canon:m3nb22 — A count is a disclosure
 export function sealsPage(
   kernel: Kernel,
   of: Id<"CASE">,
@@ -507,36 +435,27 @@ export function sealsPage(
   if (!found.ok) return found;
   const over = passed(of, edition, after);
   if (over === null) return refuse("position_unknown");
-  const shown = new Shown(kernel.start.publication, found.value);
   const page = {
     ...headOf(kernel, { at: "seals", case: of, edition, after }),
     at: "seals" as const,
     case: of,
     edition,
     after,
-    title: shown.title,
-    matterStake: matterStakeOf(kernel, found.value.project),
-    laterMissing: laterMissing(kernel, of),
+    ...caseNamed(kernel, of, edition),
   };
-  const deleted = deletedOf(found.value);
-  if (deleted !== null) return accept({ ...page, openings: deleted, next: null });
-  const whole = wholeWithheldBy(found.value);
-  if (whole !== null) return accept({ ...page, openings: withheld(whole), next: null });
   // Texts may be long, so one is read at a time and no more than the page takes.
-  const openings: (SealShown | Withheld)[] = [];
+  const opened: SealShown[] = [];
   let next: string | null = null;
   let left = roomBeside(page);
   while (next === null) {
-    const [opened] = openingsOf(kernel, { case: of, edition }, over + openings.length, 1);
-    if (opened === undefined) break;
-    const by = openingWithheldBy(kernel, opened, found.value);
-    const item = by === null ? opened.shown : withheld(by);
-    left -= bytesOf(item) + 1;
-    if (openings.length === limit || (left < 0 && openings.length > 0))
-      next = `${openingsTag(of, edition)}.${over + openings.length}`;
-    else openings.push(item);
+    const [one] = openingsOf(kernel, { case: of, edition }, over + opened.length, 1);
+    if (one === undefined) break;
+    left -= bytesOf(one.shown) + 1;
+    if (opened.length === limit || (left < 0 && opened.length > 0))
+      next = `${openingsTag(of, edition)}.${over + opened.length}`;
+    else opened.push(one.shown);
   }
-  return accept({ ...page, openings, next });
+  return accept({ ...page, openings: opened, next });
 }
 
 // ---- a fingerprint, and how to check ----
@@ -550,31 +469,17 @@ export function fingerprintPage(kernel: Kernel, digest: Sha256Hex): FingerprintP
     sha256: digest,
   };
   const places = whereIs(kernel.start.publication, digest);
-  if (places.ok) {
-    const pathBy = pathJudge(kernel.start.publication);
-    const shown = places.value.map((place) => {
-      const by = pathBy(place);
-      return by !== null && "path" in place ? { at: place.at, path: withheld(by) } : place;
-    });
-    return { ...head, found: "published", places: shown, laterMissing: casesLacking(kernel, places.value) };
-  }
-  if (places.code === "file_withheld" && places.order !== undefined)
-    return { ...head, found: "withheld", by: places.order };
+  if (places.ok)
+    return { ...head, found: "published", places: places.value, laterMissing: casesLacking(kernel, places.value) };
   const opened = openingOf(kernel, digest);
   if (opened === null) return { ...head, found: "not_published", putBackAt: putBackAt(kernel.start.docket) };
-  const lacking = casesLacking(kernel, [opened]);
-  const gone = openingDeletedBy(kernel, opened);
-  if (gone !== null)
-    return { ...head, found: "published", places: [{ at: opened.at, deletedBy: gone }], laterMissing: lacking };
-  const by = openingOrder(kernel, opened);
-  return by === null
-    ? {
-        ...head,
-        found: "published",
-        places: [{ at: opened.at, sealOf: opened.shown.week }],
-        laterMissing: lacking,
-      }
-    : { ...head, found: "withheld", by };
+  const { at, shown } = opened;
+  return {
+    ...head,
+    found: "published",
+    places: [{ at, sealOf: shown.week }],
+    laterMissing: casesLacking(kernel, [opened]),
+  };
 }
 
 // canon:qmqx5v — Anybody can review, and even recreate, a published case without a Civicsmith copy

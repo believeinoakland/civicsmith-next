@@ -14,7 +14,7 @@
 
 import type { NS_DOCKET, NS_RATIFY, SshPublicKey } from "@civicsmith/found-signatures";
 import type { Fetching } from "@civicsmith/intake-fetch";
-import type { Branded, Id, Instant, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
+import type { Branded, Id, Instant, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type { Op, PackageOps } from "@civicsmith/kernel-ops";
 import type { TeamReader } from "@civicsmith/kernel-record";
@@ -44,11 +44,9 @@ import type {
   EntryRef,
   EntryUnknown,
   NumbersStand,
-  OrderRef,
   PositionUnknown,
   PublicDocket,
   PublishedEntry,
-  Stamp,
 } from "@civicsmith/slice-public-docket";
 import type {
   CaseArchives,
@@ -56,7 +54,6 @@ import type {
   FileLost,
   FilePlace,
   FileUnknown,
-  FileWithheld,
   Publication,
   PublishedCase,
   PublishedEdition,
@@ -748,15 +745,15 @@ export type PageHead = {
 
 /** Why something later of a published case may be missing here, as `NumbersStand` has it: the copy was put back, when,
  *  and no owner has said since whether anything later was published; or an owner found that something was, which this
- *  copy lacks, with the last edition and the last entry published. What an order withheld or a deletion took by an
- *  entry that is missing may be shown again meanwhile. On a page it is `null` for a case that lacks nothing. */
+ *  copy lacks, with the last edition and the last entry published. What a deletion took by an entry that is missing
+ *  may be shown again meanwhile. On a page it is `null` for a case that lacks nothing. */
 // canon:krb8v7 — A published case is revised only as a new edition
 export type LaterMissing = Exclude<NumbersStand, { readonly numbers: "sure" }>;
 
 /** The most items a page of a list holds, which is what the door gives; an op takes a limit of one to this. A page
  *  holds fewer, and at least one, where more would take it past `PUBLIC_PAGE_BYTES`; only `next` says whether it is
- *  the last. A position from outside is judged by its form alone (`readPosition`), so what comes of one tells nothing
- *  of what a court order withholds; one of another list is `position_unknown`. */
+ *  the last. A position from outside is judged by its form alone (`readPosition`); one of another list is
+ *  `position_unknown`. */
 export const PUBLIC_PAGE_MOST: 100 = PUBLIC_PAGE_MOSTImpl;
 
 /** The most bytes, as UTF-8, of the canonical JSON of a page another copy takes, and the most `readPulledPage` reads, of
@@ -769,12 +766,12 @@ export const PUBLIC_PAGE_BYTES: 8388608 = PUBLIC_PAGE_BYTESImpl;
  *  within it. */
 export const PUBLIC_PAGE_DEPTH: 32 = PUBLIC_PAGE_DEPTHImpl;
 
-/** The same two bounds of a case's page, which holds an edition's whole text and every signature of it: 32 MiB, and as
- *  deep as a case document may nest beneath where the page has it, with an order's `Withholding` in the place of a value
- *  at its deepest. A page given here is always within the second. It is given whole where it is past the first, as one of a case of many thousands of documents can be: another copy then
- *  refuses it as too large, and that case is brought to it as files. */
+/** The same two bounds of a case's page, which holds an edition's whole text and every signature of it: 32 MiB, and the
+ *  nesting of any other page. A page given here is always within the second. It is given whole where it is past the
+ *  first, as one of a case of many thousands of documents can be: another copy then refuses it as too large, and that
+ *  case is brought to it as files. */
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
-export const PUBLIC_CASE_LIMITS: { readonly bytes: 33554432; readonly depth: 37 } = PUBLIC_CASE_LIMITSImpl;
+export const PUBLIC_CASE_LIMITS: { readonly bytes: 33554432; readonly depth: 32 } = PUBLIC_CASE_LIMITSImpl;
 
 /** The team's own page: who it is, as far as it chose to say, and its signing keys. */
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
@@ -787,75 +784,49 @@ export type TeamPage = PageHead & {
 };
 
 /** The published cases, the most recently published first, each with the stake in its own matter and whether something
- *  later of it may be missing; and the position the
- *  page begins after, or `null` for the start. `firstReliedOn` is the first finding the newest edition relies on, in
- *  the case's order, in its own words; what an order withholds of it said in its place, as where it withholds whether
- *  an earlier one is relied on, or its key, by which the words would tell which it is; and `null` where the case
- *  relies on none, or that edition was deleted (`standing`). */
+ *  later of it may be missing; and the position the page begins after, or `null` for the start. `firstReliedOn` is the
+ *  first finding the newest edition relies on, in the case's order, in its own words, or `null` where the case relies on
+ *  none. */
 // canon:7xc2hd — The public never reaches the working record
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export type CasesPage = PageHead & {
   readonly at: "cases";
   readonly after: string | null;
   readonly cases: readonly (PublishedCase & {
-    readonly firstReliedOn: string | Withheld | null;
+    readonly firstReliedOn: string | null;
     readonly matterStake: MatterStake;
     readonly laterMissing: LaterMissing | null;
   })[];
   readonly next: string | null;
 };
 
-/** Something a court order withholds, said where it would have stood, by the order; by the one placed first, where
- *  several withhold it. */
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-export type Withheld = { readonly withheld: OrderRef };
-
-/** Something of an edition since deleted for cause, said where it would have stood, by the docket entry that deleted the
- *  edition and says why. It is said whatever an order withholds. */
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-export type Deleted = { readonly deleted: EntryRef };
-
-/** A bar as it may be shown, each axis by itself; an axis is withheld whole where an order names any part of it. */
-// canon:qf0mbd — A project's bar is a grade for capture and one for connection, with testimony shown beside them
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-export type BarShown = { readonly [A in keyof Bar]: Bar[A] | Withheld };
-
-/** A strength as it may be shown, each axis by itself; an axis is withheld whole where an order names any part of
- *  it. A letter whose `sourceWithheld` is true is never shown without the mark "source withheld". */
-// canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-export type StrengthShown = { readonly [A in keyof FrozenStrength]: FrozenStrength[A] | Withheld };
-
 /** What a finding opens with, for one case: its key in the case; its question; its role and the project's bar, `null`
  *  where the project declared none; then its strength, a letter for each axis and never one for all; and how that
- *  strength stands to the bar, axis by axis, or `null` where any of the bar or of the strength is withheld, since it
- *  would tell of what is. It is read from the signed text as it may be shown, and nothing is judged again. Whatever an
- *  order withholds of it, by naming the field or one that holds it, is said in its place. */
+ *  strength stands to the bar, axis by axis. It is read from the signed text, and nothing is judged again. A letter whose
+ *  `sourceWithheld` is true is never shown without the mark "source withheld". */
 // canon:681g39 — On the public page each finding opens with its role and the project's bar, then its grades against the bar
 // canon:qf0mbd — A project's bar is a grade for capture and one for connection, with testimony shown beside them
 // canon:5ph26k — A case has no strength of its own
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+// canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
 export type FindingOpening = {
-  readonly key: string | Withheld;
-  readonly question: Id<"INQ"> | Withheld;
-  readonly role: FindingRole | Withheld;
-  readonly bar: BarShown | null | Withheld;
-  readonly strength: StrengthShown | Withheld;
-  readonly against: AgainstBar | null;
+  readonly key: string;
+  readonly question: Id<"INQ">;
+  readonly role: FindingRole;
+  readonly bar: Bar | null;
+  readonly strength: FrozenStrength;
+  readonly against: AgainstBar;
 };
 
 /** One signature a reader can check by itself with ordinary tools: what it is over, the exact statement signed, the
  *  namespace, and the armored signature, followed where one signature covers several statements by the lines that make
- *  it this one's (`stateTogether` of `found/signatures`), or `null` where an order withholds it or the text it is over. The key is the
- *  edition's. */
+ *  it this one's (`stateTogether` of `found/signatures`). The key is the edition's. */
 // canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
 export type SignedStatement = {
   readonly over: "case" | { readonly finding: string } | { readonly material: Sha256Hex };
   readonly statement: string;
   readonly namespace: typeof NS_RATIFY;
-  readonly signature: string | null;
+  readonly signature: string;
 };
 
 /** One edition of a case in the list of them: its number, its signed text's digest, when it was published and how it
@@ -869,46 +840,29 @@ export type EditionListed = {
 };
 
 /** An edition as a page gives it: all that `publishedEdition` answers, the name the team went by when it published
- *  among it, shown beside the slug at the head of the case and said to be no part of what was signed; its signed text
- *  as it may be shown. Shown whole, it is the text itself, from which `readCaseDocument` gives the facts it states;
- *  in part, the facts, each field an order withholds replaced by its `Withholding`; and of an edition deleted, the
- *  entry that deleted it, beside its number and its digest, which stay. One from which a document was deleted is shown
- *  as it was: the note of what was done and why, which stands in the document's place, is its stamp `document_deleted`,
- *  by the fingerprint the text states of it. Its signature is among the page's. */
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+ *  among it, shown beside the slug at the head of the case and said to be no part of what was signed; its signed text,
+ *  from which `readCaseDocument` gives the facts it states. One from which a document was deleted is shown as it was: the
+ *  note of what was done and why, which stands in the document's place, is its stamp `document_deleted`, by the
+ *  fingerprint the text states of it. Its signature is among the page's. */
 // canon:j4vjy6 — A display name is the team's own words, never in signed material, always shown with the slug
 // canon:wbh9js — The public page of an edition shows when it was signed and when it was published
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-export type EditionShown = Omit<PublishedEdition, "document"> & {
-  readonly document:
-    | { readonly shown: "whole"; readonly text: string }
-    | { readonly shown: "in_part"; readonly facts: JsonValue }
-    | { readonly shown: "withheld" }
-    | { readonly shown: "deleted"; readonly by: EntryRef };
-};
+export type EditionShown = Omit<PublishedEdition, "document"> & { readonly document: { readonly text: string } };
 
 /** A document of an edition that can't be had from it now, by its place among the `materials` of the edition's text,
- *  counted from zero: a court order withholds its file, whichever part of the order names it and in whichever form, by
- *  the order placed first; or it was destroyed alone, by the docket entry that did. One of which both hold is given for
- *  each. Why stands in the stamp of that order or entry. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+ *  counted from zero: it was destroyed alone, by the docket entry that did. Why stands in the stamp of that entry. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-export type DocumentTaken = { readonly at: number } & (Withheld | Deleted);
+export type DocumentTaken = { readonly at: number; readonly deleted: EntryRef };
 
 /** A published case as a reader meets it, at one edition: whether that edition was asked for or is the newest; the
- *  edition, with when it was signed and when it was published, its text as it may be shown, its links, its stamps and
- *  what is withheld; how each finding opens, in the case's order; its signatures, one withheld where its statement or
- *  what it is over would tell a key or a question that is; the stake the team declares in the case's own matter; every
- *  edition; its case file, by digest, `files` being how many it was published with, one deleted since among them, and
- *  `filesDeleted` each of these by its path, or by the order that withholds the manifest, which states every path, and
- *  the entry that deleted it, so that a check that misses it can be told why; how many entries its docket has;
- *  `documentsTaken`, each document to say it of in its place, and none where the list of documents, or the whole text,
- *  isn't shown; and `removed`, for whoever would build on the edition: what was taken from it, by which stamps, that its conclusions weren't changed,
- *  and which later one to rely on instead, or `null` where nothing is, or it was deleted whole. An edition deleted is answered as any other
- *  is, and says so, with why among its stamps, and gives nothing it said; as the newest it is answered where no edition
- *  is named, since an older one is never put in its place. It gives the case no strength of its own, and says nothing of
- *  a case prepared or a project hidden. */
+ *  edition, with when it was signed and when it was published, its text, its links and its stamps; how each finding
+ *  opens, in the case's order; its signatures; the stake the team declares in the case's own matter; every edition; its
+ *  case file, by digest, `files` being how many it was published with, one deleted since among them, and `filesDeleted`
+ *  each of these by its path, and the entry that deleted it, so that a check that misses it can be told why; how many
+ *  entries its docket has; `documentsTaken`, each document to say it of in its place; and `removed`, for whoever would
+ *  build on the edition: what was taken from it, by which stamps, that its conclusions weren't changed, and which later
+ *  one to rely on instead, or `null` where nothing is. It gives the case no strength of its own, and says nothing of a
+ *  case prepared or a project hidden. */
 // canon:zxpz05 — Public page
 // canon:681g39 — On the public page each finding opens with its role and the project's bar, then its grades against the bar
 // canon:wbh9js — The public page of an edition shows when it was signed and when it was published
@@ -917,7 +871,6 @@ export type DocumentTaken = { readonly at: number } & (Withheld | Deleted);
 // canon:5ph26k — A case has no strength of its own
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
 export type CasePage = PageHead & {
   readonly at: "case";
@@ -926,21 +879,17 @@ export type CasePage = PageHead & {
   readonly documentsTaken: readonly DocumentTaken[];
   readonly removed: RemovedFrom | null;
   readonly laterMissing: LaterMissing | null;
-  /** Withheld as one where an order withholds the whole edition, or all its findings, their number included. */
-  readonly findings: readonly (FindingOpening | Withheld)[] | Withheld | Deleted;
-  /** Withheld, or deleted, as one where `findings` is. */
-  readonly signatures: readonly (SignedStatement | Withheld)[] | Withheld | Deleted;
+  readonly findings: readonly FindingOpening[];
+  readonly signatures: readonly SignedStatement[];
   readonly matterStake: MatterStake;
   readonly editions: readonly EditionListed[];
-  readonly caseFile:
-    | {
-        readonly manifest: Sha256Hex;
-        readonly completeEdition: Sha256Hex;
-        readonly files: number;
-        readonly archives: CaseArchives;
-        readonly filesDeleted: readonly { readonly path: string | Withheld; readonly by: EntryRef }[];
-      }
-    | Deleted;
+  readonly caseFile: {
+    readonly manifest: Sha256Hex;
+    readonly completeEdition: Sha256Hex;
+    readonly files: number;
+    readonly archives: CaseArchives;
+    readonly filesDeleted: readonly { readonly path: string; readonly by: EntryRef }[];
+  };
   readonly docketEntries: number;
 };
 
@@ -949,17 +898,11 @@ export type CasePage = PageHead & {
  *  edition number; its claim; how it opens there, never joined with another case's; how the edition stands; and what
  *  was taken from it, for whoever would cite it or build on it, as `CasePage` has it.
  *
- *  An edition is listed only where what may be shown of it still names the question as its finding. Where an order
- *  withholds that, or the whole edition, or the edition was deleted, it is left out, and neither the page's length nor `next` tells: a page is
- *  filled past it, and `next`, where an edition that may be shown follows, stands after the last one listed.
- *  `someWithheld` says whether any published edition is withheld so now, or was deleted (`anyFindingWithheld`), whatever
- *  question it has. It is the same on every question's page, so it tells nothing of this one. None listed therefore says that no
- *  published case has the question, or, where `someWithheld`, none that may be shown. That is all that is said of a
- *  question never published, hidden or never asked. */
+ *  None listed says that no published case has the question, which is all that is said of a question never published,
+ *  hidden or never asked. */
 // canon:6cn64k — A finding serves many cases, and a project may span several
 // canon:5ph26k — A case has no strength of its own
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
 export type FindingPage = PageHead & {
@@ -967,16 +910,15 @@ export type FindingPage = PageHead & {
   readonly question: Id<"INQ">;
   readonly published: readonly {
     readonly in: EditionRef;
-    readonly title: string | Withheld;
+    readonly title: string;
     readonly matterStake: MatterStake;
     readonly laterMissing: LaterMissing | null;
-    readonly findingEdition: number | Withheld;
-    readonly claim: string | Withheld;
+    readonly findingEdition: number;
+    readonly claim: string;
     readonly opening: FindingOpening;
     readonly standing: EditionStanding;
     readonly removed: RemovedFrom | null;
   }[];
-  readonly someWithheld: boolean;
   readonly next: string | null;
 };
 
@@ -993,7 +935,7 @@ export type DocketPage = PageHead & {
   readonly at: "docket";
   readonly case: Id<"CASE">;
   readonly after: string | null;
-  readonly title: string | Withheld | Deleted;
+  readonly title: string;
   readonly matterStake: MatterStake;
   readonly laterMissing: LaterMissing | null;
   readonly namespace: typeof NS_DOCKET;
@@ -1002,7 +944,7 @@ export type DocketPage = PageHead & {
   readonly next: string | null;
 };
 
-/** One entry of a case's docket, as a stamp or an order points to it, with the stake in the case's matter. */
+/** One entry of a case's docket, as a stamp points to it, with the stake in the case's matter. */
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 export type EntryPage = PageHead & {
@@ -1015,19 +957,17 @@ export type EntryPage = PageHead & {
 };
 
 /** A case's feed: the digest of its first edition's signed text, which stands for the case wherever the copy moves; its
- *  title, that of its newest edition; the stake in its matter; when it last changed: an entry placed, one that deletes an
- *  edition among them, an order that withholds something it shows, or,
- *  with neither, the case published; and its newest entries, newest first, at most `PUBLIC_PAGE_MOST`, each with its
- *  address and when what is shown of it last changed: when it was placed, taken back, or withheld by the order that
- *  withholds it, so that a feed reader that holds its words takes it again. Nobody subscribes to it and nobody
- *  is told: whoever wants it asks, and no list of them is kept. */
+ *  title, that of its newest edition; the stake in its matter; when it last changed: an entry placed, or, with none, the
+ *  case published; and its newest entries, newest first, at most `PUBLIC_PAGE_MOST`, each with its address and when what
+ *  is shown of it last changed: when it was placed or taken back, or the copy it carried was deleted. Nobody subscribes
+ *  to it and nobody is told: whoever wants it asks, and no list of them is kept. */
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 export type FeedPage = PageHead & {
   readonly at: "feed";
   readonly case: Id<"CASE">;
   readonly firstEdition: Sha256Hex;
-  readonly title: string | Withheld | Deleted;
+  readonly title: string;
   readonly matterStake: MatterStake;
   readonly laterMissing: LaterMissing | null;
   readonly updated: Instant;
@@ -1050,63 +990,49 @@ export type SealShown = {
 };
 
 /** The weekly seals opened for one edition, in the order opened: the case, its title, the stake in its matter, the
- *  edition, the position the page begins after, or `null` for the start, and the openings. An opening is given whole
- *  or not at all: one with a line whose record an order now withholds the naming of in that edition is `Withheld`,
- *  and its week is not said. They are withheld as one where an order withholds the whole edition, their number
- *  included, and so are they not shown of an edition deleted, since each names what only that edition named. A copy of an
- *  opening somebody holds is checked beside the case file they hold as before.
+ *  edition, the position the page begins after, or `null` for the start, and the openings. A copy of an opening somebody
+ *  holds is checked beside the case file they hold as before.
  *
  *  None listed says that none was opened so far, never that no work was done: a week may still open once it has its
  *  timestamp. That lines stay closed is not said, here or in any opening. The page as drawn always says, beside the
  *  openings, what they do not prove (`Opening`) and where the specification is. */
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:m3nb22 — A count is a disclosure
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 export type SealsPage = PageHead & {
   readonly at: "seals";
   readonly case: Id<"CASE">;
   readonly edition: number;
   readonly after: string | null;
-  readonly title: string | Withheld | Deleted;
+  readonly title: string;
   readonly matterStake: MatterStake;
   readonly laterMissing: LaterMissing | null;
-  readonly openings: readonly (SealShown | Withheld)[] | Withheld | Deleted;
+  readonly openings: readonly SealShown[];
   readonly next: string | null;
 };
 
 /** Where a published opening of a weekly seal is: the edition it was opened for, and its week. */
 export type SealFilePlace = { readonly at: EditionRef; readonly sealOf: SealWeek };
 
-/** Where a published file is, in a case file, at a path made with a finding's key or a document's digest that an order
- *  withholds from the edition: the edition, and the order in the path's place. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-export type WithheldPath = { readonly at: EditionRef; readonly path: Withheld };
-
 /** Whether the team published bytes of a digest: where, in every case and docket that has them, or as an opened seal, or
- *  had them in an edition since deleted, or as or with a document deleted from one that stands, by the entry that
- *  deleted it, so that whoever holds the file still learns that the team published it and has destroyed it, whatever an
- *  order withholds; that they were and a court order withholds them; or that nothing published has them. The last is an answer, no
- *  refusal and no fault of anyone's file: a file never published, the original of a photo or a document whose copy alone was, and a file
- *  not yet published are not told apart. In a copy put back, `laterMissing` names each case among the places of which
- *  something later may be missing, by which the file may have been withheld or deleted since; and where nothing has the
- *  file, `putBackAt` says when the copy was last put back, since something published before then may be missing here
- *  and have it. That bytes were published says these bytes, where they are said to come from
- *  and when, and never that they are true or an official record. */
+ *  had them as or with a document deleted from an edition, by the entry that deleted it, so that whoever holds the file
+ *  still learns that the team published it and has destroyed it; or that nothing published has them. The last is an
+ *  answer, no refusal and no fault of anyone's file: a file never published, the original of a photo or a document whose
+ *  copy alone was, and a file not yet published are not told apart. In a copy put back, `laterMissing` names each case
+ *  among the places of which something later may be missing, by which the file may have been deleted since; and where
+ *  nothing has the file, `putBackAt` says when the copy was last put back, since something published before then may be
+ *  missing here and have it. That bytes were published says these bytes, where they are said to come from and when, and
+ *  never that they are true or an official record. */
 // canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
 // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
 // canon:wft8ra — Verification is mechanical
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export type FingerprintPage = PageHead & { readonly at: "fingerprint"; readonly sha256: Sha256Hex } & (
     | {
         readonly found: "published";
-        readonly places: readonly (FilePlace | WithheldPath | SealFilePlace)[];
+        readonly places: readonly (FilePlace | SealFilePlace)[];
         readonly laterMissing: readonly Id<"CASE">[];
       }
-    | { readonly found: "withheld"; readonly by: OrderRef }
     | { readonly found: "not_published"; readonly putBackAt: Instant | null }
   );
 
@@ -1236,16 +1162,16 @@ export type ByteRange = { readonly offset: number; readonly length: number };
 export type ProgramUnavailable = "program_unavailable";
 
 /** A file served to anyone, whether a file of the published record, an opened seal by its text's digest, the logo or
- *  what Civicsmith publishes to check a case with: its digest and size, told without reading it; a name to save it
- *  by, which tells nothing an order withholds; its media type; how it may be shown; and a reader of any range of it, which judges a court order again at each
- *  read, so that one placed while the file is being taken stops the rest; and `laterMissing`, each case that carries
+ *  what Civicsmith publishes to check a case with: its digest and size, told without reading it; a name to save it by;
+ *  its media type; how it may be shown; and a reader of any range of it, which looks again at each read whether the file
+ *  was deleted, so that a deletion while it is being taken stops the rest; and `laterMissing`, each case that carries
  *  it of which something later may be missing here, which whoever serves it says beside it, since its bytes can't.
  *
  *  What a case carries came from outside and may be made to do harm. So only what Civicsmith itself wrote is ever
  *  `in_page`: a complete edition, as HTML; a manifest, a signed text, a signature, an opened seal, the keys and a
  *  specification, as plain text or JSON; and the logo. Everything else is `download`, as `application/octet-stream`,
  *  whatever its name says, and is never opened by a browser under the team's own address. */
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 export type PublicFile = {
   readonly sha256: Sha256Hex;
@@ -1259,8 +1185,8 @@ export type PublicFile = {
   ) => Promise<
     Outcome<
       Uint8Array,
-      FileUnknown | FileWithheld | FileDeleted | FileLost | RangeMalformed | FilesUnavailable | ProgramUnavailable,
-      { readonly order?: EntryRef }
+      FileUnknown | FileDeleted | FileLost | RangeMalformed | FilesUnavailable | ProgramUnavailable,
+      { readonly by?: EntryRef }
     >
   >;
 };
@@ -1275,9 +1201,9 @@ export type PublicAnswer =
   | { readonly as: "file"; readonly file: PublicFile; readonly tag: Sha256Hex }
   | { readonly as: "unchanged"; readonly tag: Sha256Hex };
 
-/** Why the door has no answer: nothing of that name is published; an order withholds the file; it was deleted wherever it
- *  was carried, which the detail's `order`, a docket entry, says why; or Civicsmith could not
- *  read it, which is said as its own failure and never as anything about the case. */
+/** Why the door has no answer: nothing of that name is published; the file was deleted wherever it was carried,
+ *  which the detail's `by`, a docket entry, says why; or Civicsmith could not read it, which is said as its own
+ *  failure and never as anything about the case. */
 // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 export type PublicRefusal =
@@ -1288,7 +1214,6 @@ export type PublicRefusal =
   | LogoUnset
   | KeysNotCopied
   | PositionUnknown
-  | FileWithheld
   | FileDeleted
   | FileLost
   | FilesUnavailable
@@ -1307,45 +1232,41 @@ export type KeysNotCopied = "keys_not_copied";
  *  op's.
  *
  *  The edge draws a page for a person, or gives it as canonical JSON where the address asks for data, a feed as
- *  `writeFeed` writes it. No answer may be kept by anything between and shown again without asking: a court order takes
- *  hold at the next request, and the tag makes asking cheap. */
+ *  `writeFeed` writes it. No answer may be kept by anything between and shown again without asking: a deletion takes hold
+ *  at the next request, and the tag makes asking cheap. */
 // canon:gpxv9c — The public reads need no credential and are answered from the published record only
 // canon:3a0xv6 — Published: signed editions, pinned by hash and read-only, all the public door reads
 // canon:7xc2hd — The public never reaches the working record
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:rpzs7r — Rebuilding the published record needs nothing
 export const openPublic: (
   publicRead: PublicRead,
   target: PublicTarget,
   holds: string | null,
-) => Promise<Outcome<PublicAnswer, PublicRefusal, { readonly order?: EntryRef }>> = openPublicImpl;
+) => Promise<Outcome<PublicAnswer, PublicRefusal, { readonly by?: EntryRef }>> = openPublicImpl;
 
 // ---- the feed's text ----
 
-/** The keys of the words a feed prints: its title and each entry's, by kind; what stands where an order withholds an
- *  entry or a title, the edition whose title it is was deleted, or an entry was taken back; the stake the team declares, its stake in the case's own matter,
- *  and that the latter was never told; and that something later of the case may be missing. */
+/** The keys of the words a feed prints: its title and each entry's, by kind; what is said of an entry taken back;
+ *  the stake the team declares, its stake in the case's own matter, and that the latter was never told; and that
+ *  something later of the case may be missing. */
 // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type FeedWordKey =
   | "feed.title"
-  | "feed.title_withheld"
-  | "feed.title_deleted"
   | "feed.stake"
   | "feed.matter_stake"
   | "feed.matter_stake_untold"
   | "feed.later_missing"
   | `entry.${EntryBody["kind"]}`
-  | "entry.withheld"
   | "entry.taken_back";
 
 /** A feed's words, a phrase for each key, `{name}` in one filled from the page. The edge gives them, so a kind of entry
  *  without words does not compile. Every phrase may name `{team}`, the display name or, without one, the slug;
  *  `{slug}`; and `{case}`. Each may also name what it speaks of: `feed.title`, `{title}`; a stake's, `{stake}` and
  *  `{since}`; an entry's, `{entry}` and `{date}`; `entry.taken_back`, besides those, `{what}`, the phrase of the entry's
- *  kind, and `{by}` and `{byDate}`, of the entry that took it back; and what an order withholds, or a deletion took
- *  away, `{orderCase}` and `{orderEntry}`, of the order's entry or the deletion's. */
+ *  kind, and `{by}` and `{byDate}`, of the entry that took it back. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type FeedWords = Readonly<Record<FeedWordKey, string>>;
 
@@ -1354,51 +1275,33 @@ export type OriginUnknown = "origin_unknown";
 
 /** Takes a feed's page and its words and returns the Atom document a feed reader takes. An entry's id is the digest of
  *  its signed text and the feed's is `firstEdition`, each as an address of the `ni` scheme (RFC 6920), so that no entry
- *  is shown twice, whatever address the copy moves to, or when an order withholds it. The addresses are links only.
+ *  is shown twice, whatever address the copy moves to. The addresses are links only.
  *  Every text of the page's is written as text, never as markup. Pure: the same page and words give the same bytes. */
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
 export const writeFeed: (page: FeedPage, words: FeedWords) => Outcome<string, OriginUnknown> = writeFeedImpl;
 
 // ---- reading another team's pages ----
 
-/** An edition's standing as another team's copy says it. One of an older release doesn't say why an order stamped the
- *  edition, and the stamp then has no `why`. */
-export type PulledStanding = Omit<EditionStanding, "stamps"> & {
-  readonly stamps: readonly (
-    | Exclude<Stamp, { readonly is: "ordered" }>
-    | (Omit<Extract<Stamp, { readonly is: "ordered" }>, "why"> &
-        Partial<Pick<Extract<Stamp, { readonly is: "ordered" }>, "why">>)
-  )[];
-};
-
-type PulledListed = Omit<EditionListed, "standing"> & { readonly standing: PulledStanding };
-type PulledFiles = Exclude<CasePage["caseFile"], Deleted>;
-
 /** The pages one team's copy, or a directory, takes from another's. A copy of an older release says nothing of what was
- *  taken from an edition beside its stamps (`documentsTaken`, `removed`, `filesDeleted`, a stamp's `why`), nor whether
+ *  taken from an edition beside its stamps (`documentsTaken`, `removed`, `filesDeleted`), nor whether
  *  something later may be missing (`laterMissing`). Its page is read all the same, and what it doesn't say is absent:
  *  untold, which is neither that nothing was taken nor that nothing is missing. */
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
 export type PulledPage =
   | TeamPage
   | (Omit<CasesPage, "cases"> & {
-      readonly cases: readonly (Omit<CasesPage["cases"][number], "standing" | "laterMissing"> & {
-        readonly standing: PulledStanding;
+      readonly cases: readonly (Omit<CasesPage["cases"][number], "laterMissing"> & {
         readonly laterMissing?: LaterMissing | null;
       })[];
     })
-  | (Omit<CasePage, "edition" | "documentsTaken" | "removed" | "laterMissing" | "editions" | "caseFile"> & {
-      readonly edition: Omit<EditionShown, "standing"> & { readonly standing: PulledStanding };
+  | (Omit<CasePage, "documentsTaken" | "removed" | "laterMissing" | "caseFile"> & {
       readonly documentsTaken?: CasePage["documentsTaken"];
       readonly removed?: RemovedFrom | null;
       readonly laterMissing?: LaterMissing | null;
-      readonly editions: readonly PulledListed[];
-      readonly caseFile: (Omit<PulledFiles, "filesDeleted"> & Partial<Pick<PulledFiles, "filesDeleted">>) | Deleted;
+      readonly caseFile: Omit<CasePage["caseFile"], "filesDeleted"> &
+        Partial<Pick<CasePage["caseFile"], "filesDeleted">>;
     })
-  | (Omit<DocketPage, "laterMissing" | "editions"> & {
-      readonly laterMissing?: LaterMissing | null;
-      readonly editions: readonly PulledListed[];
-    });
+  | (Omit<DocketPage, "laterMissing"> & { readonly laterMissing?: LaterMissing | null });
 
 /** The page is in a format this package does not read; the detail is what it names, or `null` for none. */
 export type PublicFormatUnknown = "public_format_unknown";

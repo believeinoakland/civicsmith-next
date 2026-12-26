@@ -217,8 +217,7 @@ export const Cases = casesObject({
         ],
       );
       // The text is the signed one, from which anyone has the case's facts and its digest.
-      assert.equal(one.edition.document.shown, "whole");
-      const text = one.edition.document.shown === "whole" ? one.edition.document.text : "";
+      const { text } = one.edition.document;
       assert.equal(sha256(text), first.document);
       assert.deepEqual(checkCaseDocument(value(readCaseDocument(text))), []);
     },
@@ -480,7 +479,7 @@ export const Cases = casesObject({
       await publish(w, restated);
       const all = await page(w, { at: "finding", question: LEASE_Q, after: null });
       assert.deepEqual(
-        all.published.map((one) => [one.in.case, one.in.edition, one.claim, "role" in one.opening && one.opening.role]),
+        all.published.map((one) => [one.in.case, one.in.edition, one.claim, one.opening.role]),
         [
           [of, 1, CLAIM, "relied_on"],
           [of, 2, CLAIM, "relied_on"],
@@ -490,7 +489,6 @@ export const Cases = casesObject({
       const [, , without] = all.published;
       assert.deepEqual([without?.opening.bar, without?.opening.against], [null, { stands: "no_bar" }]);
       assert.equal(all.next, null);
-      assert.equal(all.someWithheld, false);
       const walked = [];
       let after: string | null = null;
       do {
@@ -501,7 +499,7 @@ export const Cases = casesObject({
       } while (after !== null);
       assert.deepEqual(walked, all.published);
       const none = await page(w, { at: "finding", question: id<"INQ">("INQ-2026-0009-never-asked"), after: null });
-      assert.deepEqual([none.published, none.next, none.someWithheld], [[], null, false]);
+      assert.deepEqual([none.published, none.next], [[], null]);
     },
 
   // canon:13rwhh — After publication the world responds without changing the case, on a docket that grows beside it
@@ -547,6 +545,19 @@ export const Cases = casesObject({
     assert.deepEqual([empty.entries, empty.updated], [[], publishedAt]);
   },
 
+  "the list of cases gives the first finding each relies on, though one it does not rely on stands before it": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    await publish(w, caseOf(newCase(w), TWO_FINDINGS, [{ key: "dredging", role: "supporting" }, { key: "lease" }]));
+    const { cases } = await page(w, { at: "cases", after: null });
+    assert.deepEqual(
+      cases.map(({ firstReliedOn }) => firstReliedOn),
+      [CLAIM],
+    );
+  },
+
   // canon:gpxv9c — The public reads need no credential and are answered from the published record only
   "what came from outside is only ever downloaded, whatever it is; what Civicsmith wrote is shown": async (
     state,
@@ -561,6 +572,7 @@ export const Cases = casesObject({
       assert.equal(served.size, bytes, path);
       assert.equal(sha256(await textOf(served)), its, path);
       assert.match(served.name, /^[A-Za-z0-9.-]+$/);
+      if (path === "findings/lease/finding.json") assert.equal(served.name, `${of}-1-lease.json`);
       seen.set(path.replace(/[0-9a-f]{64}/g, "*"), [served.show, served.media]);
     }
     const [text, json] = ["text/plain; charset=utf-8", "application/json; charset=utf-8"];
@@ -610,7 +622,6 @@ export const Cases = casesObject({
       w.clock.advance(1_000);
     }
     const { caseFile } = await page(w, { at: "case", case: of, edition: 1 });
-    assert.ok("archives" in caseFile);
     const { archives } = caseFile;
     assert.equal(archives.state, "written");
     const part = archives.state === "written" ? archives.parts[0] : undefined;
@@ -679,9 +690,8 @@ export const Cases = casesObject({
     w.now.openings.push(...[1, 2, 3].map((part) => opened(w, of, [LEASE_Q], part)), opened(w, of, [LEASE_Q], 1, 2));
     await settle(w);
     const all = await page(w, { at: "seals", case: of, edition: 1, after: null });
-    assert.ok(Array.isArray(all.openings));
     assert.deepEqual(
-      all.openings.map((one) => "text" in one && [one.text, one.sha256, one.openedAt]),
+      all.openings.map((one) => [one.text, one.sha256, one.openedAt]),
       w.now.openings.slice(0, 3).map(({ text, at }) => [text, sha256(text), at]),
     );
     const walked = [];
@@ -689,7 +699,7 @@ export const Cases = casesObject({
     do {
       const args = { case: of, edition: 1, after, limit: 2 };
       const one = value((await ask(w, "read_opened_seals", args)) as never) as typeof all;
-      walked.push(...(one.openings as readonly unknown[]));
+      walked.push(...one.openings);
       after = one.next;
     } while (after !== null);
     assert.deepEqual(walked, all.openings);

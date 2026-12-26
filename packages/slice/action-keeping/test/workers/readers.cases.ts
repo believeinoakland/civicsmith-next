@@ -156,6 +156,15 @@ export const Cases = casesObject({
     assert.deepEqual(await read({ from: "2026-05-05" }), []);
     assert.equal((await read({ from: "2026-05-05", ref: id(sent) as never })).length, 1);
     assert.deepEqual(value(requestsSent(heldOf(w))(await w.as("cy"), ask)), []);
+    // A reminder and a request to waive the fee start no duty of their own; a second request does.
+    const reminder = await recorded(w, action, "sent", "2026-05-10");
+    await recorded(w, action, "sent", "2026-05-11", { stage: "fee_waiver_request" });
+    assert.deepEqual(await read({ ref: id(reminder) as never }), []);
+    const again = await recorded(w, action, "sent", "2026-05-12", { stage: "request" });
+    assert.deepEqual(
+      (await read()).map(({ ref }) => ref),
+      [sent, again],
+    );
   },
   // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
   // canon:z0917b — Pursuit record

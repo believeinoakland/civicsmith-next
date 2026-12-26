@@ -47,11 +47,11 @@ import {
   type Randomness,
   type Scope,
 } from "@civicsmith/kernel-store";
+import { ACTION_PACKAGE, ACTION_READINGS, type Actions, actionRebuild } from "@civicsmith/slice-action";
 import {
   ACTION_KEEPING_PACKAGE,
   ACTION_KEEPING_READINGS,
   actionKeepingRebuild,
-  type HeldActions,
 } from "@civicsmith/slice-action-keeping";
 import { AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS } from "@civicsmith/slice-ai-accounts";
 import { AI_CATALOG_PACKAGE, AI_CATALOG_READINGS } from "@civicsmith/slice-ai-catalog";
@@ -80,6 +80,7 @@ import {
 } from "@civicsmith/slice-determinations";
 import { DOCKET_PACKAGE, DOCKET_READINGS } from "@civicsmith/slice-docket";
 import { DOCKET_INBOX_PACKAGE, DOCKET_INBOX_READINGS } from "@civicsmith/slice-docket-inbox";
+import { DOCKET_SIGNING_PACKAGE, DOCKET_SIGNING_READINGS } from "@civicsmith/slice-docket-signing";
 import { carriedAs, EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
 import { FIND_PACKAGE, type Finding, findRebuild } from "@civicsmith/slice-find";
 import {
@@ -300,11 +301,13 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   IMPORT_ARRIVALS_PACKAGE,
   DOCKET_PACKAGE,
   DOCKET_INBOX_PACKAGE,
+  DOCKET_SIGNING_PACKAGE,
   REEVALUATION_PACKAGE,
   PROJECT_STANCES_PACKAGE,
   DETERMINATIONS_PACKAGE,
   SUCCESS_RECORDS_PACKAGE,
   ACTION_KEEPING_PACKAGE,
+  ACTION_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
   GUIDES_PACKAGE,
@@ -392,11 +395,13 @@ export const READINGS: readonly OwnerReadings[] = [
   IMPORT_ARRIVALS_READINGS,
   DOCKET_READINGS,
   DOCKET_INBOX_READINGS,
+  DOCKET_SIGNING_READINGS,
   REEVALUATION_READINGS,
   PROJECT_STANCES_READINGS,
   DETERMINATIONS_READINGS,
   SUCCESS_RECORDS_READINGS,
   ACTION_KEEPING_READINGS,
+  ACTION_READINGS,
   CASE_DRAFTS_READINGS,
   REVIEW_COPIES_READINGS,
   GUIDES_READINGS,
@@ -506,7 +511,7 @@ export const rebuildsOf = (made: {
   readonly stances: ProjectStances;
   readonly determining: Determinations;
   readonly successes: Successes;
-  readonly actions: HeldActions;
+  readonly actions: Actions;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
@@ -547,6 +552,7 @@ export const rebuildsOf = (made: {
   determinationsRebuild(made.determining),
   successRecordsRebuild(made.successes),
   actionKeepingRebuild(made.actions),
+  actionRebuild(made.actions),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
 ];

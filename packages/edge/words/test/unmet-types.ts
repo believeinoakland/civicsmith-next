@@ -1107,35 +1107,20 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "Ungrounded",
     ],
   },
+  "slice/action": {
+    starting: ["SlotFilled"],
+    names: ["ActionConsumer"],
+    // Which part a change is of, which the act that makes it names.
+    shape: ["ActionChange", "ChangeIn", "ReasonedChange"],
+  },
+  "slice/action-dates": {
+    between_packages: ["DateChanged"],
+    names: ["ActionDatesConsumer"],
+  },
   "slice/action-keeping": {
     starting: ["RegistrationRefused"],
-    // Each becomes a member's own refusal, or is met on an action, with the ops of `slice/action`, which passes it on.
-    between_packages: [
-      "ActionField",
-      "ActionHeld",
-      "ActionMoved",
-      "ActionDeed",
-      "ActionSays",
-      "ActionWrite",
-      "AddresseeFixed",
-      "AnsweredAlready",
-      "BasisKept",
-      "BasisShown",
-      "DisclosureHeld",
-      "EntryHeld",
-      "EntryUnknown",
-      "ExpungedInAction",
-      "MoveIllegal",
-      "NoReplyOwed",
-      "NothingChanged",
-      "NothingThere",
-      "OwnActionKind",
-      "PressTerms",
-      "PromiseKind",
-      "PromiseUnknown",
-      "Resolution",
-      "WhoseMove",
-    ],
+    // A kind of the product's own is named to a member as one of a profile's is, by its key alone.
+    between_packages: ["ActionSays", "ActionWrite", "ExpungedInAction", "OwnActionKind"],
   },
   "slice/ai-accounts": {
     between_packages: ["AccountsHeld", "AccountWaits", "CallCredential", "KeptFromServing"],
@@ -1238,8 +1223,14 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["Measured"],
   },
   "slice/docket": {
+    starting: ["FilingExpungedRegistered", "PlacingsRegistered"],
+    between_packages: ["DocketMoved", "EntryDid", "FilingToMake", "ToPublish"],
+  },
+  "slice/docket-inbox": {
+    starting: ["RegistrationRefused"],
+  },
+  "slice/docket-signing": {
     starting: ["LateDisclosuresRegistered", "RegistrationRefused"],
-    between_packages: ["DocketMoved"],
   },
   "slice/export": {
     starting: ["LeftOutRegistered", "ReadingsRegistered", "SlotClosed"],
@@ -1288,6 +1279,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/inquiry": {
     starting: ["RegistrationRefused", "WorkOrderRegistered"],
     between_packages: ["NotTheScheduler"],
+  },
+  "slice/litigation-holds": {
+    between_packages: ["RemovedUnderHold"],
+    names: ["LitigationHoldsConsumer"],
+    starting: ["SourceTaken"],
   },
   "slice/looks": {
     between_packages: [
@@ -1368,8 +1364,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "AlreadyWithdrawn",
       "BytesUnknown",
       "DeletionPlaced",
-      "EditionDeleted",
-      "EditionReached",
       "EntryFile",
       "EntryFinal",
       "EntryMalformed",
@@ -1379,17 +1373,13 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "FileBeingDestroyed",
       "FileNotCarried",
       "KeyNotAccepted",
-      "MaterialUnderOrder",
       "MaterialUnknown",
       "MaterialUnlawful",
       "NumbersUnsure",
-      "OrderUnmatched",
       "QuoteDiffers",
       "SignatureRefused",
-      "SignatureWhy",
       "SignerNotOwner",
       "TeamDiffers",
-      "WordsUnderOrder",
     ],
   },
   "slice/publication": {

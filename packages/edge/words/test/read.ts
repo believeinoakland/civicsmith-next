@@ -171,9 +171,39 @@ export const READ_AS: Readonly<
   "kernel/work": {
     refusal: ["ArgumentsMalformed", "DraftMarkMalformed", "OwnWordsRequired", "RouteAbsent"],
   },
+  "slice/action": {
+    action: ["MoveAsked", "OverrideGroundAsked"],
+    "action-keeping": ["AddresseeAsked", "ReceivedAsked", "SaidByAsked"],
+    // Told by the acts of `slice/action-dates` that record a letter, or remove words.
+    refusal: ["AmountMalformed", "DemandKindUnlisted", "DocumentMissing", "StageRefused", "StatusUnknown"],
+  },
   "slice/action-keeping": {
     // What `slice/action` passes on is said under it.
-    action: ["ActionState", "OverrideGround", "SentStage"],
+    action: [
+      "ActionHeld",
+      "ActionState",
+      "BasisKept",
+      "BasisShown",
+      "OverrideGround",
+      "PressTerms",
+      "PromiseKind",
+      "Resolution",
+      "SentStage",
+      "WhoseMove",
+    ],
+    "action-dates": ["ActionDeed", "ActionField", "DisclosureHeld"],
+    refusal: [
+      "ActionMoved",
+      "AddresseeFixed",
+      "AnsweredAlready",
+      "EntryHeld",
+      "EntryUnknown",
+      "MoveIllegal",
+      "NoReplyOwed",
+      "NothingChanged",
+      "NothingThere",
+      "PromiseUnknown",
+    ],
   },
   "slice/ai-catalog": {
     "ai-accounts.account-owner.kind": ["SettingsOwner"],
@@ -230,9 +260,6 @@ export const READ_AS: Readonly<
   },
   "slice/find": {
     find: ["MarksReader"],
-  },
-  "slice/docket": {
-    "public-docket": ["DeletionGround"],
   },
   // What the packages above refuse with, of a version.
   "slice/inquiry": {
@@ -422,11 +449,12 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   capture_unknown: ["kernel/provenance"],
   check_unknown: ["slice/ai-catalog"],
   choice_unknown: ["substrate/analysis", "substrate/money-sums"],
+  claim_unknown: ["substrate/people"],
   clause_unknown: ["substrate/contracts", "substrate/obligations"],
-  counsel_matter: ["slice/docket", "slice/review-copies"],
+  counsel_matter: ["slice/docket-signing", "slice/review-copies"],
   cover_absent: ["slice/review-copies", "substrate/organisations"],
   date_malformed: ["substrate/datasets", "substrate/norms", "substrate/organisations", "substrate/time"],
-  day_malformed: ["slice/inquiry", "slice/review-copies", "slice/steps"],
+  day_malformed: ["slice/action", "slice/inquiry", "slice/review-copies", "slice/steps"],
   demand_kind_unlisted: [
     "intake/withholding",
     "kernel/members",
@@ -457,6 +485,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "intake/capture",
     "intake/file-safety",
     "kernel/provenance",
+    "slice/action",
     "slice/docket",
     "substrate/datasets",
     "substrate/entities",
@@ -482,6 +511,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   fact_withdrawn: ["substrate/money", "substrate/norms"],
   focus_refused: ["substrate/datasets", "substrate/obligations"],
   gate_malformed: ["substrate/interest-checks", "substrate/money-sums", "substrate/patterns"],
+  hold_released: ["intake/file-safety", "slice/litigation-holds"],
   hypotheses_unreadable: [
     "substrate/datasets",
     "substrate/money",
@@ -505,7 +535,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   item_standing: ["intake/inbox", "intake/safe-views"],
   item_unknown: ["intake/inbox", "intake/safe-views", "slice/watches", "ui/feed"],
   key_malformed: ["kernel/credentials"],
-  kind_unknown: ["slice/find", "substrate/contracts", "substrate/entities", "ui/feed"],
+  kind_unknown: ["slice/action", "slice/find", "substrate/contracts", "substrate/entities", "ui/feed"],
   kind_unregistered: ["substrate/norms", "substrate/traverse"],
   language_malformed: ["kernel/instance", "kernel/members", "slice/renditions"],
   leg_unknown: ["slice/question-reading", "slice/understanding"],
@@ -603,6 +633,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   proposal_set_aside: ["substrate/norm-binding"],
   proposal_unknown: [
     "intake/interpretation",
+    "slice/action-dates",
     "slice/bias",
     "slice/following",
     "slice/guides",
@@ -632,10 +663,11 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   source_unknown: ["intake/sources", "substrate/people"],
   standing_unknown: ["slice/standing"],
   street_address_in_text: ["intake/interpretation", "substrate/entities", "substrate/money", "substrate/organisations"],
-  suggestion_unknown: ["intake/review", "slice/citing", "slice/docket"],
+  suggestion_unknown: ["intake/review", "slice/citing", "slice/docket-inbox"],
   task_anothers: ["kernel/provenance", "ui/feed"],
   term_malformed: ["kernel/credentials", "kernel/members"],
   text_malformed: [
+    "slice/action",
     "slice/case-drafts",
     "slice/contradiction",
     "slice/guides",
@@ -644,7 +676,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/steps",
     "ui/feed",
   ],
-  too_many: ["slice/case-drafts", "slice/determinations"],
+  too_many: ["slice/action", "slice/case-drafts", "slice/determinations"],
   version_unknown: ["slice/operations", "substrate/contracts"],
   vocabulary_unknown: ["substrate/datasets", "substrate/money", "substrate/organisations", "substrate/time"],
   words_malformed: [],

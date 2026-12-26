@@ -149,7 +149,22 @@
       "path": "../../kernel/work"
     },
     {
+      "path": "../../slice/action"
+    },
+    {
+      "path": "../../slice/action-dates"
+    },
+    {
       "path": "../../slice/action-keeping"
+    },
+    {
+      "path": "../../slice/litigation-holds"
+    },
+    {
+      "path": "../../slice/case-preparation"
+    },
+    {
+      "path": "../../slice/action"
     },
     {
       "path": "../../slice/ai-accounts"
@@ -165,6 +180,9 @@
     },
     {
       "path": "../../slice/bias"
+    },
+    {
+      "path": "../../slice/case-checks"
     },
     {
       "path": "../../slice/case-drafts"
@@ -189,6 +207,9 @@
     },
     {
       "path": "../../slice/docket-inbox"
+    },
+    {
+      "path": "../../slice/docket-signing"
     },
     {
       "path": "../../slice/export"

@@ -1702,6 +1702,16 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **835** [What each part of the assistant may use](rulings/835.md). 26 December, a session, under Bob's delegation
 - **836** [How hypotheses and what was noticed are kept](rulings/836.md). 26 December, a session, under Bob's delegation
 - **837** [A reading guide in a language that its check can't read is kept from the assistant, and members use it as ever](rulings/837.md). 26 December, Bob
+- **838** [The packets for counsel, and what is proposed for a plan, are packages of their own, on `main` as contracts](rulings/838.md). 26 December, a session, under Bob's delegation
+- **839** [An act on evidence that only some members may see is told to them alone](rulings/839.md). 26 December, a session, under Bob's delegation
+- **840** [A telephone number is found with what is joined to it, and neither a sheet's name nor a heading holds one](rulings/840.md). 26 December, a session, under Bob's delegation
+- **841** [Conflicts to disclose are told in the system's own call, and a tension on any part of what a finding cites reaches it](rulings/841.md). 26 December, a session, under Bob's delegation
+- **842** [How aspirations are kept, and what a judgment of two shows](rulings/842.md). 26 December, a session, under Bob's delegation
+- **843** [The copies that other packages made of a publisher's words go with them](rulings/843.md). 26 December, a session, under Bob's delegation
+- **844** [How the check tells that it can't read a guide, and what it withholds when in doubt](rulings/844.md). 26 December, a session, under Bob's delegation
+- **845** [What the record answers of an entity, and three flaws beside it](rulings/845.md). 26 December, a session, under Bob's delegation
+- **846** [How the list of public registers, and their files and rows, are held](rulings/846.md). 26 December, a session, under Bob's delegation
+- **847** [How rows are brought in from a public register, and what its screen asks](rulings/847.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

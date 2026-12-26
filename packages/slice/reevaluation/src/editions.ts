@@ -29,7 +29,7 @@ export function editionsNow(all: readonly FindingPublished[]): readonly FindingP
     const before = newest.get(one.at.case);
     if (before === undefined || one.at.edition > before.at.edition) newest.set(one.at.case, one);
   }
-  return [...newest.values()].filter(({ standing }) => !standing.withdrawn && standing.deletedBy === null);
+  return [...newest.values()].filter(({ standing }) => !standing.withdrawn);
 }
 
 type Signed = { readonly chain: ReadonlyMap<string, string>; readonly levels: ReadonlyMap<string, string> };

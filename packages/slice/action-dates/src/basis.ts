@@ -1,0 +1,104 @@
+// Why a date is due: the one judge of a basis that comes from outside, and what a basis names.
+import { readExtent } from "@civicsmith/found-passages";
+import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
+import type { OffendingItems } from "@civicsmith/kernel-ops";
+import { ACTION_TEXT_MAX, type EntryId } from "@civicsmith/slice-action";
+import { type DueAsk, dueDate } from "@civicsmith/substrate-calendar";
+import { ENTITY_ID } from "@civicsmith/substrate-entities";
+import type * as C from "../contract.ts";
+import { isWhen } from "./days.ts";
+import type { Eyes } from "./eyes.ts";
+import {
+  accept,
+  type Check,
+  holding,
+  inField,
+  isObject,
+  number,
+  oneOf,
+  orNull,
+  refuse,
+  text,
+  truth,
+} from "./values.ts";
+
+type Judged = Outcome<
+  C.ClockBasis,
+  Exclude<C.ClockRefused, "law_missing" | "day_not_of_law" | "proposal_unknown">,
+  OffendingItems
+>;
+
+/** The shapes a basis is of, each with what tells it from the others. */
+const isEvent: Check = text;
+const passage: Check = (value) =>
+  isObject(value) &&
+  Object.keys(value).length === 2 &&
+  text(value.document) &&
+  value.document !== undefined &&
+  readExtent(value.extent).ok;
+const amount: Check = (value) => number(value) && Number.isSafeInteger(value) && (value as number) >= 0;
+const lead: Check = (value) => {
+  if (!isObject(value)) return amount(value);
+  const fields: Record<string, Check> = {
+    ...{ amount, count: oneOf("calendar", "business"), units: text, roll: truth, closures: text },
+  };
+  return amount(value.amount) && Object.entries(value).every(([key, part]) => fields[key]?.(part) === true);
+};
+const SHAPES: readonly Check[] = [
+  holding({
+    ...{ basis: oneOf("rule"), rule: text },
+    anchor: (value) => holding({ at: isWhen })(value) || holding({ event: isEvent })(value),
+    office: orNull((value) => text(value) || holding({ venue: text })(value)),
+  }),
+  holding({ basis: oneOf("rule"), statedBy: oneOf("law"), anchor: holding({ at: isWhen }), cites: passage }),
+  holding({ basis: oneOf("commitment"), date: isWhen, cites: passage }),
+  holding({ basis: oneOf("commitment"), statedBy: oneOf("report", "contract"), date: isWhen, cites: passage }),
+  holding({ basis: oneOf("window"), date: isWhen }),
+  holding({ basis: oneOf("dependency"), precedes: isEvent, lead, why: text }),
+  holding({ basis: oneOf("other_side"), date: isWhen, said: text }),
+];
+
+/** What a basis names that a call might not see. */
+export type Named = {
+  readonly document: Id<string> | null;
+  readonly event: Id<string> | null;
+  readonly said: EntryId | null;
+};
+export const namedIn = (basis: C.ClockBasis): Named => ({
+  document: "cites" in basis ? basis.cites.document : null,
+  event:
+    basis.basis === "dependency"
+      ? basis.precedes
+      : "anchor" in basis && "event" in basis.anchor
+        ? basis.anchor.event
+        : null,
+  said: basis.basis === "other_side" ? basis.said : null,
+});
+/** Whether a day of the basis is one a rule counts, by its key. */
+export const byKey = (basis: C.ClockBasis): basis is Extract<C.ClockBasis, { readonly rule: string }> =>
+  "rule" in basis;
+/** Whether the day is one a law or an order states itself. */
+export const ofLawItself = (basis: C.ClockBasis): boolean => "statedBy" in basis && basis.statedBy === "law";
+
+/** Judges a basis as `judgeClockBasis` promises: its shape, and then each thing it names, as the call may see it. A
+ *  passage of a document that the call may not see is answered as one that is none. */
+export function judgeBasis(eyes: Eyes, asked: unknown): Judged {
+  const wrong = refuse("basis_malformed", inField("basis"));
+  if (!SHAPES.some((shape) => shape(asked))) return wrong;
+  const basis = asked as C.ClockBasis;
+  if (basis.basis === "other_side") {
+    const said = eyes.entry(basis.said);
+    return said?.is === "received" ? accept(basis) : refuse("entry_unknown", inField("said"));
+  }
+  if (basis.basis === "dependency") {
+    const [size, bound] = [[...basis.why].length, ACTION_TEXT_MAX.long];
+    if (basis.why.trim() === "" || size > bound) return refuse("basis_malformed", inField("why", { size, bound }));
+  }
+  if ("cites" in basis && !eyes.sees(basis.cites.document)) return refuse("basis_malformed", inField("cites"));
+  if ("office" in basis && typeof basis.office === "string" && !parseId(ENTITY_ID, basis.office).ok)
+    return refuse("entity_unknown", inField("office"));
+  const counted = dueDate(eyes.state.given.calendar, eyes.ctx, basis as DueAsk);
+  // That an event's day can't be rebuilt just now is told where the date is read, and is no fault of the basis.
+  if (!counted.ok) return counted.code === "when_stale" ? accept(basis) : refuse(counted.code, inField("basis"));
+  return "refused" in counted.value ? wrong : accept(basis);
+}
