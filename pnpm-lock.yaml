@@ -858,6 +858,9 @@ importers:
       '@civicsmith/slice-answer-check':
         specifier: workspace:*
         version: link:../../slice/answer-check
+      '@civicsmith/slice-assistant':
+        specifier: workspace:*
+        version: link:../../slice/assistant
       '@civicsmith/slice-basis':
         specifier: workspace:*
         version: link:../../slice/basis
@@ -1144,9 +1147,6 @@ importers:
       '@civicsmith/slice-aspirations':
         specifier: workspace:*
         version: link:../../slice/aspirations
-      '@civicsmith/slice-assistant':
-        specifier: workspace:*
-        version: link:../../slice/assistant
       '@civicsmith/slice-case-signing':
         specifier: workspace:*
         version: link:../../slice/case-signing
@@ -12458,6 +12458,9 @@ importers:
       '@civicsmith/slice-ai-use':
         specifier: workspace:*
         version: link:../ai-use
+      '@civicsmith/slice-assistant':
+        specifier: workspace:*
+        version: link:../assistant
       '@civicsmith/slice-bias':
         specifier: workspace:*
         version: link:../bias

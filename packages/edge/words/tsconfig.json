@@ -193,6 +193,9 @@
       "path": "../../slice/answer-check"
     },
     {
+      "path": "../../slice/assistant"
+    },
+    {
       "path": "../../slice/basis"
     },
     {

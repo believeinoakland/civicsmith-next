@@ -147,6 +147,7 @@ import { bindWorkPackage, createWork } from "@civicsmith/kernel-work";
 import { AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS } from "@civicsmith/slice-ai-accounts";
 import { AI_CATALOG_PACKAGE, AI_CATALOG_READINGS } from "@civicsmith/slice-ai-catalog";
 import { AI_USE_PACKAGE, AI_USE_READINGS } from "@civicsmith/slice-ai-use";
+import { ASSISTANT_PACKAGE, ASSISTANT_READINGS } from "@civicsmith/slice-assistant";
 import {
   adoptBiasSet,
   BIAS_BUNDLE,
@@ -260,6 +261,7 @@ const KEPT: readonly (readonly [PackageDeclaration, OwnerReadings])[] = [
   [DATASETS_PACKAGE, DATASETS_READINGS],
   [PATTERNS_PACKAGE, PATTERNS_READINGS],
   [PLAN_REPLIES_PACKAGE, PLAN_REPLIES_READINGS],
+  [ASSISTANT_PACKAGE, ASSISTANT_READINGS],
   [CONTRACTS_PACKAGE, CONTRACTS_READINGS],
   [INTEREST_CHECKS_PACKAGE, INTEREST_CHECKS_READINGS],
   [JUDGMENTS_PACKAGE, JUDGMENTS_READINGS],

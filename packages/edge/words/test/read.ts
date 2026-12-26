@@ -574,6 +574,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   limits_not_told: ["slice/ai-catalog", "slice/web-search"],
   line_unknown: ["substrate/money"],
   link_unknown: ["substrate/judgments"],
+  mark_unknown: ["slice/renditions"],
   matter_unknown: ["slice/plans", "slice/watches"],
   moved: ["slice/project-stances", "slice/understanding"],
   norm_unknown: ["substrate/norms", "substrate/obligations"],
@@ -696,6 +697,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   reason_missing: ["slice/ai-catalog", "slice/bias", "slice/plans", "slice/understanding", "substrate/datasets"],
   recurrence_malformed: ["substrate/calendar", "substrate/obligations"],
   relation_unknown: ["substrate/entities", "substrate/ties"],
+  request_absent: ["kernel/authority"],
   rows_over: ["substrate/money", "substrate/organisations"],
   rule_unknown: ["substrate/calendar", "substrate/obligations"],
   secrets_unready: ["intake/file-tools", "kernel/members"],
@@ -722,6 +724,6 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   version_unknown: ["slice/operations", "substrate/contracts"],
   vocabulary_unknown: ["substrate/datasets", "substrate/money", "substrate/organisations", "substrate/time"],
   withdrawn_already: ["slice/content", "slice/project-journal"],
-  words_malformed: [],
+  words_malformed: ["slice/assistant"],
   words_missing: ["slice/ai-catalog"],
 };

@@ -9,11 +9,18 @@ The last of the five pull requests of [`six-assistant-contracts.md`](six-assista
 - `slice/assistant`, the desk and the gate: F8 and T3 (`tells`), T4 (`use`), T5 (`sends`, `looksForSent`), T9 (`openingAt`), F12's user (`composed`), C12 (`assistantGate`), the rule of silence (`silentFrom`), C4 and C13 (`runMandate`; `nkvnce66w`, `n6pdrxsvh`), C5 (`showDocument` by `reads`; `nc8yv90eh`), C6 and C7 (`checkAnswer`, `checkProposed`; `ndqvncn7g`, `n62nveayj`), a language with no lists (`nxt23dkpr`), and the words given with a capture (`rs-listed.md`).
 - `slice/assistant`, reading and forgetting: item 597 (`toldTo`; `nrrhvfa0r`), F13 and what is judged of an answer (`judgeAnswer`), F6, F14 and T7 (`letGo`, `forgettingConsumer`), C1 (`documentsGone`, no forgetter), C8 (`expungeFromAssistant`; `n6ymnv4nf`), F10's count of what was cited, and item 925 (`draftMade` answers no digest of words expunged; marks and positions are keyed).
 - `slice/assistant`, with nobody there and what it fills: the five consumers, `standingReading`, exploring with F10 and T10 (`finds`, `setFindAside`), `translator`, `transcriber`, `testConnection`, the slots of others, and the rest of `ntjhppxat` (a wait that ends with its credential). The walk of every table is in its tests.
+- `slice/assistant`, the route: `mayHandOver` of `slice/contradiction-acts` (`n2e3yhpgx`), asked before anything of a request is kept, by `AssistantStart.mayHandOver`.
+- `app/plane`: `startAssistant`, last of the slices; its tools (`src/tools.ts`), 143 in all and 127 at most in one part; the kinds of work, fields and acts (`src/assisting.ts`); every slot of `six-assistant-contracts.md` but `registerProposalsCited`, which no package fills yet; `AssistantDesk`; `accountsForWork`; its readings, and its feed of removals under a hold. `ADAPTERS` of `fleet/agent` are given to `slice/ai-catalog` where the worker is bound, so AIs are offered from then on. `suggestHeldCapture` is a tool. A reply starts runs now, and a proposal is kept with its instructions (`six-plan-replies.md`).
+- `edge/words`: the acts, items, refusals, codes and facts of `slice/assistant`, and the names of three facts. `slice/restore`: its list of what is kept.
 
 ## Owed by others
 
 - `found/ai-gate` `Message`, with the adapters of `fleet/agent` (notice raised): a picture that is a JPEG. Until then a page whose picture is one isn't transcribed, by `form_refused`.
 - `slice/ai-accounts` `Exploring` (notice raised): a reader of the accounts that explore, with who switched that on. Until then `app/plane` gives `explorers` none, and nothing is explored; it stands behind its bar anyhow (`gws219`).
+- `substrate/analysis` `openAnalysisProposals` (notice raised): it answers the assistant nothing, so what a run sent there before a stop can't be found. Until then `proposeToAnalysis` is no tool, nor are its three kinds of work taken, and the assistant proposes no recipe, column type, table structure or explanation of lint.
+- Each package that receives proposals: a reader for `registerProposalsCited`. Until then its share reads as not known.
+- `slice/counsel-packets`, with `app/plane` once it stands: `assemblePacket`'s words as a field a draft may be made for, and `proposeTheory` with its work as `propose_for_filing`.
+- `ui/ai`: the panel, "Help me write this", and every page `OWED.md` lists; `dist`: the worker bound to `AssistantDesk`, and the program to it as `AGENT`.
 - `found/ai-gate`: items that test how pairs are judged and respects named. Until then `measuredAtJudging` answers `null`.
 
 ## Decided
@@ -34,7 +41,7 @@ The last of the five pull requests of [`six-assistant-contracts.md`](six-assista
 - `slice/assistant`, contract, the table of how a run stands: a row more. A step is begun again, in a new stretch, where a document its AI was given may be read no more, or its account serves it no longer. The rule was in `assistantDesk`; the table lacked it.
 - `slice/assistant`: a use of a tool past its bound is refused to the AI (`bound_spent`), which then writes from what it has, and the run ends for that bound once its pass does. _Tradeoff:_ one more answer is asked for after the bound was met; ended there and then, a question that had used its last look would bring no answer at all.
 - `slice/assistant`: a call holds a token for each three bytes it sends, and 16,000 written at most, until it is told of. _Tradeoff:_ a run in a language of many bytes a letter ends for its tokens a little early while a call is under way.
-- `slice/assistant`: each stretch of a document's own words that a read gives counts as a page.
+- `slice/assistant`: a page of a document is 3,000 characters of its words, and no read counts more pages than it gave places. _Tradeoff:_ a table with little on many pages counts as one; counted by its places, a word-processing document of forty paragraphs would have spent all that a question may read.
 - `slice/assistant`: what is proposed is written as the answer of its step, each by the tool that takes it, and goes out by code. Every text of two words or more in it is checked as an AI's words; one of a single word is taken for an id, a code, a date or a name. _Tradeoff:_ a single word that says something is judged by its owner alone.
 - `slice/assistant`: a request that a proposal says it answers is the one the run was handed, or none, whatever the AI says.
 - `slice/assistant`: a step whose AI never answered, for trouble with its provider, or that used up the room it had, is chosen for again once; after that the run waits and asks again each minute.
@@ -62,7 +69,21 @@ The last of the five pull requests of [`six-assistant-contracts.md`](six-assista
 - `slice/assistant`: how often an AI raises a false alarm is taken from the gate's own items, by which a part is let through (`gws219`), and from real matters only where it has none.
 - `slice/assistant`: an account named for a translation or a transcription serves where it is the one that would, where naming it agrees that its owner pays, or where the first is down; else it is `pick_not_open`.
 - `slice/assistant`: an AI translates by words of this package's own, which `fleet/agent` has none for; they bind nothing that code doesn't hold, and a test of a connection says one word.
+- `slice/run-kinds`, contract: `made` of a tool that proposes is given what was sent too, and `open.args` the run, since `flagForRedaction` answers no id of what it flagged, and the options of a plan are listed run by run.
+- `slice/assistant`, contract: `AssistantStart` gains `mayHandOver`. A request that its package lets nobody hand over is refused as one that doesn't wait (`request_absent`).
+- `slice/assistant`: a proposal that a stop left being sent is looked for on every page of its owner's list, since some list the oldest first.
+- `app/plane`: what an answer's words are of is read from the ids that stand in what was asked and answered, by one function for every op (`src/named.ts`), and not by a hand-written one for each: whatever stands with a project's id under `project`, or is a plan, an action or a text of one, is of that project's own work; but for what is published. _Tradeoff:_ an op that would tell of something and not give its id would go unnoticed; no op given as a tool does, and none that only counts is given.
+- `app/plane`: a document that an answer names and that was removed more than an hour ago is not taken for one that the answer's words are of, or a question that once rested on it could never be read by the assistant. One removed within the hour is, since an op may have been answering meanwhile.
+- `app/plane`: one of a run's proposals is known among its owner's open ones as the machine's newest of the same content for the same request. _Tradeoff:_ had another run proposed the very same words, and both stood open, that one would be taken for it, and nothing is proposed twice; no owner's list says by which run, but for a plan's options.
+- `app/plane`: an address of a document's words is the place as a person reads it ("page 14"), the one form of it that an AI finds in the answer and can repeat. A page's links count as one place.
+- `app/plane`: only the two ops that look for one of the registry's entries through every document are looks for the log. A search in words is none, since the log keeps none of a run's words (item 397). _Tradeoff:_ after a search in words alone the assistant may not say that something is missing.
+- `app/plane`: 112 ops that only look are given of some 400 that admit the assistant, so that no part has more than 128 tools, as many as every provider takes. Left out are counts, histories, what serves a member's form, and what answers the assistant nothing.
+- `app/plane`: the parts of the kinds of work: what is read out of a document is `extract`; versions and hypotheses are `investigate`; follows, standing requests, registers and guides are `ask`; steps, comparisons, options, actions, texts and pairs are `check`; a case's draft is `case_account`.
+- `app/plane`, contract: `MainProgram` gains `AssistantDesk`, a plain object with `fetch`, which the platform binds as it binds a class; and `Installed` gains `AGENT`.
+- `recordHoldNotice` of `slice/litigation-holds` takes a document and no words, so it has no field to draft for, though the contracts' page names it.
 
 ## Must act
 
+- `slice/run-kinds` `ToolGiven` -> none: `slice/assistant` and `app/plane` are its only users, and both are brought into step here.
+- `app/plane` `Installed`, `MainProgram` -> none: `e2e/journeys` exports `AssistantDesk` here.
 - `slice/assistant` * -> none: no contract imports it; what fills slots of others fits them as before. `app/plane` fills `concerns` in this same pull request.

@@ -70,7 +70,7 @@ Beside the rules of the contract's head, three a change must keep:
 | what an answer is checked against                                    | `readSoFar` (`src/composed.ts`)                                                                                    |
 | what a call counts, and is one under way                             | `tells`, `silentFrom` (`src/calls.ts`)                                                                             |
 | has a capture the run asked for ended                                | `takeEnds`, `waitsFor` (`src/captures.ts`)                                                                         |
-| was a proposal sent before a stop held                               | `looksFor` (`src/sending.ts`)                                                                                      |
+| was a proposal sent before a stop held                               | `looksFor` (`src/sending.ts`), by every page of its owner's list                                                   |
 | what its member may still be told of an answer                       | `toldTo`, `askedTold` (`src/without.ts`)                                                                           |
 | which answer waits for a device, and what is given with its mark     | `progresses` (`src/progress.ts`)                                                                                   |
 | how the words of an answer go                                        | `letGo` (`src/answers.ts`) once nobody needs them; `removes` (`src/expunging.ts`) for good, with tombstones        |

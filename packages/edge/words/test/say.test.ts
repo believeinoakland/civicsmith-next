@@ -398,6 +398,7 @@ test("a sentence of an item asks only for the values its package gives with that
     plan_day_due: ["day"],
     option_reminder: ["day"],
     plan_member_left: ["member", "days", "milestones"],
+    find_offered: ["false_alarms", "false_alarms_of"],
     engine_worse: ["engine", "version", "was", "now", "documents", "probe", "on"],
     security_tool_in_trouble: ["tool"],
     question_surfaced: ["words"],
