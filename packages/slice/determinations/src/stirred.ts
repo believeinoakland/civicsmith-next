@@ -5,7 +5,6 @@ import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import { flagOn } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import { causesOn } from "@civicsmith/slice-reevaluation";
-import { dateGiven, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { pieceKey } from "./evidence.ts";
 import type { Eyes, Showing } from "./eyes.ts";
@@ -19,7 +18,8 @@ import { eventNow, findingKey, normKey } from "./spelling.ts";
 import {
   conclusionNow,
   type EventPin,
-  eventPinNow,
+  eventMovedSeen,
+  eventToldNow,
   harmReadUnder,
   type NormPin,
   normMovedSince,
@@ -27,8 +27,8 @@ import {
   pinIn,
   pinOf,
   type QuestionPin,
+  readDay,
   standingOf,
-  tookPart,
 } from "./standing.ts";
 import { idOf, type State } from "./state.ts";
 import { IN_COPY } from "./tables.ts";
@@ -38,10 +38,15 @@ const same = (one: unknown, other: unknown): boolean => json(one) === json(other
 
 // ---- one thing at a time, as a call is told it ----
 
-/** Whether the record's flag on a bundle is told: where the call sees something that set it. */
+/** Whether the record's flag on a bundle is told: where the call sees something that set it, but for the act's own event
+ *  where it saw nothing of that move (`isUnseen`). */
 // canon:cqpe2q — A cascade flags every direct dependent
-export function flagShown(showing: Showing, bundle: string): boolean {
-  return flagEvents(showing.eyes.state, bundle).some(({ source }) => showing.eyes.sees(source));
+export function flagShown(
+  showing: Showing,
+  bundle: string,
+  isUnseen: (source: string) => boolean = () => false,
+): boolean {
+  return flagEvents(showing.eyes.state, bundle).some(({ source }) => showing.eyes.sees(source) && !isUnseen(source));
 }
 function flagEvents(state: State, bundle: string): readonly { readonly source: string; readonly at: string }[] {
   const { record, whole } = state.given;
@@ -109,8 +114,8 @@ async function questionMoved(showing: Showing, question: string, stood: Question
   return read.ok && read.value.causes.length > 0;
 }
 
-/** Whether a call sees everything that an answer of a norm's owners named: of one that it doesn't, it never read that
- *  answer, and nothing moved for it. */
+/** Whether a call sees everything that an answer of a norm's owners named. Of one that it doesn't, as of one for a day
+ *  that it couldn't read, it never read that answer, and nothing moved for it. */
 const seesNamed = (eyes: Eyes, answer: unknown): boolean =>
   ["STD", "NRF", "NBF", "EVT"].every((prefix) => [...idsIn(answer, prefix)].every((one) => eyes.sees(one)));
 
@@ -141,6 +146,9 @@ export const stirredShown: StirredShown = async (showing, kept) => {
     if (await questionMoved(showing, name, pinIn<QuestionPin>(pin))) told.add("finding_reopened");
   // Nothing below waits, so all of it is told as it stands at one moment.
   const seesEvent = showing.eyes.sees(eventNow(state, kept.event));
+  const pinned = pinOf(pins, "event", kept.event);
+  const eventThen = pinned === null ? null : pinIn<EventPin>(pinned);
+  const readThen = eventThen !== null && readDay(state, ctx, eventThen);
   for (const norm of kept.norms) {
     const stood = pinOf(pins, "norm", normKey(norm.norm, norm.portion));
     if (stood === null) continue;
@@ -149,22 +157,18 @@ export const stirredShown: StirredShown = async (showing, kept) => {
     for (const which of ["inForce", "binds"] as const) {
       if (same(then?.[which] ?? null, now.so[which])) continue;
       if (!seesEvent || !showing.eyes.sees(norm.norm) || now.told[which] === null) showing.leaveOut();
-      else if (now.isSo[which] && seesNamed(showing.eyes, then?.[which])) told.add("norm_reads_otherwise");
+      else if (readThen && now.isSo[which] && seesNamed(showing.eyes, then?.[which])) told.add("norm_reads_otherwise");
     }
   }
-  const stood = pinOf(pins, "event", kept.event);
-  const now = eventPinNow(state, kept.event);
-  if (stood !== null && !same(pinIn<EventPin>(stood), now)) {
-    const read = eventOf(state.given.time, ctx, kept.event);
-    const seen = read.ok ? { when: dateGiven(read.value), took: tookPart(read.value.participants) } : null;
-    if (!seesEvent) showing.leaveOut();
-    else if (same(seen, now)) told.add("event_moved");
-  }
+  const moved = eventThen === null ? null : eventMovedSeen(state, ctx, kept.event, eventThen);
+  if (!seesEvent) showing.leaveOut();
+  else if (moved === "moved") told.add("event_moved");
+  const isUnseen = (source: string) => moved === null && eventNow(state, source) === eventNow(state, kept.event);
   const harm = harmReadUnder(state, kept).map(({ consequence }) => consequence as string);
   if (piecesShown(showing, kept.determination)) told.add("piece_moved");
   for (const about of [kept.determination, ...harm]) {
     if (figuresMoved(showing.eyes, about)) told.add("figure_moved");
-    if (flagShown(showing, about)) told.add("flagged");
+    if (flagShown(showing, about, isUnseen)) told.add("flagged");
   }
   return ORDER.filter((one) => told.has(one));
 };
@@ -191,7 +195,7 @@ function ownNow(state: State, kept: DeterminationKept): readonly unknown[] {
       const then = normThenWhole(state, kept, norm, day);
       return [then, stood === null ? [] : normMovedSince(state, kept, norm, pinIn<NormPin>(stood), then)];
     }),
-    eventPinNow(state, kept.event),
+    eventToldNow(state, kept.event),
     pins
       .filter(({ what }) => what === "question")
       .map(({ name, pin }) => {

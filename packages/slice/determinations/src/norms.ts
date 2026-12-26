@@ -131,14 +131,12 @@ const MAY_BE_KEPT = "standard";
 const isSeen = (state: State, ctx: CallContext, thing: string): boolean =>
   thingsSeen(state.given.stances, ctx, [thing as Id<string>])[0] === "seen";
 /** The documents of a norm's text that are kept from a call for its class, though it may see each: those that a member
- *  of the same sight is told of. `null` asks for a reader who isn't known, as of a document that a search reads: then
- *  it is every one of a norm whose text may be kept, since no call says whether it is. */
+ *  of the same sight is told of. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export function textKept(state: State, ctx: CallContext | null, norm: string): readonly string[] {
+export function textKept(state: State, ctx: CallContext, norm: string): readonly string[] {
   const { norms, whole } = state.given;
   const [read, held] = [normOf(norms, whole(), norm as NormId), normDocuments(norms, whole(), norm as NormId)];
   if (!read.ok || !held.ok || read.value.kind !== MAY_BE_KEPT) return [];
-  if (ctx === null) return held.value;
   const told = normDocuments(norms, ctx, norm as NormId);
   return told.ok ? held.value.filter((one) => !told.value.includes(one) && isSeen(state, ctx, one)) : [];
 }

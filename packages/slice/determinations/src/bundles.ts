@@ -3,9 +3,8 @@
 //
 // A document is written from the tables and never the other way, so it is no second holder of anything: whoever expunges
 // a text takes it out of `words`, has the document written anew, and expunges the versions before it. Its body holds
-// words alone. Beside what everyone who sees the project sees, the assistant among them, it holds nothing of a row that
-// names something fewer may see, or a norm whose text may be kept inside the team, since a search is given no caller to
-// ask for.
+// words alone. Beside what everyone who sees the project sees, it holds nothing of a row that names something fewer may
+// see, since a search is given no caller to ask for.
 import {
   canonicalJson,
   type FrontMatterValue,
@@ -43,7 +42,6 @@ import {
   restsAt,
   statementsOn,
 } from "./kept.ts";
-import { textKept } from "./norms.ts";
 import type { FindingNamed } from "./spelling.ts";
 import { idOf, type State } from "./state.ts";
 import { ACT, WORDS } from "./tables.ts";
@@ -173,8 +171,7 @@ export function determinationDocument(
   rests: readonly FindingNamed[],
   wordsAt: WordsAt,
 ): Document {
-  const closed = new Set(stated.norms.flatMap(({ norm }) => textKept(state, null, norm)));
-  const isOpen = (thing: string): boolean => !closed.has(thing) && openToAll(state.given.stances, idOf(thing));
+  const isOpen = (thing: string): boolean => openToAll(state.given.stances, idOf(thing));
   return {
     type: DETERMINATION_TYPE,
     act,
