@@ -9,6 +9,8 @@ Mends the flaw notice `nr107z9pb` (`contactFinder` of `found/jurisdictions`), fo
 - `found/jurisdictions` `contactFinder`, North American numbers: found as before, but that what follows one by a blank after a word for a telephone is found with it, "call 555-0100 12 times".
 - `found/jurisdictions` `languageWordKinds`: the kinds `phone_words`, `phone_after_words` and `reference_words` are new. Another language brings its own.
 
+- `found/jurisdictions` `publicRegisters`: the federal limit on the use of campaign finance reports stands twice, the second time with the headings of the Commission's bulk files of contributions (read on `www.fec.gov`, which Bob has allowed), so that a copy of one kept at another address is known by them and carries the notice of `p454x5`. Every user goes by the first limit that fits, so none has anything to change. A copy with no headings, as the bulk file itself comes, is not known by its rows; what that takes is in `OWED.md` and [`sp-5`](sp-5.md).
+
 ## Known fault
 
 - `found/jurisdictions` `contactFinder`: a person's number written with no sign at all, "612 345 678" or "12 34 56 78", stays readable, so it is published where no member notices it, against `vkn739`. By its digits alone it can't be told from figures: question `qa6bjj7rd` asks Bob what is done with it, and it is built as recommended there. What stands beside such digits and isn't read as a sign, for it is as often said of other things, is in the contract: "612 345 678 home", "Pat Lee no. 612 345 678", "M0612345678".
@@ -20,4 +22,5 @@ Mends the flaw notice `nr107z9pb` (`contactFinder` of `found/jurisdictions`), fo
 ## Must act
 
 - `found/jurisdictions` `contactFinder` -> none: more is found, by the one rule that `contactCutter` and every user go by already.
+- `found/jurisdictions` `publicRegisters`, `federalLimitBasis` -> none: one limit more, of a kind already told so.
 - `found/jurisdictions` `languageWordKinds`, `LanguageWordKind`, `LanguageWords` -> none: three kinds more, which `contactFinder` alone reads.

@@ -879,10 +879,12 @@ export type RegisterFileWord = {
 
 /**
  * What a view says of public registers: the limits on their use, and the words their files are named with, each in the
- * view's order. One limit is told of every view, before the others, whatever its profiles say and where they say nothing
- * or a malformed thing: the federal law's on the use of campaign finance reports, `federal_campaign_finance`. A profile
- * that states it by that key adds to it, as below, and never takes its place. Any other limit, and every word, is told
- * only where a profile states it.
+ * view's order. One limit is told of every view, before the others, whatever its profiles say and where they say
+ * nothing or a malformed thing: the federal law's on the use of campaign finance reports, `federal_campaign_finance`,
+ * once with the headings of the files that the Commission's site writes, then once with those of its bulk files. A bulk
+ * file has its headings in a file apart: one read without them is told by its host alone. A profile that states it by
+ * that key adds to it, as below, and never takes its place. Any other limit, and every word, is told only where a
+ * profile states it.
  *
  * A profile says it in `public_registers`, as `limits`, each `{limit, law, words, hosts, headings, basis}`, and
  * `words`, each `{word, is, basis}`; each entry of the view carries its bases. The federal limit that the
@@ -902,6 +904,6 @@ export const publicRegisters: (view: View) => {
 } = publicRegistersImpl;
 
 /** The basis of the federal limit that `publicRegisters` tells of every view: the dated readings of the law, and of the
- *  program that gives the Commission's files their headings, each a day and an address, with `; ` between. */
+ *  program and the files that give the Commission's files their headings, each a day and an address, with `; ` between. */
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export const federalLimitBasis: string = federalCampaignFinance.basis;
