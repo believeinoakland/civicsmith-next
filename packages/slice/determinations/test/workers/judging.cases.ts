@@ -334,6 +334,25 @@ export const Cases = casesObject({
     // Nor once it is as it was: only who saw it go and come is told that something was flagged.
     await govern(papers);
     assert.deepEqual([await stirs("ann"), await stirs("bo")], [["flagged"], []]);
+    // Nor does one who sees two other statements of the day: that a third stood between is told to who sees all three,
+    // and to nobody else that anything is withheld.
+    const recalled = { testimony: { basis: "The clerk told me.", date: day("2024-06-02") } };
+    await w.done("ann", attest, { event: signed, attestation: recalled } as never);
+    await govern(spoken);
+    const between = await determined(w, { ...of, event: signed, norms: [{ ...later, outcome: "compliant" }] });
+    await govern(papers);
+    await govern(spoken);
+    const heard = async (who: Who) => {
+      const { stirred, withheld } = await seenBy(w, between, who);
+      return [stirred, withheld];
+    };
+    assert.deepEqual(
+      [await heard("ann"), await heard("bo")],
+      [
+        [["flagged"], false],
+        [[], false],
+      ],
+    );
 
     // Whom it binds is one answer of the whole and of a portion that is held no more.
     const { document } = await bring(w, "The harbour code, in its second part.");

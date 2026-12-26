@@ -102,9 +102,11 @@ const could = (state: State, ctx: CallContext, { by, to }: Witness): boolean =>
 /** Whether a call could read the day that stood of an event when it was pinned. */
 export const readDay = (state: State, ctx: CallContext, { whenBy }: EventPin): boolean =>
   whenBy.every((one) => could(state, ctx, one));
-/** Whether a call saw an event move since it was pinned, or, where it reads as it did then, may have seen it move and
- *  come back. A move is seen by who could read what stood before and reads what stands now: of a day or a person told by
- *  a document kept from it, a call hears nothing. */
+/** Whether a call saw an event move since it was pinned, or, where it reads as it did then, saw it move and come
+ *  back. A move is seen by who could read what stood before and reads what stands now: of a day or a person told by a
+ *  document kept from it, a call hears nothing. Which attestation stood between, where it came back, is kept nowhere, so
+ *  that is told only to who sees every one of the event; to another not even that something is withheld, by which they
+ *  would learn that there is one they don't see. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function eventMovedSeen(
@@ -128,9 +130,11 @@ export function eventMovedSeen(
     came.some((one) => seen.took.includes(one))
   )
     return "moved";
+  if (isDayMoved || left.length > 0 || came.length > 0 || !readsDay) return null;
   // Another day can have stood meanwhile only by another attestation.
-  const isBack = !isDayMoved && left.length === 0 && came.length === 0;
-  return isBack && readsDay && read.attestations.length > 1 ? "back" : null;
+  const seenOf = new Set(read.attestations.map(({ id }) => id));
+  const all = eventRead(state, state.given.whole(), event)?.attestations ?? [];
+  return seenOf.size > 1 && all.every(({ id }) => seenOf.has(id)) ? "back" : null;
 }
 /** The conclusion a question stands on, or `null` while it stands on none: one reopened and concluded anew stands on
  *  another. */
