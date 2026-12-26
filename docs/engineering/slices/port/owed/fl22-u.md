@@ -8,7 +8,7 @@ In a team's copy put back, an entry of a case's docket may be public that the co
 
 ## Must act
 
-- `slice/docket-signing` `Owed`, `docketOwes`, `EntryTold`, `prepareEntry`, `DocketOwesCode`, `DOCKET_SIGNING_ITEMS`, `ListingAsked`, `undisclosedOf` -> none: `notAllNamed` is added beside `mayBeListedAs`, both are said of a newer edition too, and `untold` has one code and the To-dos three more; `edge/words` has their words here, and no other package reads them.
+- `slice/docket-signing` `Owed`, `docketOwes`, `EntryTold`, `prepareEntry`, `DocketOwesCode`, `DOCKET_SIGNING_ITEMS`, `ListingAsked`, `undisclosedOf` -> none: `notAllNamed` is added beside `mayBeListedAs`, both are said of a newer edition too, and `untold` has one code and the To-dos three more; `edge/words` has their words here. `mayBeDisclosed`, which `slice/reevaluation` may read through `undisclosedOf`, means what it did, and is `true` of more in a copy put back that lacks an entry.
 - `slice/docket-signing` * -> none: comments alone.
 - `slice/public-docket` `EntryUnknown`, `EntryBody`, `NumbersStand` -> none: comments alone. An entry may now take back one that a copy put back lacks: a reader of that copy finds the number and no entry under it, as it finds a gap in the numbers already, and `slice/import-arrivals` judges such an entry as it did.
 - `slice/public-docket` * -> none: `EntriesLacking` and `entriesLacking` are new, for `slice/docket-signing` alone.
