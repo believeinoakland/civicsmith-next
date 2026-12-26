@@ -57,6 +57,7 @@ import type * as PublicRead from "@civicsmith/slice-public-read";
 import type * as Publication from "@civicsmith/slice-publication";
 import type * as QuestionReading from "@civicsmith/slice-question-reading";
 import type * as RegisterImports from "@civicsmith/slice-register-imports";
+import type * as RegisterList from "@civicsmith/slice-register-list";
 import type * as Registers from "@civicsmith/slice-registers";
 import type * as Renditions from "@civicsmith/slice-renditions";
 import type * as Restore from "@civicsmith/slice-restore";
@@ -144,6 +145,7 @@ type OfOps =
   | RefusedBy<typeof PublicRead>
   | RefusedBy<typeof QuestionReading>
   | RefusedBy<typeof RegisterImports>
+  | RefusedBy<typeof RegisterList>
   | RefusedBy<typeof Registers>
   | RefusedBy<typeof Renditions>
   | RefusedBy<typeof Restore>
@@ -2926,7 +2928,7 @@ export const REFUSALS = {
     "Leave telephone numbers out, and say of the other that it holds street addresses.",
   ],
   source_unread: [
-    "The site did not answer, or what it gave holds no rows.",
+    "The site did not answer, or what it gave can't be read.",
     "Try again in a few minutes, or capture the file yourself and use that document.",
   ],
   no_longer_listed: [
@@ -2954,14 +2956,56 @@ export const REFUSALS = {
     "Leave that part out, or choose another register.",
   ],
   not_that_register: [
-    "This document is not a file of that register: its headings are others, or it holds no rows.",
+    "This is not a file of that register: its headings are others.",
     "Choose the document again, or the register it belongs to.",
   ],
   plan_counting: ["The rows are still being counted.", "Wait for the count, or stop it."],
-  plan_stale: ["What is said of the register has changed since you planned this.", "Plan it again."],
+  plan_stale: [
+    "What is said of the register, or which period a file covers, has changed since you planned this.",
+    "Plan it again.",
+  ],
   nothing_under_way: ["It is not being read just now.", "There is nothing more to do."],
   unwatchable: ["This can't be watched.", "Open it to see why. You can have it read again yourself."],
+  period_unconfirmed: [
+    "Nobody has said which period this file covers, and no row comes in before a member has.",
+    "Say it. Where neither the file nor its site does, name the first and the last day of its rows.",
+  ],
+  file_misstated: [
+    "What you say of this file can't be so: a period or a day is none, a period ends before it begins, or the words for how final it is are missing, too long, or not at the place named.",
+    "Put right the part named here.",
+  ],
+  source_file_unknown: ["There is no such file of a register that you can see.", "Go back to the register's files."],
+  file_being_kept: ["Rows of this file are still being taken in.", "Try again in a few minutes."],
   row_unknown: ["There is no such row.", "Search the register again."],
+  row_being_kept: ["A file with this row in it is still being taken in.", "Try again in a few minutes."],
+  not_same_data: [
+    "These two files don't cover the same, or are one file, so what one has and the other hasn't is no change.",
+    "Choose two files of one part of the register and one period.",
+  ],
+  no_difference: ["This row doesn't differ between the two files.", "Cite the row itself, or choose other files."],
+  // canon:2x4bv8 — Why the evidence is shared and the thinking is not
+  difference_untold: [
+    "This difference can't be cited yet: one of the two files was read only for a project that not everyone could see then.",
+    "Bring in that file for the whole team first. Until then you can cite the row as it stands in each file.",
+  ],
+  file_damaged: [
+    "The file is damaged, ends too early, or is no archive that can be opened.",
+    "Try again later, or get the file once more from the register's own site.",
+  ],
+  not_in_archive: [
+    "The archive has no file of that name, or has several and none was named; or the file is no archive.",
+    "Name the file inside the archive, or none if it is no archive.",
+  ],
+  file_locked: ["The file is locked with a password.", "Get a copy that is not locked."],
+  sheet_unknown: ["The spreadsheet has no sheet of that name.", "Choose one that it has."],
+  file_too_large: [
+    "The spreadsheet is larger than Civicsmith reads.",
+    "Look for the same rows as plain text, which may be larger.",
+  ],
+  beginning_too_long: [
+    "The file's first row doesn't end within the part that Civicsmith reads to tell how it is written.",
+    "Look at the file, and say how its rows are parted.",
+  ],
   row_removed: ["This row was removed for good.", "There is nothing more to do."],
   row_held: ["The file this row stands in is being held back.", "Open the file's document to see why."],
   name_alone: [
@@ -3401,9 +3445,9 @@ export const OWNERS_REFUSALS = {
       "Open the docket to see its entries.",
     ],
   },
-  registers: {
+  "register-imports": {
     document_limited: [
-      "This document is limited to certain projects, and the rows of a register are the whole team's.",
+      "This document is limited to certain projects, and a register's rows, with what is said of its files, are the whole team's.",
       "Open the document to the whole team first, if it may be.",
     ],
     identifier_unnamed: [
@@ -3414,9 +3458,10 @@ export const OWNERS_REFUSALS = {
       "Your team has brought in nothing of that name that you can see.",
       "Go back to the list of what was brought in.",
     ],
+    no_rows: ["The file holds no headings, or nothing that reads as rows.", "Check that it is the register's file."],
     not_connected: ["This alert service is not connected.", "Give it your team's own free key first."],
     nothing_to_expunge: [
-      "There is nothing here that you can see and that could be removed.",
+      "There are no older words here to remove, or no member named this register.",
       "To remove what is said of a register now, correct it first.",
     ],
     part_unknown: ["The register has no such part.", "Choose one of the parts it lists."],
@@ -3430,6 +3475,23 @@ export const OWNERS_REFUSALS = {
     standing_unknown: [
       "There is nothing of that name being watched that you can see.",
       "Go back to the list of what was brought in, or of the alerts.",
+    ],
+  },
+  "register-list": {
+    document_limited: [
+      "This document is limited to certain projects, and the rows of a register are the whole team's.",
+      "Open the document to the whole team first, if it may be.",
+    ],
+  },
+  registers: {
+    document_limited: [
+      "The document that would show how final the file is, is limited to certain projects, and whoever reads the file reads it there.",
+      "Name a place that the whole team may read, or open the document to the whole team first.",
+    ],
+    part_unknown: ["The register has no such part.", "Choose one of the parts it lists."],
+    reason_malformed: [
+      "The reason is empty, longer than fits, or begins with a web address.",
+      "Say why in your own words, or shorten it.",
     ],
   },
   review: {
@@ -3506,6 +3568,8 @@ export const OWNERS_REFUSALS = {
   people: OwnRefusals<typeof People>;
   policies: OwnRefusals<typeof Policies>;
   "public-docket": OwnRefusals<typeof PublicDocket>;
+  "register-imports": OwnRefusals<typeof RegisterImports>;
+  "register-list": OwnRefusals<typeof RegisterList>;
   registers: OwnRefusals<typeof Registers>;
   review: OwnRefusals<typeof Review>;
   standards: OwnRefusals<typeof Standards>;
