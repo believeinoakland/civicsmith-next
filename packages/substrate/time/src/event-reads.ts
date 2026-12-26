@@ -328,7 +328,7 @@ export async function whoWasSentRun(
     sentTo: of("recipient"),
     copied: of("copied"),
     present: of("present"),
-    ...sentRemoved(state, ctx, id),
+    removed: sentRemoved(state, ctx, id),
   });
 }
 

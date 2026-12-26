@@ -10,6 +10,7 @@ import {
   declareNorm,
   holdPortion,
   inForce,
+  inForceResolver,
   isMeasure,
   keptTexts,
   NORMS_PACKAGE,
@@ -21,18 +22,24 @@ import {
   recordKnownThrough,
   relationsOf,
   roleKinds,
+  versionInForce,
+  writeOverride,
   writeRelation,
 } from "../../contract.ts";
 import {
   act,
+  attestedEvent,
+  attestedToo,
   captured,
   declaration,
+  event,
   expunged,
   givesWay,
   norm,
   on,
   PROJECT_A,
   page,
+  portion,
   readOf,
   refusedWith,
   released,
@@ -179,7 +186,7 @@ export const Cases = casesObject({
         return wrote(w, declareNorm, declaration([page(letter, 7)], over));
       };
       assert.deepEqual([again.held, again.removed], [{ state: "text", text: [old] }, []]);
-      assert.deepEqual(again.period.start, { stated: false });
+      assert.deepEqual(again.period.start, { stated: false, removed: [] });
       await w.fireOnce();
       assert.deepEqual((await reads(w.ctx.ann, again.id)).norm.norm.held, again.held);
 
@@ -219,7 +226,156 @@ export const Cases = casesObject({
       await expunged(w, letter, { ground: "unlawful_to_hold" });
       await w.fireOnce();
       const end = await reads();
-      assert.deepEqual([end.norm.norm.removed, end.norm.norm.period.start], [[], { stated: false }]);
+      assert.deepEqual([end.norm.norm.removed, end.norm.norm.period.start], [[], { stated: false, removed: [] }]);
       assert.equal(end.law.removed, undefined);
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "what bore on whether a norm is in force and went with a letter's old file is told in the answer, wherever it lay":
+    async (s) => {
+      const w = await world(s);
+      const [letter, limited] = [captured(w), captured(w, { restrictedTo: [PROJECT_A] })];
+      const day = (date: string, document: string) => on(date, page(document, 1));
+      const made = async (from: string, to: unknown, over: Record<string, unknown> = {}) => {
+        const own = captured(w);
+        return norm(w, { period: { start: day(from, own), end: to }, ...over }, own);
+      };
+      const until = (date: string) => day(date, captured(w));
+      const [ending, hidden] = [
+        await attestedEvent(w, letter, "2024-01-01"),
+        await attestedEvent(w, limited, "2024-01-01"),
+      ];
+      const repeals = roleKinds(w.norms).repeals;
+      if (repeals === undefined) assert.fail("the role is claimed");
+
+      // Repealed on the day of an event that the letter alone attests, by a norm that cites another document.
+      const [repealed, repealing] = [
+        await made("2010-01-01", until("2030-01-01"), { citation: "Law 1" }),
+        await made("2010-01-01", until("2030-01-01"), { citation: "Law 2" }),
+      ];
+      const [from, to] = [repealing, repealed].map(({ id }) => ({ norm: id, path: null }));
+      const of = { from, to, kind: repeals, reason: "It says so.", detail: null, proposal: null };
+      value(
+        await writeRelation(w.layers.law, w.ctx.ann, {
+          ...of,
+          cites: repealing.held.state === "text" ? repealing.held.text[0] : null,
+          effective: { event: ending.id },
+        } as never),
+      );
+      // Ending, and resting, by such an event.
+      const ended = await made("2010-01-01", { stated: true, event: ending.id }, { citation: "Law 3" });
+      const unseen = await made("2010-01-01", { stated: true, event: hidden.id }, { citation: "Law 4" });
+      const based = await made("2010-01-01", until("2030-01-01"), {
+        ...{ citation: "Law 5", basis: { enactment: { event: ending.id } } },
+      });
+      // Ending by an event that stays, whose day a testimony doesn't state.
+      const undated = await event(w, null);
+      await attestedToo(w, undated.id, letter, "2024-01-01");
+      const lasting = await made("2010-01-01", { stated: true, event: undated.id }, { citation: "Law 6" });
+      // A codifier's copy, past its date, beside a later version whose start the letter states.
+      const own = captured(w);
+      const copy = {
+        ...{ declared: "codifier", saysOfItself: [] },
+        currentThrough: { date: "2022-01-01", cites: page(own, 1) },
+      };
+      const codified = await norm(
+        w,
+        { copy, period: { start: day("2010-01-01", own), end: day("2030-01-01", own) } },
+        own,
+      );
+      const later = captured(w);
+      await norm(w, { period: { start: day("2026-01-01", letter), end: day("2031-01-01", later) } }, later);
+
+      const removed = [{ went: "passage", document: letter, on: "2026-12-21" }];
+      const date = "2025-01-01";
+      const answers = (ctx: CallContext = w.ctx.ann) =>
+        [repealed, ended, unseen, based, lasting].map(({ id }) => {
+          const { answer, removed: went } = value(inForce(w.norms, ctx, { norm: id, path: null, date }));
+          return [answer, went];
+        });
+      const alone = () => {
+        const { answer } = value(versionInForce(w.norms, w.ctx.ann, { norm: codified.id, date }));
+        return [answer.answer, answer.removed];
+      };
+      const resolved = () => {
+        const read = value(
+          inForceResolver(w.norms)(w.ctx.ann, repealed.id, { ...on(date, page(letter, 1)).date } as never),
+        );
+        return [read?.inForce, read?.removed];
+      };
+      assert.deepEqual(answers(), [
+        ...Array(3).fill(["not_in_force", undefined]),
+        ["in_force", undefined],
+        ["not_in_force", undefined],
+      ]);
+      assert.deepEqual(
+        [alone(), resolved()],
+        [
+          ["in_force", undefined],
+          ["out", []],
+        ],
+      );
+      await givesWay(w, letter, { ground: "unlawful_to_hold" });
+      await givesWay(w, limited, { ground: "unlawful_to_hold" });
+      const wentLimited = [{ ...removed[0], document: limited }];
+      assert.deepEqual(answers(), [
+        ["in_force", removed],
+        ["undetermined", removed],
+        ["undetermined", wentLimited],
+        ["in_force", removed],
+        ["undetermined", removed],
+      ]);
+      assert.deepEqual(answers(w.ctx.bo)[2], ["undetermined", undefined], "who never saw the event is told nothing");
+      assert.deepEqual(
+        [alone(), resolved()],
+        [
+          ["undetermined", removed],
+          ["in", removed],
+        ],
+      );
+      const read = async (id: string) => (await readOf(w, id)).norm;
+      assert.deepEqual((await read(repealed.id)).removed, removed);
+      assert.deepEqual((await read(repealing.id)).removed, removed);
+      assert.deepEqual((await read(ended.id)).period.end, { stated: false, removed });
+      assert.deepEqual([(await read(based.id)).basis, (await read(based.id)).removed], [null, removed]);
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+  "a portion's answer tells what went of the norm that overrides it, and of the portion in the version in force":
+    async (s) => {
+      const w = await world(s);
+      const [letter, text, later, over] = [captured(w), captured(w), captured(w), captured(w)];
+      const spans = (from: string, to: string, by: string, end = by) => ({
+        period: { start: on(from, page(by, 1)), end: on(to, page(end, 1)) },
+      });
+      const first = await norm(w, spans("2010-01-01", "2020-01-01", text), text);
+      await portion(w, first, "2");
+      const held = { held: { state: "text", text: [page(later, 1), page(letter, 1)] } };
+      const second = await norm(w, { ...held, ...spans("2020-01-02", "2030-01-01", later) });
+      await wrote(w, holdPortion, { norm: second.id, path: "2", passage: page(letter, 1), requires: [] });
+      await wrote(w, holdPortion, { norm: second.id, path: "3", passage: page(later, 1), requires: [] });
+      const policy = await norm(
+        w,
+        { kind: "policy", citation: "Policy 1", ...spans("2010-01-01", "2024-01-01", over, letter) },
+        over,
+      );
+      await portion(w, policy, "1");
+      const act = { by: { norm: policy.id, path: "1" }, target: { norm: second.id, path: "3" } };
+      value(
+        await writeOverride(w.layers.policies, w.ctx.ann, {
+          ...{ ...act, until: { revision: true }, cites: page(over, 1), reason: "It says so." },
+        } as never),
+      );
+      const at = (one: NormId, path: string) => {
+        const { answer, removed } = value(
+          inForce(w.norms, w.ctx.ann, { norm: one, path: path as never, date: "2025-01-01" }),
+        );
+        return [answer, removed];
+      };
+      assert.deepEqual([at(first.id, "2"), at(second.id, "3")], Array(2).fill(["in_force", undefined]));
+      await givesWay(w, letter, { ground: "unlawful_to_hold" });
+      const removed = [{ went: "passage", document: letter, on: "2026-12-21" }];
+      assert.deepEqual([at(first.id, "2"), at(second.id, "3")], Array(2).fill(["undetermined", removed]));
     },
 });

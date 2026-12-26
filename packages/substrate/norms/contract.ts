@@ -640,14 +640,14 @@ export type Copy = {
 };
 
 /** One bound of a version's period: a date, at its precision, resting on a cited passage or an enactment event; or
- *  not stated, which reads "not stated in the record", never "always", with `removed` where one was read in a file that
- *  gave way (`Norm`). */
+ *  not stated, which reads "not stated in the record", never "always", with `removed`, that one was read in a file that
+ *  gave way (`Norm`), empty where none was. */
 // canon:wa4gnv — Period, of a version
 // canon:yvha88 — What a period rests on is recorded: a cited passage, or an enactment event
 export type PeriodBound =
   | { readonly stated: true; readonly date: AsJson<DateTime>; readonly cites: CitedPassage }
   | { readonly stated: true; readonly event: EventId }
-  | { readonly stated: false; readonly removed?: readonly RemovedNote[] };
+  | { readonly stated: false; readonly removed: readonly RemovedNote[] };
 
 /** When a version was in force: its start and its end. */
 export type Period = { readonly start: PeriodBound; readonly end: PeriodBound };
@@ -755,7 +755,7 @@ export type DeclarationGiven = {
     | Exclude<Held, { readonly state: "cited" }>
     | { readonly state: "cited"; readonly citedBy: CitedPassage };
   readonly copy: Copy;
-  readonly period: Period;
+  readonly period: { readonly [B in keyof Period]: Period[B] | { readonly stated: false } };
   readonly basis: VersionBasis | null;
   readonly corrects: boolean | null;
 };
@@ -1290,6 +1290,7 @@ export const versionInForce: (
 ) => Outcome<VersionInForce, NormUnknown | DateMalformed> = inforce.versionInForce;
 
 /** Answers as `inForce` does, of a norm or an instrument. */
+// canon:z17m3g — "In force on this date?" has four answers, each with its reason
 export const inForceAt: Op<
   {
     readonly norm: string | null;
@@ -1313,15 +1314,17 @@ export const normsResting: (norms: Norms) => RestingReader = resting.normsRestin
 
 /** Takes the handle, and returns the read that the composition root registers in `substrate/calendar`'s slot
  *  `registerInForceResolver`: `inForce` over the whole norm, answering in force as "in", not in force as "out" and
- *  undetermined as "undetermined", with the version that was; `null` for an id that names no norm the call may see. */
-export const inForceResolver: (
-  norms: Norms,
-) => (
+ *  undetermined as "undetermined", with the version that was and the answer's `removed`; `null` for an id that names no norm the call may see. */
+export const inForceResolver: (norms: Norms) => (
   ctx: CallContext,
   norm: Id<string>,
   at: AsJson<DateTime>,
 ) => Outcome<
-  { readonly inForce: "in" | "out" | "undetermined"; readonly version: Id<string> | null } | null,
+  {
+    readonly inForce: "in" | "out" | "undetermined";
+    readonly version: Id<string> | null;
+    readonly removed: readonly RemovedNote[];
+  } | null,
   ForeignCode
 > = inforce.inForceResolver;
 
@@ -1334,6 +1337,7 @@ export type Measure =
   { readonly measure: true } | { readonly measure: false; readonly why: "text_not_held" | "text_unread" };
 
 /** Takes the handle, the context and a norm, and answers whether it is a measure. */
+// canon:rp75ea — A norm is a measure only when its text is held and the viewer may read it, and whatever judges an act asks that first
 export const isMeasure: (norms: Norms, ctx: CallContext, norm: NormId) => Outcome<Measure, NormUnknown> =
   reads.isMeasure;
 

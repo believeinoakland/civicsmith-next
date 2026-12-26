@@ -120,7 +120,7 @@ export const Cases = casesObject({
       const [before, hidden] = [await reads(), await reads(w.ctx.bo)];
       assert.deepEqual(
         [before.kept.status, before.kept.removed, before.removed, before.once, hidden.once],
-        ["canceled", undefined, { ok: true, value: [] }, true, false],
+        ["canceled", [], { ok: true, value: [] }, true, false],
       );
 
       // Hidden from the act on, though nothing has run, and never refused as stale.
@@ -146,7 +146,7 @@ export const Cases = casesObject({
       assert.deepEqual(await reads(w.ctx.bo), hidden, "nobody else's answer moves, and nothing is told them");
       w.went.told = false;
       const { removed: ofEvent, participantsRemoved } = (await reads()).kept;
-      assert.deepEqual([ofEvent, participantsRemoved], [removed, undefined], "a person is told of as far as may be");
+      assert.deepEqual([ofEvent, participantsRemoved], [removed, []], "a person is told of as far as may be");
       w.went.told = true;
       refusedWith(eventOf(w.time, w.ctx.ann, alone.id), "event_unknown");
       assert.equal(eventDateHeld(w.time, alone.id), null);
@@ -220,7 +220,29 @@ export const Cases = casesObject({
       await expungeDocument(w, letter, { ground: "unlawful_to_hold" });
       await fireOnce(w);
       const end = value(await act(w, readEvent, { event: kept.id }));
-      assert.deepEqual([end.removed, end.participantsRemoved, end.when?.value], [undefined, undefined, "2026-11-09"]);
+      assert.deepEqual([end.removed, end.participantsRemoved, end.when?.value], [[], [], "2026-11-09"]);
       refusedWith(await act(w, datesRemoved, { document: letter }), "passage_unknown");
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "an event that lay within another, or answered it, which a letter's old file alone attested, says that something went, to who saw it":
+    async (s) => {
+      const w = await world(s);
+      const [letter, open] = [document(w, true), document(w)];
+      const by = async (id: string) => ({ datedFact: (await datedFact(w, id, "2026-11-05")).id, passage: null });
+      const own = { kind: "meeting", status: "scheduled", concerns: [], within: null, where: null };
+      const larger = await wrote(w, holdEvent, { ...own, attestation: await by(letter) });
+      const [kept, beside] = [await event(w, "vote", "2026-11-09"), await event(w, "vote", "2026-11-10")];
+      await wrote(w, relateEvents, { from: kept.id, to: larger.id, kind: "within", attestation: await by(letter) });
+      await wrote(w, relateEvents, { from: beside.id, to: larger.id, kind: "answers", attestation: await by(open) });
+      const read = (ctx: CallContext = w.ctx.ann) => {
+        const [one, other] = [kept, beside].map(({ id }) => eventOf(w.time, ctx, id)).map(value);
+        return [one?.within, one?.removed, other?.removed];
+      };
+      const hidden = [null, [], []];
+      assert.deepEqual([read(), read(w.ctx.bo)], [[larger.id, [], []], hidden]);
+      await givesWay(w, letter, { ground: "unlawful_to_hold" });
+      const removed = [{ went: "passage", document: letter, on: "2026-12-21" }];
+      assert.deepEqual([read(), read(w.ctx.bo)], [[null, removed, removed], hidden]);
     },
 });

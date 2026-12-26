@@ -7,6 +7,7 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import type { EventId } from "@civicsmith/substrate-time";
@@ -14,11 +15,13 @@ import type * as C from "../contract.ts";
 import { parseInForceAt } from "./declare.ts";
 import { factSeen, knownFrom } from "./facts.ts";
 import {
+  type BoundHeld,
   basisSeen,
   boundSeen,
   copySeen,
   knownSeen,
   normFrom,
+  type PeriodHeld,
   periodSeen,
   portionRow,
   portionSeen,
@@ -26,7 +29,7 @@ import {
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import { overrideFrom, relationSeen } from "./relations.ts";
-import { withRemoved } from "./removed.ts";
+import { type Bearing, withRemoved } from "./removed.ts";
 import { retrievalsBetween } from "./retrieval.ts";
 import { addDays, calendarDate, canonical, dayBand, json, text, textOrNull } from "./shapes.ts";
 import { type Asker, madeAt, NO_SIGHT, NormsState } from "./state.ts";
@@ -46,7 +49,7 @@ function eventDays(state: NormsState, ctx: Asker, event: string): Days | null {
   return when === null ? null : dayBand(when);
 }
 
-function readBound(state: NormsState, ctx: Asker, bound: C.PeriodBound): Read {
+function readBound(state: NormsState, ctx: Asker, bound: BoundHeld): Read {
   if (!bound.stated) return { unstated: true };
   if ("event" in bound) {
     const days = eventDays(state, ctx, bound.event);
@@ -116,7 +119,7 @@ type Ending = {
 /** What ends the version, or the portion of it: the one place it is worked out, for a call or with no sight. */
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
 function endingOf(state: NormsState, ctx: Asker, row: Row, path: string | null): Ending {
-  const stated = readBound(state, ctx, boundSeen(state, ctx, json<C.Period>(row.period).end, madeAt(row)));
+  const stated = readBound(state, ctx, boundSeen(state, ctx, json<PeriodHeld>(row.period).end, madeAt(row)));
   const relations = relationEnds(state, ctx, text(row.id), path);
   let last: string | null = "days" in stated ? stated.days.latest : null;
   let first: string | null = "days" in stated ? stated.days.earliest : null;
@@ -258,6 +261,40 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, path: string |
   return answer;
 }
 
+const ofDates = (norm: Row): Bearing => ({ norm, path: null, only: "dates" });
+
+/** The others of its instrument that a version is read beside past the date its copy is current through, one of which may
+ *  start later. */
+const besideIt = (state: NormsState, ctx: CallContext, row: Row, date: string): readonly Bearing[] =>
+  pastThrough(state, ctx, row, date) === null
+    ? []
+    : instrumentRows(state, ctx, row)
+        .filter((one) => one.id !== row.id)
+        .map(ofDates);
+
+/** What an in-force answer read of these versions rests on: each of them, and, for each override of the portion that the
+ *  call may see, the norm that overrides it and the revisions of that one that may end it. */
+// canon:tnxf4b — The removal of cited material is never silent
+function bearingOn(
+  state: NormsState,
+  ctx: CallContext,
+  rows: readonly Row[],
+  path: string | null,
+  date: string,
+): readonly Bearing[] {
+  const over = path === null ? [] : rows.flatMap((row) => [...overridesOn(state, ctx, text(row.id), path, date)]);
+  return [
+    ...rows.flatMap((row) => [{ norm: row, path }, ...besideIt(state, ctx, row, date)]),
+    ...over.flatMap(({ row, ends }) => {
+      const by = state.normRow(ctx, row.by_norm);
+      if (by === null) return [];
+      const revisions = ends.map((one) => state.normRow(ctx, one.by)).filter((one) => one !== null);
+      const own: Bearing = { norm: by, path: text(row.by_path), only: "own" };
+      return [own, ...besideIt(state, ctx, by, date), ...revisions.map(ofDates)];
+    }),
+  ];
+}
+
 /** One version's own answer on a date, with the known-through records and the later versions it rests on. */
 export function versionInForce(
   norms: C.Norms,
@@ -272,7 +309,7 @@ export function versionInForce(
   const isKnown = "knownThrough" in answer.reason;
   const past = answer.answer === "in_force" ? pastThrough(state, ctx, row, ask.date) : null;
   return accept({
-    answer: withRemoved(state, ctx, [row], null, answer),
+    answer: withRemoved(state, ctx, bearingOn(state, ctx, [row], null, ask.date), answer),
     knownThrough: isKnown
       ? knownRows(state, ctx, row)
           .filter((one) => text(one.through) >= ask.date)
@@ -521,7 +558,7 @@ export function inForceOf(
   if (path !== null && holding.length === 0) return refuse("portion_unknown");
   const competing = competingOf(rows);
   const answer = amongVersions(answersAt(state, ctx, competing, path, holding, ask.date));
-  return accept(withRemoved(state, ctx, competing, path, answer));
+  return accept(withRemoved(state, ctx, bearingOn(state, ctx, competing, path, ask.date), answer));
 }
 
 export function inForce(
@@ -554,15 +591,18 @@ export async function inForceAtRun(
 }
 
 /** The read calendar's slot takes: the in-force read over a whole norm, by the day the date-time falls on in its zone; a
- *  date-time spanning several days is undetermined; an id naming no norm the call may see is `null`. */
-export function inForceResolver(
-  norms: C.Norms,
-): (
+ *  date-time spanning several days is undetermined; an id naming no norm the call may see is `null`. What the answer is
+ *  told went goes with it. */
+export function inForceResolver(norms: C.Norms): (
   ctx: CallContext,
   norm: Id<string>,
   at: AsJson<DateTime>,
 ) => Outcome<
-  { readonly inForce: "in" | "out" | "undetermined"; readonly version: Id<string> | null } | null,
+  {
+    readonly inForce: "in" | "out" | "undetermined";
+    readonly version: Id<string> | null;
+    readonly removed: readonly RemovedNote[];
+  } | null,
   ForeignCode
 > {
   const state = NormsState.of(norms);
@@ -571,13 +611,14 @@ export function inForceResolver(
     if (state.normRow(ctx, norm) === null) return accept(null);
     const band = dayBand(at);
     if (band.earliest === null || band.earliest !== band.latest)
-      return accept({ inForce: "undetermined", version: null });
+      return accept({ inForce: "undetermined", version: null, removed: [] });
     const answer = inForceOf(state, ctx, { norm: norm as C.NormId, path: null, date: band.earliest });
     if (!answer.ok) return refuse(answer.code as ForeignCode);
     const read = answer.value.answer;
     return accept({
       inForce: read === "in_force" ? "in" : read === "not_in_force" ? "out" : "undetermined",
       version: answer.value.version,
+      removed: answer.value.removed ?? [],
     });
   };
 }

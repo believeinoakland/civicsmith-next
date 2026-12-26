@@ -706,9 +706,9 @@ export type EventRelation = {
  *
  *  `removed` tells that something read of the event in a letter was removed since, and the day: a day, its kind, its
  *  status, where, what it concerns, the larger event, a relation. `participantsRemoved` tells it of who took part, and, of
- *  what went as confidential, only to whoever could see the document removed too. Each is there only where the call may
- *  see all that it was read in and something went (`removedNotes` of `kernel/passages`), and stays though another record,
- *  or the letter's copy, states the like. */
+ *  what went as confidential, only to whoever could see the document removed too. Each tells only a call that may see all
+ *  that it was read in (`removedNotes` of `kernel/passages`), is empty where nothing went, and stays though another
+ *  record, or the letter's copy, states the like. */
 // canon:gg86z4 — Event
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
@@ -731,8 +731,8 @@ export type Event = {
   readonly within: EventId | null;
   readonly attestations: readonly Attestation[];
   readonly aliases: readonly string[];
-  readonly removed?: readonly RemovedNote[];
-  readonly participantsRemoved?: readonly RemovedNote[];
+  readonly removed: readonly RemovedNote[];
+  readonly participantsRemoved: readonly RemovedNote[];
 };
 
 /** The kind, status, role or relation kind is not one of its list. */
@@ -1126,7 +1126,7 @@ export const whoWasSent: Op<
     readonly sentTo: readonly Participant[];
     readonly copied: readonly Participant[];
     readonly present: readonly Participant[];
-    readonly removed?: readonly RemovedNote[];
+    readonly removed: readonly RemovedNote[];
   },
   ArgumentsMalformed | EventUnknown,
   "look"

@@ -15,6 +15,7 @@ import {
 } from "@civicsmith/kernel-passages";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Event, EventId } from "../contract.ts";
+import { attestedOnce } from "./events.ts";
 import { text, textOrNull } from "./shapes.ts";
 import type { TimeState } from "./state.ts";
 import { ATTESTATION, CONCERN, DATED_FACT, EXPUNGED, PARTICIPANT, RELATION, STATED, WITHIN } from "./tables.ts";
@@ -22,14 +23,32 @@ import { ATTESTATION, CONCERN, DATED_FACT, EXPUNGED, PARTICIPANT, RELATION, STAT
 const keepsOf = ({ store, record }: TimeState): KeepsNotes => ({ store, record, tables: EXPUNGED });
 
 /** What an attestation rests on: the documents it was read in, one a purge cleared before it was kept standing as the
- *  attestation itself, which nobody sees by that; and what else is needed to see what it states. */
+ *  attestation itself, which nobody sees by that; none for a testimony or a source's row. */
 const readBy = (row: Row): ReadThen => ({
-  readIn: [
-    ...new Set([textOrNull(row.fact_from) ?? text(row.id), textOrNull(row.passage_of)].filter((one) => one !== null)),
-  ] as unknown as readonly Id<string>[],
-  seenBy: row.beside === null || row.beside === undefined ? [] : [text(row.beside) as Id<string>],
+  readIn: (row.form === "dated_fact"
+    ? [
+        ...new Set(
+          [textOrNull(row.fact_from) ?? text(row.id), textOrNull(row.passage_of)].filter((one) => one !== null),
+        ),
+      ]
+    : []) as unknown as readonly Id<string>[],
+  seenBy: [],
   at: text(row.made_at) as Instant,
 });
+
+/** What an attestation rests on that states something beside another event, which must be seen too: one that the call
+ *  doesn't see was read in the documents of any one attestation it had, so that whoever saw it once is told that it went.
+ *  The event that a relation says this one lies within is shown by that relation's attestation alone (`itself`). */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+function readBeside(state: TimeState, ctx: CallContext, row: Row): readonly ReadThen[] {
+  const read = readBy(row);
+  if (row.beside === null || state.sees(ctx, text(row.beside))) return [read];
+  const both = attestedOnce(state, row.beside).map((more) => ({
+    ...read,
+    readIn: [...new Set([...read.readIn, ...(more as readonly Id<string>[])])],
+  }));
+  return row.itself === 1 ? [read, ...both] : both;
+}
 
 /** Whether any of it was read in a file that gave way, which of most events nothing was. */
 function anyWent(state: TimeState, rests: readonly ReadThen[]): boolean {
@@ -51,12 +70,13 @@ const told = (
 
 /** What went of an event: any attestation of it, and what it holds by one of another event, as after a split, or by one
  *  of a relation: its status, its where, what it concerns, and the larger or the related event, which must be seen too. */
-const eventRead = (state: TimeState, event: EventId): readonly ReadThen[] =>
+const eventRead = (state: TimeState, ctx: CallContext, event: EventId): readonly ReadThen[] =>
   state
     .rows(
-      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, o.beside FROM (SELECT id AS attestation, NULL AS beside FROM ${ATTESTATION} WHERE event = ${event} UNION SELECT attestation, NULL FROM ${STATED} WHERE event = ${event} UNION SELECT attestation, NULL FROM ${CONCERN} WHERE event = ${event} UNION SELECT attestation, larger FROM ${WITHIN} WHERE event = ${event} UNION SELECT attestation, CASE from_event WHEN ${event} THEN to_event ELSE from_event END FROM ${RELATION} WHERE withdrawn_at IS NULL AND (from_event = ${event} OR to_event = ${event})) o JOIN ${ATTESTATION} a ON a.id = o.attestation WHERE a.form = 'dated_fact'`,
+      sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, o.beside, o.itself FROM (SELECT id AS attestation, NULL AS beside, 0 AS itself FROM ${ATTESTATION} WHERE event = ${event} UNION SELECT attestation, NULL, 0 FROM ${STATED} WHERE event = ${event} UNION SELECT attestation, NULL, 0 FROM ${CONCERN} WHERE event = ${event} UNION SELECT attestation, larger, 0 FROM ${WITHIN} WHERE event = ${event} UNION SELECT attestation, CASE from_event WHEN ${event} THEN to_event ELSE from_event END, from_event = ${event} AND kind = 'within' FROM ${RELATION} WHERE withdrawn_at IS NULL AND (from_event = ${event} OR to_event = ${event})) o JOIN ${ATTESTATION} a ON a.id = o.attestation WHERE a.form = 'dated_fact' OR o.beside IS NOT NULL`,
     )
-    .map(readBy);
+    .flatMap((row) => readBeside(state, ctx, row))
+    .filter(({ readIn }) => readIn.length > 0);
 
 /** The field under which it is told who took part in an event, by itself or among those it was sent to. */
 const PARTICIPANTS = "participants";
@@ -76,13 +96,13 @@ const participantsRemoved = (
     "party",
     state
       .rows(
-        sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, p.role FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation WHERE p.event = ${event} AND p.replaced_by IS NULL AND a.form = 'dated_fact'`,
+        sql`SELECT a.id, a.fact_from, json_extract(a.passage, '$.document') AS passage_of, a.made_at, a.form, p.role FROM ${PARTICIPANT} p JOIN ${ATTESTATION} a ON a.id = p.attestation WHERE p.event = ${event} AND p.replaced_by IS NULL AND a.form = 'dated_fact'`,
       )
       .filter(({ role }) => roles === null || roles.includes(text(role)))
       .map(readBy),
   );
 
-/** What the call is told went from an event, and from who took part in it, each only where something did. */
+/** What the call is told went from an event, and from who took part in it. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function eventRemoved(
   state: TimeState,
@@ -90,26 +110,18 @@ export function eventRemoved(
   event: EventId,
 ): Pick<Event, "removed" | "participantsRemoved"> {
   // Whoever took part is named by an attestation of the event, so nothing went of them where none of those did.
-  const read = eventRead(state, event);
-  if (!anyWent(state, read)) return {};
-  const removed = told(state, ctx, event, "event", "other", read);
-  const parties = participantsRemoved(state, ctx, event, null);
+  const read = eventRead(state, ctx, event);
+  if (!anyWent(state, read)) return { removed: [], participantsRemoved: [] };
   return {
-    ...(removed.length === 0 ? {} : { removed }),
-    ...(parties.length === 0 ? {} : { participantsRemoved: parties }),
+    removed: told(state, ctx, event, "event", "other", read),
+    participantsRemoved: participantsRemoved(state, ctx, event, null),
   };
 }
 
 /** What the call is told went from whom an event was sent to, copied to, or had present. */
 // canon:tnxf4b — The removal of cited material is never silent
-export function sentRemoved(
-  state: TimeState,
-  ctx: CallContext,
-  event: EventId,
-): { readonly removed?: readonly RemovedNote[] } {
-  const removed = participantsRemoved(state, ctx, event, ["recipient", "copied", "present"]);
-  return removed.length === 0 ? {} : { removed };
-}
+export const sentRemoved = (state: TimeState, ctx: CallContext, event: EventId): readonly RemovedNote[] =>
+  participantsRemoved(state, ctx, event, ["recipient", "copied", "present"]);
 
 // ---- a document's dates ----
 
@@ -129,7 +141,7 @@ export function datesRemoved(state: TimeState, ctx: CallContext, document: strin
   if (state.fileSince(document) === null) return [];
   const facts = state.rows(sql`SELECT document, made_at FROM ${DATED_FACT} WHERE document = ${document}`);
   const stating = state.rows(
-    sql`SELECT id, fact_from, json_extract(passage, '$.document') AS passage_of, made_at FROM ${ATTESTATION} WHERE passage IS NOT NULL AND json_extract(passage, '$.document') = ${document}`,
+    sql`SELECT id, fact_from, json_extract(passage, '$.document') AS passage_of, made_at, form FROM ${ATTESTATION} WHERE passage IS NOT NULL AND json_extract(passage, '$.document') = ${document}`,
   );
   return removedNotes(keepsOf(state), ctx, datesOf(document), {
     ...{ holds: "several", about: "other" },

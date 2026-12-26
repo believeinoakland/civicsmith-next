@@ -43,10 +43,14 @@ export const holdsKept = (state: NormsState, row: Row): boolean => textKept(stat
 export const textKnown = (state: NormsState, ctx: CallContext, norm: Row): boolean =>
   ctx.class === "scheduler" || textReadable(state, ctx, text(norm.kind), json(norm.detail));
 
+/** A period as it was declared and is held, which tells of nothing that went. */
+export type PeriodHeld = C.DeclarationGiven["period"];
+export type BoundHeld = PeriodHeld["start"];
+
 /** A period's bound as the call may read it, of a norm declared at that instant: one resting on a passage or an event it
  *  may not see reads not stated. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function boundSeen(state: NormsState, ctx: Asker, bound: C.PeriodBound, at: Instant): C.PeriodBound {
+export function boundSeen(state: NormsState, ctx: Asker, bound: BoundHeld, at: Instant): BoundHeld {
   if (!bound.stated) return bound;
   const seen = "event" in bound ? state.seesEvent(ctx, bound.event) : state.seesPassage(ctx, bound.cites, at);
   return seen ? bound : { stated: false };
@@ -56,11 +60,10 @@ export function boundSeen(state: NormsState, ctx: Asker, bound: C.PeriodBound, a
  *  it. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function periodSeen(state: NormsState, ctx: CallContext, norm: Row): C.Period {
-  const period = json<C.Period>(norm.period);
+  const period = json<PeriodHeld>(norm.period);
   const read = (name: keyof C.Period): C.PeriodBound => {
     const bound = boundSeen(state, ctx, period[name], madeAt(norm));
-    const removed = bound.stated ? [] : boundRemoved(state, ctx, norm, name);
-    return removed.length === 0 ? bound : { stated: false, removed };
+    return bound.stated ? bound : { stated: false, removed: boundRemoved(state, ctx, norm, name) };
   };
   return { start: read("start"), end: read("end") };
 }
