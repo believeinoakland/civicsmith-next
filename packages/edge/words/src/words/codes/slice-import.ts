@@ -1,9 +1,8 @@
-// The words of `slice/import`'s codes, those of `slice/import-arrivals` and `slice/import-lens` among them until their code
-// moves there. What it passes on from `slice/import-keeping` has its words there.
+// The words of `slice/import`'s codes, those of `slice/import-arrivals` among them until its code moves there.
+// What it passes on from `slice/import-keeping` has its words there.
 
 import type * as Import from "@civicsmith/slice-import";
 import type * as ImportArrivals from "@civicsmith/slice-import-arrivals";
-import type * as ImportLens from "@civicsmith/slice-import-lens";
 import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
 /** What a refusal tells as a fact of its own: which text it is about, and how a case being brought in stands, which a
@@ -13,8 +12,6 @@ type Told = "reason" | "checked" | "says" | "issue" | Codes<At<ImportArrivals.Br
 type Met = Codes<
   | At<Import.EditionShown, "limit">
   | At<Import.ImportedFinding, "role">
-  | At<ImportLens.OwnBar, "bar">
-  | At<ImportLens.AppliedHere, "bears">
   | Import.NotAPublicPage
   | Import.NotPublishedThere
   | ImportArrivals.EntryFault
@@ -22,8 +19,6 @@ type Met = Codes<
   | At<ImportArrivals.DocketRead, "outcome">
   | At<ImportArrivals.DocketRead, "why">
   | At<ImportArrivals.DocketWatch, "givenBy">
-  | At<ImportLens.Paired, "own">
-  | At<ImportLens.RerunFinding, "underOwnLens">
 >;
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
@@ -60,7 +55,6 @@ const ELSEWHERE = {
     "charge_members_act",
     "browser_down",
     "browser_full",
-    "statement_not_held",
   ],
   "import-keeping": ["member", "case", "beneath"],
   "import.bringing": ["taking_files", "coming", "checking", "done", "stopped", "failed"],
@@ -71,8 +65,6 @@ export const imported = vocabulary<Met | Told, Record<never, never>, typeof ELSE
   {
     recreating_is_not_endorsing:
       "Recreating a finding shows that the case holds together. It never shows that the finding is true.",
-    undetermined: "Undetermined",
-    now: "Applies now",
     reason: "The reason",
     checked: "What was checked",
     says: "What follows from a gap",

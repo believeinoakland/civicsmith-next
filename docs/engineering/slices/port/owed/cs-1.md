@@ -8,9 +8,7 @@ Two flaw notices. `ndjebgje8` (`j2vacr`): `recordSourceStatus` of `intake/captur
 
 ## Owed by others
 
-- `slice/following`: on `main` it tells a document only where the status would differ, so a second change still flags nobody there (notice `n40ecwjhq`). claude/w8-following no longer has that code and closes the notice.
 - `slice/registers`: on `main` a row newly gone tells the files of rows gone before once more (notice `nae866m3v`). claude/w9-registers replaces that code whole and closes the notice, before anything is installed.
-- `slice/follow-readings`: on claude/w8-following, not on `main`, a policy's text can be told of one version twice, by a look judged again or by an address that answers again after its removal (notice `ne2em9a9w`).
 
 ## Must act
 

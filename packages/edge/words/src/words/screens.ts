@@ -43,7 +43,7 @@ export const SCREEN_WORDS = {
   },
   "screen.contradictions.unread": { en: "Pairs of which one side was read only in part, or not at all: {count}" },
   "screen.contradictions.first-act": {
-    en: "This was found in work on a hidden project. The first thing you do here, removing words too, shows it to every member who can see both sides.",
+    en: "This was found in work on a hidden project. The first thing you do here, removing words too, shows it to every member who can see both sides. Asking how these may differ does not.",
     protected: true,
   },
   "screen.sources.genuine-printed": {
@@ -2550,6 +2550,7 @@ export const SCREEN_WORDS = {
   "screen.watched.your-words": { en: "Your own words" },
   // `ui/document`
   "screen.document.a-document": { en: "a document" },
+  "screen.document.another-document": { en: "another document" },
   "screen.document.a-hunch": { en: "a hunch" },
   "screen.document.a-question": { en: "A question" },
   "screen.document.a-subject": { en: "Somebody or something your team follows" },
@@ -3589,6 +3590,9 @@ export const SCREEN_WORDS = {
   },
   "screen.contradiction.version-help": { en: "Only an accepted version can be concluded on." },
   "screen.contradiction.version-needed": { en: "Choose the version you conclude on first." },
+  "screen.contradiction.version-limited": {
+    en: "Some of what this version rests on is limited to certain projects",
+  },
   "screen.contradiction.waits-for": { en: "It waits for these projects:" },
   "screen.contradiction.what-shows": { en: "What shows it" },
   "screen.contradiction.what-you-can-do": { en: "What you can do" },
@@ -3609,6 +3613,7 @@ export const SCREEN_WORDS = {
   "screen.contradiction.wrong-says": {
     en: "It is never removed. It is marked as out of date, with your reason, your name and the time, and nothing that rests on it moves.",
   },
+  "screen.contradiction.words-removed": { en: "Words were removed for good by {member}," },
   "screen.contradiction.your-project": { en: "your project" },
   "screen.contradiction.your-side": { en: "What your project rests on" },
   "screen.account.administrator": { en: "An administrator of your team" },

@@ -1,6 +1,6 @@
 # Splitting `slice/following`
 
-> **The contracts are in [`contracts/`](contracts/)** (586), and they hold where this drawing says otherwise. Reading and comparing rows is a package of its own, `found/row-changes`; `readingCut` is part of `followMoved`; each consumer stands in the package that does its work: see [`w8-following-contracts.md`](../port/owed/w8-following-contracts.md).
+> **All four pieces have landed (622, 808),** and their contracts, in their packages, hold where this drawing says otherwise. Reading and comparing rows is a package of its own, `found/row-changes`; `readingCut` is part of `followMoved`; each consumer stands in the package that does its work: see [`w8-following-contracts.md`](../port/owed/w8-following-contracts.md).
 
 > **Mended on reading all the drawings together, 24 December 2026.** One name still pointed upward: `FollowOrder`, in `follow-readings`, names `FollowedId`, which stood in `following`. The three id types (1.2 KB) move down to `follow-readings`; the id kinds, by which ids are made, stay above. Due dates and expected meetings come from `substrate/calendar`, standing acts from `slice/standing-acts`.
 

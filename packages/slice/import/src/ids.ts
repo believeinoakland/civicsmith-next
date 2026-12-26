@@ -10,7 +10,6 @@ const opaque = <P extends string>(prefix: P): IdKind<P> =>
 
 export const BRINGING_ID = opaque("BRING");
 export const DOCKET_WATCH_ID = opaque("DWATCH");
-export const RERUN_ID = opaque("RERUN");
 
 /** A mark no count can be read from, in the form of a digest. */
 // canon:dcw5xt — An id carries no count and is never issued again

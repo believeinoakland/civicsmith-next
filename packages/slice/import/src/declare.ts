@@ -12,7 +12,7 @@ import {
 } from "@civicsmith/kernel-ops";
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { BRINGING_ID, DOCKET_WATCH_ID, RERUN_ID } from "./ids.ts";
+import { BRINGING_ID, DOCKET_WATCH_ID } from "./ids.ts";
 import { modelUse } from "./model-uses.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { must } from "./outcome.ts";
@@ -28,7 +28,6 @@ const DEPENDENCIES = [
   ...["fetch", "capture", "file-safety", "review", "withholding"].map((name) => `intake-${name}`),
   ...[
     "basis",
-    "bias",
     "case-document",
     "case-facts",
     "case-judging",
@@ -46,7 +45,7 @@ export const IMPORT_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "meaning",
   tables: TABLES,
-  idKinds: Object.freeze([BRINGING_ID, DOCKET_WATCH_ID, RERUN_ID]),
+  idKinds: Object.freeze([BRINGING_ID, DOCKET_WATCH_ID]),
   dependsOn: Object.freeze(DEPENDENCIES.map((name) => must(parsePackageName(`@civicsmith/${name}`), name))),
 }) as PackageDeclaration<MeaningScope>;
 
@@ -96,7 +95,6 @@ function look<A, T extends JsonValue, Codes extends string>(
 const { text, flag, orNull, list, number, whole, at } = S;
 const page = { after: orNull(text), limit: number };
 const imported = text;
-const under = orNull(text);
 const bringing = text;
 
 /** The parser of each op's arguments, by the op. */
@@ -123,21 +121,6 @@ export const PARSE = {
   importedFindings: parser<ArgsOf<typeof C.importedFindings>>({ at, ...page }),
   editionsOfDocument: parser<ArgsOf<typeof C.editionsOfDocument>>({ document: text, ...page }),
   fileMaterials: parser<ArgsOf<typeof C.fileMaterials>>({ at, reason: text }),
-  weighImported: parser<ArgsOf<typeof C.weighImported>>({
-    at,
-    lens: S.word("as_published", "removed", "own"),
-    under,
-  }),
-  applyOwnStatement: parser<ArgsOf<typeof C.applyOwnStatement>>({
-    at,
-    under,
-    finding: text,
-    leg: number,
-    by: S.statement,
-    effect: S.effect,
-    reason: text,
-  }),
-  takeOffStatement: parser<ArgsOf<typeof C.takeOffStatement>>({ application: text, reason: text }),
   acceptImported: parser<ArgsOf<typeof C.acceptImported>>({
     at,
     seen: text,
@@ -157,11 +140,6 @@ export const PARSE = {
   readDocketNow: parser<ArgsOf<typeof C.readDocketNow>>({ imported }),
   docketWatch: parser<ArgsOf<typeof C.docketWatch>>({ imported }),
   docketSeen: parser<ArgsOf<typeof C.docketSeen>>({ imported, ...page }),
-  startRerun: parser<ArgsOf<typeof C.startRerun>>({ project: text, at }),
-  endRerun: parser<ArgsOf<typeof C.endRerun>>({ rerun: text }),
-  pairFinding: parser<ArgsOf<typeof C.pairFinding>>({ rerun: text, finding: text, question: text, paired: flag }),
-  readRerun: parser<ArgsOf<typeof C.readRerun>>({ rerun: text, ...page }),
-  reruns: parser<ArgsOf<typeof C.reruns>>({ project: orNull(text), of: orNull(at), ...page }),
   expungeImported: parser<ArgsOf<typeof C.expungeImported>>({
     at: S.record({ imported: text, edition: orNull(whole(1)) }),
     what: S.place,
@@ -171,11 +149,6 @@ export const PARSE = {
   expungeDocketEntry: parser<ArgsOf<typeof C.expungeDocketEntry>>({
     imported,
     entry: whole(1),
-    ground: S.ground,
-    reason: text,
-  }),
-  expungeAppliedWords: parser<ArgsOf<typeof C.expungeAppliedWords>>({
-    application: text,
     ground: S.ground,
     reason: text,
   }),
@@ -202,17 +175,6 @@ export const importedEdition: typeof C.importedEdition = look("imported_edition"
 export const importedFindings: typeof C.importedFindings = look("imported_findings", PARSE.importedFindings);
 export const editionsOfDocument: typeof C.editionsOfDocument = look("editions_of_document", PARSE.editionsOfDocument);
 export const fileMaterials: typeof C.fileMaterials = authored("file_materials", PARSE.fileMaterials, "reasoned");
-export const weighImported: typeof C.weighImported = look("weigh_imported", PARSE.weighImported);
-export const applyOwnStatement: typeof C.applyOwnStatement = authored(
-  "apply_own_statement",
-  PARSE.applyOwnStatement,
-  "reasoned",
-);
-export const takeOffStatement: typeof C.takeOffStatement = authored(
-  "take_off_statement",
-  PARSE.takeOffStatement,
-  "reasoned",
-);
 export const acceptImported: typeof C.acceptImported = authored("accept_imported", PARSE.acceptImported, "reasoned");
 export const withdrawAcceptance: typeof C.withdrawAcceptance = authored(
   "withdraw_acceptance",
@@ -228,11 +190,6 @@ export const stopWatching: typeof C.stopWatching = authored("stop_watching", PAR
 export const readDocketNow: typeof C.readDocketNow = authored("read_docket_now", PARSE.readDocketNow, "reversible");
 export const docketWatch: typeof C.docketWatch = look("docket_watch", PARSE.docketWatch);
 export const docketSeen: typeof C.docketSeen = look("docket_seen", PARSE.docketSeen);
-export const startRerun: typeof C.startRerun = authored("start_rerun", PARSE.startRerun, "reversible");
-export const endRerun: typeof C.endRerun = authored("end_rerun", PARSE.endRerun, "reversible");
-export const pairFinding: typeof C.pairFinding = authored("pair_finding", PARSE.pairFinding, "reversible");
-export const readRerun: typeof C.readRerun = look("read_rerun", PARSE.readRerun);
-export const reruns: typeof C.reruns = look("reruns", PARSE.reruns);
 export const expungeImported: typeof C.expungeImported = authored(
   "expunge_imported",
   PARSE.expungeImported,
@@ -242,12 +199,6 @@ export const expungeImported: typeof C.expungeImported = authored(
 export const expungeDocketEntry: typeof C.expungeDocketEntry = authored(
   "expunge_docket_entry",
   PARSE.expungeDocketEntry,
-  "terminal",
-  true,
-);
-export const expungeAppliedWords: typeof C.expungeAppliedWords = authored(
-  "expunge_applied_words",
-  PARSE.expungeAppliedWords,
   "terminal",
   true,
 );

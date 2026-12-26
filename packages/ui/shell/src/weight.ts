@@ -16,6 +16,16 @@ export function shownWeight({ weight }: Pick<OpDescription, "weight">): Shown {
   return weight.neverUndone ? "irreversible" : (weight.rung ?? "reversible");
 }
 
+/** An op as it weighs where the act does something for good on this one object, which its op doesn't everywhere. */
+// canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
+export const neverUndoneHere = (op: OpDescription): OpDescription => ({
+  ...op,
+  weight:
+    op.weight === null
+      ? { rung: "reversible", neverUndone: true, effectOutside: false }
+      : { ...op.weight, neverUndone: true },
+});
+
 /** Whether an act is done with once it is answered, so that its button is not ready again. */
 export const forGood = (op: Pick<OpDescription, "weight">): boolean =>
   ["terminal", "attested", "irreversible"].includes(shownWeight(op));
