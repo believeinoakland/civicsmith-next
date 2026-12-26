@@ -22,7 +22,7 @@
     "@civicsmith/slice-action": "workspace:*",
     "@civicsmith/slice-determinations": "workspace:*",
     "@civicsmith/slice-guides": "workspace:*",
-    "@civicsmith/slice-projects": "workspace:*",
+    "@civicsmith/slice-project-stances": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-norms": "workspace:*",
     "@civicsmith/substrate-organisations": "workspace:*",

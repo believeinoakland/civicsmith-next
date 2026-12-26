@@ -128,7 +128,6 @@ import type {
 import type { CheckFault, DocumentCheck, HourToldBy, RecordCheck } from "@civicsmith/slice-case-judging";
 import type { Contents, PieceNamed } from "@civicsmith/slice-content";
 import type { CandidateId, Contradictions, ToDisclose } from "@civicsmith/slice-contradiction";
-import type { DocketSigning } from "@civicsmith/slice-docket-signing";
 import type { ImportedFindingRef, Importing } from "@civicsmith/slice-import";
 import type { Inquiries, QuestionId } from "@civicsmith/slice-inquiry";
 import type { Looks } from "@civicsmith/slice-looks";
@@ -192,7 +191,6 @@ export type CaseChecksStart = {
   readonly evidencing: Evidencing;
   readonly caseDrafts: CaseDrafts;
   readonly copies: ReviewCopies;
-  readonly docketSigning: DocketSigning;
   readonly docket: PublicDocket;
   readonly publication: Publication;
   readonly publicRead: PublicRead;
@@ -280,17 +278,16 @@ export type Acknowledged = { readonly by: Actor; readonly at: Instant };
  *  - a conflict in the record that bears on a finding, which the case then states with who acknowledged it. The
  *    publisher's words on it, if any, are the draft's;
  *  - a document a relied-on finding rests on of whose capture the case can't show all that would confirm it (`Lacking`
- *    of `slice/case-evidence`), with why the case relies on it all the same. The case marks it "self-attested only". A
- *    capture a named member made is one like any other. It is taken only once that was asked for again; a timestamp
- *    that waits for a day to end counts as asked, and so does an archive's copy that nobody had asked for
- *    (`readyEvidence`);
+ *    of `slice/case-evidence`), with why the case relies on it all the same, which it states for good, so a reason that
+ *    begins with a web address is `text_malformed`. The case marks it "self-attested only". A capture a named member
+ *    made is one like any other. It is taken only once that was asked for again (`readyEvidence`); a timestamp that
+ *    waits for a day to end counts as asked, and so does an archive's copy nobody had asked for;
  *  - in a member's own matter, that nothing in the case as it was shown is about a private person the matter concerns.
  *
- *  It holds for this draft while the thing stands as it was shown, and ends when that moves. Something asked for again
- *  that came since ends no acknowledgment of a case already prepared, which states what it could show as it was
- *  prepared. Acknowledged again, the later stands. It is no confirmation of anything, and nothing is acknowledged by
- *  default or all at once. Admitted to a session of an owner. Rung: reasoned for the document, reversible for the
- *  others. */
+ *  It holds for this draft while the thing stands as it was shown, and ends when that moves. What came since by asking
+ *  again ends no acknowledgment of a case already prepared, which states what it could show then. Acknowledged again,
+ *  the later stands. It is no confirmation of anything, and nothing is acknowledged by default or all at once. Admitted
+ *  to a session of an owner. Rung: reasoned for the document, reversible for the others. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:kz6rn4 — The disclosure is stated and attributed
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
@@ -685,10 +682,7 @@ export declare const CHECKED: EachOnce<{
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:8ghvb1 — Undetermined is a first-class answer
 export declare const FORESEEN_VOIDS: {
-  readonly [R in EditionRefusal]: R extends
-    | "edition_held"
-    | "edition_stale"
-    | "finding_edition_differs"
+  readonly [R in EditionRefusal]: R extends "edition_held" | "edition_stale" | "finding_edition_differs"
     ? "edition_overtaken"
     : R extends "material_unlawful"
       ? "material_deleted"
@@ -1163,10 +1157,11 @@ export type ChecksPosition = Branded<number, "ChecksPosition">;
 
 /** Takes a project, the documents that an owner of it relied on though nothing confirmed them, each in its draft, the
  *  ground and why, and removes for good the reasons given (`acknowledgeForCase`), leaving that it was done, on what
- *  ground, by whom and when; and answers how many it dealt with. Without its reason an acknowledgment counts as none,
- *  and a prepared case that quoted it is void. A published edition does not change by it. Under a litigation hold on
- *  the project, or on any case of it, the confidential ground waits, and the other three go on. Admitted to a session
- *  of an owner. Rung: terminal; it asks for the password, and can never be undone. */
+ *  ground, by whom and when; and answers how many. Without its reason an acknowledgment counts as none, and a prepared
+ *  case that quoted it is void. A published edition does not change by it. The act's own reason can't be cut later, so
+ *  one that begins with a web address is `text_malformed`. Under a litigation hold on the project, or on any case of
+ *  it, the confidential ground waits, and the other three go on. Admitted to a session of an owner. Rung: terminal; it
+ *  asks for the password, and can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content

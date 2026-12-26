@@ -162,6 +162,8 @@
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/slice-aspirations": "workspace:*",
     "@civicsmith/slice-assistant": "workspace:*",
+    "@civicsmith/slice-case-checks": "workspace:*",
+    "@civicsmith/slice-case-evidence": "workspace:*",
     "@civicsmith/slice-case-preparation": "workspace:*",
     "@civicsmith/slice-case-signing": "workspace:*",
     "@civicsmith/slice-docket": "workspace:*",

@@ -17,10 +17,13 @@
     "@civicsmith/kernel-ops": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/slice-case-checks": "workspace:*",
     "@civicsmith/slice-case-document": "workspace:*",
     "@civicsmith/slice-case-drafts": "workspace:*",
+    "@civicsmith/slice-case-evidence": "workspace:*",
     "@civicsmith/slice-case-preparation": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
+    "@civicsmith/slice-project-stances": "workspace:*",
     "@civicsmith/slice-projects": "workspace:*",
     "@civicsmith/slice-public-docket": "workspace:*",
     "@civicsmith/slice-publication": "workspace:*"
