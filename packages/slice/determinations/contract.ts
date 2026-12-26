@@ -188,14 +188,23 @@ import {
   DETERMINATIONS_TEXT_MAX as TEXT_MAX,
 } from "./src/declare.ts";
 import { determine as determineOp, reevaluate as reevaluateOp, supersede as supersedeOp } from "./src/determining.ts";
+import { expungeFromDeterminations as expungeOp } from "./src/expunging.ts";
+import { determinationsChangedAfter as changed, determinationsExpungedUnderHold as underHold } from "./src/feed.ts";
 import {
   breachStands as breach,
+  cureOf as cure,
   breachEnded as ended,
   figureNow as figure,
   judgeFinding as judge,
+  determinationsOnFindings as onFindings,
+  outcomeStands as outcome,
+  consequenceOf as part,
   findingStands as stands,
 } from "./src/for-above.ts";
+import { DETERMINATIONS_ITEMS as ITEMS } from "./src/items.ts";
+import { determinations as listOp } from "./src/listing.ts";
 import { determinationOf as held, readDetermination as read, determinationWhole as whole } from "./src/reading.ts";
+import { DETERMINATIONS_READINGS as READINGS, determinationsRebuild as rebuild } from "./src/rebuild.ts";
 import {
   consequencesOf as consequencesOp,
   recordConsequence as recordOp,
@@ -216,7 +225,7 @@ import { startDeterminations as start } from "./src/start.ts";
 export const DETERMINATIONS_PACKAGE: PackageDeclaration<MeaningScope> = PACKAGE;
 /** What its rows name, for an export. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const DETERMINATIONS_READINGS: OwnerReadings;
+export const DETERMINATIONS_READINGS: OwnerReadings = READINGS;
 
 /** A determination's id kind: prefix `DETR`, opaque, so that no gap tells of one somebody may not see. */
 // canon:dcw5xt — An id carries no count and is never issued again
@@ -347,7 +356,7 @@ export const startDeterminations: (
  *  go on past the last position given, and what reads undetermined is noted anew, telling nobody again of what a look
  *  settled. Every record and look is as it was; a comparison not yet used is gone. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const determinationsRebuild: (determinations: Determinations) => OwnerRebuild;
+export const determinationsRebuild: (determinations: Determinations) => OwnerRebuild = rebuild;
 
 /** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
  *  number as 1. */
@@ -829,7 +838,7 @@ export const readDetermination: Op<
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:m3nb22 — A count is a disclosure
-export declare const determinations: Op<
+export const determinations: Op<
   {
     readonly project: string | null;
     readonly event: string | null;
@@ -844,7 +853,7 @@ export declare const determinations: Op<
   DeterminationsPage<DeterminationListed>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = listOp;
 
 // ---- the comparison prepared before it ----
 
@@ -1288,7 +1297,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
-export declare const expungeFromDeterminations: Op<
+export const expungeFromDeterminations: Op<
   {
     readonly what: readonly ({ readonly act: string } | { readonly comparison: string })[];
     readonly ground: AsData<ExpungeGround>;
@@ -1297,7 +1306,7 @@ export declare const expungeFromDeterminations: Op<
   { readonly expunged: true },
   ActRefused | NothingThere | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown,
   "authored"
->;
+> = expungeOp;
 
 // ---- what members are told ----
 
@@ -1310,7 +1319,7 @@ export type LookAgainCode = Unsettled;
  *  `supersede`, or once it reads live again by itself. What only stirred is shown on the page and raises none. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
-export declare const DETERMINATIONS_ITEMS: readonly [ItemKind<LookAgainCode>];
+export const DETERMINATIONS_ITEMS: readonly [ItemKind<LookAgainCode>] = ITEMS;
 
 // ---- for the packages above ----
 
@@ -1331,9 +1340,9 @@ export const determinationWhole: (
   id: unknown,
 ) => Promise<Outcome<DeterminationShown, DeterminationUnknown>> = whole;
 /** One part of a consequence, a replaced one too (`AnswersNow`). */
-export declare const consequenceOf: AnswersNow<ConsequenceShown, ConsequenceUnknown>;
+export const consequenceOf: AnswersNow<ConsequenceShown, ConsequenceUnknown> = part;
 /** A cure, one that was ended too (`AnswersNow`). */
-export declare const cureOf: AnswersNow<CureShown, CureUnknown>;
+export const cureOf: AnswersNow<CureShown, CureUnknown> = cure;
 
 /** Takes the handle, the call's context, a project from outside, or `null` for work of none, and a finding as given,
  *  and judges whether it is one to rest on: what it is, and the pin to keep of it; or refuses, as `determine` does.
@@ -1377,11 +1386,11 @@ export const figureNow: (
  *  a held finding not yet known to be published, of which nothing is asked, since that case may ask this in turn. It
  *  answers at once. Internal: it applies no sight. */
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
-export declare const determinationsOnFindings: (
+export const determinationsOnFindings: (
   determinations: Determinations,
   project: Id<string>,
   findings: readonly QuestionId[],
-) => readonly { readonly determination: DeterminationId; readonly standing: Standing | null }[];
+) => readonly { readonly determination: DeterminationId; readonly standing: Standing | null }[] = onFindings;
 /** Takes the handle and the id of a part of a harm or of a cure, and returns whether a case may state it as an outcome
  *  now, the determinations it is of and, for a part, the act of its latest statement; or `null` for none such. A part
  *  `stands` while nobody replaced it, its latest statement says that it is addressed, and its determination is live; a
@@ -1389,14 +1398,14 @@ export declare const determinationsOnFindings: (
  *  determinations rests on a held finding, as above, and nothing is asked of it. It answers at once. Internal: it
  *  applies no sight. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-export declare const outcomeStands: (
+export const outcomeStands: (
   determinations: Determinations,
   outcome: ConsequenceId | DeterminationActId,
 ) => {
   readonly of: readonly DeterminationId[];
   readonly statement: DeterminationActId | null;
   readonly stands: boolean | null;
-} | null;
+} | null = outcome;
 
 /** Whether a determination can carry a claim that the office broke a norm: `live`, reading noncompliant with at least
  *  one, given by those norms; `undetermined`; `superseded`; or `no_breach`. */
@@ -1462,11 +1471,11 @@ export type DeterminationsChanged = {
  *  Internal: it applies no sight. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare const determinationsChangedAfter: (
+export const determinationsChangedAfter: (
   determinations: Determinations,
   after: DeterminationsPosition | null,
   limit: number,
-) => { readonly changes: readonly DeterminationsChanged[]; readonly next: DeterminationsPosition | null };
+) => { readonly changes: readonly DeterminationsChanged[]; readonly next: DeterminationsPosition | null } = changed;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings here that
  *  went on while a litigation hold covered the record, or could not be asked, in order, each act once for each record,
@@ -1474,7 +1483,7 @@ export declare const determinationsChangedAfter: (
  *  determination, a part of its harm, or a comparison's project), by which whoever placed it is found, and never which
  *  words. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const determinationsExpungedUnderHold: (
+export const determinationsExpungedUnderHold: (
   determinations: Determinations,
   after: DeterminationsPosition | null,
   limit: number,
@@ -1489,4 +1498,4 @@ export declare const determinationsExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: DeterminationsPosition | null;
-};
+} = underHold;

@@ -163,15 +163,30 @@ export const CURE = table(
   "breach",
   "exported",
 );
+/** Whether a cure stood when that was last told, so that whatever moves it is told once. How it stands is worked out. */
+export const CURE_TOLD = table(
+  "cure_told",
+  (t) => [sql`CREATE TABLE ${t} (cure TEXT PRIMARY KEY, breach TEXT NOT NULL, stands INTEGER NOT NULL)`],
+  "breach",
+  "never",
+);
 
 // ---- comparisons ----
 
-/** One held apart: open, or set aside for good. */
+/** One held apart: open, or set aside for good. What was sent, and why it was set aside, stand in `comparison_words`. */
 export const COMPARISON = table(
   "comparison",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, project TEXT NOT NULL, event TEXT NOT NULL, office TEXT NOT NULL, request TEXT, machine INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL, content TEXT NOT NULL, aside TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, project TEXT NOT NULL, event TEXT NOT NULL, office TEXT NOT NULL, request TEXT, machine INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL, aside TEXT)`,
     sql`CREATE INDEX ${t}_by_project ON ${t} (project, n)`,
+  ],
+  "project",
+  "never",
+);
+export const COMPARISON_WORDS = table(
+  "comparison_words",
+  (t) => [
+    sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, project TEXT NOT NULL, content TEXT NOT NULL, reason TEXT)`,
   ],
   "project",
   "never",
@@ -222,21 +237,22 @@ export const NOTED = table(
   "determination",
   "never",
 );
-/** Whether a piece still stands in a newer copy of its document, asked once for each pairing. */
+/** Whether a piece still stands in a newer copy of its document, asked once for each pairing; and anew while it can't be
+ *  told (`stands` is `NULL`) for a reason that passes. */
 export const IN_COPY = table(
   "in_copy",
   (t) => [
-    sql`CREATE TABLE ${t} (about TEXT NOT NULL, document TEXT NOT NULL, address TEXT NOT NULL, copy TEXT NOT NULL, stands INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (about, document, address, copy))`,
+    sql`CREATE TABLE ${t} (about TEXT NOT NULL, document TEXT NOT NULL, address TEXT NOT NULL, copy TEXT NOT NULL, stands INTEGER, at TEXT NOT NULL, PRIMARY KEY (about, document, address, copy))`,
   ],
   "about",
   "never",
 );
-/** What the feeds beneath told that moved, by the thing it is about, as far as the consumer or a look read
- *  each (`moves.ts`). */
+/** What the feeds beneath told that moved, by the thing it is about and when, as far as the consumer or a look read each
+ *  (`moves.ts`). */
 export const MOVED = table(
   "moved",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, feed TEXT NOT NULL, thing TEXT NOT NULL, position INTEGER NOT NULL, UNIQUE (feed, thing, position))`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, feed TEXT NOT NULL, thing TEXT NOT NULL, position INTEGER NOT NULL, at TEXT NOT NULL, UNIQUE (feed, thing, position))`,
     sql`CREATE INDEX ${t}_by_feed ON ${t} (feed, n)`,
   ],
   null,
@@ -263,7 +279,9 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   HARMED,
   STATEMENT,
   CURE,
+  CURE_TOLD,
   COMPARISON,
+  COMPARISON_WORDS,
   COMPARISON_USED,
   COMPARISON_CONTENT,
   CHANGED,

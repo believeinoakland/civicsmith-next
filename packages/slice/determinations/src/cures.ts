@@ -2,10 +2,9 @@
 // is as none.
 import { compare } from "@civicsmith/found-civil-time";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { Transaction } from "@civicsmith/kernel-store";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { eventDateHeld } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { EFFECTS, type EffectOf } from "./effects.ts";
 import { cureSeen, type Eyes, type Showing } from "./eyes.ts";
 import { tell } from "./feed.ts";
 import type { CuresShown } from "./forms.ts";
@@ -19,7 +18,8 @@ import {
 } from "./kept.ts";
 import { sameNorm } from "./spelling.ts";
 import { breachReadUnder, lastFinding, standingOf } from "./standing.ts";
-import type { State } from "./state.ts";
+import { runIn, type State } from "./state.ts";
+import { CURE_TOLD } from "./tables.ts";
 import { actKept, reasonedBy, writtenIn } from "./words.ts";
 
 const keptAt = (state: State, determination: string): DeterminationKept => {
@@ -33,7 +33,7 @@ const lineWith = (state: State, determination: string): readonly DeterminationKe
   lineOf(state, keptAt(state, determination).line);
 /** Under which determinations a cure is read: the last of the breach's line that finds the breach, and the last of the
  *  curing line that finds its act compliant. */
-function readUnder(
+export function readUnder(
   state: State,
   cure: CureKept,
 ): { readonly breach: C.DeterminationId; readonly by: C.DeterminationId } {
@@ -70,19 +70,23 @@ export const cureStandsSeen = (
     .flatMap(({ determination }) => curesLinkedTo(state, determination))
     .some((cure) => sameNorm(cure, norm) && cureSeen(state, ctx, cure.cure) !== null && cureStands(state, cure));
 
-/** Reads which cures by a line stand, before an act that may change that, and returns what tells the breach of each
- *  that stands otherwise once the act is written. */
-export function watchCuresBy(state: State, line: string, did: EffectOf): (tx: Transaction) => void {
-  if (!EFFECTS[did].ofCured) return () => {};
-  const linked = () => lineOf(state, line).flatMap(({ determination }) => curesLinkedBy(state, determination));
-  const stood = new Map(linked().map((cure) => [cure.cure, cureStands(state, cure)]));
-  return (tx) => {
-    for (const cure of linked()) {
-      if (cureStands(state, cure) === stood.get(cure.cure)) continue;
-      const { breach } = readUnder(state, cure);
-      tell(state, tx, { determination: breach, project: keptAt(state, breach).project }, "cure_moved");
-    }
-  };
+/** Tells the breach of each cure by a line that stands otherwise than was last told: whoever writes what may move one, an
+ *  act or the consumer, asks it once that is written. Of one of which nothing was told yet, as of one just linked, it
+ *  only keeps how it stands. */
+export function tellCures(state: State, tx: Transaction, line: string): void {
+  for (const cure of lineOf(state, line).flatMap(({ determination }) => curesLinkedBy(state, determination))) {
+    if (cure.ended !== null) continue;
+    const stands = cureStands(state, cure) ? 1 : 0;
+    const told = state.row(sql`SELECT stands FROM ${CURE_TOLD} WHERE cure = ${cure.cure}`);
+    if (told?.stands === stands) continue;
+    runIn(
+      tx,
+      sql`INSERT INTO ${CURE_TOLD} (cure, breach, stands) VALUES (${cure.cure}, ${cure.breach}, ${stands}) ON CONFLICT (cure) DO UPDATE SET stands = excluded.stands`,
+    );
+    if (told === null) continue;
+    const { breach } = readUnder(state, cure);
+    tell(state, tx, { determination: breach, project: keptAt(state, breach).project }, "cure_moved");
+  }
 }
 
 /** A cure as a call that sees it is told it; `eyes` are those on the breach's project. */

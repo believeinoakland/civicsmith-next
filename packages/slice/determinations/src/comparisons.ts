@@ -2,7 +2,7 @@
 // tables that go along with a copy; or it is set aside, for good.
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
 import type { WorkProposalId, WorkRequestId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { type Eyes, eyesOn } from "./eyes.ts";
@@ -11,11 +11,12 @@ import type { DeterminationKept } from "./kept.ts";
 import { actDaySeen, normThen } from "./norms.ts";
 import { sameAct } from "./spelling.ts";
 import { idOf, runIn, type State } from "./state.ts";
-import { COMPARISON, COMPARISON_CONTENT, COMPARISON_USED } from "./tables.ts";
+import { COMPARISON, COMPARISON_CONTENT, COMPARISON_USED, COMPARISON_WORDS } from "./tables.ts";
 import { accept, orNullText, readAs, refuse, written } from "./values.ts";
 
-/** An open one becomes either of the others; one set aside becomes nothing more, and one drawn on is no longer here. */
-export type ComparisonState = "open" | "aside";
+/** An open one is drawn on, and is then no longer here; or set aside or expunged, and becomes nothing more, but that one
+ *  set aside is expunged too. */
+export type ComparisonState = "open" | "aside" | "expunged";
 export type ComparisonKept = {
   readonly n: number;
   readonly proposal: WorkProposalId;
@@ -29,18 +30,22 @@ export type ComparisonKept = {
   readonly state: ComparisonState;
   readonly content: C.ComparisonProposal;
 };
+/** What was sent goes with what is kept of it: only one that was expunged has none. */
 const comparisonIn = (row: Row): ComparisonKept => ({
+  ...comparisonNamed(row),
   n: Number(row.n),
-  proposal: String(row.proposal) as WorkProposalId,
   project: String(row.project),
-  event: String(row.event),
-  office: String(row.office),
   request: orNullText(row.request),
   machine: row.machine === 1,
   by: String(row.by_actor) as Actor,
   at: String(row.at) as Instant,
   state: String(row.state) as ComparisonState,
-  content: readAs(row.content),
+});
+const comparisonNamed = (row: Row) => ({
+  proposal: String(row.proposal) as WorkProposalId,
+  event: String(row.event),
+  office: String(row.office),
+  content: readAs<C.ComparisonProposal>(row.content),
 });
 
 /** Holds one apart, as it was sent. Whose work it is is told by the caller's class. */
@@ -55,20 +60,54 @@ export function holdApart(
   const machine = ctx.class === "assistant" ? 1 : 0;
   runIn(
     tx,
-    sql`INSERT INTO ${COMPARISON} (proposal, project, event, office, request, machine, by_actor, at, state, content) VALUES (${one.proposal}, ${one.project}, ${one.event}, ${one.office}, ${one.request}, ${machine}, ${ctx.caller}, ${state.instant()}, 'open', ${written(one.content)})`,
+    sql`INSERT INTO ${COMPARISON} (proposal, project, event, office, request, machine, by_actor, at, state) VALUES (${one.proposal}, ${one.project}, ${one.event}, ${one.office}, ${one.request}, ${machine}, ${ctx.caller}, ${state.instant()}, 'open')`,
+  );
+  runIn(
+    tx,
+    sql`INSERT INTO ${COMPARISON_WORDS} (proposal, project, content) VALUES (${one.proposal}, ${one.project}, ${written(one.content)})`,
   );
 }
 
-/** A comparison no member has decided on, where the call may see all that it names; or `null`. */
-// canon:3c03sk — Proposal
-export function openSeen(state: State, ctx: CallContext, proposal: string) {
-  const row = state.row(sql`SELECT * FROM ${COMPARISON} WHERE proposal = ${proposal} AND state = 'open'`);
+/** A comparison held apart, open or set aside, where the call may see all that it names; or `null`. */
+export function comparisonSeen(state: State, ctx: CallContext, proposal: string) {
+  const row = state.row(
+    sql`SELECT c.*, w.content FROM ${COMPARISON} c JOIN ${COMPARISON_WORDS} w USING (proposal) WHERE c.proposal = ${proposal}`,
+  );
   if (row === null) return null;
   const kept = comparisonIn(row);
   const eyes = eyesOn(state, ctx, kept.project);
   return eyes !== null && seesAll(eyes, kept) ? { kept, eyes } : null;
 }
-function seesAll(eyes: Eyes, { proposal, event, office, content }: ComparisonKept): boolean {
+/** The same of one no member has decided on. */
+// canon:3c03sk — Proposal
+export function openSeen(state: State, ctx: CallContext, proposal: string) {
+  const seen = comparisonSeen(state, ctx, proposal);
+  return seen?.kept.state === "open" ? seen : null;
+}
+/** Which table holds what a comparison says, held apart or drawn on, where the call may see all that it names: `null` once
+ *  it was expunged, of which only who sees the project learns; or nothing, where there is none such. */
+export function contentKept(
+  state: State,
+  ctx: CallContext,
+  proposal: string,
+): { readonly eyes: Eyes; readonly table: TableDeclaration | null } | null {
+  for (const [table, words] of [
+    [COMPARISON, COMPARISON_WORDS],
+    [COMPARISON_USED, COMPARISON_CONTENT],
+  ] as const) {
+    const row = state.row(
+      sql`SELECT k.proposal, k.project, k.event, k.office, w.content FROM ${table} k LEFT JOIN ${words} w USING (proposal) WHERE k.proposal = ${proposal}`,
+    );
+    if (row === null) continue;
+    const eyes = eyesOn(state, ctx, row.project);
+    if (eyes === null) return null;
+    if (row.content === null) return { eyes, table: null };
+    return seesAll(eyes, comparisonNamed(row)) ? { eyes, table: words } : null;
+  }
+  return null;
+}
+type NamedIn = Pick<ComparisonKept, "proposal" | "event" | "office" | "content">;
+function seesAll(eyes: Eyes, { proposal, event, office, content }: NamedIn): boolean {
   const seesCalculation = (id: string): boolean => {
     const read = calculationRead(eyes.state, eyes.ctx, id);
     return (read.ok || read.code === "calculation_stale") && !eyes.tellsOfSource(id);
@@ -109,7 +148,7 @@ export function comparisonRead({ state, ctx }: Eyes, { content, event, office }:
 
 /** The open ones of a request, or of every one, after a proposal, in the order they came. One that was drawn on since
  *  is held here no more, so the page goes on from when it came. */
-export function* openAfter(state: State, after: string | null, request: string | null): Generator<ComparisonKept> {
+export function* openAfter(state: State, after: string | null, request: string | null): Generator<string> {
   const from =
     after === null
       ? null
@@ -118,11 +157,11 @@ export function* openAfter(state: State, after: string | null, request: string |
         );
   for (let past = Number(from?.n ?? 0); ; ) {
     const row = state.row(
-      sql`SELECT * FROM ${COMPARISON} WHERE n > ${past} AND state = 'open' AND (${request} IS NULL OR request = ${request}) ORDER BY n LIMIT 1`,
+      sql`SELECT n, proposal FROM ${COMPARISON} WHERE n > ${past} AND state = 'open' AND (${request} IS NULL OR request = ${request}) ORDER BY n LIMIT 1`,
     );
     if (row === null) return;
     past = Number(row.n);
-    yield comparisonIn(row);
+    yield String(row.proposal);
   }
 }
 
@@ -135,8 +174,9 @@ export function putAside(
 ): void {
   runIn(
     tx,
-    sql`UPDATE ${COMPARISON} SET state = 'aside', aside = ${written(aside)} WHERE proposal = ${proposal} AND state = 'open'`,
+    sql`UPDATE ${COMPARISON} SET state = 'aside', aside = ${written({ by: aside.by, at: aside.at })} WHERE proposal = ${proposal} AND state = 'open'`,
   );
+  runIn(tx, sql`UPDATE ${COMPARISON_WORDS} SET reason = ${aside.reason} WHERE proposal = ${proposal}`);
 }
 
 /** Has a determination draw on one: an open one of its project, event and office, or the one that was drawn on by the
@@ -161,8 +201,8 @@ export function drawOn(
   );
   runIn(
     tx,
-    sql`INSERT INTO ${COMPARISON_CONTENT} (proposal, project, content) SELECT proposal, project, content FROM ${COMPARISON} WHERE proposal = ${proposal}`,
+    sql`INSERT INTO ${COMPARISON_CONTENT} (proposal, project, content) SELECT proposal, project, content FROM ${COMPARISON_WORDS} WHERE proposal = ${proposal}`,
   );
-  runIn(tx, sql`DELETE FROM ${COMPARISON} WHERE proposal = ${proposal}`);
+  for (const table of [COMPARISON, COMPARISON_WORDS]) runIn(tx, sql`DELETE FROM ${table} WHERE proposal = ${proposal}`);
   return accept(proposal);
 }

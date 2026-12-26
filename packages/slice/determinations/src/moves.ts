@@ -20,8 +20,9 @@ import { must } from "./values.ts";
  *  - `questions`: that something under a finding moved, by the question. */
 export type Feed = "norms" | "bindings" | "dates" | "questions";
 export const FEEDS: readonly Feed[] = Object.freeze(["norms", "bindings", "dates", "questions"]);
-/** What one entry of a feed is about, at its position; nothing for one that doesn't bear on a determination. */
-type Told = { readonly position: number; readonly things: readonly string[] };
+/** What one entry of a feed is about, at its position, and when it was; nothing for one that doesn't bear on a
+ *  determination. */
+type Told = { readonly position: number; readonly at: string; readonly things: readonly string[] };
 type Page = { readonly told: readonly Told[]; readonly next: number | null };
 type Reader = (state: State, after: number | null, limit: number) => Page;
 
@@ -30,22 +31,28 @@ const READERS: Readonly<Record<Feed, Reader>> = Object.freeze({
   norms: (state, after, limit) => {
     const { changes, next } = normsChangedAfter(state.given.norms, after as never, limit);
     const about = (change: (typeof changes)[number]) => ("fact" in change && BEARS.has(change.is) ? change.norms : []);
-    return { told: changes.map((change) => ({ position: change.position, things: about(change) })), next };
+    return {
+      told: changes.map((change) => ({ position: change.position, at: change.at, things: about(change) })),
+      next,
+    };
   },
   bindings: (state, after, limit) => {
     const { changes, next } = bindingsChangedAfter(state.given.bindings, after as never, limit);
-    return { told: changes.map(({ position, norms }) => ({ position, things: norms })), next };
+    return { told: changes.map(({ position, at, norms }) => ({ position, at, things: norms })), next };
   },
   dates: (state, after, limit) => {
     const { record, whole } = state.given;
     const { cascades, next } = must(cascadesSetOff(record, whole(), "meaning", after as never, limit), "the cascades");
     const about = ({ event }: (typeof cascades)[number]) => (event.cause === "date_moved" ? [event.source] : []);
-    return { told: cascades.map((one) => ({ position: one.position, things: about(one) })), next };
+    return { told: cascades.map((one) => ({ position: one.position, at: one.at, things: about(one) })), next };
   },
   questions: (state, after, limit) => {
     const { changes, next } = reevaluationChangedAfter(state.given.reevaluating, after as never, limit);
     const about = (change: (typeof changes)[number]) => (change.did === "finding_moved" ? [change.question] : []);
-    return { told: changes.map((change) => ({ position: change.position, things: about(change) })), next };
+    return {
+      told: changes.map((change) => ({ position: change.position, at: change.at, things: about(change) })),
+      next,
+    };
   },
 });
 const PAGE = 500;
@@ -62,29 +69,31 @@ const gatheredTo = (state: State, feed: Feed): number | null => {
 export function gather(state: State, tx: Transaction, feed: Feed, limit: number = PAGE): boolean {
   const after = gatheredTo(state, feed);
   const { told, next } = READERS[feed](state, after, Math.min(limit, PAGE));
-  for (const { position, things } of told)
+  for (const { position, at, things } of told)
     for (const thing of new Set(things))
       runIn(
         tx,
-        sql`INSERT INTO ${MOVED} (feed, thing, position) VALUES (${feed}, ${thing}, ${position}) ON CONFLICT DO NOTHING`,
+        sql`INSERT INTO ${MOVED} (feed, thing, position, at) VALUES (${feed}, ${thing}, ${position}, ${at}) ON CONFLICT DO NOTHING`,
       );
   if (next === null || next === after) return false;
   keep(tx, keptTo(feed), next);
   return true;
 }
 
-/** How far the feeds went at a look: `n`, the last entry kept here, everything told by then being kept; and each feed's
- *  own place. The first holds in the copy that made it alone, which `copy` names, since what is kept here leaves with
- *  none; in another the feeds are read on from their places. A place can't be compared with another: only its feed can
- *  read on from it. */
-export type Mark = { readonly copy: string; readonly n: number; readonly at: Readonly<Record<Feed, number | null>> };
+/** How far the feeds went at a look: `n`, the last entry kept here, everything told by then being kept; and when it was.
+ *  The first holds in the copy that made it alone, which `copy` names, since what is kept here leaves with none; in
+ *  another only the second does, for a place in the feed of the record's cascades reads there no more. */
+export type Mark = { readonly copy: string; readonly n: number; readonly at: string };
 const copyOf = (state: State): string => state.sealed("moves").slice(0, 12);
+/** The last entry kept here, of the feeds given, or 0. */
+export const lastKept = (state: State, feeds: readonly Feed[] = FEEDS): number =>
+  Math.max(
+    ...feeds.map((feed) => Number(state.row(sql`SELECT MAX(n) AS n FROM ${MOVED} WHERE feed = ${feed}`)?.n ?? 0)),
+  );
 /** Marks a look, in the transaction that keeps it. */
 export function mark(state: State, tx: Transaction): Mark {
   for (const feed of FEEDS) while (gather(state, tx, feed));
-  const last = state.row(sql`SELECT MAX(n) AS n FROM ${MOVED}`);
-  const at = Object.fromEntries(FEEDS.map((feed) => [feed, gatheredTo(state, feed)])) as Mark["at"];
-  return { copy: copyOf(state), n: Number(last?.n ?? 0), at };
+  return { copy: copyOf(state), n: lastKept(state), at: state.instant() };
 }
 
 /** What a feed told since a mark, read once and then asked of any number of things. */
@@ -96,24 +105,23 @@ export type Since = {
 };
 export function since(state: State, feed: Feed, from: Mark): Since {
   const isHere = from.copy === copyOf(state);
+  const isLater = (at: string): boolean => isHere || at > from.at;
   const tail: Told[] = [];
-  let end = isHere ? gatheredTo(state, feed) : from.at[feed];
-  for (;;) {
+  for (let end = gatheredTo(state, feed); ; ) {
     const page = READERS[feed](state, end, PAGE);
-    tail.push(...page.told);
+    tail.push(...page.told.filter(({ at }) => isLater(at)));
     if (page.next === null || page.next === end) break;
     end = page.next;
   }
-  const kept = isHere
-    ? state.row(sql`SELECT 1 AS one FROM ${MOVED} WHERE feed = ${feed} AND n > ${from.n} LIMIT 1`)
-    : null;
+  const [n, at] = isHere ? [from.n, ""] : [0, from.at];
+  const kept = state.row(sql`SELECT 1 AS one FROM ${MOVED} WHERE feed = ${feed} AND n > ${n} AND at > ${at} LIMIT 1`);
   return {
     any: kept !== null || tail.some(({ things }) => things.length > 0),
     of(things) {
       const found = new Set<number>();
       for (const thing of kept === null ? [] : things)
         for (const row of state.rows(
-          sql`SELECT position FROM ${MOVED} WHERE feed = ${feed} AND thing = ${thing} AND n > ${from.n}`,
+          sql`SELECT position FROM ${MOVED} WHERE feed = ${feed} AND thing = ${thing} AND n > ${n} AND at > ${at}`,
         ))
           found.add(Number(row.position));
       for (const one of tail) if (one.things.some((thing) => things.has(thing))) found.add(one.position);
@@ -121,13 +129,9 @@ export function since(state: State, feed: Feed, from: Mark): Since {
     },
   };
 }
-
-/** What was kept here after an entry, in the order it was told, for the consumer to look at what rests on it. */
-export const keptAfter = (
-  state: State,
-  after: number,
-  limit: number,
-): readonly { readonly n: number; readonly feed: Feed; readonly thing: string }[] =>
-  state
-    .rows(sql`SELECT n, feed, thing FROM ${MOVED} WHERE n > ${after} ORDER BY n LIMIT ${limit}`)
-    .map((row) => ({ n: Number(row.n), feed: String(row.feed) as Feed, thing: String(row.thing) }));
+/** Whether a feed holds more than is kept here. */
+export const hasMore = (state: State, feed: Feed): boolean => {
+  const after = gatheredTo(state, feed);
+  const { next } = READERS[feed](state, after, 1);
+  return next !== null && next !== after;
+};

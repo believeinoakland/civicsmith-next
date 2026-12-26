@@ -39,7 +39,7 @@ export const DETERMINATIONS_PACKAGE: PackageDeclaration<MeaningScope> = Object.f
   tables: TABLES,
   idKinds: Object.freeze([DETERMINATION_ID, CONSEQUENCE_ID]),
   dependsOn: Object.freeze(
-    ["store", "ops", "record", "scheduler", "work", "notice", "authority"]
+    ["store", "ops", "record", "scheduler", "work", "notice", "authority", "passages"]
       .map((name) => `kernel-${name}`)
       .concat(
         ["entities", "money", "norm-binding", "norms", "organisations", "time"].map((name) => `substrate-${name}`),

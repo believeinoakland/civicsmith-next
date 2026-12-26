@@ -213,11 +213,18 @@ export const runPropose: RunOf<typeof C.proposeComparison> = async (state, ctx, 
 // canon:3c03sk — Proposal
 export const runOpen: RunOf<typeof C.openComparisons> = async (state, ctx, { after, limit, request }) => {
   const found: OpenProposal<C.ComparisonShown>[] = [];
-  for (const { proposal } of openAfter(state, after, request)) {
+  for (const proposal of openAfter(state, after, request)) {
     const seen = openSeen(state, ctx, proposal);
     if (seen === null) continue;
     const { by, at, machine, request: of } = seen.kept;
-    found.push({ id: proposal, request: of, proposal: comparisonRead(seen.eyes, seen.kept), by, machine, at });
+    found.push({
+      id: seen.kept.proposal,
+      request: of,
+      proposal: comparisonRead(seen.eyes, seen.kept),
+      by,
+      machine,
+      at,
+    });
     if (found.length === limit) break;
   }
   return accept(found);

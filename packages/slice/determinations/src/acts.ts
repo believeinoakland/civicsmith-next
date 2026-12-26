@@ -122,6 +122,10 @@ export function actOn(
   return act;
 }
 
+/** Keeps that words of a project's comparisons were expunged: no feed tells it, since no record is changed by it. */
+export const actOnProject = (state: State, tx: Transaction, eyes: Eyes, texts: Texts): C.DeterminationActId =>
+  keepAct(state, tx, eyes.ctx, "expunge", eyes.project, eyes.project, texts);
+
 /** Records a determination, new or in another's place, with what stood as the member judged it. `rests` and `stood` are
  *  its pins; whether each finding and norm may be rested on was judged in this transaction. */
 export function makeDetermination(

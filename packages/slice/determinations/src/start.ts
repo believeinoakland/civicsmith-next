@@ -1,5 +1,6 @@
 // Starting: what is registered with other packages, every op provided, and the handle made.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import {
   declareMechanicalOperation,
@@ -8,12 +9,17 @@ import {
   registerEdgeKind,
   registerFocusReader,
 } from "@civicsmith/kernel-record";
+import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { DETERMINATIONS_TYPES, onlyByItsActs, RENEWED_FIELDS } from "./bundles.ts";
 import * as comparing from "./comparing.ts";
+import { consumer } from "./consumer.ts";
 import * as curing from "./curing.ts";
 import * as judging from "./determining.ts";
+import { expungeFromDeterminations, PARSE_EXPUNGING, runExpunge } from "./expunging.ts";
+import { producer } from "./items.ts";
+import { determinations, PARSE_LISTING, runDeterminations } from "./listing.ts";
 import { PARSE_READING, readDetermination, runReadDetermination } from "./reading.ts";
 import * as recording from "./recording.ts";
 import { idOf, State } from "./state.ts";
@@ -50,15 +56,18 @@ function toldToRecord(state: State, record: RecordHold): readonly (() => Registe
 export const startDeterminations: typeof C.startDeterminations = (start) => {
   const state = new State(start);
   const handle: object = state;
-  const registrations: readonly (readonly [string, () => Registered])[] = toldToRecord(state, start.record).map(
-    (register) => ["kernel/record", register] as const,
-  );
+  const registrations: readonly (readonly [string, () => Registered])[] = [
+    ...toldToRecord(state, start.record).map((register) => ["kernel/record", register] as const),
+    ["kernel/scheduler", () => registerConsumer(start.scheduler, consumer(state))],
+    ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
+  ];
   for (const [name, register] of registrations) {
     const done = register();
     if (!done.ok) return refuse("registration_refused", { package: name, packageCode: done.code });
   }
   const provided: readonly ReturnType<typeof provideOp>[] = [
     provide(state, readDetermination, PARSE_READING, runReadDetermination),
+    provide(state, determinations, PARSE_LISTING, runDeterminations),
     provide(state, judging.determine, judging.PARSE.determine, judging.runDetermine),
     provide(state, judging.supersede, judging.PARSE.supersede, judging.runSupersede),
     provide(state, judging.reevaluate, judging.PARSE.reevaluate, judging.runReevaluate),
@@ -73,6 +82,7 @@ export const startDeterminations: typeof C.startDeterminations = (start) => {
     provide(state, recording.consequencesOf, recording.PARSE.read, recording.runRead),
     provide(state, curing.linkCure, curing.PARSE.link, curing.runLink),
     provide(state, curing.endCure, curing.PARSE.end, curing.runEnd),
+    provide(state, expungeFromDeterminations, PARSE_EXPUNGING, runExpunge),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(handle as C.Determinations);

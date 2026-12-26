@@ -6,8 +6,8 @@ type Did = C.DeterminationsChanged["did"];
  *  - `tells`: what the feed says of the determination it is on; for one on a part of a harm, the determination that
  *    the part is read under by then.
  *  - `ofEarlier`: what the feed says of the determination whose place the new one takes.
- *  - `ofCured`: that a cure by the determination may stand otherwise from then on, so `cure_moved` is told of each
- *    breach it cures whose cure came to stand, or no longer to.
+ *  - `ofCured`: that a cure by the line may stand otherwise from then on, so `cure_moved` is told of each breach whose
+ *    cure came to stand, or no longer to. Of one just linked `cured` tells already.
  *  - `look`: that the member looked at the determination, so what stood is pinned anew, and a note of its fall ends.
  *  - `rewrites`: that the bundle it is on says otherwise from then on, in its words or in what it cites, so its document
  *    is written, or written anew.
@@ -22,7 +22,7 @@ export const EFFECTS = Object.freeze({
   record_consequence: { tells: "consequence", ofEarlier: null, ofCured: false, look: false, rewrites: true },
   revise_consequence: { tells: "consequence", ofEarlier: null, ofCured: false, look: false, rewrites: true },
   state_addressed: { tells: "consequence", ofEarlier: null, ofCured: false, look: false, rewrites: true },
-  link_cure: { tells: "cured", ofEarlier: null, ofCured: false, look: false, rewrites: false },
+  link_cure: { tells: "cured", ofEarlier: null, ofCured: true, look: false, rewrites: false },
   end_cure: { tells: "cure_ended", ofEarlier: null, ofCured: false, look: false, rewrites: false },
   expunge: { tells: "expunged", ofEarlier: null, ofCured: false, look: false, rewrites: true },
 } as const satisfies Readonly<

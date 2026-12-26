@@ -5,8 +5,9 @@ import { sql } from "@civicsmith/kernel-store";
 import { sequence } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { acting, actOn, onRecord } from "./acts.ts";
-import { cureShown, cureStandsSeen, isBefore } from "./cures.ts";
+import { cureShown, cureStandsSeen, isBefore, tellCures } from "./cures.ts";
 import { type ArgsOf, act, type RunOf } from "./declare.ts";
+import { EFFECTS } from "./effects.ts";
 import { cureSeen, determinationSeen } from "./eyes.ts";
 import { type CureKept, cureKept, type DeterminationKept, lineOf, type NormKept } from "./kept.ts";
 import { eventNow, officeNow, sameNorm } from "./spelling.ts";
@@ -94,6 +95,7 @@ export const runLink: RunOf<typeof C.linkCure> = (state, ctx, args) =>
         tx,
         sql`INSERT INTO ${CURE} (cure, breach, norm, portion, cured_by, ended) VALUES (${cure}, ${kept.determination}, ${norm.norm}, ${norm.portion}, ${by.determination}, NULL)`,
       );
+      if (EFFECTS.link_cure.ofCured) tellCures(state, tx, by.line);
       return accept({ cure: cureShown(eyes.showing(), cureKept(state, cure) as CureKept) });
     },
   );

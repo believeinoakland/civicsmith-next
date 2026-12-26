@@ -1,11 +1,12 @@
 // What is told onward: the feed of what happened to determinations, and that of the expungings a hold didn't stop.
 // Both are written in the transaction that writes what they tell of.
-
+import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type ExpungeGround, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, type ExpungeGround, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { keep, runIn, type State } from "./state.ts";
+import { idOf, keep, runIn, State } from "./state.ts";
 import { CHANGED, UNDER_HOLD } from "./tables.ts";
+import { limitOf } from "./values.ts";
 
 const LAST = "last position";
 /** The next position of either feed. It is made of the clock, so that it is past every one given before in a copy put
@@ -44,3 +45,39 @@ export function tellUnderHold(
     sql`INSERT INTO ${UNDER_HOLD} (position, project, over, ground, by_actor, at, hold) VALUES (${nextPosition(state, tx)}, ${one.project}, ${one.over}, ${one.ground.ground}, ${ctx.caller}, ${state.instant()}, ${hold})`,
   );
 }
+
+// ---- as they are read ----
+
+const PAGE_MAX = 500;
+/** The rows of one of the two after a position, and the position to read on from: the one given where none follows. */
+function rowsAfter(state: State, table: typeof CHANGED, after: C.DeterminationsPosition | null, limit: number) {
+  const rows = state.rows(
+    sql`SELECT * FROM ${table} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${limitOf(limit, PAGE_MAX)}`,
+  );
+  const last = rows.at(-1);
+  return { rows, next: last === undefined ? after : (Number(last.position) as C.DeterminationsPosition) };
+}
+export const determinationsChangedAfter: typeof C.determinationsChangedAfter = (handle, after, limit) => {
+  const { rows, next } = rowsAfter(State.of(handle), CHANGED, after, limit);
+  const changes = rows.map((row) => ({
+    position: Number(row.position) as C.DeterminationsPosition,
+    determination: String(row.determination) as C.DeterminationId,
+    project: idOf(row.project),
+    did: String(row.did) as C.DeterminationsChanged["did"],
+    at: String(row.at) as Instant,
+  }));
+  return { changes, next };
+};
+export const determinationsExpungedUnderHold: typeof C.determinationsExpungedUnderHold = (handle, after, limit) => {
+  const { rows, next } = rowsAfter(State.of(handle), UNDER_HOLD, after, limit);
+  const expunged = rows.map((row) => ({
+    position: Number(row.position) as C.DeterminationsPosition,
+    project: idOf(row.project),
+    over: idOf(row.over),
+    ground: String(row.ground) as ExpungeGround["ground"],
+    by: String(row.by_actor) as Actor,
+    at: String(row.at) as Instant,
+    hold: String(row.hold) as "in_place" | "unknown",
+  }));
+  return { expunged, next };
+};

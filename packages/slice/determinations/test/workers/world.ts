@@ -16,6 +16,7 @@ import { stancesOf } from "@civicsmith/world-stances";
 import { importingOf, reevaluatingOf } from "@civicsmith/world-stances/reevaluating";
 import {
   COMPARISON_WORK,
+  DETERMINATIONS_ITEMS,
   DETERMINATIONS_PACKAGE,
   DETERMINATIONS_TYPES,
   type HeldCases,
@@ -42,7 +43,7 @@ export const determinationsOf = starter("slice-determinations", (w) => {
       record: own.record(DETERMINATIONS_TYPES),
       scheduler: own.scheduler,
       work: own.work([COMPARISON_WORK]),
-      items: own.items([]),
+      items: own.items(DETERMINATIONS_ITEMS),
       opener: openerOf(w, DETERMINATIONS_PACKAGE.name),
       inquiries: inquiriesOf(w),
       contradictions: contradictionActsOf(w),

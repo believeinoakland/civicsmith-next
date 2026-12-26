@@ -5,8 +5,9 @@ import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { acting, actOn, clearFlag, makeDetermination, onRecord } from "./acts.ts";
 import { renewBundle } from "./bundles.ts";
-import { watchCuresBy } from "./cures.ts";
+import { tellCures } from "./cures.ts";
 import { type ArgsOf, act, type RunOf } from "./declare.ts";
+import { EFFECTS } from "./effects.ts";
 import { allOf } from "./evidence.ts";
 import { actingIn, determinationSeen, type Eyes } from "./eyes.ts";
 import { figureName, figurePin } from "./figures.ts";
@@ -146,9 +147,8 @@ export const runSupersede: RunOf<typeof C.supersede> = (state, ctx, { determinat
       const judged = judgeStated(eyes, tx, judgedAct.value, by, prepared, kept);
       if (!judged.ok) return judged;
       judged.value.texts.set("reason", why.value);
-      const tellCured = watchCuresBy(state, kept.line, "supersede");
       const made = recorded(eyes, tx, judged.value, kept);
-      tellCured(tx);
+      if (EFFECTS.supersede.ofCured) tellCures(state, tx, kept.line);
       return accept({ determination: made });
     },
   );
@@ -243,7 +243,6 @@ export const runReevaluate: RunOf<typeof C.reevaluate> = async (state, ctx, args
       if (!rests.ok) return rests;
       const applied = normsApplyStill(eyes, kept);
       if (!applied.ok) return applied;
-      const tellCured = watchCuresBy(state, kept.line, "reevaluate");
       const harm = harmReadUnder(state, kept).map(({ consequence }) => consequence);
       const { determination } = kept;
       const look = actOn(state, tx, eyes, "reevaluate", determination, determination, new Map([["reason", why.value]]));
@@ -262,7 +261,7 @@ export const runReevaluate: RunOf<typeof C.reevaluate> = async (state, ctx, args
         );
       for (const bundle of [determination, ...harm]) clearFlag(eyes, tx, bundle, look);
       renewBundle(state, tx, ctx, determination);
-      tellCured(tx);
+      if (EFFECTS.reevaluate.ofCured) tellCures(state, tx, kept.line);
       return accept({ eyes, kept });
     },
   );

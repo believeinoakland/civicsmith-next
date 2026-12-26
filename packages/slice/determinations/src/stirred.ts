@@ -52,19 +52,27 @@ function flagEvents(state: State, bundle: string): readonly { readonly source: s
   const { event, setAt, later } = read.value;
   return [{ event, at: setAt }, ...later].map((one) => ({ source: one.event.source, at: one.at }));
 }
-/** The pieces a record names that no longer stand in the newest copy of their document it was held against, as the
- *  consumer found since a look: of each, the document. */
-function piecesGone(state: State, about: string, look: string): readonly { document: string; piece: string }[] {
+/** The pieces a record names that no longer stand in the newest copy of their document, of those that the reader sees, as
+ *  the consumer found since a look: of each, the document. A copy that can't be compared yet says nothing. */
+function piecesGone(
+  state: State,
+  about: string,
+  look: string,
+  sees: (copy: string) => boolean,
+): readonly { document: string; piece: string }[] {
   const latest = new Map<string, { document: string; piece: string; stands: boolean; at: string }>();
   for (const row of state.rows(sql`SELECT * FROM ${IN_COPY} WHERE about = ${about} ORDER BY at, rowid`)) {
+    if (!sees(String(row.copy))) continue;
     const document = String(row.document);
     const piece = json([document, String(row.address)]);
-    latest.set(piece, { document, piece: json([piece, row.copy]), stands: row.stands === 1, at: String(row.at) });
+    latest.set(piece, { document, piece: json([piece, row.copy]), stands: row.stands !== 0, at: String(row.at) });
   }
   return [...latest.values()].filter(({ stands, at }) => !stands && at > look);
 }
+/** Of a copy that the call may not see nothing is told, since to it there is none. */
+// canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
 export function piecesShown(showing: Showing, about: string, look: string): boolean {
-  const gone = piecesGone(showing.eyes.state, about, look);
+  const gone = piecesGone(showing.eyes.state, about, look, (copy) => showing.eyes.sees(copy));
   const told = gone.filter(({ document }) => showing.eyes.sees(document));
   if (told.length < gone.length) showing.leaveOut();
   return told.length > 0;
@@ -186,7 +194,7 @@ function ownNow(state: State, kept: DeterminationKept): readonly unknown[] {
         return [conclusionNow(state, name), since(state, "questions", mark).of(new Set([name]))];
       }),
     figuresOf(state, kept.determination).map(({ from }) => figurePin(state, from)),
-    piecesGone(state, kept.determination, look.at).map(({ piece }) => piece),
+    piecesGone(state, kept.determination, look.at, () => true).map(({ piece }) => piece),
     flagEvents(state, kept.determination),
   ];
 }
