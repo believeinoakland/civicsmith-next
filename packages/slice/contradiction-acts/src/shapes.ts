@@ -107,7 +107,8 @@ export function parser<A>(fields: Fields): (input: unknown) => Outcome<A, Argume
       return refuse("arguments_malformed");
     const out: Record<string, unknown> = {};
     for (const [key, check] of Object.entries(fields)) {
-      const given = input[key] === undefined && check !== json && check(null) ? null : input[key];
+      const readsNull = check !== json && !check(undefined) && check(null);
+      const given = input[key] === undefined && readsNull ? null : input[key];
       if (!check(given)) return refuse("arguments_malformed");
       if (given !== undefined) out[key] = given;
     }
