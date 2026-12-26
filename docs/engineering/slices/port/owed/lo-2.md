@@ -10,7 +10,7 @@ The second of two units that mend `ntrh36ef9`, which this one closes; `lo-1` is 
 
 ## Owed by others
 
-- `slice/registers` (`src/cells.ts`; `claude/w9-registers-family` holds it): its own `headingReads(heading)` answers "address" or "phone" for a heading that counts them, as "Number of addresses" does. Remove it, with `PHONE`, `ADDRESS` and `NOT_STREET`, and have its callers ask `headingReads(view, heading)` of `found/register-files`, which answers `null` for such a heading by the words of the view's language.
+- `slice/registers` (`src/cells.ts`; `claude/w9-registers-family` holds it): its own `headingReads(heading)` answers "address" or "phone" for a heading that counts them, as "Number of addresses" does. Remove it, with `PHONE`, `ADDRESS` and `NOT_STREET`, and have its callers ask `headingReads(view, heading)` of `found/register-files`, which answers `null` for such a heading by the words of the view's language. That package becomes a dependency (`package.json`, `tsconfig.json`).
 
 ## Must act
 
