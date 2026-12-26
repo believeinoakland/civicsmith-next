@@ -115,8 +115,7 @@ function sees(eyes: Eyes, rested: Rested): boolean {
   eyes.withheld = before;
   return seen;
 }
-export const basisSeen: BasisSeen = (eyes, of) =>
-  digested(restedOn(eyes.state, of).filter((one) => sees(eyes, one)));
+export const basisSeen: BasisSeen = (eyes, of) => digested(restedOn(eyes.state, of).filter((one) => sees(eyes, one)));
 
 /** What a name of a basis stands for that is there no more: a thing that was taken off the action, or a date of it. */
 const goneFrom = (name: string): Rested => ({

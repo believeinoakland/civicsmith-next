@@ -35,10 +35,7 @@ export async function beforePreparingRun(state: State, ctx: CallContext, args: A
     blanks: blanks.map(blankTold),
     ...given,
     notices: noticesFor(eyes, { namesBallot: false, profiles: null }),
-    refusedFor: [
-      ...(place === null || place === "not_a_session" ? [] : [place]),
-      ...mayPrepare(eyes, args.purpose),
-    ],
+    refusedFor: [...(place === null || place === "not_a_session" ? [] : [place]), ...mayPrepare(eyes, args.purpose)],
     withheld: eyes.withheld,
   });
 }

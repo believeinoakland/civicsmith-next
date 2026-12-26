@@ -38,13 +38,15 @@ function ofFinding(eyes: Eyes, rests: RestsOnHeld): readonly C.FaceDisclosure[] 
 // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 function ofAction(eyes: Eyes, action: string): readonly C.FaceDisclosure[] {
   const { state, ctx } = eyes;
-  const mine = actionOf(state.given.actions, ctx, action);
-  const seen = new Map((mine.ok ? mine.value.discloses : []).map((one) => [same(one), one] as const));
+  const held = actionOf(state.given.actions, ctx, action);
+  const mine = held.ok ? held.value.discloses : [];
+  const seen = new Set(mine.map(same));
   return actionWhole(state, action).discloses.flatMap((one: DisclosureHeld): readonly C.FaceDisclosure[] => {
-    if (!seen.has(same(one)) || (one.discloses === "override" && eyes.tells(one.reason.act))) {
-      eyes.withheld = true;
-      return [];
-    }
+    if (!seen.has(same(one))) eyes.withheld = true;
+    // An override is read whole or in part: that a determination carries the claim since may be kept from a call.
+    if (one.discloses === "override")
+      return mine.flatMap((each) => (each.discloses === "override" && !eyes.tells(each.reason.act) ? [each] : []));
+    if (!seen.has(same(one))) return [];
     if (one.discloses !== "another_team") return [one];
     const under = determinationWhole(state, one.determination)?.rests ?? [];
     return under.flatMap((rests) => (rests.from === "accepted" ? ofFinding(eyes, rests) : []));

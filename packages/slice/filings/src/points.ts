@@ -157,7 +157,8 @@ async function pointsOf(eyes: Eyes, claims: ReadonlyMap<string, string>): Promis
       const held = questionOf(state.given.inquiries, ctx, on.question);
       if (!held.ok) continue;
       const { conclusion, words } = held.value;
-      const [point, says] = conclusion === null ? (["uncertain", words] as const) : (["finding", conclusion.claim] as const);
+      const [point, says] =
+        conclusion === null ? (["uncertain", words] as const) : (["finding", conclusion.claim] as const);
       points.push({ point, says, cites: [], grade: null });
     }
   }

@@ -44,7 +44,8 @@ type KindStated = {
   readonly templates?: readonly TemplateStated[];
   readonly template?: TemplateStated;
 };
-export const kindsIn = (view: View): readonly KindStated[] => (view.action_kinds ?? []) as unknown as readonly KindStated[];
+export const kindsIn = (view: View): readonly KindStated[] =>
+  (view.action_kinds ?? []) as unknown as readonly KindStated[];
 
 /** A starter template, in the one version its profile holds now. */
 export type Starter = {

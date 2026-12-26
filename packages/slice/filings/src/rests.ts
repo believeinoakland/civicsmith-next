@@ -39,13 +39,14 @@ export function determinationWhole(state: State, id: string): DeterminationHeld 
 export const determinationsUnder = (action: ActionHeld): readonly DeterminationId[] =>
   restsOf(action).flatMap((on) => ("determination" in on ? [on.determination] : []));
 
-/** The findings that something citing these rests on, each as it is now: those cited themselves, and those under a
- *  determination that is cited. */
+/** The findings that something citing these rests on, each as it is now, for `disclosedBy`: those cited themselves, and
+ *  those under a determination that is cited. Under one that the call may not see they are withheld. */
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
-export const findingsUnder = (state: State, cites: readonly CiteHeld[]): readonly RestsOnHeld[] =>
+export const findingsUnder = (eyes: Eyes, cites: readonly CiteHeld[]): readonly RestsOnHeld[] =>
   cites.flatMap((one) => {
-    if ("finding" in one) return [findingStands(state.given.determinations, one.finding).rests];
-    return "determination" in one ? (determinationWhole(state, one.determination)?.rests ?? []) : [];
+    if ("finding" in one) return [findingStands(eyes.state.given.determinations, one.finding).rests];
+    if (!("determination" in one) || !eyes.sees(one.determination)) return [];
+    return determinationWhole(eyes.state, one.determination)?.rests ?? [];
   });
 
 /** An account of one of the team's questions, by its version's name, `null` where it isn't held any more. */

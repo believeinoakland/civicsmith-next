@@ -16,7 +16,19 @@ import {
 } from "@civicsmith/slice-action-keeping";
 import { PUBLIC_READ_ITEMS, PUBLIC_READ_PACKAGE, startPublicRead } from "@civicsmith/slice-public-read";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { world as begin, id, packageName, START, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
+import {
+  at,
+  world as begin,
+  DUES,
+  id,
+  packageName,
+  START,
+  starter,
+  TIPS,
+  value,
+  type Who,
+  type World,
+} from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { captureFamilyOf } from "@civicsmith/world/intake-capture";
 import { contentsOf } from "@civicsmith/world/slice-content";
@@ -111,9 +123,10 @@ export const filingsOf = starter("slice-filings", (w) => {
       profiles: () => w.jurisdiction(),
       contribute: authority.contribute,
       ownMatter: authority.ownMatter,
-      stake: () => {
+      stake: (project) => {
+        if (project !== TIPS && project !== DUES) return null;
         const { stake } = givenOf(w);
-        return { stake: stake as never, since: stake === null ? null : (START as never) };
+        return { stake: stake as never, since: stake === null ? null : (at(START) as never) };
       },
       cover: authority.cover as never,
       demandKinds: w.demandKinds,

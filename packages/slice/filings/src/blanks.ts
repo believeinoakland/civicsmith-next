@@ -4,12 +4,7 @@
 import { type DateTime, localDay, validAt } from "@civicsmith/found-civil-time";
 import { templateBlanks } from "@civicsmith/found-jurisdictions";
 import { type Id, instantAt } from "@civicsmith/kernel-grammar";
-import {
-  type ActionHeld,
-  type ActionId,
-  type Written as ActionWords,
-  kindNow,
-} from "@civicsmith/slice-action";
+import { type ActionHeld, type ActionId, type Written as ActionWords, kindNow } from "@civicsmith/slice-action";
 import { type ClockHeld, courseOf } from "@civicsmith/slice-action-dates";
 import { contentNamed, materialHeld, type PieceNamed } from "@civicsmith/slice-content";
 import type { DeterminationHeld } from "@civicsmith/slice-determinations";
@@ -335,8 +330,7 @@ export const blankTold = (one: BlankGiven): C.BlankFilled =>
 export const briefingOf: typeof C.briefingOf = (handle, ctx, template, version, action: ActionId | null) => {
   const state = State.of(handle);
   const library = new Library(state);
-  const found =
-    typeof template === "string" && typeof version === "number" ? library.version(template, version) : null;
+  const found = typeof template === "string" && typeof version === "number" ? library.version(template, version) : null;
   if (found === null) return refuse("template_unknown");
   const eyes = action === null ? null : Eyes.on(state, ctx, action);
   const whole = eyes === null || action === null ? null : actionWhole(state, action);

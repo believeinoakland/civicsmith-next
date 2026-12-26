@@ -54,33 +54,33 @@ Export classes: texts, approvals, templates, reviews and signatories are exporte
 
 **One place answers each fact.** Whoever needs one asks there.
 
-| Fact | Answered by |
-|---|---|
-| Whether a call sees a text, and whether a member may act on it | `textSeen`, `actOnText`, `actOnAction` (`src/sight.ts`), over `actionOf`, `sightOf` and `gate` |
-| What a call is shown of what was written, and whether anything was withheld | `Eyes` (`src/sight.ts`), one for an action and a call |
-| Whether everybody who sees a text may see a thing: what its bundle names by an edge, what the record fills a blank from | `openToReaders` (`src/sight.ts`) |
-| Who did something, and when | the row of its act (`ACT`), which every other row names |
-| Whose words a text is, and whether they are gone | its slot (`said`, `src/held.ts`): `said` keeps that they were given, `words` the words while they are held |
-| A version's words with its blanks filled | `wordsFilled` (`src/held.ts`), put together at each read |
-| How each thing stands, and what moves it | `src/stands.ts`, each table once |
-| Whether a text is sent | its last sending (`sendingsHeld`), while `slice/action` says that its entry stands |
+| Fact                                                                                                                                                                 | Answered by                                                                                                                                            |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Whether a call sees a text, and whether a member may act on it                                                                                                       | `textSeen`, `actOnText`, `actOnAction` (`src/sight.ts`), over `actionOf`, `sightOf` and `gate`                                                         |
+| What a call is shown of what was written, and whether anything was withheld                                                                                          | `Eyes` (`src/sight.ts`), one for an action and a call                                                                                                  |
+| Whether everybody who sees a text may see a thing: what its bundle names by an edge, what the record fills a blank from                                              | `openToReaders` (`src/sight.ts`)                                                                                                                       |
+| Who did something, and when                                                                                                                                          | the row of its act (`ACT`), which every other row names                                                                                                |
+| Whose words a text is, and whether they are gone                                                                                                                     | its slot (`said`, `src/held.ts`): `said` keeps that they were given, `words` the words while they are held                                             |
+| A version's words with its blanks filled                                                                                                                             | `wordsFilled` (`src/held.ts`), put together at each read                                                                                               |
+| How each thing stands, and what moves it                                                                                                                             | `src/stands.ts`, each table once                                                                                                                       |
+| Whether a text is sent                                                                                                                                               | its last sending (`sendingsHeld`), while `slice/action` says that its entry stands                                                                     |
 | What a template and a version of it are, a starter one and a team's alike, whether one is offered for a kind, a use and a purpose, and whether a text's still stands | `Library` (`src/library.ts`), made anew in each call and in each transaction; what a profile states of a starter one, `startersIn` (`src/starters.ts`) |
-| Whether a version carries the label | `Library.labeled`, over `starter_born`, which is fixed as a version is written, and one asking of `needsLawyerReview` |
-| Which names between double braces are blanks | `blanksRefused` (`src/templates.ts`) |
-| How the words, a title or a sentence are spelled and compared | `src/values.ts`, "one spelling" |
-| What a finding cited is now | its pin, by `findingStands`: no copy of the finding is kept |
-| What each slot was drawn from: words of an action, a publisher, a document | `drawn`, written by `derive` alone (`src/derive.ts`) |
-| What a removal takes, and under what hold | `removeAll` (`src/expunge.ts`), for a member's act here and for another package's alike |
-| What is kept, and how | `src/write.ts`, the one way each row is written |
+| Whether a version carries the label                                                                                                                                  | `Library.labeled`, over `starter_born`, which is fixed as a version is written, and one asking of `needsLawyerReview`                                  |
+| Which names between double braces are blanks                                                                                                                         | `blanksRefused` (`src/templates.ts`)                                                                                                                   |
+| How the words, a title or a sentence are spelled and compared                                                                                                        | `src/values.ts`, "one spelling"                                                                                                                        |
+| What a finding cited is now                                                                                                                                          | its pin, by `findingStands`: no copy of the finding is kept                                                                                            |
+| What each slot was drawn from: words of an action, a publisher, a document                                                                                           | `drawn`, written by `derive` alone (`src/derive.ts`)                                                                                                   |
+| What a removal takes, and under what hold                                                                                                                            | `removeAll` (`src/expunge.ts`), for a member's act here and for another package's alike                                                                |
+| What is kept, and how                                                                                                                                                | `src/write.ts`, the one way each row is written                                                                                                        |
 
 **What goes through states.** A text, a member's approval, a sentence and a blank: the head of the contract. The rest:
 
-| Thing | States | Moved by |
-|---|---|---|
-| a team's template | in use; retired, for good | `retireTemplate` |
-| a version of one | in use; out; expunged, for good | `useTemplate`, either way; an expunging |
+| Thing                   | States                                  | Moved by                                                                                                     |
+| ----------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| a team's template       | in use; retired, for good               | `retireTemplate`                                                                                             |
+| a version of one        | in use; out; expunged, for good         | `useTemplate`, either way; an expunging                                                                      |
 | a proposal of sentences | open; settled, and open again; expunged | its sentences resolved or rewritten, its text sent or its action ended, and any of that undone; an expunging |
-| words | held; expunged, for good | an expunging, here or in the package whose words they are |
+| words                   | held; expunged, for good                | an expunging, here or in the package whose words they are                                                    |
 
 **The tables** (`src/tables.ts`). What members did is only added to; words are taken from `words` alone, and a proposal's from `proposed`. `drawn` and `feed` follow from the rest, and are made again by the rebuild. A removal is of no bundle, so that no purge takes what somebody is still to be told of.
 
