@@ -54,14 +54,12 @@
 - A copy put back numbers its feed from the clock's milliseconds, since no position travels. *Tradeoff:* none; positions only increase.
 - `tools/world-stances` offers `docketOf` and `stepsOf`, by the names that `claude/w12-project-journal` and `claude/w13-case-checks` give them; whichever lands later keeps the other's form.
 - `edge/words`: how an action stands has its words under `slice/action` now, since a member meets it in `project_actions`; what the letters say has them under `slice/action-keeping`.
-
 - An office's level is that of the counterparty which the profiles name it as: by role and body together, else by either alone, as `substrate/calendar` finds the office whose hours it counts by. Where several fit that aren't of one level, it isn't known. *Tradeoff:* a department that no profile names has no level, though its city is known; then the state's law is offered and the city's is said to be uncertain. The profiles name no federal office, so a federal request stands by what holds for every body its law binds.
 - Where the level isn't known, what is for every body that the kind's records laws bind is still the office's, as `Profile` has it; what is for some of them can't be told. A kind that names no records law, but whose venue or date says whose body it is for, as the Brown Act's, can't be told for an office of unknown level either: nothing says that the office is one of those bodies.
 
 ## Must act
 
 - `slice/action-keeping` `kindNow` -> `slice/filings`: its text for an office takes the venue from `kindForOffice` of the action's addressee and not from `kindNow`, which names the City's portal in a request to the County; and a kind whose venue is `undetermined` goes to a venue all the same. Its code is on `claude/six-filings` alone (`goesToVenue` in `src/basis.ts`, `venue` and `venueHow` in `src/blanks.ts`).
-
 - `slice/action-keeping` `ActionKeepingStart` -> none: `app/plane` alone starts it, in this pull request.
 - `slice/action-keeping` `EntryShown`, `ResponseShown`, `ActionDeed` -> none: `slice/action`, `slice/litigation-holds` and `slice/action-dates` name them in contracts that have no code yet, and pass them on as they are.
 - `slice/action-keeping` `ActionSays` -> none: only `slice/action` writes by it, and it has no code yet.
