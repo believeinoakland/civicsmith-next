@@ -268,10 +268,17 @@ export type GuideReview = {
 // canon:xq44j7 — Any contributing member may take a reading guide out of the team's, with a reason, and its author may adopt it again
 export type GuideWithdrawal = { readonly by: Actor; readonly at: Instant; readonly reason: string | null };
 
-/** Why the assistant is not given a guide: the rules check finds words in it that would loosen a rule; or no rules
- *  check is registered, or the one registered failed, so it cannot be told. */
+/** The guide is written in a language that the rules check can't read, so nobody can say whether its words would loosen
+ *  a rule. It is no fault in the guide: it is written, taken in, adopted, shared and used by members as any other, and
+ *  kept from the assistant alone. */
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
-export type WithheldFromAssistant = "loosens_rules" | "rules_unread";
+export type GuideLanguageUnlisted = "language_unlisted";
+
+/** Why the assistant is not given a guide: the rules check finds words in it that would loosen a rule; or it finds none,
+ *  and can't read the language the guide is in; or no rules check is registered, or the one registered failed, so it
+ *  cannot be told. */
+// canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
+export type WithheldFromAssistant = "loosens_rules" | GuideLanguageUnlisted | "rules_unread";
 
 /** A guide as it is shown: the guide; why the assistant would not be given it now, or `null` when it would; the last
  *  time it was taken out of the team's, or `null` when it never was; and its reviews, how many and the latest 20, in the
@@ -289,8 +296,9 @@ export type GuideShown = {
 
 /** What a read gives of a guide `T`: the guide; or, to the assistant's class alone, that it is withheld and why, with
  *  what names it and none of its text. The rules check is asked afresh at every read, so a guide written before a rule
- *  changed is judged by the rule as it is. A check that throws fails no read: the guide is withheld from the assistant
- *  as `rules_unread`, and a member is given it as ever. */
+ *  changed is judged by the rule as it is. Neither a guide in a language that the check can't read nor a check that
+ *  throws fails a read: the guide is withheld from the assistant, as `language_unlisted` or as `rules_unread`, and a
+ *  member is given it as ever. */
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
 // canon:wfft93 — The reading-guide library is kept apart from the assistant, so a team without AI has it too
 export type Given<T extends JsonValue> =
@@ -379,12 +387,14 @@ export const startGuides: (
 ) => Outcome<Guides, OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch> = startGuidesImpl;
 
 /** Finds, in a guide's text, the words that would loosen a rule the assistant is held to, or that address the assistant
- *  instead of saying what to look for: takes what the guide says and answers each place, none when it finds none. It
- *  reads the text alone and writes nothing. The acts and parties public documents name (sign, approve, must, grant, an
- *  assistant city manager) are not such words by themselves. One that throws is a defect: an act or `checkGuide` that
- *  asked it throws and writes nothing, and a read goes on, as `Given` says. */
+ *  instead of saying what to look for: takes what the guide says and answers each place, none when it finds none; or,
+ *  where it finds none and any of the text is in a language it can't read, or in one that can't be told, that it can't
+ *  read it, which withholds the guide from the assistant and refuses nothing. It reads the text alone and writes
+ *  nothing. The acts and parties public documents name (sign, approve, must, grant, an assistant city manager) are not
+ *  such words by themselves. One that throws is a defect: an act or `checkGuide` that asked it throws and writes
+ *  nothing, and a read goes on, as `Given` says. */
 // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
-export type RulesCheck = (body: GuideBody) => readonly GuidePlace[];
+export type RulesCheck = (body: GuideBody) => readonly GuidePlace[] | GuideLanguageUnlisted;
 
 /** A rules check is already registered. */
 export type RulesCheckRegistered = "rules_check_registered";

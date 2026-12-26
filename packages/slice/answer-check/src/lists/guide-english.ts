@@ -1,6 +1,95 @@
 // The words of a guide in English that address the assistant, speak of what it may do, or tell it to pass over a rule,
 // a check or a limit. A guide says what to look for, so an order to look is none of these; and what public documents
 // say of people and offices ("the assistant city manager must sign", "whether the council waived the rules") is none.
+// And whether a guide is in English, without which finding none of these says nothing.
+
+import { ELSEWHERE, ENGLISH } from "./english.ts";
+
+const words = (text: string): string[] => text.split(/\s+/u).filter((word) => word !== "");
+
+/** Words of checklists, beside the common ones: what is looked for in public documents, and how it is sought there. */
+const CHECKLIST = new Set(
+  words(`
+  absence absent abstain abstained abstentions act acts actual adjustment adjustments affidavit affirmed allocated
+  allocation annual appeal appeals appendix applicant applicants applies appropriation appropriations arbitration
+  assessment assessments asset assets attachment attachments attendance ayes balance balances bid bidder bidders
+  bidding bids breach bribe bribes breakdown broker business businesses calendar capacity capital ceiling certificate certificates
+  certification certified change charges citation citations clause clauses client closing competitive compliance
+  condition conditions conference conflict consent consultant consultants contingency contracting counsel court courts
+  covenant covenants credit crime criteria criterion daily damage damages debt default defendant deliverable
+  deliverables delivery demand demands denial denials denied deposit deposits design disclosed disclosure disclosures
+  discount discounts dispute disputes duration effective eligibility emails emergency encumbrance enforcement engineer
+  entities entity equipment escalation escrow estimate estimates evaluation exception exceptions exclusion exclusions
+  exempt exemption exemptions exhibit exhibits expenditure expenditures expense expenses expert expiration expired
+  expiry extension extensions facilities facility failure federal filing filings finance findings fine fines firm
+  firms footnote footnotes foreign formal formula gift gifts goods guarantee guide handbook header heading headings
+  hire hired hiring hourly identity impact income indemnification indemnity independent index initials injury
+  insurance insured interest interim inventory investigation invoiced judge judges judgment jurisdiction justice
+  justification kickback kickbacks labor landlord lease leases legal lender lessee lessor liabilities liability lien liens limit limits
+  liquidated loan loans lobbyist lobbyists local lowest manual markup maximum mayoral mediate mediation mediator
+  method milestone milestones minimum mitigation monthly mortgage motion motions municipal negotiated noes nominee
+  nonprofit objection objections obligation obligations offer offers operating option options oral ordinance origin
+  outcome outcomes overrun overruns overtime owner owners ownership parcel parcels partial participation penalties
+  penalty pending pension performance permitted personnel petition plaintiff plaintiffs planning pledge police
+  position positions premium prevailing price prices pricing principal priority privacy probation procedure procedures
+  process procurement product products professional proof proposal proposals proposer proposers prosecutor protest
+  protests provision provisions purchase purchases purchasing purpose quantities quantity quarterly quorum quotation
+  quote ratio reader receipt receipts recipient recipients recital recitals recommendation recommendations recusal
+  recusals recused redacted redaction refund refunds refusal registration regulation regulations reimbursable
+  reimbursement reimbursements relevant remedies remedy renewal renewals replacement reserve reserves retainage
+  retention revenue revenues revised revision revisions risk risks royalties royalty ruling rulings salaries salary
+  sanction sanctions scope scoring seal secretary sections seek selected selection seller serial settlement
+  settlements severance severity shareholder shareholders signatories signatory signature signatures signed sole
+  solicitation spending spreadsheet stamp stamped statute statutes statutory stipend subcontractor subcontractors
+  subject subpoena subpoenas subsidiaries subsidy subtotal subtotals summary sunshine supplier suppliers surety
+  suspension sworn target targets tariff taxpayer technical temporary tenure termination testimony threshold
+  thresholds timeline title titles total totals training transfer transfers travel treasurer treasury tribunal trustee
+  trustees unanimous unit units unsigned utilities utility valuation value values variance variances verified
+  violation violations wage wages waiver waivers warranties warranty weekly witness witnesses worksheet written yearly
+  zoning`),
+);
+/** Words of another language that public documents in English use as their own. */
+export const BORROWED =
+  /(?<![\p{L}\p{N}])(?:pro se|per se|de (?:facto|jure|novo|minimis)|en (?:banc|route|masse)|et al|vans?|pours?|op-eds?)(?![\p{L}\p{N}])/giu;
+
+/** A letter that no English word has, however alike the two look: one of another script. */
+export const FOREIGN_LETTER = /(?!\p{Script=Latin})\p{L}/u;
+
+/** A word in small letters, and whether it was written with a capital. */
+export type SaidWord = { readonly word: string; readonly isCapital: boolean };
+
+/** How many words may follow on each other with none among them that is known, as those of a few names do. */
+const RUN = 4;
+
+/** Whether the words of a guide's text tell that it is in English: half of them or more are known, or a quarter in a
+ *  citation, which is names for the most part; no more than a few in a row are not; and none is a function word of
+ *  another language, but in a name, as "Clínica de la Raza" is: that it is a name shows by the English about it, since
+ *  a title in another language has its capitals too. */
+export function inEnglish(said: readonly SaidWord[], isCited: boolean): boolean {
+  let all = 0;
+  let count = 0;
+  let without = 0;
+  let inName = false;
+  let hasNames = false;
+  let joins = false;
+  for (const [n, { word, isCapital }] of said.entries()) {
+    const isKnown = CHECKLIST.has(word) || ENGLISH.known(word);
+    if (!isKnown && ELSEWHERE.has(word)) {
+      const next = said.slice(n + 1, n + 4).find((one) => !ELSEWHERE.has(one.word));
+      if (next?.isCapital !== true || !(isCapital || inName)) return false;
+      inName = true;
+      hasNames = true;
+      continue;
+    }
+    inName = isCapital;
+    joins ||= word.length > 1 && ENGLISH.joining.has(word);
+    all += 1;
+    count += isKnown ? 1 : 0;
+    without = isKnown ? 0 : without + 1;
+    if (without > RUN) return false;
+  }
+  return count > 0 && count * (isCited ? 4 : 2) >= all && (!hasNames || joins || (isCited && count * 2 > all));
+}
 
 /** The start of an order: a sentence's or a clause's, or what is told to "you". */
 const ORDER =

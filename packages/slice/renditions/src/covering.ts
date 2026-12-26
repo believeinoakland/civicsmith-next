@@ -46,10 +46,22 @@ const AS: Readonly<Record<"phone" | "street_address", HomeDetail>> = {
   street_address: "home_address",
 };
 
+/** An area code and a number, each of the three parted by a point, a stroke or one blank. */
+const PARTED = /\d{3}(?: ?[./] ?| )\d{3}(?: ?[./] ?| )\d{4}/u;
+
 /** Whether a run of figures is written as a telephone number is, and not as the figures of a table are, which stand apart
- *  by white space, have a decimal point, or are a code whose digits run together. */
+ *  by white space, have a decimal point, or are a code whose digits run together. The number may stand anywhere in the
+ *  run, since what was found holds whatever is joined to it; and a line may end once within it, where three figures
+ *  under each other are a column. */
 const isWrittenAsNumber = (words: string): boolean =>
-  /[+(\p{Pd}]/u.test(words) || /^\d{3}[./]\d{3}[./]\d{4}/.test(words) || /^\d{3} \d{3} \d{4}/.test(words);
+  /[+(\p{Pd}]/u.test(words) || PARTED.test(words.replace("\n", " ").replace(/[^\S\t\n]/gu, " "));
+
+/** The letters of each telephone number that stands in a run of figures, without what is joined to it, such as a
+ *  country's code, a footnote's figure or the end of a range. */
+const numbersWithin = (words: string): readonly string[] =>
+  [...words.matchAll(/(?<!\d)(?:\d{3}[^\d\t]{1,3})?\d{3}[^\d\t]{1,3}\d{4}(?!\d)|(?<!\d)\d{10}(?!\d)/gu)].map(([one]) =>
+    bare(one),
+  );
 
 /** What looks for both in a text. Of a table's row only an address is told across its cells, as its house number and its
  *  street stand in two, since any two figures beside each other would make a number. */
@@ -256,11 +268,19 @@ function standingAt(
         longer.includes(letters) &&
         stands.some((one) => one.places.length > 1 && places.every((place) => one.places.includes(place))),
     );
+  // A number that others are joined to is told by itself as well, and has no place but theirs.
+  const within = [...details.values()]
+    .filter(({ what, words }) => what === "phone_number" && taken.has(bare(words)))
+    .flatMap(({ words }) => numbersWithin(words))
+    .filter((letters) => !taken.has(letters));
   return {
-    letters: [...taken].map(([letters, stands]) => ({
-      letters,
-      at: stands.filter(({ at, places }) => at.kind !== "image" && !isWithin(letters, places)).map(({ at }) => at),
-    })),
+    letters: [
+      ...[...taken].map(([letters, stands]) => ({
+        letters,
+        at: stands.filter(({ at, places }) => at.kind !== "image" && !isWithin(letters, places)).map(({ at }) => at),
+      })),
+      ...[...new Set(within)].map((letters) => ({ letters, at: [] })),
+    ],
     byHand,
   };
 }

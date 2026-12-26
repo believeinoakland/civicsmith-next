@@ -92,7 +92,7 @@ const HELD_NOT = "(?:held|found|on file|located)";
 const TAIL = `(?:,? ?(?:in|among|on|at|by|anywhere in|online)(?: |$)(?<where>${WHERE})?)?[.,;:!]*\\s*(?:and|but)?$`;
 
 /** Function words of other languages that are no English word: one of them may be part of a name, two are a language. */
-const ELSEWHERE = new Set(
+export const ELSEWHERE: ReadonlySet<string> = new Set(
   words(`
   el la los las del que y un una por para con se es su al lo fue esta este está están pero como más sus sobre entre
   le les des du et est une dans pour qui sur pas au aux ce cette il elle ne sont avec par nous vous mais
