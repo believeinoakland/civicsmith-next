@@ -1,0 +1,109 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/redaction"
+    },
+    {
+      "path": "../../intake/attestations"
+    },
+    {
+      "path": "../../intake/capture"
+    },
+    {
+      "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/gathering"
+    },
+    {
+      "path": "../../intake/sources"
+    },
+    {
+      "path": "../../intake/text"
+    },
+    {
+      "path": "../../intake/withholding"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/notice"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/provenance"
+    },
+    {
+      "path": "../../kernel/scheduler"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../basis"
+    },
+    {
+      "path": "../case-document"
+    },
+    {
+      "path": "../case-drafts"
+    },
+    {
+      "path": "../case-facts"
+    },
+    {
+      "path": "../content"
+    },
+    {
+      "path": "../inquiry"
+    },
+    {
+      "path": "../project-stances"
+    },
+    {
+      "path": "../public-docket"
+    },
+    {
+      "path": "../publication"
+    },
+    {
+      "path": "../question-reading"
+    },
+    {
+      "path": "../registers"
+    },
+    {
+      "path": "../renditions"
+    },
+    {
+      "path": "../review-copies"
+    },
+    {
+      "path": "../../substrate/analysis"
+    },
+    {
+      "path": "../../substrate/obligations"
+    },
+    {
+      "path": "../../substrate/standards"
+    },
+    {
+      "path": "../../substrate/ties"
+    }
+  ]
+}

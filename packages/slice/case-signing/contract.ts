@@ -48,18 +48,17 @@ import type {
   ProjectScopes,
   Randomness,
 } from "@civicsmith/kernel-store";
+import type { CaseFault, CaseWant } from "@civicsmith/slice-case-checks";
 import type { CaseFormatUnknown, CaseMethodUnknown } from "@civicsmith/slice-case-document";
 import type { CaseDraftId, CaseDrafts, DraftAside, DraftPublished, DraftUnknown } from "@civicsmith/slice-case-drafts";
+import type { ProjectUnknown } from "@civicsmith/slice-case-evidence";
 import type {
-  CaseFault,
   CaseNotReady,
-  CaseWant,
   NotHeld,
   PreparationId,
   PreparationUnknown,
   PreparedByAnother,
   Preparing,
-  ProjectUnknown,
   VoidCause,
 } from "@civicsmith/slice-case-preparation";
 import type { Inquiries } from "@civicsmith/slice-inquiry";
@@ -234,7 +233,7 @@ export type NoZone = "no_zone";
  *  - `requests`: the requests for comment still open, `null` where they can't be read, which holds nothing back;
  *  - and either that the case stands, with what the key signs, or what fails and is wanted, and then nothing to sign. A
  *    contribution whose member has not answered for this edition is wanted only where no level is kept for it from the
- *    last edition published (`CreditShown` of `slice/case-preparation`): one that is kept is signed as it stands, once
+ *    last edition published (`CreditShown` of `slice/case-evidence`): one that is kept is signed as it stands, once
  *    its member has been asked again (`credit_asked`). */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence

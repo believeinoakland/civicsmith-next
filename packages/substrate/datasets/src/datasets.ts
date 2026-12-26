@@ -18,6 +18,7 @@ import {
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type AsJson, type DocumentId, entityByIdentifier, type Page } from "@civicsmith/substrate-entities";
+import type { ContactInText } from "@civicsmith/substrate-money";
 import { type DocumentDated, statedOrder } from "@civicsmith/substrate-time";
 import type {
   CellUndetermined,
@@ -687,6 +688,7 @@ type DeclareCode =
   | "passage_unknown"
   | "passages_unreadable"
   | "text_malformed"
+  | ContactInText
   | "vocabulary_unknown"
   | "schema_refused"
   | "date_malformed"
@@ -905,6 +907,7 @@ export async function stateTableDataRun(
   | "table_unknown"
   | "vocabulary_unknown"
   | "text_malformed"
+  | ContactInText
   | "date_malformed"
   | "passage_unknown"
   | "passages_unreadable"

@@ -449,6 +449,7 @@ export const Cases = casesObject({
 
   // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
   // canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   "a table is declared with what its source says of its data, and what nobody says is undetermined, never final":
     async (s) => {
       const w = await world(s);
@@ -519,11 +520,20 @@ export const Cases = casesObject({
           { name: "reason", code: "range_inverted", owner: "@civicsmith/found-civil-time" },
         ],
       });
+      const quoting = (words: string) => ({ ...said, standing: { ...said.standing, words } });
       for (const [wrong, code] of [
         [{ ...said, standing: { ...said.standing, standing: "wrong" } }, "vocabulary_unknown"],
         [{ ...said, sourceDate: { ...said.sourceDate, reason: " " } }, "text_malformed"],
+        [quoting("Call 510-555-0123"), "phone_in_text"],
+        [quoting("Final, says 12 Oak Street"), "street_address_in_text"],
       ] as const)
         refusedWith(await table(w, CSV, COLUMNS, { said: wrong }), code);
+      const later = { table: held.key, capture: address, focus: null, said: quoting("Call 510-555-0123") };
+      assert.deepEqual(await act(w, stateTableData, later), {
+        ok: false,
+        code: "phone_in_text",
+        facts: [{ name: "field", code: "words", owner: DATASETS_PACKAGE.name }],
+      });
     },
 
   // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
