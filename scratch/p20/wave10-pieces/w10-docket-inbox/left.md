@@ -1,28 +1,24 @@
-# slice/docket-inbox: what the next worker must know (both parts written)
+# slice/docket-inbox: what the next worker must know (after the fix of the blind check)
 
 ## State
-Every item is bound to code; src/later.ts is gone. Type check and Biome pass. origin/claude/w10-docket was merged at 153595332
-(its part 1 of 3). No contract item or comment of this package changed. Not run: `pnpm check packages/slice/docket-inbox`, since
-startDocketInbox calls registerFilingExpunged of slice/docket, still `later` there: until it is code EVERY workers case fails in
-the tree as committed. shapes.test.ts passes.
+All findings but V1 are mended; origin/claude/w10-docket is merged at 33b73ab03 (its part 2 of 3). Type check, Biome, shapes.test.ts and
+the key list pass. NOT run: `pnpm check packages/slice/docket-inbox`, since startDocketInbox calls registerFilingExpunged of
+slice/docket, still `later` there, so every workers case fails in the tree as committed.
 
 ## Run over what
-- Over the docket's real code as merged, with registerFilingExpunged alone stood in for: 14 of 18 cases pass.
-- Over a stand-in of the whole docket (./fake): all 18 pass, those four included.
-## Cases that haven't run over the real slice/docket, and the items they wait for
-1. filing.cases.ts, "any member who holds contribute files what the subject sent, once, ...": filings, readFiling, takeBackFiling
-2. suggesting.cases.ts, "what the assistant or a member suggests is held apart, ...": filings (all before that line passes)
-3. suggesting.cases.ts, "a member takes one up as their own filing, once, ...": readFiling (taking up itself passes)
-4. expunging.cases.ts, "the suggestion that a filing was taken up from goes ...": expungeFromDocket, registerFilingExpunged
-Once origin/claude/w10-docket has them: merge it, `pnpm install`, then `pnpm check packages/slice/docket-inbox` once.
-To use a stand-in meanwhile: `ln -sfn <this folder>/fake packages/slice/docket-inbox/node_modules/@civicsmith/slice-docket`, then
-`CASES=filing,suggesting node --test <this folder>/run.test.ts`, and put the link back:
-`ln -sfn ../../../docket packages/slice/docket-inbox/node_modules/@civicsmith/slice-docket`. NEVER run `pnpm check` over a stand-in:
-the shared cache would keep a pass that isn't one.
+Over the docket's real code at 33b73ab03 with registerFilingExpunged alone stood in for (./real2; run.test.ts): 20 of 21 workers cases
+pass. The one left: expunging.cases.ts, "the suggestion that a filing was taken up from goes ...": expungeFromDocket,
+registerFilingExpunged.
 
-## To watch
-- slice/docket's FilingExpunged has no answer of the hold (the unit's page). If its writer adds `hold`, filingExpunged in
-  src/expunging.ts becomes an `expunge`, and DECIDED_WORDS append-only.
-- slice/docket's gone.at and gone.by are kept as given.
-- docket package-keys list: what the canon says. Notices aren't marked done: no pull request yet.
-- What app/plane and edge/words need is on the unit's page.
+## To do, once origin/claude/w10-docket has its part 3
+1. Merge it, `pnpm install`.
+2. V1: a flaw notice stands on `FilingExpunged` of slice/docket (it hands on no answer of the hold). Once `gone` has `hold: HoldAnswer`:
+   in src/expunging.ts `filingExpunged` calls `expunge(tx, DECIDED_WORDS, { suggestion: one.thing }, ground, by, hold)` in place of the
+   DELETE and throws where it is refused, and keeps its `tell`; in src/tables.ts DECIDED_WORDS is append-only (write_order column, no
+   `mode`), its comment loses "mutable only because"; in src/suggestions.ts `decide` adds the row by `add`; CLAUDE.md, "src/expunging.ts", loses
+   the exception. In the last case of expunging.cases.ts assert that `gone(w)` names `taken`.
+3. `pnpm check packages/slice/docket-inbox` once.
+`pnpm check packages/edge/words` can't pass on this branch: its tests lack slice/docket-signing, and it is claude/w10-docket-family's.
+
+Never run `pnpm check` over a stand-in: the shared cache would keep a pass that isn't one.
+Notices aren't marked done: no pull request yet. What app/plane and edge/words need is on the unit's page.
