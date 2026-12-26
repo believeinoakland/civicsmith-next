@@ -9,6 +9,8 @@ type Did = C.DeterminationsChanged["did"];
  *  - `ofCured`: that a cure by the line may stand otherwise from then on, so `cure_moved` is told of each breach whose
  *    cure came to stand, or no longer to. Of one just linked `cured` tells already.
  *  - `look`: that the member looked at the determination, so what stood is pinned anew, and a note of its fall ends.
+ *    One on a determination made before, or in its place, first has `takeEditions` (`feed.ts`) tell `republished` of
+ *    that one, where a held case it rests on is out and no round came by.
  *  - `rewrites`: that the bundle it is on says otherwise from then on, in its words or in what it cites, so its document
  *    is written, or written anew.
  *
