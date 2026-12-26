@@ -12,7 +12,7 @@ import type * as C from "../contract.ts";
 import { composeCase, compositionOf, editionOf } from "./compose.ts";
 import { type Acknowledgeable, thingKey } from "./making.ts";
 import type { Thing } from "./standing.ts";
-import { isSession, nextAct, runIn, type State } from "./state.ts";
+import { isSession, keptUnder, nextAct, runIn, type State } from "./state.ts";
 import { ACKNOWLEDGED, ACKNOWLEDGED_WORDS } from "./tables.ts";
 import { accept, refuse, refuseFor, textOf, textRefused } from "./values.ts";
 
@@ -91,10 +91,10 @@ export async function acknowledgeRun(state: State, ctx: CallContext, args: Ackno
     const again = ownerOn(state, ctx, args);
     if (!again.ok) return again;
     const { project, draft } = again.value;
-    const [act, at] = [nextAct(state, tx, project), state.instant()];
+    const [act, at, salt] = [nextAct(state, tx, project), state.instant(), state.drawn()];
     runIn(
       tx,
-      sql`INSERT INTO ${ACKNOWLEDGED} (project, act, draft, kind, thing, finding, shown, by_actor, at, gone) VALUES (${project}, ${act}, ${draft}, ${of.kind}, ${of.thing}, ${of.finding}, ${args.shown}, ${ctx.caller}, ${at}, 0)`,
+      sql`INSERT INTO ${ACKNOWLEDGED} (project, act, draft, kind, thing, finding, salt, stood, by_actor, at, gone) VALUES (${project}, ${act}, ${draft}, ${of.kind}, ${of.thing}, ${of.finding}, ${salt}, ${keptUnder(salt, stands)}, ${ctx.caller}, ${at}, 0)`,
     );
     if (reason !== null)
       runIn(tx, sql`INSERT INTO ${ACKNOWLEDGED_WORDS} (project, act, reason) VALUES (${project}, ${act}, ${reason})`);

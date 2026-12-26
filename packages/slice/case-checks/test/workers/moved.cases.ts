@@ -1,0 +1,246 @@
+// What moved under a prepared case, told at once and to no caller: every cause of the table of checks, each by the thing
+// that brings it, a change undone included; and the last look at a case, before it is recorded and before it is public.
+import assert from "node:assert/strict";
+import { expungeDocument } from "@civicsmith/intake-withholding";
+import { sha256 } from "@civicsmith/kernel-grammar";
+import { adoptBiasSet, createBiasSet, moveBiasSet } from "@civicsmith/slice-bias";
+import { checkHomeDetails, chooseCredit, homeDetails } from "@civicsmith/slice-case-evidence";
+import { tieSubjects } from "@civicsmith/slice-inquiry";
+import { declareBar } from "@civicsmith/slice-project-stances";
+import { drawCaseId } from "@civicsmith/slice-publication";
+import { createEntity } from "@civicsmith/substrate-entities";
+import { holdPortion } from "@civicsmith/substrate-norms";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { SECOND, TIPS, value, type World } from "@civicsmith/world";
+import { placed, published } from "@civicsmith/world/editions";
+import { capture } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
+import { conflict } from "@civicsmith/world/slice-contradiction";
+import { publicationOf } from "@civicsmith/world/slice-publication";
+import * as C from "../../contract.ts";
+import {
+  calculated,
+  column,
+  composed,
+  drafted,
+  finding,
+  judged,
+  kept,
+  normOf,
+  sheet,
+  wants,
+  worded,
+} from "./support.ts";
+import { checksOf, slotsOf, world } from "./world.ts";
+
+const MINUTES = "Item 7. The Board approved the lease.\n\nNo vote was taken.";
+/** A case prepared over a passage, a standard and a calculation. */
+async function prepared(w: World) {
+  const { document, bytes } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+  const { document: code, norm } = await normOf(w, {});
+  const paid = await sheet(w, "paid.csv", [column("vendor")], ["V-000500", "V-501"], true);
+  const steps = [{ as: "count", op: "count", from: "paid" }];
+  const calculation = await calculated(w, {
+    inputs: [{ name: "paid", ref: paid.ref }],
+    recipe: { method: "bio-calc/2", inputs: [{ name: "paid", kind: "table" }], steps, output: "count" },
+  });
+  const question = await finding(w, [
+    { document, place: paragraph(0) },
+    { target: { kind: "standard", norm, portion: null } } as never,
+    { target: { kind: "calculation", calculation } } as never,
+  ]);
+  const draft = await drafted(w, [question], [document, code, paid.document]);
+  await w.pass(SECOND);
+  const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
+  const made = await composed(w, draft, { as }, "ann", worded(question));
+  assert.deepEqual(wants(made), []);
+  await w.pass(SECOND);
+  return { document, bytes, norm, code, calculation, question, draft, made, of: kept(made) };
+}
+type Prepared = Awaited<ReturnType<typeof prepared>>;
+type Step = (w: World, on: Prepared) => Promise<unknown> | unknown;
+const reason = "It has to be.";
+const place = (w: World) => w.here.projects.get(TIPS) ?? assert.fail("no project");
+
+/** What brings each cause about. Those that packages beneath would have to bring, another team's work taken back, a row
+ *  of a register that changed and an input of a calculation that reads otherwise, are not here. */
+const BRINGS: Readonly<
+  Record<Exclude<C.MovedCause, "acceptance_lapsed" | "register_changed" | "calculation_changed">, Step>
+> = {
+  finding_moved: async (w, { question }) => {
+    const { entity } = await w.done("ann", createEntity, { kind: "office", label: "Harbor Board", aliases: [] });
+    await w.done("ann", tieSubjects, { question, tie: [{ entity }], untie: [], reason, acknowledged: [] } as never);
+  },
+  bar_changed: (w) => {
+    const bar = { capture: "B", connection: null };
+    return w.done("ann", declareBar, { project: TIPS, bar, reason, was: null } as never);
+  },
+  copy_lapsed: async (w, { document, draft }) => {
+    const on = { project: TIPS, draft, document };
+    const { shown } = await w.done("ann", homeDetails, on);
+    await w.done("ann", checkHomeDetails, { ...on, shown, notPersonal: [], marked: [] });
+  },
+  credit_changed: async (w, { draft }) => {
+    const on = { project: TIPS, draft, for: "publishing" } as const;
+    await w.done("ann", chooseCredit, { on, credit: { level: "project" }, reason });
+  },
+  lens_changed: async (w) => {
+    const { entity } = await w.done("ann", createEntity, { kind: "office", label: "Pier Office", aliases: [] });
+    const statement = {
+      ...{ id: null, kind: "scrutiny", effect: null, subject: entity, text: "It is read twice.", citations: [] },
+      ...{ justification: "It erred before.", overrides: null, locked: false, measure: null },
+      drafted: { text: null, justification: null },
+    };
+    const content = {
+      ...{ title: "How we read it", opening: null, statements: [statement], source: null },
+      ...{ doesNotEnforce: "Nothing is refused by it.", drafted: { title: null, opening: null, doesNotEnforce: null } },
+    };
+    const set = await w.done("ann", createBiasSet, { project: null, standsAt: "proposed", content } as never);
+    const at = { set: set.set, revision: set.revision };
+    await w.done("ann", moveBiasSet, { ...at, to: "adopted", reason });
+    await w.done("ann", adoptBiasSet, { ...at, project: null, reason });
+  },
+  stake_changed: (w) => {
+    slotsOf(w).stake = { stake: "We rent a berth there." as never, since: "2026-01-01T00:00:00.000Z" as never };
+  },
+  conflict_moved: async (w, { question, document }) => {
+    const other = await finding(w, [document], {}, "It was put to a vote");
+    const claim = (one: string) => ({ claim: { question: one, version: "first" } });
+    await conflict(w, claim(question), claim(other));
+  },
+  standard_changed: (w, { norm, code }) =>
+    w.done("ann", holdPortion, {
+      norm,
+      path: "1.01.2",
+      passage: { document: code, extent: paragraph(1) },
+      requires: [],
+    } as never),
+  actions_changed: (w) => {
+    slotsOf(w).moved.outward += 1;
+  },
+  determination_changed: (w) => {
+    slotsOf(w).moved.determined += 1;
+  },
+  edition_overtaken: async (w, { question, document, bytes }) => {
+    await published(w, { project: TIPS, question, papers: [{ document, bytes }] });
+  },
+  material_deleted: async (w, { question, document, bytes }) => {
+    const first = await published(w, { project: TIPS, question, papers: [{ document, bytes }] });
+    const deletion = {
+      ...{ kind: "document_deletion", shelf: "listed", material: sha256(bytes) },
+      ...{ ground: { is: "unlawful_to_hold" }, reason: "It names a child." },
+    } as const;
+    await placed(w, first, deletion as never, null);
+  },
+  material_removed: (w, { document }) =>
+    w.done("ann", expungeDocument, { document, ground: { ground: "unlawful_to_hold" }, reason }),
+  counsel_matter: (w) => {
+    place(w).counsel = true;
+  },
+  preparer_changed: (w) => {
+    place(w).owners.delete("ann");
+    place(w).owners.add("bo");
+  },
+  source_lapsed: (w) => w.here,
+  check_fails: (w) => w.here,
+};
+const moved = (w: World, of: C.CaseKept, after: C.MovedMark | null = null) => C.whatMoved(checksOf(w), of, after);
+
+/** Runs steps in one world each over its own look: what each brings, told from the mark of the look before. */
+async function walked(w: World, steps: readonly (keyof typeof BRINGS)[]) {
+  const on = await prepared(w);
+  const first = moved(w, on.of);
+  assert.deepEqual([first.causes, first.untold], [[], false]);
+  const told: Record<string, readonly string[]> = {};
+  let { mark } = first;
+  let before = new Set<string>();
+  for (const step of steps) {
+    await w.pass(SECOND);
+    await BRINGS[step](w, on);
+    await w.settle();
+    const look = moved(w, on.of, mark);
+    told[step] = look.causes.filter((cause) => !before.has(cause));
+    ({ mark } = look);
+    // What a mark or a state tells is told until it is undone; what a feed told, once.
+    before = new Set(moved(w, on.of, mark).causes);
+  }
+  return { on, told };
+}
+
+export const Cases = casesObject({
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "each thing done to what a case states is told as its cause, and nothing is where nothing was done": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const steps = [
+      ...(["stake_changed", "actions_changed", "determination_changed", "bar_changed", "credit_changed"] as const),
+      ...(["copy_lapsed", "lens_changed", "standard_changed", "conflict_moved"] as const),
+      ...(["finding_moved"] as const),
+    ];
+    const { on, told } = await walked(w, steps);
+    for (const step of steps) assert.ok(told[step]?.includes(step), `${step}: ${told[step]?.join(", ")}`);
+    // From as it was prepared every one is told still, though the feeds were read past.
+    const all = moved(w, on.of).causes;
+    for (const step of steps) assert.ok(all.includes(step), step);
+  },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
+  "another case with its finding, a deletion, a removal and a change of who may prepare it are told as their causes":
+    async (state, env) => {
+      const w = world(state, env);
+      const steps = ["edition_overtaken", "material_deleted", "counsel_matter", "preparer_changed"] as const;
+      const { on, told } = await walked(w, steps);
+      for (const step of steps) assert.ok(told[step]?.includes(step), `${step}: ${told[step]?.join(", ")}`);
+      const { findings } = moved(w, on.of);
+      assert.deepEqual(findings, [on.question]);
+      await w.pass(SECOND);
+      place(w).owners.add("ann");
+      await BRINGS.material_removed(w, on);
+      assert.ok(moved(w, on.of).causes.includes("material_removed"));
+    },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "what a package above can't tell of is told as untold and as no cause, until judging the case settles it": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { made, of } = await prepared(w);
+    slotsOf(w).moved.outward = Number.NaN;
+    const look = moved(w, of);
+    assert.deepEqual([look.causes, look.untold], [[], true]);
+    slotsOf(w).moved.outward = 0;
+    const settled = await judged(w, of);
+    // Judged again it is as it was composed: a case of supporting findings alone, which that check refuses.
+    assert.deepEqual([settled.faults, settled.wants], [(await judged(w, made)).faults, []]);
+    const after = moved(w, of, look.mark);
+    assert.deepEqual([after.causes, after.untold], [[], false]);
+  },
+
+  // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "the last look finds nothing in a case as it was composed, and each thing moved since as the fault of its check":
+    async (state, env) => {
+      const w = world(state, env);
+      const { made, of, draft, question } = await prepared(w);
+      const now = async (one: C.CaseComposed | C.CaseKept, who = "ann") =>
+        C.judgeCaseNow(checksOf(w), await w.as(who), one, null);
+      for (const one of [made, of]) {
+        const { faults, moved: look } = await now(one);
+        assert.deepEqual([faults, look.causes, look.untold], [[], [], false]);
+      }
+      // What may be shown of a source only whoever prepared the case can be told.
+      assert.equal((await now(of, "bo")).moved.untold, true);
+      await BRINGS.stake_changed(w, undefined as never);
+      await BRINGS.credit_changed(w, { draft } as Prepared);
+      for (const one of [made, of])
+        assert.deepEqual((await now(one)).faults.map(({ check, told }) => [check, told]).sort(), [
+          ["person_without_basis", "owners"],
+          ["stake_misstated", "readers"],
+        ]);
+      assert.deepEqual(C.seenOfCase(checksOf(w), await w.as("bo"), of.pins), { findings: [question], unseen: false });
+    },
+});

@@ -1,0 +1,95 @@
+// The last look at a case, asked in the turn that records it and last of all in the turn in which it becomes public. It
+// waits for nothing: what the checks need that must be waited for was asked by `judgeCase`, and that nothing of it
+// moved since is asked here.
+import { evidenceStill } from "@civicsmith/slice-case-evidence";
+import type * as C from "../contract.ts";
+import { CHECKED } from "./checked.ts";
+import { type Found, JUDGED, OF_THE_TEXT, sourceNamed } from "./checks.ts";
+import { compositionOf } from "./compose.ts";
+import { type Check, faultOf, recordFaults } from "./judge.ts";
+import { LAPSED, type Look, type Looked, lookAt, lookedOf, movedOf, UNREADABLE } from "./moved.ts";
+import { isSession, State } from "./state.ts";
+
+type Checked = keyof typeof C.CHECKED;
+const isLast = (check: Checked): boolean => CHECKED[check].last;
+const LAST = (Object.keys(JUDGED) as (keyof typeof JUDGED)[]).filter(isLast);
+const LAST_OF_TEXT = Object.keys(OF_THE_TEXT) as (keyof typeof OF_THE_TEXT)[];
+const once = (faults: readonly C.CaseFault[]): readonly C.CaseFault[] => [
+  ...new Map(faults.map((fault) => [JSON.stringify(fault), fault])).values(),
+];
+
+/** Each movement as the fault of the check it voids: a check doesn't hold once what it covered changed, though it was
+ *  changed back. One whose check the last look doesn't ask is told by its cause alone. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+const faultsOf = ({ movements }: Look): readonly C.CaseFault[] =>
+  movements.flatMap(({ check, cause: _, ...at }) =>
+    check === null || !isLast(check) ? [] : [faultOf(check as Check, at)],
+  );
+
+// canon:jp8djv — A withdrawal waiting in the inbox holds publication
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+export const judgeCaseNow: typeof C.judgeCaseNow = (checking, ctx, of, after) => {
+  const state = State.of(checking);
+  const looked = "asked" in of ? composedLooked(of) : lookedOf(of);
+  if (looked === null) return { faults: [], moved: UNREADABLE(after) };
+  const { draft, document, evidencePins, pins } = looked;
+  const look = lookAt(state, looked, after);
+  const { project } = draft;
+  const asked = { state, ctx, project, document };
+  const own: C.CaseFault[] = [];
+  if ("asked" in of) {
+    // Of one composed just now each check is asked what it finds that no composing can put right. What moved since then,
+    // and what may be told of its sources, is asked apart.
+    const judging = {
+      ...asked,
+      draft: draft.draft,
+      now: compositionOf(of),
+      kept: null,
+      still: { lapsed: [], untold: false },
+      tells: [],
+      refused: [],
+    };
+    own.push(...LAST.flatMap((check) => recordFaults(check, judging)));
+  } else
+    own.push(...LAST_OF_TEXT.flatMap((check) => foundBy(OF_THE_TEXT[check], asked).map((one) => faultOf(check, one))));
+
+  // Only the session of whoever prepares it can be told what may be shown of a source.
+  const isTheirs = isSession(ctx) && ctx.caller === pins.by;
+  const still = evidenceStill(state.given.evidencing, ctx, draft, evidencePins);
+  const stated = (id: string | null) => document.materials.find((one) => one.document === id)?.sha256 ?? null;
+  const lapsed = still.lapsed.map(({ why, material }) => {
+    const [check, cause] = LAPSED[why];
+    const name = why === "consent_lacking" ? sourceNamed(document, stated(material)) : {};
+    const at = why === "withdrawal_waits" ? {} : { material: stated(material), ...name };
+    return { check, cause, ...at };
+  });
+  const whole: Look = {
+    ...look,
+    movements: [...look.movements, ...lapsed],
+    untold: look.untold || still.untold || !isTheirs,
+  };
+  return { faults: once([...own, ...faultsOf(whole)]), moved: movedOf(whole) };
+};
+/** What a check finds; one that throws is that check's fault, never passed over. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function foundBy<A>(judge: (of: A) => readonly Found[], of: A): readonly Found[] {
+  try {
+    return judge(of);
+  } catch {
+    return [{}];
+  }
+}
+function composedLooked(composed: C.CaseComposed): Looked {
+  const { asked, text, evidencePins } = composed;
+  const { document, pins } = compositionOf(composed);
+  const { project, draft, stands } = asked.draft;
+  return {
+    draft: { project, draft, stands },
+    opens: asked.opens,
+    evidencePins,
+    pins,
+    text,
+    document: composed.document ?? document,
+    isNew: asked.as === null,
+  };
+}

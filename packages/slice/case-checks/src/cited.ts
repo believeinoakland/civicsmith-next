@@ -120,6 +120,7 @@ function portionWords(making: Making, norm: Norm, portion: Of<"standard">["porti
   if (one === null || !read.ok) return undefined;
   const quoted = read.value.parts.flatMap(({ says, text }) => (says === "document" ? [text] : [])).join("\n\n");
   if (quoted === "") return null;
+  making.quote({ document: document as Id<string>, extent: extent as Extent });
   return asCarried(making, one, passageOf(one, extent as Extent, quoted))?.quoted;
 }
 const passageOf = ({ stated }: Stated, extent: Extent, quoted: string): CitedPassage => ({
@@ -147,7 +148,8 @@ function bindingStated(making: Making, norm: Of<"standard">["norm"], question: I
   const date = dayOf(making);
   const read = binds(given.bindings, making.ctx, { norm, body: body.id, date });
   if (!read.ok) return null;
-  const { answer } = read.value;
+  const { answer, restsOn } = read.value;
+  for (const basis of restsOn) if ("incorporatedBy" in basis) making.rests.norms.push(basis.incorporatedBy.norm);
   return { answer, body: body.label, because: `as of ${date}, ${becauseOf(making, read.value)}` };
 }
 const BODIES: ReadonlySet<string> = new Set(["institution", "office", "body"]);

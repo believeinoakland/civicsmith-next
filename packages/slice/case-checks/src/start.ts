@@ -6,6 +6,8 @@ import type * as C from "../contract.ts";
 import { acknowledgeRun } from "./acknowledge.ts";
 import { composerOf } from "./composer.ts";
 import * as D from "./declare.ts";
+import { lateDisclosuresOf } from "./late.ts";
+import { expungeRun } from "./removing.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -16,8 +18,7 @@ export const startCaseChecks: typeof C.startCaseChecks = (start) => {
   const held: object = state;
   const registrations: readonly (readonly [string, () => Registered])[] = [
     ["slice/review-copies", () => registerDraftComposer(start.copies, composerOf(state))],
-    // `null`, that it can't be told, until what a published case would have to disclose is written (part 3).
-    ["slice/docket-signing", () => registerLateDisclosures(start.docketSigning, async () => null)],
+    ["slice/docket-signing", () => registerLateDisclosures(start.docketSigning, lateDisclosuresOf(state))],
   ];
   for (const [name, register] of registrations) {
     const done = register();
@@ -35,5 +36,16 @@ export const startCaseChecks: typeof C.startCaseChecks = (start) => {
     null,
   );
   if (!provided.ok) return provided;
+  const removes = provideOp(
+    start.ops,
+    D.expungeFromChecks,
+    async (ctx, given) => {
+      const args = PARSE.expungeFromChecks(given);
+      return args.ok ? await expungeRun(state, ctx, args.value) : args;
+    },
+    null,
+    null,
+  );
+  if (!removes.ok) return removes;
   return accept(held as C.Checking);
 };

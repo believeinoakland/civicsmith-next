@@ -60,7 +60,10 @@ export type Pins = {
     readonly mark: string | null;
     readonly stale: boolean;
   }[];
+  /** Each standard it states, and each that makes one of them bind. */
   readonly norms: readonly string[];
+  /** The bias sets it states, in force or not. */
+  readonly sets: readonly string[];
   readonly rows: readonly string[];
   readonly imported: readonly {
     readonly imported: string;
@@ -70,7 +73,8 @@ export type Pins = {
   /** The editions it states, that before it among them. */
   readonly editions: readonly { readonly case: string; readonly edition: number }[];
   readonly ties: string | null;
-  readonly stakes: Sha256Hex;
+  /** The stakes as their owners hold them (`stakesMark`), `null` where they can't be read. */
+  readonly stakes: Sha256Hex | null;
   /** Each person named, the draft's own basis and cites digested. */
   readonly people: readonly { readonly key: string; readonly stood: Sha256Hex }[];
   readonly determinations: readonly string[];

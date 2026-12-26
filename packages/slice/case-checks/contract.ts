@@ -167,12 +167,26 @@ import {
   UNREAD_AS as UNREAD_ASImpl,
   WANTED_AS as WANTED_ASImpl,
 } from "./src/checked.ts";
+import {
+  acknowledgedAfter as acknowledgedAfterImpl,
+  caseWasPublished as caseWasPublishedImpl,
+  tellOutcomes as tellOutcomesImpl,
+} from "./src/closing.ts";
 import { composeCase as composeCaseImpl } from "./src/compose.ts";
 import {
   acknowledgeForCase as acknowledgeForCaseImpl,
   CASE_CHECKS_PACKAGE as CASE_CHECKS_PACKAGE_IMPL,
+  expungeFromChecks as expungeFromChecksImpl,
 } from "./src/declare.ts";
 import { judgeCase as judgeCaseImpl } from "./src/judge.ts";
+import { whatMoved as whatMovedImpl } from "./src/moved.ts";
+import { judgeCaseNow as judgeCaseNowImpl } from "./src/now.ts";
+import {
+  CASE_CHECKS_READINGS as CASE_CHECKS_READINGS_IMPL,
+  caseChecksRebuild as caseChecksRebuildImpl,
+} from "./src/readings.ts";
+import { checksExpungedUnderHold as checksExpungedUnderHoldImpl } from "./src/removing.ts";
+import { caseStates as caseStatesImpl, seenOfCase as seenOfCaseImpl } from "./src/seen.ts";
 import { startCaseChecks as startCaseChecksImpl } from "./src/start.ts";
 import {
   registerDeterminations as registerDeterminationsImpl,
@@ -194,7 +208,7 @@ export const CASE_CHECKS_PACKAGE: PackageDeclaration<ProjectScope> = CASE_CHECKS
 
 /** What the rows of this package name, for an export: no file. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const CASE_CHECKS_READINGS: OwnerReadings;
+export const CASE_CHECKS_READINGS: OwnerReadings = CASE_CHECKS_READINGS_IMPL;
 
 /** The handle of this package, given by the composition root to `slice/case-preparation`, to the two packages that fill
  *  its slots, and to whoever reads a feed here. */
@@ -204,7 +218,8 @@ export type Checking = Branded<object, "Checking">;
  *  `slice/case-evidence`; those of the packages a case is composed from and judged by; authority's readers; the team's
  *  slug; provenance, by which a document's custody and author are stated; the team's jurisdiction, by whose calendar and
  *  zone the days of the world are read (a period of a calculation, an event's day, a meeting's); the kinds of lawful
- *  demand; the clock and the randomness. An instant that would tell of an unnamed source is never read in that zone
+ *  demand; the context over the whole record, by which `mayShow` of the composer asks what no caller asks; the clock
+ *  and the randomness. An instant that would tell of an unnamed source is never read in that zone
  *  (`momentOf` of `slice/case-evidence`). */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type CaseChecksStart = {
@@ -254,6 +269,7 @@ export type CaseChecksStart = {
   readonly team: TeamReader;
   readonly jurisdiction: () => Jurisdiction;
   readonly demandKinds: DemandKindReader;
+  readonly whole: () => CallContext;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -286,7 +302,7 @@ export const startCaseChecks: (
  *  the last position given, and new secrets are drawn, so nothing shown before can be acknowledged by what it was then.
  *  An acknowledgment that came with the copy stands while its thing does. The composition root registers it with the
  *  package that puts a copy back. */
-export declare const caseChecksRebuild: (checking: Checking) => OwnerRebuild;
+export const caseChecksRebuild: (checking: Checking) => OwnerRebuild = caseChecksRebuildImpl;
 
 // ---- what an owner acknowledges ----
 
@@ -1120,7 +1136,7 @@ export type CaseMoved = {
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:8ghvb1 — Undetermined is a first-class answer
-export declare const whatMoved: (checking: Checking, of: CaseKept, after: MovedMark | null) => CaseMoved;
+export const whatMoved: (checking: Checking, of: CaseKept, after: MovedMark | null) => CaseMoved = whatMovedImpl;
 
 /** Takes the handle, the context of the member who prepares or prepared a case, in their session, the case and how far
  *  it was dealt with before, and answers at once, waiting for nothing: every fault of the checks that the last look
@@ -1133,30 +1149,27 @@ export declare const whatMoved: (checking: Checking, of: CaseKept, after: MovedM
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export declare const judgeCaseNow: (
+export const judgeCaseNow: (
   checking: Checking,
   ctx: CallContext,
   of: CaseComposed | CaseKept,
   after: MovedMark | null,
-) => { readonly faults: readonly CaseFault[]; readonly moved: CaseMoved };
+) => { readonly faults: readonly CaseFault[]; readonly moved: CaseMoved } = judgeCaseNowImpl;
 
 /** Takes the handle, the call's context and what a prepared case rests on, and returns which of its findings the call
  *  may see, and whether it rests on anything the call may not, and no more of that. It answers at once. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const seenOfCase: (
+export const seenOfCase: (
   checking: Checking,
   ctx: CallContext,
   pins: CasePins,
-) => { readonly findings: readonly QuestionId[]; readonly unseen: boolean };
+) => { readonly findings: readonly QuestionId[]; readonly unseen: boolean } = seenOfCaseImpl;
 
 /** Takes the handle, what a prepared case rests on and documents, and returns whether it states any of them, or one
  *  stands behind what it states; `null` where that can't be told. Internal: it applies no sight. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export declare const caseStates: (
-  checking: Checking,
-  pins: CasePins,
-  documents: readonly Id<string>[],
-) => boolean | null;
+export const caseStates: (checking: Checking, pins: CasePins, documents: readonly Id<string>[]) => boolean | null =
+  caseStatesImpl;
 
 // ---- once it is published ----
 
@@ -1166,19 +1179,19 @@ export declare const caseStates: (
  *  edition changes nothing. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 // canon:rmtktn — The consequences of a change are written before the record of the change
-export declare const caseWasPublished: (
+export const caseWasPublished: (
   checking: Checking,
   tx: Transaction,
   draft: DraftHere,
   as: EditionRef,
   pins: CasePins,
-) => void;
+) => void = caseWasPublishedImpl;
 
 /** Takes the handle and a project, tells `slice/determinations` of every outcome of a published edition it hasn't been
  *  told of (`published` of `DeterminationsForCases`), and returns whether none is left. `slice/case-preparation` calls
  *  it right after the commit that closed the case, and its consumer again until none is left. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export declare const tellOutcomes: (checking: Checking, project: Id<string>) => boolean;
+export const tellOutcomes: (checking: Checking, project: Id<string>) => boolean = tellOutcomesImpl;
 
 // ---- removing what may not be held ----
 
@@ -1198,7 +1211,7 @@ export type ChecksPosition = Branded<number, "ChecksPosition">;
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
-export declare const expungeFromChecks: Op<
+export const expungeFromChecks: Op<
   {
     readonly project: string;
     readonly places: readonly { readonly draft: string; readonly document: string }[];
@@ -1217,7 +1230,7 @@ export declare const expungeFromChecks: Op<
   | HoldUnknown
   | TextMalformed,
   "authored"
->;
+> = expungeFromChecksImpl;
 
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns the expungings
  *  there that went on while a litigation hold covered the project or any case of it, or could not be asked, in order,
@@ -1226,7 +1239,7 @@ export declare const expungeFromChecks: Op<
  *  never what went. Internal: it applies no sight.
  */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const checksExpungedUnderHold: (
+export const checksExpungedUnderHold: (
   checking: Checking,
   project: Id<string>,
   after: ChecksPosition | null,
@@ -1241,12 +1254,12 @@ export declare const checksExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: ChecksPosition | null;
-};
+} = checksExpungedUnderHoldImpl;
 
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns for which
  *  drafts an owner acknowledged something since, in order, for whoever counts the weeks in which a project's members
  *  worked. It says nothing of who did or what. Internal: it applies no sight. */
-export declare const acknowledgedAfter: (
+export const acknowledgedAfter: (
   checking: Checking,
   project: Id<string>,
   after: ChecksPosition | null,
@@ -1254,7 +1267,7 @@ export declare const acknowledgedAfter: (
 ) => {
   readonly worked: readonly { readonly position: ChecksPosition; readonly draft: CaseDraftId; readonly at: Instant }[];
   readonly next: ChecksPosition | null;
-};
+} = acknowledgedAfterImpl;
 
 // ---- the slots higher packages fill ----
 
@@ -1282,13 +1295,15 @@ export type OutwardActsReader = (
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export type SlotMoved = { readonly moved: boolean; readonly next: string } | null;
 
-/** What `slice/action-dates` gives a case: `read`, the acts and the risk (`OutwardActsReader`); and `movedAfter`,
+/** What `slice/action-dates` gives a case: `read`, the acts and the risk (`OutwardActsReader`); `sees`, whether a call,
+ *  or, for `null`, a reader outside the team, may be told of each act, at once; and `movedAfter`,
  *  whether anything `read` would give of the case has changed since a position of its own (`null` for the start, by
  *  which a case being composed takes its first), at once and asking no caller. */
 // canon:mdzrps — A published case's record of actions holds the team's outward acts only
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export type OutwardActsForCases = {
   readonly read: OutwardActsReader;
+  readonly sees: (ctx: CallContext | null, project: Id<string>, acts: readonly Id<string>[]) => readonly boolean[];
   readonly movedAfter: (
     project: Id<string>,
     of: { readonly draft: CaseDraftId; readonly case: Id<"CASE"> | null },
@@ -1339,6 +1354,8 @@ export type StatedInCase = {
  *    and it stays carried until an edition states it. It answers `null` where it cannot be read, and says in `unseen`
  *    whether it left out any that the call may not see, which is wanted of the owner as any part out of their sight is.
  *    It is a promise, since what it states of another team's finding is one.
+ *  - `sees` answers at once whether a call, or, for `null`, a reader outside the team, may be told of each
+ *    determination, or outcome by the act that carried it, with all that it rests on.
  *  - `published` takes a project, outcomes it gave as stated and the edition that states them, after which they wait
  *    for none. It is called once the closing of the case is committed, since `slice/determinations` lives in another
  *    scope, and again until it returned. A second call changes nothing.
@@ -1371,6 +1388,11 @@ export type DeterminationsForCases = {
     readonly drafted: readonly MachineDraft[];
     readonly unseen: boolean;
   } | null>;
+  readonly sees: (
+    ctx: CallContext | null,
+    project: Id<string>,
+    named: readonly ({ readonly determination: Id<string> } | { readonly carried: string })[],
+  ) => readonly boolean[];
   readonly published: (project: Id<string>, carried: readonly string[], as: EditionRef) => void;
   readonly movedAfter: (
     project: Id<string>,

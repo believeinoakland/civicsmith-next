@@ -28,10 +28,10 @@ function saidBy(document: Partial<CaseDocument>): unknown {
 export function ownMatterStated(making: Making, made: Partial<CaseDocument>): void {
   const { state, project, asked } = making;
   if (!state.given.ownMatter(project)) return;
-  const shown = state.shown(project, "own_matter", saidBy(made));
+  const how = state.how(project, "own_matter", saidBy(made));
   const of = { kind: "own_matter", thing: "", finding: "" } as const;
-  making.acknowledgeable.set(thingKey(of), { shown, asked: true });
-  const standing = standingOf(state, project, asked.draft.draft, of, shown);
+  making.acknowledgeable.set(thingKey(of), { ...how, asked: true });
+  const standing = standingOf(state, project, asked.draft.draft, of, how);
   if (standing.is === "stands") making.rests.acknowledged.push(standing.of.act);
-  else making.want({ want: "own_matter_stated", shown });
+  else making.want({ want: "own_matter_stated", shown: how.shown });
 }
