@@ -372,7 +372,7 @@ export const READ_AS: Readonly<
  *  says (`src/words/refusals.ts`). A package not named here means something else by it, and has words of its own there. */
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
-  act_required: ["slice/following", "slice/registers"],
+  act_required: ["slice/follow-readings", "slice/registers"],
   act_standing: ["slice/standing-acts", "substrate/money", "substrate/obligations"],
   arguments_malformed: [
     "kernel/credentials",
@@ -416,7 +416,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/steps",
     "substrate/organisations",
   ],
-  document_limited: ["slice/following", "slice/operations"],
+  document_limited: ["slice/follow-readings", "slice/operations"],
   document_not_in_use: [
     "substrate/calendar",
     "substrate/contracts",
@@ -477,7 +477,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   import_unknown: ["slice/import-keeping"],
   inquiry_unseen: ["substrate/money", "substrate/norms"],
   item_standing: ["intake/inbox", "intake/safe-views"],
-  item_unknown: ["intake/inbox", "intake/safe-views", "slice/following", "ui/feed"],
+  item_unknown: ["intake/inbox", "intake/safe-views", "slice/watches", "ui/feed"],
   key_malformed: ["kernel/credentials"],
   kind_unknown: ["slice/find", "substrate/contracts", "substrate/entities", "ui/feed"],
   kind_unregistered: ["substrate/norms", "substrate/traverse"],
@@ -486,7 +486,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   limits_not_told: ["slice/ai-catalog", "slice/web-search"],
   line_unknown: ["substrate/money"],
   link_unknown: ["substrate/judgments"],
-  matter_unknown: ["slice/following"],
+  matter_unknown: ["slice/watches"],
   norm_unknown: ["substrate/norms", "substrate/obligations"],
   not_a_contract: ["substrate/contracts", "substrate/money"],
   not_a_contributor: ["substrate/interest-checks", "substrate/money-sums", "substrate/patterns"],
@@ -516,6 +516,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   not_the_author: ["slice/content", "slice/looks"],
   nothing_there: ["slice/contradiction", "slice/docket", "slice/steps"],
   nothing_to_expunge: ["slice/following", "slice/guides", "slice/looks", "slice/standing-acts"],
+  other_project: ["slice/following", "slice/sweeps"],
   part_unknown: ["substrate/time"],
   passage_outside_document: ["substrate/contracts", "substrate/money", "substrate/norms", "substrate/organisations"],
   passage_unknown: [

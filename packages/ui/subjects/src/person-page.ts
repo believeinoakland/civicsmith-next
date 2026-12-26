@@ -22,7 +22,6 @@ import type { Event } from "@civicsmith/substrate-time";
 import type { Walked } from "@civicsmith/substrate-traverse";
 import type { Reading, ScreenView } from "@civicsmith/ui-shell";
 import type { Looking, Source, Whom } from "./choosing.ts";
-import type { FollowsRead } from "./followed.ts";
 import type { OriginsRead } from "./office-origins.ts";
 import type { Bundle, Named, Turned } from "./parts.ts";
 import type { Who } from "./people-rows.ts";
@@ -93,7 +92,7 @@ export type More = {
   readonly candidates?: Named<readonly Candidate[]>;
   readonly offices?: Offices;
   readonly officeNames?: Named<Page<Line>>;
-  readonly follows?: FollowsRead;
+  readonly follows?: Page<Follow>;
   /** Where an office came from, and the places by their names, for an office and for an organization's. */
   readonly origins?: OriginsRead;
   readonly places?: readonly HeldPlace[];

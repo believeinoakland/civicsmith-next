@@ -5,6 +5,7 @@ import { pauseFetching, resumeFetching } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   expungeRegisterWords,
+  type ImportId,
   importReadings,
   importRegister,
   imports,
@@ -380,6 +381,58 @@ export const Cases = casesObject({
     const [listed] = (await w.done("ann", registers, { which: "all", ...paged })).items;
     assert.equal(listed?.rows.figure, 1_501);
   },
+
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  "one reading is begun under a turn's instant, and is answered alike each time it is asked of again": async (
+    state,
+    env,
+  ) => {
+    const w = await held(state, env as never);
+    const made = await brought(w, { project: TIPS });
+    serve_(w, filed(...THREE.slice(1)), '"2"');
+    const source = interestSource(w.registers);
+    assert.deepEqual(source.standing(null, 10)[0]?.addresses, [FILE_AT]);
+    const read = async () => source.read(await w.as("scheduler"), made.import, "2026-11-02T09:00:00Z" as never);
+    let came = await read();
+    for (let more = 0; came.came === "going_on" && more < 20; more += 1) came = await read();
+    assert.deepEqual(came.came === "read" && [came.rows.added, came.rows.gone], [0, 1]);
+    assert.deepEqual(await read(), came);
+    const { items } = await w.done("ann", importReadings, { import: made.import, ...paged });
+    assert.deepEqual(
+      items.map(({ because }) => because),
+      ["watched", "member_asked"],
+    );
+  },
+
+  // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+  "a turn that meets a member's own reading tells the project what that found, but nothing of an import's first":
+    async (state, env) => {
+      // Nothing else gives a turn here.
+      const w = await held(state, env as never, { bare: true });
+      const source = interestSource(w.registers);
+      const read = async (id: ImportId, counted: string) => {
+        const ask = async () => source.read(await w.as("scheduler"), id, counted as never);
+        let came = await ask();
+        for (let more = 0; came.came === "going_on" && more < 20; more += 1) {
+          await w.settle();
+          came = await ask();
+        }
+        return came;
+      };
+      serve_(w, filed(...THREE));
+      const { plan: id } = await plan(w, { project: TIPS });
+      const { import: made } = await w.done("ann", importRegister, { plan: id });
+      assert.deepEqual(await read(made.import, "2026-11-02T09:00:00Z"), { came: "unchanged" });
+      serve_(w, filed(...THREE.slice(1)), '"2"');
+      await w.again(made.import);
+      const came = await read(made.import, "2026-11-09T09:00:00Z");
+      assert.deepEqual(came.came === "read" && [came.rows.added, came.rows.gone], [0, 1]);
+      const { items } = await w.done("ann", importReadings, { import: made.import, ...paged });
+      assert.deepEqual(
+        items.map(({ because }) => because),
+        ["member_asked", "member_asked"],
+      );
+    },
 
   "each slot is filled once, the package is started once, and until a turn is given nothing is watched": async (
     state,

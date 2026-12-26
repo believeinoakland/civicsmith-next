@@ -34,7 +34,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { lookForSource, lookForWhom } from "./choosing.ts";
 import { dueInLine } from "./due-working.ts";
-import { askLooks, failingTold, isFailing, notRunTold, withLooks } from "./followed.ts";
+import { failingTold, isFailing, notRunTold } from "./followed.ts";
 import { askPlaces } from "./from-places.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -149,7 +149,7 @@ function registerOn(view: ProceedingView, id: string): View {
   const { readings, memory, remember } = view;
   return section(
     "screen.proceeding.register-title",
-    state(atTimes(readings.follows) ?? { is: "waiting" }, ({ given: { items, next }, more: looks }) => {
+    state(atTimes(readings.follows) ?? { is: "waiting" }, ({ items, next }) => {
       const byHand = items.filter(({ settings: { access } }) => access !== "open");
       return together(
         items.length === 0 && memory.turnedFollows.length === 0
@@ -173,7 +173,7 @@ function registerOn(view: ProceedingView, id: string): View {
                     access === "open" ? null : said(codeWord("following", access)),
                     ...notRunTold(one),
                   ],
-                  says: failingTold(one, looks[follow]),
+                  says: failingTold(one),
                 });
               }),
             ),
@@ -457,7 +457,7 @@ export const proceeding: Screen<Reads, Memory> = {
   memory: BEGUN,
   asks: (
     { subject },
-    { source, reported, whom, law, turned, turnedFollows, turnedDecisions, form, from, stood },
+    { source, reported, whom, law, turned, turnedFollows, turnedDecisions, form, from },
     _me,
     _beside,
     now,
@@ -491,17 +491,14 @@ export const proceeding: Screen<Reads, Memory> = {
             [`about-${subject}`]: askEventsOf(subject),
             ...(form === "order" && { zone: placeZone(now), statuses: askStatuses() }),
             line: look(OPS.timeline, { over: [subject], from: null, to: null, limit: DATES }),
-            follows: withLooks(
-              look(OPS.follows, {
-                which: "all",
-                of: "register",
-                project: null,
-                about: subject,
-                after: after(turnedFollows),
-                limit: LISTED,
-              }),
-            ),
-            ...(stood !== null && isFailing(stood) && { stoodLooks: askLooks(stood) }),
+            follows: look(OPS.follows, {
+              which: "all",
+              of: "register",
+              project: null,
+              about: subject,
+              after: after(turnedFollows),
+              limit: LISTED,
+            }),
             judged: bundled(
               look(OPS.judgmentsIn, {
                 kind: null,

@@ -226,6 +226,7 @@ export const ITEMS = {
     name: "Something you follow has changed",
     says: {
       rows_changed: "Rows were added, taken off or changed here.",
+      reads_otherwise: "Its text reads otherwise than before.",
       differs_untold: "This has changed, and it can't be told how. Open both versions to compare them.",
       removed: "This is gone from its address. It may have moved, or somebody may have taken it down.",
       newly_listed: "This page lists policies you hold no copy of.",

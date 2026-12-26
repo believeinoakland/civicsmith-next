@@ -40,7 +40,7 @@ function answersSeen(state: TimeState, ctx: CallContext, event: EventId): readon
 /** An event by the attestations open to the team, its when given by the one that governs among them. */
 // canon:m3nb22 — A count is a disclosure
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
-function eventIn(open: OpenToTeam, ctx: CallContext, id: Id<string>): TeamEvent | null {
+function eventIn(open: OpenToTeam, ctx: CallContext, id: Id<string>, zones: readonly string[]): TeamEvent | null {
   const event = standing(open, id);
   if (event === null) return null;
   const seen = attestationsSeen(open, ctx, event);
@@ -49,7 +49,8 @@ function eventIn(open: OpenToTeam, ctx: CallContext, id: Id<string>): TeamEvent 
   const { status, putOff } = statusSeen(open, ctx, event, when);
   const held = when === null ? null : plain(when);
   // An event with no status that the team sees was put off by none.
-  const putOffFrom = status === null ? [] : daysPutOffFrom(open, ctx, event, dateGiven({ putOff, status, when: held }));
+  const putOffFrom =
+    status === null ? [] : daysPutOffFrom(open, ctx, event, dateGiven({ putOff, status, when: held }), zones);
   let namesUnseen = false;
   const named = (ids: readonly string[]): readonly string[] => {
     const shown = ids.flatMap((one) => {
@@ -96,9 +97,9 @@ function once<T>(read: (id: Id<string>) => T): (id: Id<string>) => T {
 }
 
 // canon:m3nb22 — A count is a disclosure
-export function teamTimeOf(state: TimeState, ctx: CallContext): TeamTime {
+export function teamTimeOf(state: TimeState, ctx: CallContext, zones: readonly string[]): TeamTime {
   const open = new OpenToTeam(state);
-  const event = once((id) => eventIn(open, ctx, id));
+  const event = once((id) => eventIn(open, ctx, id, zones));
   return {
     event,
     events: (entity: EntityId, kind: EventKind) =>

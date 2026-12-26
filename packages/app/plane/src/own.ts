@@ -65,6 +65,12 @@ import { DOCKET_PACKAGE, DOCKET_READINGS } from "@civicsmith/slice-docket";
 import { DOCKET_INBOX_PACKAGE, DOCKET_INBOX_READINGS } from "@civicsmith/slice-docket-inbox";
 import { carriedAs, EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
 import { FIND_PACKAGE, type Finding, findRebuild } from "@civicsmith/slice-find";
+import {
+  FOLLOW_READINGS_PACKAGE,
+  FOLLOW_READINGS_READINGS,
+  type FollowReadings,
+  followReadingsRebuild,
+} from "@civicsmith/slice-follow-readings";
 import { FOLLOWING_PACKAGE, FOLLOWING_READINGS, type Following, followingRebuild } from "@civicsmith/slice-following";
 import { GUIDES_PACKAGE, GUIDES_READINGS, type Guides, guidesRebuild } from "@civicsmith/slice-guides";
 import { IMPORT_PACKAGE, IMPORT_READINGS } from "@civicsmith/slice-import";
@@ -126,6 +132,7 @@ import {
 } from "@civicsmith/slice-standing-acts";
 import { STEPS_PACKAGE, STEPS_READINGS } from "@civicsmith/slice-steps";
 import { SWEEPS_PACKAGE, SWEEPS_READINGS, type Sweeps, sweepsRebuild } from "@civicsmith/slice-sweeps";
+import { WATCHES_PACKAGE, WATCHES_READINGS, type Watches, watchesRebuild } from "@civicsmith/slice-watches";
 import { WEB_SEARCH_PACKAGE, WEB_SEARCH_READINGS } from "@civicsmith/slice-web-search";
 import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
 import { CALENDAR_PACKAGE, CALENDAR_READINGS, type Calendar, calendarRebuild } from "@civicsmith/substrate-calendar";
@@ -222,7 +229,9 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   STANDING_ACTS_PACKAGE,
   OPERATIONS_PACKAGE,
   SWEEPS_PACKAGE,
+  FOLLOW_READINGS_PACKAGE,
   FOLLOWING_PACKAGE,
+  WATCHES_PACKAGE,
   REGISTERS_PACKAGE,
   FIND_PACKAGE,
   STANDING_PACKAGE,
@@ -303,7 +312,9 @@ export const READINGS: readonly OwnerReadings[] = [
   STANDING_ACTS_READINGS,
   OPERATIONS_READINGS,
   SWEEPS_READINGS,
+  FOLLOW_READINGS_READINGS,
   FOLLOWING_READINGS,
+  WATCHES_READINGS,
   REGISTERS_READINGS,
   IMPORT_KEEPING_READINGS,
   IMPORT_READINGS,
@@ -336,7 +347,7 @@ export const RESTING: readonly Declared[] = [
   ANALYSIS_PACKAGE,
   PUBLICATION_PACKAGE,
   OPERATIONS_PACKAGE,
-  FOLLOWING_PACKAGE,
+  FOLLOW_READINGS_PACKAGE,
   REGISTERS_PACKAGE,
   INQUIRY_PACKAGE,
   STEPS_PACKAGE,
@@ -402,7 +413,9 @@ export const rebuildsOf = (made: {
   readonly acts: StandingActs;
   readonly operating: Operating;
   readonly sweeping: Sweeps;
+  readonly readings: FollowReadings;
   readonly following: Following;
+  readonly watches: Watches;
   readonly registers: Registers;
   readonly finding: Finding;
 }): readonly OwnerRebuild[] => [
@@ -432,6 +445,8 @@ export const rebuildsOf = (made: {
   operationsRebuild(made.operating),
   sweepsRebuild(made.sweeping),
   followingRebuild(made.following),
+  followReadingsRebuild(made.readings),
+  watchesRebuild(made.watches),
   registersRebuild(made.registers),
   findRebuild(made.finding),
   NETWORK_REBUILD,

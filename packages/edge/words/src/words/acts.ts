@@ -1129,6 +1129,10 @@ export const WARNED_ACTS = {
     "Remove these words for good",
     "They are destroyed. That something was done, and when, stays. This can never be undone.",
   ],
+  expunge_second_look_notes: [
+    "Remove the notes for good",
+    "The words of every note by which somebody asked for a second look at this are destroyed. That they asked, and when, stays. This can never be undone.",
+  ],
   read_follow_now: ["Read it now", "Its site is asked now, under your name in the record."],
   expunge_register_words: [
     "Remove these words for good",
