@@ -154,21 +154,46 @@ export async function historyRun(
 
 // ---- the newest act on the live basis ----
 
-/** The acts that write the live basis, where they name no version. */
-const ON_THE_BASIS: ReadonlySet<ActDone> = new Set<ActDone>([
-  "leg_cited",
-  "leg_changed",
-  "leg_withdrawn",
-  "leg_restored",
-  "leg_narrowed",
-  "newer_copy_adopted",
-  "statement_applied",
-  "hunch_cleared",
-  "legs_grouped",
-]);
+/** What each act is on. `state`: how the question stands, and to whom it is open. `basis`: the live basis, and
+ *  `basis_or_version` the version that the line names instead, where it names one. `none`: nothing that a member who
+ *  marked the question is told of. */
+const ACTS_ON: Readonly<
+  Record<ActDone, "state" | "words" | "subjects" | "basis" | "basis_or_version" | "version" | "none">
+> = {
+  asked: "none",
+  surfaced: "none",
+  taken_up: "state",
+  reworded: "words",
+  subjects_tied: "subjects",
+  made_team_question: "state",
+  leg_cited: "basis",
+  leg_changed: "basis",
+  leg_withdrawn: "basis",
+  leg_restored: "basis",
+  leg_narrowed: "basis_or_version",
+  newer_copy_adopted: "basis_or_version",
+  cited_copy_kept: "none",
+  statement_applied: "basis",
+  hunch_cleared: "basis",
+  legs_grouped: "basis",
+  version_written: "version",
+  suggestion_taken_up: "version",
+  suggestion_set_aside: "none",
+  version_moved: "version",
+  version_hidden: "none",
+  concluded: "state",
+  reopened: "state",
+  set_aside: "state",
+  divided: "state",
+  wait_set: "none",
+  wait_answered: "none",
+  document_set_aside: "none",
+  document_restored: "none",
+  expunged: "none",
+};
 /** A statement applied to a claim names no leg, and a grouping names none either. */
 const writesTheBasis = ({ did, on, version }: HeldActDone): boolean =>
-  ON_THE_BASIS.has(did) && version === null && (did !== "statement_applied" || on !== null);
+  ACTS_ON[did].startsWith("basis") && version === null && (did !== "statement_applied" || on !== null);
 
 /** Who wrote the live basis and when: the newest act on it that the history answers this call, or the question's
  *  opening. */
@@ -196,34 +221,36 @@ const authorOf = ({ did, by }: HeldActDone): C.HunchHeld["by"] =>
 type Change = ReturnType<ReturnType<typeof C.questionMarkable>["changes"]>[number];
 const PARTS_CHANGED: readonly Change["what"][] = ["parts_changed"];
 
-/** What an act that the call may see is told as, by nothing where the history doesn't say what it concerns and that may
- *  be withheld. */
+/** What an act that the call may see is told as; nothing where it is on a version, or on subjects, that the call may not
+ *  see or that may be gone. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:m3nb22 — A count is a disclosure
 function toldAs(state: State, ctx: CallContext, question: HeldQuestion, act: HeldActDone): readonly Change["what"][] {
-  const { did, by, at, version, words, removed } = act;
-  switch (did) {
-    case "taken_up":
-      return words === null ? ["state_moved"] : ["words_changed", "state_moved"];
-    case "made_team_question":
-    case "concluded":
-    case "reopened":
-    case "set_aside":
-    case "divided":
-      return ["state_moved"];
-    case "reworded":
+  const { did, by, at, version, removed } = act;
+  switch (ACTS_ON[did]) {
+    case "none":
+      return [];
+    case "state":
+      return did === "taken_up" && isReworded(question) ? ["words_changed", "state_moved"] : ["state_moved"];
+    case "words":
       return ["words_changed"];
-    case "subjects_tied":
+    case "subjects":
       return question.about.some((one) => one.seen && one.by === by && one.at === at) ? PARTS_CHANGED : [];
-    case "version_written":
-    case "suggestion_taken_up":
-    case "version_moved":
+    // Its page tells whoever sees the question who grouped its legs and when, so a grouping is told them here too.
+    case "basis":
+      return PARTS_CHANGED;
+    // These give no reason, so all that can have been removed of one is the name of the version it was on.
+    case "basis_or_version":
+      if (version === null) return removed ? [] : PARTS_CHANGED;
       return isVersionSeen(state, ctx, question, version) ? PARTS_CHANGED : [];
-    default:
-      if (!ON_THE_BASIS.has(did)) return [];
-      // Once a name that stood in the line was removed, the act may have been on the version that went.
-      return (version === null ? !removed : isVersionSeen(state, ctx, question, version)) ? PARTS_CHANGED : [];
+    case "version":
+      return isVersionSeen(state, ctx, question, version) ? PARTS_CHANGED : [];
   }
+}
+/** Whether a question that the machine raised was taken up in other words, which stays known once those words go. */
+function isReworded({ origin }: HeldQuestion): boolean {
+  const raised = origin.from === "machine" ? origin : origin.from === "package" ? origin.raised : null;
+  return raised?.takenUp?.reworded === true;
 }
 /** Whether a version is still held, and the call sees everything that its legs name. */
 function isVersionSeen(state: State, ctx: CallContext, { versions }: HeldQuestion, name: string | null): boolean {

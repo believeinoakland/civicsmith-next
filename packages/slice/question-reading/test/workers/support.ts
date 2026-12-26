@@ -15,10 +15,11 @@ import { type GradeLetter, type Id, type JsonValue, type Outcome, sha256 } from 
 import { type Answer, call, type Nature, type Op } from "@civicsmith/kernel-ops";
 import { restrictBundles } from "@civicsmith/kernel-record";
 import { fire } from "@civicsmith/kernel-scheduler";
-import { transact } from "@civicsmith/kernel-store";
+import { askHold, transact } from "@civicsmith/kernel-store";
 import { compositionDigest, type FrozenStrength, type LegTarget } from "@civicsmith/slice-basis";
 import { attestText, contentNamed } from "@civicsmith/slice-content";
 import {
+  expungeHeld,
   type HeldAct,
   type HeldLeg,
   type HeldNext,
@@ -356,6 +357,25 @@ export function using(w: World) {
     );
     return version;
   }
+  /** Expunges an account of the question, and with it the reasons and earlier words of the question's past acts. */
+  async function expunged(question: string, version: string): Promise<void> {
+    clock.advance(1000);
+    const ctx = await w.as("ann");
+    const before = value(heldQuestion(w.held, ctx, question));
+    const asked = {
+      places: [{ at: "version", version }],
+      ground: { ground: "confidential" },
+      reason: "It names a child.",
+      suggestion: null,
+    } as const;
+    value(
+      await askHold(w.keepingStore, { form: "bundle", bundle: before.id }, (hold) =>
+        transact(w.keepingStore, { producedBy: BY, actor: ctx.caller }, (tx) =>
+          expungeHeld(w.writing, tx, ctx, before, { ...asked, hold }),
+        ),
+      ),
+    );
+  }
   /** Concludes a question on what its live basis holds now. */
   async function conclude(question: string, name: string, claim: string): Promise<HeldQuestion> {
     const version = await account(question, name, claim);
@@ -397,6 +417,7 @@ export function using(w: World) {
     worth,
     group,
     account,
+    expunged,
     conclude,
   };
 }

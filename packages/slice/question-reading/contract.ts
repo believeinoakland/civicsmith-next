@@ -1301,12 +1301,13 @@ export const purposeWordsReader: (reading: QuestionReading) => PurposeWordsReade
 // canon:388sqf — A run's context kind must match the item it names
 // canon:74htc9 — Starting a run over a question never depends on a project the member cannot see
 export const questionCheck: (reading: QuestionReading) => QuestionCheck = questionCheckImpl;
-/** Takes the handle, and returns the reader by which members mark a question and the team flags one, which the
- *  composition root gives to `registerMarkable` of `slice/watches` as the kind `question`: the shape is that slot's
- *  own. `titled` answers the question's words; `item_unknown` is any id that `heldQuestion` refuses. `changes` answers
- *  what was done to the question itself after an instant, whoever did it, the latest last. It tells no act that
- *  `questionHistory` leaves out for the call; nor one on subjects of which the call sees none still tied, or on a
- *  version that is gone or may be, or with a leg on what the call may not see. */
+/** Takes the handle, and returns the reader `registerMarkable` of `slice/watches` asks of the kind `question`,
+ *  marked by members or flagged by the team. `titled` answers its words; `item_unknown` is any id that `heldQuestion`
+ *  refuses. `changes` answers the acts after an instant, whoever did them, the latest last, that moved its state,
+ *  opened it to the team, reworded it, tied its subjects, or wrote its live basis, an account or a statement on its
+ *  conclusion. It tells no other act, an expunging that rewords it among them; none that `questionHistory` leaves out
+ *  for the call; and, a move of state aside, none on a version that is gone or may be or has a leg the call may not
+ *  see, or on subjects of which it sees none still tied. */
 // canon:yjtmcf — Watch mark
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 export const questionMarkable: (reading: QuestionReading) => {
