@@ -20,7 +20,6 @@ import {
 } from "@civicsmith/found-calc";
 import { type DateTime, isCalendarDate } from "@civicsmith/found-civil-time";
 import { type WriteCell, type WriteTable, type WriteValue, writeSpreadsheet } from "@civicsmith/found-formats";
-import type { Extent } from "@civicsmith/found-passages";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import {
   canonicalJson,
@@ -42,7 +41,6 @@ import type {
   CalculationId,
   EvidenceOf,
   GradeFacts,
-  Input,
   InputDocuments,
   Recompute,
   RecomputeStatus,
@@ -75,7 +73,7 @@ import { evidenceOf, keepEvidence, type Started, startedSeen } from "./evidence.
 import { heldAs, heldOf, heldOrNone, hold } from "./held.ts";
 import { bindInput, calculationRow, countedSeen, gradeSeen, inputsHeld, refSeen, THRESHOLD_NAME } from "./inputs.ts";
 import { judgedHeld, judgedOtherwise, toldNow } from "./judged.ts";
-import { isPlaceKept, isTableKept } from "./kept.ts";
+import { calculationTold, isRowsKept } from "./kept.ts";
 import { notedBy } from "./noted.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
@@ -95,30 +93,8 @@ const PAGE_MAX = 500;
 const refused = ({ ok: _, code, ...said }: ComputeRefusal) => refuse(code, said);
 
 /** A calculation held, as the call reads it: its focus only to who may see that project, and its grade and where it
- *  stands from what the call may see. Where words it was computed over are kept from the call, they are left out: a
- *  table's headings, with the recipe that names them, and what the steps give of its cells; and what was quoted of a
- *  figure's source. The result stays, which is the record's own statement. */
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+ *  stands from what the call may see. */
 export function calculationOf(state: AnalysisState, ctx: CallContext, row: Row): Calculation {
-  const whole = calculationWhole(state, ctx, row);
-  const isOfTable = whole.inputs.some(({ ref }) => isTableKept(state, ctx, ref));
-  const inputs = whole.inputs.map((input) => withoutQuoted(state, ctx, input));
-  if (!isOfTable && inputs.every((input, i) => input === whole.inputs[i])) return whole;
-  const told = isOfTable ? { recipe: null, results: { ...whole.results, figures: null, trace: [] } } : {};
-  return { ...whole, inputs, ...told, membersOnly: true };
-}
-
-/** An input without the words of its passage where these are kept from the call. */
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-function withoutQuoted(state: AnalysisState, ctx: CallContext, input: Input): Input {
-  const { ref } = input;
-  if (!("figure" in ref) || ref.says === undefined) return input;
-  if (!isPlaceKept(state, ctx, ref.cites.document, ref.cites.extent as unknown as Extent)) return input;
-  const { says: _, ...figure } = ref;
-  return { ...input, ref: figure };
-}
-
-function calculationWhole(state: AnalysisState, ctx: CallContext, row: Row): Calculation {
   const id = text(row.id);
   return {
     id: id as CalculationId,
@@ -271,8 +247,8 @@ export async function trialRun(state: AnalysisState, ctx: CallContext, given: un
   if (fence !== null) return fence;
   const asked = askedOf(args.value);
   if ("ok" in asked) return refused(asked);
-  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-  if (asked.inputs.some(({ ref }) => isTableKept(state, ctx, ref))) return refuse("not_a_session");
+  // Before anything is judged by the table's columns or its rows, since a refusal would tell of them too.
+  if (asked.inputs.some(({ ref }) => isRowsKept(state, ctx, ref))) return refuse("not_a_session");
   const contact = figuresRefused(state, asked.inputs);
   if (contact !== null) return contact;
   const cited = await passagesOf(state, ctx, asked);
@@ -387,7 +363,9 @@ export async function readRun(
   const args = parseCalculation(given);
   if (!args.ok) return args;
   const row = calculationRow(state, ctx, args.value.calculation);
-  return row === null ? refuse("calculation_unknown") : accept(calculationOf(state, ctx, row));
+  return row === null
+    ? refuse("calculation_unknown")
+    : accept(calculationTold(state, ctx, calculationOf(state, ctx, row)));
 }
 
 /** Answers a page of the calculations naming a project as focus, or an input, that the call may see whole, in the
@@ -420,7 +398,7 @@ export async function calculationsOfRun(
   for (const row of rows) {
     if (calculationRow(state, ctx, text(row.id)) === null) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
-    items.push(calculationOf(state, ctx, row));
+    items.push(calculationTold(state, ctx, calculationOf(state, ctx, row)));
   }
   return accept({ items, next: null });
 }
@@ -665,9 +643,9 @@ export async function exportRun(
   if (!args.ok) return args;
   const row = calculationRow(state, ctx, args.value.calculation);
   if (row === null) return refuse("calculation_unknown");
+  // The file holds its inputs' rows, and the words quoted with them.
+  if (calculationTold(state, ctx, calculationOf(state, ctx, row)).membersOnly) return refuse("not_a_session");
   if (text(row.engine) !== "recipe") return about("export_refused", "reason", "workbook");
-  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-  if (inputsHeld(state, text(row.id)).some(({ ref }) => isTableKept(state, ctx, ref))) return refuse("not_a_session");
   const recipe = heldOf<Recipe>(state, heldAs.recipe(text(row.id)));
   const tables: WriteTable[] = [];
   const places = new Map<string, Place>();
@@ -680,7 +658,7 @@ export async function exportRun(
   const out = judgedHeld(state, row)?.out ?? [];
   for (const input of inputsHeld(state, text(row.id))) {
     if (out.includes(input.name)) continue;
-    const one = bindInput(state, ctx, input, chosenHeld(row));
+    const one = bindInput(state, ctx, input, chosenHeld(row), "all");
     if (typeof one === "string" || one.fingerprint !== input.fingerprint)
       return about("export_refused", "reason", "stale");
     if (!("fields" in one.bound)) {
@@ -937,7 +915,9 @@ function inputCauses(state: AnalysisState, ctx: CallContext, row: Row): readonly
     // Whether money facts read otherwise is told with how they are judged.
     if ("moneyFacts" in ref && judged !== null) return [];
     const now =
-      "set" in ref || "draw" in ref ? countedSeen(state, ctx, ref) : bindInput(state, ctx, input, chosenHeld(row));
+      "set" in ref || "draw" in ref
+        ? countedSeen(state, ctx, ref)
+        : bindInput(state, ctx, input, chosenHeld(row), "all");
     if (now === null || typeof now === "string" || now.fingerprint !== fingerprint) return [{ input: name, by: null }];
     if (!("calculation" in ref)) return [];
     const standing = stalingsOf(state, ref.calculation).filter((one) => one.lapsed === null);

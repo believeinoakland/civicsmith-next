@@ -59,10 +59,12 @@ A mark holds by every key and set of columns that the register's rows ever had (
 
 A line of a kept file is a row only while something is said of it (`say`): the cells of a row whose removal was begun are read by nobody, though its last files still have to give way. Whoever takes cells away calls `loseTexts`, then `dropTexts` for those that stand nowhere any more.
 
+**What is kept inside the team** (`src/kept.ts`, `5cajqx`): every read that gives cells, or a file's own words, asks `keptFrom` of `intake/text` for its call, and a read added asks it too. What a search or a comparison left out is said of the files gone through, never of a row found.
+
 ## Dependencies
 
 - `slice/register-list`: what registers there are, how each is read, and what a file says of itself. `found/register-files`: contacts taken out of a row, and a kept file's lines. `found/jurisdictions`: what finds a contact and tells an address's place. `found/civil-time`: periods and dates compared.
-- `intake/gathering`: a kept file filed. `intake/capture`: the document rows came from, its copies, and how its source stands. `intake/withholding`: a file gives way to its copy, or goes. `intake/file-safety`: whether a file may be used, and its bytes. `intake/interpretation`: the active profiles' view. `intake/review`: the documents held.
+- `intake/gathering`: a kept file filed. `intake/capture`: the document rows came from, its copies, and how its source stands. `intake/withholding`: a file gives way to its copy, or goes. `intake/file-safety`: whether a file may be used, and its bytes. `intake/interpretation`: the active profiles' view. `intake/text`: which rows and words are kept from a call. `intake/review`: the documents held.
 - `slice/content`: a row made a piece. `substrate/entities`: whom a number belongs to. `slice/looks`: the kinds of lawful demand.
 - `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/scheduler`: the tables, the ops, the record and the consumer. `kernel/authority`: who may act. `kernel/provenance`: the receipt of a kept file. `kernel/grammar` for ids and outcomes.
 - For types alone: `found/passages`, `intake/captured-files`, `intake/fetch`, `kernel/passages`, `slice/follow-readings`, `slice/standing-acts`. No third-party dependency.

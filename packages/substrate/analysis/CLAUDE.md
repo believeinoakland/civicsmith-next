@@ -59,13 +59,13 @@ Two readers of `kernel/authority` are given at startup: `position` says who has 
 
 **Once a document is expunged** (`src/expunged.ts`, the consumer `analysis-expunged`), whatever rests on it is gone for everybody, by the mark `gone`, and is told of once by `staleSince`. What it rests on can't be asked of the packages beneath by then, so what stands behind a calculation, a piece of evidence or a proposal is noted by name as it is written (`src/behind.ts`, `BEHIND`): an act that ties one to something more notes it again, and a table added that holds what was read is emptied there. A table, a set, a draw and a calculation are noted by their own names, and what stands behind each is read as it stands, by `countedThrough` of `substrate/datasets`. As a document is deleted, whom it was limited to is noted whatever goes with it, for what goes later (`noteDeleted`); by that, and by the projects things were made in, `couldSee` says who is told.
 
-**What is kept inside the team** (`src/kept.ts`): a read that tells words of a table, a passage or a workbook's file asks there whether they are kept from the call, and leaves them out with `membersOnly`, or refuses `not_a_session` where they are all it would tell.
-
 Export classes: every table is exported. `ANALYSIS_READINGS` (`src/readings.ts`) states what the rows name: the captures workbooks and proposals of a table's structure are read from, and never a source. A table added is stated there. What each op that admits the assistant tells a model is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
 
 `acts.ts`, `citations.ts`, `outcome.ts`, `platform.ts`, `refusals.ts`, `shapes.ts` and `stated.ts` have siblings in `substrate/datasets`: small plumbing written in both, neither resting on the other.
 
 **A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, a second check's note included, since nothing here can cut it later. Of a proposal set aside `parseSettingAside` of `kernel/work` judges the reason, and the act asks `beginsWithAddress` alone.
+
+**What is kept inside the team** (`src/kept.ts`, `5cajqx`): `calculationTold` and `workbookTold` cut what a call is told by `membersOnly` of `tableWhole`, by money's `membersOnly`, and by `keptFrom` of `intake/text`, which the composition root gives at the start since that package is above. A field added to an input, a result or a workbook that holds a source's words, a period read there, or a digest of either is cut there too; the parties' grades, held as they were when computed, are told by `partiesTold` as money tells them now wherever anything of a fact's document is kept; a read that works something out for a call refuses first (`not_a_session`). `calculationForCase` gives all.
 
 ## Dependencies
 

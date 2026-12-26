@@ -36,7 +36,8 @@ export class DatasetsState {
   readonly position: PositionReader;
   readonly fence: ProjectFence;
   readonly captures: CaptureReader;
-  readonly keptFrom: KeptReader;
+  readonly #keptFrom: KeptReader;
+  readonly #kept = new WeakMap<CallContext, ReturnType<KeptReader>>();
   readonly randomness: Randomness;
   readonly #clock: Clock;
   /** Whether this package has served a call: from then on its slot is closed. */
@@ -55,7 +56,7 @@ export class DatasetsState {
     this.position = given.position;
     this.fence = given.fence;
     this.captures = given.captures;
-    this.keptFrom = given.keptFrom;
+    this.#keptFrom = given.keptFrom;
     this.randomness = given.randomness;
     this.#clock = given.clock;
   }
@@ -69,6 +70,13 @@ export class DatasetsState {
   serve(): DatasetsState {
     this.served = true;
     return this;
+  }
+
+  /** Tells what is kept from a call, made once for each: the answer holds for that call alone. */
+  keptFrom(ctx: CallContext): ReturnType<KeptReader> {
+    const kept = this.#kept.get(ctx) ?? this.#keptFrom(ctx);
+    this.#kept.set(ctx, kept);
+    return kept;
   }
 
   /** The jurisdiction the active profiles read as, read afresh at each call. */

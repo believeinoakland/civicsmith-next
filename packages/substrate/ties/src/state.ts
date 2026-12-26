@@ -1,5 +1,5 @@
 // Ties' state, which its handle is: what the composition root gave it, the names `kernel/dimension` and
-// `kernel/record` gave its kinds, and its three slots. It holds nothing read from storage, so nothing outlives a
+// `kernel/record` gave its kinds, and its four slots. It holds nothing read from storage, so nothing outlives a
 // request.
 import type { Jurisdiction } from "@civicsmith/found-id-spaces";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
@@ -20,7 +20,7 @@ import {
 import type { WorkHold } from "@civicsmith/kernel-work";
 import { type DocumentId, type Entities, entityOf, type JurisdictionReader } from "@civicsmith/substrate-entities";
 import type { Traverse } from "@civicsmith/substrate-traverse";
-import type { ConnectionKind, HypothesisTest, OriginReader, TextReader, TiesStart } from "../contract.ts";
+import type { ConnectionKind, HypothesisTest, KeptReader, OriginReader, TextReader, TiesStart } from "../contract.ts";
 import { PRODUCED_BY, THEME_ID } from "./declare.ts";
 import { isObject } from "./shapes.ts";
 import { THEME } from "./tables.ts";
@@ -44,6 +44,8 @@ export class TiesState {
   readonly overlapKinds: RelationshipKindName[] = [];
   hypothesis: HypothesisTest | null = null;
   texts: TextReader | null = null;
+  kept: KeptReader | null = null;
+  readonly #kept = new WeakMap<CallContext, ReturnType<KeptReader>>();
   /** Set at the first call ties serves, which closes its slots. */
   served = false;
 
@@ -62,6 +64,14 @@ export class TiesState {
   static of(value: unknown): TiesState {
     if (!(value instanceof TiesState)) throw new TypeError("ties: the handle was not made by startTies");
     return value;
+  }
+
+  /** Tells what is kept from a call that isn't given all, made once for each, since the answer holds for that call alone;
+   *  everything while the slot is empty, for nothing says then which texts are kept. */
+  keptFrom(ctx: CallContext): ReturnType<KeptReader> {
+    const kept = this.#kept.get(ctx) ?? this.kept?.(ctx) ?? (() => () => true);
+    this.#kept.set(ctx, kept);
+    return kept;
   }
 
   /** The names `kernel/dimension` gave ties' kinds. */

@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type Profile } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import {
   bindDimensionPackage,
   createDimensions,
@@ -113,6 +114,7 @@ import {
   recordFact,
   registerBindingResolver,
   registerHypothesisTest,
+  registerKeptReader,
   registerLineReader,
   registerMoneyExpunged,
   startMoney,
@@ -268,6 +270,8 @@ export type World = {
   readonly ctx: Contexts;
   /** Ids the hypothesis test calls a hypothesis. */
   readonly hypotheses: Set<string>;
+  /** Which places of a document lie in a text kept inside the team; none of one that isn't here. */
+  readonly keptPlaces: Map<string, (place: Extent) => boolean>;
   /** Lines the line reader finds, for every caller unless `lineSight` names who may see it. */
   readonly lines: Set<string>;
   /** Lines the line reader finds only for the actors listed. */
@@ -277,7 +281,7 @@ export type World = {
     string,
     { readonly by: string; readonly seenBy: readonly string[] | "all" } & Pick<
       AdoptedBinding,
-      "passage" | "standing" | "dated"
+      "passage" | "standing" | "dated" | "membersOnly"
     >
   >;
   /** Why a captured document is held out of use, by its id; any other is released. */
@@ -431,6 +435,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const money = value(startMoney(start));
   value(registerMoneyExpunged(money, value(bindSchedulerPackage(scheduler, MONEY_PACKAGE))));
   const hypotheses = new Set<string>();
+  const keptPlaces = new Map<string, (place: Extent) => boolean>();
+  value(registerKeptReader(money, () => (given) => keptPlaces.get(given) ?? null));
   const lines = new Set<string>();
   const lineSight = new Map<string, readonly string[]>();
   const bindings: World["bindings"] = new Map();
@@ -498,6 +504,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     scheduler,
     ctx,
     hypotheses,
+    keptPlaces,
     lines,
     lineSight,
     bindings,

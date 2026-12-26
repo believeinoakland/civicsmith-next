@@ -312,9 +312,12 @@ export const registerHypothesisTest: (datasets: Datasets, test: HypothesisTest) 
  *  no document. With the passage goes what is said of that declaration's data (rule: what is said of a table's data),
  *  read afresh at each call: how settled its source calls the table as a whole, with the source's words and passage, or
  *  that a member found that it says nothing; and the date that a member gave the source. Neither is told where nobody
- *  has said it, nor the first where the source says it row by row. Money's slot names a table and a binding by this package's own keys (money's `TableKey` and
- *  `BindingKey` are these), which are their only identity, and a row crosses to money as the decimal form of the row
- *  number its sheet gave it. */
+ *  has said it, nor the first where the source says it row by row. `membersOnly` says that the table's words are kept from
+ *  the call, by any place it was declared from, whether or not the passage named is one (rule: what is kept inside the
+ *  team), and money keeps those of its facts so too. Money's slot names a table and a binding by this package's own keys
+ *  (money's `TableKey` and `BindingKey` are these), which are their only identity, and a row crosses to money as the
+ *  decimal form of the row number its sheet gave it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 export const bindingResolver: (datasets: Datasets) => BindingResolver = bindingResolverImpl;

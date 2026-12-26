@@ -92,6 +92,23 @@ function sideShown(party: Party): string {
   return party.entity ?? party.fund ?? party.account ?? party.asWritten ?? party.identifier?.value ?? "not_stated";
 }
 
+/** Whether a side that a fact states is told to the call by nothing, since it is held only in words kept from it: what
+ *  it is beside another can't be told. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function isSideUntold(fact: MoneyFact, which: "payer" | "payee"): boolean {
+  const side = fact[which];
+  return fact.membersOnly === true && side.stated && (side.entity ?? side.fund ?? side.account) === null;
+}
+
+/** A figure as its source printed it, or its digits where that is kept from the call, after `~` where its source calls it
+ *  approximate. */
+function figureShown(figure: Figure): string {
+  if (figure.asRead !== undefined) return figure.asRead;
+  const isRange = "low" in figure;
+  const digits = isRange ? `${figure.low}-${figure.high}` : `${figure.sign === "-" ? "-" : ""}${figure.value}`;
+  return `${(isRange ? figure.approximate === true : figure.precision === "approximate") ? "~" : ""}${digits}`;
+}
+
 /** A figure as reconciling reads it: an approximate one ("about $2 million") stands, as a rounded one does, for half a
  *  unit of its last stated digit either side, so it is equal within its precision to what lies there and to nothing
  *  else. */
@@ -115,7 +132,8 @@ function samePrecision(a: Figure, b: Figure): boolean {
   return compareDecimals(addDecimals(ra.hi, rb.lo), addDecimals(rb.hi, ra.lo)) === 0;
 }
 
-/** What a dimension is set side by side by, and what is shown of it, for each that both facts state outright. */
+/** What a dimension is set side by side by, and what is shown of it, for each that both facts state outright; the parties
+ *  beside them. */
 const DIMENSIONS: readonly (readonly [ReconcileDimension, (fact: MoneyFact) => string, (fact: MoneyFact) => string])[] =
   (
     [
@@ -125,7 +143,6 @@ const DIMENSIONS: readonly (readonly [ReconcileDimension, (fact: MoneyFact) => s
       ["phase", ({ phase }) => phase],
       ["stage", ({ stage }) => stage ?? ""],
       ["currency", ({ figure }) => figure.currency ?? ""],
-      ["parties", ({ payer, payee }) => `${sideShown(payer)} > ${sideShown(payee)}`],
     ] as readonly [ReconcileDimension, (fact: MoneyFact) => string, ((fact: MoneyFact) => string)?][]
   ).map(([dimension, by, shown = by]) => [dimension, by, shown] as const);
 
@@ -161,9 +178,10 @@ function relatedOf(state: SumsState, ctx: CallContext, a: MoneyFact, b: MoneyFac
 /** Two readings set side by side: consistent where every dimension agrees and the figures are equal or equal within the
  *  coarser one's precision (their readings overlap); otherwise each dimension that differs with the value on each side,
  *  periods compared only where both are placed; where none differs but a period is undetermined, undetermined, naming
- *  the readings whose period is. Figures that differ beyond the coarser one's precision are named `amount` where both
- *  are stated at the same precision, else `rounding`, with each figure as printed. How settled each source says its
- *  figure is stands beside what else differs, where both say it and not alike. */
+ *  the readings whose period is, or saying that a side's words are kept from the call. Figures that differ beyond the
+ *  coarser one's precision are named `amount` where both are stated at the same precision, else `rounding`, with each
+ *  figure as printed. How settled each source says its figure is stands beside what else differs, where both say it and
+ *  not alike. */
 // canon:08rvry — Reconciling answers "consistent" or names each dimension that differs, never "contradiction"
 // canon:hbjsae — Differing readings are reconciled by naming the dimension that differs, and no event is created to join them
 // canon:vg7kd8 — Amounts at different precision are not a contradiction
@@ -172,9 +190,18 @@ function relatedOf(state: SumsState, ctx: CallContext, a: MoneyFact, b: MoneyFac
 function reconciled(a: MoneyFact, b: MoneyFact, related: ReadingsRelated): Reconciled {
   const differs: { dimension: ReconcileDimension; a: string; b: string }[] = [];
   const periodUndetermined = [...new Set([a, b].flatMap(({ id, period }) => (period.period === null ? [id] : [])))];
+  const untold = (["payer", "payee"] as const).filter((side) => isSideUntold(a, side) || isSideUntold(b, side));
+  const isUntold = untold.length > 0;
+  const left = isUntold ? { membersOnly: true as const } : {};
   for (const [dimension, by, shown] of DIMENSIONS)
     if (!(dimension === "period" && periodUndetermined.length > 0) && by(a) !== by(b))
       differs.push({ dimension, a: shown(a), b: shown(b) });
+  // A side that either holds in kept words alone is left open of both, and the other is compared.
+  const parties = (fact: MoneyFact): string =>
+    (["payer", "payee"] as const)
+      .map((side) => (untold.includes(side) ? "undetermined" : sideShown(fact[side])))
+      .join(" > ");
+  if (parties(a) !== parties(b)) differs.push({ dimension: "parties", a: parties(a), b: parties(b) });
   const [fa, fb] = [a.figure as Figure, b.figure as Figure];
   if (fa.currency === fb.currency) {
     const relation = relate(loose(fa), loose(fb));
@@ -184,16 +211,16 @@ function reconciled(a: MoneyFact, b: MoneyFact, related: ReadingsRelated): Recon
     if (!within)
       differs.push({
         dimension: samePrecision(fa, fb) ? "amount" : "rounding",
-        a: fa.asRead ?? fa.precision,
-        b: fb.asRead ?? fb.precision,
+        a: figureShown(fa),
+        b: figureShown(fb),
       });
   }
   const [settledA, settledB] = [a.standing.standing, b.standing.standing];
   if (differs.length > 0 && settledA !== "undetermined" && settledB !== "undetermined" && settledA !== settledB)
     differs.push({ dimension: "standing", a: settledA, b: settledB });
-  if (differs.length > 0) return { related, consistent: false, differs };
-  return periodUndetermined.length > 0
-    ? { related, consistent: "undetermined", periodUndetermined }
+  if (differs.length > 0) return { related, consistent: false, differs, ...left };
+  return periodUndetermined.length > 0 || isUntold
+    ? { related, consistent: "undetermined", periodUndetermined, ...left }
     : { related, consistent: true };
 }
 
