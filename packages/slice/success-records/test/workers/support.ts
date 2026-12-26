@@ -176,7 +176,7 @@ export async function breach(w: World) {
         norm: its.norm,
         portion: null,
         outcome,
-        rows: [{ requires: await passage(w, its.document), did: { piece: minutes }, reading: "aligns", note: null }],
+        rows: [{ requires: await passage(w, its.document, 0), did: { piece: minutes }, reading: "aligns", note: null }],
         questions: [],
       },
     ],

@@ -31,6 +31,7 @@ export const SUCCESS_RECORDS_PACKAGE: PackageDeclaration<MeaningScope> = Object.
       "slice-content",
       "slice-determinations",
       "slice-find",
+      "slice-import",
       "slice-inquiry",
       "slice-project-stances",
       "slice-public-docket",

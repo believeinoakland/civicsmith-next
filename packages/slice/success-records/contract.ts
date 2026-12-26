@@ -103,6 +103,7 @@ import type {
   Wording,
 } from "@civicsmith/slice-determinations";
 import type { TeamText } from "@civicsmith/slice-find";
+import type { Importing } from "@civicsmith/slice-import";
 import type { Inquiries, QuestionId } from "@civicsmith/slice-inquiry";
 import type { DemandKindReader, ProjectStances, WordsGone } from "@civicsmith/slice-project-stances";
 import type { CaseUnknown, EditionRef, EditionUnknown } from "@civicsmith/slice-public-docket";
@@ -126,10 +127,17 @@ import {
   withdrawCarried as withdrawCarriedImpl,
 } from "./src/declare.ts";
 import { SUCCESS_RECORDS_MAX as SUCCESS_RECORDS_MAXImpl } from "./src/evidence.ts";
+import { determinationsForCases as determinationsForCasesImpl } from "./src/for-cases.ts";
 import { SUCCESS_ID as SUCCESS_IDImpl, SUCCESS_RECORDS_PACKAGE as SUCCESS_RECORDS_PACKAGEImpl } from "./src/package.ts";
 import {
+  SUCCESS_RECORDS_READINGS as SUCCESS_RECORDS_READINGSImpl,
+  successRecordsRebuild as successRecordsRebuildImpl,
+} from "./src/readings.ts";
+import {
+  outcomesPublished as outcomesPublishedImpl,
   registerOwnActs as registerOwnActsImpl,
   startSuccessRecords as startSuccessRecordsImpl,
+  successesExpungedUnderHold as successesExpungedUnderHoldImpl,
   successOf as successOfImpl,
 } from "./src/start.ts";
 
@@ -144,7 +152,7 @@ import {
 export const SUCCESS_RECORDS_PACKAGE: PackageDeclaration<MeaningScope> = SUCCESS_RECORDS_PACKAGEImpl;
 /** What its rows name, for an export. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const SUCCESS_RECORDS_READINGS: OwnerReadings;
+export const SUCCESS_RECORDS_READINGS: OwnerReadings = SUCCESS_RECORDS_READINGSImpl;
 
 /** A success record's id kind: prefix `GAIN`, opaque. */
 // canon:dcw5xt — An id carries no count and is never issued again
@@ -161,7 +169,8 @@ export const SUCCESS_RECORDS_TEAM_TEXTS: readonly TeamText[] = SUCCESS_RECORDS_T
 /** This package's handle, given by the composition root to the packages that depend on it. */
 export type Successes = Branded<object, "Successes">;
 /** What this package is given at startup: its store handle; its holds on ops and on the record; the handles it reads
- *  by; authority's reader; the kinds of lawful demand the active profiles list; the team's jurisdiction, in whose zone
+ *  by; where the public reads an edition of the team's, `null` while the copy's own address is not known, when no case
+ *  can state a determination that rests on one; authority's reader; the kinds of lawful demand the active profiles list; the team's jurisdiction, in whose zone
  *  a day is read; the context of the scheduler's own calls, which sees the whole record, for what is so and is shown to
  *  nobody; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -174,6 +183,8 @@ export type SuccessRecordsStart = {
   readonly inquiries: Inquiries;
   readonly reading: QuestionReading;
   readonly publication: Publication;
+  readonly editionAddress: (at: EditionRef) => string | null;
+  readonly importing: Importing;
   readonly contents: Contents;
   readonly norms: Norms;
   readonly bindings: NormBindings;
@@ -206,7 +217,7 @@ export const startSuccessRecords: (
 /** Takes the handle, and returns what this package does over its own tables once a team's copy is put back: its feeds
  *  go on past the last position given. Every record and every outcome carried is as it was. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const successRecordsRebuild: (successes: Successes) => OwnerRebuild;
+export const successRecordsRebuild: (successes: Successes) => OwnerRebuild = successRecordsRebuildImpl;
 
 /** The most one success record holds: pieces or questions given as evidence for one statement, and figures. A text is
  *  bounded as in `slice/determinations` (`DETERMINATIONS_TEXT_MAX`), and a page as there. */
@@ -366,7 +377,8 @@ export type OutcomeCarriedAsked =
  *  for a reader and what shows it; who carried it and when; and whether it still holds: `false` once it is one that
  *  `carryOutcome` would refuse, or its words were expunged, when it is shown as that and no edition may state it. The
  *  day is a success's own; of a harm put right, that of the statement; and of a cure, that on which it was linked,
- *  since the day of the act behind it may not be known. One that carries a cure the call may not see is not told. */
+ *  since the day of the act behind it may not be known. `withheld` says whether something of it is (the head's rule).
+ *  One that carries a cure the call may not see is not told. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 export type OutcomeCarried = {
   readonly carried: SuccessActId;
@@ -381,6 +393,7 @@ export type OutcomeCarried = {
   readonly by: Actor;
   readonly at: Instant;
   readonly holds: boolean;
+  readonly withheld: boolean;
 };
 /** The outcome waits for that case already. */
 export type AlreadyCarried = "already_carried";
@@ -437,12 +450,12 @@ export const outcomesCarried: Op<
  *  once the closing of the case is committed, by `tellOutcomes` of `slice/case-checks`, and again until it returned: a
  *  second call changes nothing. It refuses an edition not published, or an outcome not carried to that case. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-export declare const outcomesPublished: (
+export const outcomesPublished: (
   successes: Successes,
   project: Id<string>,
   carried: readonly SuccessActId[],
   as: EditionRef,
-) => Outcome<true, CarriedUnknown | EditionUnknown>;
+) => Outcome<true, CarriedUnknown | EditionUnknown> = outcomesPublishedImpl;
 /** Takes the handle, and returns what `slice/case-checks` is given (`registerDeterminations`) to state what the team
  *  determined and what came of it, as `DeterminationsForCases` promises. The words it gives are held to the case's own
  *  checks, as every sentence of it is, and what a determination names is stated as the case says it may be.
@@ -457,7 +470,7 @@ export declare const outcomesPublished: (
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
-export declare const determinationsForCases: (successes: Successes) => DeterminationsForCases;
+export const determinationsForCases: (successes: Successes) => DeterminationsForCases = determinationsForCasesImpl;
 
 // ---- removing what may not be held ----
 
@@ -491,7 +504,7 @@ export type SuccessPosition = Branded<number, "SuccessPosition">;
  *  success record, or the project of an outcome carried), by which whoever placed it is found, and never which words.
  *  Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const successesExpungedUnderHold: (
+export const successesExpungedUnderHold: (
   successes: Successes,
   after: SuccessPosition | null,
   limit: number,
@@ -506,4 +519,4 @@ export declare const successesExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: SuccessPosition | null;
-};
+} = successesExpungedUnderHoldImpl;

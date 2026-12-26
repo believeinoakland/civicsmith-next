@@ -1,13 +1,20 @@
 // Whether what is given to show something shows it by anything but the team's own acts. A question is judged by what its
 // standing answer rests on, down through every question under it, which has to be waited for; what is found is kept in
 // memory alone (`ownActsOf`), and `showsOtherwise` judges by it at once, in the act's transaction too, reading again
-// whatever may have moved while it was gathered.
+// whatever may have moved while it was gathered. Where nothing may be waited for, as when a case is told what moved,
+// `restsNow` walks the same questions by what is held of them.
 import type { Id } from "@civicsmith/kernel-grammar";
 import { contentNamed, type PieceNamed } from "@civicsmith/slice-content";
 import type { Evidence } from "@civicsmith/slice-determinations";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { stancesNow } from "@civicsmith/slice-project-stances";
-import { type Chain, chainOf, type LegConditionCode } from "@civicsmith/slice-question-reading";
+import {
+  type BasisHeld,
+  basesHeld,
+  type Chain,
+  chainOf,
+  type LegConditionCode,
+} from "@civicsmith/slice-question-reading";
 import { thingOf } from "./eyes.ts";
 import type { State } from "./state.ts";
 
@@ -55,15 +62,24 @@ function restsIn(chain: Chain, question: string, answer: Answer): Rests {
   // An answer given while the chain was read is another than the one it read.
   if (read === undefined || facts === undefined || read.version !== answer.version)
     return { answer, leaves: [], under: [], unread: true };
-  const leaves: Leaf[] = [];
-  const under: { question: Id<string>; published: boolean }[] = [];
+  const on = new RestsOn();
   let unread = false;
   for (const [n, { target, conditions }] of read.legs.entries()) {
     const fact = facts[n];
     if (fact === undefined || fact.role !== "supports" || fact.hunch) continue;
     if (conditions.some(({ what }) => SHOWS_NOTHING.has(what))) continue;
     if (fact.inherits?.from === "unread") unread = true;
-    else if (target.kind === "content")
+    else on.add(target);
+  }
+  return { answer, leaves: on.leaves, under: on.under, unread };
+}
+/** What the legs of one answer come to, by what each names. */
+class RestsOn {
+  readonly leaves: Leaf[] = [];
+  readonly under: { question: Id<string>; published: boolean }[] = [];
+  add(target: BasisHeld["legs"][number]["target"]): void {
+    const { leaves, under } = this;
+    if (target.kind === "content")
       leaves.push({ things: [target.document], piece: { document: target.document, address: target.address } });
     else if (target.kind === "inquiry") under.push({ question: target.inquiry, published: false });
     else if (target.kind === "published_case") under.push({ question: target.finding, published: true });
@@ -73,7 +89,35 @@ function restsIn(chain: Chain, question: string, answer: Answer): Rests {
     else if (target.kind === "occurrence") leaves.push({ things: [target.obligation], piece: null });
     else leaves.push({ things: [target.from, target.to], piece: null });
   }
-  return { answer, leaves, under, unread };
+}
+
+/** What the questions among what is given rest on, and every one under them, as their answers name it, at once. What has
+ *  become of what a leg names isn't in it: `movedAfter` hears of that by the feed of questions. */
+export function restsNow(state: State, project: Id<string>, given: readonly Evidence[]): Gathered {
+  const rests = new Map<string, Rests>();
+  const waiting: Id<string>[] = given.flatMap((one) => ("question" in one ? [one.question] : []));
+  for (let question = waiting.pop(); question !== undefined; question = waiting.pop()) {
+    if (rests.has(question)) continue;
+    const answer = answerNow(state, project, question);
+    const legs = answer === null ? [] : legsOf(state, question, answer.version);
+    const on = new RestsOn();
+    for (const { target, role, hunch } of legs ?? []) if (role === "supports" && !hunch) on.add(target);
+    rests.set(question, { answer, leaves: on.leaves, under: on.under, unread: legs === null });
+    waiting.push(...on.under.map(({ question: next }) => next));
+  }
+  return { project, rests };
+}
+/** The legs of one version of a question, or `null` where it can't be read. */
+function legsOf(state: State, question: Id<string>, version: string): BasisHeld["legs"] | null {
+  const { reading, whole } = state.given;
+  for (let after: string | null = null; ; ) {
+    const page = basesHeld(reading, whole(), question, after, 50);
+    if (!page.ok) return null;
+    const found = page.value.items.find((one) => one.version === version);
+    if (found !== undefined) return found.legs;
+    if (page.value.next === null) return null;
+    after = page.value.next;
+  }
 }
 
 /** Reads what the questions among what is given rest on, by the sight of the whole record. */

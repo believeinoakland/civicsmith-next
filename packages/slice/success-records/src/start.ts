@@ -6,8 +6,8 @@ import { declareMechanicalOperation, registerCheck, registerFocusReader } from "
 import type * as C from "../contract.ts";
 import { focusReader, onlyFromActs, SUCCESS_TYPE_NAME, WORDED } from "./bundles.ts";
 import * as D from "./declare.ts";
-import { expungeRun } from "./expunging.ts";
-import { carryRun, waitingRun, withdrawRun } from "./outcomes.ts";
+import { expungedUnderHold, expungeRun } from "./expunging.ts";
+import { carryRun, publishedIn, waitingRun, withdrawRun } from "./outcomes.ts";
 import { State } from "./state.ts";
 import { documentHeld, listRun, readRun, recordRun, successHeld, successRead } from "./successes.ts";
 import { accept } from "./values.ts";
@@ -86,3 +86,9 @@ export const registerOwnActs: typeof C.registerOwnActs = (successes, reader) => 
 };
 
 export const successOf: typeof C.successOf = (successes, ctx, id) => successRead(State.of(successes), ctx, id);
+
+export const outcomesPublished: typeof C.outcomesPublished = (successes, project, carried, as) =>
+  publishedIn(State.of(successes), project, carried, as);
+
+export const successesExpungedUnderHold: typeof C.successesExpungedUnderHold = (successes, after, limit) =>
+  expungedUnderHold(State.of(successes), after, limit);

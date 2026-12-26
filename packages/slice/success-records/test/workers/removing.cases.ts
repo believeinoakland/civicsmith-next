@@ -10,9 +10,11 @@ import {
   readSuccess,
   recordSuccess,
   SUCCESS_RECORDS_PACKAGE,
+  type SuccessPosition,
+  successesExpungedUnderHold,
 } from "../../contract.ts";
 import { carrying, day, event, foundPublished, piece, recorded, says, stating } from "./support.ts";
-import { ownActsOf, world } from "./world.ts";
+import { ownActsOf, successesOf, world } from "./world.ts";
 
 const SECRET = "the witness from the harbour";
 const everywhere = (w: World) => [
@@ -86,8 +88,16 @@ export const Cases = casesObject({
       assert.equal((await w.done("ann", readSuccess, { success: first.success })).success.says.gone, null);
     }
     await w.done("ann", expungeFromSuccessRecords, going(first.says.act));
+    // Whoever keeps the holds is told of it, and never which words went.
+    const told = (after: SuccessPosition | null) => successesExpungedUnderHold(successesOf(w), after, 10);
+    const { expunged, next } = told(null);
+    assert.deepEqual(
+      expunged.map(({ position: _, at: __, ...one }) => one),
+      [{ project: TIPS, over: first.success, ground: "unlawful_to_hold", by: "ann", hold: "unknown" }],
+    );
     w.here.hold = false;
     await w.done("ann", expungeFromSuccessRecords, confidential(...acts));
+    assert.deepEqual(told(next), { expunged: [], next });
     assert.deepEqual(everywhere(w), []);
   },
 

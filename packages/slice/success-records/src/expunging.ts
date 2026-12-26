@@ -1,17 +1,27 @@
 // Removing for good what a member wrote. What goes is named by the act that wrote it; it goes record by record, each in
 // one commit, and with the words of a success go the earlier versions of its document, which hold them too.
+import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { expungeHistory, type MechanicalOperation } from "@civicsmith/kernel-record";
-import { askHold, type ExpungeGround, expunge, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
-import { DETERMINATIONS_TEXT_MAX } from "@civicsmith/slice-determinations";
+import {
+  type Actor,
+  askHold,
+  type ExpungeGround,
+  expunge,
+  type HoldAnswer,
+  sql,
+  type Transaction,
+} from "@civicsmith/kernel-store";
+import { DETERMINATIONS_PAGE_MAX, DETERMINATIONS_TEXT_MAX } from "@civicsmith/slice-determinations";
+import type * as C from "../contract.ts";
 import { earlierVersions, renewBundle } from "./bundles.ts";
 import { actRefused, mayAct, readsProject } from "./eyes.ts";
 import { carriedHeld } from "./outcomes.ts";
 import { idOf, placeAfter, runIn, type State, tell } from "./state.ts";
 import { documentHeld, type Held, successHeld } from "./successes.ts";
 import { EXPUNGING, SUCCESS, UNDER_HOLD, WORDS } from "./tables.ts";
-import { accept, fieldRefused, lineOf, refuse } from "./values.ts";
+import { accept, fieldRefused, limitOf, lineOf, refuse } from "./values.ts";
 
 /** Words to go: the acts that wrote them, the project they are of, and what their rows go with, by which the hold is
  *  asked: the success, or for an outcome carried its project. */
@@ -148,4 +158,23 @@ export async function expungeRun(
     if (!removed.ok) return removed;
   }
   return accept({ expunged: true as const });
+}
+
+/** What went on under a hold, in the order it did, for the package that keeps the holds. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export function expungedUnderHold(state: State, after: number | null, limit: number) {
+  const expunged = state
+    .rows(
+      sql`SELECT u.position, e.* FROM ${UNDER_HOLD} u JOIN ${EXPUNGING} e ON e.act = u.act AND e.over = u.over WHERE u.position > ${after ?? 0} ORDER BY u.position LIMIT ${limitOf(limit, DETERMINATIONS_PAGE_MAX)}`,
+    )
+    .map((row) => ({
+      position: Number(row.position) as C.SuccessPosition,
+      project: idOf(row.project),
+      over: idOf(row.over),
+      ground: (JSON.parse(String(row.ground)) as ExpungeGround).ground,
+      by: String(row.by_actor) as Actor,
+      at: String(row.at) as Instant,
+      hold: String(row.hold) as "in_place" | "unknown",
+    }));
+  return { expunged, next: expunged.at(-1)?.position ?? (after as C.SuccessPosition | null) };
 }

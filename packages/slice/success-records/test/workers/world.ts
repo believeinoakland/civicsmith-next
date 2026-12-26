@@ -87,6 +87,10 @@ export const determinationsOf = starter("slice-determinations", (w) => {
 /** Which things in the record are the team's own acts, or that it can't be told. */
 export const ownActsOf = starter("the team's own acts", (): { own: Set<Id<string>> | null } => ({ own: new Set() }));
 
+/** Where the public reads an edition. */
+export const editionAddress = (at: { readonly case: string; readonly edition: number }) =>
+  `https://team.example/${at.case}/${at.edition}`;
+
 /** This package before anything fills its slot. */
 export const unfilledOf = starter("slice-success-records", (w) => {
   const own = w.holds(SUCCESS_RECORDS_PACKAGE);
@@ -100,6 +104,8 @@ export const unfilledOf = starter("slice-success-records", (w) => {
       inquiries: inquiriesOf(w),
       reading: questionReadingOf(w),
       publication: publicationOf(w),
+      editionAddress: (at) => editionAddress(at),
+      importing: importingOf(w),
       contents: contentsOf(w),
       norms: normsOf(w),
       bindings: bindingsOf(w),

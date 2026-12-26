@@ -13,7 +13,7 @@ import {
   outcomeStands,
 } from "@civicsmith/slice-determinations";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
-import { CASE_KIND, editionsOf, publishedEdition } from "@civicsmith/slice-publication";
+import { CASE_KIND, editionsOf, isPublished, publishedEdition } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { actRefused, mayAct, readsProject, Showing } from "./eyes.ts";
 import { type Gathered, ownActsOf } from "./own-acts.ts";
@@ -96,7 +96,7 @@ export async function outcomesGathered(
       gathered.set(id, await ownActsOf(state, project, evidenceOf(state, id)));
   return gathered;
 }
-const evidenceOf = (state: State, success: string): readonly Evidence[] =>
+export const evidenceOf = (state: State, success: string): readonly Evidence[] =>
   shownFor(state, success, "shows").map(({ shown }) => shown);
 
 /** How an outcome of a determination that rests on a held finding stands, of which `outcomeStands` tells nothing, so
@@ -140,8 +140,9 @@ export function outcomeRefused(
 
 // ---- reading what waits ----
 
-/** What an outcome's day and evidence are to the call, or `null` where it may not see what the outcome is of. */
-function outcomeSeen(
+/** What an outcome's day and evidence are to the call, or `null` where it may not see what the outcome is of. What is
+ *  withheld of it beside, `showing` remembers. */
+export function outcomeSeen(
   state: State,
   showing: Showing,
   { of }: Carried,
@@ -155,13 +156,16 @@ function outcomeSeen(
   if (of.kind === "addressed") {
     const part = consequenceOf(determinations, ctx, of.id);
     const said = part.ok ? part.value.addressed.find(({ why }) => why.act === of.statement) : undefined;
-    return said === undefined ? null : { on: dayOf(state, said.at), shownBy: said.shownBy };
+    if (said === undefined || !part.ok) return null;
+    showing.withheld ||= part.value.withheld;
+    return { on: dayOf(state, said.at), shownBy: said.shownBy };
   }
   const cure = cureOf(determinations, ctx, of.id);
   if (!cure.ok) return null;
   // What shows a cure is what shows the later act that is one.
   const by = determinationOf(determinations, ctx, cure.value.by);
   const shownBy = by.ok ? by.value.act.shownBy.map((piece) => ({ piece })) : [];
+  showing.withheld ||= cure.value.withheld || !by.ok || by.value.withheld;
   return { on: dayOf(state, cure.value.at), shownBy };
 }
 function carriedShown(
@@ -187,8 +191,32 @@ function carriedShown(
     by: one.by,
     at: one.at,
     holds,
+    withheld: showing.withheld,
   };
 }
+
+// ---- once an edition states them ----
+
+/** All of them in one commit, so that asked again after a stop it finds none told of or all. */
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+export function publishedIn(
+  state: State,
+  project: Id<string>,
+  carried: readonly C.SuccessActId[],
+  as: EditionRef,
+): Outcome<true, C.CarriedUnknown | "edition_unknown"> {
+  if (!isPublished(state.given.publication, as)) return refuse("edition_unknown");
+  return state.transact(null, (tx) => {
+    for (const id of carried) {
+      const one = carriedHeld(state, id);
+      if (one === null || one.project !== project || one.case !== as.case) return refuse("carried_unknown");
+      moveOutcome(state, tx, one, { stated: as });
+    }
+    return accept(true as const);
+  });
+}
+
+// ---- to whom they are told ----
 
 /** The project whose case it is, or `null` for one of which no edition is published. */
 function projectOfCase(state: State, asked: string): Id<string> | null {

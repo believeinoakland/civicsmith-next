@@ -37,6 +37,9 @@
       "path": "../case-checks"
     },
     {
+      "path": "../case-document"
+    },
+    {
       "path": "../content"
     },
     {
@@ -44,6 +47,9 @@
     },
     {
       "path": "../find"
+    },
+    {
+      "path": "../import"
     },
     {
       "path": "../inquiry"

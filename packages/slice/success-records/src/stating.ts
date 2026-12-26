@@ -1,0 +1,186 @@
+// One determination in the form a case states it. It is made at once from what the record holds then, but for another
+// team's work, which has to be waited for and is given.
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import type { StatedInCase } from "@civicsmith/slice-case-checks";
+import type { CaseDetermination, DeterminedOn, NormJudged, SaidAndShown } from "@civicsmith/slice-case-document";
+import type { DeterminationHeld, NormShown, RestsOnHeld } from "@civicsmith/slice-determinations";
+import { acceptedFindings, acceptedWork, type ImportedFindingRef } from "@civicsmith/slice-import";
+import { questionOf } from "@civicsmith/slice-inquiry";
+import { findingAt } from "@civicsmith/slice-publication";
+import { entityOf } from "@civicsmith/substrate-entities";
+import { normOf } from "@civicsmith/substrate-norms";
+import { dateGiven, eventOf } from "@civicsmith/substrate-time";
+import { ACT, ASKED, bindsBecause, COMPUTED, DONE, inForceBecause, isPiece, quoted } from "./said.ts";
+import type { State } from "./state.ts";
+
+type Accepted = Extract<DeterminedOn, { readonly from: "accepted" }>;
+/** Another team's finding as the case states it, `null` where it can't be told. */
+export type Work = Accepted | null;
+export const workKey = ({ imported, edition, finding }: ImportedFindingRef): string =>
+  JSON.stringify([imported, edition, finding]);
+
+/** Waits for all a case says of another team's finding. */
+// canon:hy2tqr — Reliance on another team's work discloses its publisher and stake, or that the publisher declared none
+export async function workOf(
+  state: State,
+  ctx: CallContext,
+  stated: StatedInCase,
+  ref: ImportedFindingRef,
+): Promise<Work> {
+  const { importing } = state.given;
+  const accepted = await stated.accepted(ref);
+  const facts = await acceptedWork(importing, ctx, ref);
+  const finding = acceptedFindings(importing)(ref);
+  if (accepted === null || !facts.ok || finding === null || !finding.inForce) return null;
+  const said = facts.value.says?.matterStake ?? null;
+  const stake =
+    said === "stake_none"
+      ? "none_declared"
+      : said === null || said === "stake_untold" || "expungedBy" in said
+        ? "not_read"
+        : { says: said.says };
+  // Nothing that comes with an edition says when it was published.
+  return { from: "accepted", finding: ref.finding, claim: finding.claim, accepted, stake, publishedOn: null };
+}
+
+/** Why a determination is not given in the case's form: the call may not see all of it; or something of it can't be
+ *  told now. */
+export type NotStated = "unseen" | "unread";
+type OfCase = { readonly case: Id<"CASE"> | null };
+
+/** Whether a determination is of the case at all: it rests on a finding as this case states it, or as an earlier edition
+ *  of the case did. One that rests on another version, which another case published, is that case's to state. */
+export function isOfCase(state: State, stated: StatedInCase, of: OfCase, rests: readonly RestsOnHeld[]): boolean {
+  return rests.some((on) => {
+    if (on.from !== "published") return false;
+    const found = findingAt(state.given.publication, on.at, on.finding);
+    return on.at.case === of.case || !found.ok || stated.finding(on.finding, found.value.sha256) !== null;
+  });
+}
+
+/** A finding a determination rests on; a held one has no form in a case. */
+function restStated(
+  state: State,
+  stated: StatedInCase,
+  works: ReadonlyMap<string, Work>,
+  on: RestsOnHeld,
+): DeterminedOn | null {
+  if (on.from === "held") return null;
+  if (on.from === "accepted") return works.get(workKey(on.finding)) ?? null;
+  const found = findingAt(state.given.publication, on.at, on.finding);
+  if (!found.ok) return null;
+  const { sha256, claim, manifest, strength } = found.value;
+  const here = stated.finding(on.finding, sha256);
+  if (here !== null) return { from: "this_case", finding: here };
+  const address = state.given.editionAddress(on.at);
+  if (claim === null || address === null) return null;
+  return {
+    from: "published",
+    case: on.at.case,
+    edition: on.at.edition,
+    finding: on.finding,
+    claim,
+    published: { manifest, address, strength },
+  };
+}
+
+/** What the rows of a norm say on one side, by the words of what shows it. */
+function sideStated(state: State, stated: StatedInCase, norm: NormShown, side: "asked" | "done"): SaidAndShown | null {
+  const pieces = norm.rows.flatMap(({ requires, did }) =>
+    side === "asked" ? [requires] : did !== null && isPiece(did) ? [did.piece] : [],
+  );
+  const own = [...new Map(pieces.map((piece) => [JSON.stringify([piece.document, piece.address]), piece])).values()];
+  const computed = side === "asked" ? [] : norm.rows.flatMap(({ did }) => (did === null || isPiece(did) ? [] : [did]));
+  const shownBy = stated.shownBy([
+    ...own.map((piece) => ({ piece })),
+    ...[...new Set(computed.map(({ calculation }) => calculation))].map((calculation) => ({ calculation })),
+  ]);
+  if (shownBy.length === 0) return null;
+  const carried = shownBy.map((one) => !("notCarried" in one));
+  const says = [
+    ...quoted(state, own, carried, side === "asked" ? ASKED : DONE),
+    ...carried.slice(own.length).map((is) => (is ? COMPUTED.shown : COMPUTED.notCarried)),
+  ];
+  return { says: [...new Set(says)].join(" "), shownBy: once(shownBy) };
+}
+const once = <T>(all: readonly T[]): readonly T[] => [
+  ...new Map(all.map((one) => [JSON.stringify(one), one])).values(),
+];
+
+function normStated(
+  state: State,
+  ctx: CallContext,
+  stated: StatedInCase,
+  office: string,
+  norm: NormShown,
+): NormJudged | NotStated {
+  const { norms, inquiries } = state.given;
+  const held = normOf(norms, ctx, norm.norm);
+  const { inForce, binds, outcome } = norm;
+  if (!held.ok || inForce === null || binds === null) return "unseen";
+  const asked = sideStated(state, stated, norm, "asked");
+  // One that doesn't read as it did is told by no case until a member has looked.
+  if (outcome === "undetermined" || asked === null) return "unread";
+  if (inForce.answer !== "in_force" && inForce.answer !== "undetermined") return "unread";
+  const questions = outcome === "unclear" ? norm.questions.map((one) => questionOf(inquiries, ctx, one)) : [];
+  if (questions.some(({ ok }) => !ok)) return "unseen";
+  const { citation } = held.value;
+  return {
+    norm: norm.norm,
+    title: citation,
+    citedAs: citation,
+    portion: norm.portion,
+    inForce: { answer: inForce.answer, because: inForceBecause(inForce) },
+    binding: { answer: binds.answer, body: office, because: bindsBecause(binds) },
+    outcome,
+    asked,
+    done: sideStated(state, stated, norm, "done"),
+    questions: questions.flatMap((one) => (one.ok ? [one.value.words] : [])),
+  };
+}
+
+/** States a determination that stands; or says why the case can't. */
+// canon:16nmcn — Determination
+// canon:nh6ewp — The published form of an obligation-against-act finding
+// canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
+export function determinationStated(
+  state: State,
+  ctx: CallContext,
+  stated: StatedInCase,
+  held: DeterminationHeld,
+  works: ReadonlyMap<string, Work>,
+): CaseDetermination | NotStated {
+  const { entities, time } = state.given;
+  if (held.withheld || held.act.event === null) return "unseen";
+  const event = eventOf(time, ctx, held.act.event);
+  const office = entityOf(entities, ctx, held.act.office);
+  const actors = held.act.actors.map(({ entity }) => entityOf(entities, ctx, entity));
+  if (!event.ok || !office.ok || actors.some(({ ok }) => !ok)) return "unseen";
+  const rests = held.rests.map((on) => restStated(state, stated, works, on));
+  const norms = held.norms.map((norm) => normStated(state, ctx, stated, office.value.label, norm));
+  if (norms.includes("unseen")) return "unseen";
+  if (rests.includes(null) || norms.includes("unread")) return "unread";
+  return {
+    determination: held.determination,
+    act: {
+      what: ACT[event.value.kind],
+      office: office.value.label,
+      when: dateGiven(event.value),
+      actedBy: [...new Set(actors.flatMap((one) => (one.ok ? [one.value.label] : [])))],
+    },
+    rests: once(rests as readonly DeterminedOn[]),
+    norms: norms as readonly NormJudged[],
+    cause: causeStated(stated, held) ?? "not_established",
+    by: stated.credit(held.by),
+    at: stated.moment(held.at),
+  };
+}
+/** The cause where the case can show one: the act fell short, the member's words are held, and something that the case
+ *  carries shows it. */
+export function causeStated(stated: StatedInCase, { cause, norms }: DeterminationHeld): SaidAndShown | null {
+  if (cause === null || cause.says.words === null) return null;
+  if (!norms.some(({ outcome }) => outcome === "noncompliant")) return null;
+  const shownBy = once(stated.shownBy(cause.shownBy));
+  return shownBy.some((one) => !("notCarried" in one)) ? { says: cause.says.words, shownBy } : null;
+}

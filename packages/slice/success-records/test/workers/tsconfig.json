@@ -217,6 +217,9 @@
     },
     {
       "path": "../../../../slice/case-checks"
+    },
+    {
+      "path": "../../../../slice/case-judging"
     }
   ]
 }

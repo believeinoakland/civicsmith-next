@@ -9833,6 +9833,9 @@ importers:
       '@civicsmith/slice-case-checks':
         specifier: workspace:*
         version: link:../case-checks
+      '@civicsmith/slice-case-document':
+        specifier: workspace:*
+        version: link:../case-document
       '@civicsmith/slice-content':
         specifier: workspace:*
         version: link:../content
@@ -9842,6 +9845,9 @@ importers:
       '@civicsmith/slice-find':
         specifier: workspace:*
         version: link:../find
+      '@civicsmith/slice-import':
+        specifier: workspace:*
+        version: link:../import
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../inquiry
@@ -9930,9 +9936,9 @@ importers:
       '@civicsmith/slice-bias':
         specifier: workspace:*
         version: link:../bias
-      '@civicsmith/slice-case-document':
+      '@civicsmith/slice-case-judging':
         specifier: workspace:*
-        version: link:../case-document
+        version: link:../case-judging
       '@civicsmith/slice-case-preparation':
         specifier: workspace:*
         version: link:../case-preparation
@@ -9948,9 +9954,6 @@ importers:
       '@civicsmith/slice-docket':
         specifier: workspace:*
         version: link:../docket
-      '@civicsmith/slice-import':
-        specifier: workspace:*
-        version: link:../import
       '@civicsmith/slice-import-keeping':
         specifier: workspace:*
         version: link:../import-keeping
