@@ -54,3 +54,10 @@
 - Arch: ten packages of 940 = two units of five, B#4, on K, inside 935. TELL B#4 when K is safe to build on (after read3 mends + my look; no more blind reads of K unless large)
 - 950 (kept2) read2 runs; then land with merged.sh 950 n9mqv0s0c,ng824g28q. Tell Arch at landing: nnp66pceb 3rd report (case-checks composeCase states kept words through a cited look): who has it?
 - Arch: 941 and sm-23-e together put norms at ~100,140: whichever lands SECOND shortens first; lines: scratch/port-b4/runs/p2-norms-shorter.md on claude/port-b4-scratch; send Arch which lines taken
+- nnp66pceb assigned (Port 24, B#4). 950 read2: 2 findings in register-imports told.ts; mender runs; then I read the diff and land
+- K mender told: limit 3d7khy for notes on persons/organisations (slot from withholding), list keeps note. B#4 q0/q1/q2 build on 3342009ef; WRITE B#4 when K safe. P1 (contracts' party!) must take it after
+- Arch 21:36: 952 (sm-23-e) lands FIRST; then 941: merge main, shorten norms from B#4's list, send Arch the lines, land. Watcher on 952 runs
+- 941 mends3 done 73b154a3a; read4 (short) runs while 952 lands; raise notice reevaluation fallNow
+- nr5373ct1 raised (reevaluation CauseId), Arch told to assign
+- 946 mends done ca4bcf1ff; read3 runs; then merge main, land (closes none)
+- p1b WAITS on K's next commit (a71bbc056; left.md has steps + a script for ReadThen's new shape readIn/seenBy). When K's mender returns: small-p1b again from build with SAY (merge K; take limit for contract's party: 3d7khy), then it gets its blind check
