@@ -1,4 +1,5 @@
 # left.md, flb2-q2, after part 5 of 5: everything is built and pushed (0915254ba); account.md is the whole account
+**After the fixing of the blind findings:** (1) below is done without heads: the three lines of src/workbooks.ts are made, main is merged in (to 01ae61cae), and heads merges without a conflict; after-heads.py is not to be run. (2) stands.
 **Left before the landing:** (1) heads on main, then `after-heads.py`, as below; (2) `standards-test.patch` applied in substrate/standards (another package, so not done here), then its incorporate.cases.ts; (3) the blind check. Merge claude/sm-b3-k and main again first; on 26 December nothing new stood on claude/sm-b3-k, and main had moved to 963.
 **After it, before `registerSentLetters` is called:** slice/determinations, by "Must act" of flb2-q2.md. Open for the coordinator: whether a target's reading in analysis should carry the note live (account.md, decisions).
 What follows is as part 4 left it; its section "Where a note will stand" is built.
