@@ -122,6 +122,23 @@ import type { Calendar, ProgressionUnknown, StageUnknown } from "@civicsmith/sub
 import type { Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
 import type { Norms, NormUnknown } from "@civicsmith/substrate-norms";
 import type { Organisations } from "@civicsmith/substrate-organisations";
+import {
+  actionKinds as actionKindsImpl,
+  changeAction as changeActionImpl,
+  changeWithReason as changeWithReasonImpl,
+  createAction as createActionImpl,
+  moveAction as moveActionImpl,
+  suggestOffices as suggestOfficesImpl,
+} from "./src/declare.ts";
+import {
+  createFor as createForImpl,
+  judgeAddressee as judgeAddresseeImpl,
+  judgeStated as judgeStatedImpl,
+  linkMatter as linkMatterImpl,
+} from "./src/for-above.ts";
+import { ACTION_PACKAGE as ACTION_PACKAGEImpl } from "./src/package.ts";
+import { startActions as startActionsImpl } from "./src/start.ts";
+import { MAX as ACTION_MAXImpl, TEXT_MAX as ACTION_TEXT_MAXImpl } from "./src/values.ts";
 
 export type {
   ActionActId,
@@ -220,7 +237,7 @@ export {
  *  with no copy. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
-export declare const ACTION_PACKAGE: PackageDeclaration<MeaningScope>;
+export const ACTION_PACKAGE: PackageDeclaration<MeaningScope> = ACTION_PACKAGEImpl;
 
 /** What its rows name, for an export. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -284,13 +301,13 @@ export type ActionConsumer =
  *  `startActionKeeping`. */
 // canon:trykz1 — Asking and asserting
 // canon:6yerxn — A member takes every act that commits the team
-export declare const startActions: (
+export const startActions: (
   start: ActionStart,
 ) => Outcome<
   Actions,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startActionsImpl;
 
 /** Takes the handle, and returns what action does over its own rows once a team's copy is put back: the tying of
  *  replies to steps starts anew, which ties nothing twice. */
@@ -315,18 +332,18 @@ export declare const ACTION_ITEMS: readonly [ItemKind<BasisMovedCode>];
 /** The longest texts, in characters: what an action asks for, a reason, an account of what was sent or came, a stake or
  *  an outcome; a name for an action, a note, a described audience, a promise or an office's words; a role, a means of
  *  sending or a law's citation. */
-export declare const ACTION_TEXT_MAX: { readonly long: 2000; readonly note: 500; readonly name: 200 };
+export const ACTION_TEXT_MAX: { readonly long: 2000; readonly note: 500; readonly name: 200 } = ACTION_TEXT_MAXImpl;
 
 /** The most one action holds of each: offices copied; partners; laws; things it rests on; records it seeks; claims laid
  *  out for one reply. */
-export declare const ACTION_MAX: {
+export const ACTION_MAX: {
   readonly copied: 20;
   readonly partners: 20;
   readonly laws: 12;
   readonly rests: 50;
   readonly seeks: 12;
   readonly claims: 50;
-};
+} = ACTION_MAXImpl;
 
 /** One of those bounds is passed, or something is given twice; facts name which (`field`), and of a bound how many
  *  were given and how many may be (`size`, `bound`). */
@@ -379,11 +396,11 @@ export type AddresseeRefused = "addressee_refused";
  *  addressed so, or refuses as `createAction` would. It answers at once. */
 // canon:01a54q — An action is addressed to a role, never to a private individual
 // canon:dw24zk — The addressee comes from the record's register of offices, never from a typed name
-export declare const judgeAddressee: (
+export const judgeAddressee: (
   actions: Actions,
   ctx: CallContext,
   to: AddresseeAsked,
-) => Outcome<true, AddresseeRefused | EntityUnknown | TextMalformed, OffendingItems>;
+) => Outcome<true, AddresseeRefused | EntityUnknown | TextMalformed, OffendingItems> = judgeAddresseeImpl;
 
 /** An office the record says keeps or answers for something, and the line that says so. */
 // canon:dw24zk — The addressee comes from the record's register of offices, never from a typed name
@@ -397,12 +414,12 @@ export type OfficeSuggested = {
  *  suggestions; none says that the record names none. For an office since corrected, the one the record reads in its
  *  place is given. It chooses nobody. */
 // canon:dw24zk — The addressee comes from the record's register of offices, never from a typed name
-export declare const suggestOffices: Op<
+export const suggestOffices: Op<
   { readonly about: string },
   { readonly offices: readonly OfficeSuggested[] },
   ArgumentsMalformed | EntityUnknown,
   "look"
->;
+> = suggestOfficesImpl;
 
 // ---- its kind and its laws ----
 
@@ -413,12 +430,12 @@ export type KindUnknown = "kind_unknown";
 /** Takes an office or `null`, and answers the kinds of action a member can start, by risk, those the profiles give for
  *  that office first. */
 // canon:ws0537 — See what actions are available against an office
-export declare const actionKinds: Op<
+export const actionKinds: Op<
   { readonly office: string | null },
   { readonly kinds: readonly KindShown[] },
   ArgumentsMalformed | EntityUnknown,
   "look"
->;
+> = actionKindsImpl;
 
 /** A law that governs an action, unchecked: its level, its citation as the member writes it, and the norm the record
  *  holds of it, or `null`. */
@@ -523,7 +540,7 @@ export type StatedRefused =
  *  `slice/action-dates` shows it. */
 // canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
 // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
-export declare const judgeStated: (
+export const judgeStated: (
   actions: Actions,
   ctx: CallContext,
   states: ActionAsked,
@@ -537,7 +554,7 @@ export declare const judgeStated: (
   },
   ActionUnknown | PositionCode | TextMalformed,
   OffendingItems
->;
+> = judgeStatedImpl;
 
 /** Takes what an action states and starts it, as `planned`. Seeking evidence is held back by nothing, before any case
  *  exists. It waits for no other member and sends nothing. Rung: reversible. */
@@ -545,12 +562,8 @@ export declare const judgeStated: (
 // canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
 // canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
 // canon:6yerxn — A member takes every act that commits the team
-export declare const createAction: Op<
-  ActionAsked,
-  { readonly action: ActionHeld },
-  ActRefused | StatedRefused,
-  "authored"
->;
+export const createAction: Op<ActionAsked, { readonly action: ActionHeld }, ActRefused | StatedRefused, "authored"> =
+  createActionImpl;
 
 // ---- changing what it says ----
 
@@ -590,7 +603,7 @@ export type ContactUnknown = "contact_unknown";
  *  reversible. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:0zcpjb — Press terms are noted on each press action
-export declare const changeAction: Op<
+export const changeAction: Op<
   { readonly action: string; readonly seen: string; readonly change: ActionChange },
   { readonly action: ActionHeld },
   | ActRefused
@@ -608,7 +621,7 @@ export declare const changeAction: Op<
   | DayMalformed
   | TooMany,
   "authored"
->;
+> = changeActionImpl;
 
 /** One thing changed about an action that needs the member's reason. `tier`, the risk they judge it to carry.
  *  `laws`, the whole list of those that govern it. `claims_breach`, whether its text says that a norm was broken,
@@ -638,7 +651,7 @@ export type LawCited = "law_cited";
 // canon:4fg23w — Three scopes of confidentiality, each set and removed by a member's act with a reason, never retroactive
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-export declare const changeWithReason: Op<
+export const changeWithReason: Op<
   { readonly action: string; readonly seen: string; readonly change: ReasonedChange; readonly reason: Wording },
   { readonly action: ActionHeld },
   | ActRefused
@@ -652,7 +665,7 @@ export declare const changeWithReason: Op<
   | DayMalformed
   | TooMany,
   "authored"
->;
+> = changeWithReasonImpl;
 
 // ---- moving it ----
 
@@ -671,12 +684,12 @@ export type MoveAsked =
 // canon:mqv3vn — What the team chose changes only by a member's act
 // canon:59z3wa — An action's states
 // canon:6yerxn — A member takes every act that commits the team
-export declare const moveAction: Op<
+export const moveAction: Op<
   { readonly action: string; readonly seen: string; readonly move: MoveAsked; readonly reason: Wording },
   { readonly action: ActionHeld },
   ActRefused | ActionMoved | MoveIllegal,
   "authored"
->;
+> = moveActionImpl;
 
 // ---- what was sent, what came back ----
 
@@ -1015,13 +1028,13 @@ export declare const expungeActionWords: (
  *  `createAction` does, so that the option and its action land together (rule: what an act within another package's
  *  transaction does). It is for `slice/plans`. */
 // canon:99rc80 — How the parts of Action connect
-export declare const createFor: (
+export const createFor: (
   actions: Actions,
   tx: Transaction,
   ctx: CallContext,
   states: ActionAsked,
   from: { readonly plan: Id<string>; readonly option: string },
-) => Outcome<ActionId, ActRefused | StatedRefused, OffendingItems>;
+) => Outcome<ActionId, ActRefused | StatedRefused, OffendingItems> = createForImpl;
 
 /** What `changeIn` makes of an action: any one change a member makes with or without a reason, or how a reply bears
  *  on each claim. */
@@ -1076,13 +1089,13 @@ export declare const changeIn: (
 /** Takes the handle, an open transaction, the context of a member's own act, a reply and a matter of a plan, and links
  *  the matter as having arisen from the reply. It is for `slice/plans`. */
 // canon:j4zh0b — A response that may itself be an infraction becomes a new suspected matter, linked both ways
-export declare const linkMatter: (
+export const linkMatter: (
   actions: Actions,
   tx: Transaction,
   ctx: CallContext,
   entry: Id<string>,
   matter: Id<string>,
-) => Outcome<true, ActRefused | EntryUnknown, OffendingItems>;
+) => Outcome<true, ActRefused | EntryUnknown, OffendingItems> = linkMatterImpl;
 
 // ---- a slot a higher package fills ----
 

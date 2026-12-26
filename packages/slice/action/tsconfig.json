@@ -13,6 +13,9 @@
       "path": "../../found/jurisdictions"
     },
     {
+      "path": "../../intake/capture"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {
@@ -32,6 +35,9 @@
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../../kernel/work"
     },
     {
       "path": "../action-keeping"
