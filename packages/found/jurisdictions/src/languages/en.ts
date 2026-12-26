@@ -42,6 +42,7 @@ export const en: {
     "phone_heading_words",
     "address_part_heading_words",
     "other_address_heading_words",
+    "counting_heading_words",
   ],
   words: {
     months: [
@@ -711,6 +712,20 @@ export const en: {
       { pattern: { re: R`url` } },
       { pattern: { re: R`electronic` } },
       { pattern: { re: R`(?:\be-mail|email|web|ip)address` } },
+    ],
+    counting_heading_words: [
+      { pattern: { re: R`(?:[#%]|no|nbr|num|number|numbers) of` }, value: "before" },
+      { pattern: { re: R`(?:[#%]|nbr|num) (?:.* )?(?:addresses|(?:tele|cell)?phones)` }, value: "before" },
+      { pattern: { re: R`how many` }, value: "before" },
+      { pattern: { re: R`count|total|sum|quantity|qty` }, value: "before" },
+      { pattern: { re: R`average|avg|mean|median|percent|percentage|pct` }, value: "before" },
+      { pattern: { re: R`counts?|totals?|quantity|qty` }, value: "after" },
+      { pattern: { re: R`average|avg|percent|percentage|pct|rate|per|%` }, value: "after" },
+      {
+        pattern: { re: R`addresses (?:inspected|visited|canvassed|surveyed|reached|contacted|notified|served)` },
+        value: "after",
+      },
+      { pattern: { re: R`(?:(?:tele|cell)?phone|mobile|fax) (?:calls|minutes)` }, value: "after" },
     ],
     ...enPhrases,
   },

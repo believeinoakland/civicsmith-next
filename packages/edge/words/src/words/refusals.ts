@@ -2250,7 +2250,7 @@ export const REFUSALS = {
   population_missing: ["It isn't said out of how many this is counted.", "Say what the whole is."],
   port_refused: ["Part of what this needs could not be read.", "Look at the table or document it is made from."],
   range_refused: [
-    "These cells hold formulas, overlap others already used, or do not form a rectangle.",
+    "These cells hold formulas, overlap others already used, or do not form a rectangle; or a phone number or street address was left out of one of them.",
     "Choose the cells again.",
   ],
   ranking_refused: [

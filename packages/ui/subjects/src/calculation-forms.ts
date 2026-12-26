@@ -80,7 +80,14 @@ const periodGiven = (view: CalculationView, { typed }: Given): { period: object 
 
 // ---- a table ----
 
-/** Reading a table in: its document, the names of its columns, and then what each holds and what is said of the data. */
+/** The field in which a member says of a column whose its contacts are: by the column's name, so that what was said of
+ *  one is never said of another that comes to stand in its place. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+const contactsAt = (view: CalculationView, name: string): string => at(view, `contacts-${encodeURIComponent(name)}`);
+
+/** Reading a table in: its document, the names of its columns, and then what each holds and what is said of the data.
+ *  That the phone numbers and addresses in a column are nobody's own is said of it only where the member chooses so. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:xx49fh — Checking a claim: terms and period first, a table, a recipe, a result with its denominator, then acceptance
 export function aTable(view: CalculationView): View {
   const { memory, remember, go } = view;
@@ -128,6 +135,12 @@ export function aTable(view: CalculationView): View {
             words: said(codeWord("analysis", value)),
           })),
         ]),
+        menu(
+          contactsAt(view, name),
+          "screen.calculation.contacts",
+          [{ value: "not_personal", words: said(codeWord("analysis", "not_personal")) }],
+          "screen.calculation.contacts-help",
+        ),
       ),
     ),
     columns.length === 0 ? null : dataFields(view),
@@ -161,6 +174,7 @@ export function aTable(view: CalculationView): View {
                   unit: typed(at(view, `unit-${nth}`)).trim() || null,
                   combinedMeasure: false,
                   locale: of(at(view, `locale-${nth}`)) || null,
+                  ...(of(contactsAt(view, name)) === "not_personal" && { contacts: "not_personal" }),
                 })),
                 vintage: null,
                 focus: null,
