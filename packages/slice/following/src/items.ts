@@ -360,7 +360,7 @@ function unreadBy(why: readonly NotRead[], { running, failing }: ReadingsTold) {
   const held = MEMBERS_CAN_END.find((one: MembersCanEnd) => why.includes(one));
   if (held !== undefined) return { code: held, since: null, turn: next, values: { next } };
   if (failing !== null) {
-    const { why: code, since, ...values } = failing;
+    const { why: code, since, other: _, ...values } = failing;
     return { code, since, turn: since, values: { ...values, since } };
   }
   return overdue ? { code: "overdue" as const, since: next, turn: next, values: { next } } : null;

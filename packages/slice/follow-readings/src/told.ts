@@ -20,7 +20,7 @@ import {
 } from "./state.ts";
 import { DUE, type LookState, NOTHING_READ, OUR_OWN, type ReadingState } from "./states.ts";
 import { ADDRESS, LOOK, READING, TURN } from "./tables.ts";
-import { runningAs } from "./turns.ts";
+import { endsOpen, placed, runningAs } from "./turns.ts";
 import { accept, limitOf } from "./values.ts";
 
 /** A look as the contract tells it, with what is told of it beside: its row, where it stands, and what its rows show and
@@ -204,7 +204,9 @@ class Failing {
   #heldBack = 0;
   #since: Instant | null = null;
   #heldSince: Instant | null = null;
-  #last: { readonly why: C.WhyNothingRead; readonly leadsTo: string | null } | null = null;
+  #last: C.NothingRead | null = null;
+  /** The latest of the other sort than the last: the source's or the file's where that is the team's own. */
+  #other: C.NothingRead | null = null;
   over = false;
 
   take(held: ReadingHeld): void {
@@ -219,7 +221,9 @@ class Failing {
     // the run nor says anew why the source failed.
     if (why === undefined) return;
     const leads = judged.find(({ came }) => came === "leads_elsewhere")?.one.look.movedTo ?? null;
-    this.#last ??= { why, leadsTo: why === "leads_elsewhere" ? leads : null };
+    const one: C.NothingRead = { why, leadsTo: why === "leads_elsewhere" ? leads : null };
+    if (this.#last === null) this.#last = one;
+    else if (OUR_OWN.has(why) !== OUR_OWN.has(this.#last.why)) this.#other ??= one;
     if (OUR_OWN.has(why)) {
       this.#heldBack += 1;
       this.#heldSince = held.taken;
@@ -231,7 +235,7 @@ class Failing {
   told(): C.ReadingsTold["failing"] {
     const since = this.#since ?? this.#heldSince;
     if (this.#last === null || since === null) return null;
-    return { times: this.#times, since, heldBack: this.#heldBack, ...this.#last };
+    return { times: this.#times, since, heldBack: this.#heldBack, ...this.#last, other: this.#other };
   }
 }
 
@@ -307,32 +311,46 @@ export const toldOf: typeof C.toldOf = (handle, ctx, followed) => {
 
 type Place = { readonly place: string | null; readonly followed: string };
 
+/** Those whose place says a turn that won't come, since a policy is over at once and its row only once that is recorded. */
+function restingIn(state: State, of: C.DueAsked["of"]): string {
+  const resting: string[] = [];
+  for (const rows of placed(state, of)) {
+    const ids = rows.map(({ followed }) => followed);
+    const running = runningAs(state, ids, standingOf(state, ids));
+    resting.push(...ids.filter((_, i) => running[i]?.next === null));
+  }
+  return JSON.stringify(resting);
+}
+
 /** A batch of a list's order: those with a turn to come, by the turn; then those with none, or whose last day has
- *  passed, by their ids. */
-function batchAfter(state: State, asked: C.DueAsked, after: Place | null): readonly Place[] {
-  const now = state.now();
+ *  passed, by their ids, and with them those that `resting` names. */
+function batchAfter(state: State, asked: C.DueAsked, after: Place | null, resting: () => string): readonly Place[] {
   const { of } = asked;
+  const ends = endsOpen(state, of);
   const among = asked.among === null ? null : JSON.stringify(asked.among);
-  const placed = (row: Row): Place => ({ place: orNull(row.place), followed: String(row.followed) });
+  const placeIn = (row: Row): Place => ({ place: orNull(row.place), followed: String(row.followed) });
   if (after === null || after.place !== null) {
     const coming = state
       .rows(
-        sql`SELECT followed, place FROM ${TURN} WHERE kind = ${of} AND place IS NOT NULL AND (until IS NULL OR until > ${now})
-            AND (place, followed) > (${after?.place ?? ""}, ${after?.followed ?? ""})
+        sql`SELECT followed, next AS place FROM ${TURN} WHERE kind = ${of} AND next IS NOT NULL
+            AND (until IS NULL OR next < (SELECT value FROM json_each(${ends}) WHERE key = until))
+            AND (next, followed) > (${after?.place ?? ""}, ${after?.followed ?? ""})
             AND (${among} IS NULL OR followed IN (SELECT value FROM json_each(${among})))
-            ORDER BY place, followed LIMIT ${ASKED_MOST}`,
+            ORDER BY next, followed LIMIT ${ASKED_MOST}`,
       )
-      .map(placed);
+      .map(placeIn);
     if (coming.length > 0) return coming;
   }
   return state
     .rows(
-      sql`SELECT followed, NULL AS place FROM ${TURN} WHERE kind = ${of} AND (place IS NULL OR until <= ${now})
+      sql`SELECT followed, NULL AS place FROM ${TURN} WHERE kind = ${of}
+          AND (next IS NULL OR (until IS NOT NULL AND next >= coalesce((SELECT value FROM json_each(${ends}) WHERE key = until), ''))
+               OR followed IN (SELECT value FROM json_each(${resting()})))
           AND followed > ${after?.place === null ? after.followed : ""}
           AND (${among} IS NULL OR followed IN (SELECT value FROM json_each(${among})))
           ORDER BY followed LIMIT ${ASKED_MOST}`,
     )
-    .map(placed);
+    .map(placeIn);
 }
 
 const isAsked = (which: C.DueAsked["which"], told: C.ReadingsTold): boolean =>
@@ -359,8 +377,13 @@ export const dueAmong: typeof C.dueAmong = <T>(
   const items: T[] = [];
   let last: Place | null = null;
   let after = from.value === null ? null : (JSON.parse(from.value) as Place);
+  let known: string | null = null;
+  const resting = () => {
+    known ??= restingIn(state, asked.of);
+    return known;
+  };
   for (;;) {
-    const batch = batchAfter(state, asked, after);
+    const batch = batchAfter(state, asked, after, resting);
     const end = batch.at(-1);
     if (end === undefined) return accept({ items, next: null, paused });
     const ids = batch.map(({ followed }) => followed);
@@ -371,6 +394,8 @@ export const dueAmong: typeof C.dueAmong = <T>(
       const [turn, place] = [running[i], batch[i]];
       if (one === null || seen[i] !== true || !turn || place === undefined || kindOf(one.followed) !== asked.of)
         continue;
+      // One without a turn to come, whatever its row says still, is told among the last.
+      if (turn.next === null && place.place !== null) continue;
       const told = toldAs(state, sees, one, turn);
       if (!isAsked(asked.which, told)) continue;
       const item = tell(one.followed, told);

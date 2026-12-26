@@ -1,7 +1,6 @@
 // The files file safety knows of: a row for each file of a document, whether a call may see it, and the file as the
-// scanner and this package's readers are given it.
+// scanner is given it.
 import type { Target } from "@civicsmith/fleet-file-scanner";
-import type { RangeSource } from "@civicsmith/found-formats-container";
 import { type FileArrived, filesArrived } from "@civicsmith/intake-capture";
 import { type Id, parseSha256, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -155,14 +154,3 @@ export const targetOf = (
   { file, bytes }: { readonly file: Sha256Hex; readonly bytes: number },
   files: "captured" | "derived" = "captured",
 ): Target => ({ digest: file, objects: [{ key: state.given.keyOf(files, file), bytes, digest: file }] });
-
-/** A captured file as this package's readers read it, by ranges. */
-export const sourceOf = (state: SafetyState, file: Sha256Hex, size: number): RangeSource => ({
-  size,
-  read: async (offset, length) => {
-    if (length === 0) return new Uint8Array();
-    const got = await state.given.raw.read(file, offset, length);
-    if (!got.ok) throw new Error(`file safety: the file could not be read (${got.code})`);
-    return got.value;
-  },
-});

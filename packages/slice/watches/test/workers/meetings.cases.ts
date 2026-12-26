@@ -15,12 +15,12 @@ const AGENDA = "https://board.example.gov/agenda";
 
 const zoneOf = (w: World): string => (w.jurisdiction().view.time_zone as unknown as { value: string }).value;
 /** Has the body's regular meetings held, on every second Tuesday at 19:00: the next is on 12 January 2027. */
-const regular = (w: World, body: string, observed: Id<string>) =>
+const regular = (w: World, body: string, observed: Id<string>, zone = zoneOf(w)) =>
   w.done("ann", holdRecurrence, {
     body,
     rule: "FREQ=MONTHLY;BYDAY=2TU",
     start: "2026-01-13T19:00",
-    zone: zoneOf(w),
+    zone,
     from: { observed: { document: observed, extent: { kind: "document", ref: "document" } } },
   });
 const said = (w: World, value: string) => ({
@@ -38,6 +38,14 @@ const meeting = (w: World, body: string, value: string, status = "scheduled") =>
     concerns: [body],
     within: null,
   });
+/** Has a meeting moved to another time, as the clerk said. */
+async function moved(w: World, event: string, to: string): Promise<void> {
+  const later = said(w, to);
+  const attested = await w.done("ann", attest, { event, attestation: later });
+  const attestation = attested.attestations.at(-1)?.id ?? assert.fail();
+  await w.done("ann", chooseGoverning, { event, attestation, reason: "It is the notice's day." });
+  await w.done("ann", setStatus, { event, status: "rescheduled", attestation: later });
+}
 /** Of a next meeting as it is told: where it is from, and how long before it the look is due. */
 const next = async (w: World, document: string) => {
   const named = await w.done("bo", meetingsNamed, { document });
@@ -90,13 +98,16 @@ export const Cases = casesObject({
     const body = await entity(w, "body", "Selectboard");
     await regular(w, body, document);
     const { id: event } = await meeting(w, body, "2027-01-12T19:00");
-    const later = said(w, "2027-01-14T19:00");
-    const attested = await w.done("ann", attest, { event, attestation: later });
-    const attestation = attested.attestations.at(-1)?.id ?? assert.fail();
-    await w.done("ann", chooseGoverning, { event, attestation, reason: "It is the notice's day." });
-    await w.done("ann", setStatus, { event, status: "rescheduled", attestation: later });
+    await moved(w, event, "2027-01-14T19:00");
     await w.done("ann", nameMeetings, { document, meetings: { body, notice: NOTICE } });
     assert.deepEqual(await next(w, document), { day: "2027-01-14", from: "held", hours: NOTICE_HOURS });
+
+    // One day where the team is, and two where the body's rule counts them.
+    const abroad = await entity(w, "body", "Joint commission");
+    await regular(w, abroad, document, "UTC");
+    await moved(w, (await meeting(w, abroad, "2027-01-12T10:00")).id, "2027-01-12T20:00");
+    await w.done("ann", nameMeetings, { document, meetings: { body: abroad, notice: NOTICE } });
+    assert.deepEqual(await next(w, document), { day: "2027-01-13", from: "held", hours: NOTICE_HOURS });
   },
 
   // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake

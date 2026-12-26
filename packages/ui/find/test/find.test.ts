@@ -770,21 +770,21 @@ test("that nothing changed is said of a watched number only once it was read, an
   // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
   const told = (failing: object | null) =>
     followed(same, failing).keys.filter((key) => /\.failing|why-nothing-read|moved-to/.test(key));
-  // Why the last reading brought nothing stands beside the count that it is among.
-  assert.deepEqual(told({ times: 2, since: AT, heldBack: 0, why: "leads_elsewhere", leadsTo: "https://b.example" }), [
-    "screen.watched.failing",
-    codeWord("following", "leads_elsewhere"),
-    "screen.watched.moved-to",
-  ]);
-  const paced = { why: "held_by_our_pacing", leadsTo: null };
+  // Why a reading brought nothing stands beside the count that it is among.
+  assert.deepEqual(
+    told({ times: 2, since: AT, heldBack: 0, why: "leads_elsewhere", leadsTo: "https://b.example", other: null }),
+    ["screen.watched.failing", codeWord("following", "leads_elsewhere"), "screen.watched.moved-to"],
+  );
+  const paced = { why: "held_by_our_pacing", leadsTo: null, other: null };
   const held = codeWord("following", "held_by_our_pacing");
   assert.deepEqual(told({ times: 0, since: AT, heldBack: 3, ...paced }), [
     "screen.watched.failing-held-alone",
     "screen.watched.failing-held-means",
     held,
   ]);
-  assert.deepEqual(told({ times: 1, since: AT, heldBack: 1, ...paced }), [
+  assert.deepEqual(told({ times: 1, since: AT, heldBack: 1, ...paced, other: { why: "refused", leadsTo: null } }), [
     "screen.watched.failing",
+    codeWord("following", "refused"),
     "screen.watched.failing-held",
     "screen.watched.failing-held-means",
     held,

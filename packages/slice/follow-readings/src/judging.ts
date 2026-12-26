@@ -280,10 +280,9 @@ function tellDocuments(
           (later.document !== null && document !== null && !isSame(state, ctx, later.document, document));
     const told = heldOf(on).filter((held) => {
       if (held === text && look.told === text) return true;
-      const said = saidOf(held);
-      const isAnew = said?.status === status && stoodOtherwise(state, ctx, look, { held, status, since: said.at });
+      const isAnew = (then: Instant) => stoodOtherwise(state, ctx, look, { held, status, then });
       const served = status === "modified" && document !== null ? { served: document } : {};
-      const met = { by: PACKAGE_NAME, isAnew, ...served };
+      const met = { by: PACKAGE_NAME, at: servedAt(state, ctx, look), isAnew, ...served };
       const only = isOver ? "flag" : undefined;
       return recordSourceStatus(state.given.capturing, tx, ctx, held as Id<string>, status, only, met).ok;
     });
@@ -333,22 +332,30 @@ function tellDocuments(
   return undo(isOrdinary ? [...undone, document] : undone) ? "unchanged" : null;
 }
 
-/** Whether the looks made since a document's source was last told to stand so found it to stand otherwise, so that what a
- *  look finds now is another change or removal than the one told then: one gone was served again, or one changed served
- *  that document again or was gone. */
+/** Whether the looks at an address show that, between a look and another moment, the source of a document stood otherwise
+ *  than the look finds it, so that what it finds is another change or removal than one told of that moment: one gone was
+ *  served, or one changed served that document again or was gone. In between is by when the source served or answered
+ *  each, since a look may be judged late, and an archive's copy is older than the look that met it. */
 function stoodOtherwise(
   state: State,
   ctx: CallContext,
   look: LookKept,
-  { held, status, since }: { readonly held: string; readonly status: "modified" | "removed"; readonly since: Instant },
+  { held, status, then }: { readonly held: string; readonly status: "modified" | "removed"; readonly then: Instant },
 ): boolean {
-  for (const earlier of looksBefore(state, placeOf(look))) {
-    const { at, document, found } = earlier.look;
-    if (msOf(at) <= msOf(since)) return false;
-    if (earlier.state !== "judged") continue;
-    const isMet = isVersion(earlier) && document !== null;
+  const [from, to] = [msOf(then), msOf(servedAt(state, ctx, look))].sort((a, b) => a - b) as [number, number];
+  const isOtherwise = (one: LookKept): boolean => {
+    const { document, found } = one.look;
+    const served = msOf(servedAt(state, ctx, one));
+    if (one.state !== "judged" || served < from || served > to) return false;
+    const isMet = isVersion(one) && document !== null;
     if (status === "removed" ? isMet : isMet && isSame(state, ctx, document, held)) return true;
-    if (status === "modified" && found.found === "removed" && found.confirmed) return true;
+    return status === "modified" && found.found === "removed" && found.confirmed;
+  };
+  if (looksAfter(state, placeOf(look)).some(isOtherwise)) return true;
+  for (const earlier of looksBefore(state, placeOf(look))) {
+    // Nothing is served after the look that met it.
+    if (msOf(earlier.look.at) < from) return false;
+    if (isOtherwise(earlier)) return true;
   }
   return false;
 }

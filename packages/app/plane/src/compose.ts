@@ -551,6 +551,7 @@ import { isHypothesis, PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTIN
 import { jurisdictionOf } from "./profiles.ts";
 import { archivesHolding, digestsOfDocuments } from "./published.ts";
 import { Strangers } from "./strangers.ts";
+import { watchedByAny } from "./watched.ts";
 
 export type Instance = Awaited<ReturnType<typeof compose>>;
 
@@ -1722,12 +1723,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerQuestionCheck(credentials.root, questionCheck(reading)));
 
   kept(registerContested(reviewing, contestedReader(contradictions)));
-  kept(
-    registerWatchedReader(reviewing, (address, from, to) => {
-      const said = [operationsWatched(operating), followingWatched(readings)].map((read) => read(address, from, to));
-      return said.includes(true) ? true : said.includes(null) ? null : false;
-    }),
-  );
+  kept(registerWatchedReader(reviewing, watchedByAny(operationsWatched(operating), followingWatched(readings))));
   const { whole: wholeNow } = common;
   // How whatever the record names stands once documents are limited. A norm's fact and a published case are told of by
   // their own readers, and a theme names no document. A slice's rows are given no reader, so they can't be told.

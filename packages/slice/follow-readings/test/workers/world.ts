@@ -683,6 +683,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     flagged,
     reader,
     store,
+    aboveStore,
     readings,
     acquiring: acquisition.acquiring,
     keeping: capture.keeping,

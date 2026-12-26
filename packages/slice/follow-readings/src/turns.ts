@@ -38,7 +38,7 @@ function turnsOf(state: State, ids: readonly string[]): ReadonlyMap<string, Turn
       String(row.followed),
       {
         next: orNull(row.next) as Instant | null,
-        until: orNull(row.until) as Instant | null,
+        until: endOf(state, orNull(row.until)),
         unreadBy: orNull(row.unread_by),
         unreadSince: orNull(row.unread_since),
         unreadAgain: orNull(row.unread_again) as Instant | null,
@@ -154,7 +154,8 @@ export function isFollowedForAll(state: State, address: string): boolean {
 export const placeOf = (next: Instant | null, until: Instant | null): Instant | null =>
   next !== null && (until === null || next < until) ? next : null;
 
-/** The first instant after a last day in the team's zone, which is UTC while it has stated none. */
+/** The first instant after a last day in the team's zone, which is UTC while it has stated none. The day is what is kept,
+ *  never this instant, since the zone may be stated or corrected later. */
 // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
 export function endOf(state: State, day: string | null): Instant | null {
   if (day === null) return null;
@@ -163,6 +164,15 @@ export function endOf(state: State, day: string | null): Instant | null {
   const range = "end" in inTeams ? inTeams : dayRange(day, day, "UTC", asOf);
   if (!("end" in range)) throw new TypeError("follow-readings: a last day is no day");
   return atOf(msOf(range.end));
+}
+
+/** When each last day that something of a kind has and that isn't over ends, by the day, as JSON: a turn is to come only
+ *  before the end of its last day, and one whose day isn't among these is over. */
+export function endsOpen(state: State, of: C.DueAsked["of"]): string {
+  const now = state.now();
+  const days = state.rows(sql`SELECT DISTINCT until FROM ${TURN} WHERE kind = ${of} AND until IS NOT NULL`);
+  const ends = days.map(({ until }) => [String(until), endOf(state, String(until))] as const);
+  return JSON.stringify(Object.fromEntries(ends.filter(([, end]) => end !== null && end > now)));
 }
 
 /** When a thing was last read, by where its readings stand. */
@@ -178,11 +188,12 @@ export function countedTurn(state: State, one: C.Followed): Instant {
   return last === null ? state.now() : atOf(msOf(last) + cadenceOf(one));
 }
 
-const setTurn = (tx: Transaction, followed: string, next: Instant | null, until: Instant | null): void =>
+/** `until` is the last day, `null` for none. */
+const setTurn = (tx: Transaction, followed: string, next: Instant | null, until: string | null): void =>
   void runIn(
     tx,
-    sql`INSERT INTO ${TURN} (followed, kind, next, until, place) VALUES (${followed}, ${kindOf(followed)}, ${next}, ${until}, ${placeOf(next, until)})
-        ON CONFLICT (followed) DO UPDATE SET next = excluded.next, until = excluded.until, place = excluded.place`,
+    sql`INSERT INTO ${TURN} (followed, kind, next, until) VALUES (${followed}, ${kindOf(followed)}, ${next}, ${until})
+        ON CONFLICT (followed) DO UPDATE SET next = excluded.next, until = excluded.until`,
   );
 
 /** Works the turn of one thing out anew from what stands and its readings, as after a copy is put back: at once where its
@@ -190,7 +201,7 @@ const setTurn = (tx: Transaction, followed: string, next: Instant | null, until:
 export function remakeTurn(state: State, tx: Transaction, one: C.Followed): void {
   const stands = one.stands === "standing";
   const next = isLastLost(state, one.followed) ? state.now() : countedTurn(state, one);
-  setTurn(tx, one.followed, stands ? next : null, stands ? endOf(state, one.until) : null);
+  setTurn(tx, one.followed, stands ? next : null, stands ? one.until : null);
   if (stands) nameAddresses(state, tx, one);
 }
 
@@ -246,7 +257,7 @@ export const followMoved: typeof C.followMoved = (hold, tx, followed, move) => {
     const [held] = runIn(own, sql`SELECT next FROM ${TURN} WHERE followed = ${followed}`);
     const kept = (orNull(held?.next) as Instant | null) ?? countedTurn(state, one);
     const next = turn === "now" ? state.now() : turn === "counted" ? countedTurn(state, one) : kept;
-    setTurn(own, followed, next, endOf(state, one.until));
+    setTurn(own, followed, next, one.until);
     nameAddresses(state, own, one);
   }
   // A browser is read at a member's act, so whether it was is asked again at once.
@@ -363,7 +374,7 @@ export const letGo = (tx: Transaction, followed: string, mark: string): void =>
 /** Notes that a reading was taken, once its row is written: the next turn is counted from the last of all, and where the
  *  member behind presented, their browser was read. `by` is whom it presents as, `null` for a copy that was given. */
 export function turnTaken(state: State, tx: Transaction, one: C.Followed, by: Actor | null): void {
-  if (one.stands === "standing") setTurn(tx, one.followed, countedTurn(state, one), endOf(state, one.until));
+  if (one.stands === "standing") setTurn(tx, one.followed, countedTurn(state, one), one.until);
   if (by === one.behind.member) turnRead(tx, one.followed);
 }
 /** Ends the note that the browser of the member behind was never read. */
@@ -421,13 +432,14 @@ export function tellPassed(state: State, tx: Transaction, one: C.Followed): void
 
 type Placed = { readonly followed: Id<string>; readonly place: Instant };
 /** Those of a kind with a turn to come, by when it comes, a batch at a time. */
-function* placed(state: State, of: C.DueAsked["of"]): Generator<readonly Placed[]> {
-  const now = state.now();
+export function* placed(state: State, of: C.DueAsked["of"]): Generator<readonly Placed[]> {
+  const ends = endsOpen(state, of);
   for (let after: Placed | null = null; ; ) {
     const rows: readonly Placed[] = state
       .rows(
-        sql`SELECT followed, place FROM ${TURN} WHERE kind = ${of} AND place IS NOT NULL AND (until IS NULL OR until > ${now})
-            AND (place, followed) > (${after?.place ?? ""}, ${after?.followed ?? ""}) ORDER BY place, followed LIMIT ${ASKED_MOST}`,
+        sql`SELECT followed, next AS place FROM ${TURN} WHERE kind = ${of} AND next IS NOT NULL
+            AND (until IS NULL OR next < (SELECT value FROM json_each(${ends}) WHERE key = until))
+            AND (next, followed) > (${after?.place ?? ""}, ${after?.followed ?? ""}) ORDER BY next, followed LIMIT ${ASKED_MOST}`,
       )
       .map((row) => ({ followed: String(row.followed) as Id<string>, place: String(row.place) as Instant }));
     if (rows.length === 0) return;

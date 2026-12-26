@@ -400,6 +400,33 @@ export const Cases = casesObject({
       );
   },
 
+  // canon:7mrdfh — A follow may carry an end date, after which it ends by itself
+  "a last day ends by the zone the team states now, and a policy over at once stands last in the list": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    w.fill();
+    const other = follow(2);
+    w.here.zone = null;
+    w.moves("made", registerOf(one, { until: at(START).slice(0, 10) }));
+    w.clock.advance(HOUR);
+    w.moves("made", registerOf(other));
+    // Half past three in the night, by UTC.
+    w.clock.advance(17 * HOUR);
+    assert.deepEqual([running(w).next, running(w).runs, await listed(w, "dee")], [null, false, [other, one]]);
+    // Where the zone turns out to lie further west, that day goes on for some hours more.
+    w.here.zone = "America/Los_Angeles";
+    assert.deepEqual([running(w).next, running(w).runs], [at(START), true]);
+    assert.deepEqual(await listed(w, "dee", { which: "due" }), [one, other]);
+
+    const over = { ...registerOf(policy(1)) } as { -readonly [K in keyof Followed]: Followed[K] };
+    w.moves("made", over, registerOf(policy(2)));
+    over.stands = "over";
+    for (const limit of [1, 50])
+      assert.deepEqual(await listed(w, "dee", { of: "policies", limit }), [policy(2), policy(1)]);
+  },
+
   // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
   "only what is read for the whole team counts as looking at an address for it": async (state, env) => {
     const w = world(state, env);

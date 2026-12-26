@@ -1496,18 +1496,19 @@ export const filesArrived: (
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export const useJudged: (capturing: Capturing, documents: readonly Id<string>[]) => void = useJudgedImpl;
 
-/** Takes the handle, the open transaction of the package that looks for changes, which it joins, its call's context,
- *  a document and how its source now stands, and records that beside the document's own state; or refuses. A call that
+/** Takes the handle, the open transaction of the package that looks for changes, which it joins, its call's context, a
+ *  document and how its source now stands, and records that beside the document's own state; or refuses. A call that
  *  says modified or removed tells of a change or a removal just found, and flags what cites the document, whatever the
- *  status was before. The caller makes one such call for each that it finds, and none again for one it told. So that one
- *  which two packages find flags once, it says what it `found`: `by` which package, with `modified` the version
- *  `served` instead, both told to nobody, and `isAnew` where its own looks found the source otherwise since it was last
- *  told to stand so. What another package told flags nobody again, until the caller tells it a second time or says that
- *  it is anew, or its source was told to stand otherwise since. A call that names no package, or a change with no
- *  version, always flags. Where status and flag part, it says which `only` it means: `status`, how the source stands,
- *  flagging nobody, as where one that served something else in between serves again what was told before; or `flag`, a
- *  change or a removal just found of a source that is known to stand otherwise by now, which flags and leaves the
- *  status and its instants. Both copies stay, and the document stays citable. */
+ *  status was before. The caller makes one such call for each that it finds, and none again for one it told. So that
+ *  one which two packages find flags once, it says what it `found`, told to nobody: `by` which package; with
+ *  `modified` the version `served` instead; `at` when the source showed it (else now); and `isAnew`, whether its own
+ *  looks found the source otherwise between then and an instant when the same was found. What another told flags
+ *  nobody again, until the caller tells it a second time or it is anew, or its source was told to stand otherwise
+ *  since. A call that names no package, or a change with no version, always flags. Where status and flag part, it says
+ *  which `only` it means: `status`, how the source stands, flagging nobody, as where one that served something else
+ *  serves again what was told before; or `flag`, a change or a removal just found of a source that is known to
+ *  stand otherwise by now, which flags and leaves the status and its instants. Both copies stay, and the document
+ *  stays citable. */
 // canon:e395cv — An information item's source status
 // canon:32mpwv — A publisher's withdrawal is a separate axis from the lifecycle state
 // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
@@ -1519,7 +1520,12 @@ export const recordSourceStatus: (
   document: Id<string>,
   status: SourceStatus["status"],
   only?: "status" | "flag",
-  found?: { readonly by: string; readonly served?: Id<string>; readonly isAnew?: boolean },
+  found?: {
+    readonly by: string;
+    readonly served?: Id<string>;
+    readonly at?: Instant;
+    readonly isAnew?: (last: Instant) => boolean;
+  },
 ) => Outcome<{ readonly flagged: readonly Id<string>[] }, DocumentUnknown> = recordSourceStatusImpl;
 
 /** Answers whether one arrival of a document, by the member who brought it and its instant, was a result of a paid or
