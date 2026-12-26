@@ -80,7 +80,8 @@ export class State {
   }
   static of(handle: C.Successes | State): State {
     const held: object = handle;
-    if (!(held instanceof State)) throw new TypeError("success-records: the handle was not made by startSuccessRecords");
+    if (!(held instanceof State))
+      throw new TypeError("success-records: the handle was not made by startSuccessRecords");
     return held;
   }
 

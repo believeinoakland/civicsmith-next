@@ -15,7 +15,12 @@ import { accept, fieldRefused, lineOf, refuse } from "./values.ts";
 
 /** Words to go: the acts that wrote them, the project they are of, and what their rows go with, by which the hold is
  *  asked: the success, or for an outcome carried its project. */
-type Going = { readonly over: string; readonly project: string; readonly acts: readonly string[]; readonly success: Held | null };
+type Going = {
+  readonly over: string;
+  readonly project: string;
+  readonly acts: readonly string[];
+  readonly success: Held | null;
+};
 
 /** Which record an act wrote in, or `null` where it wrote none that the call may see. */
 function wroteIn(state: State, ctx: CallContext, act: string): Omit<Going, "acts"> | null {
@@ -57,7 +62,9 @@ function groundRefused(state: State, ground: ExpungeGround) {
 /** Whether a hold stops the ground: it does the confidential one alone, also where none can be told. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 const heldBack = ({ ground }: ExpungeGround, hold: HoldAnswer) =>
-  ground !== "confidential" || hold.stands === false ? null : refuse(hold.stands === null ? "hold_unknown" : "hold_in_place");
+  ground !== "confidential" || hold.stands === false
+    ? null
+    : refuse(hold.stands === null ? "hold_unknown" : "hold_in_place");
 
 type Why = { readonly act: string; readonly ground: ExpungeGround; readonly reason: string };
 /** Takes the words of one record out, wherever they stand, and keeps that they went and why. */

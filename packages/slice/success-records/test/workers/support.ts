@@ -1,22 +1,25 @@
 // What the cases do again and again: a piece that shows something, an answered question, a success as a member states
 // one, and a breach of a rule with its harm and its cure.
 import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { concludeQuestion } from "@civicsmith/slice-citing";
 import {
+  type DeterminationAsked,
   determine,
   linkCure,
   type NormOutcome,
   recordConsequence,
   stateAddressed,
 } from "@civicsmith/slice-determinations";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { recordFact } from "@civicsmith/substrate-money";
 import { recordAdoption } from "@civicsmith/substrate-norm-binding";
 import { declareNorm } from "@civicsmith/substrate-norms";
-import { holdEvent } from "@civicsmith/substrate-time";
+import { attest, chooseGoverning, holdEvent, readEvent } from "@civicsmith/substrate-time";
 import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
-import { concluded } from "@civicsmith/world/slice-inquiry";
+import { accepted, concluded } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { type OutcomeCarriedAsked, recordSuccess, type SuccessAsked } from "../../contract.ts";
 
@@ -36,6 +39,15 @@ export const event = async (w: World, date: JsonValue) =>
     })
   ).id as string;
 
+/** Places an event at another day, which a member says governs. */
+export async function placedAt(w: World, its: string, date: string): Promise<void> {
+  const before = (await w.done("ann", readEvent, { event: its })).attestations.map(({ id }) => id);
+  const attestation = { testimony: { basis: "The clerk.", date: day(date) } };
+  const held = await w.done("ann", attest, { event: its, attestation });
+  const added = held.attestations.find(({ id }) => !before.includes(id));
+  await w.done("ann", chooseGoverning, { event: its, attestation: added?.id ?? "", reason: "The clerk knows." });
+}
+
 /** A passage of a document of its own, seen by one project alone where one is named. */
 export async function piece(w: World, words: string, only: typeof DUES | null = null) {
   const { document } = await bring(w, words);
@@ -47,6 +59,13 @@ export async function piece(w: World, words: string, only: typeof DUES | null = 
 export async function answered(w: World, words: string, document: string) {
   const its = await concluded(w, words, "It was so", document);
   return { ...its, question: its.question as string };
+}
+
+/** Has the team answer a question by all its legs as they stand, in a version of the name given. */
+export async function answers(w: World, question: string, version = "first") {
+  await accepted(w, question, "It was so", version);
+  const { seen } = await w.done("ann", readQuestion, { question });
+  await w.done("ann", concludeQuestion, { question, seen, version, falsifier: { none: true }, drafted: null });
 }
 
 /** What a member states of the matter given, shown by what is given. */
@@ -143,29 +162,33 @@ export async function breach(w: World) {
   const found = await foundPublished(w);
   const findings = [{ from: "published", ...found.edition, finding: found.question } as const];
   const minutes = await passage(w, (await bring(w, "The minutes: the lease was signed.")).document);
-  const determined = async (outcome: NormOutcome, date: string, on: readonly unknown[] = findings) =>
-    (
-      await w.done("ann", determine, {
-        project: TIPS,
-        act: { event: await event(w, day(date)), office, shownBy: [minutes] },
-        findings: on,
-        norms: [
-          {
-            norm: its.norm,
-            portion: null,
-            outcome,
-            rows: [
-              { requires: await passage(w, its.document), did: { piece: minutes }, reading: "aligns", note: null },
-            ],
-            questions: [],
-          },
-        ],
-        cause: null,
-        comparison: null,
-      } as never)
-    ).determination as string;
-  const id = await determined("noncompliant", "2024-06-03");
-  return { id, determined, norm: its.norm, found, case: found.edition.case as string, minutes };
+  const act = await event(w, day("2024-06-03"));
+  /** What a judgment by that rule states, of the act found to break it where no other is given. */
+  const asked = async (
+    outcome: NormOutcome,
+    of = act,
+    on: DeterminationAsked["findings"] = findings,
+  ): Promise<Omit<DeterminationAsked, "project">> => ({
+    act: { event: of, office, shownBy: [minutes] },
+    findings: on,
+    norms: [
+      {
+        norm: its.norm,
+        portion: null,
+        outcome,
+        rows: [{ requires: await passage(w, its.document), did: { piece: minutes }, reading: "aligns", note: null }],
+        questions: [],
+      },
+    ],
+    cause: null,
+    comparison: null,
+  });
+  const determined = async (...of: Parameters<typeof asked>) =>
+    (await w.done("ann", determine, { project: TIPS, ...(await asked(...of)) })).determination as string;
+  const id = await determined("noncompliant");
+  /** A later act of the board's that kept the rule, as the team found. */
+  const kept = async () => determined("compliant", await event(w, day("2024-09-10")));
+  return { id, asked, determined, kept, norm: its.norm, found, case: found.edition.case as string, minutes };
 }
 type Breach = Awaited<ReturnType<typeof breach>>;
 
@@ -194,8 +217,8 @@ export const putRight = (w: World, its: Breach, consequence: string, addressed =
     why: says("They were paid."),
     shownBy: [{ piece: its.minutes }],
   });
-export const cured = async (w: World, its: Breach, by: string) =>
-  (await w.done("ann", linkCure, { breach: its.id, norm: its.norm, portion: null, by, why: null })).cure.cure as string;
+export const cured = async (w: World, its: Breach, by: string, broken = its.id) =>
+  (await w.done("ann", linkCure, { breach: broken, norm: its.norm, portion: null, by, why: null })).cure.cure as string;
 
 export const carrying = (what: OutcomeCarriedAsked, its: { readonly case: string }) => ({
   what,

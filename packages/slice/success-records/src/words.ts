@@ -1,7 +1,8 @@
 // What members wrote. A text is held once, in `words`, under the act that wrote it and its place in that act; that there
 // was one, with the mark of the draft it began as, stays in `written` when the words are expunged.
-import { type DraftMark, parseDraftMark } from "@civicsmith/kernel-work";
+
 import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { type DraftMark, parseDraftMark } from "@civicsmith/kernel-work";
 import { DETERMINATIONS_TEXT_MAX, type Wording } from "@civicsmith/slice-determinations";
 import type * as C from "../contract.ts";
 import { runIn, type State } from "./state.ts";
@@ -15,7 +16,10 @@ export const labelOf = (n: number): Slot => `label_${n}`;
 export type Kept = { readonly slot: Slot; readonly words: string; readonly drafted: DraftMark | null };
 
 /** Judges a member's text by the bounds of its kind; a label is a note, every other a statement. */
-export function wordsJudged(slot: Slot, { words, drafted }: Wording): ReturnType<typeof accept<Kept>> | Refusal<"text_malformed"> {
+export function wordsJudged(
+  slot: Slot,
+  { words, drafted }: Wording,
+): ReturnType<typeof accept<Kept>> | Refusal<"text_malformed"> {
   const label = slot.startsWith("label_");
   const line = lineOf(words, label ? DETERMINATIONS_TEXT_MAX.note : DETERMINATIONS_TEXT_MAX.statement);
   return line === null

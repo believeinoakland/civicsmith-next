@@ -129,7 +129,9 @@ export function showsOtherwise(
   const all = [...rests.values()].flatMap(({ leaves }) => leaves);
   const things = [...new Set([...pieces.map(({ document }) => document), ...all.flatMap((leaf) => leaf.things)])];
   const own = state.ownActs === null ? null : state.ownActs(things);
-  const isOwn = new Map(things.map((thing, n) => [thing as string, own?.[n]]));
+  // Nothing given shows nothing, whoever's acts can be told; of anything else none can say what it is.
+  if (own === null) return { shows: given.length === 0 ? "no" : "untold", short: [] };
+  const isOwn = new Map(things.map((thing, n) => [thing as string, own[n]]));
 
   const leafShows = ({ things: from, piece }: Leaf): Shows => {
     if (piece !== null) {
@@ -148,7 +150,8 @@ export function showsOtherwise(
     if (walked.has(question)) return "no";
     walked.add(question);
     const its = rests.get(question);
-    if (its === undefined || its.answer?.mark !== answerNow(state, project, question as QuestionId)?.mark) return "untold";
+    if (its === undefined || its.answer?.mark !== answerNow(state, project, question as QuestionId)?.mark)
+      return "untold";
     if (its.answer === null) return "no";
     const under = its.under.map(({ question: one, published }) => {
       const shows = questionShows(one);

@@ -112,11 +112,26 @@ import type { Entities } from "@civicsmith/substrate-entities";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { EventId, EventUnknown, Time } from "@civicsmith/substrate-time";
-import { SUCCESS_RECORDS_TYPES as SUCCESS_RECORDS_TYPESImpl, SUCCESS_RECORDS_TEAM_TEXTS as SUCCESS_RECORDS_TEAM_TEXTSImpl } from "./src/bundles.ts";
-import { recordSuccess as recordSuccessImpl, successRecords as successRecordsImpl, readSuccess as readSuccessImpl, carryOutcome as carryOutcomeImpl, withdrawCarried as withdrawCarriedImpl, outcomesCarried as outcomesCarriedImpl, expungeFromSuccessRecords as expungeFromSuccessRecordsImpl } from "./src/declare.ts";
+import {
+  SUCCESS_RECORDS_TEAM_TEXTS as SUCCESS_RECORDS_TEAM_TEXTSImpl,
+  SUCCESS_RECORDS_TYPES as SUCCESS_RECORDS_TYPESImpl,
+} from "./src/bundles.ts";
+import {
+  carryOutcome as carryOutcomeImpl,
+  expungeFromSuccessRecords as expungeFromSuccessRecordsImpl,
+  outcomesCarried as outcomesCarriedImpl,
+  readSuccess as readSuccessImpl,
+  recordSuccess as recordSuccessImpl,
+  successRecords as successRecordsImpl,
+  withdrawCarried as withdrawCarriedImpl,
+} from "./src/declare.ts";
 import { SUCCESS_RECORDS_MAX as SUCCESS_RECORDS_MAXImpl } from "./src/evidence.ts";
-import { SUCCESS_RECORDS_PACKAGE as SUCCESS_RECORDS_PACKAGEImpl, SUCCESS_ID as SUCCESS_IDImpl } from "./src/package.ts";
-import { startSuccessRecords as startSuccessRecordsImpl, registerOwnActs as registerOwnActsImpl, successOf as successOfImpl } from "./src/start.ts";
+import { SUCCESS_ID as SUCCESS_IDImpl, SUCCESS_RECORDS_PACKAGE as SUCCESS_RECORDS_PACKAGEImpl } from "./src/package.ts";
+import {
+  registerOwnActs as registerOwnActsImpl,
+  startSuccessRecords as startSuccessRecordsImpl,
+  successOf as successOfImpl,
+} from "./src/start.ts";
 
 // ---- binding ----
 
@@ -325,11 +340,8 @@ export const readSuccess: Op<
 > = readSuccessImpl;
 /** Takes the handle, the call's context and a success record's id from outside, and returns the record, or refuses. It
  *  answers at once, so that it may be asked within a transaction. */
-export const successOf: (
-  successes: Successes,
-  ctx: CallContext,
-  id: unknown,
-) => Outcome<SuccessShown, SuccessUnknown> = successOfImpl;
+export const successOf: (successes: Successes, ctx: CallContext, id: unknown) => Outcome<SuccessShown, SuccessUnknown> =
+  successOfImpl;
 
 /** Answers, of things in the record by their ids, which are the team's own act: an action, something it sent, or the
  *  document of that; or `null` where it cannot be read. A question is never among them: this package asks of what it
@@ -341,7 +353,8 @@ export type SlotFilled = "slot_filled";
 /** Takes the handle and the reader `slice/action-keeping` offers, and registers it; there is one. Until it is, a
  *  success record that states a cause is refused, and no success is carried into a case. */
 // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
-export const registerOwnActs: (successes: Successes, reader: OwnActsReader) => Outcome<true, SlotFilled> = registerOwnActsImpl;
+export const registerOwnActs: (successes: Successes, reader: OwnActsReader) => Outcome<true, SlotFilled> =
+  registerOwnActsImpl;
 
 // ---- what goes with a case's next edition ----
 

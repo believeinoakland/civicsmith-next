@@ -121,8 +121,13 @@ export const successesOf = starter("slice-success-records, its slot filled", (w)
   return successes;
 });
 
-export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}) {
+export function world(
+  state: DurableObjectState,
+  env: CasesEnv,
+  given: Parameters<typeof begin>[2] = {},
+  starts = successesOf,
+) {
   const w = begin(state, env, given);
-  successesOf(w);
+  starts(w);
   return w;
 }

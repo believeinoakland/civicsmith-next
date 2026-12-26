@@ -9,7 +9,10 @@ export const PACKAGE_NAME = nameOf("slice-success-records");
 /** What every write names as its producer. */
 export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
 /** Opaque, with no slug: an id tells nothing, not even how many there are. */
-export const SUCCESS_ID: IdKind<"GAIN"> = must(declareIdKind("GAIN", "opaque", null, false), "the id kind of a success");
+export const SUCCESS_ID: IdKind<"GAIN"> = must(
+  declareIdKind("GAIN", "opaque", null, false),
+  "the id kind of a success",
+);
 
 export const SUCCESS_RECORDS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   name: PACKAGE_NAME,

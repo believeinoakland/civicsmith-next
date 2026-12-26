@@ -58,9 +58,7 @@ export function carriedHeld(state: State, carried: string): Carried | null {
 /** The outcomes that wait for a case's next edition, the first carried first. */
 export const waitingFor = (state: State, project: Id<string>, of: string): readonly Carried[] =>
   state
-    .rows(
-      sql`SELECT * FROM ${CARRIED} WHERE case_id = ${of} AND state = 'waits' AND project = ${project} ORDER BY n`,
-    )
+    .rows(sql`SELECT * FROM ${CARRIED} WHERE case_id = ${of} AND state = 'waits' AND project = ${project} ORDER BY n`)
     .map(carriedIn);
 
 /** Moves an outcome as the table of its states has it, and tells of it; one the table leaves as it is, or doesn't move,
@@ -143,7 +141,11 @@ export function outcomeRefused(
 // ---- reading what waits ----
 
 /** What an outcome's day and evidence are to the call, or `null` where it may not see what the outcome is of. */
-function outcomeSeen(state: State, showing: Showing, { of }: Carried): { on: string; shownBy: readonly Evidence[] } | null {
+function outcomeSeen(
+  state: State,
+  showing: Showing,
+  { of }: Carried,
+): { on: string; shownBy: readonly Evidence[] } | null {
   const { ctx } = showing;
   const { determinations } = state.given;
   if (of.kind === "success") {
@@ -225,7 +227,10 @@ function subjectSeen(
   state: State,
   ctx: CallContext,
   what: C.OutcomeCarriedAsked,
-): Outcome<{ readonly project: Id<string>; readonly of: Subject }, "success_unknown" | "consequence_unknown" | "cure_unknown"> {
+): Outcome<
+  { readonly project: Id<string>; readonly of: Subject },
+  "success_unknown" | "consequence_unknown" | "cure_unknown"
+> {
   const { determinations, whole } = state.given;
   if ("success" in what) {
     const seen = successSeen(state, ctx, what.success);
@@ -249,7 +254,11 @@ function subjectSeen(
 export async function carryRun(
   state: State,
   ctx: CallContext,
-  asked: { readonly what: C.OutcomeCarriedAsked; readonly case: string; readonly says: Parameters<typeof wordsJudged>[1] },
+  asked: {
+    readonly what: C.OutcomeCarriedAsked;
+    readonly case: string;
+    readonly says: Parameters<typeof wordsJudged>[1];
+  },
 ) {
   const judge = () => {
     const refused = actRefused(state, ctx);
@@ -298,7 +307,8 @@ export async function withdrawRun(state: State, ctx: CallContext, asked: { reado
     if (refused !== null) return refused;
     const one = carriedHeld(state, asked.carried);
     const reads = one === null ? null : readsProject(state, ctx, one.project);
-    const seen = one === null || reads === null ? null : outcomeSeen(state, new Showing(state, ctx, one.project, reads), one);
+    const seen =
+      one === null || reads === null ? null : outcomeSeen(state, new Showing(state, ctx, one.project, reads), one);
     if (one === null || seen === null) return refuse("carried_unknown");
     const not = mayAct(state, ctx, one.project);
     if (not !== null) return not;

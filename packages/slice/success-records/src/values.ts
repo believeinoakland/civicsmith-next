@@ -17,10 +17,7 @@ export function must<T>(
   outcome: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string },
   what: string,
 ): T {
-  if (!outcome.ok)
-    throw new TypeError(
-      `success-records: ${what} was refused (${outcome.code}) ${JSON.stringify((outcome as { findings?: unknown }).findings ?? "")}`,
-    );
+  if (!outcome.ok) throw new TypeError(`success-records: ${what} was refused (${outcome.code})`);
   return outcome.value;
 }
 

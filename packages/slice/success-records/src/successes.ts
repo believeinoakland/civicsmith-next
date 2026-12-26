@@ -18,7 +18,7 @@ import { thingsSeen } from "@civicsmith/slice-project-stances";
 import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { bundleReplaced, type Cites, documentOf, machineWrote, makeBundle, type Said } from "./bundles.ts";
-import { evidenceJudged, type Given, SUCCESS_RECORDS_MAX, piecesTaken } from "./evidence.ts";
+import { evidenceJudged, type Given, piecesTaken, SUCCESS_RECORDS_MAX } from "./evidence.ts";
 import { mayAct, readsProject, Showing } from "./eyes.ts";
 import { answerNow, type Gathered, ownActsOf, showsOtherwise } from "./own-acts.ts";
 import { SUCCESS_ID } from "./package.ts";
@@ -107,8 +107,14 @@ const citesOf = (
   figures: readonly { readonly id: string }[],
 ): Cites => [
   { target: about, as: "about" },
-  ...shows.map(({ shown }) => ({ target: "piece" in shown ? shown.piece.document : shown.question, as: "shown_by" as const })),
-  ...cause.map(({ shown }) => ({ target: "piece" in shown ? shown.piece.document : shown.question, as: "cause" as const })),
+  ...shows.map(({ shown }) => ({
+    target: "piece" in shown ? shown.piece.document : shown.question,
+    as: "shown_by" as const,
+  })),
+  ...cause.map(({ shown }) => ({
+    target: "piece" in shown ? shown.piece.document : shown.question,
+    as: "cause" as const,
+  })),
   ...figures.map(({ id }) => ({ target: id, as: "figure" as const })),
 ];
 
@@ -196,11 +202,7 @@ export function successSeen(
   const reads = held === null ? null : readsProject(state, ctx, held.project);
   return held === null || reads === null ? null : { held, reads };
 }
-export function successRead(
-  state: State,
-  ctx: CallContext,
-  asked: unknown,
-): Outcome<C.SuccessShown, C.SuccessUnknown> {
+export function successRead(state: State, ctx: CallContext, asked: unknown): Outcome<C.SuccessShown, C.SuccessUnknown> {
   const seen = successSeen(state, ctx, asked);
   return seen === null ? refuse("success_unknown") : accept(successShown(state, ctx, seen.held, seen.reads));
 }
@@ -243,7 +245,11 @@ export async function listRun(
       const how = reads.get(held.project);
       if (how === undefined || how === null) continue;
       const { about } = held;
-      if (asked.about !== null && about.id !== asked.about && !(about.kind === "event" && eventIdOf(state, about.id) === event))
+      if (
+        asked.about !== null &&
+        about.id !== asked.about &&
+        !(about.kind === "event" && eventIdOf(state, about.id) === event)
+      )
         continue;
       const shown = successShown(state, ctx, held, how);
       // One whose matter is withheld isn't told by asking after it.
@@ -346,17 +352,26 @@ export async function recordRun(state: State, ctx: CallContext, asked: C.Success
   const refused = mayAct(state, ctx, asked.project);
   if (refused !== null) return refused;
   const project = idOf(asked.project);
-  const within = [asked.shownBy, asked.cause?.shownBy ?? []].filter((all) => all.length <= SUCCESS_RECORDS_MAX.evidence).flat();
+  const within = [asked.shownBy, asked.cause?.shownBy ?? []]
+    .filter((all) => all.length <= SUCCESS_RECORDS_MAX.evidence)
+    .flat();
   const taken = await piecesTaken(state, ctx, within);
   const causes = asked.cause === null ? null : evidenceJudged(state, ctx, project, "cause", asked.cause.shownBy, taken);
-  const gathered = causes?.ok ? await ownActsOf(state, project, causes.value.map(({ shown }) => shown)) : null;
+  const gathered = causes?.ok
+    ? await ownActsOf(
+        state,
+        project,
+        causes.value.map(({ shown }) => shown),
+      )
+    : null;
 
   const made = state.transact(ctx, (tx) => {
     const not = mayAct(state, ctx, project);
     if (not !== null) return not;
     const texts = textsJudged(asked);
     if (!texts.ok) return texts;
-    if (!isCalendarDate(asked.on) || asked.on > dayOf(state, state.instant())) return fieldRefused("day_malformed", "on");
+    if (!isCalendarDate(asked.on) || asked.on > dayOf(state, state.instant()))
+      return fieldRefused("day_malformed", "on");
     const about = aboutJudged(state, ctx, asked.matter);
     if (!about.ok) return about;
     const shows = evidenceJudged(state, ctx, project, "shown_by", asked.shownBy, taken);
@@ -366,7 +381,8 @@ export async function recordRun(state: State, ctx: CallContext, asked: C.Success
     if (over !== null) return over;
     const figures = figuresJudged(state, ctx, project, asked.figures);
     if (!figures.ok) return figures;
-    const cause = asked.cause === null ? accept([]) : evidenceJudged(state, ctx, project, "cause", asked.cause.shownBy, taken);
+    const cause =
+      asked.cause === null ? accept([]) : evidenceJudged(state, ctx, project, "cause", asked.cause.shownBy, taken);
     if (!cause.ok) return cause;
     if (asked.cause !== null) {
       const alone = ownActRefused(
@@ -385,7 +401,15 @@ export async function recordRun(state: State, ctx: CallContext, asked: C.Success
     if (later !== null) return refuse("already_revised", { items: [later] });
     if (replaces !== null) bundleReplaced(state, tx, ctx, replaces);
     return accept(
-      writeSuccess(state, tx, ctx, { project, about: about.value, day: asked.on, replaces, texts: texts.value }, shows.value, cause.value, figures.value),
+      writeSuccess(
+        state,
+        tx,
+        ctx,
+        { project, about: about.value, day: asked.on, replaces, texts: texts.value },
+        shows.value,
+        cause.value,
+        figures.value,
+      ),
     );
   });
   return made.ok ? readRun(state, ctx, { success: made.value }) : made;

@@ -1,6 +1,14 @@
 // The ops, with the parsers their arguments enter by.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
-import { type AuthoredNature, declareOp, type LookNature, type ModelUse, type Op, type Rung, shapes } from "@civicsmith/kernel-ops";
+import {
+  type AuthoredNature,
+  declareOp,
+  type LookNature,
+  type ModelUse,
+  type Op,
+  type Rung,
+  shapes,
+} from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME } from "./package.ts";
 import { either, evidence, fields, ground, listOf, must, number, orNull, parser, text, wording } from "./values.ts";

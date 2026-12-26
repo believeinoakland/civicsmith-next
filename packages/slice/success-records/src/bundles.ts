@@ -12,8 +12,8 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type BundleType,
   bundleHistory,
-  CITES,
   type CheckSubject,
+  CITES,
   cascade,
   declareBundleType,
   type FocusReader,
@@ -26,23 +26,25 @@ import {
 } from "@civicsmith/kernel-record";
 import type { Actor, Transaction } from "@civicsmith/kernel-store";
 import type { TeamText } from "@civicsmith/slice-find";
+import type { Written } from "../contract.ts";
 import { SUCCESS_ID } from "./package.ts";
 import type { State } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
-import type { Written } from "../contract.ts";
 
 const TYPE = "success_record" as ObjectTypeName;
 const STATE = "recorded";
-export const SUCCESS_RECORDS_TYPES: readonly BundleType[] = Object.freeze([must(
-  declareBundleType(TYPE, SUCCESS_ID, [
-    {
-      version: 1,
-      headings: [],
-      machine: { states: [STATE], legacyStates: [], transitions: [], retired: [], lowest: STATE },
-    },
-  ]),
-  "the type of a success",
-)]);
+export const SUCCESS_RECORDS_TYPES: readonly BundleType[] = Object.freeze([
+  must(
+    declareBundleType(TYPE, SUCCESS_ID, [
+      {
+        version: 1,
+        headings: [],
+        machine: { states: [STATE], legacyStates: [], transitions: [], retired: [], lowest: STATE },
+      },
+    ]),
+    "the type of a success",
+  ),
+]);
 export { TYPE as SUCCESS_TYPE_NAME };
 
 /** What the document of a success holds of its own, beside whom it cites. */
@@ -59,7 +61,18 @@ export type Said = {
   /** Whether the statement stands as a machine drafted it, which a search says beside it. */
   readonly machine_written: boolean;
 };
-const SAID = ["project", "about", "changed_on", "replaces", "says", "sequence", "cause", "why", "labels", "machine_written"] as const;
+const SAID = [
+  "project",
+  "about",
+  "changed_on",
+  "replaces",
+  "says",
+  "sequence",
+  "cause",
+  "why",
+  "labels",
+  "machine_written",
+] as const;
 /** The fields that hold members' words, which an expunging writes anew. */
 export const WORDED = ["says", "sequence", "cause", "why", "labels"] as const;
 
@@ -103,22 +116,14 @@ export const onlyFromActs =
   (subject: CheckSubject): readonly { code: "not_from_its_acts"; severity: "error"; path: string | null }[] => {
     const held = said(subject.id);
     const meant = state.writing ?? (held === null ? null : saidIn(held));
-    return meant === saidIn(subject.fields)
-      ? []
-      : [{ code: "not_from_its_acts", severity: "error", path: null }];
+    return meant === saidIn(subject.fields) ? [] : [{ code: "not_from_its_acts", severity: "error", path: null }];
   };
 
 const inline = (text: string) => [{ held: "inline", path: "bundle.md", text, sha256: null } as const];
 
 /** Makes the bundle of a success in the open transaction, seen by those who see its project alone. */
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
-export function makeBundle(
-  state: State,
-  tx: Transaction,
-  ctx: CallContext,
-  said: Said,
-  cites: Cites,
-): Id<"GAIN"> {
+export function makeBundle(state: State, tx: Transaction, ctx: CallContext, said: Said, cites: Cites): Id<"GAIN"> {
   const { record, clock } = state.given;
   state.writing = saidIn(said);
   try {
@@ -212,4 +217,5 @@ export const SUCCESS_RECORDS_TEAM_TEXTS: readonly TeamText[] = Object.freeze([
   },
 ]);
 /** Whether a text stands as a machine drafted it. */
-export const machineWrote = (one: Written | null): boolean => one !== null && one.drafted !== null && !one.drafted.edited;
+export const machineWrote = (one: Written | null): boolean =>
+  one !== null && one.drafted !== null && !one.drafted.edited;
