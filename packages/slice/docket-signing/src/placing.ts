@@ -63,7 +63,7 @@ import {
   type State,
 } from "./state.ts";
 import { ANSWERED, CARRIED, PLACED, SESSIONS, UNDER_WAY } from "./tables.ts";
-import { listedBy, unnamedOn } from "./unnamed.ts";
+import { Unsure } from "./unsure.ts";
 import { accept, fact, must, refuse, refuseWith, type Told } from "./values.ts";
 
 /** Why a signed entry isn't placed, a deletion of which what its owner was told has changed since among them. */
@@ -377,7 +377,7 @@ function unnamedFollowed(state: State): boolean {
   const after = state.kept(MATCHED_TO) ?? "";
   const cases = [...casesOf(state, null)].map((one) => one.case).sort(byName((one) => one));
   const next = cases.filter((one) => one > after).slice(0, CASES_AT_ONCE);
-  const found = next.flatMap((of) => listedBy(unnamedOn(state, of)));
+  const found = next.flatMap((of) => Unsure.of(state, of)?.listed() ?? []);
   state.transact(null, (tx) => {
     for (const { entry, filing } of found) {
       const its = must(filingFor(state.given.docket, state.given.whole(), filing), "a filing that an entry fits");
