@@ -44,3 +44,13 @@
 - Arch: (b) for letters; ONE shape shared in kernel/passages: 'something read from this letter was removed' + day, on the empty field, only to who sees the letter; gone once the copy's reading fills it; no ground, no other document. Goes into K with ndy655zg6 (after K's mender), then p1 continues, then blind check. nedtcxjvg (expunged docs) -> B#4 after 935; nyvvgkc2t has that text at its end by mistake, closes with 935
 - K mends done 7b5258cbf; new K job (ndy655zg6 + shared note + Redacted digest) runs; then p1 continues (merge K, take the note, contracts files:true), its blind check, a blind read of K's last two jobs; then tell B#4 both stand
 - 941 read3: 4 findings + factMoves; a worker mends; then I read the small diff MYSELF and land (no 4th blind read unless the diff is large)
+- Arch 21:10: 940 merges BEFORE 941; then merge main into y2, land 941 (watcher on-main 940 runs)
+- via B#4 from Arch: SEARCH: a contract/progression found only by the gone passage is found by what is left; nothing told in search; shared note stands on the contract/progression itself for who sees the letter. Goes into p1's continuation. Write B#4 when note + ndy655zg6 stand on sm-b3-k
+- 946 = find (auto-merge off, second read due)
+- 946 read2 runs -> p19/small-find/read2; then mend/land (closes no notice)
+- K 764ca906b: note (removedNotes, keepRemovedNote) + ndy655zg6 done; nzxggwxxq raised (Redacted digest). small-p1b continues P1 (from build). K read3 (7b5258cbf + 764ca906b + 593deb7d1) runs. B#4 told
+- 946 read2: 4 leaks, 1 cause; mender runs; then a blind read of the mends, then land. 940 on main: 941 lands after its mends are read
+- K read3: 6 findings, mender runs on sm-b3-k (also merges main with 940: its ten packages get files:false, and OWE the full mend: who? tell Arch). Then P1 must merge K again
+- Arch: ten packages of 940 = two units of five, B#4, on K, inside 935. TELL B#4 when K is safe to build on (after read3 mends + my look; no more blind reads of K unless large)
+- 950 (kept2) read2 runs; then land with merged.sh 950 n9mqv0s0c,ng824g28q. Tell Arch at landing: nnp66pceb 3rd report (case-checks composeCase states kept words through a cited look): who has it?
+- Arch: 941 and sm-23-e together put norms at ~100,140: whichever lands SECOND shortens first; lines: scratch/port-b4/runs/p2-norms-shorter.md on claude/port-b4-scratch; send Arch which lines taken
