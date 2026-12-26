@@ -14,6 +14,7 @@ type Met = Codes<
   | CaseEvidence.LeavesOut
   | At<CaseEvidence.DetailStands, "as">
   | CaseEvidence.CreditedFor
+  | CaseEvidence.MyContribution
   | At<CaseEvidence.ExpungedPlace, "at">
   | At<CaseEvidence.MaterialHere, "is">
 >;

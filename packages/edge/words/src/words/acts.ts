@@ -386,6 +386,10 @@ export const ACTS = {
     "Ask how they want to be named",
     "Each member whose own account, or whose word for a document, the case would hold is asked. One who isn't in this project learns that some project is making a case, and not which.",
   ],
+  choose_credit: [
+    "Choose how you are named",
+    "You are named so in this edition. Once it is published, that can't be changed or taken back. Named for the team or the project, your word counts only beside other evidence.",
+  ],
   check_home_details: [
     "Save what is covered",
     "The case holds a copy of this document in which everything you left covered is gone. The document itself stays as it is.",
@@ -1107,10 +1111,6 @@ export const WARNED_ACTS = {
   expunge_words: [
     "Remove these words for good",
     "They are destroyed wherever your team's Civicsmith holds them. What was done, by whom and when, stays. This can never be undone.",
-  ],
-  choose_credit: [
-    "Choose how you are named",
-    "You are named so in this edition. Once it is published, that can't be changed or taken back. Named for the team or the project, your word counts only beside other evidence.",
   ],
   ready_evidence: [
     "Ask again for what is missing",

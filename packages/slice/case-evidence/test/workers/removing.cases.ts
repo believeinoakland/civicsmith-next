@@ -7,7 +7,7 @@ import { bring } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { draftOn } from "@civicsmith/world-drafts";
 import * as C from "../../contract.ts";
-import { account, finding, lapsed, lookThrough, on, pinned } from "./support.ts";
+import { account, finding, lapsed, lookThrough, on, pause, pinned } from "./support.ts";
 import { evidenceOf, world } from "./world.ts";
 
 const UNLAWFUL = { ground: { ground: "unlawful_to_hold" }, reason: "It names somebody who never agreed." } as const;
@@ -28,6 +28,7 @@ export const Cases = casesObject({
     const place = (observation: string) => [{ at: "credit", draft, for: { observation } }] as const;
     const given = { project: TIPS, places: place(seen), ...UNLAWFUL };
 
+    await pause();
     assert.notEqual(await w.refused("ann", C.expungeFromEvidence, given, { password: null }), "accepted");
     assert.equal(await w.refused("bo", C.expungeFromEvidence, given), "not_an_owner");
     assert.equal(await w.refused("dee", C.expungeFromEvidence, given), "project_unknown");
@@ -42,6 +43,7 @@ export const Cases = casesObject({
 
     for (const one of [seen, silent])
       assert.deepEqual(await w.done("ann", C.expungeFromEvidence, { ...given, places: place(one) }), { expunged: 1 });
+    await pause();
     assert.deepEqual(w.keeps(C.CASE_EVIDENCE_PACKAGE, "My sister's flat"), []);
     assert.deepEqual(await lapsed(w, draft, pins), ["credit_changed"]);
     // The act itself is kept, with its reason.
@@ -62,6 +64,7 @@ export const Cases = casesObject({
         project: TIPS,
         places: [{ at: "credit", draft, for: { observation } }] as const,
       });
+      await pause();
       w.here.hold = true;
       for (const one of [seen, silent])
         assert.equal(
