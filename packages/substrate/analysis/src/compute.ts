@@ -743,7 +743,9 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
     fingerprint: (bound.get(input.name) as Bound).fingerprint,
   }));
   const kept = [...tables].flatMap(([name, table]) => (bound.get(name)?.changes === true ? [{ name, table }] : []));
-  const hashes: Record<string, string> = Object.fromEntries(inputs.map((input) => [input.name, input.fingerprint]));
+  const hashes: Record<string, string> = Object.fromEntries(
+    asked.inputs.map(({ name }) => [name, (bound.get(name) as Bound).fingerprint]),
+  );
   if (asked.threshold !== null) hashes[THRESHOLD_NAME] = sha256(canonicalJson(asked.threshold as unknown as JsonValue));
   // What is left out whole is no part of the result, and weakens nothing.
   const graded = counting.map((input) => {

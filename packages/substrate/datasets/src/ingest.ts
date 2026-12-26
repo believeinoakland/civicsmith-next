@@ -38,6 +38,7 @@ import {
   crossed,
   declarationSeen,
   declarationsOf,
+  isTableKept,
   rowFrom,
   rowNumbersOf,
   tableRow,
@@ -480,9 +481,10 @@ function standingOf(state: DatasetsState, ctx: CallContext, declaration: Row): F
  *  the call may see a declaration it was adopted over and each crosswalk its columns are read through, or `null`; with
  *  the passage of the declaration a new fact would be written from, or of the one it was adopted over where none is
  *  released for use, and what is said of that declaration's data: how settled its source calls it, and the date a member
- *  gave that source. Money shows a fact written by it only where this answers it. */
+ *  gave that source; and whether the table's words are kept from the call, by any place it was declared from. Money shows a fact written by it only where this answers it. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function bindingResolver(datasets: Datasets): BindingResolver {
   const state = DatasetsState.of(datasets);
   return (ctx, table, binding): Outcome<AdoptedBinding | null, ForeignCode> => {
@@ -500,6 +502,7 @@ export function bindingResolver(datasets: Datasets): BindingResolver {
       ...(passage ? { passage } : {}),
       ...(standing ? { standing } : {}),
       ...(passage && dated !== null ? { dated } : {}),
+      ...(isTableKept(state, ctx, text(row.data_table)) ? { membersOnly: true as const } : {}),
       adoptedBy: text(row.author) as AdoptedBinding["adoptedBy"],
       at: text(row.made_at) as Instant,
     });

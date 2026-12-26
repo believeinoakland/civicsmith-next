@@ -70,6 +70,7 @@ import {
   MONEY_READINGS,
   MONEY_WORK_KINDS,
   recordFact,
+  registerKeptReader,
   registerLineReader,
   registerHypothesisTest as registerMoneyHypothesisTest,
   startMoney,
@@ -241,6 +242,8 @@ export async function fullWorld(
     }),
   );
   value(registerMoneyHypothesisTest(money, () => false));
+  // No text of this world is kept inside the team.
+  value(registerKeptReader(money, () => () => null));
   value(
     startMoneySums({
       ...shared(MONEY_SUMS_PACKAGE, []),

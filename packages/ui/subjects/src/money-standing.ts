@@ -45,7 +45,9 @@ export const standingBrief = (is: FactStanding): View =>
   is.standing === UNDETERMINED
     ? undetermined(said(WHY[is.why]))
     : inLine(said(codeWord("calc.standing", is.standing)), quoted(is.words));
-const quoted = (words: string): View => together(called("“"), written(words), called("”"));
+/** The source's own words; none only for a caller that is no member, who sees no screen. */
+const quoted = (words: string | null): View =>
+  words === null ? together() : together(called("“"), written(words), called("”"));
 
 /** The same in full, with the passage that says so; or that it is undetermined, and why, never that it is final. */
 export const standingSaid = (names: Names, is: FactStanding): View =>

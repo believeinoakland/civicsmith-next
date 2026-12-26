@@ -120,6 +120,7 @@ export function startAnalysisFamily(given: AnalysisFamilyGiven): AnalysisFamily 
       position,
       fence,
       captures,
+      keptFrom: () => () => null,
       sheets,
       clock,
     }),
