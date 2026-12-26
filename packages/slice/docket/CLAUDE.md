@@ -41,6 +41,9 @@ The rest:
 - What an expunging takes stands in the table `words` alone, and what stays in `stated`: `parted` divides what is stated, and `statedTo` puts it together.
 - `src/judge.ts`: every refusal for the form of what is stated or rested on. Filing, restating and an outline share it; `statedRefused` takes what a filing states already, which isn't judged again.
 - `src/filing.ts`: `foreseeFiling` waits, for what was taken out of a copy; `fileFor` judges all again and writes. Every act on a filing is written by `writeAct`, and what one states by `writeStated`.
+- `src/bars.ts`: what keeps a filing from being published whole. `copiesFor` waits, for which copy of a document would go, and selects anew after each wait; `barsOf` waits for nothing. Every other judgment of what may be published goes by these.
+- `src/reads.ts` and `src/acts.ts`: the two reads, and the acts on a filing. An act judges all in its own transaction. Its row says what of it others act on: which edition is contested from then on or no longer, and a mark of pressure put on or taken off, by a taking back too. A feed reads that row and nothing else.
+- Words given now are said on the document in force, or on the first where a purge took the copy that was (`saidOn` of `src/held.ts`); only what is stated anew needs another copy then.
 
 `src/later.ts` stands for every item not written yet, and throws when one is called. Each is bound in the place of its `later`, and the file goes with the last.
 

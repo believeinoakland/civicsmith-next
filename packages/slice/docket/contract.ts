@@ -139,8 +139,14 @@ import { DOCKET_PAGE_MAX as DOCKET_PAGE_MAXImpl, DOCKET_TEXT_MAX as DOCKET_TEXT_
 import {
   arrivalsToName as arrivalsToNameImpl,
   DOCKET_PACKAGE as DOCKET_PACKAGEImpl,
+  declineFiling as declineFilingImpl,
   FILING_ID as FILING_IDImpl,
   fileToDocket as fileToDocketImpl,
+  filings as filingsImpl,
+  markPressure as markPressureImpl,
+  readFiling as readFilingImpl,
+  restateFiling as restateFilingImpl,
+  takeBackFiling as takeBackFilingImpl,
 } from "./src/declare.ts";
 import {
   fileFor as fileForImpl,
@@ -805,7 +811,7 @@ export const filings: Op<
   DocketPageOf<FilingShown>,
   ArgumentsMalformed | CaseUnknown | PositionMalformed,
   "look"
-> = later("filings");
+> = filingsImpl;
 
 /** One act on a filing: what, by whom, when, and why, where the act takes a reason, `null` once that was expunged or
  *  where the call isn't told it (`restateFiling`). No entry of the public docket says who: that is told here, to
@@ -835,7 +841,7 @@ export const readFiling: Op<
   FilingShown & { readonly history: readonly FilingAct[] },
   ArgumentsMalformed | FilingUnknown,
   "look"
-> = later("readFiling");
+> = readFilingImpl;
 
 // ---- acts on a filing ----
 
@@ -886,7 +892,7 @@ export const restateFiling: Op<
   | StatedRefused
   | FiledAlready,
   "authored"
-> = later("restateFiling");
+> = restateFilingImpl;
 
 /** What is stated is of another case or another kind than the filing. */
 export type KindFixed = "kind_fixed";
@@ -935,7 +941,7 @@ export const takeBackFiling: Op<
   | FilingSettled
   | TextMalformed,
   "authored"
-> = later("takeBackFiling");
+> = takeBackFilingImpl;
 
 /** Takes a filing, why it is declined and a reason, and declines to list it; it stays on the record. A response or a
  *  statement the docket owes is declined only because parts of it were taken out, or because what the filing stated was
@@ -957,7 +963,7 @@ export const declineFiling: Op<
   | MustBeListed
   | TextMalformed,
   "authored"
-> = later("declineFiling");
+> = declineFilingImpl;
 
 /** Takes a filing and the pressure it is, with a note, or `null` to take the mark off with why; and marks it, whatever
  *  became of it since. The mark is the team's own and never published. A later mark stands in place of an earlier one,
@@ -970,7 +976,7 @@ export const markPressure: Op<
   { readonly filing: FilingId; readonly pressure: Pressure | null },
   ArgumentsMalformed | NotASession | CapabilityMissing | FilingUnknown | TextMalformed,
   "authored"
-> = later("markPressure");
+> = markPressureImpl;
 
 // ---- whether it may be published, for the package that places entries ----
 

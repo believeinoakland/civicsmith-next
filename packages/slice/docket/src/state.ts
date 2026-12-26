@@ -2,7 +2,7 @@
 // from storage, so nothing outlives a request.
 import { type Jurisdiction, localDay } from "@civicsmith/found-civil-time";
 import { governingZone } from "@civicsmith/found-jurisdictions";
-import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   append,
@@ -20,7 +20,7 @@ import {
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { KEPT } from "./tables.ts";
-import { accept, must } from "./values.ts";
+import { accept, must, refuse } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
 const ITSELF = must(parseActor(PACKAGE_NAME), "the package's own name as an actor");
@@ -95,4 +95,28 @@ export function actRefused(state: State, ctx: CallContext): "not_a_session" | "c
   if (!inSession(ctx)) return "not_a_session";
   return state.given.contribute(ctx) ? null : "capability_missing";
 }
+/** Whether the caller owns a case's project. An administrator is no owner. */
+export const owns = (state: State, ctx: CallContext, project: Id<string>): boolean =>
+  state.given.owners(project)?.owners.includes(ctx.caller) === true;
 export const inSession = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null && !ctx.away;
+
+// ---- positions of a page ----
+
+/** An opaque position: the place of the last thing answered, sealed, so that it tells no count of what was passed over. */
+const crossed = (secret: string, mark: string, n: number): number =>
+  Number(BigInt(n) ^ BigInt(`0x${sha256(`${secret}\n${mark}`).slice(0, 12)}`));
+export function positionAt(state: State, list: string, n: number): string {
+  const mark = sha256(`${state.secret()}\nposition\n${list}\n${n}`).slice(0, 16);
+  return `${mark}${crossed(state.secret(), mark, n).toString(16).padStart(12, "0")}`;
+}
+export function placeAt(
+  state: State,
+  list: string,
+  position: string | null,
+  start: number,
+): Outcome<number, C.PositionMalformed> {
+  if (position === null) return accept(start);
+  if (!/^[0-9a-f]{28}$/.test(position)) return refuse("position_malformed");
+  const n = crossed(state.secret(), position.slice(0, 16), Number.parseInt(position.slice(16), 16));
+  return positionAt(state, list, n) === position ? accept(n) : refuse("position_malformed");
+}
