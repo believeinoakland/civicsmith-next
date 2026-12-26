@@ -7,13 +7,15 @@
 - `slice/litigation-holds`: the comment of `registerBundleAction` names `actionOfPacket` of `slice/counsel-packets` too.
 - `app/plane`: the start of `slice/litigation-holds` after the drafts and the cases prepared, with `stances`, `preparing`, an opener of its own and the reader of cases (`preparedCaseSeen`). `holdCheck` is registered with `kernel/store`, where nothing stood, so a purge and a confidential expunging are answered from now on; `holdsResting` with `intake/withholding`; and the feeds of what was removed under a hold, by the table of [`w14-action-contracts.md`](w14-action-contracts.md): those of `kernel/authority` and `kernel/members` both (`n0kawkytq`), of the case packages, the journal and the registers, and this package's own.
 - `slice/watches`: the comment of `expungeSecondLookNotes` says which item any hold in the team covers: one that is no document and belongs to no project (`n5fpf425m`).
-- `edge/words`: the acts, items, refusals and codes of `slice/litigation-holds`.
+- `app/plane`: `registerDeterminations` of `slice/case-checks` is filled by `determinationsForCases`, where a stand-in said that no case has a determination or an outcome.
+- `edge/words`: the acts, items, refusals and codes of `slice/litigation-holds`. The warning before a release names all that goes with it: earlier versions of a draft, and the texts prepared of cases void or ended (`a7gkpc`).
 
 ## Owed by others
 
-- `substrate/contracts`: registers no focus reader for its bundles (`registerFocusReader` of `kernel/record`), so `focusOf` can't say where one belongs, and every hold in the team covers it (`nmk948zbq`).
+- `kernel/record`: `focusOf` can't place a bundle held in a project's own scope, a stance or a journal among them, since it looks there for nobody of the meaning scope. So every hold in the team covers such a bundle: an unrelated one stops a purge, or an expunging of its words as confidential (`nqfe2g4ne`). Nothing changes here once it is mended.
 - `slice/action-keeping`: the note of a mark of pressure made as a reply was recorded can't be read once the reply is marked otherwise (`nt33ek19d`, on `ActionDeed`). Until then `pressures` answers no words of that one and says that something is withheld.
-- `slice/success-records`: `sees` of `determinationsForCases` answers a member here. For a reader outside the team (`null`) it answers no of everything, since nothing the package is given tells whether a document or a source beneath may be told outside; so a copy for such a reader shows no cite of a determination or an outcome. *Needed:* the handles by which `slice/case-checks` judges the same of its own cites (`mayShowCited`), or a reader of it. It is written here only because `slice/case-checks` and `slice/success-records` first meet on this branch: where the one that lands second has written it, that one stands.
+- `slice/success-records`: `sees` of `determinationsForCases`, written on this branch because `slice/case-checks` asks for it and the two first meet here, answers a member. For a reader outside the team (`null`) it answers no of everything, since nothing the package is given tells whether what lies beneath may be told outside: a copy for such a reader covers each sentence that cites a determination or an outcome (`nhycx3q0h`, with two ways to mend it). Where the one that lands second has written `sees`, that one stands.
+- `slice/determinations`: `determinationsOnFindings` doesn't tell that what a live determination says has changed (`nscep1k0p`). Until it does, `app/plane` answers `null` for `movedAfter` of `registerDeterminations`: whether a case's determinations moved can't be told, so no case is told as held. *Then:* that one line of `compose.ts` goes.
 
 ## Owes
 
@@ -27,6 +29,10 @@
 
 - `slice/litigation-holds`: a case a member sees may be held by them whatever they see of its project. What a reader let in by a published case alone reads of a hold goes by the rule of `slice/action-keeping`: `tellsOfSource` is asked of each act whose words are shown and of each thing named (`98qhc1`), and what is kept back is said to be.
 - A hold released in the same millisecond as a removal still stood at it. *Tradeoff:* one placer too many may be told, never one too few.
+- An instant that a feed tells in whole seconds, as `slice/citing` does, is any moment of its second: a hold placed or released within it stood at the act. *Tradeoff:* as above.
+- A feed, or a piece of the consumer's work, that fails stops no other: the rest have their turn, and the failure is told by `action-holds` once nothing else is to be done. It wakes for a feed that fails no sooner than for anything else, and reads on from where it was.
+- Of a hold on a published case, for whoever sees the case and nothing of its project `tellsOfSource` is asked too, as for one let in by the case: they read no more than that one does (`98qhc1`).
+- What is named twice in one `expungeFromHolds`, as pressure and as the pressure of which no hold was needed, goes once, with one line in the feed.
 - `beforeReleasing` of a hold on a project or a case names the six kinds a project's hold keeps, whether or not there is any of each. *Tradeoff:* a kind of which the project has nothing is named too; to look would cost a read of six packages and could miss what is hidden from the member.
 - A member may say again that no hold is needed, with another reason; each stays.
 - A bundle of `slice/filings` that is for an action is also asked of the record, so that one whose project can't be told is `untold` for every other hold.

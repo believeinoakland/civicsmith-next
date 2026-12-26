@@ -97,18 +97,19 @@ export class Eyes {
   readonly #state: State;
   readonly #ctx: CallContext;
   readonly #project: Id<string> | null;
-  /** Whether a published case alone lets the call into the project: what tells of a source is then kept from it. */
-  readonly #opened: boolean;
+  /** Whether the call sees the project's thinking by itself. From any other, whom a published case let in or who sees no
+   *  more than such a case, what tells of a source is kept. */
+  readonly #sees: boolean;
   withheld = false;
   constructor(state: State, ctx: CallContext, project: Id<string> | null) {
     this.#state = state;
     this.#ctx = ctx;
     this.#project = project;
-    this.#opened = sightInto(state, ctx, project) === "opened";
+    this.#sees = sightInto(state, ctx, project) === "sees";
   }
   // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
   #tells(what: string): boolean {
-    return this.#opened && this.#project !== null && tellsOfSource(this.#state.given.stances, this.#project, what, []);
+    return !this.#sees && this.#project !== null && tellsOfSource(this.#state.given.stances, this.#project, what, []);
   }
   #unless<T>(hidden: boolean, value: T): T | null {
     if (hidden) this.withheld = true;

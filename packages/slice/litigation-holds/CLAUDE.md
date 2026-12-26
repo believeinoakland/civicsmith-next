@@ -53,7 +53,7 @@ The rules a change must keep are in the head of the contract, by name: what a ho
 
 **A release** is a commit of its own, with a row in `clearing`: the versions of drafts and the texts of cases are in other scopes, which no commit joins. They go right after, by the same act, and by `action-holds` where a stop came between.
 
-**The consumer** (`src/consumer.ts`) is a list of pieces of work, each with when it wants doing and a bounded batch: what a release left, the docket's feed, and every feed of removals, each of which gets its batch at every turn.
+**The consumer** (`src/consumer.ts`) is a list of pieces of work, each saying whether it wants doing and doing a bounded batch: what a release left, the docket's feed, and every feed of removals. Each piece, and each feed, gets its turn though another fails (`eachInTurn`); a failure is thrown where nothing else was done.
 
 **An expunging** (`src/expunging.ts`) judges all it was given, then takes each thing in a commit of its own, asked of the store by that thing's id. Its reason stands in `expunged`, which nothing cuts, and those rows are this package's own feed.
 

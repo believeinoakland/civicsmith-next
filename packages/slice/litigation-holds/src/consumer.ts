@@ -7,40 +7,32 @@ import { clear, toClear } from "./clearing.ts";
 import { hasMovedOnDocket, takeMarks } from "./marked.ts";
 import { hasRemovals, takeRemovals } from "./removed.ts";
 import type { State } from "./state.ts";
-import { must } from "./values.ts";
+import { eachInTurn, must } from "./values.ts";
 
 const BATCH = 20;
 const NAME: C.LitigationHoldsConsumer = "action-holds";
 
-/** One piece of work: when it next wants doing, `null` for never as things stand, and a batch of it, answering whether
- *  it did any. */
+/** One piece of work: whether it wants doing as things stand, and a batch of it, answering whether it did any. One that
+ *  fails stops no other. */
 type Work = {
-  readonly wanted: (state: State, now: Instant) => Instant | null;
-  readonly batch: (state: State, most: number) => Promise<boolean> | boolean;
+  readonly wanted: (state: State) => boolean;
+  readonly batch: (state: State, most: number) => boolean;
 };
 const RELEASED: Work = {
-  wanted: (state, now) => (toClear(state, 1).length > 0 ? now : null),
+  wanted: (state) => toClear(state, 1).length > 0,
   batch: (state, most) => {
     const all = toClear(state, most);
     for (const hold of all) clear(state, hold);
     return all.length > 0;
   },
 };
-const FILINGS: Work = {
-  wanted: (state, now) => (hasMovedOnDocket(state) ? now : null),
-  batch: takeMarks,
-};
-const REMOVALS: Work = {
-  wanted: (state, now) => (hasRemovals(state) ? now : null),
-  batch: takeRemovals,
-};
+const FILINGS: Work = { wanted: hasMovedOnDocket, batch: takeMarks };
+const REMOVALS: Work = { wanted: hasRemovals, batch: takeRemovals };
 const WORKS: readonly Work[] = Object.freeze([RELEASED, FILINGS, REMOVALS]);
 
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 const wanted = (state: State, now: Instant): Instant | null =>
-  WORKS.map((work) => work.wanted(state, now))
-    .filter((at) => at !== null)
-    .sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null;
+  eachInTurn(WORKS, (work) => work.wanted(state)) ? now : null;
 
 export const holdsConsumer = (state: State): ConsumerSpec => ({
   name: NAME,
@@ -50,8 +42,6 @@ export const holdsConsumer = (state: State): ConsumerSpec => ({
   due: (now) => wanted(state, now),
   holdsItself: false,
   async run() {
-    let endedRows = false;
-    for (const work of WORKS) endedRows = (await work.batch(state, BATCH)) || endedRows;
-    return { endedRows };
+    return { endedRows: eachInTurn(WORKS, (work) => work.batch(state, BATCH)) };
   },
 });

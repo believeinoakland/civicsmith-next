@@ -1219,7 +1219,7 @@ export const ACTS = {
 export const WARNED_ACTS = {
   release_litigation_hold: [
     "Release the hold",
-    "Unless another hold covers it, what this one kept can be removed again, and earlier versions of a case's draft that were kept for it alone are destroyed at once. A new hold can be placed, and doesn't bring them back.",
+    "Unless another hold covers it, what this one kept can be removed again, and what was kept for it alone is destroyed at once, for good: earlier versions of a case's draft, and the texts prepared of cases that are void or ended. A new hold can be placed, and doesn't bring them back.",
   ],
   expunge_from_holds: [
     "Remove these words for good",

@@ -6,7 +6,7 @@ import type * as C from "../contract.ts";
 import { reaching } from "./reach.ts";
 import { keep, runIn, State } from "./state.ts";
 import { REACHED, REMOVED } from "./tables.ts";
-import { accept, refuse, textOf } from "./values.ts";
+import { accept, eachInTurn, refuse, textOf } from "./values.ts";
 
 const feedOf = (name: string): string => `feed/removed/${name}`;
 
@@ -18,20 +18,18 @@ export const registerRemovedUnderHold: typeof C.registerRemovedUnderHold = (hand
 };
 
 export const hasRemovals = (state: State): boolean =>
-  [...state.removals].some(([name, source]) => source(state.kept(feedOf(name)), 1).removed.length > 0);
+  eachInTurn(state.removals, ([name, source]) => source(state.kept(feedOf(name)), 1).removed.length > 0);
 
-/** Takes a batch of each feed: whose holds are owed word of it, and how far it was read, in one commit. A feed is never
- *  behind another, since each gets its batch at every turn. Answers whether there was any. */
+/** Takes a batch of each feed: whose holds are owed word of it, and how far it was read, in one commit. Each feed
+ *  gets its batch at every turn, though another fails or has much. Answers whether there was any. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export function takeRemovals(state: State, most: number): boolean {
-  let some = false;
-  for (const [name, source] of state.removals) {
+  return eachInTurn(state.removals, ([name, source]) => {
     const after = state.kept(feedOf(name));
     const { removed, next } = source(after, most);
-    if (removed.length === 0) continue;
+    if (removed.length === 0) return false;
     if (next === null || next === after) throw new TypeError(`litigation-holds: the feed of ${name} doesn't go on`);
-    some = true;
     const owed = removed.flatMap((one, i) => {
       if (one.ground !== "unlawful_to_hold") return [];
       const holds = reaching(state, one.at)(one.over).map(({ hold }) => hold.hold);
@@ -50,8 +48,8 @@ export function takeRemovals(state: State, most: number): boolean {
       keep(tx, feedOf(name), next);
       return accept(true);
     });
-  }
-  return some;
+    return true;
+  });
 }
 
 /** Sets one feed at a place, and answers whether more follows there: so a copy put back begins at each feed's end, and
