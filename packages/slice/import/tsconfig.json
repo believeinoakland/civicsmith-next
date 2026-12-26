@@ -7,22 +7,10 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
-      "path": "../../found/signatures"
-    },
-    {
       "path": "../../intake/capture"
     },
     {
       "path": "../../intake/fetch"
-    },
-    {
-      "path": "../../intake/file-safety"
-    },
-    {
-      "path": "../../intake/gathering"
-    },
-    {
-      "path": "../../intake/review"
     },
     {
       "path": "../../intake/withholding"
@@ -34,9 +22,6 @@
       "path": "../../kernel/grammar"
     },
     {
-      "path": "../../kernel/notice"
-    },
-    {
       "path": "../../kernel/ops"
     },
     {
@@ -46,31 +31,16 @@
       "path": "../../kernel/record"
     },
     {
-      "path": "../../kernel/scheduler"
-    },
-    {
       "path": "../../kernel/store"
     },
     {
-      "path": "../../slice/basis"
-    },
-    {
-      "path": "../../slice/bias"
-    },
-    {
-      "path": "../../slice/case-document"
-    },
-    {
-      "path": "../../slice/inquiry"
-    },
-    {
-      "path": "../../slice/public-read"
-    },
-    {
-      "path": "../../slice/publication"
-    },
-    {
       "path": "../../tool/case-checker"
+    },
+    {
+      "path": "../basis"
+    },
+    {
+      "path": "../case-document"
     },
     {
       "path": "../case-facts"
@@ -79,13 +49,16 @@
       "path": "../case-judging"
     },
     {
-      "path": "../public-docket"
+      "path": "../import-keeping"
+    },
+    {
+      "path": "../inquiry"
+    },
+    {
+      "path": "../public-read"
     },
     {
       "path": "../question-reading"
-    },
-    {
-      "path": "../standing-acts"
     }
   ]
 }

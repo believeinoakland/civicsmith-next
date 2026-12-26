@@ -58,6 +58,12 @@
       "path": "../../slice/inquiry"
     },
     {
+      "path": "../../slice/project-journal"
+    },
+    {
+      "path": "../../slice/project-stances"
+    },
+    {
       "path": "../../slice/projects"
     },
     {
@@ -89,6 +95,12 @@
     },
     {
       "path": "../review-copies"
+    },
+    {
+      "path": "../action-dates"
+    },
+    {
+      "path": "../litigation-holds"
     }
   ]
 }

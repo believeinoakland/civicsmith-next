@@ -1,0 +1,41 @@
+{
+  "name": "@civicsmith/slice-reevaluation",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./contract.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b test",
+    "test": "node ../../../tools/build-cache/src/suite.ts"
+  },
+  "dependencies": {
+    "@civicsmith/intake-file-safety": "workspace:*",
+    "@civicsmith/intake-withholding": "workspace:*",
+    "@civicsmith/kernel-authority": "workspace:*",
+    "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/kernel-notice": "workspace:*",
+    "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/kernel-record": "workspace:*",
+    "@civicsmith/kernel-scheduler": "workspace:*",
+    "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/slice-basis": "workspace:*",
+    "@civicsmith/slice-content": "workspace:*",
+    "@civicsmith/slice-contradiction": "workspace:*",
+    "@civicsmith/slice-docket": "workspace:*",
+    "@civicsmith/slice-import": "workspace:*",
+    "@civicsmith/slice-inquiry": "workspace:*",
+    "@civicsmith/slice-public-docket": "workspace:*",
+    "@civicsmith/slice-publication": "workspace:*",
+    "@civicsmith/slice-question-reading": "workspace:*",
+    "@civicsmith/slice-steps": "workspace:*",
+    "@civicsmith/slice-understanding": "workspace:*",
+    "@civicsmith/substrate-analysis": "workspace:*",
+    "@civicsmith/substrate-norms": "workspace:*",
+    "@civicsmith/substrate-obligations": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "7.1.2"
+  }
+}

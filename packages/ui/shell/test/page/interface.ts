@@ -108,7 +108,7 @@ const home = defineScreen<{ readonly members: number }, { readonly turn: number 
 
 const aThing = defineScreen<
   { readonly thing: { readonly title: string; readonly says: string } },
-  { readonly sent: number }
+  { readonly sent: number; readonly refused: string | null }
 >({
   id: "thing",
   at: ["app", "thing", ":subject"],
@@ -117,7 +117,7 @@ const aThing = defineScreen<
   place: "find",
   opensPlace: true,
   opens: ["thing"],
-  memory: { sent: 0 },
+  memory: { sent: 0, refused: null },
   asks: ({ subject }) => ({ thing: refreshed(look(readThing, { id: subject ?? "" })) }),
   draw: ({ address, readings, memory, remember }) => {
     const on = address.subject ?? "";
@@ -132,7 +132,15 @@ const aThing = defineScreen<
           thing({ kind: "thing", id: "z", name: called("Named"), card: [called("Card")] }),
         ),
       ),
-      act(undo, { on, args: () => ({ id: on }), then, label: "screen.shell.keep-draft" }),
+      act(undo, {
+        on,
+        args: () => ({ id: on }),
+        then,
+        label: "screen.shell.keep-draft",
+        forGood: ({ chosen }) => (chosen("one") === "b" ? ["screen.shell.sorts"] : []),
+        refused: ({ code }) => remember({ refused: code }),
+      }),
+      memory.refused === null ? null : called(`told: ${memory.refused}`),
       act(reasoned, { on, args: ({ reason }) => ({ id: on, reason }) }),
       act(ending, { on, args: () => ({ id: on }) }),
       act(signed, { on, args: () => ({ id: on }) }),

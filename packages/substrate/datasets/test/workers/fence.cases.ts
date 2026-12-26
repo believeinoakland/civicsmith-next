@@ -19,6 +19,7 @@ import {
   supersessionSeen,
   supersessionsOf,
   type TableKey,
+  tableSources,
   tablesHeld,
   tableValidOn,
   writeMoneyFromTable,
@@ -242,6 +243,13 @@ export const Cases = casesObject({
       later(w, 60);
       value(await table(w, csv, columns, {}, bo));
       // Seeing the bytes openly tells nothing of what was done with them in the project.
+      const sources = tableSources(w.datasets);
+      const [hers, his] = sources(null, t.key).map(({ passage }) => passage.document);
+      assert.deepEqual(
+        [bo, ann].map((ctx) => sources(ctx, t.key).map(({ passage }) => passage.document)),
+        [[his], [hers, his]],
+      );
+      assert.notEqual(hers, his);
       refusedWith(await act(w, writeMoneyFromTable, asked, bo), "binding_unknown");
       refusedWith(await read(bo), "ingest_unknown");
       assert.deepEqual([resolve(bo), resolve(ann)], [null, "ann"]);

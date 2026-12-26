@@ -269,11 +269,12 @@ export const kindsAmong = (held: readonly string[]): readonly string[] =>
   Object.keys(KINDS).filter((kind) => kind !== "observation" && (kind === "subject" || held.includes(kind)));
 
 /** The kind by which a member's own mark and the team's flags name a thing, `null` where none can be set on it. A kind
- *  that `slice/following` doesn't read itself is markable only once its owner has registered it there
- *  (`registerMarkable`), and until then every mark on one is refused; so a kind joins these when it is registered. */
+ *  that `slice/watches` doesn't read itself is markable only once its owner has registered it there
+ *  (`registerMarkable`), and until then every mark on one is refused; so a kind joins these when it is registered, as
+ *  that of questions is. */
 // canon:crnvxr — Find
 export const markedKind = (kind: string): string | null =>
-  ["document", "subject", "follow"].includes(kind) ? (KINDS[kind]?.[1] ?? null) : null;
+  ["document", "subject", "follow", "inquiry"].includes(kind) ? (KINDS[kind]?.[1] ?? null) : null;
 
 /** Something held, by its name. */
 export const itemNamed = (kind: string, id: string, name: string | null): View => {

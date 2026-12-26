@@ -50,13 +50,14 @@ import { NETWORK_PACKAGE as NETWORK_PACKAGEImpl } from "./src/tables.ts";
 // canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
 export type ProjectsReader = () => readonly Id<string>[] | null;
 
-/** Something done on what its package keeps as a row and not as a record of the change feed, a step or a draft: its
- *  place in that package's feed; the row, by its id; the project it was done in, or `null`; when; and whether a member
- *  did it by their own act. */
+/** Something done on what its package keeps as a row and not as a record of the change feed, such as a step, a draft or
+ *  a hypothesis: its place in that package's feed; the row, by its id, or, for what has none of its own, as a decision
+ *  on something noticed, by a name that nothing else of the feed has; the project it was done in, or `null`; when; and
+ *  whether a member did it by their own act. */
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
 export type RowWorked = {
   readonly position: number;
-  readonly row: Id<string>;
+  readonly row: string;
   readonly project: Id<string> | null;
   readonly at: Instant;
   readonly byMember: boolean;
@@ -67,8 +68,9 @@ export type RowWorked = {
 export type RowsWorked = (after: number | null, limit: number) => readonly RowWorked[];
 
 /** What network is given at startup: its own handles, that on ops among them; a projector of its own, opened on every
- *  scope but the published; the readers of what was done on steps (`stepsChangedAfter` of `slice/steps`) and on the
- *  drafts of a project's cases (`draftsWorkedAfter` of `slice/case-drafts`); the published record; the reader of the projects; the reader of the producing team
+ *  scope but the published; the readers of what was done on steps (`stepsChangedAfter` of `slice/steps`), on the
+ *  drafts of a project's cases (`draftsWorkedAfter` of `slice/case-drafts`), and on hypotheses and what the system
+ *  noticed (`understandingChangedAfter` of `slice/understanding`); the published record; the reader of the projects; the reader of the producing team
  *  recorded, the one `kernel/record` is given; the handle of `intake/attestations`, by which it calls `timestampMade` and
  *  nothing else; the clock; and the randomness every salt, every place and every empty branch of a seal is drawn
  *  from. */
@@ -79,7 +81,11 @@ export type NetworkStart = {
   readonly record: RecordHold;
   readonly ops: PackageOps;
   readonly projector: Projector;
-  readonly worked: { readonly steps: RowsWorked; readonly drafts: (project: Id<string>) => RowsWorked };
+  readonly worked: {
+    readonly steps: RowsWorked;
+    readonly drafts: (project: Id<string>) => RowsWorked;
+    readonly understanding: RowsWorked;
+  };
   readonly scheduler: SchedulerHold;
   readonly publication: Publication;
   readonly projects: ProjectsReader;
@@ -112,7 +118,7 @@ export const NETWORK_READINGS: OwnerReadings = NETWORK_READINGSImpl;
 /** What network does over its own tables once a team's copy is put back: nothing by itself. Where it stands in each feed,
  *  what it gathered of the record's changes in a week not yet sealed and which editions a week may still be opened for
  *  come back empty, and its consumer reads the feeds again from their start; a week sealed or opened before is neither
- *  sealed nor opened again. What was gathered of the work on steps and drafts (`NetworkStart.worked`) travels, for
+ *  sealed nor opened again. What was gathered of the work on such rows (`NetworkStart.worked`) travels, for
  *  administrators alone, since their packages' feeds do not: a copy seals it with its week. Work on them after
  *  `gatherWorked` was last called for the export is not in the copy, and is in no seal of the copy's.
  *  Which records were purged before is not told by a copy, so a record purged in the week the copy was taken may still
@@ -267,13 +273,14 @@ export const sealsBehind: Op<
  *  **What counts** is any change the change feed tells of, but a flag a cascade raised, that a member made in their
  *  own session by an authored write, to a record kept in the project's own scope, or to a team-wide one that
  *  belongs to the project, as `kernel/record`'s `focusOf` answers: one that belongs to several counts for each. So does
- *  what a member did by their own act on a step taken in the project, one deleted since included, or on a draft of one
- *  of its cases, which are no records of the feed (`NetworkStart.worked`). Work on a shared question counts through the project's own records of it. An
+ *  what a member did by their own act on a step taken in the project, one deleted since included, on a draft of one
+ *  of its cases, on a hypothesis held in it, or on something noticed, which are no records of the feed
+ *  (`NetworkStart.worked`). Work on a shared question counts through the project's own records of it. An
  *  assistant's, a scheduled and a mechanical write never count, nor does reading or searching, nor work on the
  *  project's own record, such as a new name or member; no line names the project. A project closed since is sealed
  *  like any other.
  *
- *  **What a line says:** `itself` is a record so changed, or a step or a draft: no published case names one of these, so
+ *  **What a line says:** `itself` is a record so changed, or what is no record: no published case names one of these, so
  *  such a line is never opened or told of, and a purge of its project clears it. `cited` is a record that one so changed cited: a version
  *  that a member's write of that week made live, by creating, revising or adding to the record, held an edge to it,
  *  not severed. A comment, a change of state alone and a write kept as a branch give no `cited` line.

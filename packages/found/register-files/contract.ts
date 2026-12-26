@@ -8,13 +8,15 @@
 
 import type { DelimiterName } from "@civicsmith/found-formats";
 import type { Sha256Hex } from "@civicsmith/found-formats-container";
-import type { AreaRead, AreaUntold, JsonValue, View } from "@civicsmith/found-jurisdictions";
 import {
   ADDRESS_LEFT_OUT as ADDRESS_LEFT_OUT_IMPL,
-  addressSaid as addressSaidImpl,
+  type AreaRead,
+  type AreaUntold,
+  type JsonValue,
   PHONE_LEFT_OUT as PHONE_LEFT_OUT_IMPL,
-  rowCutter as rowCutterImpl,
-} from "./src/contacts.ts";
+  type View,
+} from "@civicsmith/found-jurisdictions";
+import { addressSaid as addressSaidImpl, rowCutter as rowCutterImpl } from "./src/contacts.ts";
 import { headingReads as headingReadsImpl } from "./src/headings.ts";
 import {
   FILTER_LIMITS as FILTER_LIMITS_IMPL,
@@ -222,7 +224,7 @@ export type NamePart = {
 export type DayOrder = "year_month_day" | "month_day_year" | "day_month_year";
 
 /** Why a column is never kept: it holds a telephone number, whoever's it is; or nobody has said what it holds. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type ColumnLeftOut = "phone" | "not_said";
 
 /** What a cell reads as, by its column's role: an amount as decimal text with its currency, a day, or what was kept of
@@ -262,23 +264,24 @@ export type RowNotTaken = RowUnread | "key_missing" | "cells_too_long";
 // ---- what is left out of a row ----
 
 /** Takes the view of the active profiles and a heading, and answers whether it names a column of street addresses or of
- *  telephone numbers, or `null` for neither. It goes by the words of the view's language and by the headings of an
- *  address in its `roster_headers`; by these alone where the view has no words of a language. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+ *  telephone numbers, or `null` for neither, and so for a heading that counts or measures them, as "Number of addresses"
+ *  does. It goes by the words of the view's language and by the headings of an address in its `roster_headers`; by these
+ *  alone where the view has no words of a language. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const headingReads: (view: View, heading: string) => "address" | "phone" | null = headingReadsImpl;
 
 /** What becomes of a column's cells as they arrive: `left_out` whole; `address`, of which only `AddressKept` stays;
  *  `town`, `region` or `postal_code`, cleaned as any words are, a postal code besides being kept only as far as
  *  `localityReader` keeps one, and used to place the row's addresses; `words`, cleaned; or `exact`, a number, an amount
  *  or a day, kept as written and searched for no contact. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type ColumnCut = "left_out" | "address" | "town" | "region" | "postal_code" | "words" | "exact";
 
 /** What stands in a kept file in place of each telephone number, wherever in a cell it stood. It is judged of each cell
  *  as it arrives, before anything is stored, in every column but those of numbers, amounts and days, by
  *  `found/jurisdictions`' `contactFinder`; whoever reads the file counts the cells by column. Whose a number is, the
  *  source seldom says, so an office's is left out as a person's is. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const PHONE_LEFT_OUT: "[telephone number left out]" = PHONE_LEFT_OUT_IMPL;
 
 /** What stands in a kept file in place of each street address, found and counted as a telephone number is, and of every
@@ -290,7 +293,7 @@ export const PHONE_LEFT_OUT: "[telephone number left out]" = PHONE_LEFT_OUT_IMPL
  *  none; the address is sent nowhere and stored nowhere (`AddressSaid` reads the words back). An address that only a
  *  person would know for one, such as "100 Broadway" in a column of other words, is not found, which the screen
  *  says. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 export const ADDRESS_LEFT_OUT: "[street address left out]" = ADDRESS_LEFT_OUT_IMPL;
@@ -323,7 +326,7 @@ export type CellCut = {
  *  street or telephone number that is looked for and found stands in an answer of it. None is looked for in an `exact`
  *  column, nor a street where `readsStreets` is `false`, and a street that only a person would know for one is not
  *  found (`ADDRESS_LEFT_OUT`). */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type RowCutter = {
   readonly readsStreets: boolean;
   readonly cut: (cells: readonly (string | null)[]) => readonly CellCut[];
@@ -331,7 +334,7 @@ export type RowCutter = {
 
 /** Takes the view of the active profiles and what becomes of each column, and returns the cutter. It is made once and
  *  asked of many rows. It works from the view alone, so the same cells under the same view are always cut alike. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 export const rowCutter: (view: View, columns: readonly ColumnCut[]) => RowCutter = rowCutterImpl;
 

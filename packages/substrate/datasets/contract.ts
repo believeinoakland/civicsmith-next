@@ -32,6 +32,20 @@
 // nothing is refused or waits for it. Each is said of one declaration, and seen with it; a standing is seen besides only
 // by who sees the document of the passage that says it, and any other is told the last one they may see. What was said
 // before is kept.
+//
+// Rule: what is left out of a table's cells. A telephone number and a street address are left out of a cell as the table
+// is declared, before its canonical bytes and its key are made, so whoever holds its rows has the same key. In the place
+// of each stands `PHONE_LEFT_OUT` or `ADDRESS_LEFT_OUT` of `found/jurisdictions`, and the words around it stay. Under a
+// heading that names a street address, and in a column of text under one that names a telephone number (`headingReads`
+// of `found/register-files`), the whole cell is the mark. Kept as written are the cells of a column of which a member
+// says that its numbers and addresses are none of a person's (`Column.contacts`); a cell that reads as the type of its
+// column, of numbers, days or yes-and-no, whose heading names no telephone number; and in a column of text, one that a
+// workbook stores as a number, a day or a yes-or-no. Every other cell is searched, by `contactFinder`, under the
+// profiles active then. An empty cell stays empty. A cell with a mark is held and read with it, is no value to anything
+// that is counted, matched, resolved or written, and is not undetermined. So these stay: a street that nothing shows to
+// be one ("100 Broadway"); seven digits run together; a telephone number typed as a number into a column of amounts;
+// and a heading, which a member writes. The captured file is never changed.
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 
 import type { FieldType, FigureStanding, PeriodOver } from "@civicsmith/found-calc";
 import type { CivilPeriod, DateTime, Validity } from "@civicsmith/found-civil-time";
@@ -69,7 +83,7 @@ import type {
   PositionMalformed,
   Unchecked,
 } from "@civicsmith/substrate-entities";
-import type { BindingResolver, RowWritten } from "@civicsmith/substrate-money";
+import type { BindingResolver, ContactInText, RowWritten } from "@civicsmith/substrate-money";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { RosterSource } from "@civicsmith/substrate-organisations";
 import type { Time } from "@civicsmith/substrate-time";
@@ -97,7 +111,7 @@ import {
   registerHypothesisTest as registerHypothesisTestImpl,
   rosterSource as rosterSourceImpl,
 } from "./src/handle.ts";
-import { bindingResolver as bindingResolverImpl } from "./src/ingest.ts";
+import { bindingResolver as bindingResolverImpl, tableSources as tableSourcesImpl } from "./src/ingest.ts";
 import {
   countedOf as countedOfImpl,
   drawWhole as drawWholeImpl,
@@ -116,7 +130,8 @@ import { startDatasets as startDatasetsImpl } from "./src/start.ts";
 
 /** A table's key: the SHA-256 of its canonical bytes, in which each row stands with the number its sheet gave it, one
  *  fingerprint whatever delimiter the source used. So every declaration of one key has the same rows under the same
- *  numbers, and cells that stand at other rows of a sheet are another table. A table has no other identity. */
+ *  numbers, and cells that stand at other rows of a sheet are another table. It is made of the cells as they are held
+ *  (rule: what is left out of a table's cells). A table has no other identity. */
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
 export type TableKey = Sha256Hex;
 
@@ -254,6 +269,20 @@ export const registerHypothesisTest: (datasets: Datasets, test: HypothesisTest) 
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 export const bindingResolver: (datasets: Datasets) => BindingResolver = bindingResolverImpl;
 
+/** One declaration of a table, by where it was read from: the passage that `bindingResolver` names of it, and when it was
+ *  declared. */
+export type TableSource = { readonly passage: CitedPassage; readonly at: Instant };
+/** Takes a call's context, or `null` where no call asks, and a table's key, and answers where the table was read from, by
+ *  every declaration of it, in the order declared; nothing for a frozen table of uses, or for a table not held. A call is
+ *  told the declarations it sees and never that there are others (rule: what the call may not see). With `null` it is
+ *  internal and applies no sight: it tells every declaration, one whose document is no longer held among them, so that
+ *  whoever keeps something said of the table can remove it with any document the table was read from; whoever asks so
+ *  shows none of it to anybody. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export type TableSourcesReader = (ctx: CallContext | null, table: TableKey) => readonly TableSource[];
+/** Takes the handle, and answers that reader, which the composition root gives to `slice/contradiction`. */
+export const tableSources: (datasets: Datasets) => TableSourcesReader = tableSourcesImpl;
+
 /** Takes the handle, and answers the source `substrate/organisations`' `registerRosterSource` is filled with, under the
  *  name `datasets`: for an organisation, its units and a date, each table with roster roles whose vintage is valid on
  *  the date and that the call may see, with its rows for those units as written and the person a member matched each
@@ -386,7 +415,10 @@ export type FigureLocale = "decimal_point" | "decimal_comma";
 /** A column as declared: its name, its type, its role (`null` for none), how its values resolve (`null` unless its role
  *  names an entity), its unit or currency where it holds figures (`null` otherwise), whether a value composed in it
  *  is a combined measure, and the locale its figures are written in (`null` for none stated, so a figure two locales
- *  read differently is undetermined). */
+ *  read differently is undetermined). `contacts` is there only where a member says that the telephone numbers and
+ *  addresses in the column are those of offices, organizations or places, and none a person's: they are then kept
+ *  (rule: what is left out of a table's cells). */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type Column = {
   readonly name: string;
   readonly type: FieldType;
@@ -395,6 +427,7 @@ export type Column = {
   readonly unit: string | null;
   readonly combinedMeasure: boolean;
   readonly locale: FigureLocale | null;
+  readonly contacts?: "not_personal";
 };
 
 /** The period for which this version of a dataset is the valid one: the vintage's key (shared by the versions of one
@@ -405,7 +438,8 @@ export type Vintage = { readonly key: string; readonly valid: AsJson<Validity> }
 /** Why a cell is undetermined, a closed list the interface words: it does not parse as its column's declared type, two
  *  locales would read its figure differently and no locale is stated, `found/formats` could not read its text (an
  *  undecodable byte, a shared string not held, a formula with no cached value), or, in a frozen table of uses alone,
- *  nothing was looked up for it (`FrozenUses`). */
+ *  nothing was looked up for it (`FrozenUses`). A cell that something was left out of has none of these (rule: what is
+ *  left out of a table's cells). */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type CellWhy = "type_mismatch" | "locale_ambiguous" | "unreadable" | "not_looked_for";
 
@@ -465,9 +499,19 @@ export type TableResolution =
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 export type SourceDate = { readonly date: AsJson<DateTime>; readonly reason: string; readonly said: Said };
 
+/** What was left out of a table's cells (rule: what is left out of a table's cells): for each column that lost something,
+ *  in the columns' order, its name and how many of its cells hold a mark; and whether street addresses were looked for in
+ *  the words of its cells, which they can't be where no active profile gives the words of a language. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type TableLeftOut = {
+  readonly cells: readonly { readonly column: string; readonly count: number }[];
+  readonly streetsSought: boolean;
+};
+
 /** A table as held: its key; the capture and extent it was declared from, both `null` for a frozen table of uses, which
  *  was read from no document, and for no other; its columns and declared header; its counts of rows and bytes; the cells
- *  left undetermined (their count, and the first 200); its vintage; the table that superseded it, and in `unordered`
+ *  left undetermined (their count, and the first 200); what was left out of its cells, `null` for a frozen table of uses
+ *  and for one declared before this was told; its vintage; the table that superseded it, and in `unordered`
  *  one with the same vintage key and period that neither supersedes it nor is superseded by it (each the latest of those
  *  the call may see, one that no other of them supersedes, or any one of those that supersede each other in a ring, as
  *  documents that state different kinds of date can; `null` for none; rule: which of two tables is the later); how
@@ -486,6 +530,7 @@ export type Table = {
   readonly rows: number;
   readonly bytes: number;
   readonly undetermined: { readonly count: number; readonly listed: readonly CellUndetermined[] };
+  readonly leftOut: TableLeftOut | null;
   readonly vintage: Vintage | null;
   readonly supersededBy: TableKey | null;
   readonly unordered: TableKey | null;
@@ -515,7 +560,9 @@ export type TableUnknown = "table_unknown";
 /** What a member says of a table's data, each part `null` where it isn't said, or stays as it was said before: how
  *  settled the source calls it, in the source's words, with the passage; of which period the rows are, or the whole table,
  *  by its first and last day; and the date of the source, with the member's reason. `undetermined` says that none can be
- *  told, and takes back what was said. (Rule: what is said of a table's data.) */
+ *  told, and takes back what was said. A telephone number or a street address in the source's words is not taken into
+ *  the record: they are quoted without that part, and the source keeps it. (Rule: what is said of a table's data.) */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type TableSaid = {
   readonly standing:
     | {
@@ -534,7 +581,10 @@ export type TableSaid = {
 };
 
 /** Takes a value from outside, and answers whether every part of it is of the form `TableSaid` states, no text of it one
- *  that the act would refuse (`TextMalformed`), for whoever keeps one to be said later. Whether the passage can be cited is for the act that says it to judge. */
+ *  that the act would refuse (`TextMalformed`), for whoever keeps one to be said later. Whether the passage can be
+ *  cited, and whether the source's words hold a telephone number or a street address, is for the act that says it to
+ *  judge. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const isTableSaid: (value: unknown) => value is TableSaid = isTableSaidImpl;
 
 /** What `declareTable` takes as `unknown`. As `MoneyRolesGiven` and `ObservedGiven`, it only names what is taken: the
@@ -543,7 +593,8 @@ export type TableGiven = Pick<Table, "extent" | "columns" | "vintage"> & { reado
 
 /** Takes a capture, the extent within it, the columns and the declared header, its vintage (or `null`) and a project
  *  as its focus (or `null`), and declares the table, as the caller's act: the cells are read through `found/formats`
- *  to the source's end, put in canonical form and keyed by their fingerprint; the raw file is never changed. A machine
+ *  to the source's end, a telephone number or a street address left out of them (rule: what is left out of a table's
+ *  cells), put in canonical form and keyed by their fingerprint; the raw file is never changed. A machine
  *  may not declare a table. What the member says of its data (`TableSaid`; absent or `null` for nothing) is held with
  *  it. Declaring the same canonical bytes again answers the table held, and holds what the member then says of its data
  *  as `stateTableData` does. It carries no rung, on the ground of an observation. */
@@ -551,6 +602,7 @@ export type TableGiven = Pick<Table, "extent" | "columns" | "vintage"> & { reado
 // canon:skqqds — The raw file of a table is never changed
 // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
 // canon:xt1he5 — A percentage is never an amount, and a currency mark in a cell wins over its column's
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const declareTable: Op<
   {
     readonly capture: string;
@@ -569,6 +621,7 @@ export const declareTable: Op<
   | PassageUnknown
   | PassagesUnreadable
   | TextMalformed
+  | ContactInText
   | VocabularyUnknown
   | SchemaRefused
   | DateMalformed
@@ -596,6 +649,7 @@ export const stateTableData: Op<
   | TableUnknown
   | VocabularyUnknown
   | TextMalformed
+  | ContactInText
   | DateMalformed
   | PassageUnknown
   | PassagesUnreadable
@@ -1098,7 +1152,8 @@ export const supersessionSeen: (datasets: Datasets, ctx: CallContext, supersessi
 
 /** A proposal of a table being taken up. What it makes: a table from `declareTable`'s arguments; or, with other
  *  columns, the held table the call sees, from its capture and extent, with its header, its vintage and the project it
- *  names, and what was said of its data, as whoever said it; a frozen table of uses, which has neither, is refused
+ *  names, what was said of its data, as whoever said it, and on the column of that name what a member said of its
+ *  telephone numbers and addresses (`Column.contacts`), whether the other columns give it or not; a frozen table of uses, which has neither, is refused
  *  `capture_unknown`. `open`, which answers why the proposal can no longer be decided, or `null`. And `mark`, which marks
  *  it as taken up, given the transaction and the table's key. */
 export type TableTaking<C extends string> = {
@@ -1141,6 +1196,7 @@ export const takeUpTable: <C extends string>(
     | PassageUnknown
     | PassagesUnreadable
     | TextMalformed
+    | ContactInText
     | VocabularyUnknown
     | SchemaRefused
     | DateMalformed

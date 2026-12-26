@@ -27,6 +27,8 @@ import type {
   SourceExtent,
   TableKey,
   TableRow,
+  TableSource,
+  TableSourcesReader,
 } from "../contract.ts";
 import { heldOutOfUse } from "./citations.ts";
 import {
@@ -42,6 +44,7 @@ import {
   type Walks,
 } from "./datasets.ts";
 import { parseAdoptBinding, parseReadIngest, parseWriteMoney } from "./declare.ts";
+import { valueIn } from "./leaving.ts";
 import { heldFrom, heldList, holdList, listOf } from "./lists.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { about, roleRefused, textRefused } from "./refusals.ts";
@@ -322,11 +325,12 @@ export async function readIngestRun(
 
 // ---- the consumer ----
 
-/** What a cell gives money: its text; or `null` for an empty one, and for one the table holds undetermined, which is
- *  never guessed at. An amount is judged as a figure whatever type its column has, since money reads it as one. */
+/** What a cell gives money: its text; or `null` for an empty one, for one that something was left out of, and for one the
+ *  table holds undetermined, which is never guessed at. An amount is judged as a figure whatever type its column has, since money reads it as one. */
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
 // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
-function given({ type, locale }: Column, role: string, cell: string | null): string | null {
+function given({ type, locale }: Column, role: string, held: string | null): string | null {
+  const cell = valueIn(held);
   if (cell === null || cell.trim() === "") return null;
   if (role !== "amount") return cellWhy(type, cell, locale) === null ? cell : null;
   const isFigure = type === "number" || type === "integer";
@@ -499,4 +503,16 @@ export function bindingResolver(datasets: Datasets): BindingResolver {
       at: text(row.made_at) as Instant,
     });
   };
+}
+
+/** Where a table was read from, by each of its declarations: those a call sees, or, with no call's context, every one,
+ *  whether or not its document is held still. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function tableSources(datasets: Datasets): TableSourcesReader {
+  const state = DatasetsState.of(datasets);
+  return (ctx, table) =>
+    declarationsOf(state.serve(), table).flatMap((row): readonly TableSource[] => {
+      const passage = ctx === null || tableSeen(state, ctx, row) ? passageOf(row) : null;
+      return passage == null ? [] : [{ passage, at: text(row.made_at) as Instant }];
+    });
 }

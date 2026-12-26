@@ -86,14 +86,25 @@ export const PLAN = table(
  *  end. `doing` is written last of what each step does. `held_by` is why `intake/fetch` did not ask the source, while a
  *  reading waits for that. */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
-const readingsMade = () =>
-  created((t) => [
-    sql`CREATE TABLE ${t} (reading INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, import TEXT, register TEXT NOT NULL, filter TEXT NOT NULL, because TEXT NOT NULL, as_member TEXT NOT NULL, began TEXT NOT NULL, ended TEXT, doing TEXT NOT NULL, cut TEXT, described TEXT NOT NULL, bytes INTEGER NOT NULL DEFAULT 0, rows_read INTEGER NOT NULL DEFAULT 0, counts TEXT NOT NULL, emptied TEXT NOT NULL, told INTEGER NOT NULL DEFAULT 0, due INTEGER, claim INTEGER, tries INTEGER NOT NULL DEFAULT 0, held_by TEXT)`,
-    sql`CREATE INDEX ${t}_by_import ON ${t} (import, reading)`,
-    sql`CREATE INDEX ${t}_by_due ON ${t} (due)`,
-  ]);
-/** Each reading of a register for an import. */
-export const READING = table("reading", "mutable", ["reading"], "import", "exported", readingsMade());
+const readingsMade = (...later: readonly Migration["statements"][]) =>
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (reading INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, import TEXT, register TEXT NOT NULL, filter TEXT NOT NULL, because TEXT NOT NULL, as_member TEXT NOT NULL, began TEXT NOT NULL, ended TEXT, doing TEXT NOT NULL, cut TEXT, described TEXT NOT NULL, bytes INTEGER NOT NULL DEFAULT 0, rows_read INTEGER NOT NULL DEFAULT 0, counts TEXT NOT NULL, emptied TEXT NOT NULL, told INTEGER NOT NULL DEFAULT 0, due INTEGER, claim INTEGER, tries INTEGER NOT NULL DEFAULT 0, held_by TEXT)`,
+      sql`CREATE INDEX ${t}_by_import ON ${t} (import, reading)`,
+      sql`CREATE INDEX ${t}_by_due ON ${t} (due)`,
+    ],
+    ...later,
+  );
+/** Each reading of a register for an import. `counted` is the instant of the turn that it was, by which whoever gives the
+ *  turns has one answer however often it asks. */
+export const READING = table(
+  "reading",
+  "mutable",
+  ["reading"],
+  "import",
+  "exported",
+  readingsMade((t) => [sql`ALTER TABLE ${t} ADD COLUMN counted TEXT`]),
+);
 /** Each plan's count, which reads as an import does and keeps nothing. It says what a member asked before they brought
  *  anything in, so none travels. Its numbers are below 0, by which it is told from a reading. */
 export const COUNTING = table("counting", "mutable", ["reading"], null, "never", readingsMade());

@@ -107,6 +107,7 @@ import {
   eventListed as eventListedImpl,
   eventOffs as eventOffsImpl,
   eventOf as eventOfImpl,
+  eventPutOffFrom as eventPutOffFromImpl,
   eventsConcerning as eventsConcerningImpl,
   eventsListed as eventsListedImpl,
   limitedTo as limitedToImpl,
@@ -1152,9 +1153,22 @@ export const timeline: Op<
  *  they say it concerns; and the events it answers, by a standing relation resting on such an attestation. An event
  *  among `concerns` and `answers` is named, as it stands, only where the whole team sees it too; `namesUnseen` says
  *  that by such an attestation it also concerns or answers an event the whole team does not see, which any member may
- *  read there, so that it is never taken for one that names none. `dateGiven` takes it. */
+ *  read there, so that it is never taken for one that names none. `dateGiven` takes it.
+ *
+ *  `putOffFrom` is each day it was put off from, once, the earliest first, by every status that such an attestation
+ *  states and that puts it off (`postponed`, `rescheduled`), not by the latest alone: an event moved twice tells both old
+ *  days, and one canceled after it was moved the old day still. The day it gives now (`dateGiven`) isn't among them where
+ *  its dates settle that it is the same: that both lie on one local day of the team's zone, or of a zone that either is
+ *  written in. For a reader that names the zones it counts days in (`teamTime`, `eventPutOffFrom`), an old day is another
+ *  day, too, where it lies on one local day of a zone named and the date beside it isn't settled to lie on that one: so
+ *  a meeting moved from the morning to the evening tells its old day where those are two days in such a zone. An event is moved by such a status alone, so an attestation that states another day tells none; and a day
+ *  that only a limited document gives isn't told, nor that there is one. A `rescheduled` whose attestation neither
+ *  states a day nor gave the one the event held leaves open whether it was moved from that day or to it, as where a member
+ *  had the new day govern first: then the day that what was attested before gives is told beside that one. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:m3nb22 — A count is a disclosure
 export type TeamEvent = Pick<Event, "id" | "status" | "putOff" | "when" | "concerns"> & {
+  readonly putOffFrom: readonly AsJson<DateTime>[];
   readonly answers: readonly EventId[];
   readonly namesUnseen: boolean;
 };
@@ -1183,9 +1197,23 @@ export type TeamTime = {
 };
 
 /** Takes the handle and the call's context, and answers time as the whole team sees it, whoever calls and whatever they
- *  see besides. Made for one reading and never kept, since it reads each document's limits once. */
+ *  see besides. Made for one reading and never kept, since it reads each document's limits once. A reader that sets
+ *  `TeamEvent.putOffFrom` beside days counted in other zones than the team's names those (`zones`, none by default); they
+ *  change nothing else. */
 // canon:m3nb22 — A count is a disclosure
-export const teamTime: (time: Time, ctx: CallContext) => TeamTime = teamTimeImpl;
+export const teamTime: (time: Time, ctx: CallContext, zones?: readonly string[]) => TeamTime = teamTimeImpl;
+
+/** Takes the handle, the call's context and an event as `eventOf` answered it to that call, and answers each day it was
+ *  put off from as `TeamEvent.putOffFrom` does, but by every attestation the call may see; `zones` are those the reader
+ *  counts days in, as `teamTime` takes them. For a package above that reads an event in a reader's own sight. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const eventPutOffFrom: (
+  time: Time,
+  ctx: CallContext,
+  event: Pick<Event, "id" | "status" | "putOff" | "when">,
+  zones?: readonly string[],
+) => TeamEvent["putOffFrom"] = eventPutOffFromImpl;
 
 // ---- reads for the packages above ----
 

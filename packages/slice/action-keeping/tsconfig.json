@@ -1,0 +1,94 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/jurisdictions"
+    },
+    {
+      "path": "../../intake/capture"
+    },
+    {
+      "path": "../../intake/withholding"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/record"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../../kernel/work"
+    },
+    {
+      "path": "../aspirations"
+    },
+    {
+      "path": "../case-facts"
+    },
+    {
+      "path": "../determinations"
+    },
+    {
+      "path": "../docket"
+    },
+    {
+      "path": "../find"
+    },
+    {
+      "path": "../guides"
+    },
+    {
+      "path": "../inquiry"
+    },
+    {
+      "path": "../project-stances"
+    },
+    {
+      "path": "../projects"
+    },
+    {
+      "path": "../steps"
+    },
+    {
+      "path": "../success-records"
+    },
+    {
+      "path": "../../substrate/calendar"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/obligations"
+    },
+    {
+      "path": "../../substrate/organisations"
+    },
+    {
+      "path": "../../substrate/policies"
+    },
+    {
+      "path": "../../substrate/time"
+    }
+  ]
+}

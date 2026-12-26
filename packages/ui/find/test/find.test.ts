@@ -1,6 +1,7 @@
 // What these screens say and offer, drawn from given readings. They need no browser.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { codeWord } from "@civicsmith/edge-words";
 import * as interpretation from "@civicsmith/intake-interpretation";
 import * as review from "@civicsmith/intake-review";
 import * as authority from "@civicsmith/kernel-authority";
@@ -349,11 +350,11 @@ test("watching and flagging are offered only for a kind that a mark can be set o
     const view = onPicked({ remember: () => {} }, kinds.map(listed), kinds);
     return { acts: actsIn(view), keys: keysIn(view) as readonly string[] };
   };
-  const [document, question] = [picked("document"), picked("inquiry")];
-  assert.ok(document.acts.includes("mark_watched") && document.acts.includes("flag_second_look"));
-  assert.deepEqual(question.acts, ["hold_selection"]);
+  for (const { acts } of [picked("document"), picked("inquiry")])
+    assert.ok(acts.includes("mark_watched") && acts.includes("flag_second_look"));
+  assert.deepEqual(picked("plan").acts, ["hold_selection"]);
   // Nor is a member sent to pick one of several, where none can be marked.
-  assert.ok(!picked("inquiry", "plan").keys.includes("screen.find.mark-one"));
+  assert.ok(!picked("plan", "action").keys.includes("screen.find.mark-one"));
 });
 
 // canon:2fvj3r — Expunging
@@ -767,11 +768,26 @@ test("that nothing changed is said of a watched number only once it was read, an
   assert.ok(followed({ why: "no_rows" }).says("screen.registers.unread-no-rows"));
   // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
   // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
-  const told = (failing: object | null) => followed(same, failing).keys.filter((key) => key.includes(".failing"));
-  assert.deepEqual(told({ times: 2, since: AT, heldBack: 0 }), ["screen.watched.failing"]);
-  assert.deepEqual(told({ times: 0, since: AT, heldBack: 3 }), [
+  const told = (failing: object | null) =>
+    followed(same, failing).keys.filter((key) => /\.failing|why-nothing-read|moved-to/.test(key));
+  // Why a reading brought nothing stands beside the count that it is among.
+  assert.deepEqual(
+    told({ times: 2, since: AT, heldBack: 0, why: "leads_elsewhere", leadsTo: "https://b.example", other: null }),
+    ["screen.watched.failing", codeWord("following", "leads_elsewhere"), "screen.watched.moved-to"],
+  );
+  const paced = { why: "held_by_our_pacing", leadsTo: null, other: null };
+  const held = codeWord("following", "held_by_our_pacing");
+  assert.deepEqual(told({ times: 0, since: AT, heldBack: 3, ...paced }), [
     "screen.watched.failing-held-alone",
     "screen.watched.failing-held-means",
+    held,
+  ]);
+  assert.deepEqual(told({ times: 1, since: AT, heldBack: 1, ...paced, other: { why: "refused", leadsTo: null } }), [
+    "screen.watched.failing",
+    codeWord("following", "refused"),
+    "screen.watched.failing-held",
+    "screen.watched.failing-held-means",
+    held,
   ]);
   assert.deepEqual(told(null), []);
 });

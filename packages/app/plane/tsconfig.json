@@ -158,6 +158,9 @@
       "path": "../../slice/ai-use"
     },
     {
+      "path": "../../slice/answer-check"
+    },
+    {
       "path": "../../slice/bias"
     },
     {
@@ -201,6 +204,12 @@
     },
     {
       "path": "../../slice/import-arrivals"
+    },
+    {
+      "path": "../../slice/import-keeping"
+    },
+    {
+      "path": "../../slice/import-lens"
     },
     {
       "path": "../../slice/inquiry"
@@ -255,6 +264,9 @@
     },
     {
       "path": "../../slice/sweeps"
+    },
+    {
+      "path": "../../slice/understanding"
     },
     {
       "path": "../../slice/watches"

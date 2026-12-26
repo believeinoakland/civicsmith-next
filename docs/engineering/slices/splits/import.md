@@ -1,6 +1,6 @@
 # Splitting `slice/import`
 
-> **The contracts are in [`contracts/`](contracts/)** (605), and they hold where this drawing says otherwise. The edition as it is held is a fourth piece beneath, `slice/import-keeping`, since `slice/import` came to 109 KB: what this page gives to `slice/import` of files, keeping, checking, keys and moves is there, and `slice/import` keeps acceptances, flags, the history, the feeds, and the reads that show them: see [`w9-import-contracts.md`](../port/owed/w9-import-contracts.md).
+> **All four pieces have their code, and their contracts (605) are in the packages,** which hold where this drawing says otherwise. The edition as it is held is a fourth piece beneath, `slice/import-keeping`, since `slice/import` came to 109 KB: what this page gives to `slice/import` of files, keeping, checking, keys and moves is there, and `slice/import` keeps acceptances, flags, the history, the feeds, and the reads that show them: see [`w9-import-contracts.md`](../port/owed/w9-import-contracts.md).
 
 > **Mended on reading all the drawings together, 24 December 2026.** The slot of `import-lens` is filled by `slice/project-stances`, not by `slice/projects`. `import` reads editions from `slice/publication`, and `import-arrivals` entries from `slice/public-docket`.
 

@@ -38,6 +38,7 @@ import {
   type TableUnknown,
   type TextMalformed,
 } from "@civicsmith/substrate-datasets";
+import type { ContactInText } from "@civicsmith/substrate-money";
 import type * as C from "../contract.ts";
 import { modelUses } from "./model-uses.ts";
 import { must } from "./outcome.ts";
@@ -378,6 +379,7 @@ export const proposeToAnalysis: typeof C.proposeToAnalysis = must(
     { readonly proposal: WorkProposalId },
     | ArgumentsMalformed
     | TextMalformed
+    | ContactInText
     | C.SuggestionsOff
     | TableUnknown
     | CaptureUnknown

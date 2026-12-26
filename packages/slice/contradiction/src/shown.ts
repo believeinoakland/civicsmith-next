@@ -1,17 +1,19 @@
 // A side as a member meets it: its words, the document it is in with the date and kind that document states, and who
 // holds it. What a document does not state is said to be unstated, and never filled.
 import { compare, type DateTime } from "@civicsmith/found-civil-time";
-import { kindsTold } from "@civicsmith/intake-interpretation";
+import { kindsTold, standingOfData } from "@civicsmith/intake-interpretation";
 import { heldDocument } from "@civicsmith/intake-review";
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import { type DatedFactKind, datedFactsFor } from "@civicsmith/substrate-time";
 import type { Side, SideShown, Unstated } from "../contract.ts";
+import { isTeams } from "./sides.ts";
 import type { Eyes } from "./sight.ts";
 import { asData, plain } from "./values.ts";
 
 export type DateStated = { readonly value: DateTime; readonly of: DatedFactKind };
 export type KindStated = { readonly value: string };
+export type StandingStated = Exclude<SideShown["standing"], Unstated | null>;
 export const isUnstated = (one: object): one is Unstated => "undetermined" in one;
 const unstated = (undetermined: Unstated["undetermined"]): Unstated => ({ undetermined });
 
@@ -20,6 +22,7 @@ export class Stated {
   readonly eyes: Eyes;
   readonly #dates = new Map<string, DateStated | Unstated>();
   readonly #kinds = new Map<string, KindStated | Unstated>();
+  readonly #standings = new Map<string, StandingStated | Unstated>();
   readonly #titles = new Map<string, string | null>();
 
   constructor(eyes: Eyes) {
@@ -72,6 +75,33 @@ export class Stated {
     return title;
   }
 
+  /** How settled a side's source says that it is: an amount's by its money fact, a passage's or a rule's by its document;
+   *  `null` for a claim or a conclusion. */
+  // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  standing(side: Side): StandingStated | Unstated | null {
+    if ("amount" in side) {
+      const told = this.eyes.fact(side.amount)?.standing ?? null;
+      if (told === null || told.standing === "undetermined")
+        return unstated(told?.why === "not_stated" ? "not_stated" : "not_read");
+      const passage = told.passage === null ? null : { ...told.passage };
+      return { value: told.standing, words: told.words, passage };
+    }
+    const document = this.eyes.documentOf(side);
+    if (document === null) return isTeams(side) ? null : unstated("not_read");
+    const known = this.#standings.get(document);
+    if (known !== undefined) return known;
+    const { state, ctx } = this.eyes;
+    const read = standingOfData(state.given.interpreting, ctx, document);
+    const told = read.ok ? read.value : "not_read";
+    const standing =
+      typeof told === "string"
+        ? unstated(told)
+        : { value: told.is, words: told.quote, passage: { document, extent: told.place } };
+    this.#standings.set(document, standing);
+    return standing;
+  }
+
   async side(side: Side): Promise<SideShown> {
     const { words, absent, inPart } = this.eyes.words(side);
     const document = this.eyes.documentOf(side);
@@ -83,6 +113,7 @@ export class Stated {
       document: document === null ? null : { id: document, title: await this.title(document) },
       date: document === null ? null : asData(await this.date(document)),
       kind: document === null ? null : this.kind(document),
+      standing: this.standing(side),
       by: this.eyes.holderOf(side),
     };
   }

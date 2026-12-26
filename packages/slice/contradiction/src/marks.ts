@@ -1,21 +1,42 @@
 // What is said beside a side wherever it is shown, worked out at each showing from the candidates it is a side of, and
 // never written on it.
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
+import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type Candidate, candidateHeld, isNoConflict, seesWhole, standingOf, textsOf } from "./candidate.ts";
+import {
+  type Candidate,
+  candidateHeld,
+  candidatesIn,
+  isNoConflict,
+  seesWhole,
+  standingOf,
+  textsOf,
+} from "./candidate.ts";
 import { holdersOf } from "./holders.ts";
 import { MARKED_MAX, MARKS_MOST } from "./limits.ts";
 import { type Answer, accept, refuse } from "./outcome.ts";
 import { differenceOf, resolvedOf } from "./reading.ts";
-import { claimSide, passageSide, sideKey } from "./sides.ts";
+import { amountSide, claimSide, passageSide, sideKey } from "./sides.ts";
 import { Eyes } from "./sight.ts";
 import { ContradictionState, isSession } from "./state.ts";
 import { SIDE } from "./tables.ts";
 import { toldOf, unseenStanding } from "./unseen.ts";
+import { plain } from "./values.ts";
 
-type Met = { readonly one: Candidate; readonly name: C.SideName };
+export type Met = { readonly one: Candidate; readonly name: C.SideName };
+
+/** The conflicts with a side of one of these names. */
+const withSides = ({ state }: Eyes, keys: readonly string[]): readonly Met[] =>
+  state
+    .rows(
+      sql`SELECT DISTINCT candidate, side FROM ${SIDE} WHERE side_key IN (SELECT value FROM json_each(${JSON.stringify(keys)})) ORDER BY candidate, side`,
+    )
+    .flatMap((row) => {
+      const one = candidateHeld(state, String(row.candidate));
+      return one === null || isNoConflict(one) ? [] : [{ one, name: row.side === "b" ? "b" : "a" } as const];
+    });
 
 /** The candidates a side is a side of, whoever may see them: a conclusion also by the claim of the version it stands
  *  on, whose words it is; and a passage by those it lies in and those in it. */
@@ -30,15 +51,27 @@ export function sidedBy(eyes: Eyes, side: C.Side): readonly Met[] {
     ))
       if (eyes.isWithin(passageSide(document, String(row.address)), side)) keys.push(String(row.side_key));
   }
-  return state
-    .rows(
-      sql`SELECT DISTINCT candidate, side FROM ${SIDE} WHERE side_key IN (SELECT value FROM json_each(${JSON.stringify(keys)})) ORDER BY candidate, side`,
-    )
-    .flatMap((row) => {
-      const one = candidateHeld(state, String(row.candidate));
-      return one === null || isNoConflict(one) ? [] : [{ one, name: row.side === "b" ? "b" : "a" } as const];
-    });
+  return withSides(eyes, keys);
 }
+/** The conflicts on an amount that whoever cites a passage rests on by it, since an amount is cited by nothing else. */
+export function amountsOn(eyes: Eyes, passage: C.Side): readonly Met[] {
+  const document = eyes.documentOf(passage);
+  const near = JSON.stringify(document === null ? [] : candidatesIn(eyes.state, [document]));
+  const rows = eyes.state.rows(
+    sql`SELECT DISTINCT side_key, fact FROM ${SIDE} WHERE kind = 'amount' AND candidate IN (SELECT value FROM json_each(${near}))`,
+  );
+  const on = rows.filter(({ fact }) => eyes.restsOn(passage, amountSide(String(fact))));
+  return withSides(
+    eyes,
+    on.map((row) => String(row.side_key)),
+  );
+}
+/** The conflicts on any portion of a norm, on which whoever cites the whole of it rests. */
+export const portionsOf = (eyes: Eyes, norm: string): readonly Met[] =>
+  withSides(
+    eyes,
+    eyes.state.rows(sql`SELECT DISTINCT side_key FROM ${SIDE} WHERE norm = ${norm}`).map((row) => String(row.side_key)),
+  );
 
 /** The marks a candidate the call sees whole puts on one of its sides. */
 // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine
@@ -107,11 +140,13 @@ const RANK: Readonly<Record<C.SideMark["mark"], number>> = {
 // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
 function marksOf(eyes: Eyes, side: C.Side | null): C.SideMarks {
   if (side === null || !eyes.sees(side)) return { marks: [], more: false };
-  const marks = sidedBy(eyes, side).flatMap((met) => {
-    if (!seesWhole(eyes, met.one)) return unseenMarks(eyes, met);
-    const mark = markOf(eyes, met);
+  const met = sidedBy(eyes, side).flatMap((one) => {
+    if (!seesWhole(eyes, one.one)) return unseenMarks(eyes, one);
+    const mark = markOf(eyes, one);
     return mark === null ? [] : [mark];
   });
+  // A passage in which both sides of one candidate lie has a mark that is the same of either once.
+  const marks = [...new Map(met.map((mark) => [canonicalJson(plain(mark)), mark])).values()];
   marks.sort((one, other) => RANK[one.mark] - RANK[other.mark]);
   return { marks: marks.slice(0, MARKS_MOST), more: marks.length > MARKS_MOST };
 }

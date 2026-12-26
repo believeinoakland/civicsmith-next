@@ -7,7 +7,13 @@ import type { Interpreting } from "@civicsmith/intake-interpretation";
 import { type Reviewing, registerContested } from "@civicsmith/intake-review";
 import type { TextKeeping } from "@civicsmith/intake-text";
 import { registerRestingReader, type WithholdingActs } from "@civicsmith/intake-withholding";
-import type { ContributeReader, HiddenReader, PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
+import type {
+  ContributeReader,
+  HiddenReader,
+  OwnMatterReader,
+  PositionReader,
+  ProjectFence,
+} from "@civicsmith/kernel-authority";
 import type { DimensionHold } from "@civicsmith/kernel-dimension";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
@@ -28,10 +34,9 @@ import {
   CONTRADICTION_PACKAGE,
   type Contradictions,
   contestedReader,
-  type DemandKindReader,
-  type OwnMatterReader,
   restingReader,
   startContradiction,
+  UNSEEN_ITEMS,
 } from "@civicsmith/slice-contradiction";
 import {
   CONTRADICTION_ACTS_PACKAGE,
@@ -40,7 +45,7 @@ import {
   type ContradictionActs,
   startContradictionActs,
 } from "@civicsmith/slice-contradiction-acts";
-import type { Inquiries } from "@civicsmith/slice-inquiry";
+import type { DemandKindReader, Inquiries } from "@civicsmith/slice-inquiry";
 import type { QuestionReading } from "@civicsmith/slice-question-reading";
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { Money } from "@civicsmith/substrate-money";
@@ -54,7 +59,9 @@ type ItemKinds = readonly ItemKind<string>[];
 
 /** What a world gives. The first six make a package's own holds by its declaration, or by its name, and each is asked at
  *  most once for each package. `resting` are the packages the world gave `startCaptureFamily` by that name: the reader
- *  of what rests on a document is registered under each name of `CONTRADICTION_FAMILY_RESTING` that is among them. */
+ *  of what rests on a document is registered under each name of `CONTRADICTION_FAMILY_RESTING` that is among them. An
+ *  amount in these worlds is read from a passage and never from a table's row, so the starter itself says that no table
+ *  is bound and that none was declared from any document. */
 export type ContradictionFamilyGiven = {
   readonly holds: (of: OfTheFamily) => {
     readonly store: PackageStore;
@@ -90,7 +97,7 @@ export type ContradictionFamilyGiven = {
   readonly randomness: Randomness;
 };
 
-/** The two handles, one twice for now. */
+/** The two handles. What the first gives the second, by which a candidate is raised and acted on, no world is given. */
 export type ContradictionFamily = {
   readonly contradictions: Contradictions;
   readonly acts: ContradictionActs;
@@ -106,18 +113,27 @@ function made<T>(done: { readonly ok: true; readonly value: T } | { readonly ok:
  *  `intake/review` and `intake/withholding` what contradiction makes for them. */
 export function startContradictionFamily(given: ContradictionFamilyGiven): ContradictionFamily {
   const { holds, recordOf, dimensionOf, workOf, itemsOf, openerOf, resting, reviewing, ...rest } = given;
-  const contradictions = made(
+  const { contradictions, acting } = made(
     startContradiction({
       ...rest,
+      bindings: () => ({ ok: true, value: null }),
+      tables: () => [],
       ...holds(CONTRADICTION_PACKAGE),
       record: recordOf(CONTRADICTION_PACKAGE),
       dimension: dimensionOf(CONTRADICTION_PACKAGE),
-      work: workOf(CONTRADICTION_PACKAGE, CONTRADICTION_WORK),
-      items: itemsOf(CONTRADICTION_PACKAGE, CONTRADICTION_ITEMS),
-      opener: openerOf(CONTRADICTION_PACKAGE.name),
+      items: itemsOf(CONTRADICTION_PACKAGE, UNSEEN_ITEMS),
     }),
   );
-  const acts = made(startContradictionActs({ ...rest, ...holds(CONTRADICTION_ACTS_PACKAGE), contradictions }));
+  const acts = made(
+    startContradictionActs({
+      ...rest,
+      ...holds(CONTRADICTION_ACTS_PACKAGE),
+      acting,
+      work: workOf(CONTRADICTION_ACTS_PACKAGE, CONTRADICTION_WORK),
+      items: itemsOf(CONTRADICTION_ACTS_PACKAGE, CONTRADICTION_ITEMS),
+      opener: openerOf(CONTRADICTION_ACTS_PACKAGE.name),
+    }),
+  );
   for (const name of CONTRADICTION_FAMILY_RESTING)
     if (resting.includes(name)) made(registerRestingReader(rest.withholding, name, restingReader(contradictions)));
   made(registerContested(reviewing, contestedReader(contradictions)));

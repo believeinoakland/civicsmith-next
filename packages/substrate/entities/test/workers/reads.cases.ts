@@ -277,7 +277,7 @@ export const Cases = casesObject({
 
   // canon:3j471j — People
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
-  "by name, accented letters stand among the plain ones, for names held before their plain forms were and for new ones":
+  "what was held before a step reads as what came since: names by their plain letters, resolutions by their first day":
     async (s) => {
       // In the order they are to be listed in: of those that are plain-equal the one in plain letters first, then by id.
       const names = [
@@ -317,7 +317,7 @@ export const Cases = casesObject({
       const clock = { now: () => Date.UTC(2026, 11, 1) };
       const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
       const store = value(openStore(s.storage, value(parseStoreName("harbor-team")), clock, randomness));
-      // The tables of entities and of aliases alone as their first steps made them: another table's step names its
+      // The tables of entities, of aliases and of resolutions alone as their first steps made them: another table's step names its
       // neighbors by declaration.
       const first = (name: string) => {
         const current = ENTITIES_PACKAGE.tables.find((one) => one.name === name) ?? assert.fail(`no table ${name}`);
@@ -325,7 +325,11 @@ export const Cases = casesObject({
       };
       const held = first("entity");
       const aliases = first("alias");
-      const tables = ENTITIES_PACKAGE.tables.map((one) => [held, aliases].find(({ name }) => name === one.name) ?? one);
+      const resolutions = first("resolution");
+      // The table of the entities a document named was made since.
+      const tables = ENTITIES_PACKAGE.tables
+        .filter(({ name }) => name !== "named")
+        .map((one) => [held, aliases, resolutions].find(({ name }) => name === one.name) ?? one);
       const own = value(bindPackage(store, { ...ENTITIES_PACKAGE, tables }));
       const by = actor("ann");
       const at = "2026-12-01T00:00:00.000Z";
@@ -344,10 +348,27 @@ export const Cases = casesObject({
                 ),
               );
           });
+          for (const [reference, testifier, made] of [
+            ["one", "", "day 3"],
+            ["one", "ann", "day 1"],
+            ["two", "", "day 2"],
+          ] as const)
+            value(
+              run(
+                tx,
+                sql`INSERT INTO ${resolutions} (document, ref_key, entity, method, rank, matched, made_at, testifier) VALUES (${doc(1)}, ${reference}, 'ENT-2026-0001', 'a method', 1, 'a name', ${made}, ${testifier})`,
+              ),
+            );
           return { ok: true, value: true } as const;
         }),
       );
       const w = await world(s);
+      const kept = s.storage.sql.exec("SELECT made_at, first_at FROM meaning__substrate_entities__resolution");
+      assert.deepEqual(kept.toArray(), [
+        { made_at: "day 3", first_at: "day 1" },
+        { made_at: "day 1", first_at: "day 1" },
+        { made_at: "day 2", first_at: "day 2" },
+      ]);
       const listed = async (order: string): Promise<readonly string[]> => {
         const labels: string[] = [];
         let after: string | null = null;

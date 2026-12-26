@@ -1429,9 +1429,11 @@ export const RENDERING_FORMATS: Readonly<
 export const RENDERING_RECORDS: 1000 = RENDERING_RECORDSImpl;
 
 /** What a rendering withholds of a record, since it may be a home: a party or a place held only in a document's words,
- *  or a parcel; or a line's title that holds a digit, since a document may word an address or phone number into it. */
+ *  or a parcel; or a line's title that holds a digit, since a document may word an address or phone number into it; or,
+ *  for the same reason, a source's words on how settled a fact's figure is, where they hold a digit: the standing itself
+ *  and the passage the words stand in are rendered. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-export type RenderingWithheld = "party_in_words" | "place_in_words" | "parcel" | "title_in_words";
+export type RenderingWithheld = "party_in_words" | "place_in_words" | "parcel" | "title_in_words" | "standing_in_words";
 
 /** One part of a rendering: its number, from 0; how many items it holds; what it withheld, by the record and what of
  *  it, never the value; its body, a whole JSON document in the standard, with the SHA-256 of its text; and the position

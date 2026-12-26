@@ -3,7 +3,13 @@
 
 import { isLocale as isLocaleImpl, notYetReread as notYetRereadImpl } from "./src/checks.ts";
 import { combine as combineImpl, governingZone as governingZoneImpl } from "./src/combine.ts";
-import { contactFinder as contactFinderImpl } from "./src/contacts.ts";
+import {
+  ADDRESS_LEFT_OUT as ADDRESS_LEFT_OUT_IMPL,
+  contactCutter as contactCutterImpl,
+  contactFinder as contactFinderImpl,
+  hasLeftOut as hasLeftOutImpl,
+  PHONE_LEFT_OUT as PHONE_LEFT_OUT_IMPL,
+} from "./src/contacts.ts";
 import { get as getImpl, list as listImpl } from "./src/held.ts";
 import { rereadDue as rereadDueImpl } from "./src/horizon.ts";
 import { languageWords as languageWordsImpl } from "./src/languages/words.ts";
@@ -503,13 +509,14 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  `other_articles`), abbreviations a sentence does not end at (`other_abbreviations`), and limits before a length of
  *  time (`other_time_limits`).
  *
- *  Four are read in the headings of a register's columns, and carry `UNMEASURED` too: what names an address or a
+ *  Five are read in the headings of a register's columns, and carry `UNMEASURED` too: what names an address or a
  *  street (`address_heading_words`), what names a telephone number (`phone_heading_words`), what stands beside an
- *  address and says which part or fact of one the column holds (`address_part_heading_words`), and what makes an
- *  address one of another kind, as "email" does (`other_address_heading_words`). A pattern of these four is matched
- *  against whole words of a heading in small letters, one word or several that stand together, as the heading has them
- *  or with one blank between them; it takes the fewest words it fits. A letter and its mark are one character, however
- *  the heading or the pattern writes them. */
+ *  address and says which part or fact of one the column holds (`address_part_heading_words`), what makes an
+ *  address one of another kind, as "email" does (`other_address_heading_words`), and what says that the column counts
+ *  or measures them and holds none (`counting_heading_words`). A pattern of these five is matched against whole words
+ *  of a heading in small letters, one word or several that stand together, as the heading has them or with one blank
+ *  between them; it takes the fewest words it fits. A letter and its mark are one character, however the heading or the
+ *  pattern writes them. To a word of counting `#` and `%` are words too. */
 // canon:r36beb — "Find in this", and browse
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
 // canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar
@@ -526,7 +533,9 @@ export type LanguageWordKind = (typeof languageWordKinds)[number];
  *  Of an address in a heading the value says what the word is: `address`; `street`; `beside_street`, what may follow
  *  "street" in the heading of a street itself; `joining`, what joins the street to the parts after it; or `whole`, a
  *  heading that is these words alone, one blank between them. Of a telephone number it is `word` or `whole`. Of a part
- *  beside an address it is `town`, `region`, `postal_code` or `fact`, which is any other thing told of one.
+ *  beside an address it is `town`, `region`, `postal_code` or `fact`, which is any other thing told of one. Of a word
+ *  of counting it is the side of the address or number it stands on: `before`, as in "number of addresses", or `after`,
+ *  as in "address count".
  *
  *  The value is a month's or weekday's number (Monday 1), a number word's value, the unit a time word is (`minutes`,
  *  `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is (`and`, `or`), the part of a
@@ -656,7 +665,7 @@ export type AreaRead =
 /** What may be kept of a person's home address: the town, by the view's own name for one it holds, else as written; the postal code, as
  *  much of it as the form of the place says names no house, `null` for either the address does not give; and the
  *  neighborhood and the council district it stands in. It never holds the house number, the unit or the street. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type Locality = {
   readonly town: string | null;
   readonly postalCode: string | null;
@@ -694,7 +703,7 @@ export type Locality = {
  */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const localityReader: (view: View) => (address: AddressGiven) => Locality = localityReaderImpl;
 
 /** A stretch of a text that reads as a telephone number or a street address, from one offset up to another. */
@@ -716,12 +725,44 @@ export type ContactFinder = {
  * Takes a view, and returns what finds telephone numbers and street addresses in a text, so that whoever takes words
  * from a source leaves them behind. It goes by shape and says nothing of whose they are. A street is a house number,
  * one to four words and a word such as "Avenue": "100 Broadway" is not found, nor is a post office box. A number that is
- * written as a telephone number is taken for one, and a few words that only look like a street are taken for one. An
- * address that is part of an organization's name ("1221 Oak Street LLC") is none, nor is the number of an office or a
- * court ("Division 3 Appellate Court"). Never throws.
+ * written as a telephone number is taken for one, and a few words that only look like a street are taken for one. Ten
+ * digits with no country code that can't be a North American number are none: those whose area code or exchange would
+ * begin with 0 or 1, and those parted elsewhere than such a number is. But where a blank parts seven of them, written
+ * 3-4, from the other three, the two may be two things, and the seven are found: `555-0100` in "Suite 100 555-0100",
+ * `555 0100` in "555 0100 123 copies"; not where blanks part all ten and the first is 0 or 1. Nor are seven digits
+ * written 3-4 a number where a dash or a point joins them to more digits before or after: a parcel's `024-0481-012` or
+ * `024-0481-12` is no telephone number. But where all that is so joined is whole numbers, as in "555-0100-555-0101",
+ * each of them is found. An address that is part of an organization's name
+ * ("1221 Oak Street LLC") is none, nor is the number of an office or a court ("Division 3 Appellate Court"). Never
+ * throws.
  */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const contactFinder: (view: View) => ContactFinder = contactFinderImpl;
+
+/** What stands in a text in place of a telephone number that was left out of it. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const PHONE_LEFT_OUT: "[telephone number left out]" = PHONE_LEFT_OUT_IMPL;
+
+/** What stands in a text in place of a street address that was left out of it. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const ADDRESS_LEFT_OUT: "[street address left out]" = ADDRESS_LEFT_OUT_IMPL;
+
+/** What takes telephone numbers and street addresses out of a text: `readsStreets`, as `ContactFinder` has it; and
+ *  `cut`, which answers the text with each stretch that `contactFinder` finds in it replaced by `PHONE_LEFT_OUT` or
+ *  `ADDRESS_LEFT_OUT`, and the words around it as they were. Nothing that `contactFinder` finds is left in an answer. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export type ContactCutter = {
+  readonly readsStreets: boolean;
+  readonly cut: (text: string) => string;
+};
+
+/** Takes a view, and returns what takes contacts out of a text. It is made once and asked of many texts, and cuts the
+ *  same text under the same view alike. Never throws. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const contactCutter: (view: View) => ContactCutter = contactCutterImpl;
+
+/** Whether something was left out of a text: `PHONE_LEFT_OUT` or `ADDRESS_LEFT_OUT` stands in it. */
+export const hasLeftOut: (text: string) => boolean = hasLeftOutImpl;
 
 // ---- public registers ----
 

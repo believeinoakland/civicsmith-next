@@ -1,7 +1,7 @@
 // What these screens say and offer, drawn from given readings. They need no browser.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { itemKindWords } from "@civicsmith/edge-words";
+import { codeWord } from "@civicsmith/edge-words";
 import { evaluate } from "@civicsmith/found-calc";
 import * as review from "@civicsmith/intake-review";
 import * as text from "@civicsmith/intake-text";
@@ -9,6 +9,7 @@ import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
 import * as content from "@civicsmith/slice-content";
 import * as find from "@civicsmith/slice-find";
+import * as followReadings from "@civicsmith/slice-follow-readings";
 import * as following from "@civicsmith/slice-following";
 import * as registers from "@civicsmith/slice-registers";
 import * as analysis from "@civicsmith/substrate-analysis";
@@ -218,6 +219,7 @@ test("each op is asked for by its own name", () => {
     ...instance,
     ...review,
     ...find,
+    ...followReadings,
     ...following,
     ...registers,
     ...ties,
@@ -574,7 +576,7 @@ test("a register that isn't open is followed as that, and a number that is someb
   );
   const args = act(OPS.followSubject)?.args({ chosen: () => "weekly" }) as { settings: { access: string } };
   assert.equal(args.settings.access, "fee");
-  assert.ok(keys.includes("following.fee") && keys.includes("screen.person.follow-somebody"));
+  assert.ok(keys.includes("follow-readings.fee") && keys.includes("screen.person.follow-somebody"));
 });
 
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -613,22 +615,21 @@ test("what was removed for good of a person is told from both reads, with its gr
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 test("a follow whose looks bring nothing says why, and what our own copy held back is never the source's failing", () => {
-  const told = (failing: object, ...found: readonly object[]) => {
+  const told = (failing: object) => {
     const follow = {
       follow: "FOLLOW-1",
       subject: { of: "register_query", identifier: "7" },
       settings: { every: "weekly" },
       running: { runs: true, overdue: false },
-      failing: { since: "2026-12-08T10:00:00Z", ...failing },
+      failing: { since: "2026-12-08T10:00:00Z", other: null, ...failing },
     };
-    // A day apart, newest first: the second is of the reading that failed first.
-    const items = found.map((one, nth) => ({ at: `2026-12-0${9 - nth}T10:00:00Z`, found: one }));
-    const looks = { "FOLLOW-1": yes({ items, isCut: false }) };
-    return about({}, { follows: yes({ given: page(follow), more: looks }) }).keys;
+    return about({}, { follows: yes(page(follow)) }).keys;
   };
-  const says = (code: string) => itemKindWords(following.FOLLOW_UNREAD.description)?.says(code) as string;
-  const [stopped, unreachable] = [{ found: "indeterminate", why: "browser_stopped" }, { found: "unreachable" }];
-  const theirs = told({ times: 2, heldBack: 1 }, stopped, unreachable, { found: "unchanged" }, { found: "refused" });
+  const says = (code: "unreachable" | "leads_elsewhere" | "stopped_here" | "held_by_our_pacing"): string =>
+    codeWord("following", code);
+  const last = (why: string, leadsTo: string | null = null) => ({ why, leadsTo });
+  // Beside each count stands the reason of its own sort, whichever the last was of.
+  const theirs = told({ times: 2, heldBack: 1, ...last("stopped_here"), other: last("unreachable") });
   const [counted, why, held, ours] = [
     "screen.watched.failing",
     says("unreachable"),
@@ -636,15 +637,11 @@ test("a follow whose looks bring nothing says why, and what our own copy held ba
     says("stopped_here"),
   ].map((key) => theirs.indexOf(key)) as [number, number, number, number];
   assert.ok(-1 < counted && counted < why && why < held && held < ours);
-  assert.ok(!theirs.includes(says("refused")));
-  const own = told({ times: 0, heldBack: 3 }, { found: "held_back" });
+  const own = told({ times: 0, heldBack: 3, ...last("held_by_our_pacing") });
   assert.ok(own.includes("screen.watched.failing-held-alone") && own.includes(says("held_by_our_pacing")));
   assert.ok(!own.includes("screen.watched.failing"));
-  // A look that isn't settled, sent nothing, or is of a reading that goes on hides no reason of those before it.
-  for (const newer of [{ found: "waiting" }, { found: "not_sent", why: "unattended_paused" }, { found: "unchanged" }])
-    assert.ok(told({ times: 1, heldBack: 0 }, newer, unreachable).includes(says("unreachable")), newer.found);
-  const unsent = told({ times: 1, heldBack: 0 }, { found: "not_sent", why: "browser_unread" });
-  assert.ok(unsent.includes(says("browser_unread")));
+  const led = told({ times: 1, heldBack: 0, ...last("leads_elsewhere", "https://b.example") });
+  assert.ok(led.includes(says("leads_elsewhere")) && led.includes("screen.watched.moved-to"));
 });
 
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
@@ -1455,7 +1452,7 @@ test("each form of a proceeding can be drawn with the others' ways to open", () 
   });
   const judged = yes({ given: page({ norm: "STD-1", form: "order", citation: "Order of October 2" }), more: {} });
   for (const form of ["party", "register", "copy", "order", "link", "correct"])
-    assert.ok(matter(registered, { form }, { follows: yes({ given: follows, more: {} }), judged }).acts.length > 0);
+    assert.ok(matter(registered, { form }, { follows: yes(follows), judged }).acts.length > 0);
 });
 
 // canon:ss9p66 — Proceeding
@@ -1513,16 +1510,12 @@ test("a register's new entries are told, and one that was followed already is sa
     lastReached: null,
     last: { settled: "", brought: 1, rows: { added: 2, removed: 0, changed: 0, undetermined: 0 } },
   };
-  const { keys } = matter(registered, {}, { follows: yes({ given: page(follow), more: {} }) });
+  const { keys } = matter(registered, {}, { follows: yes(page(follow)) });
   assert.ok(keys.includes("screen.proceeding.rows-added"));
-  const asking = matter(registered, { form: "register" }, { follows: yes({ given: page(), more: {} }) });
+  const asking = matter(registered, { form: "register" }, { follows: yes(page()) });
   asking.act(OPS.followSubject)?.then?.({ written: { follow, stood: true } });
   assert.deepEqual((asking.remembered[0] as { stood: object }).stood, follow);
-  const stood = matter(
-    registered,
-    { form: "register", stood: follow },
-    { follows: yes({ given: page(), more: {} }) },
-  ).keys;
+  const stood = matter(registered, { form: "register", stood: follow }, { follows: yes(page()) }).keys;
   assert.ok(stood.includes("screen.proceeding.register-stood-elsewhere"));
 });
 
@@ -2369,6 +2362,7 @@ test("the choices of the form come to a recipe that counts the rows closed withi
     header: [],
     rows: 3,
     undetermined: { count: 0, listed: [] },
+    leftOut: null,
     vintage: null,
     supersededBy: null,
     unordered: null,
@@ -2457,7 +2451,7 @@ test("the form sends the natural resolution and nothing else chosen, a suggestio
   const table = {
     ...{ key: "a".repeat(64), extent: { whole: "file" }, header: [], rows: 3, vintage: null, supersededBy: null },
     ...{ columns: [{ name: "paid", type: "date", role: "period" }], undetermined: { count: 0, listed: [] } },
-    ...{ unordered: null, ...UNSAID, by: "ana", at: "2026-10-05T10:00:00.000Z" },
+    ...{ leftOut: null, unordered: null, ...UNSAID, by: "ana", at: "2026-10-05T10:00:00.000Z" },
   };
   const month = { unit: "month" };
   const begun = (memory: object) =>
@@ -2897,6 +2891,7 @@ test("a list of uses of powers is told as that among the tables, never as one re
     columns: [],
     rows: 1,
     undetermined: { count: 0, listed: [] },
+    leftOut: null,
     vintage: null,
     supersededBy: null,
     unordered: null,
@@ -2924,6 +2919,7 @@ test("a list of uses of powers is told as that among the tables, never as one re
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 test("a table is read in with what its source says of its data, nothing chosen beforehand, and its page tells it with whose word it is", () => {
   const typing = (given: Record<string, string>) => ({
     typed: (name: string) => given[name.slice(0, name.lastIndexOf("-"))] ?? "",
@@ -2939,6 +2935,21 @@ test("a table is read in with what its source says of its data, nothing chosen b
     }).act(OPS.declareTable);
   const saidIn = (args: unknown) => (args as { readonly said?: unknown } | undefined)?.said;
   assert.equal(saidIn(form({})?.args(typing({}))), null);
+  // That a column's phone numbers and addresses are nobody's own goes with it only where the member chose it, and not
+  // with another column that comes to stand in its place.
+  const asked: string[] = [];
+  const keptOf = (column: string, picked: (field: string) => string | null) => {
+    const given = { ...typing({}), chosen: (name: string) => (name.startsWith("type-") ? "string" : picked(name)) };
+    const args = form({ columns: [column] })?.args(given);
+    return (args as { readonly columns: readonly { readonly contacts?: string }[] }).columns[0];
+  };
+  const site = keptOf("site address", (field) => {
+    if (field.startsWith("contacts-")) asked.push(field);
+    return field.startsWith("contacts-") ? "not_personal" : null;
+  });
+  assert.equal(site?.contacts, "not_personal");
+  const other = keptOf("home phone", (field) => (asked.includes(field) ? "not_personal" : null));
+  assert.ok(other !== undefined && !("contacts" in other));
   const settled = { settled: "preliminary", resolution: "whole", sourceDated: "dated" };
   const words = {
     "standing-words": "Unofficial results",
@@ -2966,6 +2977,7 @@ test("a table is read in with what its source says of its data, nothing chosen b
     columns: [],
     rows: 1,
     undetermined: { count: 0, listed: [] },
+    leftOut: null,
     vintage: null,
     supersededBy: null,
     unordered: "b".repeat(64),
@@ -2986,6 +2998,14 @@ test("a table is read in with what its source says of its data, nothing chosen b
         }),
       },
     });
+  const leaves = (leftOut: object) => shown({ leftOut });
+  const lost = leaves({ cells: [{ column: "Home address", count: 3 }], streetsSought: true });
+  assert.ok(/cells-left-out","values":\{"column":"Home address","count":3\}/.test(lost.text));
+  assert.ok(lost.keys.includes("screen.calculation.cells-left-out-keep"));
+  assert.ok(!lost.keys.includes("screen.calculation.streets-unsought"));
+  const unsought = leaves({ cells: [], streetsSought: false });
+  assert.ok(unsought.keys.includes("screen.calculation.streets-unsought"));
+  assert.ok(!unsought.keys.includes("screen.calculation.cells-left-out-keep"));
   const silent = shown({});
   assert.ok(silent.keys.includes("analysis.not_stated") && !silent.keys.includes("calc.standing.final"));
   assert.ok(silent.keys.includes("screen.calculation.source-date-orders"));

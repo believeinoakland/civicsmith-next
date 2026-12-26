@@ -1,6 +1,6 @@
 # `w8-following-contracts`: the contracts of `slice/follow-readings`, `slice/following` and `slice/watches`, on paper
 
-The papers are [`slice-follow-readings.ts`](../../splits/contracts/slice-follow-readings.ts), [`slice-following.ts`](../../splits/contracts/slice-following.ts), [`slice-watches.ts`](../../splits/contracts/slice-watches.ts) and, beneath them, [`found-row-changes.ts`](../../splits/contracts/found-row-changes.ts), made by script from the contract of `slice/following` as `main` has it at `e3f7cae96`. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
+Each paper is its package's contract now ([`w8-row-changes.md`](w8-row-changes.md), [`w8-following-family.md`](w8-following-family.md), which says what changed in the last three, and holds over this page). They were `slice-follow-readings.ts`, `slice-following.ts`, `slice-watches.ts` and, beneath them, `found-row-changes.ts`, made by script from the contract of `slice/following` as `main` has it at `e3f7cae96`. No package had changed. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound | Checkers |
 |---|---|---|---|

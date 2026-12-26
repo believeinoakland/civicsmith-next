@@ -1,0 +1,43 @@
+{
+  "name": "@civicsmith/slice-import-keeping",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./contract.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b test test/workers",
+    "test": "node ../../../tools/build-cache/src/suite.ts"
+  },
+  "dependencies": {
+    "@civicsmith/found-signatures": "workspace:*",
+    "@civicsmith/intake-capture": "workspace:*",
+    "@civicsmith/intake-fetch": "workspace:*",
+    "@civicsmith/intake-file-safety": "workspace:*",
+    "@civicsmith/intake-gathering": "workspace:*",
+    "@civicsmith/intake-withholding": "workspace:*",
+    "@civicsmith/kernel-authority": "workspace:*",
+    "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/kernel-provenance": "workspace:*",
+    "@civicsmith/kernel-record": "workspace:*",
+    "@civicsmith/kernel-scheduler": "workspace:*",
+    "@civicsmith/kernel-store": "workspace:*",
+    "@civicsmith/slice-basis": "workspace:*",
+    "@civicsmith/slice-case-document": "workspace:*",
+    "@civicsmith/slice-case-facts": "workspace:*",
+    "@civicsmith/slice-case-judging": "workspace:*",
+    "@civicsmith/slice-public-docket": "workspace:*",
+    "@civicsmith/slice-public-read": "workspace:*",
+    "@civicsmith/slice-publication": "workspace:*",
+    "@civicsmith/tool-case-checker": "workspace:*"
+  },
+  "devDependencies": {
+    "@civicsmith/intake-review": "workspace:*",
+    "@civicsmith/workers-test": "workspace:*",
+    "@civicsmith/world-imported": "workspace:*",
+    "@cloudflare/workers-types": "5.20261216.1",
+    "@types/node": "^22",
+    "typescript": "7.1.2"
+  }
+}

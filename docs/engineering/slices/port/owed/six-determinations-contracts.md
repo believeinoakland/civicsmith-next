@@ -1,6 +1,6 @@
 # `six-determinations-contracts`: the contracts of `slice/determinations` and `slice/success-records`, on paper
 
-The papers are [`slice-determinations.ts`](../../splits/contracts/slice-determinations.ts) and [`slice-success-records.ts`](../../splits/contracts/slice-success-records.ts), made from the contract of `slice/determinations` as `main` had it at `ad953ee07`; the drawing of the cut is [`determinations.md`](../../splits/determinations.md). No package has changed, and no other paper. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers are [`slice-determinations.ts`](../../../../../packages/slice/determinations/contract.ts) and [`slice-success-records.ts`](../../../../../packages/slice/success-records/contract.ts), made from the contract of `slice/determinations` as `main` had it at `ad953ee07`; the drawing of the cut is [`determinations.md`](../../splits/determinations.md). No package has changed, and no other paper. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | | Formatted | Bound |
 |---|---|---|

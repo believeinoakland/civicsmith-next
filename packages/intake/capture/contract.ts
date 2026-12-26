@@ -666,13 +666,16 @@ export const waitingFiles: (capturing: Capturing) => WaitingFiles = waitingFiles
 
 /** How a publisher's copy stands beside the one held, as the package that looks for changes last told it: `null` where
  *  nobody has looked, and also where a project alone has and found it the same, which is that project's to tell.
- *  `unwatchable` is an address that serves only an application's shell. */
+ *  `unwatchable` is an address that serves only an application's shell. `at` is the last call that told of how it stands
+ *  now, and `since` the first: of a changed one, the first of those that named the version last named; and of either,
+ *  none before one that said it was found anew. */
 // canon:e395cv — An information item's source status
 // canon:32mpwv — A publisher's withdrawal is a separate axis from the lifecycle state
 // canon:ah7554 — A shell with stable bytes and absent content is "unwatchable", and a check on a shell grades no change
 export type SourceStatus = {
   readonly status: "unchanged" | "modified" | "removed" | "unwatchable";
   readonly at: Instant;
+  readonly since: Instant;
 };
 
 /** What a redacted copy says of itself to whoever may see it: what was withheld, by class and reason; whether it was
@@ -1493,10 +1496,19 @@ export const filesArrived: (
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export const useJudged: (capturing: Capturing, documents: readonly Id<string>[]) => void = useJudgedImpl;
 
-/** Takes the handle, the open transaction of the package that looks for changes, which it joins, its call's context,
- *  a document and how its source now stands, and records that beside the document's own state; and, where it changed
- *  to modified or removed, flags what cites the document; or refuses. Both copies stay, and the document stays
- *  citable. */
+/** Takes the handle, the open transaction of the package that looks for changes, which it joins, its call's context, a
+ *  document and how its source now stands, and records that beside the document's own state; or refuses. A call that
+ *  says modified or removed tells of a change or a removal just found, and flags what cites the document, whatever the
+ *  status was before. The caller makes one such call for each that it finds, and none again for one it told. So that
+ *  one which two packages find flags once, it says what it `found`, told to nobody: `by` which package; with
+ *  `modified` the version `served` instead; `at` when the source showed it (else now); and `isAnew`, whether its own
+ *  looks found the source otherwise between then and an instant when the same was found. What another told flags
+ *  nobody again, until the caller tells it a second time or it is anew, or its source was told to stand otherwise
+ *  since. A call that names no package, or a change with no version, always flags. Where status and flag part, it says
+ *  which `only` it means: `status`, how the source stands, flagging nobody, as where one that served something else
+ *  serves again what was told before; or `flag`, a change or a removal just found of a source that is known to
+ *  stand otherwise by now, which flags and leaves the status and its instants. Both copies stay, and the document
+ *  stays citable. */
 // canon:e395cv — An information item's source status
 // canon:32mpwv — A publisher's withdrawal is a separate axis from the lifecycle state
 // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
@@ -1507,6 +1519,13 @@ export const recordSourceStatus: (
   ctx: CallContext,
   document: Id<string>,
   status: SourceStatus["status"],
+  only?: "status" | "flag",
+  found?: {
+    readonly by: string;
+    readonly served?: Id<string>;
+    readonly at?: Instant;
+    readonly isAnew?: (last: Instant) => boolean;
+  },
 ) => Outcome<{ readonly flagged: readonly Id<string>[] }, DocumentUnknown> = recordSourceStatusImpl;
 
 /** Answers whether one arrival of a document, by the member who brought it and its instant, was a result of a paid or

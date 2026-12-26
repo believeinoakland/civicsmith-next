@@ -6,6 +6,7 @@ import { bundleHistory, CITES, flagOn } from "@civicsmith/kernel-record";
 import * as kernelStore from "@civicsmith/kernel-store";
 import {
   bindPackage,
+  declareTable,
   type ExpungeGround,
   openStore,
   parseActor,
@@ -589,20 +590,29 @@ export const Cases = casesObject({
     },
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
-  "a note kept before it was kept apart that one was sent is known to have been sent": async (state, env) => {
-    const name = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
-    const randomness = { fill: (bytes: Uint8Array): void => void crypto.getRandomValues(bytes) };
-    const early = value(openStore(state.storage, name, { now: () => 0 }, randomness));
-    const tables = CAPTURE_PACKAGE.tables.filter((table) => table.name !== "noted");
-    const store = value(bindPackage(early, { ...CAPTURE_PACKAGE, tables }));
-    const note = tables.find((table) => table.name === "note") ?? assert.fail("there is no table of notes");
-    const by = {
-      producedBy: { component: CAPTURE_PACKAGE.name, version: "0.1.0" },
-      actor: value(parseActor("ann")),
-    };
-    const insert = sql`INSERT INTO ${note} (arrival, document, words) VALUES ('an arrival', 'a document', 'Look.')`;
-    value(transact(store, by, (tx) => run(tx, insert)));
-    const w = await started(state, env);
-    assert.deepEqual(w.held().noted, [JSON.stringify({ arrival: "an arrival", document: "a document" })]);
-  },
+  "a note kept before it was kept apart that one was sent is known to have been sent, and a source stands as it did":
+    async (state, env) => {
+      const name = value(parseStoreName(`team-${state.id.toString().toLowerCase()}`));
+      const randomness = { fill: (bytes: Uint8Array): void => void crypto.getRandomValues(bytes) };
+      const early = value(openStore(state.storage, name, { now: () => 0 }, randomness));
+      const tables = CAPTURE_PACKAGE.tables
+        .filter(({ name }) => name !== "noted" && name !== "source_told")
+        .map((one) => value(declareTable({ ...one, migrations: one.migrations.slice(0, 1) } as never)));
+      const store = value(bindPackage(early, { ...CAPTURE_PACKAGE, tables }));
+      const note = tables.find((table) => table.name === "note") ?? assert.fail("there is no table of notes");
+      const documents =
+        tables.find((table) => table.name === "document") ?? assert.fail("there is no table of documents");
+      const by = {
+        producedBy: { component: CAPTURE_PACKAGE.name, version: "0.1.0" },
+        actor: value(parseActor("ann")),
+      };
+      const insert = sql`INSERT INTO ${note} (arrival, document, words) VALUES ('an arrival', 'a document', 'Look.')`;
+      value(transact(store, by, (tx) => run(tx, insert)));
+      const stood = sql`INSERT INTO ${documents} (n, document, source_status, source_at, ever_limited) VALUES (1, 'a document', 'modified', 'then', 0)`;
+      value(transact(store, by, (tx) => run(tx, stood)));
+      const w = await started(state, env);
+      assert.deepEqual(w.held().noted, [JSON.stringify({ arrival: "an arrival", document: "a document" })]);
+      const [row] = w.held().document ?? [];
+      assert.equal(JSON.parse(row ?? "{}").source_since, "then");
+    },
 });

@@ -6,7 +6,7 @@ import type { PieceNamed } from "@civicsmith/slice-content";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import type { MoneyFactId } from "@civicsmith/substrate-money";
 import type { NormId } from "@civicsmith/substrate-norms";
-import type { PairingKey, Side, SideAsked, SideName } from "../contract.ts";
+import type { Side, SideName } from "../contract.ts";
 import { plain } from "./values.ts";
 
 export type SideKind = "claim" | "conclusion" | "passage" | "rule" | "amount";
@@ -73,28 +73,8 @@ export function thingOf(side: Side): Id<string> {
   return "rule" in side ? (side.rule.norm as string as Id<string>) : (side.amount as string as Id<string>);
 }
 
-/** A side as an op is given it: a project's conclusion by its question and project alone. */
-export function askedOf(side: Side): SideAsked {
-  if ("conclusion" in side) {
-    const { question, project } = side.conclusion;
-    return { conclusion: { question, project } };
-  }
-  return side as Exclude<SideAsked, { readonly conclusion: unknown }>;
-}
 /** A portion's path as it is written, `null` for a text that is none. */
 export function portionRead(value: string): PortionPath | null {
   const read = parsePortionPath(value);
   return read.ok ? read.path : null;
 }
-
-// canon:1b32rr — Pairing keys are added, never tuned
-export const PAIRING_KEYS: readonly PairingKey[] = Object.freeze([
-  "opposite_roles",
-  "same_subject",
-  "same_passage",
-  "same_entity",
-  "same_question",
-  "same_payment",
-] as const);
-// canon:d932kp — Two projects' conclusions that cannot both hold are paired, shown only once the test corpus holds such a case
-export const KEYS_AWAITING_TEST: readonly PairingKey[] = Object.freeze(["same_question", "same_payment"] as const);

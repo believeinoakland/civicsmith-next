@@ -23,6 +23,7 @@ import { query } from "./found-query.ts";
 import { reading } from "./found-reading.ts";
 import { recognisers, recognisersTrailNote } from "./found-recognisers.ts";
 import { redaction } from "./found-redaction.ts";
+import { rowChanges } from "./found-row-changes.ts";
 import { runtimeLimits } from "./found-runtime-limits.ts";
 import { textChain, textChainConfidence } from "./found-text-chain.ts";
 import { acquisition } from "./intake-acquisition.ts";
@@ -97,6 +98,7 @@ import { recordDeclared } from "./kernel-record-declared.ts";
 import { store, storeUnmet } from "./kernel-store.ts";
 import { work } from "./kernel-work.ts";
 import { action } from "./slice-action.ts";
+import { actionDates } from "./slice-action-dates.ts";
 import {
   aiAccounts,
   aiAccountsAccountLimitPer,
@@ -122,6 +124,7 @@ import {
   aiCatalogUnmet,
 } from "./slice-ai-catalog.ts";
 import { aiUse, aiUseAiAttentionAbout, aiUseMovedFromWhy } from "./slice-ai-use.ts";
+import { answerCheck } from "./slice-answer-check.ts";
 import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
@@ -131,9 +134,12 @@ import { content, contentUnmet } from "./slice-content.ts";
 import {
   contradiction,
   contradictionCandidateActDid,
+  contradictionJudgmentLabel,
+  contradictionRespectFactWhat,
   contradictionSideMarkMark,
   contradictionWeight,
 } from "./slice-contradiction.ts";
+import { contradictionActs } from "./slice-contradiction-acts.ts";
 import { determinations } from "./slice-determinations.ts";
 import { exported, exportedUnmet } from "./slice-export.ts";
 import { filings, filingsBlankFilledFrom, filingsFaceLineLine, filingsUnmet } from "./slice-filings.ts";
@@ -149,28 +155,32 @@ import {
   findNotReadFor,
   findUnmet,
 } from "./slice-find.ts";
-import {
-  following,
-  followingFollowEntryWhy,
-  followingFollowWrote,
-  followingPolicyWatchesNone,
-  followingRowChangedBecame,
-} from "./slice-following.ts";
+import { followReadings, followReadingsFollowWrote, followReadingsWhyNothingRead } from "./slice-follow-readings.ts";
+import { following, followingFollowEntryWhy, followingPolicyWatchesNone } from "./slice-following.ts";
 import { guides, guidesGuideActDid, guidesSharedFor } from "./slice-guides.ts";
 import {
   imported,
   importedAcceptance,
   importedAcceptanceGiven,
-  importedBringing,
-  importedBringingFailure,
-  importedBringingWaits,
-  importedCheckList,
-  importedDocketWatchWhy,
   importedExpungedPlaceAt,
-  importedFindingMark,
   importedImportActDid,
-  importedMaterialHeld,
 } from "./slice-import.ts";
+import {
+  importArrivals,
+  importArrivalsBringing,
+  importArrivalsBringingFailure,
+  importArrivalsBringingWaits,
+  importArrivalsDocketWatchWhy,
+} from "./slice-import-arrivals.ts";
+import {
+  importKeeping,
+  importKeepingBringInto,
+  importKeepingCheckList,
+  importKeepingFindingMark,
+  importKeepingMaterialHeld,
+  importKeepingUnplaced,
+} from "./slice-import-keeping.ts";
+import { importLens } from "./slice-import-lens.ts";
 import { inquiry } from "./slice-inquiry.ts";
 import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
@@ -193,11 +203,14 @@ import {
 import { renditions, renditionsCarriedIs, renditionsPhotoCopyStandsIs } from "./slice-renditions.ts";
 import { restore } from "./slice-restore.ts";
 import { reviewCopiesUnmet } from "./slice-review-copies.ts";
+import { runKinds, runKindsAskedForIs } from "./slice-run-kinds.ts";
 import { sealFormat, sealFormatUnmet } from "./slice-seal-format.ts";
 import { standing } from "./slice-standing.ts";
 import { standingActs, standingActsActEntryDid } from "./slice-standing-acts.ts";
 import { steps, stepsStepProposalPropose } from "./slice-steps.ts";
 import { sweeps } from "./slice-sweeps.ts";
+import { understanding } from "./slice-understanding.ts";
+import { watches, watchesUnmet } from "./slice-watches.ts";
 import { webSearch } from "./slice-web-search.ts";
 import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./substrate-analysis.ts";
 import { calendar, calendarStageReadingState } from "./substrate-calendar.ts";
@@ -250,6 +263,7 @@ export const VOCABULARIES = {
   recognisers,
   "recognisers.trail-note": recognisersTrailNote,
   redaction,
+  "row-changes": rowChanges,
   "runtime-limits": runtimeLimits,
   "text-chain": textChain,
   "text-chain.confidence": textChainConfidence,
@@ -317,6 +331,7 @@ export const VOCABULARIES = {
   store,
   work,
   action,
+  "action-dates": actionDates,
   "ai-catalog": aiCatalog,
   "ai-catalog.check-answer.met": aiCatalogCheckAnswerMet,
   "ai-catalog.not-offered.by": aiCatalogNotOfferedBy,
@@ -339,12 +354,16 @@ export const VOCABULARIES = {
   "ai-use": aiUse,
   "ai-use.ai-attention.about": aiUseAiAttentionAbout,
   "ai-use.moved-from.why": aiUseMovedFromWhy,
+  "answer-check": answerCheck,
   bias,
   "bias.policy-sentence.why": biasPolicySentenceWhy,
   "bias.adoption.pins": biasAdoptionPins,
   content,
   contradiction,
+  "contradiction-acts": contradictionActs,
   "contradiction.weight": contradictionWeight,
+  "contradiction.judgment-label": contradictionJudgmentLabel,
+  "contradiction.respect-fact.what": contradictionRespectFactWhat,
   "contradiction.side-mark.mark": contradictionSideMarkMark,
   "contradiction.candidate-act.did": contradictionCandidateActDid,
   determinations,
@@ -361,25 +380,31 @@ export const VOCABULARIES = {
   "find.found-here.says": findFoundHereSays,
   "find.found-as.as": findFoundAsAs,
   "find.listed-by": findListedBy,
+  "follow-readings": followReadings,
+  "follow-readings.follow-wrote": followReadingsFollowWrote,
+  "follow-readings.why-nothing-read": followReadingsWhyNothingRead,
   following,
-  "following.row-changed.became": followingRowChangedBecame,
   "following.follow-entry.why": followingFollowEntryWhy,
-  "following.follow-wrote": followingFollowWrote,
   "following.policy-watches.none": followingPolicyWatchesNone,
   guides,
   "guides.shared-for": guidesSharedFor,
   "guides.guide-act.did": guidesGuideActDid,
+  "import-arrivals": importArrivals,
+  "import-arrivals.bringing": importArrivalsBringing,
+  "import-arrivals.bringing-waits.why": importArrivalsBringingWaits,
+  "import-arrivals.bringing-failure": importArrivalsBringingFailure,
+  "import-arrivals.docket-watch.why": importArrivalsDocketWatchWhy,
+  "import-keeping": importKeeping,
+  "import-keeping.finding-mark": importKeepingFindingMark,
+  "import-keeping.edition-unplaced": importKeepingUnplaced,
+  "import-keeping.bring-into": importKeepingBringInto,
+  "import-keeping.check-list": importKeepingCheckList,
+  "import-keeping.imported-material.held": importKeepingMaterialHeld,
+  "import-lens": importLens,
   import: imported,
-  "import.finding-mark": importedFindingMark,
-  "import.bringing": importedBringing,
-  "import.bringing-waits.why": importedBringingWaits,
-  "import.bringing-failure": importedBringingFailure,
-  "import.check-list": importedCheckList,
-  "import.imported-material.held": importedMaterialHeld,
   "import.acceptance.stands": importedAcceptance,
   "import.acceptance-given": importedAcceptanceGiven,
   "import.import-act.did": importedImportActDid,
-  "import.docket-watch.why": importedDocketWatchWhy,
   "import.expunged-place.at": importedExpungedPlaceAt,
   inquiry,
   "question-keeping": questionKeeping,
@@ -407,6 +432,8 @@ export const VOCABULARIES = {
   "renditions.carried.is": renditionsCarriedIs,
   "renditions.photo-copy-stands.is": renditionsPhotoCopyStandsIs,
   restore,
+  "run-kinds": runKinds,
+  "run-kinds.asked-for.is": runKindsAskedForIs,
   "seal-format": sealFormat,
   standing,
   "standing-acts": standingActs,
@@ -414,6 +441,8 @@ export const VOCABULARIES = {
   steps,
   "steps.step-proposal.propose": stepsStepProposalPropose,
   sweeps,
+  understanding,
+  watches,
   "web-search": webSearch,
   analysis,
   "analysis.lint-kind": analysisLintKind,
@@ -477,5 +506,6 @@ export const UNMET: Readonly<Record<string, Readonly<Record<string, UnmetWhy>>>>
   "slice/review-copies": reviewCopiesUnmet,
   "slice/registers": registersUnmet,
   "slice/seal-format": sealFormatUnmet,
+  "slice/watches": watchesUnmet,
   "tool/case-checker": caseCheckerUnmet,
 };

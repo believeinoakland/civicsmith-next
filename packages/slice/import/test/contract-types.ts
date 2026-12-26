@@ -6,13 +6,11 @@ import type {
   AcceptanceGiven,
   AcceptedWorkFacts,
   acceptImported,
-  addFile,
   EditionShown,
   ExpungedPlace,
   ImportAct,
   ImportedFinding,
   PublisherMove,
-  putPiece,
   withdrawAcceptance,
 } from "../contract.ts";
 
@@ -43,14 +41,10 @@ export type Refusals = [
   Yes<Takes<AcceptedWorkFacts["missing"][number]["says"], null>>,
   Yes<Has<AcceptanceGiven, "counts">>,
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-  Yes<Takes<ExpungedPlace, { readonly at: "docket_entry"; readonly entry: number }>>,
-  Yes<Has<Extract<ExpungedPlace, { readonly at: "applied" }>, "application">>,
+  Yes<Takes<ExpungedPlace, { readonly at: "document"; readonly material: string }>>,
   // canon:qc8z3p — Accept or reject another team's work into our body of work
   Yes<Takes<Asked<typeof acceptImported>["checked"], string>>,
   No<Takes<Asked<typeof acceptImported>["checked"], null>>,
   // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
   No<Takes<Asked<typeof acceptImported>["credit"], null>>,
-  // canon:xh1y8s — Every contract item has a doc comment with its promise; its refusal codes are listed once, in its type
-  Yes<Takes<Refused<typeof addFile>, "capability_missing">>,
-  Yes<Takes<Refused<typeof putPiece>, "capability_missing">>,
 ];

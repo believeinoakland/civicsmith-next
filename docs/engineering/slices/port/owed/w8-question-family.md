@@ -17,15 +17,13 @@ The three are written from their contracts and started; the old `slice/inquiry` 
 
 ## Owed by others
 
-- `slice/contradiction`, in wave 9: calls `handBack` as it removes a candidate whose question it concludes itself (`nwzbapbnm`). Until then such a question can only be set aside. It calls `armCiting` once that has committed, as it does now after `openFor` and `concludeFor`.
 - `slice/projects`, at its job: `conclude` refuses `question_earlier` and `hunch_uncleared`, which `acceptOwnVersion` answers; it gives `drawingsWillBeTold` and `drawingsAllTold`, and is given `reading` and `citing`. Where `acceptOwnVersion` joined its transaction, it calls `armCiting` once that has committed.
 - `slice/reevaluation`, with its code: the words of `flag_moved` (`settleFlag`), proposed: "Something else changed under this finding while you were looking." and "Read it again, then answer."
 - `slice/case-preparation`, at its job: of a finding divided from another, `FindingResolved.dividedFrom` is whole whatever the call may see, with `seen`. Where that is `false` it stops, and shows none of its ids.
 - `slice/public-docket`, `slice/publication`, with wave 10's ground: the stamps of an edition ordered withheld or deleted go. No leg says anything of either.
 - `ui/document`: its screen that concludes gives `acknowledged` and `limited`, and one that narrows gives `limited`, once the member has said so. `ui/find`: "Cite these together", one press that sends `citeLeg` for each. `ui/subjects`: the figure of `questionsNaming`, up to 200 at a call. Each when next opened.
 - Whichever screen first draws these: a leg (`LegShown`) or a part (`NarrowerPart`) with `readInPart` beside it; an account by whom it is by, only one with `by: machine` labeled the machine's; `bearing: null` of `statementsBearing` as "It can't be told whether a statement bears on this.", never as none; a question set aside by nobody with the words of `no_member_acted` in place of a member's reason; a To-do of a wait, whose subject is the wait and whose case is the question, with the acts `answer_wait` and `remind_me_of_wait`.
-- `intake/acquisition`, `readAgain` (flaw notice `n49q578sx`): a document whose stored file is shorter than what was captured is read again without end.
-- `slice/following`, then `slice/watches`: a question can be watched or flagged once the root fills `registerMarkable` for that kind, as `OWED.md` has it.
+- `slice/inquiry` (`n5pfr92cg`): a question can be watched or flagged once the root fills `registerMarkable` for that kind, as `OWED.md` has it.
 
 ## Owes
 

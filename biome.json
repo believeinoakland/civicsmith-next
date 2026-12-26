@@ -16,6 +16,7 @@
       "tools/world-contradiction/**",
       "tools/world-docket/**",
       "tools/world-following/**",
+      "tools/world-imported/**",
       "tools/world-norms/**",
       "tools/world-published/**",
       "tools/world-questions/**",

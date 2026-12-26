@@ -16,7 +16,6 @@ import type { Arising, ObligationName, Occurrences } from "@civicsmith/substrate
 import type { Timeline } from "@civicsmith/substrate-time";
 import { type Phrase, press, type ScreenView, type View } from "@civicsmith/ui-shell";
 import { type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
-import type { FollowsRead, Looks } from "./followed.ts";
 import type { PlacesRead } from "./from-places.ts";
 import type { Bundle, Named, Turned } from "./parts.ts";
 import type { KindsRead } from "./proceeding-kinds.ts";
@@ -75,9 +74,7 @@ export type Reads = {
   readonly line?: Timeline;
   /** The time zone of the team's place, asked for once a duty is to be held by a day. */
   readonly zone?: string | null;
-  readonly follows?: FollowsRead;
-  /** The latest looks of the follow that stood already, where they bring nothing. */
-  readonly stoodLooks?: Looks;
+  readonly follows?: Page<Follow>;
   readonly judged?: Bundle<Page<Judged>, Readonly<Record<string, JudgedAsked>>>;
   readonly orders?: Bundle<{ readonly obligations: readonly Arising[] }, Readonly<Record<string, OrdersAsked>>>;
   readonly source?: SearchAnswer;

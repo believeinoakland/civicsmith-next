@@ -1,6 +1,6 @@
 # Splitting `slice/contradiction`
 
-> **The contracts are in [`contracts/`](contracts/)** (603), and they hold where this drawing says otherwise. Thirteen items stand elsewhere than below, and the kind of item for an unseen conflict is the lower's: see [`w9-contradiction-contracts.md`](../port/owed/w9-contradiction-contracts.md). `questionsOnSide` is no promise, but the lower package's own: it asks the record and `basesHeld`, not `restingOn`.
+> **Both pieces have landed,** and their contracts, in `packages/slice/contradiction` and `packages/slice/contradiction-acts`, hold where this drawing says otherwise. Thirteen items stand elsewhere than below, and the kind of item for an unseen conflict is the lower's: see [`w9-contradiction-contracts.md`](../port/owed/w9-contradiction-contracts.md). `questionsOnSide` is no promise, but the lower package's own: it asks the record and `basesHeld`, not `restingOn`.
 
 > **Mended on reading all the drawings together, 24 December 2026.** `restingOn` is an item of `slice/question-reading` already, so the promise here is called `questionsOnSide`; it asks that one and keeps nothing. The upper piece opens and concludes questions through `slice/citing`. What used it in `slice/docket` is now in `slice/docket-signing`.
 

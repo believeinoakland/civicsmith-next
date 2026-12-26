@@ -18,6 +18,7 @@ import type {
   LimitedTo,
   SlotClosed,
   SourceNameTaken,
+  TeamEvent,
   TeamTime,
   Time,
   TimelineSource,
@@ -33,6 +34,8 @@ import {
 } from "./event-reads.ts";
 import {
   attestationIdSeen,
+  dateGiven,
+  daysPutOffFrom,
   eventDateHeldRun,
   eventView,
   hypothesisFence,
@@ -91,6 +94,13 @@ export function eventOf(
 ): Outcome<Event, "arguments_malformed" | "event_unknown" | "when_stale"> {
   return eventOfRun(TimeState.of(time).serve(), ctx, id);
 }
+
+export const eventPutOffFrom = (
+  time: Time,
+  ctx: CallContext,
+  event: Pick<Event, "id" | "status" | "putOff" | "when">,
+  zones: readonly string[] = [],
+): TeamEvent["putOffFrom"] => daysPutOffFrom(TimeState.of(time).serve(), ctx, event.id, dateGiven(event), zones);
 
 export const eventDateHeld = (time: Time, id: unknown): Event["when"] =>
   eventDateHeldRun(TimeState.of(time).serve(), id);
@@ -180,6 +190,6 @@ export function noHypothesisCited(
 }
 
 // canon:m3nb22 — A count is a disclosure
-export function teamTime(time: Time, ctx: CallContext): TeamTime {
-  return teamTimeOf(TimeState.of(time).serve(), ctx);
+export function teamTime(time: Time, ctx: CallContext, zones: readonly string[] = []): TeamTime {
+  return teamTimeOf(TimeState.of(time).serve(), ctx, zones);
 }

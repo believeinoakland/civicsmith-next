@@ -16,7 +16,13 @@
       "path": "../../found/formats"
     },
     {
+      "path": "../../found/jurisdictions"
+    },
+    {
       "path": "../../found/passages"
+    },
+    {
+      "path": "../../found/register-files"
     },
     {
       "path": "../../found/runtime-limits"

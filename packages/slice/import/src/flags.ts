@@ -6,14 +6,12 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { restingOn } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
-import { type Edition, editionAsked, editionOf } from "./editions.ts";
-import { findingHeld } from "./findings.ts";
+import { editionAsked, editionOf, findingHeld } from "./held.ts";
 import { drawn } from "./ids.ts";
-import { tellingOf } from "./moves.ts";
 import { type Answer, accept, refuse, refuseOf } from "./outcome.ts";
 import { actRefused, type ImportState, isSession, runIn } from "./state.ts";
 import { FLAG } from "./tables.ts";
-import { keepDone, tell } from "./telling.ts";
+import { keepDone, ofEdition, tell } from "./telling.ts";
 import { keepWords, wordsOfAct } from "./texts.ts";
 import { textOrNull, wordsOf } from "./values.ts";
 
@@ -110,10 +108,10 @@ export async function flagRun(
     const edition = editionAsked(state, args.at);
     if (!edition.ok) return edition;
     const { finding } = args;
-    if (finding !== null && findingHeld(state, edition.value.id, finding) === null)
+    if (finding !== null && findingHeld(state, edition.value, finding) === null)
       return refuseOf("imported_finding_unknown", [finding]);
-    const issue = wordsOf(args.issue);
-    if (issue === null) return refuse("text_malformed");
+    const issue = wordsOf("issue", args.issue);
+    if (!issue.ok) return issue;
     const { id } = edition.value;
     const flag = drawn(state.given.randomness);
     const at = state.instant();
@@ -121,14 +119,12 @@ export async function flagRun(
       tx,
       sql`INSERT INTO ${FLAG} (flag, edition, finding, by_actor, at) VALUES (${flag}, ${id}, ${finding}, ${ctx.caller}, ${at})`,
     );
-    keepWords(tx, id, flag, "issue", issue);
-    keepDone(tx, doneOn(edition.value), { did: "flagged", by: ctx.caller, at, flag });
-    tell(state, tx, tellingOf(edition.value), "flagged", finding === null ? null : [finding]);
+    keepWords(tx, id, flag, "issue", issue.value);
+    keepDone(tx, ofEdition(edition.value), { did: "flagged", by: ctx.caller, at, flag });
+    tell(state, tx, ofEdition(edition.value), "flagged", finding === null ? null : [finding]);
     return accept(flagRead(state, flagRow(state, flag) as Row));
   });
 }
-/** What the history of a case is told an act on an edition is of. */
-export const doneOn = ({ imported, id, number }: Edition) => ({ imported, edition: id, number });
 
 // canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
 export async function clearRun(
@@ -145,15 +141,15 @@ export async function clearRun(
     const edition = row === null ? null : editionOf(state, String(row.edition));
     if (row === null || edition === null || row.cleared_by !== null || !(isCiting || row.by_actor === ctx.caller))
       return refuse("flag_not_open");
-    const reason = wordsOf(args.reason);
-    if (reason === null) return refuse("text_malformed");
+    const reason = wordsOf("reason", args.reason);
+    if (!reason.ok) return reason;
     const { flag } = args;
     const at = state.instant();
     runIn(tx, sql`UPDATE ${FLAG} SET cleared_by = ${ctx.caller}, cleared_at = ${at} WHERE flag = ${flag}`);
-    keepWords(tx, edition.id, flag, "cleared", reason);
-    keepDone(tx, doneOn(edition), { did: "flag_cleared", by: ctx.caller, at, flag });
+    keepWords(tx, edition.id, flag, "cleared", reason.value);
+    keepDone(tx, ofEdition(edition), { did: "flag_cleared", by: ctx.caller, at, flag });
     const finding = textOrNull(row.finding);
-    tell(state, tx, tellingOf(edition), "flag_cleared", finding === null ? null : [finding]);
+    tell(state, tx, ofEdition(edition), "flag_cleared", finding === null ? null : [finding]);
     return accept(flagRead(state, flagRow(state, flag) as Row));
   });
 }

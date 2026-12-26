@@ -295,6 +295,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     asked: null as (() => Promise<void>) | null,
     /** Whether the file scanner answers. */
     scanning: true,
+    /** The one file, by its digest, that the scanner can't answer for yet. */
+    unscanned: null as string | null,
   };
   value(
     registerHoldCheck(store, async (target) => {
@@ -629,7 +631,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const verdicts = new Map<string, readonly string[]>();
   const scanner = {
     scan: async (targets: readonly { readonly digest: string }[]) =>
-      here.scanning
+      here.scanning && !targets.some(({ digest }) => digest === here.unscanned)
         ? {
             ok: true,
             verdicts: targets.map(({ digest }): Verdict => {

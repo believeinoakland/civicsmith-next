@@ -1,8 +1,8 @@
 // The reverse reads: the documents that concern an entity and those that name it, each a page of the documents the
 // call may see; the entities a member's words name; and the directory of the entities held.
-import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { type Row, type Statement, sql } from "@civicsmith/kernel-store";
 import type {
   ArgumentsMalformed,
   ConcernedDocument,
@@ -18,10 +18,10 @@ import type {
 import { ENTITY_KINDS, parseDirectory, parsePage, parseSubjects } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { entitiesOf, entityIdOf, heldEntity } from "./registry.ts";
-import { resolutionsOfRows } from "./resolve.ts";
+import { reportsOn, resolutionsOfRows } from "./resolve.ts";
 import { documentId, fold } from "./shapes.ts";
 import { type EntitiesState, text } from "./state.ts";
-import { ALIAS, ENTITY, REFERENCE, RESOLUTION, STALE } from "./tables.ts";
+import { ALIAS, DISPUTE, ENTITY, REFERENCE, RESOLUTION, STALE } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -72,14 +72,41 @@ export function strongestAfter(
     cursor = { rank: Number(last.rank), document: text(last.document) };
   }
   const page = kept.slice(0, limit);
-  const resolutions = resolutionsOfRows((statement) => state.rows(statement), page);
+  if (page.length === 0) return { documents: [], more: false };
+  const documents = page.map((row) => text(row.document));
+  const read = (statement: Statement) => state.rows(statement);
+  const reports = reportsOn(read, documents);
+  const since = namedSince(read, reports, entity, documents);
+  const resolutions = resolutionsOfRows(read, page, reports);
   return {
-    documents: page.flatMap((row, i) => {
-      const strongest = resolutions[i];
-      return strongest === undefined ? [] : [{ document: text(row.document) as DocumentId, strongest }];
+    documents: resolutions.map((strongest, i) => {
+      const document = documents[i] as DocumentId;
+      return { document, strongest, since: since.get(document) ?? strongest.at };
     }),
     more: kept.length > limit,
   };
+}
+
+/** Since when each document given has named the entity. A reference counts whether or not a reading still gives it, and
+ *  one reported as wrong only where every one is. The references nobody reported are read as one row for each document,
+ *  and the others one by one, by when each was last resolved, which is what a report on it is judged by. */
+// canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
+// canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
+function namedSince(
+  read: (statement: Statement) => readonly Row[],
+  reports: ReturnType<typeof reportsOn>,
+  entity: EntityId,
+  documents: readonly string[],
+): ReadonlyMap<string, Instant> {
+  const rows = read(
+    sql`SELECT document, ${entity} AS entity, reported AS ref_key, max(made_at) AS made_at, min(first_at) AS first_at FROM (SELECT r.document, r.made_at, r.first_at, (SELECT d.ref_key FROM ${DISPUTE} d WHERE d.document = r.document AND d.ref_key = r.ref_key AND d.entity = r.entity LIMIT 1) AS reported FROM ${RESOLUTION} r WHERE r.entity = ${entity} AND r.document IN (SELECT value FROM json_each(${canonicalJson(documents)}))) GROUP BY document, reported ORDER BY first_at`,
+  );
+  const since = new Map<string, Instant>();
+  const standing = rows.filter((row) => row.ref_key === null || reports(row) === null);
+  // The earliest comes first, and those reported as wrong after all that stand.
+  for (const row of [...standing, ...rows])
+    if (!since.has(text(row.document))) since.set(text(row.document), text(row.first_at) as Instant);
+  return since;
 }
 
 /** The references in the document that resolve to the entity, each with its strongest resolution, in the order

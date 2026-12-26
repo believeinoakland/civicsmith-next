@@ -34,7 +34,6 @@ import { TEXT_PACKAGE, TEXT_READINGS, type TextKeeping, textRebuild } from "@civ
 import { WITHHOLDING_PACKAGE, WITHHOLDING_READINGS } from "@civicsmith/intake-withholding";
 import { AUTHORITY_PACKAGE, AUTHORITY_READINGS, type EveryProjectReader } from "@civicsmith/kernel-authority";
 import { CREDENTIALS_PACKAGE, CREDENTIALS_READINGS } from "@civicsmith/kernel-credentials";
-import { type Id } from "@civicsmith/kernel-grammar";
 import { INSTANCE_PACKAGE, INSTANCE_READINGS } from "@civicsmith/kernel-instance";
 import { MEMBERS_PACKAGE, MEMBERS_READINGS } from "@civicsmith/kernel-members";
 import { PROVENANCE_PACKAGE, PROVENANCE_READINGS } from "@civicsmith/kernel-provenance";
@@ -65,9 +64,18 @@ import { DOCKET_PACKAGE, DOCKET_READINGS } from "@civicsmith/slice-docket";
 import { DOCKET_INBOX_PACKAGE, DOCKET_INBOX_READINGS } from "@civicsmith/slice-docket-inbox";
 import { carriedAs, EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
 import { FIND_PACKAGE, type Finding, findRebuild } from "@civicsmith/slice-find";
+import {
+  FOLLOW_READINGS_PACKAGE,
+  FOLLOW_READINGS_READINGS,
+  type FollowReadings,
+  followReadingsRebuild,
+} from "@civicsmith/slice-follow-readings";
 import { FOLLOWING_PACKAGE, FOLLOWING_READINGS, type Following, followingRebuild } from "@civicsmith/slice-following";
 import { GUIDES_PACKAGE, GUIDES_READINGS, type Guides, guidesRebuild } from "@civicsmith/slice-guides";
 import { IMPORT_PACKAGE, IMPORT_READINGS } from "@civicsmith/slice-import";
+import { IMPORT_ARRIVALS_PACKAGE, IMPORT_ARRIVALS_READINGS } from "@civicsmith/slice-import-arrivals";
+import { IMPORT_KEEPING_PACKAGE, IMPORT_KEEPING_READINGS } from "@civicsmith/slice-import-keeping";
+import { IMPORT_LENS_PACKAGE, IMPORT_LENS_READINGS } from "@civicsmith/slice-import-lens";
 import { INQUIRY_PACKAGE, INQUIRY_READINGS, type Inquiries, inquiryRebuild } from "@civicsmith/slice-inquiry";
 import { LOOKS_PACKAGE, LOOKS_READINGS, type Looks, looksRebuild } from "@civicsmith/slice-looks";
 import { NETWORK_PACKAGE, NETWORK_READINGS, NETWORK_REBUILD } from "@civicsmith/slice-network";
@@ -125,6 +133,13 @@ import {
 } from "@civicsmith/slice-standing-acts";
 import { STEPS_PACKAGE, STEPS_READINGS } from "@civicsmith/slice-steps";
 import { SWEEPS_PACKAGE, SWEEPS_READINGS, type Sweeps, sweepsRebuild } from "@civicsmith/slice-sweeps";
+import {
+  UNDERSTANDING_PACKAGE,
+  UNDERSTANDING_READINGS,
+  type Understanding,
+  understandingRebuild,
+} from "@civicsmith/slice-understanding";
+import { WATCHES_PACKAGE, WATCHES_READINGS, type Watches, watchesRebuild } from "@civicsmith/slice-watches";
 import { WEB_SEARCH_PACKAGE, WEB_SEARCH_READINGS } from "@civicsmith/slice-web-search";
 import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
 import { CALENDAR_PACKAGE, CALENDAR_READINGS, type Calendar, calendarRebuild } from "@civicsmith/substrate-calendar";
@@ -218,14 +233,20 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   CONTRADICTION_PACKAGE,
   CONTRADICTION_ACTS_PACKAGE,
   STEPS_PACKAGE,
+  UNDERSTANDING_PACKAGE,
   STANDING_ACTS_PACKAGE,
   OPERATIONS_PACKAGE,
   SWEEPS_PACKAGE,
+  FOLLOW_READINGS_PACKAGE,
   FOLLOWING_PACKAGE,
+  WATCHES_PACKAGE,
   REGISTERS_PACKAGE,
   FIND_PACKAGE,
   STANDING_PACKAGE,
+  IMPORT_KEEPING_PACKAGE,
   IMPORT_PACKAGE,
+  IMPORT_LENS_PACKAGE,
+  IMPORT_ARRIVALS_PACKAGE,
   DOCKET_PACKAGE,
   DOCKET_INBOX_PACKAGE,
   CASE_DRAFTS_PACKAGE,
@@ -298,12 +319,18 @@ export const READINGS: readonly OwnerReadings[] = [
   CONTRADICTION_READINGS,
   CONTRADICTION_ACTS_READINGS,
   STEPS_READINGS,
+  UNDERSTANDING_READINGS,
   STANDING_ACTS_READINGS,
   OPERATIONS_READINGS,
   SWEEPS_READINGS,
+  FOLLOW_READINGS_READINGS,
   FOLLOWING_READINGS,
+  WATCHES_READINGS,
   REGISTERS_READINGS,
+  IMPORT_KEEPING_READINGS,
   IMPORT_READINGS,
+  IMPORT_LENS_READINGS,
+  IMPORT_ARRIVALS_READINGS,
   DOCKET_READINGS,
   DOCKET_INBOX_READINGS,
   CASE_DRAFTS_READINGS,
@@ -333,12 +360,13 @@ export const RESTING: readonly Declared[] = [
   ANALYSIS_PACKAGE,
   PUBLICATION_PACKAGE,
   OPERATIONS_PACKAGE,
-  FOLLOWING_PACKAGE,
+  FOLLOW_READINGS_PACKAGE,
   REGISTERS_PACKAGE,
   INQUIRY_PACKAGE,
   STEPS_PACKAGE,
+  UNDERSTANDING_PACKAGE,
   CONTRADICTION_PACKAGE,
-  IMPORT_PACKAGE,
+  IMPORT_KEEPING_PACKAGE,
   DOCKET_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
@@ -396,10 +424,13 @@ export const rebuildsOf = (made: {
   readonly citing: Citing;
   readonly reviewCopies: ReviewCopies;
   readonly guides: Guides;
+  readonly understanding: Understanding;
   readonly acts: StandingActs;
   readonly operating: Operating;
   readonly sweeping: Sweeps;
+  readonly readings: FollowReadings;
   readonly following: Following;
+  readonly watches: Watches;
   readonly registers: Registers;
   readonly finding: Finding;
 }): readonly OwnerRebuild[] => [
@@ -425,20 +456,18 @@ export const rebuildsOf = (made: {
   citingRebuild(made.citing),
   reviewCopiesRebuild(made.reviewCopies),
   guidesRebuild(made.guides),
+  understandingRebuild(made.understanding),
   standingActsRebuild(made.acts),
   operationsRebuild(made.operating),
   sweepsRebuild(made.sweeping),
   followingRebuild(made.following),
+  followReadingsRebuild(made.readings),
+  watchesRebuild(made.watches),
   registersRebuild(made.registers),
   findRebuild(made.finding),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
 ];
-
-/** Whether an id is a hypothesis', by its form alone, as `slice/understanding`'s contract gives it: a slot left empty would
- *  let no event, amount, line, duty or calculation be written. */
-// canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
-export const isHypothesis = (id: Id<string>): boolean => id.startsWith("HYP-");
 
 const SCOPES: readonly Scope[] = ["head", "corpus", "meaning", "project", "published"];
 

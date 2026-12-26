@@ -87,12 +87,16 @@ const figureOf = (standings: readonly string[]) =>
     cites: passage("The passage that states it."),
     says: orNull(
       record("What the passage says of the figure; null where nobody read it.", {
-        measures: orNull(text("What it measures, in the source's words; null where it doesn't say.")),
+        measures: orNull(
+          text(
+            "What it measures, in the source's words, leaving out a telephone number or a street address; null where it doesn't say.",
+          ),
+        ),
         period: orNull(dateTime("Its own period; null where the source doesn't say.")),
         standing: either("How settled the source itself calls it; never what you think of it.", [
           record("A standing.", {
             standing: word("The standing that the source's words come to.", settled(standings)),
-            words: text("The source's own words, as written."),
+            words: text("The source's own words, as written, leaving out a telephone number or a street address."),
           }),
           record("The source doesn't say.", { standing: word("That it doesn't.", ["undetermined"]) }),
         ]),
@@ -138,7 +142,7 @@ const tableSaid = (standings: readonly string[], units: readonly string[]) =>
     standing: orNull(
       record("How settled the source itself calls the data; never what you think of it.", {
         standing: word("The standing that the source's words come to.", settled(standings)),
-        words: text("The source's own words, as written."),
+        words: text("The source's own words, as written, leaving out a telephone number or a street address."),
         passage: passage("The passage that says it."),
       }),
     ),

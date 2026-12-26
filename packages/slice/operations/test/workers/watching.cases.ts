@@ -1,11 +1,12 @@
 // Watches: asking for one, how often it looks, its last day, who may change it, and how it is listed.
 import assert from "node:assert/strict";
 import { broughtByMember } from "@civicsmith/intake-capture";
-import { actHistory, type FrequencyReason, stopAct } from "@civicsmith/slice-standing-acts";
+import { actHistory, armActs, type FrequencyReason, stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   changeWatch,
   checkNow,
+  meetingsChanged,
   namedRequests,
   readNamedRequest,
   readWatch,
@@ -276,6 +277,52 @@ export const Cases = casesObject({
     assert.equal((await looks(w, "ann", watch)).length, 1);
     await w.pass(12 * DAY);
     assert.equal((await looks(w, "ann", watch)).length, 3);
+  },
+  // canon:n3n7eb — Ask for a document to be monitored
+  "a watch by the meetings of a body takes its next turn anew as soon as its clock is said to answer otherwise": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.fetched("ann", MINUTES, TEXT);
+    const { watch } = await watchOf(w, "ann", document, TIPS);
+    const other = await watchOf(w, "ann", document);
+    await w.done("ann", setFrequency, { watch, frequency: "per_meeting", why: OFTEN });
+    await w.settle();
+    const weekly = (await w.done("ann", readWatch, { watch: other.watch })).running;
+    const told = async () => {
+      const { running } = await w.done("ann", readWatch, { watch });
+      return running.runs ? running.next : running.why;
+    };
+    /** Has the clock tell a day from the start, or nothing, and says so. */
+    const say = (day: number | null) => {
+      const next = day === null ? null : START + day * DAY;
+      w.here.meets = (after) => (next !== null && next > after ? next : null);
+      w.transact((tx) => meetingsChanged(w.operating, tx, document));
+      return next === null ? null : new Date(next).toISOString();
+    };
+    assert.deepEqual(await told(), ["meetings_unread"]);
+    // The first turn of an act that has never looked is due at once; so it looks, and then waits for the meeting.
+    say(9);
+    await armActs(w.acts);
+    await w.settle();
+    assert.equal((await looks(w, "ann", watch)).length, 1);
+    const far = say(9);
+    assert.equal(await told(), far);
+    const near = say(4);
+    assert.equal(await told(), near);
+    assert.throws(() =>
+      w.transact((tx) => {
+        w.here.meets = () => null;
+        meetingsChanged(w.operating, tx, document);
+        throw new Error("undone");
+      }),
+    );
+    assert.equal(await told(), near);
+    say(null);
+    assert.deepEqual(await told(), ["meetings_unread"]);
+    assert.deepEqual((await w.done("ann", readWatch, { watch: other.watch })).running, weekly);
+    assert.deepEqual(await did(w, watch), ["frequency_set", "made"]);
   },
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   "one watch and one request are read by their ids as the lists have them, one unseen answering as one not held":

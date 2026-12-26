@@ -70,6 +70,9 @@
       "path": "../../found/redaction"
     },
     {
+      "path": "../../found/row-changes"
+    },
+    {
       "path": "../../found/runtime-limits"
     },
     {
@@ -172,6 +175,9 @@
       "path": "../../slice/action"
     },
     {
+      "path": "../../slice/action-dates"
+    },
+    {
       "path": "../../slice/ai-accounts"
     },
     {
@@ -179,6 +185,9 @@
     },
     {
       "path": "../../slice/ai-use"
+    },
+    {
+      "path": "../../slice/answer-check"
     },
     {
       "path": "../../slice/basis"
@@ -238,6 +247,9 @@
       "path": "../../slice/import-arrivals"
     },
     {
+      "path": "../../slice/import-keeping"
+    },
+    {
       "path": "../../slice/import-lens"
     },
     {
@@ -283,6 +295,9 @@
       "path": "../../slice/review-copies"
     },
     {
+      "path": "../../slice/run-kinds"
+    },
+    {
       "path": "../../slice/seal-format"
     },
     {
@@ -296,6 +311,9 @@
     },
     {
       "path": "../../slice/sweeps"
+    },
+    {
+      "path": "../../slice/understanding"
     },
     {
       "path": "../../slice/watches"

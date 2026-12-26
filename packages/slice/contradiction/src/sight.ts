@@ -4,11 +4,12 @@ import { type Extent, extentRelation, readExtent } from "@civicsmith/found-passa
 import { passageParts, passageText } from "@civicsmith/intake-text";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
+import { dependentsOf, heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
 import type { Actor } from "@civicsmith/kernel-store";
 import { type VersionStanding, versionStanding } from "@civicsmith/slice-citing";
 import { type Content, contentNamed, type WordsAbsent } from "@civicsmith/slice-content";
-import { projectsDrawing, type Question, questionOf } from "@civicsmith/slice-inquiry";
+import { projectsDrawing, type Question, type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
+import { type BasisHeld, basesHeld } from "@civicsmith/slice-question-reading";
 import { factOf, type MoneyFact } from "@civicsmith/substrate-money";
 import { type HeldPortion, normOf, portionOf } from "@civicsmith/substrate-norms";
 import type { Side, SideAsked } from "../contract.ts";
@@ -27,6 +28,9 @@ import { type ContradictionState, seesProject } from "./state.ts";
 import { wordsKey } from "./values.ts";
 
 type Passage = { readonly document: Id<string>; readonly extent: JsonValue };
+/** Where an amount was read from: a passage, or the place of the table a row of which it is, `null` for a passage's. */
+type ReadFrom = Passage & { readonly table: string | null };
+type Place = { readonly document: Id<string>; readonly extent: Extent };
 type Drawn = ReturnType<typeof projectsDrawing>;
 /** A side's words, or why they cannot be given; and whether more stands at its place than was read, or may. */
 export type SideWords = { readonly inPart: boolean } & (
@@ -121,6 +125,27 @@ export class Eyes {
   drawings(question: string): Drawn {
     return this.#once("drawings", question, () => projectsDrawing(this.state.given.inquiries, question as Id<string>));
   }
+  /** The questions whose own documents name a thing, by id. */
+  dependents(thing: string): readonly QuestionId[] {
+    return this.#once("dependents", thing, () => {
+      const read = dependentsOf(this.state.given.record, this.ctx, thing as Id<string>);
+      const from = new Set<string>(read.ok ? read.value.map((one) => one.from) : []);
+      return [...from].sort().flatMap((id) => this.question(id)?.id ?? []);
+    });
+  }
+  /** Every basis a question holds: its live one and every accepted version. */
+  bases(question: string): readonly BasisHeld[] {
+    return this.#once("bases", question, () => {
+      const all: BasisHeld[] = [];
+      for (let after: string | null = null; ; ) {
+        const page = basesHeld(this.state.given.reading, this.ctx, question as Id<string>, after, 200);
+        if (!page.ok) return all;
+        all.push(...page.value.items);
+        after = page.value.next;
+        if (after === null) return all;
+      }
+    });
+  }
   piece(document: string, address: string): Content | null {
     return this.#once("piece", `${document} ${address}`, () => {
       const [found = null] = contentNamed(this.state.given.contents, this.ctx, [{ document, address } as never]);
@@ -142,40 +167,66 @@ export class Eyes {
     });
   }
 
-  /** The passage an amount was read from, `null` where it came from no passage the call may see. */
-  readFrom(fact: string): Passage | null {
-    let at = this.fact(fact);
-    for (let i = 0; i < SOURCES_MOST && at !== null; i += 1) {
-      if ("passage" in at.source) return at.source.passage as unknown as Passage;
-      if (!("fact" in at.source)) return null;
-      at = this.fact(at.source.fact);
-    }
-    return null;
+  /** What an amount was read from, `null` where that is nothing the call may see. Of a table's row it is the document
+   *  that the table's binding names, as money goes by it. */
+  #readFrom(fact: string): ReadFrom | null {
+    return this.#once("read from", fact, () => {
+      let at = this.fact(fact);
+      for (let i = 0; i < SOURCES_MOST && at !== null; i += 1) {
+        const { source } = at;
+        if ("passage" in source) return { ...(source.passage as unknown as Passage), table: null };
+        if ("tableRow" in source) {
+          const { table, binding } = source.tableRow;
+          const bound = this.state.given.bindings(this.ctx, table, binding);
+          const passage = bound.ok ? bound.value?.passage : undefined;
+          return passage === undefined ? null : { ...(passage as unknown as Passage), table };
+        }
+        at = this.fact(source.fact);
+      }
+      return null;
+    });
   }
 
   // ---- a side ----
 
-  /** The place in a document that a side's words stand at, `null` for a side in none. */
-  placeOf(side: Side): { readonly document: Id<string>; readonly extent: Extent } | null {
+  /** The place in a document that a side's words stand at, `null` for a side in none, and for an amount in a table's
+   *  row, whose own place nothing tells. */
+  placeOf(side: Side): Place | null {
     if ("passage" in side) {
       const piece = this.piece(side.passage.document, side.passage.address);
       return piece === null ? null : { document: piece.document, extent: piece.place };
     }
-    const passage =
-      "rule" in side
-        ? (this.portion(side.rule.norm, side.rule.portion)?.passage ?? null)
-        : "amount" in side
-          ? this.readFrom(side.amount)
-          : null;
-    if (passage === null) return null;
-    const read = readExtent(passage.extent);
-    return read.ok ? { document: passage.document, extent: read.extent } : null;
+    if ("rule" in side) return this.#placed(this.portion(side.rule.norm, side.rule.portion)?.passage ?? null);
+    const from = "amount" in side ? this.#readFrom(side.amount) : null;
+    return from === null || from.table !== null ? null : this.#placed(from);
   }
-  /** The document a side is in, `null` for a claim, a conclusion, and an amount from no passage. */
+  #placed(passage: Passage | null): Place | null {
+    const read = passage === null ? null : readExtent(passage.extent);
+    return passage !== null && read?.ok === true ? { document: passage.document, extent: read.extent } : null;
+  }
+  /** The document a side is in, `null` for a claim, a conclusion, and an amount from none that the call may see. */
   documentOf(side: Side): Id<string> | null {
     if ("passage" in side) return side.passage.document;
     if ("rule" in side) return this.portion(side.rule.norm, side.rule.portion)?.passage.document ?? null;
-    return "amount" in side ? (this.readFrom(side.amount)?.document ?? null) : null;
+    return "amount" in side ? (this.#readFrom(side.amount)?.document ?? null) : null;
+  }
+  /** The table a row of which an amount is, `null` for any other side. */
+  tableOf(side: Side): string | null {
+    return "amount" in side ? (this.#readFrom(side.amount)?.table ?? null) : null;
+  }
+  /** Every place that a side in a table's row was read from, by the declarations of the table the call sees; none for
+   *  any other side. */
+  #tablePlaces(side: Side): readonly Passage[] {
+    const table = this.tableOf(side);
+    if (table === null) return [];
+    return this.#once("table", table, () =>
+      this.state.given.tables(this.ctx, table as never).map(({ passage }) => passage as unknown as Passage),
+    );
+  }
+  /** Every document a side is in: more than one for an amount in a row of a table declared from several. */
+  documentsOf(side: Side): readonly Id<string>[] {
+    const [one, others] = [this.documentOf(side), this.#tablePlaces(side).map(({ document }) => document)];
+    return [...new Set(one === null ? others : [one, ...others])];
   }
 
   /** Whether the call may see a side, held or not. A conclusion is its project's thinking. */
@@ -219,8 +270,8 @@ export class Eyes {
         return piece !== null && !piece.withdrawn && this.inUse(document);
       }
       if ("amount" in side) {
-        const from = this.readFrom(side.amount);
-        return this.fact(side.amount)?.withdrawn === null && (from === null || this.inUse(from.document));
+        const from = this.documentOf(side);
+        return this.fact(side.amount)?.withdrawn === null && (from === null || this.inUse(from));
       }
       const portion = this.portion(side.rule.norm, side.rule.portion);
       return portion !== null && this.inUse(portion.passage.document);
@@ -247,7 +298,9 @@ export class Eyes {
         const piece = this.piece(document, address);
         if (piece === null || !this.inUse(document)) return given(null, "held");
         const { text, readInPart } = piece;
-        return given(text.words, text.words === null ? text.why : undefined, readInPart);
+        // Of a piece longer than one answer holds, more stands there than is given.
+        if (text.words === null) return given(null, text.why, readInPart);
+        return given(text.words, undefined, readInPart || !text.whole);
       }
       if ("amount" in side) {
         const fact = this.fact(side.amount);
@@ -340,15 +393,21 @@ export class Eyes {
     return portion === null ? null : ruleSide(asked.rule.norm, portion);
   }
 
-  /** How one passage stands to another of the same document. */
-  #covers(outer: Side, inner: Side): boolean {
-    const [one, other] = [this.placeOf(outer), this.placeOf(inner)];
+  /** Whether a place takes in another of the same document. */
+  #covers(one: Place | null, other: Place | null): boolean {
     if (one === null || other === null || one.document !== other.document) return false;
     return ["same", "narrower"].includes(extentRelation(one.extent, other.extent));
   }
   /** Whether one of two passages lies inside the other. */
   isWithin(one: Side, other: Side): boolean {
-    return this.#covers(one, other) || this.#covers(other, one);
+    const [a, b] = [this.placeOf(one), this.placeOf(other)];
+    return this.#covers(a, b) || this.#covers(b, a);
+  }
+  /** Whether what rests on a passage rests on a side: one of the two lies in the other; or, for an amount in a table's
+   *  row, the passage takes in the whole table, since of less nothing tells whether the row is in it. */
+  restsOn(passage: Side, side: Side): boolean {
+    if (this.tableOf(side) === null) return this.isWithin(passage, side);
+    return this.#tablePlaces(side).some((place) => this.#covers(this.placeOf(passage), this.#placed(place)));
   }
 
   /** Whether two sides are one thing said once. */

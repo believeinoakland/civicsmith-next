@@ -7,10 +7,16 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
-      "path": "../../intake/capture"
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/query"
     },
     {
       "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/withholding"
     },
     {
       "path": "../../kernel/authority"
@@ -28,6 +34,12 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/passages"
+    },
+    {
+      "path": "../../kernel/provenance"
+    },
+    {
       "path": "../../kernel/record"
     },
     {
@@ -43,61 +55,37 @@
       "path": "../../slice/basis"
     },
     {
-      "path": "../../slice/bias"
+      "path": "../../slice/citing"
     },
     {
       "path": "../../slice/content"
     },
     {
-      "path": "../../slice/contradiction"
-    },
-    {
-      "path": "../../slice/docket"
-    },
-    {
-      "path": "../../slice/import"
-    },
-    {
       "path": "../../slice/inquiry"
     },
     {
-      "path": "../../slice/publication"
+      "path": "../../slice/question-reading"
     },
     {
       "path": "../../slice/steps"
     },
     {
-      "path": "../../substrate/analysis"
-    },
-    {
-      "path": "../../substrate/calendar"
-    },
-    {
       "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/interest-checks"
     },
     {
       "path": "../../substrate/money"
     },
     {
-      "path": "../../substrate/norms"
+      "path": "../../substrate/money-sums"
     },
     {
       "path": "../../substrate/obligations"
     },
     {
-      "path": "../../substrate/organisations"
-    },
-    {
-      "path": "../../substrate/time"
-    },
-    {
-      "path": "../citing"
-    },
-    {
-      "path": "../public-docket"
-    },
-    {
-      "path": "../question-reading"
+      "path": "../../substrate/patterns"
     }
   ]
 }

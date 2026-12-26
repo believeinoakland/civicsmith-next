@@ -453,6 +453,81 @@ export const Cases = casesObject({
     assert.deepEqual(await homes(fay), { cases: [...open, [kept, "Who gave me this?", 1]].sort(), unknown: [] });
   },
 
+  // canon:yjtmcf — Watch mark
+  // canon:25nyjs — A watch mark is read back only to the member who set it
+  // canon:2aj7dr — A flag for a second look is seen by everyone who may see the item, and any of them who contributes clears it
+  "a question is marked and flagged, and a change of its words is told to the member who marked it alone": async (
+    state,
+    env,
+  ) => {
+    const { post } = await started(state, env, { CLAIM, PROFILES: '["oakland-alameda"]' });
+    const enter = async (handle: string): Promise<string> => {
+      const entered = await post({ op: "sign_in", args: { handle, password: PASSWORD } });
+      return entered.headers.getSetCookie()[0]?.split(";")[0] ?? "";
+    };
+    const does = async <T>(cookie: string, op: string, args: object): Promise<T> => {
+      const said = await told(await post({ op, args, password: PASSWORD }, { cookie }));
+      assert.ok(said.ok, `${op}: ${JSON.stringify(said)}`);
+      const value = said.value as { readonly written?: unknown };
+      return (value.written ?? value) as T;
+    };
+    assert.ok(
+      (await told(await post({ op: "claim", args: { oneTime: CLAIM, handle: "fay", password: PASSWORD } }))).ok,
+    );
+    const fay = await enter("fay");
+    await does(fay, "record_team", { team: "harbor-watch" });
+    const { secret } = await does<{ secret: string }>(fay, "invite_member", {
+      cover: "Bo",
+      capabilities: ["contribute"],
+    });
+    const enrolled = await post({ op: "enroll", args: { invitation: secret, handle: "bo", password: PASSWORD } });
+    assert.ok((await told(enrolled)).ok);
+    const bo = await enter("bo");
+
+    const { project } = await does<{ project: string }>(fay, "create_project", { name: "Mine", sight: null });
+    const ask = async (question: string, project: string | null) => {
+      const asks = { project, about: [], requirement: null, acknowledged: [], drafted: null };
+      return does<{ question: string; seen: string }>(fay, "open_question", { question, ...asks });
+    };
+    const { question, seen } = await ask("Was the lease put to a vote?", null);
+    const kept = await ask("Who gave me this?", project);
+    const item = { kind: "question", id: question };
+    await does(fay, "mark_watched", { item, on: true });
+    await does(fay, "flag_second_look", { item, note: "Look at the minutes." });
+    const hidden = { kind: "question", id: kept.question };
+    for (const [op, more] of [
+      ["mark_watched", { on: true }],
+      ["flag_second_look", { note: "Look." }],
+    ] as const) {
+      const refused = await post({ op, args: { item: hidden, ...more } }, { cookie: bo });
+      assert.equal((await refusal(refused))[1], "item_unknown");
+    }
+
+    // A change is told where it came after the mark.
+    await passes(10);
+    const words = "Was the lease ever put to a vote?";
+    await does(bo, "reword_question", {
+      question,
+      seen,
+      words,
+      reason: "Any vote.",
+      acknowledged: [],
+      drafted: null,
+    });
+    const noticed = async (cookie: string) => {
+      const asked = { order: "usual", class: "noticed", after: null, limit: 10 };
+      const { items } = await does<{ items: readonly { subject: { id: string }; summary: { code: string } }[] }>(
+        cookie,
+        "read_feed",
+        asked,
+      );
+      const own = items.filter(({ subject }) => subject.id === question);
+      return own.map(({ subject, summary }) => [subject, summary.code]);
+    };
+    assert.deepEqual(await noticed(fay), [[{ ...item, title: words }, "words_changed"]]);
+    assert.deepEqual(await noticed(bo), []);
+  },
+
   // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
   "a register that a member names at the federal commission's site is under the federal limit, whatever the team's profiles state":
     async (state, env) => {
