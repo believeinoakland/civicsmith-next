@@ -8,6 +8,7 @@ import {
   barsOver,
   casesBringing,
   docketEntryAt,
+  documentBroughtBy,
   type EntryBody,
   type EntryRef,
   editionStanding,
@@ -298,6 +299,12 @@ export const Cases = casesObject({
     await place(w, ONE, copyDeletion(one.entry));
     assert.deepEqual(casesBringing(w.docket, [TWIN]), [TWO]);
     assert.deepEqual(entriesStating(w.docket, REPORT, null, 5), [{ ...first, file: null }, second]);
+    // Of an entry whose copy went too; the entry that took it brings none, and the last isn't there.
+    const entries = [one, two, { ...one, entry: one.entry + 1 }, { ...one, entry: one.entry + 2 }];
+    assert.deepEqual(
+      entries.map((at) => documentBroughtBy(w.docket, at)),
+      [REPORT, REPORT, null, null],
+    );
   },
 
   "what is said of an entry fits its text, or is a defect": async (state) => {

@@ -50,7 +50,9 @@ import {
   readBundle,
   registerFocusReader,
   registerProjectReader,
+  registerRestrictionJudge,
   registerTeamReader,
+  restrictBundles,
   type StateName,
   type VersionKey,
 } from "@civicsmith/kernel-record";
@@ -237,11 +239,12 @@ export type Now = {
   readonly asked: string[];
   /** The one alarm, which the runtime would fire by its own clock and not the case's. */
   alarm: number | null;
-  /** What was done on steps, on the drafts of a project, and on hypotheses and what was noticed, in order. */
+  /** What was done on steps, on the drafts of a project, and on hypotheses and what was noticed, and the rest, in order. */
   readonly steps: RowWorked[];
   readonly drafts: RowWorked[];
   readonly understanding: RowWorked[];
   readonly aspirations: RowWorked[];
+  readonly cures: RowWorked[];
   /** How many more times the randomness may be drawn before it fails, as if the program were stopped there. */
   draws: number;
 };
@@ -278,6 +281,7 @@ export async function bound(
     drafts: [],
     understanding: [],
     aspirations: [],
+    cures: [],
     draws: Number.POSITIVE_INFINITY,
   };
   const clock = { now: () => now.at };
@@ -305,6 +309,7 @@ export async function bound(
       : { ok: true as const, value: [said].flat() };
   };
   value(registerFocusReader(paperHold, "paper" as ObjectTypeName, focus));
+  value(registerRestrictionJudge(paperHold, "paper" as ObjectTypeName, () => true));
   value(registerFocusReader(questionHold, "question" as ObjectTypeName, focus));
   const mechanical = value(declareMechanicalOperation(noteHold, "tidy", ["title"]));
 
@@ -363,6 +368,7 @@ export async function bound(
       drafts: (project) => rowsOf(() => now.drafts.filter((one) => one.project === project)),
       understanding: rowsOf(() => now.understanding),
       aspirations: rowsOf(() => now.aspirations),
+      cures: rowsOf(() => now.cures),
     },
     scheduler: value(bindSchedulerPackage(scheduler, NETWORK_PACKAGE)),
     publication,
@@ -539,6 +545,21 @@ export function retire(w: World, one: Written): void {
       reason: "It is done.",
     }),
   );
+}
+
+/** Limits a record held openly to the lease project, which is its focus from then on. */
+export function limit(w: World, one: Written): void {
+  const { store, hold } = handleOf(w, one.kind, one.project);
+  const reason = "It was given to me in confidence.";
+  inTx(store, (tx) =>
+    restrictBundles(hold, tx, w.ctx.ana, {
+      bundles: [one.id],
+      restrictedTo: [LEASE],
+      projects: [LEASE, DREDGING, HIDDEN],
+      reason,
+    }),
+  );
+  w.now.focus.set(one.id, LEASE);
 }
 
 export function remove(w: World, one: Written): void {

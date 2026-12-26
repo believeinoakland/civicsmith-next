@@ -28,6 +28,15 @@ function troubleOf(came: Came): Trouble | null | undefined {
 const isSameKey = (one: EngineKey | null, other: EngineKey | null): boolean =>
   one?.connection === other?.connection && one?.held === other?.held;
 
+/** Every engine that stands ready, in the order of the engines. */
+const readyWithin = async (term: Term, state: SearchState): Promise<readonly EngineId[]> =>
+  [...(await standings(state, term))].flatMap(([engine, standing]) => (standing === "ready" ? [engine] : []));
+
+export const enginesReady = (search: WebSearch) => {
+  const state = SearchState.of(search);
+  return inTerm(state.term, (term) => readyWithin(term, state));
+};
+
 export const searchFor = (search: WebSearch, asked: { readonly member: Actor | null; readonly words: SearchWords }) => {
   const state = SearchState.of(search);
   return inTerm(state.term, (term) => searchWithin(term, state, asked));
@@ -57,9 +66,7 @@ async function searchWithin(
   // What was said to one key says nothing of another put in use while the search was under way.
   if (trouble !== undefined && isSameKey(key, state.key({ engine }))) state.noteTrouble(engine, trouble);
   if (came.came === "results") return accept({ engine, results: came.results });
-  const others = [...(await standings(state, term))].flatMap(([other, standing]) =>
-    other !== engine && standing === "ready" ? [other] : [],
-  );
+  const others = (await readyWithin(term, state)).filter((other) => other !== engine);
   const askAgain = came.came === "refused" && came.askAgain !== null ? instantAt(came.askAgain, "millisecond") : null;
   // canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
   return refuse(CODES[came.came], { engine, askAgain, others });

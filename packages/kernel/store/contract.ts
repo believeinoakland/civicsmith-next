@@ -29,6 +29,7 @@ import {
   exportRows as exportRowsImpl,
   exportTables as exportTablesImpl,
   exportTombstones as exportTombstonesImpl,
+  exportWrites as exportWritesImpl,
   nameExporter as nameExporterImpl,
 } from "./src/export.ts";
 import {
@@ -754,7 +755,8 @@ export type Tombstone = {
   readonly hold: HoldFound;
 };
 
-/** The ground names no order or demand where it needs one. */
+/** The ground names no order or demand where it needs one; or, for a published file, it is another than that a document
+ *  is unlawful to hold. */
 export type GroundIncomplete = "ground_incomplete";
 /** No row of the table holds the key. */
 export type NothingToExpunge = "nothing_to_expunge";
@@ -782,10 +784,9 @@ export const askHold: <T>(
  *  keeps the holds, since only it knows who placed one; each package that removes tells it of such acts by a feed of
  *  its own. The key names some of the table's declared key columns and its bundle column, and no other, so the
  *  tombstone never holds content; a table that declares neither cannot be expunged. In the published scope an edition
- *  stands, and its tables are unreachable, but on the two grounds there are for destroying a document in one, or for
- *  deleting one whole: that a court orders it, or, of a document alone, that it is unlawful to hold. The tombstone is
- *  append-only and outlives every purge and every later expunging. The act is admitted as a member's before it reaches
- *  here. */
+ *  stands, and its tables are unreachable, but on the one ground for destroying a document in it: that the document is
+ *  unlawful to hold. The tombstone is append-only and outlives every purge and every later expunging. The act is
+ *  admitted as a member's before it reaches here. */
 // canon:2fvj3r — Expunging
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -951,12 +952,19 @@ export type LimitMalformed = "limit_malformed";
  *  that moved the other way is in two: where the last page gives another count than the first, the table is read again
  *  from its start, or whoever reads the copy is told. A row added, or changed in its place, does not count. It is `null`
  *  for a full-text table, of which it can't be told, and it does not see a row that an `OR REPLACE` removed for a
- *  value it held outside its primary key. */
+ *  value it held outside its primary key.
+ *
+ *  `writes` is a count that has grown wherever anything was written in the table since an earlier page of it was read,
+ *  a row added or changed in its place too, or a migration run: while it is the same (`exportWrites`), every page read
+ *  at it stands as it was read. It does not tell how much was written. It is `null` for a full-text table too, and for
+ *  one the storage object does not hold yet. Counting begins with the first reading of a table's first page and does
+ *  not end with the export: from then on every row written in the table costs a look-up of its count. */
 export type ExportedRows = {
   readonly exportClass: Exported | AdministratorsOnly;
   readonly rows: readonly Row[];
   readonly next: string | null;
   readonly moves: number | null;
+  readonly writes: number | null;
 };
 
 /** Takes the exporter, a scope, a table by its owner and name, the position to read after (`null` for the start) and a
@@ -974,6 +982,14 @@ export const exportRows: (
   after: string | null,
   limit: number,
 ) => Outcome<ExportedRows, TableUnknown | RowsWithheld | PositionMalformed | LimitMalformed> = exportRowsImpl;
+
+/** How the `writes` of a table stand now, by the table's owner and name. */
+export type ExportedWrites = { readonly owner: PackageName; readonly table: TableName; readonly writes: number };
+
+/** Takes the exporter and a scope, and returns how the `writes` of every table there stand whose rows travel and of
+ *  which a page was ever read; one of which none is told is left out. It reads no row of them, and writes nothing. The
+ *  tables whose every page was read at the count they have now stand together as they were read, at this one moment. */
+export const exportWrites: (exporter: Exporter, scope: Scope) => readonly ExportedWrites[] = exportWritesImpl;
 
 /** A tombstone as it travels, with the class of the table it stands in and, in the project scope, the project it was
  *  left in (`null` in any other), and without what the litigation hold's check answered: whoever reads the export may
@@ -1484,8 +1500,8 @@ export const readFile: (
   Outcome<{ readonly bytes: Uint8Array; readonly size: number }, FileAbsent | RangeMalformed | FilesUnavailable>
 > = readFileImpl;
 
-/** The store is of published files, which stay, but for a document destroyed for cause, those of an edition deleted
- *  whole for cause (`deletePublishedFile`), and those that nothing published ever named (`deleteUnnamedFile`). */
+/** The store is of published files, which stay, but for a document destroyed as unlawful to hold, with what was made
+ *  from it (`deletePublishedFile`), and those that nothing published ever named (`deleteUnnamedFile`). */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 export type FilesStand = "files_stand";
@@ -1504,27 +1520,27 @@ export const deleteFile: (
 ) => Promise<Outcome<boolean, FilesStand | FilesUnavailable>> = deleteFileImpl;
 
 /** Takes the published files, a digest and the ground, and removes the file, returning whether one was held. It is for the
- *  one package that keeps published editions, and for two cases alone: a document destroyed on that ground,
- *  whose edition or docket entry stands without it; and the files of an edition deleted whole, for an order that names
- *  the whole of it. A file no edition or entry ever named is `deleteUnnamedFile`'s. The caller has the owner's signed
- *  act, has seen that no edition or docket entry carries the bytes still, but those deleted and those the document was
- *  destroyed in, and abandons every open upload of the digest first, as for `deleteFile`. It calls again until this accepts. A store of any other
- *  files is a defect and throws. */
+ *  one package that keeps published editions, and for one case alone: a document that is unlawful to hold, destroyed
+ *  with any table or figure made from it, whose edition or docket entry stands without it. Any other ground, as one read
+ *  back from a row may be, is refused, and the file stays. A file no edition or entry ever named is
+ *  `deleteUnnamedFile`'s. The caller has the owner's signed act, has seen that no edition or docket entry carries the
+ *  bytes still, but those the document was destroyed in, and abandons every open upload of the digest first, as for
+ *  `deleteFile`. It calls again until this accepts. A store of any other files is a defect and throws. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 export const deletePublishedFile: (
   files: FileStore,
   digest: Sha256Hex,
-  ground: UnlawfulToHold | CourtOrder,
+  ground: UnlawfulToHold,
 ) => Promise<Outcome<boolean, GroundIncomplete | FilesUnavailable>> = deletePublishedFileImpl;
 
 /** Takes the published files and a digest, and removes a file put there for an edition or a docket entry that was then
  *  refused, withdrawn, stopped or expunged before it was committed, or put there while a team's copy was put back that
  *  was then given up for another, returning whether one was held. It asks no ground, since nothing was published here.
  *  The caller, which alone knows the editions and the entries, has seen that none that was ever committed names the
- *  bytes, deleted or not, and that no other act under way carries them, and abandons every open upload of the digest
- *  first, as for `deleteFile`. It calls again until this accepts. A store of any other files is a defect and throws. */
+ *  bytes, destroyed in it or not, and that no other act under way carries them, and abandons every open upload of the
+ *  digest first, as for `deleteFile`. It calls again until this accepts. A store of any other files is a defect and
+ *  throws. */
 // canon:2fvj3r — Expunging
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 export const deleteUnnamedFile: (files: FileStore, digest: Sha256Hex) => Promise<Outcome<boolean, FilesUnavailable>> =

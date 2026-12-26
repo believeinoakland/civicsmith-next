@@ -251,6 +251,7 @@ class Check {
       stated.set(tableKey(table), table);
     }
     for (const table of manifest.unsettled ?? []) this.remarks.add("table_unsettled", tablePlace(table));
+    for (const table of manifest.apart ?? []) this.remarks.add("table_apart", tablePlace(table));
     if (expects === null) return stated;
     const expected = new Set<string>();
     for (const table of expects) {
@@ -645,6 +646,7 @@ async function verdictOf(given: CheckGiven): Promise<ExportVerdict> {
       ...(isComplete && given.fingerprint === null ? (["signer_unknown"] as const) : []),
       ...(isComplete && isSigned === null ? (["signature_unjudged"] as const) : []),
       ...(isComplete ? (["parts_sealed"] as const) : []),
+      ...(manifest !== null && manifest.apart === undefined ? (["moment_unstated"] as const) : []),
     ],
   };
   if (given.fingerprint !== null && fingerprint !== null && fingerprint !== given.fingerprint)

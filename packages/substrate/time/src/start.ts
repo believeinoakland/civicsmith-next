@@ -42,6 +42,7 @@ import {
   whoWasSentRun,
 } from "./event-reads.ts";
 import { eventSeen, participantSeen } from "./events.ts";
+import { whenExpunged } from "./expunged.ts";
 import { importSourceRowsRun } from "./import.ts";
 import { HUB_BOUND, neighboursOf } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -95,8 +96,10 @@ export function startTime(
   const roles = Object.fromEntries(D.ROLES.map((role, i) => [role, take(i)]));
   const relations = Object.fromEntries(D.RELATION_KINDS.map((kind, i) => [kind, take(D.ROLES.length + 1 + i)]));
   state.kinds = { roles, concerns: take(D.ROLES.length), relations } as KindNames;
-  const consumer = registerConsumer(state.scheduler, whenRebuild(state));
-  if (!consumer.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: consumer.code });
+  for (const spec of [whenExpunged(state), whenRebuild(state)]) {
+    const consumer = registerConsumer(state.scheduler, spec);
+    if (!consumer.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: consumer.code });
+  }
   const provide = <A, T extends JsonValue, C extends string, N extends "look" | "authored" | "propose">(
     op: Op<A, T, C, N>,
     run: Run<T, C>,

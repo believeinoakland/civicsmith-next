@@ -22,6 +22,7 @@ import {
   statementsOn,
   supersededBy,
 } from "./kept.ts";
+import { markOf } from "./reading.ts";
 import { isOurs, sameNorm } from "./spelling.ts";
 import { breachStandsOf, isBreach, standingOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
@@ -109,13 +110,15 @@ export const determinationsOnFindings: typeof C.determinationsOnFindings = (hand
     ))
       found.add(String(row.determination));
   const asked = new Set<string>(findings);
-  return [...found].flatMap((id) => {
+  return [...found].flatMap((id): ReturnType<typeof C.determinationsOnFindings> => {
     const kept = determinationKept(state, id);
     if (kept === null || supersededBy(state, id) !== null) return [];
     const rests = restsAt(state, latestLook(state, id).act);
     if (!rests.some((one) => isOurs(one) && asked.has(one.finding))) return [];
-    const standing = isPending(state, id) ? null : standingShown(wholeEyes(state, kept.project).showing(), kept);
-    return [{ determination: kept.determination, standing }];
+    const { determination } = kept;
+    if (isPending(state, id)) return [{ determination, standing: null, mark: null }];
+    const standing = standingShown(wholeEyes(state, kept.project).showing(), kept);
+    return [{ determination, standing, mark: markOf(state, [kept]) }];
   });
 };
 
@@ -124,13 +127,23 @@ const isLive = (state: State, determination: string): boolean => {
   const kept = determinationKept(state, determination);
   return kept !== null && standingOf(state, kept).is === "live";
 };
+/** An outcome of these determinations, marked while a case may state it, and them with it. */
+function outcomeOf(
+  state: State,
+  of: Outcome["of"],
+  statement: Outcome["statement"],
+  stands: Outcome["stands"],
+): Outcome {
+  const read = of.flatMap((id) => determinationKept(state, id) ?? []);
+  return { of, statement, stands, mark: stands === true ? markOf(state, read) : null };
+}
 /** A part: nobody replaced it, its latest statement says that it is addressed, and its determination is live. */
 function partOutcome(state: State, part: ConsequenceKept): Outcome {
   const of = partReadUnder(state, part);
   const [latest] = statementsOn(state, part.consequence);
   const holds = replacedBy(state, part.consequence) === null && latest?.addressed === true;
   const stands = isPending(state, of) ? null : holds && isLive(state, of);
-  return { of: [of], statement: latest?.act ?? null, stands };
+  return outcomeOf(state, [of], latest?.act ?? null, stands);
 }
 /** A cure: it stands, and the determination of its breach is live. Where a later determination of the curing act finds
  *  otherwise it doesn't, whatever that one rests on. */
@@ -138,7 +151,7 @@ function cureOutcome(state: State, cure: CureKept): Outcome {
   const { breach, by } = readUnder(state, cure);
   const pending = [breach, by].some((one) => isPending(state, one));
   const holds = () => supersededBy(state, by) === null && cureStands(state, cure) && isLive(state, breach);
-  return { of: [breach, by], statement: null, stands: pending ? null : holds() };
+  return outcomeOf(state, [breach, by], null, pending ? null : holds());
 }
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 export const outcomeStands: typeof C.outcomeStands = (handle, outcome) => {

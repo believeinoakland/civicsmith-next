@@ -33,7 +33,9 @@ import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as AiUse from "@civicsmith/slice-ai-use";
 import type * as Aspirations from "@civicsmith/slice-aspirations";
 import type * as Bias from "@civicsmith/slice-bias";
+import type * as CaseChecks from "@civicsmith/slice-case-checks";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
+import type * as CaseEvidence from "@civicsmith/slice-case-evidence";
 import type * as Citing from "@civicsmith/slice-citing";
 import type * as Content from "@civicsmith/slice-content";
 import type * as Contradiction from "@civicsmith/slice-contradiction";
@@ -57,7 +59,9 @@ import type * as Inquiry from "@civicsmith/slice-inquiry";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
 import type * as Operations from "@civicsmith/slice-operations";
+import type * as ProjectJournal from "@civicsmith/slice-project-journal";
 import type * as ProjectStances from "@civicsmith/slice-project-stances";
+import type * as Projects from "@civicsmith/slice-projects";
 import type * as PublicDocket from "@civicsmith/slice-public-docket";
 import type * as PublicRead from "@civicsmith/slice-public-read";
 import type * as Publication from "@civicsmith/slice-publication";
@@ -69,6 +73,7 @@ import type * as Registers from "@civicsmith/slice-registers";
 import type * as Renditions from "@civicsmith/slice-renditions";
 import type * as Restore from "@civicsmith/slice-restore";
 import type * as ReviewCopies from "@civicsmith/slice-review-copies";
+import type * as RunWeb from "@civicsmith/slice-run-web";
 import type * as Standing from "@civicsmith/slice-standing";
 import type * as StandingActs from "@civicsmith/slice-standing-acts";
 import type * as Steps from "@civicsmith/slice-steps";
@@ -136,6 +141,8 @@ type OfOps =
   | RefusedBy<typeof AiUse>
   | RefusedBy<typeof Bias>
   | RefusedBy<typeof CaseDrafts>
+  | RefusedBy<typeof CaseChecks>
+  | RefusedBy<typeof CaseEvidence>
   | RefusedBy<typeof Citing>
   | RefusedBy<typeof Content>
   | RefusedBy<typeof Contradiction>
@@ -162,7 +169,9 @@ type OfOps =
   | RefusedBy<typeof Looks>
   | RefusedBy<typeof Network>
   | RefusedBy<typeof Operations>
+  | RefusedBy<typeof ProjectJournal>
   | RefusedBy<typeof ProjectStances>
+  | RefusedBy<typeof Projects>
   | RefusedBy<typeof PublicRead>
   | RefusedBy<typeof QuestionReading>
   | RefusedBy<typeof Reevaluation>
@@ -172,6 +181,7 @@ type OfOps =
   | RefusedBy<typeof Renditions>
   | RefusedBy<typeof Restore>
   | RefusedBy<typeof ReviewCopies>
+  | RefusedBy<typeof RunWeb>
   | RefusedBy<typeof Standing>
   | RefusedBy<typeof StandingActs>
   | RefusedBy<typeof Steps>
@@ -214,16 +224,12 @@ type OfTheDoor = Codes<
   | Authority.SightCode
 >;
 
-/** What a person meets of a package outside its ops: as a file is opened, a page of the public door asked for, or the
- *  web searched for them; and what the packages that act on a question will pass on, and no op tells yet. */
+/** What a person meets of a package outside its ops: as a file is opened, or a page of the public door asked for; and
+ *  what the packages that act on a question will pass on, and no op tells yet. */
 type OfOthers = Codes<
   | FileSafety.WarningsUnconfirmed
   | FileSafety.ScanPending
   | FileSafety.NotMade
-  | WebSearch.WordsTooLong
-  | WebSearch.SearchNoCredit
-  | WebSearch.SearchRefused
-  | WebSearch.SearchUnreached
   | PublicRead.NothingPublished
   | PublicRead.AddressUnknown
   | PublicRead.ProgramUnavailable
@@ -544,6 +550,10 @@ export const REFUSALS = {
     "Only a confidential document holds that address, so visiting it could tell its owner who has the document.",
     "Decide yourself whether to capture it.",
   ],
+  address_composed: [
+    "The assistant worked that address out, and found it in nothing it read, so it neither visits it nor has it captured.",
+    "Visit or capture the address yourself, if you think it leads somewhere.",
+  ],
   address_malformed: ["That is not a web address.", "Check the address and enter it again."],
   address_not_covered: ["The request or watch does not name that address.", "Add the address to it first."],
   address_not_https: [
@@ -837,6 +847,10 @@ export const REFUSALS = {
   ],
   not_administrator: ["This member is not an administrator.", "There is nothing more to do."],
   not_an_administrator: ["Only an administrator of your team can do this.", "Ask an administrator."],
+  not_asked_again: [
+    "Nobody has asked again for what would confirm this document.",
+    "Ask for it again first. If it is still missing, say why the case relies on it.",
+  ],
   not_an_owner: ["Only an owner of the project can do this.", "Ask one of the project's owners."],
   not_in_project: [
     "This member does not take part in the project, or is not one of its owners.",
@@ -1335,6 +1349,36 @@ export const REFUSALS = {
     "Your team has no cover name for you.",
     "Ask an administrator to give you one, or choose another way to be credited.",
   ],
+  not_your_contribution: [
+    "Only the member who wrote this, or gave their word for it, chooses how they are named for it.",
+    "Ask them, or let the project do without it.",
+  ],
+  not_in_the_case: [
+    "The case this draft would make holds no such thing that you can see.",
+    "Reload the page to see what the case rests on.",
+  ],
+  ask_unknown: ["Nobody asked you that.", "Go back to your To-dos to see what you are asked."],
+  tells_no_hour: [
+    "This tells no hour at which a source who isn't named handed something in, so it stays in the case.",
+    "Nothing is left out of a case for any other reason.",
+  ],
+  source_not_withheld: [
+    "The case withholds the name of no source of this.",
+    "There is nothing to say here. The case names the source, or needs none.",
+  ],
+  shown_moved: ["This has changed since you read it.", "Read it again as it now stands, then decide."],
+  detail_unknown: [
+    "One of the things you named was not found in this document, or is no place in it.",
+    "Reload the page, and choose from what it shows.",
+  ],
+  detail_unplaced: [
+    "Something found here can't be covered by itself, because a machine read it in a picture or it stands in a menu of the page.",
+    "Mark the area where it stands, say that it is no person's, or let the finding do without this document.",
+  ],
+  cover_refused: [
+    "No copy of this document can be made in which these places are covered.",
+    "Look at the reason given. Mark a wider area, or let the finding do without this document.",
+  ],
   credit_not_yours: ["Only the author chooses how they are credited.", "Ask the author."],
   day_malformed: ["That is not a day in the calendar, or it lies on the wrong side of today.", "Check the date."],
   draft_aside: ["This draft has been set aside.", "Take it up again first."],
@@ -1479,7 +1523,40 @@ export const REFUSALS = {
     "This figure is in another unit or currency than the part, or says none.",
     "Choose the unit the figure is in, or another figure.",
   ],
+  account_unknown: [
+    "The project has nothing of that kind that you can see.",
+    "Go back to what its members recalled and reported.",
+  ],
+  member_not_joined: ["This member takes no part in the project.", "Choose one of its members."],
+  milestone_unknown: [
+    "The project has no such milestone, or it was taken off.",
+    "Go back to the project's milestones.",
+  ],
+  not_in_account: [
+    "These words aren't in what they are said to be from, or that was taken back or removed.",
+    "Quote them exactly, or write the claim in your own words.",
+  ],
+  not_yours_to_withdraw: [
+    "Only whoever gave this can take it back, and a status report nobody takes back.",
+    "Ask its author. What may not be held at all can be removed for good.",
+  ],
+  nothing_to_undo: [
+    "There is nothing of that change left to undo.",
+    "Look at what the project has selected now, and change that.",
+  ],
+  own_words_unchecked: [
+    "Your words can't be checked here yet, so they aren't kept.",
+    "Keep them outside Civicsmith for now.",
+  ],
+  waits_for_nothing: [
+    "A milestone has to wait for something.",
+    "Choose a question or a step, or take the whole milestone off.",
+  ],
   bar_unchanged: ["The project's bar is that already.", "There is nothing more to do."],
+  set_moved: [
+    "What you chose from a search holds other things now than when you saw it.",
+    "Look at it again, or say that you want it as it is now.",
+  ],
   moved: [
     "Somebody has changed this since you read it, or there is something new to look at.",
     "Read it again as it now stands, then decide.",
@@ -1499,6 +1576,21 @@ export const REFUSALS = {
     "One of these reasons to look again no longer stands, or you can't see it.",
     "Reload the page to see what stands now, then say what you found.",
   ],
+  cause_withheld: [
+    "Something that changed here is withheld from you, so you can't say that all of it was looked at.",
+    "Ask a member of the project who can see it to look.",
+  ],
+  not_flagged_here: ["Nothing here waits to be looked at.", "Reload the page to see what does."],
+  objective_missing: ["The project has no objective.", "Write the objective first."],
+  condition_missing: ["The project's objective has no condition.", "Write what would decide it first."],
+  need_malformed: [
+    "Part of the condition isn't filled in, or what it says is out of range.",
+    "Look at the part named, and fill it in.",
+  ],
+  need_unknown: ["The condition has no such part now.", "Reload the page to see what it asks."],
+  watch_unchanged: ["The project's sources are watched, or not, just as you ask.", "There is nothing more to do."],
+  project_closed: ["The project is closed, so its work isn't watched.", "Ask an owner to open it again first."],
+  not_empty: ["This project already holds something of its own.", "Create another project, and begin there."],
   nothing_there: [
     "There are no words left at one of these places, or you can't see them.",
     "Reload the page to see what is there.",
@@ -3240,6 +3332,14 @@ export const REFUSALS = {
   scan_pending: ["The file is being checked once more before it opens.", "Try again in a moment."],
   not_made: ["There is no such view or copy.", "Ask for one first."],
   words_too_long: ["The search is too long.", "Use fewer words."],
+  web_unreached: [
+    "The page was not reached before the assistant's work ended.",
+    "Open the page yourself, or ask again.",
+  ],
+  web_unreadable: [
+    "What that address holds is no web page whose words can be read here.",
+    "Capture it, so that Civicsmith can read it as a document.",
+  ],
   search_no_credit: [
     "What pays for this search engine is used up.",
     "Choose another search engine, or ask an administrator.",
@@ -3434,6 +3534,12 @@ export const OWNERS_REFUSALS = {
     ],
     level_unknown: ["That is not a level at which laws are made.", "Choose one of those offered."],
   },
+  "project-journal": {
+    person_unacknowledged: [
+      "These words name a person who holds no public role.",
+      "Say that you mean to name them, or leave the name out.",
+    ],
+  },
   analysis: {
     capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
@@ -3458,6 +3564,12 @@ export const OWNERS_REFUSALS = {
   },
   "case-drafts": {
     entry_unknown: ["That list has no such entry.", "Read the draft again and choose an entry it has."],
+  },
+  "case-checks": {
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  "case-evidence": {
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   citing: {
     opens_to_team: [
@@ -3761,11 +3873,14 @@ export const OWNERS_REFUSALS = {
   ...OUTSIDE_OWNERS_REFUSALS,
 } as const satisfies {
   action: OwnRefusals<typeof Action>;
+  "project-journal": OwnRefusals<typeof ProjectJournal>;
   analysis: OwnRefusals<typeof Analysis>;
   authority: OwnRefusals<typeof Authority>;
   calendar: OwnRefusals<typeof Calendar>;
   capture: OwnRefusals<typeof Capture>;
   "case-drafts": OwnRefusals<typeof CaseDrafts>;
+  "case-checks": OwnRefusals<typeof CaseChecks>;
+  "case-evidence": OwnRefusals<typeof CaseEvidence>;
   citing: OwnRefusals<typeof Citing>;
   content: OwnRefusals<typeof Content>;
   contracts: OwnRefusals<typeof Contracts>;

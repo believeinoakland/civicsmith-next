@@ -63,7 +63,19 @@ import {
   aspirationsRebuild,
 } from "@civicsmith/slice-aspirations";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
+import {
+  CASE_CHECKS_PACKAGE,
+  CASE_CHECKS_READINGS,
+  type Checking,
+  caseChecksRebuild,
+} from "@civicsmith/slice-case-checks";
 import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-case-drafts";
+import {
+  CASE_EVIDENCE_PACKAGE,
+  CASE_EVIDENCE_READINGS,
+  caseEvidenceRebuild,
+  type Evidencing,
+} from "@civicsmith/slice-case-evidence";
 import { CITING_PACKAGE, CITING_READINGS, type Citing, citingRebuild } from "@civicsmith/slice-citing";
 import { CONTENT_PACKAGE, CONTENT_READINGS, type Contents, contentRebuild } from "@civicsmith/slice-content";
 import { CONTRADICTION_PACKAGE, CONTRADICTION_READINGS } from "@civicsmith/slice-contradiction";
@@ -105,11 +117,18 @@ import {
   operationsRebuild,
 } from "@civicsmith/slice-operations";
 import {
+  PROJECT_JOURNAL_PACKAGE,
+  PROJECT_JOURNAL_READINGS,
+  type ProjectJournal,
+  projectJournalRebuild,
+} from "@civicsmith/slice-project-journal";
+import {
   PROJECT_STANCES_PACKAGE,
   PROJECT_STANCES_READINGS,
   type ProjectStances,
   projectStancesRebuild,
 } from "@civicsmith/slice-project-stances";
+import { PROJECTS_PACKAGE, PROJECTS_READINGS, type Projects, projectsRebuild } from "@civicsmith/slice-projects";
 import {
   PUBLIC_DOCKET_PACKAGE,
   PUBLIC_DOCKET_READINGS,
@@ -167,6 +186,7 @@ import {
   type ReviewCopies,
   reviewCopiesRebuild,
 } from "@civicsmith/slice-review-copies";
+import { RUN_WEB_PACKAGE, RUN_WEB_READINGS } from "@civicsmith/slice-run-web";
 import { STANDING_PACKAGE } from "@civicsmith/slice-standing";
 import {
   STANDING_ACTS_PACKAGE,
@@ -308,9 +328,14 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   SUCCESS_RECORDS_PACKAGE,
   ACTION_KEEPING_PACKAGE,
   ACTION_PACKAGE,
+  PROJECT_JOURNAL_PACKAGE,
   CASE_DRAFTS_PACKAGE,
+  PROJECTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
+  CASE_EVIDENCE_PACKAGE,
+  CASE_CHECKS_PACKAGE,
   GUIDES_PACKAGE,
+  RUN_WEB_PACKAGE,
   EXPORT_PACKAGE,
   RESTORE_PACKAGE,
   FEED_PACKAGE,
@@ -402,9 +427,14 @@ export const READINGS: readonly OwnerReadings[] = [
   SUCCESS_RECORDS_READINGS,
   ACTION_KEEPING_READINGS,
   ACTION_READINGS,
+  PROJECT_JOURNAL_READINGS,
+  PROJECTS_READINGS,
   CASE_DRAFTS_READINGS,
   REVIEW_COPIES_READINGS,
+  CASE_EVIDENCE_READINGS,
+  CASE_CHECKS_READINGS,
   GUIDES_READINGS,
+  RUN_WEB_READINGS,
   EXPORT_READINGS,
   RESTORE_READINGS,
   FEED_READINGS,
@@ -512,6 +542,10 @@ export const rebuildsOf = (made: {
   readonly determining: Determinations;
   readonly successes: Successes;
   readonly actions: Actions;
+  readonly evidencing: Evidencing;
+  readonly checking: Checking;
+  readonly journal: ProjectJournal;
+  readonly pursued: Projects;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
@@ -553,6 +587,10 @@ export const rebuildsOf = (made: {
   successRecordsRebuild(made.successes),
   actionKeepingRebuild(made.actions),
   actionRebuild(made.actions),
+  caseEvidenceRebuild(made.evidencing),
+  caseChecksRebuild(made.checking),
+  projectJournalRebuild(made.journal),
+  projectsRebuild(made.pursued),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
 ];

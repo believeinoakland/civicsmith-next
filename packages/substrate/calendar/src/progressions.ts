@@ -79,11 +79,17 @@ import { eventIdOf } from "./time.ts";
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
 const KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** The most characters a progression's key holds: half of the 2 MB the platform takes in one bound value or one row,
+ *  past which a statement throws, so that the rest of a definition has room beside it. */
+const KEY_MAX = 1_000_000;
 const HOLDS: readonly string[] = ["one", "at_most_one", "any"];
 const REQUIRED: readonly string[] = ["always", "usually", "sometimes", "never", "unless_exception"];
 const UNITS: readonly string[] = ["days", "business_days", "months"];
 
 // ---- definitions ----
+
+/** Whether a text from outside can be a progression's key: no other is declared, so none is looked for. */
+const isKey = (key: string): boolean => key.length <= KEY_MAX && KEY.test(key);
 
 /** One stage from outside, or `null` where it is not of its shape. */
 function stageOf(value: unknown): Stage | null {
@@ -162,8 +168,10 @@ function definitionOf(row: Readonly<Record<string, unknown>>): Definition {
   };
 }
 
-/** The version asked of a progression (the current one for `null`), or `null` where none is held. */
+/** The version asked of a progression (the current one for `null`), or `null` where none is held, as none is of a text
+ *  that is no key. */
 export function definition(state: CalendarState, key: string, version: number | null): Definition | null {
+  if (!isKey(key)) return null;
   const [row] =
     version === null
       ? state.rows(sql`SELECT * FROM ${DEFINITION} WHERE progression = ${key} ORDER BY version DESC LIMIT 1`)
@@ -193,6 +201,27 @@ function basisOf(
   if (at === null) return "basis_missing";
   if (!state.sees(ctx, at.document)) return "passage_unknown";
   return { statement, cites: at, ...uncheckedAt(unchecked) };
+}
+
+/** Whether the call may see a norm; `null` while no reader of norms is registered. A read that refuses can't say so, and
+ *  counts as one that doesn't see it. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function normSeen(state: CalendarState, ctx: CallContext, norm: Id<string>): boolean | null {
+  if (state.slots.inForce === null) return null;
+  const now = { value: instantAt(state.nowMs(), "second").slice(0, 19), precision: "second", zone: "UTC" } as const;
+  const read = state.slots.inForce(ctx, norm, now);
+  return read.ok && read.value !== null;
+}
+
+/** A definition as the call may be shown it: its basis withheld, statement and all, where it cites a document or a norm
+ *  that the call may not see. A norm that the norms' read can't answer for counts as one not seen. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function definitionShown(state: CalendarState, ctx: CallContext, held: Definition): Definition {
+  if (!("statement" in held.basis)) return held;
+  const { cites } = held.basis;
+  if ("document" in cites) return state.sees(ctx, cites.document) ? held : { ...held, basis: { withheld: true } };
+  return normSeen(state, ctx, cites.norm) === true ? held : { ...held, basis: { withheld: true } };
 }
 
 /** Writes the next version of a progression's definition as the member's act; a re-definition that changes nothing
@@ -226,7 +255,7 @@ export async function declareProgressionRun(
   const judged = await mayCite(state, ctx, [isObject(stated) ? passage(stated.cites) : null]);
   if (!judged.ok) return judged;
   const name = memberText(args.value.name, NAME_MAX);
-  if (!KEY.test(key) || name === null) return refuse("arguments_malformed");
+  if (!isKey(key) || name === null) return refuse("arguments_malformed");
   if (!follows.every((kind) => (ENTITY_KINDS as readonly string[]).includes(kind)))
     return refuse("arguments_malformed");
   if (args.value.stages.length === 0 || args.value.stages.length > 100) return refuse("stages_malformed");
@@ -250,7 +279,7 @@ export async function declareProgressionRun(
     canonicalJson(current.follows as JsonValue) === canonicalJson(followed) &&
     canonicalJson(current.stages as unknown as JsonValue) === canonicalJson(stages as unknown as JsonValue)
   )
-    return accept({ definition: current, wrote: false });
+    return accept({ definition: definitionShown(state, ctx, current), wrote: false });
   const version = current === null ? 1 : current.version + 1;
   const written = inTransaction(state, ctx, (tx) => {
     must(
@@ -274,13 +303,13 @@ export async function declareProgressionRun(
 
 export async function readProgressionRun(
   state: CalendarState,
-  _ctx: CallContext,
+  ctx: CallContext,
   given: unknown,
 ): Answer<Definition, "arguments_malformed" | "progression_unknown"> {
   const args = parseReadProgression(given);
   if (!args.ok) return args;
   const found = definition(state, args.value.key, args.value.version);
-  return found === null ? refuse("progression_unknown") : accept(found);
+  return found === null ? refuse("progression_unknown") : accept(definitionShown(state, ctx, found));
 }
 
 // ---- instances ----
@@ -395,8 +424,9 @@ export function stageDue(state: CalendarState, timing: StageTiming, from: DateTi
 export const latestOf = (due: Due): DateTime =>
   "candidates" in due ? (due.candidates[due.candidates.length - 1] ?? (due.candidates[0] as DateTime)) : due;
 
-/** Whether the definition's basis names a norm not answered in force on the date; with no resolver, it is
- *  undetermined. */
+/** Whether the definition's basis names a norm, one that the call may see, that is not answered in force on the date;
+ *  with no resolver, it is undetermined. Of one it may not see nothing is told, so the stage reads as with no norm. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function basisUndetermined(
   state: CalendarState,
   ctx: CallContext,
@@ -406,6 +436,7 @@ export function basisUndetermined(
   if (!("statement" in basis) || !("norm" in basis.cites)) return false;
   const resolver = state.slots.inForce;
   if (resolver === null) return true;
+  if (normSeen(state, ctx, basis.cites.norm) === false) return false;
   const read = resolver(ctx, basis.cites.norm, at as never);
   return !read.ok || read.value === null || read.value.inForce !== "in";
 }

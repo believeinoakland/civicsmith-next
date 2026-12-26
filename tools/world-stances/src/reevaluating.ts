@@ -25,7 +25,8 @@ import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 
-const started = starter("slice-reevaluation", (w) => {
+/** What each package here is given of the world, beside its own holds. */
+function givenOf(w: World) {
   const { authority, clock, randomness, demandKinds, demandKnown, jurisdiction, team } = w;
   const { contribute, position, owners, hidden, counselMatter, activeMember, joined, fence } = authority;
   const own = (of: PackageDeclaration, types: readonly BundleType[] = []) => {
@@ -54,7 +55,26 @@ const started = starter("slice-reevaluation", (w) => {
     today: () => at(clock.now()).slice(0, 10),
     whole: w.whole,
   };
-  const docket = value(
+  return { gives, own };
+}
+
+/** The steps, whose handle the packages above take as well. */
+export const stepsOf = starter("slice-steps", (w) => {
+  const { gives, own } = givenOf(w);
+  return value(
+    startSteps({
+      ...gives,
+      ...own(STEPS_PACKAGE),
+      work: w.holds(STEPS_PACKAGE).work([STEP_WORK]),
+      items: w.holds(STEPS_PACKAGE).items(STEPS_ITEMS),
+    }),
+  );
+});
+
+/** A published case's docket, as its owners keep it. */
+export const docketOf = starter("slice-docket", (w) => {
+  const { gives, own } = givenOf(w);
+  return value(
     startDocket({
       ...gives,
       ...own(DOCKET_PACKAGE),
@@ -63,53 +83,48 @@ const started = starter("slice-reevaluation", (w) => {
       docket: gives.publicDocket,
     }),
   );
-  const signing = value(
+});
+/** The docket as its owners sign it. */
+export const docketSigningOf = starter("slice-docket-signing", (w) => {
+  const { gives, own } = givenOf(w);
+  return value(
     startDocketSigning({
       ...gives,
       ...own(DOCKET_SIGNING_PACKAGE),
+      jurisdiction: w.jurisdiction,
       items: w.holds(DOCKET_SIGNING_PACKAGE).items(DOCKET_SIGNING_ITEMS),
-      docket,
+      docket: docketOf(w),
     }),
   );
+});
+const imports = starter("slice-import", (w) => {
+  const { gives, own } = givenOf(w);
   const { held, writing } = value(
     startImportKeeping({ ...gives, ...own(IMPORT_KEEPING_PACKAGE), files: w.files("imported") }),
   );
-  const importing = value(
-    startImport({
-      ...gives,
-      ...own(IMPORT_PACKAGE),
-      held,
-      writing,
-    }),
-  );
-  const steps = value(
-    startSteps({
-      ...gives,
-      ...own(STEPS_PACKAGE),
-      work: w.holds(STEPS_PACKAGE).work([STEP_WORK]),
-      items: w.holds(STEPS_PACKAGE).items(STEPS_ITEMS),
-    }),
-  );
-  const reevaluating = value(
+  const { importing } = value(startImport({ ...gives, ...own(IMPORT_PACKAGE), held, writing }));
+  return { importing, keeping: writing };
+});
+/** Other teams' cases, and how this team stands to each. */
+export const importingOf = (w: World) => imports(w).importing;
+/** What keeps an edition of another team's, and what its pages say, for a test that has one. */
+export const keepingImportsOf = (w: World) => imports(w).keeping;
+
+export const reevaluatingOf = starter("slice-reevaluation", (w) => {
+  const { gives, own } = givenOf(w);
+  return value(
     startReevaluation({
       ...gives,
       ...own(REEVALUATION_PACKAGE),
       items: w.holds(REEVALUATION_PACKAGE).items(REEVALUATION_ITEMS),
       published: gives.publicDocket,
-      docket,
-      signing,
-      importing: importing.importing,
-      steps,
+      docket: docketOf(w),
+      signing: docketSigningOf(w),
+      importing: importingOf(w),
+      steps: stepsOf(w),
       norms: normsOf(w),
       obligations: obligationsOf(w),
       analysis: analysisOf(w),
     }),
   );
-  return { reevaluating, importing: importing.importing, docket, steps };
 });
-export const reevaluatingOf = (w: World) => started(w).reevaluating;
-/** Other teams' cases, and how this team stands to each. */
-export const importingOf = (w: World) => started(w).importing;
-/** A published case's docket, and the steps, whose handles the packages above take as well. */
-export const docketOf = (w: World) => started(w).docket;
-export const stepsOf = (w: World) => started(w).steps;

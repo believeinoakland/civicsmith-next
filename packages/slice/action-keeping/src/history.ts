@@ -5,8 +5,9 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { PAGE_MAX } from "./declare.ts";
 import { Eyes } from "./eyes.ts";
-import { heldAction } from "./held.ts";
+import { type Deed, type HeldAction, heldAction } from "./held.ts";
 import { linkedTo } from "./judged.ts";
+import type { Slot } from "./parts.ts";
 import type { State } from "./state.ts";
 import { ACTION, DEED, ENTRY, FEED, MARKED, SAID, UNDER_HOLD } from "./tables.ts";
 import { accept, limitOf, refuse } from "./values.ts";
@@ -18,6 +19,13 @@ type Placed = { readonly at: string; readonly act: string; readonly n: number | 
 function precedes(one: Placed, other: Placed): boolean {
   if (one.at !== other.at) return one.at < other.at;
   return one.n === null || other.n === null ? one.act < other.act : one.n < other.n;
+}
+
+/** Where the note of the mark an act made is, `null` where it made none: of one made with the recording, in what the
+ *  entry says; of one made since, what the act itself wrote. */
+function markNote(held: HeldAction, { did, entry, pressure, wrote }: Deed): Slot | null {
+  if (pressure === null) return null;
+  return did === "recorded" ? (held.entries.find((one) => one.entry === entry)?.says.pressure?.note ?? null) : wrote;
 }
 
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
@@ -38,11 +46,16 @@ export function deedsOf(
     .sort((a, b) => (precedes(a, b) ? 1 : -1))
     .slice(0, limitOf(limit, PAGE_MAX));
   return accept(
-    deeds.map(({ act, did, what, by, at, wrote, entry, pressure }) =>
-      eyes.apart(() => ({
-        ...{ act, did, what, by, at, entry, pressure },
-        wrote: wrote === null ? null : eyes.read(wrote),
-      })),
+    deeds.map((deed) =>
+      eyes.apart(() => {
+        const { act, did, what, by, at, wrote, entry, pressure } = deed;
+        const note = markNote(held, deed);
+        return {
+          ...{ act, did, what, by, at, entry, pressure },
+          wrote: wrote === null ? null : eyes.read(wrote),
+          marked: note === null ? null : eyes.read(note),
+        };
+      }),
     ),
   );
 }

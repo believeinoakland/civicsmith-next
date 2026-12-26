@@ -151,8 +151,8 @@ import {
   holderOf as holderOfImpl,
   lineKinds as lineKindsImpl,
   lineReader as lineReaderImpl,
-  officeActsMark as officeActsMarkImpl,
   officeReadAs as officeReadAsImpl,
+  officesReadFor as officesReadForImpl,
   overlapKinds as overlapKindsImpl,
   partiesForOf as partiesForImpl,
   partyReader as partyReaderImpl,
@@ -869,7 +869,8 @@ export const sectorsOf: Op<
 
 /** An office seeded from a profile, as organisations' own table holds it (the entity registry holds no mark of its
  *  own; the head's rule "an office"): the office entity, the system rule that asserts it (the profile and its entry,
- *  the key that keeps seeding idempotent), machine-written, and when. */
+ *  the key that keeps seeding idempotent), machine-written, and when. `rule.entry` is written
+ *  `counterparties/<role>/<body>`, in the profile's own words for both, and that form stays. */
 // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
 export type SeededOffice = {
   readonly office: EntityId;
@@ -936,15 +937,14 @@ export const correctOffice: Op<
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export const officeReadAs: (organisations: Organisations, office: EntityId) => EntityId = officeReadAsImpl;
 
-/** Takes the handle and an office, and answers at once a mark of the acts by which `officeReadAs` reads it, opaque:
- *  another once an act was kept on it or on an office its corrections lead to, and the same while none was; one that
- *  leaves an office as it was is not kept. It is never again one it was before, so an office corrected and confirmed
- *  again between two looks is told too. For an id with no act it is a mark like any other, and in a team's copy put
- *  back it is the same. By it a package above that rests on how an office is read knows that this may have changed.
- *  Internal: it applies no sight, and is told to nobody. */
-// canon:4v8k5m — A held check is void as soon as anything it covered changes
+/** Takes the handle and an office, and answers at once every office that was read in its place, in order: itself first,
+ *  and last the one `officeReadAs` gives now. There is an entry only where an act made it read as another: confirming
+ *  one that wasn't corrected adds none, correcting one and confirming it again adds two, and correcting the one it leads
+ *  to adds one. So the list only grows, and in a team's copy put back it is the same: a package above that keeps how
+ *  long it was knows how often that changed since. Internal: it applies no sight, and is told to nobody. */
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
-export const officeActsMark: (organisations: Organisations, office: EntityId) => string = officeActsMarkImpl;
+export const officesReadFor: (organisations: Organisations, office: EntityId) => readonly EntityId[] =
+  officesReadForImpl;
 
 // ---- reads of lines and structure ----
 

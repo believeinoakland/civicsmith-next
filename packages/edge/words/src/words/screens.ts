@@ -29,6 +29,11 @@ export const SCREEN_WORDS = {
   "screen.restore.let-in": {
     en: "After your team's record was put back, {member} was let in first, on {at}, for this reason: {reason}",
   },
+  // What an owner is told of a case that the published record wasn't asked about (`CaseJudged.foreseen` of
+  // `slice/case-checks`).
+  "screen.case.not-foreseen": {
+    en: "What the published record would refuse can't be told yet. It is asked once nothing is missing from the case.",
+  },
   // What an owner is told before something is deleted for cause (`DeletionTold` of `slice/docket-signing`).
   "screen.deletion.goes": { en: "Files that leave your team's copy for good: {goes}.", protected: true },
   "screen.deletion.never-whole": {
@@ -7010,6 +7015,7 @@ export const SCREEN_WORDS = {
   "screen.timeline.basis-not-recorded": { en: "because it was declared before this was recorded" },
   "screen.timeline.basis-not-stated": { en: "because whoever declared it did not state one" },
   "screen.timeline.basis-source": { en: "The document that states it" },
+  "screen.timeline.basis-withheld": { en: "because it rests on something that you can't see, or that is gone" },
   "screen.timeline.by-day-of": { en: "by the day of" },
   "screen.timeline.chain": { en: "How sure the chain is" },
   "screen.timeline.chain-short": { en: "because fewer than two steps have something in them" },

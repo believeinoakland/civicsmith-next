@@ -1723,6 +1723,32 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **856** [When an event's date has moved, and who is told](rulings/856.md). 26 December, a session, under Bob's delegation
 - **857** [A cited register row is known by its id, and a corrected period tells each row that loses something](rulings/857.md). 26 December, a session, under Bob's delegation
 - **858** [A sentence of an AI's tells every word of what bears it out](rulings/858.md). 26 December, a session, under Bob's delegation
+- **859** [How what moved under a finding is worked out and told](rulings/859.md). 26 December, a session, under Bob's delegation
+- **860** [How a team's copy tells which tables don't stand at one moment](rulings/860.md). 26 December, a session, under Bob's delegation
+- **861** [A project's stances are worked out from its acts, and each reader is told only what they may see of what moved](rulings/861.md). 26 December, a session, under Bob's delegation
+- **862** [How a project's journal is kept, and what can be named in it](rulings/862.md). 26 December, a session, under Bob's delegation
+- **863** [The open web in a run of the assistant's](rulings/863.md). 26 December, a session, under Bob's delegation
+- **864** [A case's evidence is read twice, and nothing it can't tell is taken for nothing](rulings/864.md). 26 December, a session, under Bob's delegation
+- **865** [A workbook's results are the cells that nothing in the file takes further, and no member is asked to name them](rulings/865.md). 26 December, a session, under Bob's delegation
+- **866** [How a determination stands is worked out at each read, and every look pins what it was shown](rulings/866.md). 26 December, a session, under Bob's delegation
+- **867** [A flow's current definition is answered at once, within a transaction too, and with no sight applied](rulings/867.md). 26 December, a session, under Bob's delegation
+- **868** [Digits that may be a telephone number are found unless the text calls them a parcel's](rulings/868.md). 26 December, a session, under Bob's delegation
+- **869** [A document answers for a litigation hold by every project it was ever limited to, and by those of the document it came from](rulings/869.md). 26 December, a session, under Bob's delegation
+- **870** [Once a document is expunged, time tells of each date that moved, and then removes what it read there](rulings/870.md). 26 December, a session, under Bob's delegation
+- **871** [Only a document that is unlawful to hold is destroyed in what is published, and the kernel itself refuses any other ground](rulings/871.md). 26 December, a session, under Bob's delegation
+- **872** [What is told of a part of a sentence, of a denied cause and of one that breaks off](rulings/872.md). 26 December, a session, under Bob's delegation
+- **873** [The shared cache's patience is real time, and what it wasn't given is offered once more at the end](rulings/873.md). 26 December, a session, under Bob's delegation
+- **874** [After a copy is put back, no act lets an owner say which docket entry a response is](rulings/874.md). 26 December, Bob
+- **875** [The check of an answer looks at the next sentence where it points back, at a heading, and at a thing's state and notes](rulings/875.md). 26 December, Bob
+- **876** [What a copy put back lacks of the docket is found again from the public docket, or said not to be known](rulings/876.md). 26 December, a session, under Bob's delegation
+- **877** [A flow's basis follows the sight of what it cites, and every dimension follows an expunging one way](rulings/877.md). 26 December, a session, under Bob's delegation
+- **878** [A part of a source's sentence is told alone only where the rest is known to leave it whole](rulings/878.md). 26 December, a session, under Bob's delegation
+- **879** [Only lookups use up the shared cache's patience, and no run waits for a write](rulings/879.md). 26 December, a session, under Bob's delegation
+- **880** [The one-time measurement of the folding is dropped](rulings/880.md). 26 December, Bob
+- **881** [A telephone number that looks just like figures stays readable where nobody has said what it is](rulings/881.md). 26 December, Bob
+- **882** [Civicsmith is to tell a correction of a paywalled standard from a new edition of it](rulings/882.md). 26 December, Bob
+- **883** [A telephone number of any country is found by a word beside it or by its shape](rulings/883.md). 26 December, a session, under Bob's delegation
+- **884** [Asked for help, a `canon` command prints it and does nothing else](rulings/884.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
