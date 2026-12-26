@@ -8,11 +8,11 @@ The fourth of the five pull requests of [`six-assistant-contracts.md`](six-assis
 - `app/plane`, of the same page: `startRunWeb`, its package and readings in `src/own.ts`, and `placesProposed` to `registerFrontierSource` at both levels.
 - `edge/words`, of the same page: the refusals, the facts they tell and how a search came out, under `run-web`.
 - `slice/web-search`, contract: `enginesReady`, new, says which engines stand ready with none asked (`nqhsfn0j5`, met); `searchFor` answers `others` by it. `ownSearches` gives them where an AI's own search was refused or failed.
+- `slice/looks`, contract, a comment alone (`arfq6z`, `npxnvcscy`, met): `WebSearchSubject` says that a search answered whose results an AI's provider keeps from us is `looked_indeterminate` too, with a condition.
 - `slice/restore`, test: this package's tables are bound with those that its world doesn't start.
 
 ## Owed by others
 
-- `slice/looks`, contract, a comment alone (`arfq6z`): `WebSearchSubject` says that a search's look is `looked_indeterminate` only where it was refused or could not be made. One that was answered and whose results an AI's provider keeps from us is so too, with the condition `results_untold`. A notice stands on it (`npxnvcscy`).
 - `slice/assistant`, in its code: it hands on an expunging with the member whose act it is (`ExpungingWith.by`), and with the hold's answer asked first of the document, or of the project the run is over; then of each thing that `WebForgotten.left` names, in a transaction of its own, until none is left. A refusal is a code, and then nothing went. It tells `beginRunWeb` the project the run is over. It tells `sentByRun` of each op's arguments before the op is used, waits for `ownSearches`, and calls none of `showMembers`, `showDocument`, `sentByRun`, `tryAddress` and `ownSearches` inside an open transaction of its own.
 - `slice/assistant`, in its code: its mandate covers an address that `addressStands` answers as `found`, and one that is `member` to be read alone. One made from the member's own reads as `composed`.
 
@@ -37,3 +37,4 @@ The fourth of the five pull requests of [`six-assistant-contracts.md`](six-assis
 
 - `slice/run-web` * -> none: new. `slice/assistant` will use it, with its code.
 - `slice/web-search` `enginesReady` -> none: new. `slice/run-web` uses it here.
+- `slice/looks` `WebSearchSubject` (its comment alone) -> none: the one package that gives this subject, `slice/run-web`, does so already.
