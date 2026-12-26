@@ -34,3 +34,6 @@
 - FINISHED claude/w9-register-imports 25ce2153d. wave9-5 is ready, HELD by Bob's word. Start: git branch --no-track -f claude/w9-register-imports origin/claude/w9-register-imports; SAY="$(cat say-registers-family.txt say-registers-family-p20.txt)" (the first is Port #19's and newer, it governs).
 - 826, 828, 830 (lo-1; closes nzp6r9we3) MERGED; lo-2 runs. slice/docket's FilingExpunged has hold now (its fixer).
 - 831 (six-answer-check) MERGED. Question q0nrfxk5y open to Bob, told him.
+- w10-docket READY (ffaa4802a). w10-docket-inbox goes on (land-w10-docket-inbox.js: V1 and its tests), then READ its change.
+- w10-docket-inbox READY (87aaec713); its late change read by me. tools/template's consumer (an alarm that fires again and again while a hold stands) WITHOUT A JOB: small unit after the hold.
+- w11-reevaluation READY (written, checked, mended, pushed). Lands by wave11-5b after the docket's family. BEFORE it lands, one small unit (decided by the coordinator; not started, hold): njjmwtr9r and nwkk2zgnv on slice/contradiction (90,808 bytes: add nothing long; undisclosedOf answers the consumer nothing; tensionsOn misses a whole norm or an amount's passage), nhz76abt1 on slice/question-keeping (record_flagged tells a member that something they may not see moved: a leak of sight, goes first).

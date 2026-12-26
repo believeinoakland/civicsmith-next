@@ -1,4 +1,4 @@
-# w12-project-stances: after part 2 (a project and its questions), for part 3
+# w12-project-stances: finished; read account.md. What follows is of part 2.
 
 Branch claude/w12-project-stances, pushed. Merged in: origin/main at d2db87ee5 (818, 820, 821 in) and origin/claude/w11-reevaluation at a167cdd6f, which isn't on main. Type-check of the package and both test projects is clean.
 
