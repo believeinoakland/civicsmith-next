@@ -6,6 +6,7 @@ import {
   DECISION,
   DEFINITION,
   DISCHARGE,
+  EXPUNGED,
   FACT_ACT,
   PLACEMENT,
   RAISED,
@@ -28,6 +29,7 @@ export const CALENDAR_READINGS: OwnerReadings = Object.freeze({
     [RECURRENCE.name]: SAYS_NOTHING,
     [RAISED.name]: SAYS_NOTHING,
     [SCANNED.name]: SAYS_NOTHING,
+    [EXPUNGED.gone.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

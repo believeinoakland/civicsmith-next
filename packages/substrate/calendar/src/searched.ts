@@ -195,10 +195,11 @@ class Look {
     }
   }
 
-  /** The progressions in their current version, save one whose basis cites a document the call may not see. */
+  /** The progressions in their current version, save one whose basis cites a document the call may not see, or cited one
+   *  that was expunged, which nobody sees. */
   *#progressions(after: string | null, documents: string | null): Iterable<FindRecord> {
     const statement = (from: string) =>
-      sql`SELECT d.*, d.progression AS key FROM ${DEFINITION} d WHERE d.version = (SELECT max(o.version) FROM ${DEFINITION} o WHERE o.progression = d.progression) AND d.progression > ${from} AND (${documents} IS NULL OR json_extract(d.basis, '$.cites.document') IN (SELECT value FROM json_each(${documents}))) ORDER BY d.progression LIMIT ${BATCH}`;
+      sql`SELECT d.*, d.progression AS key FROM ${DEFINITION} d WHERE d.version = (SELECT max(o.version) FROM ${DEFINITION} o WHERE o.progression = d.progression) AND d.progression > ${from} AND json_type(d.basis, '$.withheld') IS NULL AND (${documents} IS NULL OR json_extract(d.basis, '$.cites.document') IN (SELECT value FROM json_each(${documents}))) ORDER BY d.progression LIMIT ${BATCH}`;
     for (const row of this.#rows(after, statement)) {
       const { passage, unchecked } = basisPassage(row);
       if (passage !== null && !this.#state.sees(this.#ctx, passage.document)) continue;

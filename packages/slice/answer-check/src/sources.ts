@@ -16,7 +16,16 @@ export type Source = {
   readonly text: string;
   /** What of the sentence was quoted, where not all of it was: only its words count, but what turns them counts too. */
   readonly inside: { readonly from: number; readonly to: number } | null;
+  /** What stands about it and may take it back, without which nobody may be told it: until then it is `supposed`. */
+  readonly unless: readonly Beside[];
 };
+/** Words beside a sentence or a field, and whether they are told only right after it. */
+export type Beside = { readonly words: string; readonly follows: boolean };
+/** The words of a text one after another, by which it is told that one text goes on with another's. */
+export const running = (text: string): string =>
+  ` ${wordsOf(plainly(text))
+    .map(({ word }) => word)
+    .join(" ")} `;
 
 export class Sources {
   readonly all: readonly Source[];
@@ -30,7 +39,7 @@ export class Sources {
     // What a source says twice it says no more truly.
     const once = new Map<string, Source>();
     for (const one of all) {
-      const key = `${one.by} ${one.supposed} ${one.states} ${one.inside?.from} ${one.inside?.to} ${one.text}`;
+      const key = `${one.by} ${one.supposed} ${one.states} ${one.inside?.from} ${one.inside?.to} ${one.unless.map(({ words }) => words)} ${one.text}`;
       if (!once.has(key)) once.set(key, one);
     }
     this.all = [...once.values()];
@@ -39,8 +48,30 @@ export class Sources {
 
   /** The fields that its things have. */
   cells(lists: WordLists): readonly ReadCell[] {
-    this.#read ??= readCells(this.#cells, lists);
+    this.#read ??= readCells(
+      this.#cells.filter(({ unless }) => unless.length === 0),
+      lists,
+    );
     return this.#read;
+  }
+
+  /** Takes a text and where a sentence of it stands, and returns these with what that text tells along taken for told. */
+  toldWith(text: string, from: number, to: number): Sources {
+    const waits = ({ unless }: { readonly unless: readonly Beside[] }): boolean => unless.length > 0;
+    if (!this.all.some(waits) && !this.#cells.some(waits)) return this;
+    const [all, own, after] = [running(text), running(text.slice(from)), running(text.slice(to))];
+    const isTold = (one: Beside, its = ""): boolean =>
+      one.follows
+        ? after.startsWith(running(one.words)) || own.includes(running(`${its} ${one.words}`))
+        : all.includes(running(one.words));
+    return new Sources(
+      this.all.map((one) =>
+        waits(one) && one.unless.every((beside) => isTold(beside, one.text))
+          ? { ...one, supposed: false, unless: [] }
+          : one,
+      ),
+      this.#cells.map((cell) => ({ ...cell, unless: cell.unless.filter((beside) => !isTold(beside)) })),
+    );
   }
 
   /** Takes stems, and returns the sentences that hold every one of them. */
