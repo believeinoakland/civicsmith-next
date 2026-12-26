@@ -21,6 +21,7 @@ import {
   rebuildWhen,
 } from "./events.ts";
 import { documentsHeld, NOBODY, type Readers, readersBy } from "./moves-seen.ts";
+import { holds, readersToJudge, type Shown, type Shows } from "./readers.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { NO_SIGHT, rowsIn, runIn, type TimeState } from "./state.ts";
 import { ATTESTATION, DATED_FACT, GONE, PASSAGE_ON, STATED, WHEN } from "./tables.ts";
@@ -102,14 +103,14 @@ function limitOnce(state: TimeState, document: string): string | null {
 /** Whether an event's date moved between two readings of what it rests on, for anybody, and by what the caller sees: an
  *  attestation hidden from them counts there for nobody, so that nothing told by it tells of it.
  *
- *  A reader is told apart by which of the limits they are let in by, and only where an answer turns on it: an
- *  attestation open to every member ends the search for whoever comes to it. One that nobody sees any more counts for
- *  nobody, and one that a purge has just taken was seen before it by whoever saw each document it rested on: somebody
- *  may have seen one of two that were purged, and not the other.
+ *  A reader is told apart by which of the limits they are let in by, and only as far as they read otherwise by it
+ *  (`readersToJudge`). One that nobody sees any more counts for nobody, and one that a purge has just taken was seen
+ *  before it by whoever saw each document it rested on: somebody may have seen one of two that were purged, and not the
+ *  other.
  *
- *  Whom it is told to later (`readers`) goes by the same limits, never by the documents one by one, which would double the
- *  work with each: for each reader it moved for, the documents they read it by. It is worked out for a move that sets
- *  off a cascade, and for no other. */
+ *  Whom it is told to later (`readers`) goes by the same limits: for each reader it moved for, the documents they read it
+ *  by, but for those who read it by all that another did. It is worked out for a move that sets off a cascade, and for
+ *  no other. */
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -128,49 +129,66 @@ export function movedSince(
     after: documents,
     dayOf: once((by: AttestationId) => purged.get(by) ?? datedBy(state, by, tx)),
   });
-  const limitOf = once((document: string) => limitOnce(state, document));
-  /** How the date moved for a reader who is let in as `lets` says; what they read it by; and what else that turns on,
-   *  `null` for nothing. */
-  const judged = <T>(judge: (saw: Sees, sees: Sees) => T, lets: Lets) => {
-    let unsettled: string | null = null;
-    const read = new Set<string>();
-    const letIn =
-      (side: "was" | "now"): Sees =>
-      (by) => {
-        const on = basis.rests[by]?.[side]?.map((one) => basis.documents[one] ?? "") ?? null;
-        const isSeen =
-          on?.every((document) => {
-            const limit = limitOf(document);
-            const isIn = limit === null || lets.get(limit);
-            if (isIn === undefined) unsettled ??= limit;
-            return isIn === true;
-          }) ?? false;
-        if (isSeen) for (const document of on ?? []) read.add(document);
-        return isSeen;
-      };
-    const answer = judge(letIn("was"), letIn("now"));
-    return { answer, read, unsettled: unsettled as string | null };
+  const limits = new Map<string, bigint>();
+  /** The limit's bit: the next, for one not met before. */
+  const bitOf = (limit: string): bigint => {
+    const bit = limits.get(limit) ?? 1n << BigInt(limits.size);
+    limits.set(limit, bit);
+    return bit;
   };
-  const compared = (among: Sees, lets: Lets = new Map()): Move => {
-    const within =
-      (sees: Sees): Sees =>
-      (by) =>
-        among(by) && sees(by);
-    const { answer, unsettled } = judged((saw, sees) => moveFor(basis, within(saw), within(sees)), lets);
-    if (unsettled === null) return answer;
-    const inside = compared(among, new Map([...lets, [unsettled, true]]));
-    if (inside.when && inside.given) return inside;
-    const outside = compared(among, new Map([...lets, [unsettled, false]]));
-    return { when: inside.when || outside.when, given: inside.given || outside.given };
+  const asks = basis.documents.map((document, number) => {
+    const limit = limitOnce(state, document);
+    return { limits: limit === null ? 0n : bitOf(limit), documents: 1n << BigInt(number) };
+  });
+  const purgedOnes = basis.documents.reduce((all, document) => all | (limits.get(document) ?? 0n), 0n);
+  const shownBy = (side: "was" | "now"): readonly Shown[] =>
+    basis.rests.map(
+      (rests) =>
+        rests[side]?.reduce((all, document) => {
+          const one = asks[document] ?? NOTHING_ASKED;
+          return { limits: all.limits | one.limits, documents: all.documents | one.documents };
+        }, NOTHING_ASKED) ?? null,
+    );
+  const shown = { was: shownBy("was"), now: shownBy("now") };
+  const showsWhere = (counts: (by: number, one: NonNullable<Shown>) => boolean): Shows => {
+    const on = (side: "was" | "now") => (by: number) => {
+      const one = shown[side][by] ?? null;
+      return one !== null && counts(by, one) ? one : null;
+    };
+    return { was: on("was"), now: on("now") };
+  };
+  /** What a reader sees who is let in by these limits; `read` is told the documents of each attestation they see. */
+  const letIn = (by: bigint, shows: (one: number) => Shown, read: (documents: bigint) => void = () => {}): Sees => {
+    return (one) => {
+      const asked = shows(one);
+      if (asked === null || !holds(by, asked.limits)) return false;
+      read(asked.documents);
+      return true;
+    };
+  };
+  const compared = (among: Sees): Move => {
+    const shows = showsWhere(among);
+    const isMoved = (part: "when" | "given"): boolean => {
+      for (const by of readersToJudge(basis, shows, part))
+        if (moveFor(basis, letIn(by, shows.was), letIn(by, shows.now))[part]) return true;
+      return false;
+    };
+    return { when: isMoved("when"), given: isMoved("given") };
   };
   /** Of each reader it moved for, the documents they read it by. Who saw one that was purged is told of it no more. */
-  const readBy = (lets: Lets): readonly (readonly string[])[] => {
-    const { answer, read, unsettled } = judged((saw, sees) => movedForReader(basis, saw, sees), lets);
-    if (unsettled === null) return answer ? [[...read].sort()] : [];
-    const outside = readBy(new Map([...lets, [unsettled, false]]));
-    return basis.documents.includes(unsettled)
-      ? outside
-      : [...readBy(new Map([...lets, [unsettled, true]])), ...outside];
+  const readBy = (): readonly (readonly string[])[] => {
+    const shows = showsWhere((_, one) => (one.limits & purgedOnes) === 0n);
+    let told: readonly bigint[] = [];
+    const isTold = (documents: bigint) => told.some((one) => holds(documents, one));
+    for (const by of readersToJudge(basis, shows, "told", isTold)) {
+      let read = 0n;
+      const reads = (documents: bigint) => {
+        read |= documents;
+      };
+      if (movedForReader(basis, letIn(by, shows.was, reads), letIn(by, shows.now, reads)) && !isTold(read))
+        told = [...told.filter((one) => !holds(one, read)), read];
+    }
+    return told.map((read) => basis.documents.filter((_, number) => holds(read, 1n << BigInt(number))).sort());
   };
   const any = compared(() => true);
   if (!any.when && !any.given) return { any, told: any, readers: () => NOBODY };
@@ -178,11 +196,11 @@ export function movedSince(
     const id = ids[by];
     return id !== undefined && attestationIdSeen(state, ctx, id, tx);
   });
-  return { any, told: compared(sees), readers: () => readersBy(readBy(new Map()), basis) };
+  return { any, told: compared(sees), readers: () => readersBy(readBy(), basis) };
 }
 
-/** What a reader is let in by, and what not, as far as it is settled. */
-type Lets = ReadonlyMap<string, boolean>;
+/** What an attestation that every member sees asks of a reader. */
+const NOTHING_ASKED = { limits: 0n, documents: 0n };
 /** Whether a reader sees an attestation, by its number in the basis. */
 type Sees = (by: number) => boolean;
 
