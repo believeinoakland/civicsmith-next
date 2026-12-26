@@ -59,6 +59,7 @@ import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { interestChecksOf } from "@civicsmith/world/substrate-interest-checks";
 import { moneyOf } from "@civicsmith/world/substrate-money";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
+import { tiesOf } from "@civicsmith/world/substrate-ties";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { traverseOf } from "@civicsmith/world/substrate-traverse";
 import { joiningOf, leaveLife, stancesOf } from "@civicsmith/world-stances";
@@ -376,6 +377,7 @@ export const projectsOf = starter("slice-projects", (w) => {
       entities: entitiesOf(w),
       calendar: calendarOf(w),
       money: moneyOf(w),
+      ties: tiesOf(w),
       contribute: authority.contribute,
       owners: authority.owners,
       activeMember: authority.activeMember,
