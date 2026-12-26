@@ -105,7 +105,7 @@ function restsOn(
   const now = held.stated.document;
   const purged = now !== null && purgedBundle(state.given.record, now);
   if (copy === null) return purged ? refuse("document_unknown", { facts: [fieldFact("copy")] }) : accept(now);
-  const unseen = documentRefused(state, ctx, held.kind, copy);
+  const unseen = documentRefused(state, ctx, held.kind, copy, "copy");
   if (unseen !== null) return unseen;
   const its = copy as InformationId;
   const from = purged ? held.document : now;
@@ -237,7 +237,7 @@ export const takeBackRun = async (
     return moved(state, ctx, filing);
   });
 
-/** Of what each cause may be said. */
+/** Of what each cause may be said. Of a filing whose words were expunged nothing is left that bears out another. */
 // canon:yq4kcs — Only the submitter redacts its own material
 // canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -247,10 +247,10 @@ const DECLINED: Readonly<
     (of: { readonly kind: C.FilingKind; readonly listed: boolean; readonly gone: boolean }) => boolean
   >
 > = {
-  redacted: ({ kind }) => kind === "response" || kind === "statement" || kind === "reaction",
-  nothing_to_disclose: ({ kind }) => kind === "disclosure",
+  redacted: ({ kind, gone }) => !gone && (kind === "response" || kind === "statement" || kind === "reaction"),
+  nothing_to_disclose: ({ kind, gone }) => !gone && kind === "disclosure",
   expunged: ({ gone }) => gone,
-  not_listed: ({ listed }) => !listed,
+  not_listed: ({ listed, gone }) => !gone && !listed,
 };
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
@@ -269,11 +269,12 @@ export const declineRun = async (
     const still = unmoved(standing(state, ctx, held), held, args.seen, "decline");
     if (still !== null) return still;
     const listed = mustBeListed(kind, stated.who);
-    const withdrawn = withdrawalOf(state, ctx, held)?.known === "stands";
-    const may = DECLINED[args.because]({ kind, listed, gone: removedFrom(state, held) !== null });
-    if (listed && (withdrawn || !may)) return refuse("must_be_listed", { items });
+    const withdrawn = withdrawalOf(state, ctx, held)?.owes === "response_withdrawn";
+    const gone = removedFrom(state, held) !== null;
+    const may = DECLINED[args.because]({ kind, listed, gone });
+    if (listed && (withdrawn || !(may || gone))) return refuse("must_be_listed", { items });
     // A cause that isn't so of the filing would stand on the record as if it were.
-    if (!may) return refuse("arguments_malformed", { items });
+    if (!may) return refuse("cause_not_so", { items, facts: [fieldFact("because")] });
     const text = textRefused("reason", args.reason);
     if (text !== null) return text;
     const document = saidOn(state, held);
@@ -301,10 +302,10 @@ export const markRun = async (
     if (text !== null) return text;
     const { filing } = held;
     const { pressure, note } = args;
-    // Where no mark stands there is none to take off, and nothing happened that others act on.
-    if (pressure === null && pressureNow(state, ctx, filing) === null) return accept({ filing, pressure: null });
+    // What a member said is kept, though no mark stood any more; what others act on is the mark put on or taken off.
     const did = pressure === null ? "unmarked_pressure" : "marked_pressure";
+    const mark = pressure ?? pressureNow(state, ctx, filing)?.kind ?? null;
     const words = { pressure: note };
-    writeAct(state, tx, ctx, filing, held.acts + 1, { did, document: saidOn(state, held), words, pressure });
+    writeAct(state, tx, ctx, filing, held.acts + 1, { did, document: saidOn(state, held), words, pressure: mark });
     return accept({ filing, pressure: pressureNow(state, ctx, filing) });
   });

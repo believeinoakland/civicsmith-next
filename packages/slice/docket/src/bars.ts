@@ -61,8 +61,9 @@ const COPY_BARS: { readonly [K in Carried["as"]]: (carried: Extract<Carried, { a
   register_extract: () => "copy_impossible",
   held: () => "document_not_in_use",
 };
+/** Of a document that is held, `null` says that nothing of it was ever captured. */
 const copyBar = (carried: Carried | null): C.PlacingBar | null =>
-  carried === null ? "document_gone" : (COPY_BARS[carried.as] as (one: Carried) => C.PlacingBar | null)(carried);
+  carried === null ? "copy_impossible" : (COPY_BARS[carried.as] as (one: Carried) => C.PlacingBar | null)(carried);
 
 // ---- a document's capture ----
 
@@ -92,7 +93,8 @@ export function gradeNow(state: State, ctx: CallContext, document: InformationId
 
 // ---- what bars it ----
 
-/** What of a document keeps a filing of that kind on it from being published whole. */
+/** What of a document keeps a filing of that kind on it from being published whole. Of one that `copies` doesn't have, no
+ *  copy was asked for, and what bars that isn't told: whoever judges it says so (`publishing.ts`). */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:yz1ber — There are no confidential docket entries
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
@@ -116,7 +118,8 @@ export function documentBars(
     const shows = rests.ok && (rests.value === "no_source" || rests.value === "named");
     if (!shows || withdrawalsWaiting(sources, [document]).length > 0) bars.push("source_protected");
   }
-  const copy = goesAsCarried(kind) ? copyBar(copies.get(document) ?? null) : null;
+  const carried = goesAsCarried(kind) ? copies.get(document) : undefined;
+  const copy = carried === undefined ? null : copyBar(carried);
   if (copy !== null) bars.push(copy);
   if (kind === "reaction" && archivedAt(state, ctx, document) === null) bars.push("archive_copy_missing");
   return bars;

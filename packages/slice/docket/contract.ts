@@ -112,6 +112,7 @@ import type {
   Clock,
   ExpungeGround,
   GroundIncomplete,
+  HoldAnswer,
   HoldInPlace,
   HoldUnknown,
   MeaningScope,
@@ -140,6 +141,7 @@ import {
   arrivalsToName as arrivalsToNameImpl,
   DOCKET_PACKAGE as DOCKET_PACKAGEImpl,
   declineFiling as declineFilingImpl,
+  expungeFromDocket as expungeFromDocketImpl,
   FILING_ID as FILING_IDImpl,
   fileToDocket as fileToDocketImpl,
   filings as filingsImpl,
@@ -148,6 +150,13 @@ import {
   restateFiling as restateFilingImpl,
   takeBackFiling as takeBackFilingImpl,
 } from "./src/declare.ts";
+import { registerFilingExpunged as registerFilingExpungedImpl } from "./src/expunging.ts";
+import {
+  docketExpungedUnderHold as docketExpungedUnderHoldImpl,
+  docketMovedAfter as docketMovedAfterImpl,
+  pressureOf as pressureOfImpl,
+  restingReader as restingReaderImpl,
+} from "./src/feeds.ts";
 import {
   fileFor as fileForImpl,
   filingOfItem as filingOfItemImpl,
@@ -155,7 +164,13 @@ import {
   judgeOutline as judgeOutlineImpl,
   subjectsNamed as subjectsNamedImpl,
 } from "./src/filing.ts";
-import { later } from "./src/later.ts";
+import {
+  entryMoved as entryMovedImpl,
+  filingFor as filingForImpl,
+  filingsOwed as filingsOwedImpl,
+  registerPlacings as registerPlacingsImpl,
+} from "./src/placing.ts";
+import { mayPublish as mayPublishImpl, weigh as weighImpl } from "./src/publishing.ts";
 import { DOCKET_READINGS as DOCKET_READINGSImpl } from "./src/readings.ts";
 import { startDocket as startDocketImpl } from "./src/start.ts";
 
@@ -508,9 +523,9 @@ export type Filed = { readonly filing: FilingId; readonly stands: FilingStands }
  *  and for nothing in it. A document under a safety hold or limited to projects may be filed, and says what it waits
  *  for (`PlacingBar`); the filing is then seen by who may see the document. Of a response is kept by which arrival it
  *  came (rule: how a response came); something sent to the docket whose filing was taken back is filed again here from
- *  its document, and keeps the arrival it came by. What waits in the inbox is filed by `fileSubmission` of
- *  `slice/docket-inbox`. Admitted to any member who holds contribute, whether or not they have joined the case's
- *  project. Rung: reasoned. */
+ *  its document, and, as from the same, keeps the arrival it came by. What waits in the inbox is filed by
+ *  `fileSubmission` of `slice/docket-inbox`. Admitted to any member who holds contribute, whether or not they have
+ *  joined the case's project. Rung: reasoned. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
@@ -642,8 +657,8 @@ export const filingOfItem: (
  *  - `photo_unchecked`, `copy_being_made`, `copy_impossible`: it is a document the team adds, or what a statement rests
  *    on, and the copy that goes in place of a file a member supplied and of every photo can't go: it is a photo no
  *    member has checked for areas to cover, the copy is still being made, or none can be made, so that another file of
- *    the same is the way on. A file that no case would carry whole or as a copy, as the file kept of a register, counts
- *    as `copy_impossible` too;
+ *    the same is the way on. A link alone, and a file that no case would carry whole or as a copy, as the file kept of
+ *    a register, are `copy_impossible` too;
  *  - `archive_copy_missing`, `summary_missing`: it is a reaction with no copy in a public archive, or with no summary;
  *  - `origin_missing`: it has nothing to say where it came from;
  *  - `expunged`: it states nothing any more;
@@ -758,13 +773,13 @@ export type FoundBy = "sent" | "member" | "watch" | "assistant";
 export type FilingSeen = Branded<string, "FilingSeen">;
 
 /** A filing: its id and kind; what it states, `null` where that was expunged, which `removed` then says, or where the
- *  call isn't told it, `removed` being `null` (rule: who sees a filing); the document it rests on, `null` for none; the
- *  item it was sent as, where its contact is; its capture's grade and archive copy, which for one captured from a
- *  public archive is the copy there, for one with a document; how it was found; who filed it and when; how it stands,
- *  and what keeps it from being placed; the day its sender withdrew it, where a withdrawal stands, else `null`; whether
- *  it can't be told whether they did (rule: whether its sender withdrew a response), and `false` for anything but a
- *  response; whether the docket owes it; its mark of pressure; the case's project, by its id; and how it stood when
- *  read. A filing it stands in place of that the call may not see is `null`. */
+ *  call isn't told it, `removed` being `null` (rule: who sees a filing); the document it rests on, `null` for none and
+ *  for one that a purge took; the item it was sent as, where its contact is; its capture's grade and archive copy,
+ *  which for one captured from a public archive is the copy there, for one with a document; how it was found; who filed
+ *  it and when; how it stands, and what keeps it from being placed; the day its sender withdrew it, where a withdrawal
+ *  stands, else `null`; whether it can't be told whether they did (rule: whether its sender withdrew a response), and
+ *  `false` for anything but a response; whether the docket owes it; its mark of pressure; the case's project, by its
+ *  id; and how it stood when read. A filing it stands in place of that the call may not see is `null`. */
 // canon:cn9keg — The docket has three shelves
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
@@ -961,9 +976,16 @@ export const declineFiling: Op<
   | FilingMoved
   | FilingSettled
   | MustBeListed
+  | CauseNotSo
   | TextMalformed,
   "authored"
 > = declineFilingImpl;
+
+/** The cause given isn't so of the filing: of a kind it is never said of, or `expunged` of one whose statement stands,
+ *  or any other of one whose statement was expunged. Where the docket owes one that states something, `MustBeListed`
+ *  says it. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type CauseNotSo = "cause_not_so";
 
 /** Takes a filing and the pressure it is, with a note, or `null` to take the mark off with why; and marks it, whatever
  *  became of it since. The mark is the team's own and never published. A later mark stands in place of an earlier one,
@@ -1003,7 +1025,7 @@ export const weigh: (
   docket: Docket,
   ctx: CallContext,
   what: ToPublish,
-) => Promise<Outcome<WeighedToPublish, FilingUnknown | DocumentUnknown>> = later("weigh");
+) => Promise<Outcome<WeighedToPublish, FilingUnknown | DocumentUnknown>> = weighImpl;
 
 /** One thing that keeps something from being published now:
  *  - `bar`: what of the filing or of its document does. Of a document an owner brings of their own, the bars that are
@@ -1069,14 +1091,13 @@ export type MayPublish =
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
-export const mayPublish: (docket: Docket, ctx: CallContext, weighed: WeighedToPublish) => MayPublish =
-  later("mayPublish");
+export const mayPublish: (docket: Docket, ctx: CallContext, weighed: WeighedToPublish) => MayPublish = mayPublishImpl;
 
 /** A filing as it stands now, for the package that writes its entry: what it states, `null` where that was expunged or
  *  the call isn't told it (rule: who sees a filing), the id of a filing it stands in place of that the call may not see
- *  being `null`; the document in force; how it stands, and how it stood when read; whether the docket owes it; and when
- *  it was last placed, received, listed as withdrawn, declined or taken back, `null` for never, whatever became of that
- *  since. */
+ *  being `null`; the document in force, `null` too for one that a purge took; how it stands, and how it stood when
+ *  read; whether the docket owes it; and when it was last placed, received, listed as withdrawn, declined or taken
+ *  back, `null` for never, whatever became of that since. */
 export type FilingNow = {
   readonly filing: FilingId;
   readonly case: Id<"CASE">;
@@ -1096,7 +1117,7 @@ export type FilingNow = {
  *  for nothing. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export const filingFor: (docket: Docket, ctx: CallContext, filing: string) => Outcome<FilingNow, FilingUnknown> =
-  later("filingFor");
+  filingForImpl;
 
 /** A filing that waits for an owner: its place in the order they were filed, which is shown to nobody; the filing, its
  *  kind and the edition; who it is from, by name, `null` where that was expunged or isn't told, and for a kind that has
@@ -1128,7 +1149,7 @@ export const filingsOwed: (
   of: Id<"CASE">,
   after: DocketPosition | null,
   limit: number,
-) => Promise<{ readonly items: readonly FilingDue[]; readonly next: DocketPosition | null }> = later("filingsOwed");
+) => Promise<{ readonly items: readonly FilingDue[]; readonly next: DocketPosition | null }> = filingsOwedImpl;
 
 /** What became of a filing's entry, by the placing's id: an owner signed it, over the filing as `seen` says it stood,
  *  and it goes on; it stopped, so that the filing stands as it did before; or the public docket took it, whole, as a
@@ -1167,7 +1188,7 @@ export const entryMoved: (
   tx: Transaction,
   filing: FilingId,
   did: EntryDid,
-) => Outcome<true, FilingUnknown | FilingMoved | FilingSettled> = later("entryMoved");
+) => Outcome<true, FilingUnknown | FilingMoved | FilingSettled> = entryMovedImpl;
 
 /** Stops the entry being placed of a filing whose words are expunged, in the open transaction of that expunging, which
  *  it joins: it takes every word of the filing from what it holds, and every plain digest over any of them, by which
@@ -1186,13 +1207,14 @@ export type PlacingsRegistered = "placings_registered";
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const registerPlacings: (docket: Docket, stop: StopsPlacing) => Outcome<true, PlacingsRegistered> =
-  later("registerPlacings");
+  registerPlacingsImpl;
 
 // ---- removing what may not be held ----
 
 /** Something held here that may be expunged: all that a filing states and stated, every reason given on it but why
- *  something of it was expunged, and the suggestion it was taken up from; or the note of a mark of pressure. A
- *  suggestion that nobody took up, and why a claim was set aside, are `slice/docket-inbox`'s to expunge. */
+ *  something of it was expunged, the notes of its marks of pressure, and the suggestion it was taken up from; or those
+ *  notes alone. A suggestion that nobody took up, and why a claim was set aside, are `slice/docket-inbox`'s to
+ *  expunge. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type ExpungedPlace =
   { readonly at: "filing"; readonly filing: string } | { readonly at: "pressure"; readonly filing: string };
@@ -1206,7 +1228,9 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 
 /** Takes, in the open transaction of an expunging, which it joins, a filing whose words go, and on what ground, by whom
  *  and when; and takes with it, on the same ground and in the same name, what is held elsewhere of what the filing was
- *  made from, leaving a tombstone. It is called for every filing whose words are expunged, once each, whatever that was
+ *  made from, leaving a tombstone. `hold` is what the litigation hold's check answered, by which that is expunged too
+ *  (`expunge` of `kernel/store`): asked of the document the filing was filed on, where all its words were said on that
+ *  one, else of the whole store. It is called for every filing whose words are expunged, once each, whatever that was
  *  made from, after the words here are gone and before the commit. It awaits nothing. A throw undoes the whole act,
  *  here and there, and nothing is expunged. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -1217,6 +1241,7 @@ export type FilingExpunged = (
     readonly ground: ExpungeGround;
     readonly by: Actor;
     readonly at: Instant;
+    readonly hold: HoldAnswer;
   },
 ) => void;
 
@@ -1233,7 +1258,7 @@ export type FilingExpungedRegistered = "filing_expunged_registered";
 export const registerFilingExpunged: (
   docket: Docket,
   expunged: FilingExpunged,
-) => Outcome<true, FilingExpungedRegistered> = later("registerFilingExpunged");
+) => Outcome<true, FilingExpungedRegistered> = registerFilingExpungedImpl;
 
 /** Takes what is to go, the ground and why, and removes it for good, leaving that it was done, on what ground, by whom
  *  and when, and of a filing why, which stays and is told to whoever may read the filing: so the reason repeats nothing
@@ -1250,8 +1275,9 @@ export const registerFilingExpunged: (
  *  reaches the team's record alone, never the public docket, and not the document, which `intake/withholding` expunges:
  *  where one is removed there that a public entry still carries, the owners are told by `slice/docket-signing`. It
  *  answers the inbox item that each filing was sent as, which may still hold the same words, and which `intake/inbox`
- *  expunges. Under a litigation hold the confidential ground waits, and the other three go on. It asks for the member's
- *  password. Rung: terminal, and never undone. */
+ *  expunges. Under a litigation hold the confidential ground waits, and the other three go on: under one that
+ *  covers the document filed on, where all that goes was said on that one, and else under any in the team. It asks for
+ *  the member's password. Rung: terminal, and never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -1277,7 +1303,7 @@ export const expungeFromDocket: Op<
   | HoldUnknown
   | TextMalformed,
   "authored"
-> = later("expungeFromDocket");
+> = expungeFromDocketImpl;
 
 // ---- for the packages above ----
 
@@ -1311,7 +1337,7 @@ export const docketMovedAfter: (
   docket: Docket,
   after: DocketPosition | null,
   limit: number,
-) => { readonly moved: readonly DocketMoved[]; readonly next: DocketPosition | null } = later("docketMovedAfter");
+) => { readonly moved: readonly DocketMoved[]; readonly next: DocketPosition | null } = docketMovedAfterImpl;
 
 /** Takes the handle, a call's context and a filing, and returns every mark of pressure put on it or taken off it, the
  *  latest first, with the case and its project; or refuses one the call may not see. The first says how it stands: a
@@ -1329,7 +1355,7 @@ export const pressureOf: (
     readonly marks: readonly (Omit<Pressure, "kind"> & { readonly kind: PressureKind | null })[];
   },
   FilingUnknown
-> = later("pressureOf");
+> = pressureOfImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what was expunged here
  *  while a litigation hold covered it or could not be asked, in order, for the package that keeps the holds: `over` is
@@ -1352,7 +1378,7 @@ export const docketExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: DocketPosition | null;
-} = later("docketExpungedUnderHold");
+} = docketExpungedUnderHoldImpl;
 
 /** Takes the handle, and returns the reader the composition root gives `intake/withholding` (`registerRestingReader`)
  *  of what rests here on documents about to be limited to some projects: each filing on one, or that was on one before
@@ -1360,4 +1386,4 @@ export const docketExpungedUnderHold: (
  *  sight of everybody else, the subject's own response among them. What the published record carries is
  *  `slice/publication`'s to say. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const restingReader: (docket: Docket) => RestingReader = later("restingReader");
+export const restingReader: (docket: Docket) => RestingReader = restingReaderImpl;

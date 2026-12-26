@@ -64,7 +64,7 @@ export const Cases = casesObject({
       const rows: readonly (readonly [FilingStated, string | null, string])[] = [
         [response({ case: "CASE-2026-zzzzzzzzzzzzzzzz" as never }), document, "case_unknown"],
         [response({ edition: 7 }), document, "edition_unknown edition=7"],
-        [response({}), "INFO-2026-zzzzzzzzzzzzzzzz", "document_unknown"],
+        [response({}), "INFO-2026-zzzzzzzzzzzzzzzz", "document_unknown field=document"],
         [response({}), null, "document_missing field=document"],
         [response({ from: subject("Harbor Commission") }), document, "not_named_in_case field=from edition=1"],
         // Part of a longer word names nobody.

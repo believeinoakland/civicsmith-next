@@ -2,11 +2,12 @@
 // test of it states, files and brings in.
 import assert from "node:assert/strict";
 import type { InformationId } from "@civicsmith/intake-capture";
-import { beginUpload, putUploadPart } from "@civicsmith/intake-gathering";
+import { beginUpload, captureAddress, putUploadPart } from "@civicsmith/intake-gathering";
 import { MEMBER_SIGN_INS_PACKAGE } from "@civicsmith/intake-member-sign-ins";
 import { recordGiver, recordWithdrawal } from "@civicsmith/intake-sources";
-import { approveRedaction, redactDocument, redactionsOf } from "@civicsmith/intake-withholding";
-import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { approveRedaction, redactDocument, redactionsOf, registerRestingReader } from "@civicsmith/intake-withholding";
+import { type Id, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { parseStoreName, purge, type Transaction, transact } from "@civicsmith/kernel-store";
 import type { EditionRef, EntryBody } from "@civicsmith/slice-public-docket";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import {
@@ -30,10 +31,22 @@ import {
   fileToDocket,
   type RestsHeld,
   readFiling,
+  restingReader,
   startDocket,
 } from "../../contract.ts";
 
 const ABOVE = aboveOf([DOCKET_PACKAGE, MEMBER_SIGN_INS_PACKAGE]);
+
+const unpacked = (base64: string): Uint8Array => Uint8Array.from(atob(base64), (one) => one.charCodeAt(0));
+/** An archive of two letters; the same with a street covered in the first; and the words of the second, which both
+ *  hold alike. */
+export const ARCHIVE = unpacked(
+  "UEsDBBQAAAAAAAAAIlzSlZf9OwAAADsAAAAKAAAAbGV0dGVyLnR4dERlYXIgdGVhbSwgSSBsaXZlIGF0IDEyIEVsbSBTdHJlZXQgYW5kIHRoZSBsZWFzZSBpcyB3cm9uZy4KUEsDBBQAAAAAAAAAIlyYm2Z8PgAAAD4AAAAJAAAAb3RoZXIudHh0VGhlIHNlY29uZCBsZXR0ZXIgaW4gdGhlIGFyY2hpdmUgc2F5cyB0aGF0IHRoZSBsZWFzZSBpcyBmaW5lLgpQSwECFAMUAAAAAAAAACJc0pWX/TsAAAA7AAAACgAAAAAAAAAAAAAAgAEAAAAAbGV0dGVyLnR4dFBLAQIUAxQAAAAAAAAAIlyYm2Z8PgAAAD4AAAAJAAAAAAAAAAAAAACAAWMAAABvdGhlci50eHRQSwUGAAAAAAIAAgBvAAAAyAAAAAAA",
+);
+export const COVERED_ARCHIVE = unpacked(
+  "UEsDBBQAAAAAAAAAIlwsjiJYNwAAADcAAAAKAAAAbGV0dGVyLnR4dERlYXIgdGVhbSwgSSBsaXZlIGF0IFtjb3ZlcmVkXSBhbmQgdGhlIGxlYXNlIGlzIHdyb25nLgpQSwMEFAAAAAAAAAAiXJibZnw+AAAAPgAAAAkAAABvdGhlci50eHRUaGUgc2Vjb25kIGxldHRlciBpbiB0aGUgYXJjaGl2ZSBzYXlzIHRoYXQgdGhlIGxlYXNlIGlzIGZpbmUuClBLAQIUAxQAAAAAAAAAIlwsjiJYNwAAADcAAAAKAAAAAAAAAAAAAACAAQAAAABsZXR0ZXIudHh0UEsBAhQDFAAAAAAAAAAiXJibZnw+AAAAPgAAAAkAAAAAAAAAAAAAAIABXwAAAG90aGVyLnR4dFBLBQYAAAAAAgACAG8AAADEAAAAAAA=",
+);
+export const UNCOVERED = "The second letter in the archive says that the lease is fine.\n";
 
 type Kind = FilingStated["kind"];
 type Of<K extends Kind> = Extract<FilingStated, { readonly kind: K }>;
@@ -54,10 +67,21 @@ type Own = {
   readonly filing: (stated: FilingStated, rests: RestsHeld, who?: CallerName) => Promise<string>;
   /** A letter's words, another each time. */
   readonly letter: () => string;
+  /** A page fetched from an address that serves one already. */
+  readonly fetchedAt: (address: string) => Promise<InformationId>;
   /** Has the team make a redacted copy of a document and open it, and answers the copy. */
-  readonly redacted: (document: string, removes: "security" | "identity", copy: string) => Promise<InformationId>;
-  /** Places an entry on the case's public docket, signed by its owner, and answers its number. */
-  readonly placed: (body: EntryBody) => Promise<number>;
+  readonly redacted: (
+    document: string,
+    removes: "security" | "identity",
+    copy: string | Uint8Array,
+  ) => Promise<InformationId>;
+  /** Purges one document, and with it all that is kept by it. */
+  readonly purged: (document: string) => Promise<void>;
+  /** Runs what a package above does with the docket, in a transaction of its own. */
+  readonly above: <T>(work: (tx: Transaction) => Outcome<T, string>) => Outcome<T, string>;
+  /** Places an entry on the case's public docket, signed by its owner, and answers its number; with the document whose
+   *  captured copy it states, `null` for none. */
+  readonly placed: (body: EntryBody, brings?: string | null) => Promise<number>;
   /** Says that a new source gave one arrival of a document that ann brought in, and answers the source. */
   readonly gave: (document: string, arrived: string) => Promise<string>;
   /** Records that a source took everything back, now. */
@@ -66,10 +90,11 @@ type Own = {
 export type World = Beneath & Own;
 
 export async function world(state: DurableObjectState, env: CasesEnv): Promise<World> {
-  const w: Beneath = await startBeneathDocket(state, env, { above: ABOVE, resting: [] });
+  const w: Beneath = await startBeneathDocket(state, env, { above: ABOVE, resting: [DOCKET_PACKAGE.name] });
   const { publicDocket, ...gives } = w.gives;
   const { store, ops } = w.holds(DOCKET_PACKAGE);
   const docket = value(startDocket({ ...gives, docket: publicDocket, store, ops, record: w.recordOf(DOCKET_PACKAGE) }));
+  value(registerRestingReader(w.gives.withholding, DOCKET_PACKAGE.name, restingReader(docket)));
   await w.open();
   const { finding: _, ...edition } = await published(w);
 
@@ -138,12 +163,29 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
     letters += 1;
     return `Dear team, this is letter ${letters} about the lease.\n`;
   };
-  async function redacted(document: string, removes: "security" | "identity", copy: string): Promise<InformationId> {
-    const bytes = bytesOf(copy);
+  async function fetchedAt(address: string): Promise<InformationId> {
+    const outcome = await w.done("ann", captureAddress, {
+      address,
+      page: "as_served",
+      weighing: { classification: "fact", criticality: "supporting" },
+      purpose: { question: null, project: null },
+      archiveSave: "declined",
+      signIn: null,
+    });
+    assert.ok(outcome.outcome === "captured");
+    await w.settle();
+    return outcome.document as InformationId;
+  }
+  async function redacted(
+    document: string,
+    removes: "security" | "identity",
+    copy: string | Uint8Array,
+  ): Promise<InformationId> {
+    const bytes = typeof copy === "string" ? bytesOf(copy) : copy;
     const { upload } = await w.done("ann", beginUpload, {
       sha256: sha256(bytes),
       bytes: bytes.length,
-      name: "copy.txt",
+      name: typeof copy === "string" ? "copy.txt" : "copy.zip",
       mediaType: null,
       arrival: { came: "given", from: "made by hand", where: null },
       evidence: "document",
@@ -166,10 +208,20 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
     return approved.approved.document;
   }
 
-  async function placed(body: EntryBody): Promise<number> {
+  async function purged(document: string): Promise<void> {
+    const target = { form: "bundle", bundle: document as Id<string> } as const;
+    value(await purge(w.store, value(parseStoreName("oakland-team")), target));
+  }
+  const above = <T>(work: (tx: Transaction) => Outcome<T, string>): Outcome<T, string> => {
+    const producedBy = { component: "@civicsmith/slice-above" as never, version: "1.0.0" };
+    return transact(w.aboveStore, { producedBy, actor: actor("bo") }, work);
+  };
+  async function placed(body: EntryBody, brings: string | null = null): Promise<number> {
     const p = { docket: publicDocket, publication: w.publication, clock: w.clock, team: "oakland-team" as never };
     const by = { ctx: await w.as("bo"), member: actor("bo"), key: w.keyOf("bo") };
-    return placeEntry(p, by, nextEntry(p, edition.case, body, { edition: edition.edition }), { brings: null });
+    return placeEntry(p, by, nextEntry(p, edition.case, body, { edition: edition.edition }), {
+      brings: brings as Id<string> | null,
+    });
   }
   async function gave(document: string, arrived: string): Promise<Id<string>> {
     const reason = "They told me so.";
@@ -194,7 +246,10 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
     shown,
     filing,
     letter,
+    fetchedAt,
     redacted,
+    purged,
+    above,
     placed,
     gave,
     withdrew,

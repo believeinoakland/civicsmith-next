@@ -4,7 +4,7 @@ import type { Removed } from "@civicsmith/intake-inbox";
 import { type Id, type Instant, parseId, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld, heldAndVisible, purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
-import { type Actor, type Row, sql, tombstonesFor } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql, type Tombstone, tombstonesFor } from "@civicsmith/kernel-store";
 import { docketEntryAt } from "@civicsmith/slice-public-docket";
 import type * as C from "../contract.ts";
 import { FILING_ID } from "./declare.ts";
@@ -171,6 +171,14 @@ export const filingsBefore = (state: State, of: string | null, before: number, m
     )
     .map((row) => heldOf(state, row));
 
+/** The filings on a case that were filed after a place in their order, the first first, whoever may see them. */
+export const filingsAfter = (state: State, of: string, after: number, most: number): readonly Held[] =>
+  state
+    .rows(
+      sql`SELECT *, write_order FROM ${FILING} WHERE case_id = ${of} AND write_order > ${after} ORDER BY write_order LIMIT ${most}`,
+    )
+    .map((row) => heldOf(state, row));
+
 // ---- what a call sees of one ----
 
 /** Whether the call may see a filing: by the document in force, or, where a purge took the copy that was, by the first.
@@ -202,6 +210,11 @@ export function wordsTold(state: State, ctx: CallContext, filing: string, act: n
   const { document } = row;
   return document === null || seesDocument(state, ctx, String(document)) === true ? String(row.words) : null;
 }
+
+/** The document in force as anybody is told of it: `null` too for one that a purge took, which is named to nobody. */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export const documentTold = (state: State, { stated: { document } }: Held): InformationId | null =>
+  document !== null && purgedBundle(state.given.record, document) ? null : document;
 
 /** The document that words given now are said on: the one in force, or the first where a purge took the copy that was,
  *  since nobody would be told what is said on that. */
@@ -282,13 +295,24 @@ export function statedShown(state: State, ctx: CallContext, held: Held): C.Filin
   if (states?.kind !== "response" || states.inPlaceOf === null) return states;
   return filingSeen(state, ctx, states.inPlaceOf) === null ? { ...states, inPlaceOf: null } : states;
 }
-/** That what a filing states now was expunged: on what ground, by whom and when; `null` where it wasn't. */
+/** That a filing was expunged since it was last stated: on what ground, by whom and when; `null` where it wasn't. The act
+ *  says that it was, since a purge may have taken the newest statement before, of which no tombstone then tells. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export function removedFrom(state: State, { filing, stated: { act } }: Held): Removed | null {
-  const key = { filing, act, part: "states" satisfies Part };
-  const { tombstones } = must(tombstonesFor(state.given.store, WORDS, key, 0, 1), "the tombstones of a statement");
-  const [one] = tombstones;
-  return one === undefined ? null : { ground: one.ground, by: one.by, at: one.at };
+export function removedFrom(state: State, { filing, stated }: Held): Removed | null {
+  const [expunged] = state.rows(
+    sql`SELECT act FROM ${ACT} WHERE filing = ${filing} AND act > ${stated.act} AND expunged = ${"filing"} ORDER BY act DESC LIMIT 1`,
+  );
+  if (expunged === undefined) return null;
+  // It took every word given before it, so of what was said before it the last tombstone is its own.
+  let last: Tombstone | null = null;
+  for (let after = 0; ; ) {
+    const page = must(tombstonesFor(state.given.store, WORDS, { filing }, after, 200), "the tombstones of a filing");
+    last = page.tombstones.findLast(({ key }) => Number(key.act) < Number(expunged.act)) ?? last;
+    if (page.tombstones.length < 200) break;
+    after = page.next;
+  }
+  if (last === null) throw new Error(`docket: ${filing} was expunged and left no tombstone`);
+  return { ground: last.ground, by: last.by, at: last.at };
 }
 
 /** Where each act's own why is kept: of a filing it is the reason stated, and of a mark its note. */
@@ -341,21 +365,21 @@ export function pressureNow(state: State, ctx: CallContext, filing: C.FilingId):
   return one === undefined || one.kind === null ? null : { ...one, kind: one.kind };
 }
 
-/** How a filing stands now (`stands.ts`), its reasons as the call is told them. */
+/** How a filing stands now (`stands.ts`), its reasons as the call is told them; for `null`, where no call asks, as told
+ *  to nobody. */
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
-export function standing(state: State, ctx: CallContext, held: Held): C.FilingStands {
+export function standing(state: State, ctx: CallContext | null, held: Held): C.FilingStands {
   if (held.placing !== null) return { is: "placing", placing: held.placing };
   const { did, act, by, at, entry, day, because } = held.moved;
+  const reason = () => (ctx === null ? null : wordsTold(state, ctx, held.filing, act, "reason"));
   switch (did) {
     case "filed":
     case "restated":
       return { is: enters(held.stated.goesOn) };
-    case "declined": {
-      const reason = wordsTold(state, ctx, held.filing, act, "reason");
-      return { is: "declined", because: because as C.DeclinedFor, reason, by, at };
-    }
+    case "declined":
+      return { is: "declined", because: because as C.DeclinedFor, reason: reason(), by, at };
     case "taken_back":
-      return { is: "taken_back", reason: wordsTold(state, ctx, held.filing, act, "reason"), by, at };
+      return { is: "taken_back", reason: reason(), by, at };
     default: {
       const placed = docketEntryAt(state.given.docket, held.case, entry as number);
       const its = { entry: entry as number, takenBackBy: placed.ok ? (placed.value.takenBack?.by ?? null) : null };

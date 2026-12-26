@@ -11,6 +11,7 @@ import {
 import { type ArrivalUnknown, arrivalsGiven } from "@civicsmith/intake-sources";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { bundleHeld } from "@civicsmith/kernel-record";
 import type * as C from "../contract.ts";
 import { type Came, holdsDocument } from "./held.ts";
 import { inSession, type State } from "./state.ts";
@@ -37,41 +38,41 @@ const BY_ITSELF: ReadonlySet<Arrived["came"]> = new Set([
 /** Of these, the ones by which a person may have given it. */
 const GIVABLE: ReadonlySet<Arrived["came"]> = new Set(["given", "pulled"]);
 
-/** By what a document lies between the one asked of and an arrival: by nothing, or by cuttings alone, so that the bytes
- *  came with it; by redacted copies alone, so that they didn't; or by both, so that it can't be told. */
-type Way = "cut" | "copied" | "both";
-const FROM_COPY = { cut: false, both: null, copied: true } as const;
-/** The way that governs where an arrival is reached by two. */
-const SURER: Readonly<Record<Way, number>> = { cut: 2, both: 1, copied: 0 };
+/** What lies between a document and an arrival: nothing, or cuttings alone, so that its bytes came with it; or a
+ *  redacted copy too, so that nobody is known to have sent them so, wherever the cuttings were made. */
+type Way = "cut" | "copied";
 type Reached = { readonly of: InformationId; readonly arrived: Arrived; readonly way: Way };
 
-/** Every arrival by itself of a document and of what it was made from, as far as the call sees that. */
-function reachedBy(state: State, ctx: CallContext, document: InformationId): readonly Reached[] {
+/** Every arrival by itself of a document and of what it was made from, by those held of it that may be passed. One
+ *  reached in both ways came with the bytes. */
+function reachedBy(
+  state: State,
+  document: InformationId,
+  mayPass: (one: InformationId) => boolean,
+): readonly Reached[] {
   const { capturing } = state.given;
   const found = new Map<ArrivalId, Reached>();
   const passed = new Set<string>();
-  const walk = (of: InformationId, way: Way | null): void => {
+  const walk = (of: InformationId, way: Way): void => {
     if (passed.has(`${of} ${way}`)) return;
     passed.add(`${of} ${way}`);
     for (const arrived of arrivalsOf(capturing, of)) {
       const { arrival, came, from } = arrived;
       if (BY_ITSELF.has(came)) {
-        const one = { of, arrived, way: way ?? "cut" };
-        const before = found.get(arrival);
-        if (before === undefined || SURER[one.way] > SURER[before.way]) found.set(arrival, one);
-      } else if (from !== null && holdsDocument(state, ctx, from)) {
-        const step = came === "redacted" ? "copied" : "cut";
-        walk(from, way === null || way === step ? step : "both");
-      }
+        if (way === "cut" || !found.has(arrival)) found.set(arrival, { of, arrived, way });
+      } else if (from !== null && mayPass(from)) walk(from, came === "redacted" ? "copied" : way);
     }
   };
-  walk(document, null);
-  for (const untold of arrivalsUntold(capturing, document)) if (holdsDocument(state, ctx, untold)) walk(untold, "cut");
+  walk(document, "cut");
+  for (const untold of arrivalsUntold(capturing, document)) if (mayPass(untold)) walk(untold, "cut");
   return [...found.values()];
 }
 
 /** The arrivals of a document that the call can be told of, by which a response may have come, the first first; and
- *  whether these are all there are. */
+ *  whether these are all there are. By which the original of a copy came is none of them: `intake/sources` can't tell
+ *  that of a file cut from a copy, or a copy of a file, and while all that lies between is held it is so, since the
+ *  original isn't known to have held that file (`CopyNotFitting`). */
+// canon:yq4kcs — Only the submitter redacts its own material
 export function tellable(
   state: State,
   ctx: CallContext,
@@ -81,14 +82,16 @@ export function tellable(
   // To whoever may see the document it answers; a call that may not was refused before.
   if (!told.ok) return { arrivals: [], whole: false };
   const { arrivals: given, whole } = told.value;
+  const copied = new Set(
+    reachedBy(state, document, () => true).flatMap(({ way, arrived }) => (way === "copied" ? [arrived.arrival] : [])),
+  );
   const byPerson = given.flatMap(({ fromCopy, ...one }): readonly Tellable[] =>
-    fromCopy === true ? [] : [{ ...one, fromCopy, givable: true }],
+    fromCopy === true || (fromCopy === null && copied.has(one.arrival)) ? [] : [{ ...one, fromCopy, givable: true }],
   );
   const names = new Set<string>(given.map(({ arrival }) => arrival));
-  const others = reachedBy(state, ctx, document).flatMap(
+  const others = reachedBy(state, document, (one) => holdsDocument(state, ctx, one)).flatMap(
     ({ of, arrived: { arrival, at, came, by }, way }): readonly Tellable[] => {
-      const fromCopy = FROM_COPY[way];
-      if (fromCopy === true || names.has(arrival)) return [];
+      if (way === "copied" || names.has(arrival)) return [];
       const givable = GIVABLE.has(came);
       return [
         {
@@ -100,7 +103,7 @@ export function tellable(
           throughInbox: came === "pulled",
           own: by === ctx.caller,
           gave: "no_one",
-          fromCopy,
+          fromCopy: false,
           givable,
         },
       ];
@@ -119,16 +122,17 @@ export const shownArrival = ({ of, at, reached, throughInbox, own, gave }: Tella
 });
 
 /** Whether the bytes of a document came to the team other than as its own redacted copy, or a file cut from one, as far
- *  as the call may be told. */
+ *  as the call may be told. A page's part and a register's stay what they were once that page or file is gone. */
 export function cameWhole(state: State, ctx: CallContext, document: InformationId): boolean {
-  const { capturing } = state.given;
+  const { capturing, record } = state.given;
   const passed = new Set<string>();
   const whole = (one: InformationId): boolean => {
     if (passed.has(one)) return false;
     passed.add(one);
     const byArrival = arrivalsOf(capturing, one).some(({ came, from, fromCopy }) => {
       if (came === "unpacked") return fromCopy === false;
-      if (came === "with_page" || came === "register_part") return from === null || whole(from);
+      if (came === "with_page" || came === "register_part")
+        return from === null || !bundleHeld(record, from) || whole(from);
       return BY_ITSELF.has(came);
     });
     return byArrival || arrivalsUntold(capturing, one).some((from) => holdsDocument(state, ctx, from) && whole(from));
@@ -146,7 +150,7 @@ export const isCopyAlone = (state: State, ctx: CallContext, document: Informatio
   isCopyToo(state, ctx, document) &&
   (inSession(ctx)
     ? tellable(state, ctx, document).arrivals.length === 0
-    : reachedBy(state, ctx, document).every(({ way }) => way === "copied"));
+    : reachedBy(state, document, (one) => holdsDocument(state, ctx, one)).every(({ way }) => way === "copied"));
 
 // ---- which arrival ----
 
@@ -191,8 +195,8 @@ const ROWS: readonly {
   { where: () => true, kept: "asks" },
 ];
 
-/** By which arrival a response came, that is no more changed once it is filed: the one it was sent by; the one that the
- *  same sending was filed by before, where that filing was taken back; the one the member names; or as the rule has it. */
+/** By which arrival a response came, that is no more changed once it is filed: as the member says, that they can't tell
+ *  too; the one that the same sending was filed by before, where that filing was taken back; or as the rule has it. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export function cameBy(
   state: State,
@@ -201,7 +205,7 @@ export function cameBy(
     readonly document: InformationId;
     readonly received: string;
     readonly named: C.CameNamed | null;
-    /** The name of the arrival it is known to have come by. */
+    /** The name of the arrival by which the same was sent and filed before. */
     readonly known: ArrivalId | null;
     readonly taken: Taken;
   },
@@ -209,7 +213,10 @@ export function cameBy(
   if (isCopyAlone(state, ctx, of.document)) return refuse("copy_not_fitting");
   const { arrivals: told, whole } = tellable(state, ctx, of.document);
   const named = (is: (one: Tellable) => boolean) => told.find(is);
-  if (of.named !== null && of.named !== "not_told") {
+  // Nothing puts another arrival in the place of what the member says, and of the team's copy it can't be left untold.
+  const untold = () => (isCopyToo(state, ctx, of.document) ? refuse("copy_not_fitting") : accept(NOT_TOLD));
+  if (of.named === "not_told") return untold();
+  if (of.named !== null) {
     const { of: from, at } = of.named;
     const one = named((it) => it.of === from && it.at === at);
     return one === undefined ? refuse("arrival_unknown") : accept(byArrival(state, one));
@@ -224,9 +231,8 @@ export function cameBy(
   const stand: Stand = { told, fit, whole, unsure: of.taken.unsure };
   const row = ROWS.find(({ where }) => where(stand));
   const kept = row === undefined || row.kept === "asks" ? null : row.kept(state, stand);
-  if (kept === null && of.named === null) return refuse("arrival_unclear");
-  const came = kept ?? NOT_TOLD;
-  return came.how === "not_told" && isCopyToo(state, ctx, of.document) ? refuse("copy_not_fitting") : accept(came);
+  if (kept === null) return refuse("arrival_unclear");
+  return kept.how === "not_told" ? untold() : accept(kept);
 }
 
 /** The arrival of something sent to the docket, by the name that filing its item gave it. */
