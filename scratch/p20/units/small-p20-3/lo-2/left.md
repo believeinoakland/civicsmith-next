@@ -1,7 +1,2 @@
-LANDING lo-2: pull request 833 is open at fa2fd0f54 (main merged in without conflict, lo-1 = 830 included). Neither merged nor auto-merge on. Unsubscribed from its notices.
-Checked: edge/words after the merge; the other three on d906aec82 (main changes nothing of theirs). Key lists right; merged --dry-run raises nothing. Don't rerun any of it.
-WAITS for nsfdy7sjw alone (headingReads: "Number of addresses" is read as addresses, so a count is replaced by a mark). It is a known fault of this branch's behaviour (items 481, 525). No unit or branch holds it as of 03:05 UTC; it wasn't mended here because the task says this PR closes ntrh36ef9 and no other, and notices on unchanged packages stay with their own jobs.
-If the coordinator grants it to lo-2: words of counting in the language's list of found/jurisdictions (source of address_heading_words / phone_heading_words), headingReads in packages/found/register-files/src/headings.ts answers null for such a heading; "House number", "Street number", "Address number" stay "address". Cases in its test, one in datasets' table cases; pnpm check of the changed packages.
-slice/registers has its own headingReads in src/cells.ts: look at whether it has the same fault.
-Once mended: merge main (or commit the mend), take the paragraph "It doesn't merge yet", "Known faults" and the nsfdy7sjw line under "Notices" out of the description (body.md here is the source; PATCH by gh api), and the "Owed by others" line out of docs/engineering/slices/port/owed/lo-2.md; then package-keys --check, notices --below, and return as landed.
-After the merge: notices-done ntrh36ef9 --by 833. The discussion session folds w57fr8.
+LANDED as far as the worker goes: 833 at 7f1e2e93d, nsfdy7sjw mended, main merged in, body updated. Neither merged nor auto-merge on.
+After the merge: notices-done ntrh36ef9 and nsfdy7sjw --by 833. The merge raises a contract notice on slice/registers (headingReads), whose change is in owed/lo-2.md.

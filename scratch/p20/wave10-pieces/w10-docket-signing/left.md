@@ -1,2 +1,3 @@
-# w10-docket-signing: nothing is left to write (after writer 4 of 4)
-Every item is bound and coded; every case ran over the real slice/docket (claude/w10-docket at ade863a71) and passes. account.md has the rest, and docs/engineering/slices/port/owed/w10-docket-signing.md what app/plane, edge/words and others need. run.sh, later.real.ts, later.stub.ts and p3.patch here are of no more use. If claude/w10-docket moves again, merge it and run `pnpm check packages/slice/docket-signing` once.
+# w10-docket-signing: nothing is left to write
+claude/w10-docket as of ffaa4802a is merged in and the check passes. description.md has the rest for claude/w10-docket-family. No case waits for an item of slice/docket.
+Before the family lands: njjmwtr9r (slice/contradiction), n1cpcbc4n (slice/publication), nv96jkexf (slice/case-document). If claude/w10-docket moves again, merge it and run `pnpm check packages/slice/docket-signing` once.
