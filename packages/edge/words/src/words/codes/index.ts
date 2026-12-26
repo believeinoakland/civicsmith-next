@@ -157,6 +157,7 @@ import {
   docketSigningDeletionToldOwnWords,
   docketSigningReasonPlaceAt,
 } from "./slice-docket-signing.ts";
+import { escalation, escalationActDid, escalationWhether } from "./slice-escalation.ts";
 import { exported, exportedUnmet } from "./slice-export.ts";
 import { filings, filingsBlankFilledFrom, filingsFaceLineLine, filingsUnmet } from "./slice-filings.ts";
 import {
@@ -402,6 +403,9 @@ export const VOCABULARIES = {
   "contradiction.candidate-act.did": contradictionCandidateActDid,
   determinations,
   "determinations.figure-read.other-states": determinationsOtherStates,
+  escalation,
+  "escalation.escalation-act.did": escalationActDid,
+  "escalation.whether-escalated.stands": escalationWhether,
   export: exported,
   filings,
   "filings.blank-filled.from": filingsBlankFilledFrom,

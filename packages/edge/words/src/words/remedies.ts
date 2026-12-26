@@ -47,6 +47,10 @@ export const REMEDIES = {
     text_malformed:
       "Write something, shorten it, or say why before you give the address. Nothing is ever cut off for you.",
   },
+  expunge_from_escalation: {
+    text_malformed:
+      "Write something, shorten it, or say why before you give the address. Nothing is ever cut off for you.",
+  },
   expunge_guide_words: { guide_is_civicsmiths: "There is nothing here for your team to remove." },
   finish_upload: { files_unavailable: "Keep your file, and send it again in a few minutes." },
   forget_saved_password: { browser_down: "Try again once it works. An administrator can see what is wrong with it." },

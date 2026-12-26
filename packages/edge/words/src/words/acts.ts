@@ -633,6 +633,31 @@ export const ACTS = {
     "Say that it still stands",
     "Every outcome stays as it was found. What you were shown counts as looked at until it changes again.",
   ],
+  open_escalation: [
+    "Escalate this breach",
+    "Your team begins to press the office over it, stage by stage. Only a member moves it on, and nothing is sent.",
+  ],
+  decline_to_escalate: [
+    "Say why we don't escalate this now",
+    "Your reason stays readable beside the determination. Anybody may still escalate it later.",
+  ],
+  attach_action: [
+    "Attach this action",
+    "It counts for this escalation from now on, and stays attached. What was sent under it and what comes back may lead to the next stage.",
+  ],
+  evaluate_response: [
+    "Judge this response",
+    "It covers the replies you name and no other. It stays in the record, and a later judgment can follow it.",
+  ],
+  answer_stage: [
+    "Answer the stage proposed",
+    "It moves on, or stays where it is with your reason beside the proposal.",
+  ],
+  change_pursuit: [
+    "Suspend, resume, stop or reopen this",
+    "It says whether your team goes on pressing the office. It keeps its stage, and the dates of its actions run on.",
+  ],
+  take_up_escalation: ["Take this up", "What it asks for next comes to you."],
   ask_for_comparison: [
     "Ask for a comparison",
     "It sets the act beside each rule, and never says which outcome that is.",
@@ -1418,6 +1443,14 @@ export const WARNED_ACTS = {
   expunge_from_determinations: [
     "Remove these words for good",
     "What was written there is destroyed, and whom it names as harmed. Who did what and when stays, and so does every outcome. This can never be undone.",
+  ],
+  end_escalation: [
+    "End this escalation",
+    "It ends for good, as you say it did: with the rules kept again and what the breach did put right, or since there was no breach. It can't be opened again.",
+  ],
+  expunge_from_escalation: [
+    "Remove these words for good",
+    "The reasons you chose are destroyed. Who did what and when stays, and so does every stage. This can never be undone.",
   ],
   expunge_from_success_records: [
     "Remove these words for good",

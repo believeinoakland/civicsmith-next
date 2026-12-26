@@ -18,6 +18,7 @@ import { determinationsExpungedUnderHold } from "@civicsmith/slice-determination
 import { docketExpungedUnderHold } from "@civicsmith/slice-docket";
 import { docketInboxExpungedUnderHold } from "@civicsmith/slice-docket-inbox";
 import { signingExpungedUnderHold } from "@civicsmith/slice-docket-signing";
+import { type Escalations, escalationsExpungedUnderHold } from "@civicsmith/slice-escalation";
 import { followWordsExpungedUnderHold } from "@civicsmith/slice-following";
 import { guideWordsExpungedUnderHold } from "@civicsmith/slice-guides";
 import { importsExpungedUnderHold } from "@civicsmith/slice-import";
@@ -174,6 +175,7 @@ export type HoldFeedsGiven = {
   readonly copies: First<typeof draftsExpungedUnderHold>;
   readonly guides: First<typeof guideWordsExpungedUnderHold>;
   readonly actions: Actions;
+  readonly escalations: Escalations;
   readonly dates: ActionDates;
 };
 
@@ -215,5 +217,6 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "slice/review-copies": byProject(draftsExpungedUnderHold, given.copies, given.projects),
   "slice/guides": source(guideWordsExpungedUnderHold, given.guides),
   "slice/action-keeping": (after, most) => actionsExpungedUnderHold(given.actions, after, most),
+  "slice/escalation": (after, most) => escalationsExpungedUnderHold(given.escalations, after, most),
   "slice/action-dates": (after, most) => datesExpungedUnderHold(given.dates, after, most),
 });

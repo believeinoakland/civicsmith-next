@@ -44,6 +44,7 @@ import type * as Determinations from "@civicsmith/slice-determinations";
 import type * as Docket from "@civicsmith/slice-docket";
 import type * as DocketInbox from "@civicsmith/slice-docket-inbox";
 import type * as DocketSigning from "@civicsmith/slice-docket-signing";
+import type * as Escalation from "@civicsmith/slice-escalation";
 import type * as Export from "@civicsmith/slice-export";
 import type * as Filings from "@civicsmith/slice-filings";
 import type * as Find from "@civicsmith/slice-find";
@@ -144,6 +145,7 @@ type OfOps =
   | RefusedBy<typeof ContradictionActs>
   | RefusedBy<typeof Packets>
   | RefusedBy<typeof Determinations>
+  | RefusedBy<typeof Escalation>
   | RefusedBy<typeof SuccessRecords>
   | RefusedBy<typeof Action>
   | RefusedBy<typeof ActionDates>
@@ -1448,6 +1450,86 @@ export const REFUSALS = {
   determination_unsettled: [
     "This determination reads undetermined, since something it rests on no longer stands or can't be read.",
     "Look at it again first, and say whether what was found still holds.",
+  ],
+  escalation_unknown: ["There is no such escalation that you can see.", "Go back to the list."],
+  escalation_moved: [
+    "This escalation has changed since you read it: its stage, how it stands, the judgment in force, a reply that waits, or what its ending asks.",
+    "Read it again as it now stands, then decide.",
+  ],
+  already_escalated: ["This breach is being escalated already.", "Open that escalation, and go on there."],
+  breach_ended: [
+    "The escalation of this breach has ended for good.",
+    "If the office breaks the rule again, record a determination of that act, and escalate that one.",
+  ],
+  escalation_over: [
+    "This escalation has ended, or your team no longer pursues it.",
+    "Reopen it first, if it was stopped. One that ended stays ended.",
+  ],
+  stage_takes_none: [
+    "No action is attached at the stage this stands at.",
+    "Actions are attached while you notify the office, use legal tools, or seek political accountability.",
+  ],
+  not_of_this_breach: [
+    "This action doesn't say that this rule was broken, or doesn't rest on the determination of this breach.",
+    "Have the action rest on that determination first, or choose another.",
+  ],
+  already_attached: ["This action is attached already.", "Open the escalation that has it."],
+  not_the_office: [
+    "At this stage the action has to go to the office that acted, and this one goes to another.",
+    "Choose an action addressed to that office.",
+  ],
+  purpose_refused: [
+    "What the action is for is said at the last stage, and there alone.",
+    "Choose one of the five purposes at that stage, and leave it out at any other.",
+  ],
+  norm_not_pursued: [
+    "At the last stage at least one rule is named that this escalation is about, and at any other none.",
+    "Choose among the rules that this escalation is about.",
+  ],
+  office_not_elected: [
+    "The profile of your place says that this office isn't elected, so it can't be asked to act as an elected one.",
+    "Choose an elected office, or another purpose.",
+  ],
+  office_not_oversight: [
+    "Nothing says that this office oversees the one that acted.",
+    "Choose one of the offices shown as overseeing it, or record that this one does.",
+  ],
+  not_evaluating: [
+    "A response is judged only at the stage for judging it.",
+    "Move the escalation on to that stage first, once it is proposed.",
+  ],
+  response_refused: [
+    "What you found doesn't go with the replies you named: one of them isn't the office's own words, or was taken back, or none is named where one has to be, or one where none may.",
+    "Name the replies that you judge, and none where nothing came back.",
+  ],
+  not_unanswered: [
+    "It can't be found that nothing came back: a reply waits to be judged, or no date that the office owed has passed for certain without one.",
+    "Judge the reply, or wait until the date has passed.",
+  ],
+  escalation_not_open: [
+    "This escalation doesn't move while it is suspended, stopped or ended.",
+    "Resume it first if it is suspended, or reopen it if it was stopped.",
+  ],
+  stage_unreachable: ["No step leads there from the stage it stands at.", "Choose one of the stages shown as next."],
+  stage_not_proposed: [
+    "What that stage asks for isn't in the record yet, as far as you can see.",
+    "See what is still wanted, and record it first.",
+  ],
+  pursuit_not_so: [
+    "That can't be done from how this escalation stands.",
+    "Only an open one is suspended, only a suspended one resumed, and only a stopped one reopened.",
+  ],
+  compliance_not_restored: [
+    "Nothing shows yet that every rule this is about is kept again.",
+    "Judge the act anew if it is kept now, or link the later act that cured the breach.",
+  ],
+  consequences_not_addressed: [
+    "What the breach did isn't all put right, or nothing is recorded of it.",
+    "Say of each part how it was put right. If the breach did no harm, record a part that says so.",
+  ],
+  breach_not_cleared: [
+    "No member has judged again that there was no breach: the latest determination doesn't stand, or doesn't find that every one of these rules was kept.",
+    "Judge the act anew first. A breach that was cured was one, and ends with the rules kept again.",
   ],
   findings_missing: ["No finding is named for this to rest on.", "Choose at least one."],
   norm_binding_undetermined: [
@@ -3597,6 +3679,16 @@ export const OWNERS_REFUSALS = {
     ],
     text_malformed: REASON_TEXT_MALFORMED,
   },
+  escalation: {
+    entry_unknown: [
+      "There is no such reply that you can see, on any action attached here.",
+      "Read the escalation again, and choose among the replies that wait.",
+    ],
+    not_a_breach: [
+      "This determination finds no rule broken, so there is nothing to escalate.",
+      "Open the determination to see what it finds.",
+    ],
+  },
   "success-records": {
     case_unknown: [
       "There is no published case of this project by that name.",
@@ -3791,6 +3883,7 @@ export const OWNERS_REFUSALS = {
   contracts: OwnRefusals<typeof Contracts>;
   "contradiction-acts": OwnRefusals<typeof ContradictionActs>;
   determinations: OwnRefusals<typeof Determinations>;
+  escalation: OwnRefusals<typeof Escalation>;
   "success-records": OwnRefusals<typeof SuccessRecords>;
   datasets: OwnRefusals<typeof Datasets>;
   docket: OwnRefusals<typeof Docket>;

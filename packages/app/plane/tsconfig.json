@@ -203,6 +203,9 @@
       "path": "../../slice/determinations"
     },
     {
+      "path": "../../slice/escalation"
+    },
+    {
       "path": "../../slice/docket"
     },
     {

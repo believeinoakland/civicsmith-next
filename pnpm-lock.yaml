@@ -229,6 +229,9 @@ importers:
       '@civicsmith/slice-docket-signing':
         specifier: workspace:*
         version: link:../../slice/docket-signing
+      '@civicsmith/slice-escalation':
+        specifier: workspace:*
+        version: link:../../slice/escalation
       '@civicsmith/slice-export':
         specifier: workspace:*
         version: link:../../slice/export
@@ -858,6 +861,9 @@ importers:
       '@civicsmith/slice-determinations':
         specifier: workspace:*
         version: link:../../slice/determinations
+      '@civicsmith/slice-escalation':
+        specifier: workspace:*
+        version: link:../../slice/escalation
       '@civicsmith/slice-export':
         specifier: workspace:*
         version: link:../../slice/export
@@ -1108,9 +1114,6 @@ importers:
       '@civicsmith/slice-docket-signing':
         specifier: workspace:*
         version: link:../../slice/docket-signing
-      '@civicsmith/slice-escalation':
-        specifier: workspace:*
-        version: link:../../slice/escalation
       '@civicsmith/slice-litigation-holds':
         specifier: workspace:*
         version: link:../../slice/litigation-holds

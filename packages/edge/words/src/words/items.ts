@@ -436,6 +436,13 @@ export const ITEMS = {
       breach_not_found: "An action says that a rule was broken, and a determination it rests on no longer finds that.",
     },
   },
+  escalation_stage_proposed: {
+    name: "A next stage proposed",
+    says: {
+      stage_proposed:
+        "The escalation with {office} may move on to its next stage, by what the record holds now. Move it on, or say why not.",
+    },
+  },
   determination_undetermined: {
     name: "A determination to look at again",
     says: {
