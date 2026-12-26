@@ -44,4 +44,4 @@ Export classes: actions, entries, dates, promises, pressure, holds and history a
 
 ## Dependencies
 
-`slice/determinations`, `slice/inquiry`, `slice/steps`, `slice/docket`; types of `slice/projects`, `understanding`, `guides`, `find`, `case-facts`, `case-drafts`, `citing`, `public-docket`; `substrate/time`, `calendar` (types), `obligations`, `organisations`, `norms`, `entities`, `policies` (a type); `found/civil-time`, `found/jurisdictions`; `intake/capture`, `intake/file-safety` (types); `kernel/grammar`, `store`, `ops`, `record`, `authority`, `scheduler`, `work`, `notice`. No third-party dependency.
+`slice/determinations`, `slice/inquiry`, `slice/steps`, `slice/docket`; types of `slice/projects`, `aspirations`, `guides`, `find`, `case-facts`, `case-drafts`, `citing`, `public-docket`; `substrate/time`, `calendar` (types), `obligations`, `organisations`, `norms`, `entities`, `policies` (a type); `found/civil-time`, `found/jurisdictions`; `intake/capture`, `intake/file-safety` (types); `kernel/grammar`, `store`, `ops`, `record`, `authority`, `scheduler`, `work`, `notice`. No third-party dependency.

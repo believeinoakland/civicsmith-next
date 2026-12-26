@@ -4,6 +4,7 @@
 import type { registerPurposeWords } from "@civicsmith/intake-interpretation";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { Op } from "@civicsmith/kernel-ops";
+import type { registerOpenGaps, registerPursuitSource } from "@civicsmith/slice-aspirations";
 import type { registerWorkProducts } from "@civicsmith/slice-bias";
 import type { registerFocus, registerTeamText } from "@civicsmith/slice-find";
 import type { registerProjects } from "@civicsmith/slice-import-lens";
@@ -13,7 +14,6 @@ import type { registerRestingSources } from "@civicsmith/slice-operations";
 import type { chainOf } from "@civicsmith/slice-question-reading";
 import type { registerProjectFacts } from "@civicsmith/slice-register-imports";
 import type { registerProjectStanding } from "@civicsmith/slice-standing-acts";
-import type { registerOpenGaps, registerPursuitSource } from "@civicsmith/slice-understanding";
 import type { registerProjectConcerns } from "@civicsmith/substrate-organisations";
 import type { registerTimelineSource } from "@civicsmith/substrate-time";
 import type {

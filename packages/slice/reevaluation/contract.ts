@@ -6,8 +6,8 @@
 // elsewhere. Each fact is asked of its one holder and judged by nobody again here: what became of a leg and how a
 // question reads now, of `slice/question-reading`; a conflict and its two sides, of `slice/contradiction`; which
 // conflicts a published finding doesn't disclose, of `slice/docket-signing`. That a cited passage has a newer copy is
-// `slice/citing`'s to tell, and what a project makes of a moved finding `slice/projects`'. It lives in the meaning
-// scope.
+// `slice/citing`'s to tell, and what a project makes of a moved finding `slice/project-stances`'. It lives in the
+// meaning scope.
 //
 // A question the call may not see answers exactly as one that does not exist, and is in no list and no count. The
 // causes on a question are worked out from everything it rests on, whoever asks, and then left out for the call one by
@@ -70,7 +70,6 @@ import type { Axis, FrozenStrength, LegRole, LegTarget } from "@civicsmith/slice
 import type { Contents } from "@civicsmith/slice-content";
 import type { CandidateId, Contradictions } from "@civicsmith/slice-contradiction";
 import type { Docket, FilingId } from "@civicsmith/slice-docket";
-import type { DocketSigning } from "@civicsmith/slice-docket-signing";
 import type { Importing } from "@civicsmith/slice-import";
 import type { Inquiries, LegKey, QuestionDivided, QuestionId, QuestionUnknown } from "@civicsmith/slice-inquiry";
 import type { EditionRef, PublicDocket } from "@civicsmith/slice-public-docket";
@@ -89,6 +88,7 @@ import type {
 } from "@civicsmith/slice-understanding";
 import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Norms } from "@civicsmith/substrate-norms";
+import type { Obligations } from "@civicsmith/substrate-obligations";
 
 // ---- binding ----
 
@@ -126,11 +126,11 @@ export type ReevaluationStart = {
   readonly publication: Publication;
   readonly published: PublicDocket;
   readonly docket: Docket;
-  readonly signing: DocketSigning;
   readonly importing: Importing;
   readonly contents: Contents;
   readonly withholding: WithholdingActs;
   readonly norms: Norms;
+  readonly obligations: Obligations;
   readonly analysis: Analysis;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
@@ -214,7 +214,8 @@ type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing;
 //     calculation_stale (`stale`)                                      `staleSince`
 //     later_edition (`superseded`), edition_withdrawn                  `movesAfter`, `importChangesAfter`
 //     acceptance_ended                                                 `importChangesAfter`
-//     obligation_revised, _withdrawn, occurrence_moved, underived      in turn
+//     obligation_revised, _withdrawn, occurrence_moved                 `obligationsChangedAfter`
+//     underived                                                        in turn
 //   what else is read, and what one move is
 //     flagged: the open flags on the edition; the flag                 `importChangesAfter`
 //     source_moved, annotated, date_moved, participant_corrected,
@@ -517,7 +518,8 @@ export declare const reevaluationWords: Op<
 /** Takes the acts whose notes are to go, or else the id of something purged; the ground; and why; and removes those
  *  words for good wherever they show, leaving that the act was done, by whom and when, and a tombstone. The causes it
  *  closed stay closed. While any litigation hold stands in the team the confidential ground waits, since a question
- *  belongs to no project, and the other three go on. It asks for the password. Rung: terminal; it can never be undone.
+ *  belongs to no project, and the other three go on. It asks for the password. The reason is kept where nothing can cut
+ *  it later, so one that begins with a web address is `text_malformed`. Rung: terminal; it can never be undone.
  *
  *  By something purged goes the note of every re-evaluation that closed a cause reached through it, which is withheld
  *  from every member since. Nobody can be shown one, so the thing is named instead, and any contributing member may,
@@ -533,6 +535,7 @@ export declare const reevaluationWords: Op<
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export declare const expungeFromReevaluations: Op<
   {
     readonly what: { readonly acts: readonly string[] } | { readonly purged: string };
@@ -547,8 +550,9 @@ export declare const expungeFromReevaluations: Op<
 // ---- for the packages above ----
 
 /** Takes the handle, the call's context, a question and one of its versions, or `null` for its live basis, and
- *  returns what of that alone is to be looked at again, as `reevaluationOf` answers it. It is for `slice/projects`,
- *  whose stance is on one version, and for whoever prepares a case or acts on a finding. */
+ *  returns what of that alone is to be looked at again, as `reevaluationOf` answers it. It is for
+ *  `slice/project-stances`, which keeps a project's stance on one version, and for whoever prepares a case or acts on a
+ *  finding. */
 // canon:zj8j2j — The obligation is derived on read from facts about the target
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
 export declare const causesOn: (
@@ -572,9 +576,9 @@ export type ReevaluationChanged = {
 };
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what happened since, in
- *  order: for `slice/projects`, whose stance may rest on what moved, and for a check held over a finding. Internal: it
- *  applies no sight, and says of no change what moved, so whoever tells of one asks `causesOn` in the reader's own
- *  call. */
+ *  order: for `slice/project-stances`, since a project's stance may rest on what moved, and for a check held over a
+ *  finding. Internal: it applies no sight, and says of no change what moved, so whoever tells of one asks `causesOn` in
+ *  the reader's own call. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export declare const reevaluationChangedAfter: (
