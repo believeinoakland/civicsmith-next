@@ -466,7 +466,8 @@ const formulasOf = (read: WorkbookRead): Envelope["formulas"] =>
   }));
 
 /** A workbook with the telephone numbers and street addresses left out of every text its file holds in a cell, constant
- *  or cached, a number kept as text among them, by what stands beside the cell too, of each text written in a formula or in what a name refers to, and of the
+ *  or cached, a number kept as text among them, and of each text written in its formula, by what stands beside the cell
+ *  too; of each in what a name refers to; and of the
  *  names of its sheets and those it defines, each held alike wherever it stands. A number, a day, a yes-or-no and an
  *  error stay as they are, and so do the cells a formula reads. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
@@ -488,7 +489,7 @@ function withoutContacts(
     sheets,
     formulas: envelope.formulas.map((one) => ({
       ...on(one),
-      formula: formulaHeld(one.formula, cut, renaming),
+      formula: formulaHeld(one.formula, cut, renaming, (text) => cutIn(one, text)),
       cached: one.kind === "text" && one.cached !== null ? cutIn(one, one.cached) : one.cached,
     })),
     constants: envelope.constants.map((one, i) => ({

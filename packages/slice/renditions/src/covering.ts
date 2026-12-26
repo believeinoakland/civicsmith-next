@@ -1,6 +1,6 @@
 // What of a person stands in a document, and the copy in which a case covers it: found by shape in the file and in what
 // a machine read of its pictures, taken out by `found/redaction`, and read back before it is kept.
-import { officeFlavours } from "@civicsmith/found-formats";
+import { detectFormat, officeFlavours } from "@civicsmith/found-formats";
 import { openPdf } from "@civicsmith/found-formats-pdf";
 import { cleanDocument } from "@civicsmith/found-images";
 import { type ContactFinder, contactFinder, headingLabel } from "@civicsmith/found-jurisdictions";
@@ -103,15 +103,24 @@ function apart(found: readonly Found[]): readonly Found[] {
   return all;
 }
 
+/** Where the figures that no heading was told for are gathered, and whether the file is a plain text. */
+type Gathering = { readonly in: Unheaded; readonly isText: boolean };
+/** Columns that a paragraph sets by its blanks alone. */
+const COLUMNS = /\S(?:\t| {3,})\S/;
+function gather({ in: unheaded, isText }: Gathering, text: string, beside: CellBeside | null, at: Extent): void {
+  if (beside !== null) unheaded.settle(at, text);
+  // Of a page's menus no place is told, and a picture's words are gathered as they are read.
+  else if (at.kind === "pdf-page" || (at.kind !== "document" && (isText || COLUMNS.test(text)))) unheaded.add(at, text);
+}
+
 /** What looks for both in a text: whatever the finder finds, which alone says what a telephone number is, and in a
  *  table's cell besides that whatever it finds there by what stands beside the cell. Of a table's row itself only an
  *  address is told, as its house number and its street stand in two cells. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 const lookingBy =
-  (finder: ContactFinder, unheaded: { readonly in: Unheaded; readonly isPlain: boolean } | null = null) =>
+  (finder: ContactFinder, unheaded: Gathering | null = null) =>
   (text: string, of: LookedAt = "passage", beside: CellBeside | null = null, at: Extent = WHOLE): readonly Found[] => {
-    if (unheaded !== null && (at.kind === "pdf-page" || (unheaded.isPlain && at.kind === "doc-para")))
-      unheaded.in.add(at, text);
+    if (unheaded !== null && of === "passage") gather(unheaded, text, beside, at);
     const found = contactsIn(finder, text);
     if (of === "row")
       return found.filter(({ what, from, to }) => what === "home_address" && text.slice(from, to).includes("\t"));
@@ -152,8 +161,9 @@ const looked = async (
   unheaded: Unheaded | null = null,
 ): Promise<PlacesFound<Found> | RedactRefusal> => {
   if (file === null) return TOO_LARGE;
-  const isPlain = /^text\/plain\b/i.test(declaredType ?? "");
-  return findPlaces(file, lookingBy(finder, unheaded && { in: unheaded, isPlain }), { declaredType });
+  const read = unheaded === null ? null : await detectFormat(file, declaredType);
+  const isText = read?.ok === true && read.format === "text";
+  return findPlaces(file, lookingBy(finder, unheaded && { in: unheaded, isText }), { declaredType });
 };
 
 /** What a machine read of a picture: its text, `null` where it read none, and whether that is all that stands there. */

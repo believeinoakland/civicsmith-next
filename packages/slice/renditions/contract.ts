@@ -681,8 +681,8 @@ export const readCopy: (
  *  column (`CellBeside` of `found/redaction`). So a figure of that shape is found as well, "345 2500", and under a
  *  telephone's heading any figure of five digits or more, an amount or two years among them, until a member says that it
  *  is no telephone's. One written just as a figure is, with none of these, "612 345 678", is not found, nor one under
- *  "Number" alone, one that is divided among cells, or one that only a heading on a page of a PDF, in a picture or in a
- *  plain text names (`PrintedDetails.unheaded`). So some are missed, and stay readable until a member who looks covers
+ *  "Number" alone, one that is divided among cells, or one that only a heading on a page of a PDF, in a picture or in
+ *  words set in columns by blanks names (`PrintedDetails.unheaded`). So some are missed, and stay readable until a member who looks covers
  *  them. Nor is a
  *  number that such a word tells found where it stands again without one: a copy that covers the first is then refused,
  *  and says where the other stands (`CoverUnmade`). */
@@ -709,10 +709,16 @@ export type PrintedDetails = {
 };
 
 /** Where a document shows figures that may be telephone numbers, though nothing beside them says so, because no reading
- *  tells there which words are a table's headings: a page of a PDF, a picture whose words a machine read, or a paragraph
- *  of a plain text. It is told only of a place with a figure that was not found, of 7 digits or more, run
- *  together or parted by blanks alone, as a row's columns are too, and that is more than years; and only of a document that somewhere shows a word that would name a
- *  telephone over a column, by `contactFinder`. A member looks there, and covers what is a number. */
+ *  tells there which words are a table's headings: a page of a PDF; a picture whose words a machine read; a paragraph of a
+ *  plain text of any kind, markdown and YAML among them, but for what its lines, parted alike, give as cells; or a
+ *  paragraph of another document or of a slide that a tab or three blanks part. It is told only of a place with a figure
+ *  that was not found, of 7 digits or more, run together or parted by blanks, as a row's columns are too, or by points,
+ *  dashes or slashes, unless `contactFinder` makes no number of it under the document's own heading, as of a date, or it is
+ *  years, an amount with cents or one with commas. And it is told only of a document that somewhere there shows a word
+ *  that would name a telephone over a column, by `contactFinder`: one that does wherever it stands, "Phone", or one that a
+ *  heading alone makes so, "Home", where no word in small letters follows it, "Home rule". A letter alone, "M", counts
+ *  only alone on its line or beside another, "T M", since it is a person's initial as a rule: so a column that "M" alone
+ *  names is not told of. A member looks there, and covers what is a number. */
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
 export type HeadingUnread = { readonly at: Extent; readonly why: "heading_unread" };
 

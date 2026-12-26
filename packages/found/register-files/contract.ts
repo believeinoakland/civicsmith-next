@@ -280,7 +280,7 @@ export type ColumnCut = "left_out" | "address" | "town" | "region" | "postal_cod
 /** What stands in a kept file in place of each telephone number, wherever in a cell it stood. It is judged of each cell
  *  as it arrives, before anything is stored, in every column but those of numbers, amounts and days, by
  *  `found/jurisdictions`' `contactFinder`, by itself and with its column's heading before it (`headingLabel`), so that
- *  "612 345 678" is found under "Home"; whoever reads the file counts the cells by column. Whose a number is, the
+ *  "612 345 678" is found under "Home", but not by another cell of its row; whoever reads the file counts the cells by column. Whose a number is, the
  *  source seldom says, so an office's is left out as a person's is. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const PHONE_LEFT_OUT: "[telephone number left out]" = PHONE_LEFT_OUT_IMPL;

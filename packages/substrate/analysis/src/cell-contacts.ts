@@ -13,8 +13,8 @@ import {
 import { type CellBeside, tableDown } from "@civicsmith/found-redaction";
 import { type Cell, cellAt } from "./sheet-cells.ts";
 
-/** What cuts the text of a cell, named by its sheet in the file and its address: one that stands there, or that an engine
- *  computes for it. */
+/** What cuts a text of a cell, named by its sheet in the file and its address: one that stands there, that its formula
+ *  quotes, or that an engine computes for it. */
 export type CellCutter = (at: { readonly sheet: string; readonly cell: string }, text: string) => string;
 
 /** The fewest digits that a word beside them says are a telephone's. */
@@ -31,22 +31,23 @@ function leadsOf({ column, row, before }: CellBeside, text: string): ReadonlySet
   return leads;
 }
 
-/** What stands beside those cells of a file whose text may hold such a number, by sheet and address. */
+/** What stands beside those cells of a file whose text may hold such a number, by sheet and address: each with a formula,
+ *  whatever the file says it came to, since an engine may find another text there. */
 function besideIn(file: WorkbookRead): ReadonlyMap<string, CellBeside> {
-  type Placed = readonly [at: Cell, cell: string, text: string];
+  type Placed = readonly [at: Cell, cell: string, text: string, isFormula: boolean];
   const sheets = new Map<string, Map<number, Placed[]>>();
   const texts = [
-    ...file.constants.map(({ sheet, cell, value }) => ({ sheet, cell, text: value })),
-    ...file.formulas.map(({ sheet, cell, cached }) => ({ sheet, cell, text: cached ?? "" })),
+    ...file.constants.map(({ sheet, cell, value }) => ({ sheet, cell, text: value, isFormula: false })),
+    ...file.formulas.map(({ sheet, cell, cached }) => ({ sheet, cell, text: cached ?? "", isFormula: true })),
   ];
-  for (const { sheet, cell, text } of texts) {
-    const at = /\S/.test(text) ? cellAt(cell) : null;
+  for (const { sheet, cell, text, isFormula } of texts) {
+    const at = isFormula || /\S/.test(text) ? cellAt(cell) : null;
     if (at === null) continue;
     const rows = sheets.get(sheet) ?? new Map<number, Placed[]>();
     sheets.set(sheet, rows);
     const row = rows.get(at.row) ?? [];
     rows.set(at.row, row);
-    row.push([at, cell, text]);
+    row.push([at, cell, text, isFormula]);
   }
   const beside = new Map<string, CellBeside>();
   for (const [sheet, rows] of sheets) {
@@ -54,9 +55,9 @@ function besideIn(file: WorkbookRead): ReadonlyMap<string, CellBeside> {
     for (const [, row] of [...rows].sort(([a], [b]) => a - b)) {
       row.sort(([a], [b]) => a.column - b.column);
       const said = table.next(row.map(([at, , text]) => [at.column - 1, text]));
-      for (const [at, cell, text] of row) {
+      for (const [at, cell, text, isFormula] of row) {
         const one = said.get(at.column - 1);
-        if (one !== undefined && DIGITS.test(text)) beside.set(`${sheet}!${cell}`, one);
+        if (one !== undefined && (isFormula || DIGITS.test(text))) beside.set(`${sheet}!${cell}`, one);
       }
     }
   }

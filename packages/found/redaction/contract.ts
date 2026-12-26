@@ -277,7 +277,10 @@ export type LookedAt = "passage" | "row";
  * A table is gone through once, from its top, however long or wide, so a cell is told what stands above it and never
  * what stands below; one that goes on over pages is one table, and so are the rows of a web page's tables with nothing
  * between them. A sheet, with all that stands on it, is one table. A cell over several columns or rows stands in the
- * first of them, and those after it in their own; of a web page's table so for its first 256 columns.
+ * first of them, and those after it in their own; of a web page's table so by HTML's rules, for its first 256 columns:
+ * such a cell ends with its group of rows (`<thead>`), a row that shows nothing is a row, and a table within a cell has
+ * columns of its own, after which the row goes on. Where a page's markup can't be followed, its columns go by the tabs of
+ * its rows.
  */
 export interface CellBeside {
   readonly column: readonly string[];
@@ -287,7 +290,8 @@ export interface CellBeside {
 }
 
 /** What goes down one table, for whoever holds its cells itself: `next` takes the filled cells of its next row, from the
- *  left, each with its column from 0, and answers what stands beside each, by its column. */
+ *  left, each with its column from 0, and answers what stands beside each, by its column. A blank one among them is
+ *  answered too, and says nothing of another. */
 export interface TableDown {
   readonly next: (row: readonly (readonly [column: number, text: string])[]) => ReadonlyMap<number, CellBeside>;
 }
@@ -327,9 +331,13 @@ export interface PlacesFound<T extends Stretch> {
  * With each cell `look` is given what its table says beside it, in the same pass; with any other text `null`. The
  * tables are those of a delimited file, a workbook, a web page, a word-processing document and a slide, those in its
  * notes, headers, footers and text boxes among them; and of JSON and XML each value is given as a cell with its name as
- * its heading. Where cells stand among other words of one passage, as on a slide, `look` is asked of the whole passage
- * too, and what is found so more than once is given once, the longest. What a page of a PDF or a text shows as a table
- * is given as its words are read, and which of them are cells is not told. `at` is what the text is of: a page of a PDF,
+ * its heading, wherever between the two a line ends, and after it the name with that of what holds it before it, "phone
+ * number" for "number" in "phone"; in JSON a list of lists is a table too. Of a plain text those lines are rows that follow
+ * each other and that the reader of delimited files parts alike, by commas, semicolons, tabs or upright strokes. Where
+ * cells stand among other words of one passage, `look` is asked of what stands around them too, on a slide without the
+ * cells and in a text or data with them, and what is found so more than once is given once, the longest; what reaches from
+ * one cell of a slide, or of a text parted by tabs, into another is found in their row alone. What a page of a PDF shows as
+ * a table, or a text in any other way, is given as its words are read, and which of them are cells is not told. `at` is what the text is of: a page of a PDF,
  * a paragraph, a slide, a cell, or the whole of a web page for what stands in its menus.
  */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason

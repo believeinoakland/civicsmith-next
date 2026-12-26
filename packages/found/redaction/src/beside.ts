@@ -3,7 +3,8 @@
 
 import type { CellBeside, TableDown } from "../contract.ts";
 
-/** The filled cells of a row, from the left, each with its column from 0. */
+/** The filled cells of a row, from the left, each with its column from 0. A blank one is told what stands beside it, and
+ *  counts as nothing beside another. */
 export type RowCells = readonly (readonly [column: number, text: string])[];
 /** The filled cells of a row given by all its columns, with nothing for one that is empty or not there. */
 export const filledOf = (cells: readonly (string | null | undefined)[]): RowCells =>
@@ -36,9 +37,17 @@ export class Table {
 
   next(cells: RowCells): ReadonlyMap<number, CellBeside> {
     const said = this.#beside(cells);
-    this.#learn(cells);
+    this.#learn(cells.filter(([, cell]) => isFilled(cell)));
     this.#row++;
     return said;
+  }
+
+  /** A table that goes on from this one as it stands, and leaves this one as it is. */
+  fork(): Table {
+    const table = new Table();
+    table.#row = this.#row;
+    for (const [at, column] of this.#columns) table.#columns.set(at, { ...column });
+    return table;
   }
 
   #column(at: number): Column {
@@ -51,19 +60,31 @@ export class Table {
   }
 
   #beside(cells: RowCells): ReadonlyMap<number, CellBeside> {
-    const [first = 0, head = ""] = cells[0] ?? [];
+    const [first = 0, head = ""] = cells.find(([, cell]) => isFilled(cell)) ?? [];
+    // What each is before, from the right.
+    const after: string[] = [];
+    for (let i = cells.length - 1, next = ""; i >= 0; i--) {
+      after[i] = next;
+      const cell = cells[i]?.[1] ?? "";
+      if (isFilled(cell)) next = cell;
+    }
     let words = Number.NEGATIVE_INFINITY;
     // The row from the last cell with words up to the cell before, and that one's column.
     let [line, last] = ["", first];
     return new Map(
       cells.map(([at, cell], i) => {
         const isNear = at - words <= REACH;
+        if (!isFilled(cell)) {
+          const column = this.#columns.get(at)?.headings ?? [];
+          const row = at > first && hasWords(head) ? head : null;
+          return [at, { column, row, before: isNear ? line : "", after: after[i] ?? "" }] as const;
+        }
         if (isNear) line += "\t".repeat(Math.max(0, at - last - 1));
         const beside: CellBeside = {
           column: this.#columns.get(at)?.headings ?? [],
-          row: i > 0 && hasWords(head) ? head : null,
+          row: at > first && hasWords(head) ? head : null,
           before: isNear ? line : "",
-          after: cells[i + 1]?.[1] ?? "",
+          after: after[i] ?? "",
         };
         if (hasWords(cell)) [words, line] = [at, cell];
         else if (isNear) line += `\t${cell}`;

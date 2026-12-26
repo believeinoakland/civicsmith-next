@@ -1369,10 +1369,10 @@ export type WorkbookGiven = Pick<Calculation, "period"> & Pick<WorkbookBinding, 
 /** Takes a captured spreadsheet, its question and period, and a project as focus (or `null`), and holds it as a
  *  calculation whose engine is that workbook, keyed by the captured file, as the caller's act. Of a text in a cell, or
  *  quoted in a formula or in what a defined name refers to, what `contactCutter` of `found/jurisdictions` takes out is
- *  not held, nor of a cell's what it takes out after the headings over the cell or, but for a numeral kept as text, after
+ *  not held, nor of a cell or its formula what it takes out after the headings over the cell or, but for a numeral kept as text, after
  *  its row's words (`CellBeside` of `found/redaction`); a cell the file types stays. Nor is it held of a table's column
  *  that these name; a defined name or a table's that holds any is held as another, the same wherever it stands; and the
- *  name of a sheet is held and answered everywhere under what is left of it, its place in the workbook after that in
+ *  name of a sheet is held and answered everywhere under what is left of it, its place after that in
  *  parentheses where two would be alike. Lint and a recompute go by the file's own cells. It carries no rung, on the ground of an observation. */
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:88xr2y — A live cloud spreadsheet is never an engine

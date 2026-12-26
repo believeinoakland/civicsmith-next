@@ -657,20 +657,32 @@ export const Cases = casesObject({
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   "a telephone number that only its column's heading or its row's words name is held nowhere, and a row's sum stays":
     async (s) => {
-      const w = await world(s, { sheets: worker({}) });
+      const computed = { B6: "612 345 671", B7: "612 345 672", B8: "612 345 673" };
+      const w = await world(s, { sheets: worker(computed, null, { kind: "text" }) });
       const rows = [
         [{ text: "Name" }, { text: "Phone" }, { text: "Code" }],
         [{ text: "Ada Park" }, { text: "612 345 678" }, { text: "612 345 670" }],
         [{ text: "Bo Lund" }, { formula: "B2", cached: { text: "612 345 678" } }, null],
         [{ text: "Telephone" }, null, { text: "45000" }],
         [{ text: "Telephone" }, null, { text: "612 345 679" }],
+        // What a formula quotes, and what the engine finds where the file says another thing, or nothing.
+        [{ text: "Cy" }, { formula: 'HYPERLINK("a","612 345 671")', cached: { text: "n/a" } }, null],
+        [{ text: "Di" }, { formula: "B2", cached: { text: "" } }, null],
+        [
+          { text: "Ed" },
+          { formula: "B2", cached: { number: "7" } },
+          { formula: '"612 345 674"', cached: { text: "" } },
+        ],
       ];
-      await added(w, spreadsheet([{ name: "Model", rows }]));
-      const held = everyRow(s);
+      const id = await added(w, spreadsheet([{ name: "Model", rows }]));
+      const { differing } = await wrote(w, recomputeWorkbook, { calculation: id });
       assert.deepEqual(
-        ["612 345 678", "612 345 679", "612 345 670", "45000"].map((one) => held.includes(one)),
-        [false, false, true, true],
+        differing.map(({ cell, computed }) => [cell, computed]),
+        ["B6", "B7", "B8"].map((cell) => [cell, "[telephone number left out]"]),
       );
+      const held = everyRow(s);
+      const kept = [670, 671, 672, 673, 674, 678, 679].filter((end) => held.includes(`612 345 ${end}`));
+      assert.deepEqual([kept, held.includes("45000")], [[670, 674], true]);
     },
 
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published

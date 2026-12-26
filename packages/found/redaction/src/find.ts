@@ -27,6 +27,8 @@ import { findInPdf } from "./pdf/find.ts";
 import { type Piece, readWhole } from "./reading.ts";
 import { bytesOf, formatOf } from "./redact.ts";
 import { Refused, unreadable } from "./refusal.ts";
+import { type CellIn, rowsIn, type TextRow, valuesIn } from "./values.ts";
+import { besideInWeb, webCellsOf } from "./web.ts";
 import { fold } from "./words.ts";
 import { expand } from "./xml.ts";
 
@@ -69,16 +71,22 @@ async function findInText<T extends Stretch>(
   const { pieces, images } = await readWhole(bytes, format, charset, yieldNow);
   const found: FoundPlace<T>[] = [];
   const sheets = new Set<string>();
+  // Menus, headers and footers of a page are no passage of it, and are shown all the same.
+  const page = format === "html" ? decodeText(bytes as ByteInput, { declared: charset, kind: "html" }) : null;
+  if (page?.ok === false) throw unreadable("damaged");
+  const shown = page?.text.replace(/^\ufeff/, "") ?? "";
+  const web = format === "html" ? webCellsOf(shown) : null;
   const told = besideIn(pieces);
+  const inWeb = await besideInWeb(pieces, web, yieldNow);
+  const values = format === "json" || format === "xml" ? valuesIn(pieces, format) : null;
+  const parted = format === "text" ? await rowsIn(pieces) : null;
   for (const [i, piece] of pieces.entries()) {
     if (piece.place.kind === "sheet-range" && piece.kind === "sheet-rows") sheets.add(piece.place.sheet);
-    else if (piece.kind === "table-row") found.push(...inWebRow(look, piece, told.beside.get(i) ?? []));
+    else if (piece.kind === "table-row") found.push(...inWebRow(look, piece, inWeb.get(i) ?? []));
     else if (piece.cells.length > 0) found.push(...amongCells(look, piece));
-    else if (format === "json" || format === "xml") found.push(...amongNamed(look, piece, format));
-    else {
-      const [beside = null] = told.beside.get(i) ?? [];
-      found.push(...at(piece, look(piece.text, "passage", beside, piece.place)));
-    }
+    else if (values !== null) found.push(...amongValues(look, piece, values.get(i) ?? []));
+    else if (parted?.has(i) === true) found.push(...amongRows(look, piece, parted.get(i) ?? []));
+    else found.push(...at(piece, look(piece.text, "passage", told.beside.get(i) ?? null, piece.place)));
     const row = told.rows.get(i);
     if (row !== undefined) found.push(...inRow(look, row));
   }
@@ -93,9 +101,6 @@ async function findInText<T extends Stretch>(
     for (const [i, sheet] of names.entries()) found.push(...inRows(look, sheet, await cellsOf(read[i])));
   }
   if (format !== "html") return { found, unread: unreadPictures(images, new Set()) };
-  // Menus, headers and footers of a page are no passage of it, and are shown all the same.
-  const page = decodeText(bytes as ByteInput, { declared: charset, kind: "html" });
-  if (!page.ok) throw unreadable("damaged");
   const said = new Set(found.map(({ words }) => fold(words).letters));
   const looking = (line: string, beside: CellBeside | null): void => {
     for (const of of look(line, "passage", beside, WHOLE)) {
@@ -105,55 +110,20 @@ async function findInText<T extends Stretch>(
       found.push({ of, words, at: WHOLE, places: [] });
     }
   };
-  for (const line of linesOf(page.text)) looking(line, null);
-  let table = new WebTable();
-  for (const { cells, over, isApart } of webRowsOf(page.text)) {
-    if (isApart) table = new WebTable();
-    const beside = table.next(cells, over);
-    for (const [n, cell] of cells.entries()) if (cell !== "") looking(cell, beside[n] ?? null);
-  }
-  return { found, unread: /<(?:img|svg|canvas|object|embed|picture)\b|data:image\//i.test(page.text) ? [WHOLE] : [] };
+  for (const line of linesOf(shown)) looking(line, null);
+  for (const { words, beside } of web?.all ?? []) if (words !== "") looking(words, beside);
+  return { found, unread: /<(?:img|svg|canvas|object|embed|picture)\b|data:image\//i.test(shown) ? [WHOLE] : [] };
 }
 
 const HIDDEN = /<!--[\s\S]*?-->|<(script|style|template|noscript)\b[\s\S]*?<\/\1\s*>/gi;
-/** A page's markup without its scripts and styles, and without the tags that part no words. */
-const shownOf = (html: string): string =>
-  html
-    .replace(HIDDEN, "\n")
-    .replace(/<\/?(?:a|abbr|b|bdi|bdo|em|font|i|mark|small|span|strong|sub|sup|time|u)\b[^>]*>/gi, "");
-const textOf = (one: string): string => expand(one).replace(/\s+/g, " ").trim();
 /** Every text a page's markup holds, but for its scripts and styles, a line for each of its blocks. */
 const linesOf = (html: string): readonly string[] =>
-  shownOf(html)
+  html
+    .replace(HIDDEN, "\n")
+    .replace(/<\/?(?:a|abbr|b|bdi|bdo|em|font|i|mark|small|span|strong|sub|sup|time|u)\b[^>]*>/gi, "")
     .split(/<[^>]*>/)
-    .map(textOf)
+    .map((one) => expand(one).replace(/\s+/g, " ").trim())
     .filter((one) => one !== "");
-
-/** A row of a table as a page's markup holds it: the words of its cells, those over several columns or rows, and whether
- *  other words stand between it and the row before. */
-type WebRow = { readonly cells: string[]; readonly over: Piece["over"][number][]; readonly isApart: boolean };
-const spanned = (attributes: string, of: "colspan" | "rowspan"): number =>
-  Math.max(1, Number(new RegExp(`${of}\\s*=\\s*["']?\\s*(\\d{1,5})`, "i").exec(attributes)?.[1] ?? 1));
-function* webRowsOf(html: string): Generator<WebRow> {
-  let row: WebRow | null = null;
-  let isApart = false;
-  for (const [, tag = "", attributes = "", text = ""] of shownOf(html).matchAll(/<([^\s>]*)([^>]*)>([^<]*)/g)) {
-    const name = tag.toLowerCase();
-    if (/^\/?(?:tr|table)$/.test(name)) {
-      if (row !== null) yield row;
-      row = name === "tr" ? { cells: [], over: [], isApart } : null;
-      if (row !== null) isApart = false;
-    }
-    const words = textOf(text);
-    if (row === null) isApart ||= words !== "";
-    else if (name === "td" || name === "th") {
-      const [columns, rows] = [spanned(attributes, "colspan"), spanned(attributes, "rowspan")];
-      if (columns > 1 || rows > 1) row.over.push({ cell: row.cells.length, columns, rows });
-      row.cells.push(words);
-    } else if (words !== "" && row.cells.length > 0) row.cells.push(`${row.cells.pop()} ${words}`.trim());
-  }
-  if (row !== null) yield row;
-}
 
 const wordsAt = ({ text, runs }: Piece, { from, to }: Stretch) => ({
   words: text.slice(from, to),
@@ -250,57 +220,85 @@ function* inWebRow<T extends Stretch>(
   }
 }
 
-/** What stands in an element that holds a table among its other words, as a slide does: in its whole text, in each cell
- *  by itself, and in each row. What several of these find is given once, the longest of those that hold each other. */
+/** What stands in an element that holds a table among its other words, as a slide does: in what stands outside its
+ *  tables, in each cell by itself, and in each row. Two cells beside each other are never read as one text but in their
+ *  row, since any two figures would make a number. */
 function amongCells<T extends Stretch>(look: Look<T>, piece: Piece): readonly FoundPlace<T>[] {
   const { text, cells, place } = piece;
-  const found = new Among(piece, look(text, "passage", null, place));
+  const found = new Among<T>(piece);
   const tables = new Map<number, Table>();
+  const counts = new Map<number, number>();
+  for (const { table } of cells) counts.set(table, (counts.get(table) ?? 0) + 1);
+  let outside = 0;
+  const looking = (from: number, to: number): void => {
+    if (/\S/.test(text.slice(from, to))) found.add(from, look(text.slice(from, to), "passage", null, place));
+  };
   for (const row of rowsOf(cells)) {
     const [first] = row as readonly [Cell];
     const table = tables.get(first.table) ?? new Table();
     tables.set(first.table, table);
     const beside = table.next(row.map(({ from, to, column }) => [column - 1, text.slice(from, to)]));
-    for (const { from, to, column } of row)
-      found.add(from, look(text.slice(from, to), "passage", beside.get(column - 1) ?? null, place));
-    if (row.length < 2) continue;
-    const line = row
-      .map(({ from, to }, n) => text.slice(from, to) + "\t".repeat((row[n + 1]?.from ?? to) - to))
-      .join("");
-    const isAcross = ({ from, to }: T): boolean =>
-      row.filter((one) => one.from < first.from + to && one.to > first.from + from).length > 1;
-    found.add(first.from, look(line, "row", null, place).filter(isAcross));
+    amongRow(
+      found,
+      look,
+      piece,
+      row.map(({ from, to, column }) => ({ from, to, beside: beside.get(column - 1) ?? null })),
+    );
+    // One cell alone has no other beside it, and is a box around some of the words.
+    if ((counts.get(first.table) ?? 0) < 2) continue;
+    looking(outside, first.from);
+    outside = Math.max(outside, row.at(-1)?.to ?? 0);
   }
+  looking(outside, text.length);
   return found.apart();
 }
 type Cell = Piece["cells"][number];
+type InRow = Pick<CellIn, "from" | "to" | "beside">;
 
-/** A value with its name before it: as JSON writes a member, of one value or a list of them; and as XML writes an element
- *  of words alone, and an attribute. */
-const NAMED = {
-  json: [/"(?<name>(?:[^"\\]|\\.){1,120})"\s*:\s*(?<says>"(?:[^"\\]|\\.)*"|[\d.+-]+|\[[^[\]{}]*\])/dg],
-  xml: [
-    /<(?<name>[^\s<>/=!?"']+)[^<>]*>(?<says>[^<>]+)(?=<\/)/dg,
-    /(?<=\s)(?<name>[^\s<>/="']+)\s*=\s*(?<says>"[^"<>]*"|'[^'<>]*')/dg,
-  ],
-} as const;
-/** Each value in what a name says, without its quotation marks. */
-const VALUES = { json: /"((?:[^"\\]|\\.)*)"|[\d.+-]+/dg, xml: /[^"']+/dg } as const;
+/** Whether a stretch reaches into a second of a row's cells. */
+const isAcross = ({ from, to }: Stretch, row: readonly InRow[]): boolean =>
+  row.filter((one) => one.from < to && one.to > from).length > 1;
+
+/** Adds what stands in each cell of a row by itself, and what stands in several. */
+function amongRow<T extends Stretch>(found: Among<T>, look: Look<T>, piece: Piece, row: readonly InRow[]): void {
+  const { text, place } = piece;
+  for (const { from, to, beside } of row) found.add(from, look(text.slice(from, to), "passage", beside, place));
+  const [first] = row;
+  if (first === undefined || row.length < 2) return;
+  const line = row
+    .map(({ from, to }, n) => text.slice(from, to) + "\t".repeat(Math.max(0, (row[n + 1]?.from ?? to) - to)))
+    .join("");
+  const across = look(line, "row", null, place).filter(({ from, to }) =>
+    isAcross({ from: first.from + from, to: first.from + to }, row),
+  );
+  found.add(first.from, across);
+}
+
+/** What stands in a text whose lines are rows: in all of it, in each cell by itself, and in each row. */
+function amongRows<T extends Stretch>(look: Look<T>, piece: Piece, rows: readonly TextRow[]): readonly FoundPlace<T>[] {
+  const found = new Among<T>(piece);
+  // Blanks part the groups of a number too, so what a tab parts is read as one by nobody who sees no cells.
+  const byTabs = rows.filter(({ delimiter }) => delimiter === "\t").flatMap(({ cells }) => cells);
+  let next = 0;
+  for (const one of look(piece.text, "passage", null, piece.place)) {
+    while ((byTabs[next]?.to ?? Number.POSITIVE_INFINITY) <= one.from) next++;
+    if ((byTabs[next + 1]?.from ?? Number.POSITIVE_INFINITY) >= one.to) found.add(0, [one]);
+  }
+  for (const { cells } of rows) amongRow(found, look, piece, cells);
+  return found.apart();
+}
+
 /** What stands in a text of data: in all of it, and in each value by itself, whose name is told as its heading, since the
  *  marks between the two part them for whoever looks at the whole. */
-function amongNamed<T extends Stretch>(look: Look<T>, piece: Piece, format: "json" | "xml"): readonly FoundPlace<T>[] {
+function amongValues<T extends Stretch>(
+  look: Look<T>,
+  piece: Piece,
+  values: readonly InRow[],
+): readonly FoundPlace<T>[] {
   const { text, place } = piece;
-  const found = new Among(piece, look(text, "passage", null, place));
-  for (const pattern of NAMED[format])
-    for (const { groups, indices } of text.matchAll(pattern)) {
-      const beside = { column: [groups?.name ?? ""], row: null, before: "", after: "" };
-      const says = groups?.says ?? "";
-      const begins = indices?.groups?.says?.[0] ?? 0;
-      for (const { indices: at } of says.matchAll(VALUES[format])) {
-        const [from, to] = (format === "json" ? at?.[1] : undefined) ?? at?.[0] ?? [0, 0];
-        if (from < to) found.add(begins + from, look(says.slice(from, to), "passage", beside, place));
-      }
-    }
+  const found = new Among<T>(piece);
+  found.add(0, look(text, "passage", null, place));
+  for (const { from, to, beside } of values) found.add(from, look(text.slice(from, to), "passage", beside, place));
   return found.apart();
 }
 
@@ -308,9 +306,8 @@ function amongNamed<T extends Stretch>(look: Look<T>, piece: Piece, format: "jso
 class Among<T extends Stretch> {
   readonly #piece: Piece;
   readonly #found: { readonly of: T; readonly from: number; readonly to: number }[] = [];
-  constructor(piece: Piece, whole: readonly T[]) {
+  constructor(piece: Piece) {
     this.#piece = piece;
-    this.add(0, whole);
   }
   add(from: number, all: readonly T[]): void {
     for (const of of all) this.#found.push({ of, from: from + of.from, to: from + of.to });
@@ -340,55 +337,21 @@ function rowsOf(cells: readonly Cell[]): readonly (readonly Cell[])[] {
   return rows;
 }
 
-/** The most columns of a web page's table of which it is told where cells over several rows or columns end. */
-const WIDEST = 256;
-
-/** Goes down a web page's table, each of whose cells may be over several columns and rows, and answers for each cell of a
- *  row what stands beside it. */
-class WebTable {
-  readonly #table = new Table();
-  /** How many of the rows to come each column is taken in by a cell above. */
-  readonly #taken: number[] = [];
-
-  next(cells: readonly string[], over: Piece["over"]): readonly (CellBeside | null)[] {
-    const spans = new Map(over.map((one) => [one.cell, one]));
-    const begun: (readonly [from: number, to: number, rows: number])[] = [];
-    let column = 0;
-    const columns = cells.map((_, n) => {
-      while ((this.#taken[column] ?? 0) > 0) column++;
-      const from = column;
-      const { columns = 1, rows = 1 } = spans.get(n) ?? {};
-      column = from < WIDEST ? Math.min(from + columns, WIDEST) : from + 1;
-      if (rows > 1 && from < WIDEST) begun.push([from, column, rows]);
-      return from;
-    });
-    for (const [at, left] of this.#taken.entries()) if (left > 0) this.#taken[at] = left - 1;
-    for (const [from, to, rows] of begun) for (let at = from; at < to; at++) this.#taken[at] = rows - 1;
-    const filled = cells.flatMap((cell, n) => (/\S/.test(cell) ? [[columns[n] as number, cell] as const] : []));
-    const beside = this.#table.next(filled);
-    return columns.map((at) => beside.get(at) ?? null);
-  }
-}
-
 /** What stands beside the cells of a text's tables. */
 type Told = {
-  /** For a paragraph of a cell, by its place among the pieces, what stands beside that cell; for a web page's row, what
-   *  stands beside each of its cells. */
-  readonly beside: ReadonlyMap<number, readonly (CellBeside | null)[]>;
+  /** For a paragraph of a cell, by its place among the pieces, what stands beside that cell. */
+  readonly beside: ReadonlyMap<number, CellBeside>;
   /** The rows of a word-processing document's tables, each by the last of its paragraphs. */
   readonly rows: ReadonlyMap<number, readonly (RowCell | null)[]>;
 };
 
-/** Goes through the tables of a document, or of a web page, where rows that follow each other are read as one table. */
+/** Goes through the tables of a word-processing document. */
 function besideIn(pieces: readonly Piece[]): Told {
-  const beside = new Map<number, readonly (CellBeside | null)[]>();
+  const beside = new Map<number, CellBeside>();
   const rows = new Map<number, readonly (RowCell | null)[]>();
   // The paragraphs of each cell of a document, by its table, its row and its column, each from 0.
   const tables: number[][][][] = [];
-  let web: WebTable | null = null;
-  for (const [i, { kind, text, cell, over }] of pieces.entries()) {
-    web = kind === "table-row" ? (web ?? new WebTable()) : null;
-    if (web !== null) beside.set(i, web.next(text.split("\t"), over));
+  for (const [i, { kind, cell }] of pieces.entries()) {
     if (kind !== "table-cell" || cell?.cell === undefined) continue;
     const { left, top } = readRange({ kind: "sheet-cell", ref: cell.ref, sheet: "", cell: cell.cell }, 0);
     tables[cell.table] ??= [];
@@ -409,7 +372,8 @@ function besideIn(pieces: readonly Piece[]): Told {
       let last = 0;
       for (const [column, held] of row.entries())
         for (const i of held ?? []) {
-          beside.set(i, [said.get(column) ?? null]);
+          const one = said.get(column);
+          if (one !== undefined) beside.set(i, one);
           last = Math.max(last, i);
         }
       rows.set(last, cells);

@@ -126,6 +126,7 @@ test("in a text, a document and a table each is found where it stands, and its p
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 test("a cell is given its headings and its row's words in each format that has tables, and is taken out by its places", async () => {
   const number = "612 345 678";
+  const named = ["Phone"];
   const made = (name: string, part: string, ...words: readonly (readonly [string, string])[]) =>
     changed(fixture(name), { [part]: (xml) => words.reduce((now, [was, is]) => now.replace(was, is), xml) });
   // A title, then headings in two rows, one of them over two columns; and what isn't a heading further down.
@@ -134,6 +135,12 @@ test("a cell is given its headings and its row's words in each format that has t
   const rows = `<table><tr><th rowspan="2">Unit</th><th colspan="2">Staff</th><th rowspan="2">Phone</th></tr>
 <tr><th>First</th><th>Last</th></tr><tr><td>Parks</td><td>Ann</td><td>Lee</td><td>${number}</td></tr></table>`;
   const web = `<html><body><main><p>Staff</p>${rows}</main></body></html>`;
+  // A cell goes past no end of its group of rows, a row that shows nothing is a row, one table goes on under another's
+  // headings, and one within a cell has its own columns.
+  const page = (inner: string) => utf8(`<html><body><main><p>Staff</p>${inner}</main></body></html>`);
+  const wide = `<tr><th rowspan="2">Name</th><th rowspan="2">Phone</th><th rowspan="2">Fund</th></tr>`;
+  const ann = (within = "") => `<tr><td>Ann${within}</td><td>${number}</td><td>700 100 200</td></tr></table>`;
+  const beyond = { column: named, row: "Ann", before: "Ann", after: "700 100 200" };
   const footer = `<html><body><main><p>Staff</p></main><footer>${rows}</footer></body></html>`;
   const inCells = (tag: string, inner: (text: string) => string, ...cells: readonly string[]) =>
     cells.map((one) => `<${tag}>${inner(one)}</${tag}>`).join("");
@@ -147,12 +154,16 @@ test("a cell is given its headings and its row's words in each format that has t
   const ofSlide = grid(["a:tbl", "a:tr", "a:tc"], (t) => `<a:txBody><a:p><a:r><a:t>${t}</a:t></a:r></a:p></a:txBody>`);
   const inFrame = grid(["table:table", "table:table-row", "table:table-cell"], (t) => `<text:p>${t}</text:p>`);
   const inHeader = grid(["w:tbl", "w:tr", "w:tc"], (t) => `<w:p><w:r><w:t>${t}</w:t></w:r></w:p>`);
-  const named = ["Phone"];
   const marsh = { column: named, row: "Peter Marsh", before: "Peter Marsh", after: "" };
   const paid = { column: named, row: "Maria Gonzalez", before: "Maria Gonzalez\t125000", after: "" };
   const cases = [
     [utf8(csv), { column: ["Phone", "Cell", "Phone Cell"], row: "Bo", before: "n/a", after: "5" }, "text/csv"],
     [utf8(web), { column: named, row: "Parks", before: "Lee", after: "" }],
+    [page(`<table><thead>${wide}</thead><tbody>${ann()}`), beyond],
+    [page(`<table>${wide}<tr></tr>${ann()}`), beyond],
+    [page(`<table>${wide}<tr><td></td></tr>${ann()}`), beyond],
+    [page(`<table>${wide}</table><table>${ann()}`), beyond],
+    [page(`<table>${wide}<tr></tr>${ann("<table><tr><td>a</td><td>b</td></tr></table>")}`), beyond],
     [
       made("deck.pptx", "ppt/slides/slide1.xml", [
         "</p:spTree>",
@@ -173,10 +184,38 @@ test("a cell is given its headings and its row's words in each format that has t
       "application/json",
     ],
     [
+      utf8(JSON.stringify({ phones: [{ kind: "home", value: number }], value: "7" }, null, 2)),
+      { column: ["value", "phones value"], row: null, before: "", after: "" },
+      "application/json",
+    ],
+    [
+      utf8(
+        JSON.stringify(
+          [
+            ["Name", "Phone"],
+            ["Ann", number],
+          ],
+          null,
+          2,
+        ),
+      ),
+      { column: named, row: "Ann", before: "Ann", after: "" },
+      "application/json",
+    ],
+    [
       utf8(`<?xml version="1.0"?><staff><name>Ann</name><who phone="${number}">Ann</who></staff>`),
-      { column: ["phone"], row: null, before: "", after: "" },
+      { column: ["phone", "who phone"], row: null, before: "", after: "" },
       "application/xml",
     ],
+    ...[`\n  ${number}\n`, `<![CDATA[${number}]]>`].map(
+      (held) =>
+        [
+          utf8(`<?xml version="1.0"?>\n<staff>\n<phone>${held}</phone>\n</staff>`),
+          { column: ["phone", "staff phone"], row: null, before: "", after: "" },
+          "application/xml",
+        ] as const,
+    ),
+    [utf8(`Name;Phone\nAnn;${number}\n`), { column: named, row: "Ann", before: "Ann", after: "" }, "text/markdown"],
     [made("report.docx", "word/header1.xml", ["</w:hdr>", `${inHeader}</w:hdr>`]), marsh],
     [made("report.docx", "word/document.xml", ["510-555-0147", number]), marsh],
     [made("report.odt", "content.xml", ["510-555-0147", number]), marsh],
@@ -199,6 +238,28 @@ test("a cell is given its headings and its row's words in each format that has t
   const told: unknown[] = [];
   await findPlaces(utf8(footer), (text, _, said) => (text === number && said !== null && told.push(said.column), []));
   assert.deepEqual(told, [named]);
+});
+
+test("two cells beside each other among a slide's words are never read as one text, and what stands in both is their row's", async () => {
+  const cell = (t: string) => `<a:tc><a:txBody><a:p><a:r><a:t>${t}</a:t></a:r></a:p></a:txBody></a:tc>`;
+  const row = (...cells: readonly string[]) => `<a:tr>${cells.map(cell).join("")}</a:tr>`;
+  const table = `<a:tbl>${row("Fund", "Phone")}${row("510", "555 0142")}${row("12", "Quay Street")}</a:tbl>`;
+  const file = changed(fixture("deck.pptx"), {
+    "ppt/slides/slide1.xml": (xml) =>
+      xml.replace(
+        "</p:spTree>",
+        `<p:graphicFrame><a:graphic><a:graphicData>${table}</a:graphicData></a:graphic></p:graphicFrame></p:spTree>`,
+      ),
+  });
+  const words = async (pattern: RegExp, only: LookedAt | null = null) => {
+    const look = looking(pattern);
+    const all = await findPlaces(file, (text, of) => (only === null || of === only ? look(text, of) : []));
+    assert.ok(all.ok);
+    return all.found.map((one) => one.words.trim());
+  };
+  assert.deepEqual(await words(/\d+(?:\s\d+)+/g, "passage"), ["555 0142"]);
+  assert.deepEqual(await words(/Phone\s\d+/g, "passage"), []);
+  assert.deepEqual(await words(ADDRESS), ["12\nQuay Street"]);
 });
 
 test("a web page's footer is looked through too, though no place names it, and one that shows a picture is unread", async () => {
