@@ -51,7 +51,7 @@ async function headOf(eyes: Eyes, known: Known, one: VersionRow, pins: readonly 
     why: writtenAt(one.act, words, SLOTS.reason),
     by: one.by,
     at: one.at,
-    moved: eyes.briefing(packet, one)?.moved === true || (await eyes.moved(pins, made)),
+    moved: (await eyes.briefing(packet, one))?.moved === true || (await eyes.moved(pins, made)),
   };
 }
 
@@ -149,7 +149,7 @@ async function holdsOf(
   }));
 
   let brief: Holds["brief"] = one.brief === "own" ? writtenAt(one.act, words, SLOTS.brief) : null;
-  const briefing = eyes.briefing(packet, one);
+  const briefing = await eyes.briefing(packet, one);
   if (briefing !== null) {
     const { template, version, words: says, blanks } = briefing;
     if (briefing.isGone) isGone = true;

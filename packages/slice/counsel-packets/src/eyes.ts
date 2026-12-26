@@ -261,11 +261,11 @@ export class Eyes {
   }
   /** The template a version is briefed by, read anew: its words, `null` once they are gone, its blanks as the call reads
    *  them, and whether it is held or offered otherwise than when the version was made. */
-  briefing(packet: PacketRow, { brief, template, templateVersion }: VersionRow) {
+  async briefing(packet: PacketRow, { brief, template, templateVersion }: VersionRow) {
     if (brief !== "template" || template === null) return null;
-    return this.#once(`briefing ${template} ${templateVersion}`, () => {
+    return this.#once(`briefing ${template} ${templateVersion}`, async () => {
       const action = packet.action === null ? null : (this.action(packet.action)?.action ?? null);
-      const now = briefingOf(this.state.given.filings, this.ctx, template, templateVersion, action);
+      const now = await briefingOf(this.state.given.filings, this.ctx, template, templateVersion, action);
       const words = now.ok ? now.value.words : null;
       const isGone = words === null;
       const moved = isGone || !now.ok || now.value.refusedFor !== null;

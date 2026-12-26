@@ -73,7 +73,7 @@ export function normsOf(state: State, ctx: CallContext, norms: readonly string[]
   return accept(norms as readonly NormId[]);
 }
 
-/** Judges what a packet states, but for the findings it names and what they rest on, which have to be waited for. What
+/** Judges what a packet states, but for the findings it names, what they rest on and the template it is briefed by, which have to be waited for. What
  *  the caller may not see is told of first, then what they may do, and only then what is wrong with what they wrote. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export function judged(eyes: Eyes, asked: C.PacketAsked) {
@@ -155,16 +155,19 @@ export function judged(eyes: Eyes, asked: C.PacketAsked) {
   if (action?.tier.governs === "not_without_counsel" && asked.counsel === null)
     return refuseAt("counsel_missing", action.action);
   const template = asked.brief !== null && "template" in asked.brief ? asked.brief : null;
-  if (template !== null) {
-    const { filings } = state.given;
-    const briefing = briefingOf(filings, ctx, template.template, template.version, action?.action ?? null);
-    if (!briefing.ok) return refuseAt(briefing.code, template.template);
-    if (briefing.value.refusedFor !== null) return refuseAt(briefing.value.refusedFor, template.template);
-  }
   return accept({
     ...{ packet, latest, project, action, about: about.value, pressure, theories, template },
     ...{ own: asked.brief !== null && template === null, words: markedBy(words.value, theories) },
   } satisfies Judged);
+}
+/** Why the template a packet is to be briefed by is none for it, or `null`. It is waited for, so whoever writes asks it
+ *  last: one retired after that is kept, and the packet reads as moved. */
+export async function templateRefused({ state, ctx }: Eyes, { template, action }: Judged) {
+  if (template === null) return null;
+  const { filings } = state.given;
+  const briefing = await briefingOf(filings, ctx, template.template, template.version, action?.action ?? null);
+  const code = briefing.ok ? briefing.value.refusedFor : briefing.code;
+  return code === null ? null : refuseAt(code, template.template);
 }
 /** What was proposed carries no mark but the proposal's own: that it is the machine's, or a member's. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown

@@ -21,7 +21,7 @@ import type { NormId } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { PACKET_STATE, PACKET_TYPE, PRODUCED_BY } from "./declare.ts";
 import { barsOf, Eyes, isBar, type Named, type Pin, projectsOf, thingOf, type Was, type Why, wasOf } from "./eyes.ts";
-import { type Judged, judged, overOf, PACKET_MAX } from "./judge.ts";
+import { type Judged, judged, overOf, PACKET_MAX, templateRefused } from "./judge.ts";
 import { shownOf } from "./show.ts";
 import { runIn, type State } from "./state.ts";
 import { PACKET, PIN, THEORY, VERSION, WORDS } from "./tables.ts";
@@ -157,6 +157,8 @@ export async function assembleRun(state: State, ctx: CallContext, asked: C.Packe
     challenged.push(judgedHere);
   }
   const pins = await pinsOf(before, first.value, challenged);
+  const unoffered = await templateRefused(before, first.value);
+  if (unoffered !== null) return unoffered;
 
   const written = state.transact(ctx, (tx) => {
     const now = new Eyes(state, ctx);
