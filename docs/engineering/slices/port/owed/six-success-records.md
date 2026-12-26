@@ -30,6 +30,14 @@ Written to its contract, by [`six-determinations-contracts.md`](six-determinatio
   - *When another team's edition was published* reads as not known (`publishedOn`): nothing that comes with one says it.
   - *Whoever can't read the project* is answered as where it can't be told (`null`).
   - *Where whose acts they are can't be told,* or what a question rests on, both `read` and `movedAfter` answer `null`: the outcome is not told as ended, nor as moved, which would void a held case for good (`8ghvb1`, `4v8k5m`).
+- `nhycx3q0h`, by its way (a): for a reader outside the slot answers what each determination and outcome rests on (`restsOn`), and `slice/case-checks` judges that as it judges any other cite, so that one place says whether a document may go outside. `sees` answers calls alone. *Where nothing says it:*
+  - *What a determination rests on* is what shows its act and dates it, its findings, each norm with what puts it in force for the office and what its rows show, the questions left open, and what shows the cause. One on a held case can't be told outside, since nothing of such a case is public. A comparison drawn on is stated by no case, and isn't asked about.
+  - *What an outcome rests on* is what shows it, and the determinations it is of. How large a harm was, and whom it reached, no case says, so that isn't asked. An outcome whose words were expunged is shown to nobody outside.
+  - *Where the record's answer for an office was made under another id of it,* since corrected, what puts the norm in force for it can't be told, and the sentence is covered. *Tradeoff:* it stays so until somebody records the adoption for the office as it is now.
+  - *A copy's evidence stands* where a determination rests on a document that the case itself states with its source withheld, though a sentence that cites the determination is covered: else one letter from an unnamed source would leave the copy with no evidence.
+  - *A determination whose cause was expunged* may be cited outside still: what is named is the act and its outcome, which stay. A copy that stated the cause ends (`expunged`).
+  - *A cure found in another project* is told to whoever sees both its determinations, as `linkCure` allows, and stands on the newest that took the curing one's place.
+- `SlotMoved.expunged`: told by the feed here and that of `slice/determinations`. A position keeps the determinations a case was given, since one that another took the place of is still what a held case says. *Tradeoff:* any words expunged of a determination count, those of its harm too, which no case states: a void case's text is held back where it needn't be.
 - `app/plane` starts it after `slice/determinations`, with its package, readings, rebuild and team texts; `edge/words` has its words.
 
 ## Contract changed
@@ -44,7 +52,7 @@ Written to its contract, by [`six-determinations-contracts.md`](six-determinatio
 
 ## Owes
 
-- `app/plane`: `determinationsForCases` to `registerDeterminations` once `slice/case-checks` has its code, and `registerOwnActs` once `slice/action-keeping` has: whichever lands second fills the slot. Until the second, no success states a cause or is carried into a case.
+- `app/plane`: `registerOwnActs` once `slice/action-keeping` has its code: whichever lands second fills the slot. Until then no success states a cause or is carried into a case. `registerDeterminations` of `slice/case-checks` is filled here.
 - `app/plane`: a source of `registerRemovedUnderHold` from `successesExpungedUnderHold`, with `over`, once `slice/litigation-holds` has its code.
 - `slice/restore`'s test starts nothing for this package, which rebuilds no table, as with `slice/determinations`.
 - No test here states a determination on another team's finding: the world of tests it rests on brings none in, as with `slice/determinations`.
@@ -52,4 +60,6 @@ Written to its contract, by [`six-determinations-contracts.md`](six-determinatio
 ## Must act
 
 - `slice/success-records` `SuccessRecordsStart`, `OutcomeCarried` -> none: `app/plane` alone starts it, in this pull request, and nobody else reads what waits.
+- `slice/case-checks` `DeterminationsForCases` -> none: `sees` takes a call alone, and `restsOn` is new; `slice/success-records` fills it, in this pull request. On branches, so by hand as they merge this in: the slots of the tests' world of `slice/case-preparation` give `restsOn`.
+- `slice/case-checks` `registerDeterminations`, `tellOutcomes` -> none: their comments name the package that fills the slot.
 - `slice/success-records` * -> none: its items are bound to their code, and promise the same.

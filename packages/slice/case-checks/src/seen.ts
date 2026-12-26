@@ -76,7 +76,7 @@ export const versionHeld = (state: State, ctx: CallContext, question: string, ve
   basesOf(state, ctx, question)?.find((one) => one.version === version)?.digest ?? null;
 
 /** What the packages that fill the slots say of one act, determination or outcome; no where the slot is empty. */
-export const slotSees = (state: State, ctx: CallContext | null, project: Id<string>, cite: DraftCite): boolean => {
+export const slotSees = (state: State, ctx: CallContext, project: Id<string>, cite: DraftCite): boolean => {
   if (cite.to === "action") return state.outwardActs?.sees(ctx, project, [cite.action])[0] === true;
   const { determinations } = state;
   if (cite.to === "determination") return determinations?.sees(ctx, project, [cite])[0] === true;

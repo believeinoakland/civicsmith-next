@@ -215,7 +215,20 @@ export async function breach(w: World) {
   const id = await determined("noncompliant");
   /** A later act of the board's that kept the rule, as the team found. */
   const kept = async () => determined("compliant", await event(w, day("2024-09-10")));
-  return { id, act, asked, determined, kept, norm: its.norm, found, case: found.edition.case as string, minutes };
+  /** The norm that adopts the rule, and the documents that show the breach by it. */
+  const shown = { adopting: by.norm, documents: [its.document, by.document, minutes.document as string] };
+  return {
+    id,
+    act,
+    asked,
+    determined,
+    kept,
+    shown,
+    norm: its.norm,
+    found,
+    case: found.edition.case as string,
+    minutes,
+  };
 }
 type Breach = Awaited<ReturnType<typeof breach>>;
 

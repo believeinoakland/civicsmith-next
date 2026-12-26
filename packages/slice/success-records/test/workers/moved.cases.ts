@@ -1,15 +1,21 @@
 // Whether anything a case is given moved, though it was undone, and though nobody noted it yet.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { endCure, supersede } from "@civicsmith/slice-determinations";
+import {
+  determine,
+  endCure,
+  expungeFromDeterminations,
+  readDetermination,
+  supersede,
+} from "@civicsmith/slice-determinations";
 import { reopenQuestion } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { askForDate } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, type World } from "@civicsmith/world";
+import { DUES, TIPS, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
-import { carryOutcome, type OutcomeCarriedAsked, withdrawCarried } from "../../contract.ts";
+import { carryOutcome, expungeFromSuccessRecords, type OutcomeCarriedAsked, withdrawCarried } from "../../contract.ts";
 import { caseOf } from "./given.ts";
 import {
   answered,
@@ -70,6 +76,41 @@ export const Cases = casesObject({
     await w.done("ann", supersede, { determination: its.id, by, reason: says("The minutes were found.") });
     assert.deepEqual([moved(), moved()], [true, false]);
   },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a case is told that words it was given were removed for good, of a determination that another took the place of too":
+    async (state, env) => {
+      const w = world(state, env);
+      const its = await breach(w);
+      const { slot, of } = caseOf(w, its.found);
+      let last: string | null = null;
+      const gone = () => {
+        const now = slot.movedAfter(TIPS, of, last);
+        last = now?.next ?? null;
+        return now?.expunged;
+      };
+      const cause = { says: says("The clerk was away."), shownBy: [{ piece: its.minutes }] };
+      const { determination } = await w.done("ann", determine, {
+        project: TIPS,
+        ...{ ...(await its.asked("noncompliant")), cause },
+      });
+      const act = (await w.done("ann", readDetermination, { determination })).determination.cause?.says.act;
+      assert.equal(gone(), false);
+      const by = await its.asked("compliant");
+      await w.done("ann", supersede, { determination, by, reason: says("The minutes were found.") });
+      assert.equal(gone(), false);
+      const ground = { ground: "unlawful_to_hold" } as const;
+      const reason = "It named a witness.";
+      await w.done("ann", expungeFromDeterminations, { what: [{ act: act ?? "" }], ground, reason });
+      assert.deepEqual([gone(), gone()], [true, false]);
+
+      const part = await harm(w, its);
+      await putRight(w, its, part);
+      const carried = await carry(w, its, { addressed: part });
+      assert.equal(gone(), false);
+      await w.done("ann", expungeFromSuccessRecords, { acts: [carried], ground, reason });
+      assert.deepEqual([gone(), gone()], [true, false]);
+    },
 
   "a case is told where a determination that stands reads otherwise, one that only an outcome names too": async (
     state,
