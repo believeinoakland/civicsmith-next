@@ -271,6 +271,12 @@ export class Eyes {
   tableOf(side: Side): string | null {
     return "amount" in side ? (this.#readFrom(side.amount)?.table ?? null) : null;
   }
+  /** What that table is kept by here, since its key is a digest of its cells and may not stay once it is expunged. */
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  tableKeptBy(side: Side): string | null {
+    const table = this.tableOf(side);
+    return table === null ? null : (this.state.given.tables(null, table as never)[0]?.standIn ?? table);
+  }
   /** Every place that a side in a table's row was read from, by the declarations of the table the call sees; none for
    *  any other side. */
   #tablePlaces(side: Side): readonly Passage[] {

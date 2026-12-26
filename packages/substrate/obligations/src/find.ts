@@ -24,13 +24,12 @@ import { clauseAt } from "@civicsmith/substrate-contracts";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { normOf, portionOf } from "@civicsmith/substrate-norms";
 import { MODALITIES, namedIn, SOURCE_KINDS } from "@civicsmith/substrate-obligation-forms";
-import type { ObligationFields } from "../contract.ts";
 import { passageKey } from "./citations.ts";
 import { fieldsOf, type Held, heldIds, seenHeld } from "./held.ts";
 import { groundsOf, standingOf } from "./neighbours.ts";
 import { dayOf } from "./occurrences.ts";
 import { accept } from "./outcome.ts";
-import { text, textOrNull } from "./shapes.ts";
+import { text, textOrNull, whole } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { OBLIGATION, VERSION } from "./tables.ts";
 
@@ -59,9 +58,12 @@ const FIELDS: readonly FindField[] = Object.freeze([
 ]);
 
 /** The passages an obligation rests on: its own; its source's, a norm's portion or text and a contract's clause, as the
- *  call may see them; and the document its matter names, whole. */
-function restsOn(state: ObligationsState, ctx: CallContext, fields: ObligationFields): readonly FoundPassage[] {
-  const out: CitedPassage[] = [...namedIn(fields).passages];
+ *  call may see them; and the document its matter names, whole. None of its own in a text that is held no more. */
+function restsOn(state: ObligationsState, ctx: CallContext, held: Held): readonly FoundPassage[] {
+  const fields = fieldsOf(held);
+  const own = [...namedIn(fields).passages];
+  if (fields.matter !== null && "document" in fields.matter) own.push(whole(fields.matter.document));
+  const out: CitedPassage[] = own.filter(({ document }) => !held.gone.has(document));
   const s = fields.source;
   if (s.kind === "norm" || s.kind === "court") {
     const portion = s.path === null ? null : portionOf(state.norms, ctx, s.norm, s.path);
@@ -73,14 +75,8 @@ function restsOn(state: ObligationsState, ctx: CallContext, fields: ObligationFi
     const clause = clauseAt(state.contracts, ctx, s.clause);
     if (clause.ok) out.push(clause.value.clause.passage);
   }
-  if (fields.matter !== null && "document" in fields.matter) out.push(whole(fields.matter.document));
   return [...new Map(out.map((one) => [passageKey(one), one])).values()] as unknown as readonly FoundPassage[];
 }
-
-/** A document cited whole. */
-// canon:twyb3n — A citation that names no part means the whole document; an extent is never empty
-const whole = (document: string): CitedPassage =>
-  ({ document, extent: { kind: "document", ref: "the whole document" } }) as unknown as CitedPassage;
 
 /** Whether an obligation stands on one of the inclusive local days: from the day it was adopted to the day it was
  *  withdrawn; one that stands today may be withdrawn before a day still to come, so then it is undetermined. */
@@ -126,7 +122,7 @@ function foundOf(state: ObligationsState, ctx: CallContext, id: string): FindRec
   );
   const matter = fields.matter !== null && "proceeding" in fields.matter ? [fields.matter.proceeding] : [];
   const concerns = [...new Set([...namedIn(fields).entities, ...matter])] as Id<string>[];
-  const cites = restsOn(state, ctx, fields);
+  const cites = restsOn(state, ctx, held);
   return {
     place: { at: "", id },
     type: OBLIGATION_TYPE,

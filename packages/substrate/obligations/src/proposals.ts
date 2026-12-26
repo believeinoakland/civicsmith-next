@@ -7,7 +7,7 @@ import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
-import { sql } from "@civicsmith/kernel-store";
+import { type Row, sql } from "@civicsmith/kernel-store";
 import {
   judgeUptake,
   newProposalId,
@@ -26,9 +26,11 @@ import { type NormId, type NormKind, normOf, type ProposalId } from "@civicsmith
 import { namedIn } from "@civicsmith/substrate-obligation-forms";
 import type { ObligationFields, ObligationId, ObligationsProposal, OpenObligationsProposal } from "../contract.ts";
 import { holdObligation, judgeForWrite, matterDocument } from "./acts.ts";
+import { type Behind, clauseBehind, documentsIn } from "./behind.ts";
 import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
 import { kindOf } from "./declare.ts";
 import { addressGiven, type FieldCode, judgeProposed } from "./fields.ts";
+import { isSaidStill } from "./held.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { idText, isObject, json, keysAre, memberReason, memberText, passage, text, textOrNull } from "./shapes.ts";
 import { inTransaction, isMember, type ObligationsState, runIn, seesProject } from "./state.ts";
@@ -42,14 +44,19 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
  *  rests on nothing the call must see. */
 const STAND_IN = { kind: "dependency", why: "the norm still proposed" } as const;
 
-/** A source still a proposal in the norms, from outside: the norms proposal, the portion's path and the kind of norm
- *  proposed; `null` where the source is another kind, or the code. */
+/** A source still a proposal in the norms, from outside: the norms proposal, the portion's path, the kind of norm
+ *  proposed and the documents of its text; `null` where the source is another kind, or the code. */
 async function proposedNorm(
   state: ObligationsState,
   ctx: CallContext,
   source: unknown,
 ): Promise<
-  | { readonly proposal: ProposalId; readonly path: PortionPath | null; readonly kind: NormKind | null }
+  | {
+      readonly proposal: ProposalId;
+      readonly path: PortionPath | null;
+      readonly kind: NormKind | null;
+      readonly documents: readonly string[];
+    }
   | null
   | "arguments_malformed"
   | "norm_unknown"
@@ -62,7 +69,8 @@ async function proposedNorm(
     proposal: source.proposal as string,
   });
   if (!read.ok || !("norm" in read.value.proposal)) return "norm_unknown";
-  return { proposal: read.value.id, path: path === null ? null : path.path, kind: read.value.proposal.norm.kind };
+  const { kind, text } = read.value.proposal.norm;
+  return { proposal: read.value.id, path: path === null ? null : path.path, kind, documents: documentsIn(text) };
 }
 
 /** A proposal from outside, judged: its fields' shape and what they rest on as the call may see it (a source still a
@@ -131,10 +139,13 @@ async function adoptedSource(
 /** What judging a proposal answers where it names something not held, or that the call may not see. */
 const UNSEEN: readonly string[] = ["passage_unknown", "norm_unknown", "clause_unknown", "entity_unknown"];
 
-/** Whether the call may see everything a held proposal names. To a caller who may not, the proposal is as one not held:
+/** Whether the call may see everything a held proposal names, and the text of its clause, or of the norm still proposed, stands. To a caller who may not, the proposal is as one not held:
  *  neither read nor decided. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-async function seen(state: ObligationsState, ctx: CallContext, held: ObligationsProposal): Promise<boolean> {
+async function seen(state: ObligationsState, ctx: CallContext, row: Row): Promise<boolean> {
+  const held = json<ObligationsProposal>(row.proposal);
+  // What a decided one proposed goes with a document it cites that is expunged.
+  if (!("fields" in held) || !isSaidStill(state, row)) return false;
   const read = await judged(state, ctx, held);
   return typeof read !== "string" || !UNSEEN.includes(read);
 }
@@ -184,11 +195,23 @@ export async function proposeRun(
   if (fields.focus !== null && !state.joined(ctx, fields.focus)) return refuse("focus_refused");
   const cited = await judgeCitations(state, ctx, [...namedIn(fields).passages, proposal.from], matterDocument(fields));
   if (!cited.ok) return cited;
+  const pending = await proposedNorm(state, ctx, fields.source);
+  if (typeof pending === "string") return refuse(pending);
+  // Asked again now that nothing more is waited for: a document expunged meanwhile would else be cited by a row that
+  // nothing asks of again.
+  const standing =
+    pending === null
+      ? judgeProposed(state, ctx, fields)
+      : judgeProposed(state, ctx, { ...fields, source: STAND_IN }, pending.kind);
+  if (typeof standing === "string") return refuse(standing);
+  if (!state.sees(ctx, proposal.from.document)) return refuse("passage_unknown");
+  const documents = pending === null ? clauseBehind(state, ctx, fields.source) : pending.documents;
+  const behind: readonly Behind[] = documents.map((document) => ({ version: 1, document, by: "source" }));
   const id = newProposalId(state.work);
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, undetermined, proposer, machine, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${canonicalJson(cited.value as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.now()})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, undetermined, proposer, machine, made_at, behind) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${canonicalJson(cited.value as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${state.now()}, ${canonicalJson(behind as unknown as JsonValue)})`,
     );
     return accept({ proposal: id });
   });
@@ -207,9 +230,8 @@ export async function openObligationsProposalsRun(
   const { request, after, limit } = args.value;
   let position = 0;
   if (after !== null) {
-    const [row] = state.rows(sql`SELECT seq, proposal FROM ${PROPOSAL} WHERE id = ${after}`);
-    if (row === undefined || !(await seen(state, ctx, json<ObligationsProposal>(row.proposal))))
-      return refuse("position_malformed");
+    const [row] = state.rows(sql`SELECT seq, proposal, behind FROM ${PROPOSAL} WHERE id = ${after}`);
+    if (row === undefined || !(await seen(state, ctx, row))) return refuse("position_malformed");
     position = Number(row.seq);
   }
   const rows = state.rows(
@@ -218,7 +240,7 @@ export async function openObligationsProposalsRun(
   const items: OpenObligationsProposal[] = [];
   for (const row of rows) {
     const held = json<ObligationsProposal>(row.proposal);
-    if (!(await seen(state, ctx, held))) continue;
+    if (!(await seen(state, ctx, row))) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
     items.push({
       id: text(row.id) as WorkProposalId,
@@ -250,7 +272,7 @@ export async function acceptRun(
   const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id}`);
   if (row === undefined || row.uptake !== null || row.aside_by !== null) return refuse("proposal_unknown");
   const held = json<ObligationsProposal>(row.proposal);
-  if (!(await seen(state, ctx, held))) return refuse("proposal_unknown");
+  if (!(await seen(state, ctx, row))) return refuse("proposal_unknown");
   // Neither kind vouches, so every uptake is taken.
   const uptake = must(judgeUptake(kindOf(held), args.value.taken), "an uptake");
   const taken: unknown = uptake.uptake === "as_proposed" ? asSeen(ctx, held) : uptake.content;
@@ -279,7 +301,10 @@ export async function acceptRun(
   const from = { id, by: text(row.proposer), machine: Number(row.machine) === 1, why: textOrNull(held.why) };
   const taking: Taking = { id, uptake: uptake as unknown as Taking["uptake"] };
   return inTransaction(state, ctx, (tx) => {
-    const obligation = holdObligation(state, tx, ctx, adopted, clause, from);
+    if (!state.sees(ctx, at.document)) return refuse("passage_unknown");
+    const held = holdObligation(state, tx, ctx, adopted, clause, from);
+    if (!held.ok) return held;
+    const obligation = held.value;
     // Refused where another acceptance took the proposal up while this one was judged, the obligation undone with it.
     const taken = takeUp(state, tx, ctx, taking, obligation);
     return taken.ok ? accept({ obligation }) : taken;
@@ -301,8 +326,7 @@ export async function setAsideObligationsProposalRun(
   // The reason's length is `kernel/work`'s to judge, whose parser counts it by code points.
   if (args.value.reason !== null && beginsWithAddress(args.value.reason))
     return refuse("text_malformed", tells(field("reason")));
-  const [row] = state.rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
-  if (row === undefined || !(await seen(state, ctx, json<ObligationsProposal>(row.proposal))))
-    return refuse("proposal_unknown");
+  const [row] = state.rows(sql`SELECT proposal, behind FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+  if (row === undefined || !(await seen(state, ctx, row))) return refuse("proposal_unknown");
   return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));
 }
