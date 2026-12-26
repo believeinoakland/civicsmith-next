@@ -1,6 +1,6 @@
 # `fl22-m`: once a document is expunged, what tables and calculations read out of it goes, and every dimension's consumer runs
 
-The flaw notices `n3j4w5ps3` (`substrate/datasets`), `n0yvv2abf` and `nh2xfqeqs` (`substrate/analysis`), `nskt0cra0` (`app/plane`) and `nkx9tt3h6` (`substrate/obligations`); and with the first and the third `nnkv475yw`, `nh6ngtmtb`, `nbpt7z43f` and `nm0cjpkhb`. The branches `claude/sm-b2-x` (with `claude/sm-22-j`) and `claude/sm-22-l` are in it.
+The flaw notices `n3j4w5ps3` (`substrate/datasets`), `n0yvv2abf` (`substrate/analysis`), `nskt0cra0` (`app/plane`) and `nkx9tt3h6` (`substrate/obligations`); and with the first and the third `nnkv475yw`, `nh6ngtmtb`, `nbpt7z43f` and `nm0cjpkhb`. The branches `claude/sm-b2-x` (with `claude/sm-22-j`) and `claude/sm-22-l` are in it.
 
 ## Met
 
@@ -23,7 +23,7 @@ The flaw notices `n3j4w5ps3` (`substrate/datasets`), `n0yvv2abf` and `nh2xfqeqs`
 - `substrate/analysis`: an id that nobody is answered any more, and of which no document is noted, went with the documents just deleted, and so did what rests on it, unless that was stale to everybody already. *Tradeoff:* where several were deleted between two runs it is counted to all of them, so it is told only to whoever could see each.
 - `substrate/analysis`: a calculation that rests on the document is marked gone for good, so that the same table declared again never shows it. Its question, terms, period, method and note, author and acceptance stay; all it was computed over and came to goes, with what other documents gave to it.
 - `substrate/analysis`: `staleSince` tells it once, as stale by the input that went, though it was stale before, to whoever could see all that stood behind it: each table by any of its declarations, each project anything of it was made in, and each document deleted since by whom it was limited to as it went. Of a document purged before the first run nothing is told, as of any purge.
-- `substrate/analysis` (`nh2xfqeqs`): a read leaves out what it would tell of a table kept from the call, and says `membersOnly`: of a calculation its recipe, trace and figures, the result staying as the record's own statement; of a workbook the cells that differ from the table's. A trial, a suggestion and an export refuse `not_a_session`. The like, not in the notice, is mended with it: `calculationsOf`, `suggestResolution` and `calculationForCase`; what was quoted of a figure's passage; and a workbook whose own file is kept so. `openAnalysisProposals` is as it was, since it answers none to a caller who is not a member.
+- `substrate/analysis` (`nh2xfqeqs`): what a call that is no member's is told of a text kept inside the team is as [`flb2-kept.md`](flb2-kept.md) has it, which reached `main` first; what was built of it here is gone.
 - `substrate/entities`: an identifier given again from another document is refused where another entity holds it in the period given, as a first one is.
 - `substrate/obligations`: every document of the text of the contract that a duty's clause is of is text it was adopted from, its amendments with it ([902](../../../../harvest/rulings/902.md)).
 - `substrate/obligations`: `occurrencesFor` reads events by the read of `substrate/time` that takes a call of any class, as `occurrenceAt` does, since the op beneath refuses the scheduler's.
@@ -36,7 +36,5 @@ The flaw notices `n3j4w5ps3` (`substrate/datasets`), `n0yvv2abf` and `nh2xfqeqs`
 - `substrate/datasets` `SeenThrough`, `countedThrough` -> none: new, and `substrate/analysis` uses it here.
 - `substrate/datasets` `DatasetsUnderHold`, `datasetsExpungedUnderHold` -> none: new, and given to `slice/litigation-holds` here.
 - `substrate/analysis` `startAnalysis`, `AnalysisUnderHold`, `analysisExpungedUnderHold` -> none: the first registers one consumer more, and is given what it was given; the others are new, and given to `slice/litigation-holds` here.
-- `substrate/analysis` `AnalysisStart` -> none: `app/plane` and `tools/world-analysis`, which start it, give `keptFrom` here.
-- `substrate/analysis` `Calculation`, `Workbook`, `trialEvaluation`, `suggestResolution`, `exportCalculation`, `readWorkbook` -> none: a member is answered as before; `membersOnly` and `not_a_session` reach the assistant alone, whose words for the ops say so.
 - `substrate/analysis` `staleSince` -> none: it tells of more calculations, each stale as any other; `slice/reevaluation`, `slice/question-reading` and `slice/case-checks` take the id, the input and the time.
 - `substrate/obligations` `occurrencesFor` -> `slice/plans`: call it in the place of the op `occurrencesOf`, in `readFrom` of `src/phases.ts`, so that a phase that waits on an occurrence that didn't come opens under the scheduler's call.
