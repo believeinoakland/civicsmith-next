@@ -1,5 +1,6 @@
 // What the handle offers the packages above and the composition root: the feeds of what happened and of what went under
-// a hold, what moved an edition, and the slots of the two packages above that act on what is held here.
+// a hold, what moved an edition, and the slots of the packages above that act on what is held here or
+// copy it.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import { type MoveNumber, moveNumbered, movesInHand } from "@civicsmith/slice-import-keeping";
@@ -22,6 +23,13 @@ export const registerArrivals: typeof C.registerArrivals = (hold, above) => {
   const state = withinOf(hold);
   if (state.arrivals !== null) return refuse("import_slot_filled");
   state.arrivals = above;
+  return accept(true);
+};
+
+export const registerPublisherWordsCopied: typeof C.registerPublisherWordsCopied = (importing, name, empty) => {
+  const { copied } = ImportState.of(importing);
+  if (copied.has(name)) return refuse("import_slot_filled");
+  copied.set(name, empty);
   return accept(true);
 };
 

@@ -133,6 +133,20 @@ export const ACT = table(
   ],
   { key: ["place"] },
 );
+/** What an act was on, where it was on some of what a question rests on or is about, and not on the question itself: each
+ *  leg it wrote otherwise, or document it tied or untied, as `target`, with how a leg's thing stood; and `set_off`, the
+ *  instant the record gave the cascade the act set off, `NULL` where it set off none. An act on the question itself that
+ *  set one off has one row with no target. Whether a call is told of an act is worked out from these at each reading
+ *  (`acts.ts`), so that what is released later is told then. */
+export const ACT_ON = table(
+  "act_on",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, place INTEGER NOT NULL, question TEXT NOT NULL, set_off TEXT, target TEXT, stood INTEGER NOT NULL, limited TEXT, started_by TEXT)`,
+    sql`CREATE INDEX ${t}_place ON ${t} (place)`,
+    sql`CREATE INDEX ${t}_set_off ON ${t} (question, set_off) WHERE set_off IS NOT NULL`,
+  ],
+  { key: ["n"] },
+);
 export const ACT_WORDS = table(
   "act_words",
   (t) => [
@@ -194,6 +208,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LEG_NAMES,
   WAIT,
   ACT,
+  ACT_ON,
   ACT_WORDS,
   CHANGE,
   LAST,

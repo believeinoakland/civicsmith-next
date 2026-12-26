@@ -353,6 +353,10 @@ export const REFUSED_WORDS = {
   "refusal.fact.side": "Which of the two",
   "refusal.fact.respect": "How they may differ",
   "refusal.fact.words": "Words asked for",
+  "refusal.fact.act": "Act",
+  "refusal.fact.proposal": "Proposal",
+  "refusal.fact.progression": "Progression",
+  "refusal.fact.entity": "Person, body or place",
   // The fields of a place in a document, by which a refusal says what a passage lies outside.
   "refusal.fact.page": "Page",
   "refusal.fact.rect": "Place on the page",

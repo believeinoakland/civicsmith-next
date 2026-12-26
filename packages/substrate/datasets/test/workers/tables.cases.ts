@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import { bindPackage, declareTable as declareStored, openStore, parseStoreName } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   DATASETS_PACKAGE,
@@ -11,6 +12,7 @@ import {
   stateTableData,
   type Table,
   type TableTaking,
+  tableSources,
   tablesHeld,
   tableValidOn,
   takeUpTable,
@@ -44,6 +46,17 @@ const vintage = (key: string, from: string | null, to: string | null) => ({
   key,
   valid: { valid: { from, to, precision: "day", zone: "America/Halifax" } },
 });
+
+const PHONE = "[telephone number left out]";
+const ADDRESS = "[street address left out]";
+
+/** Every row that this package's tables hold, as text. */
+const everyRow = ({ storage: { sql } }: DurableObjectState): string =>
+  sql
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%datasets%'")
+    .toArray()
+    .map(({ name }) => JSON.stringify(sql.exec(`SELECT * FROM "${name}"`).toArray()))
+    .join("\n");
 
 export const Cases = casesObject({
   // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
@@ -115,6 +128,198 @@ export const Cases = casesObject({
         ],
       );
     },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
+  "a telephone number and a home address are left out of a table before it is keyed, and a number given as one stays":
+    async (s) => {
+      const w = await world(s);
+      const payroll = [
+        ["name", "home address", "cell phone", "note", "pay"],
+        ["Ada Park", "12 Oak Street", "510-555-0123", "Call (510) 555-0147 after five", "5105550123"],
+        ["Ben Cole", "", "", "On leave", "510-555-0188"],
+      ];
+      const columns = [
+        ...["name", "home address", "cell phone", "note"].map((name) => column(name)),
+        column("pay", "number"),
+      ];
+      const csv = (mark: string) => payroll.map((row) => `${row.join(mark)}\r\n`).join("");
+      const held = value(await table(w, csv(","), columns)).written;
+      assert.equal(value(await table(w, csv(";"), columns)).written.key, held.key);
+      const rows = async (key: string) =>
+        (await looked(w, readTable, { table: key, after: null, limit: 9 })).rows.items.map((one) => one.cells);
+      assert.deepEqual(await rows(held.key), [
+        ["Ada Park", ADDRESS, PHONE, `Call ${PHONE} after five`, "5105550123"],
+        ["Ben Cole", null, null, "On leave", PHONE],
+      ]);
+      assert.deepEqual(held.leftOut, {
+        cells: ["home address", "cell phone", "note", "pay"].map((column) => ({ column, count: 1 })),
+        streetsSought: true,
+      });
+      assert.equal(held.undetermined.count, 0);
+      const budget = value(
+        await table(w, "line,Telephone\r\nCity Hall,1200.50\r\nLibrary,800\r\n", [
+          column("line"),
+          column("Telephone", "number"),
+        ]),
+      ).written;
+      assert.deepEqual(await rows(budget.key), [
+        ["City Hall", "1200.50"],
+        ["Library", "800"],
+      ]);
+      assert.deepEqual(budget.leftOut?.cells, []);
+      // A number to call, in whatever form a workbook writes it; and a mark that the file came with.
+      const calls = spreadsheet([
+        { name: "Calls", rows: [[{ text: "phone" }], [{ number: "5.105550123E9" }], [{ text: PHONE }]] },
+      ]);
+      const extent = { sheet: "Calls", range: null };
+      const called = value(
+        await table(w, "", [column("phone", "number")], { capture: capture(w, calls), extent }),
+      ).written;
+      assert.deepEqual(await rows(called.key), [[PHONE], [PHONE]]);
+      assert.deepEqual([called.leftOut?.cells, called.undetermined.count], [[{ column: "phone", count: 2 }], 0]);
+      const all = everyRow(s);
+      assert.ok(all.includes("Ada Park"));
+      for (const one of ["Oak", "555-0", "0147"]) assert.ok(!all.includes(one), one);
+    },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a sheet named by a telephone number is held under what is left of its name, and is found again in the file": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const sheet = (name: string, who: string) => ({ name, rows: [[{ text: "name" }], [{ text: who }]] });
+    const of = capture(w, spreadsheet([sheet("Lee 510-555-0123", "Ada Park"), sheet("Lee 510-555-0147", "Ben Cole")]));
+    const from = (named: string) =>
+      table(w, "", [column("name")], { capture: of, extent: { sheet: named, range: "A1:A2" } });
+    const held = value(await from("Lee 510-555-0147")).written;
+    const shown = { sheet: `Lee ${PHONE}`, range: "A1:A2" };
+    assert.deepEqual(held.extent, shown);
+    const typed = value(
+      await takeUpTable(w.datasets, w.ctx.ann, {
+        makes: { types: { table: held.key, columns: [column("name", "number")] } },
+        open: () => null,
+        mark: () => ({ ok: true, value: true }),
+      }),
+    ).made;
+    const read = await looked(w, readTable, { table: typed, after: null, limit: 9 });
+    assert.deepEqual([read.table.extent, read.rows.items[0]?.cells], [shown, ["Ben Cole"]]);
+    refusedWith(await from(shown.sheet), "port_refused", "two sheets are held under it");
+    assert.equal(tableSources(w.datasets)(w.ctx.ann, held.key)[0]?.passage.extent.kind, "document");
+    assert.ok(!everyRow(s).includes("555-01"));
+    const alone = capture(w, spreadsheet([sheet("Notes", "Cy Diaz"), sheet("510-555-0123", "Ada Park")]));
+    const again = value(
+      await table(w, "", [column("name")], { capture: alone, extent: { sheet: PHONE, range: null } }),
+    ).written;
+    assert.equal(
+      (await looked(w, readTable, { table: again.key, after: null, limit: 9 })).rows.items[0]?.cells[0],
+      "Ada Park",
+    );
+  },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a heading that holds a telephone number is held under what is left of it, and names its column as before": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [pat, lee] = ["510-555-0123", "510-555-0147"];
+    const csv = `${pat},${lee},Visits\r\nAda Park,Ben Cole,3\r\n`;
+    const given = { capture: capture(w, csv) };
+    const held = value(await table(w, csv, [column(pat), column(lee), column("Visits")], given)).written;
+    const names = [`${PHONE} (1)`, `${PHONE} (2)`, "Visits"];
+    assert.deepEqual([held.header, held.columns.map(({ name }) => name)], [names, names]);
+    const columns = [column(`${PHONE} (1)`), column(`${PHONE} (2)`), column("Visits", "number")];
+    const { made } = value(
+      await takeUpTable(w.datasets, w.ctx.ann, {
+        makes: { types: { table: held.key, columns } },
+        open: () => null,
+        mark: () => ({ ok: true, value: true }),
+      }),
+    );
+    // The file's own heading row is no row, and a mark in a heading names no column of numbers.
+    for (const key of [held.key, made])
+      assert.deepEqual((await looked(w, readTable, { table: key, after: null, limit: 9 })).rows.items, [
+        { row: 2, cells: ["Ada Park", "Ben Cole", "3"] },
+      ]);
+    assert.ok(!everyRow(s).includes("555-01"));
+    const office = column(pat, "string", { contacts: "not_personal" });
+    const kept = value(await table(w, csv, [office, column(lee), column("Visits")], given)).written;
+    assert.deepEqual(kept.header, [pat, PHONE, "Visits"]);
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "a table declared before what was left out was told is kept, and doesn't say": async (s) => {
+    const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+    const store = value(openStore(s.storage, value(parseStoreName("ellery-team")), { now: () => 0 }, randomness));
+    // Every table as its first step made it.
+    const tables = DATASETS_PACKAGE.tables.map((one) =>
+      value(declareStored({ ...one, migrations: one.migrations.slice(0, 1) } as never)),
+    );
+    value(bindPackage(store, { ...DATASETS_PACKAGE, tables }));
+    const { sql } = s.storage;
+    const name = String(
+      sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%datasets%data_table'").one().name,
+    );
+    const columns = sql
+      .exec(`SELECT name FROM pragma_table_info('${name}') WHERE "notnull" = 1`)
+      .toArray()
+      .map((one) => String(one.name));
+    assert.ok(!columns.includes("left_out"));
+    sql.exec(`INSERT INTO "${name}" (${columns.join(", ")}) VALUES (${columns.map(() => "'x'").join(", ")})`);
+    await world(s);
+    assert.deepEqual(sql.exec(`SELECT key, left_out FROM "${name}"`).toArray(), [{ key: "x", left_out: null }]);
+  },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a table read while no street could be told says that they were looked for once it is read again and they were":
+    async (s) => {
+      const {
+        language: _,
+        language_words: __,
+        ...wordless
+      } = portEllery() as ReturnType<typeof portEllery> & Record<"language" | "language_words", unknown>;
+      const csv = "site\r\nDepot\r\n";
+      const read = async (profile: () => ReturnType<typeof portEllery>) => {
+        const w = await world(s, { profile });
+        const { key, leftOut } = value(await table(w, csv, [column("site")])).written;
+        return { key, leftOut };
+      };
+      const first = await read(() => wordless as ReturnType<typeof portEllery>);
+      assert.deepEqual(first.leftOut, { cells: [], streetsSought: false });
+      assert.deepEqual(await read(portEllery), { key: first.key, leftOut: { cells: [], streetsSought: true } });
+    },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a column whose addresses a member says are nobody's home keeps them, however it is read again": async (s) => {
+    const w = await world(s);
+    const csv = "site,address\r\nDepot,40 Mill Road\r\n";
+    const given = {
+      capture: capture(w, csv),
+      vintage: vintage("sites", "2025-01-01", "2025-12-31"),
+    };
+    const cells = async (key: string) => (await looked(w, readTable, { table: key, after: null, limit: 9 })).rows.items;
+    const cut = value(await table(w, csv, [column("site"), column("address")], given)).written;
+    assert.deepEqual(await cells(cut.key), [{ row: 2, cells: ["Depot", ADDRESS] }]);
+    const kept = value(
+      await table(w, csv, [column("site"), column("address", "string", { contacts: "not_personal" })], given),
+    ).written;
+    assert.deepEqual(await cells(kept.key), [{ row: 2, cells: ["Depot", "40 Mill Road"] }]);
+    assert.deepEqual([kept.leftOut?.cells, kept.columns[1]?.contacts], [[], "not_personal"]);
+    const { table: earlier } = await looked(w, readTable, { table: cut.key, after: null, limit: 1 });
+    assert.equal(earlier.supersededBy, kept.key);
+    const typed = await takeUpTable(w.datasets, w.ctx.ann, {
+      makes: { types: { table: kept.key, columns: [column("site"), column("address", "string", { unit: "place" })] } },
+      open: () => null,
+      mark: () => ({ ok: true, value: true }),
+    });
+    const { made } = value(typed);
+    assert.notEqual(made, kept.key);
+    assert.deepEqual(await cells(made), await cells(kept.key));
+    refusedWith(
+      await table(w, csv, [column("site"), column("address", "string", { contacts: "mine" })]),
+      "schema_refused",
+    );
+  },
 
   "two members who declare one table at once hold it once, as whoever was first": async (s) => {
     const w = await world(s);

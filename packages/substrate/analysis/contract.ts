@@ -1215,7 +1215,8 @@ export type NotRecomputedWhy = "no_worker" | "worker_refused" | "over_bound" | "
 /** One recompute of a workbook: its outcome; its counts (formula cells that agree, differ, cannot be computed, are
  *  volatile and so listed and never compared, stale caches, an error cached where the engine gives a value, and those
  *  uncached, for which the file holds no value to compare with); the first 20 cells that differ, each with the value
- *  cached and the engine's; the cells it could not compute, each with the engine's code, or `not_computed` where the
+ *  cached and the engine's, what `addWorkbook` leaves out of a text left out of both, so that two which differ only in
+ *  that are listed alike; the cells it could not compute, each with the engine's code, or `not_computed` where the
  *  engine gave nothing for the cell; the volatile cells; why, when not recomputed here, with the worker's or the
  *  reader's code when it refused; the engine that answered and its measured agreement (`null` when none did); who asked
  *  and when. Every statement of it carries the disclosure the interface words from these fields. */
@@ -1329,7 +1330,8 @@ export type WorkbookOver = "workbook_over";
  *  withheld whole, as absent. */
 // canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
 export type WorkbookUnknown = "workbook_unknown";
-/** The range holds formulas, overlaps a standing binding, or is not a rectangle of the workbook. */
+/** The range holds formulas, overlaps a standing binding, or is not a rectangle of the workbook; or a cell of it, or of
+ *  the table's range, is one that a telephone number or a street address was left out of. */
 export type RangeRefused = "range_refused";
 /** No standing binding has that id. */
 export type BindingWithdrawn = "binding_withdrawn";
@@ -1341,9 +1343,14 @@ export type WorkbookGiven = Pick<Calculation, "period"> & Pick<WorkbookBinding, 
 
 /** Takes a captured spreadsheet, its question and period, and a project as focus (or `null`), and holds it as a
  *  calculation whose engine is that workbook, keyed by the captured file, as the caller's act. A live cloud
- *  spreadsheet is never an engine: only a capture is. It carries no rung, on the ground of an observation. */
+ *  spreadsheet is never an engine: only a capture is. Of a text that stands in a cell, or is quoted in a formula or in
+ *  what a defined name refers to, what `contactCutter` of `found/jurisdictions` takes out is not held, nor of a table's
+ *  column that these name; a defined name or a table's that holds any is held as another, the same wherever it stands. Nor
+ *  is it held of the name of a sheet: that is held and answered everywhere under what is left of it, its place in the workbook after that in
+ *  parentheses where two would be alike. Lint and a recompute go by the file's own cells. It carries no rung, on the ground of an observation. */
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:88xr2y — A live cloud spreadsheet is never an engine
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const addWorkbook: Op<
   { readonly capture: string; readonly question: string; readonly period: unknown; readonly focus: string | null },
   { readonly calculation: CalculationId },
@@ -1359,8 +1366,9 @@ export const addWorkbook: Op<
   "authored"
 > = addWorkbookImpl;
 
-/** Takes a workbook, a sheet's range of input cells and its source, and binds them, as the caller's act. Rung:
- *  reversible, by `unbindWorkbookInput`. */
+/** Takes a workbook, a sheet's range of input cells and its source, and binds them, as the caller's act. The sheet is
+ *  given by the name it is held under (`addWorkbook`), or by the one the file gives it. Rung: reversible, by
+ *  `unbindWorkbookInput`. */
 // canon:w8nq59 — A binding ties a rectangle of input cells to a source, and a range holding formulas cannot be bound
 // canon:gk4de2 — The workbook path: capture and declare, work in any spreadsheet program, upload, bind, recompute, note
 export const bindWorkbookInput: Op<
@@ -1506,7 +1514,11 @@ export type SuggestionsOff = "suggestions_off";
  *  sees that the member's suggestions are on; what it sends is held, and is read and taken up only by members whose own
  *  suggestions are on. What a source's date is known by, and an explanation of lint, are the member's reasons once taken
  *  up, and are judged as such here. So are the source's words for how settled a proposed table's data is: with a
- *  telephone number or a street address in them, nothing is held. */
+ *  telephone number or a street address in them, nothing is held. A proposed table's
+ *  headings, and the name of its sheet, are held without them, as `substrate/datasets` holds a table's; taken up as
+ *  proposed, that name is of the one sheet that this is left of, and where several are, the member takes it up with the
+ *  name edited as the file has it. The sheet of a finding of lint is given by the name its workbook holds it under, or by
+ *  the file's own, and is held under the first. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published

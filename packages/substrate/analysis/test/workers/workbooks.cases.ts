@@ -157,6 +157,14 @@ const added = async (w: World, bytes = BOOK(), restricted = false) =>
     })
   ).calculation;
 
+/** Every row that analysis' and datasets' tables hold, as text. */
+const everyRow = ({ storage: { sql } }: DurableObjectState): string =>
+  sql
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND (name LIKE '%analysis%' OR name LIKE '%datasets%')")
+    .toArray()
+    .map(({ name }) => JSON.stringify(sql.exec(`SELECT * FROM "${name}"`).toArray()))
+    .join("\n");
+
 export const Cases = casesObject({
   // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
   // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
@@ -602,6 +610,87 @@ export const Cases = casesObject({
         const made = await wrote(w, recomputeWorkbook, { calculation: await added(w, typed(book, type)) });
         assert.deepEqual([made.outcome, made.counts.staleCache], [outcome, staleCache], `${cached} as ${type}`);
       }
+    },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a telephone number in a workbook's text is held nowhere and bound to nothing, and is compared as the file has it":
+    async (s) => {
+      const w = await world(s, {
+        sheets: worker({ B1: "Call 510-555-0123", B3: "Call 510-555-0147" }, null, { kind: "text" }),
+      });
+      const cached = { text: "Call 510-555-0123" };
+      const rows = [
+        [{ text: "510-555-0123" }, { formula: '"Call "&A1', cached }],
+        [{ number: "5105550188" }, { text: "Ada Park" }],
+        [{ text: "A1" }, { formula: 'HYPERLINK("tel:510-555-0123","Call "&A1)', cached }],
+      ];
+      const id = await added(w, spreadsheet([{ name: "Model", rows }]));
+      const t = value(
+        await table(w, "name,pay\r\nAda Park,5105550188\r\n510-555-0147,7\r\n", [
+          column("name"),
+          column("pay", "number"),
+        ]),
+      ).written;
+      const bind = (range: string, of: string) =>
+        act(w, bindWorkbookInput, { calculation: id, sheet: "Model", range, source: { table: t.key, range: of } });
+      refusedWith(await bind("A1", "B2"), "range_refused");
+      refusedWith(await bind("B2", "A2:A3"), "range_refused");
+      value(await bind("A2", "B2"));
+      const { outcome, counts, differing } = await wrote(w, recomputeWorkbook, { calculation: id });
+      assert.deepEqual([outcome, counts.agree, counts.differ], ["differs", 1, 1]);
+      const left = "Call [telephone number left out]";
+      assert.deepEqual(differing, [{ sheet: "Model", cell: "B3", cached: left, computed: left }]);
+      const [compared] = (await looked(w, readWorkbook, { calculation: id })).comparisons;
+      assert.deepEqual([compared?.agree, compared?.differ], [1, 0]);
+      const held = everyRow(s);
+      assert.ok(held.includes("Ada Park") && !held.includes("555-0"));
+    },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "sheets named by a telephone number are held under what is left of their names, each its own, and work as before":
+    async (s) => {
+      const [first, second, total] = ["Lee 510-555-0123", "Lee 510-555-0147", "510-555-0188"];
+      const cell = (sheet: string, value: string): EngineCell => ({
+        sheet,
+        cell: "A1",
+        value,
+        kind: "number",
+        cannotCompute: null,
+        doubt: null,
+        volatile: false,
+      });
+      const w = await world(s, {
+        sheets: { recompute: async () => ({ engine: null, cells: { ok: true, value: [cell(total, "3")] } }) },
+      });
+      const id = await added(
+        w,
+        spreadsheet([
+          { name: first, rows: [[{ number: "7" }]] },
+          { name: second, rows: [[{ number: "9" }]] },
+          { name: total, rows: [[{ formula: `2*'${second}'!A1`, cached: { number: "18" } }]] },
+        ]),
+      );
+      const t = value(await table(w, "pay\r\n9\r\n", [column("pay", "number")])).written;
+      const bind = (sheet: string) =>
+        act(w, bindWorkbookInput, { calculation: id, sheet, range: "A1", source: { table: t.key, range: "A2" } });
+      const left = "[telephone number left out]";
+      // Bound by the file's own name, it is the sheet the formula reads.
+      assert.equal(value(await bind(second)).written.sheet, `Lee ${left} (2)`);
+      refusedWith(await bind(`Lee ${left}`), "range_refused");
+      assert.equal(value(await bind(`Lee ${left} (1)`)).written.sheet, `Lee ${left} (1)`);
+      const { differing } = await wrote(w, recomputeWorkbook, { calculation: id });
+      assert.deepEqual(differing, [{ sheet: left, cell: "A1", cached: "18", computed: "3" }]);
+      const read = await looked(w, readWorkbook, { calculation: id });
+      assert.deepEqual(
+        read.comparisons.map(({ agree }) => agree),
+        [1, 0],
+      );
+      assert.deepEqual(
+        read.lint.map(({ kind, sheet }) => [kind, sheet]),
+        [["constant_in_formula", left]],
+      );
+      assert.ok(!read.grade.inputs.some(({ name }) => name === "unbound"), "every constant a formula reads is bound");
+      assert.ok(!everyRow(s).includes("555-01"));
     },
 
   // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
