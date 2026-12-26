@@ -166,6 +166,12 @@ export function textOf(reach: Reach, bundle: string, sha256: Sha256Hex): string 
   return row === undefined ? null : String(row.text);
 }
 
+/** Whether a text among the version's files names the bundle of that id, a longer id that holds it being another. */
+export function namesBundle(reach: Reach, bundle: string, files: readonly HeldFile[], id: Id<string>): boolean {
+  const named = new RegExp(`(?<![\\w-])${id}(?![\\w-])`, "u");
+  return files.some((file) => file.held === "inline" && named.test(textOf(reach, bundle, file.sha256) ?? ""));
+}
+
 /** The projects a bundle's sight is restricted to, as a stored list reads (`null` for none, or for a value that is
  *  no list, which the record never writes). */
 export function restrictionIn(stored: unknown): readonly Id<string>[] | null {

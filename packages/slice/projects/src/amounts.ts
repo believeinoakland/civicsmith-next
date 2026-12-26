@@ -36,6 +36,11 @@ const chosenFor = ({ from, to }: C.AmountWanted) =>
 /** A figure that is one amount, signed; `null` for a range, which is none. */
 const valueOf = ({ figure }: MoneyFact): Decimal | null =>
   "value" in figure ? parseDecimal(`${figure.sign === "-" ? "-" : ""}${figure.value}`) : null;
+/** Whether a fact is of the currency, the kind and the phase of which an amount is wanted. */
+export const isCountedFor = ({ currency, kind, phase }: C.AmountWanted, fact: MoneyFact): boolean =>
+  fact.figure.currency === currency &&
+  (kind === null || fact.kind === kind) &&
+  (phase === null || fact.phase === phase);
 /** Takes the call whose sight holds, an instance as it sees it and the amount wanted, and returns what the instance
  *  comes to. One of which no fact is held comes to nothing that can be told, not to zero. */
 export async function amountRead(
@@ -50,12 +55,7 @@ export async function amountRead(
       const fact = factOf(money, ctx, id);
       return fact.ok ? [fact.value] : [];
     })
-    .filter(
-      ({ figure, kind, phase }) =>
-        figure.currency === wanted.currency &&
-        (wanted.kind === null || kind === wanted.kind) &&
-        (wanted.phase === null || phase === wanted.phase),
-    );
+    .filter((fact) => isCountedFor(wanted, fact));
   const from = facts.map(({ id }) => id);
   type Untold = Extract<AmountRead, { readonly total: null }>;
   const untold = (why: Untold["why"], apart: Untold["apart"] = null): AmountJudged => ({

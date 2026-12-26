@@ -1,9 +1,9 @@
 // The checks the core registers with `kernel/record` for the norm bundle: its declaration is one the core's own act
-// wrote, it is never revised, and no other norm supersedes the norm it supersedes. The gate runs them on every write
+// wrote, it is never revised but to take out what an expunged document said, and no other norm supersedes the norm it supersedes. The gate runs them on every write
 // and the audit on every held bundle, through the core's own handle, so they are fed the same input wherever they run.
 import type { CheckSpec, CheckSubject } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
-import { NORM_TYPE } from "./declare.ts";
+import { NORM_TYPE, PACKAGE_NAME } from "./declare.ts";
 import { isObject, text } from "./shapes.ts";
 import type { NormsState } from "./state.ts";
 import { NORM } from "./tables.ts";
@@ -45,7 +45,15 @@ export const normFormed: CheckSpec<"norm_malformed"> = {
   },
 };
 
-/** A norm bundle is only ever created: a revision of one is refused. */
+/** The operation by which a norm's bundle is written without what it read from a document since expunged. */
+export const TAKE_EXPUNGED = "take_expunged";
+
+/** Whether the write is that operation's, which the record lets change nothing else (`Revising`). */
+const takesExpunged = ({ writer }: CheckSubject): boolean =>
+  writer.writer === "mechanical" && writer.operation.owner === PACKAGE_NAME && writer.operation.name === TAKE_EXPUNGED;
+
+/** A norm bundle is only ever created: a revision of one is refused, but where it takes out what an expunged document
+ *  said. */
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
 export const normNeverRevised: CheckSpec<"norm_revised"> = {
   name: "norm_never_revised",
@@ -55,7 +63,9 @@ export const normNeverRevised: CheckSpec<"norm_revised"> = {
   readsAcross: [],
   codes: ["norm_revised"],
   judge: (subject) =>
-    subject.replaces === null ? [] : [{ code: "norm_revised", severity: "error", path: "norm.json" }],
+    subject.replaces === null || takesExpunged(subject)
+      ? []
+      : [{ code: "norm_revised", severity: "error", path: "norm.json" }],
 };
 
 /** No other norm supersedes the norm this one supersedes. */

@@ -1,6 +1,6 @@
 // `project-gaps`: works out each project's progress and gaps again when something of them moved, and once a day
-// besides, since a stage comes due by the day alone, and some of what a flow reads by is told by no feed that is read
-// here (`ProjectsConsumer` lists it). It keeps them for the order of work, with the documents that the objective rests
+// besides, since a stage comes due by the day alone, and some of what a flow reads by is told by no feed
+// (`ProjectsConsumer` lists it). It keeps them for the order of work, with the documents that the objective rests
 // on, and as dated measurements. It reads with sight of everything, and no answer about progress is taken from what it
 // keeps.
 import { compareInstants, type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
@@ -11,13 +11,14 @@ import { bundleOf, lastOn } from "./documents.ts";
 import { eyesOf } from "./eyes.ts";
 import { type FlowNeed, followed } from "./flows.ts";
 import { isFlow } from "./instances.ts";
-import { type DueProject, inOrderOfWork, keptAt } from "./kept.ts";
+import { type DueProject, forget, inOrderOfWork, keepAt, keptAt, positionOf } from "./kept.ts";
 import { isOpen } from "./life.ts";
 import { needsHeld } from "./objective.ts";
 import { conditionRead } from "./progress.ts";
+import { asksConnection, furthestOf, keepLinked, linkedBy, type TeamFeed } from "./reached.ts";
 import { chainRead, sourcesNamed } from "./sources.ts";
 import { runIn, type State } from "./state.ts";
-import { ASKED_OF, GAP_OF, MEASURED, READING, RESTS } from "./tables.ts";
+import { ASKED_OF, GAP_OF, LINKED, MEASURED, READING, RESTS } from "./tables.ts";
 import { accept, must } from "./values.ts";
 
 const PROJECTS_AT_ONCE = 5;
@@ -73,28 +74,41 @@ async function readAgain(state: State, project: Id<string>, now: Instant): Promi
   const by = readBy(state, project);
   const moved = movedIn(state, project);
   const looked = keptAt(state, project, "moves_at");
+  // What any project's position has passed was there before this reading, which reads all of it as it stands.
+  const furthest = furthestOf(state);
   const isKept = isRead(state, project);
   const eyes = must(eyesOf(state, whole, project), "the gate, for the scheduler");
-  const read = await conditionRead(eyes, true);
   const needs = isKept ? needsHeld(state, project) : [];
+  // Read before the letters are: what comes to be named meanwhile is found by the documents, and what ceases to be is
+  // among these.
+  const names = new Set(needs.map(namedByNeed));
+  const connecting: Awaited<ReturnType<typeof chainRead>>[] = [];
+  for (const need of needs) {
+    if (need.needs !== "evidence") continue;
+    const chain = await chainRead(state, whole, project, need.question);
+    for (const beneath of chain?.findings.keys() ?? []) names.add(beneath as Id<string>);
+    if (asksConnection(need)) connecting.push(chain);
+  }
+  const linked = connecting.length === 0 ? null : linkedBy(state, connecting);
+  const read = await conditionRead(eyes, true);
   const documents = isKept ? await sourcesNamed(state, project, [whole]) : [];
   const condition = conditionAct(state, project);
   const through = asksThrough(state, project);
   const askedOf = new Set<Id<string>>();
   for (const need of through) for (const entity of await followed(state, whole, need)) askedOf.add(entity);
-  const names = new Set(needs.map(namedByNeed));
-  for (const need of needs) {
-    if (need.needs !== "evidence") continue;
-    const chain = await chainRead(state, whole, project, need.question);
-    for (const beneath of chain?.findings.keys() ?? []) names.add(beneath as Id<string>);
-  }
   const bundle = bundleOf(state, project);
   state.transact(whole, project, (tx) => {
     // What came while it was read is read at the next firing. During a first reading `project-moves` has nothing to
     // count on, so that it looked at the project at all counts as one.
     const missed = keptAt(state, project, "moves_at") === looked ? 0 : 1;
-    const later = moved === null ? missed : Math.max(0, (movedIn(state, project) ?? 0) - moved);
-    for (const table of [READING, GAP_OF, RESTS, ASKED_OF])
+    // So does what it met then in a feed that it hasn't read to its end, which it has not counted yet.
+    const met = missed === 1 && keptAt(state, project, "awaiting") !== null ? 1 : 0;
+    const later = moved === null ? missed : Math.max(met, (movedIn(state, project) ?? 0) - moved);
+    forget(tx, project, "awaiting");
+    for (const [name, reached] of Object.entries(furthest) as [TeamFeed["name"], number | null][])
+      if (reached !== null && reached > (positionOf(keptAt(state, project, name)) ?? 0))
+        keepAt(tx, project, name, String(reached));
+    for (const table of [READING, GAP_OF, RESTS, ASKED_OF, LINKED])
       runIn(tx, sql`DELETE FROM ${table} WHERE project = ${project}`);
     if (bundle === null) return accept(true);
     if (through.length > 0)
@@ -102,6 +116,7 @@ async function readAgain(state: State, project: Id<string>, now: Instant): Promi
         tx,
         sql`INSERT INTO ${ASKED_OF} (project, act, entities) VALUES (${project}, ${condition}, ${JSON.stringify([...askedOf])})`,
       );
+    if (linked !== null) keepLinked(tx, project, linked);
     if (isKept) {
       const [things, gaps] = [new Set(read.gaps.flatMap(({ over }) => over)), read.gaps.length];
       for (const thing of things) runIn(tx, sql`INSERT INTO ${GAP_OF} (project, thing) VALUES (${project}, ${thing})`);

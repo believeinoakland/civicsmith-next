@@ -42,7 +42,8 @@
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",
     "@civicsmith/substrate-money-sums": "workspace:*",
-    "@civicsmith/substrate-organisations": "workspace:*"
+    "@civicsmith/substrate-organisations": "workspace:*",
+    "@civicsmith/substrate-ties": "workspace:*"
   },
   "devDependencies": {
     "@civicsmith/fleet-file-scanner": "workspace:*",
@@ -77,7 +78,6 @@
     "@civicsmith/substrate-norms": "workspace:*",
     "@civicsmith/substrate-obligations": "workspace:*",
     "@civicsmith/substrate-policies": "workspace:*",
-    "@civicsmith/substrate-ties": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/substrate-traverse": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
