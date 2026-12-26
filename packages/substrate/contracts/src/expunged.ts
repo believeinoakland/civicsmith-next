@@ -2,10 +2,10 @@
 // passage in the document keeps the document's id alone, by which every read judges its sight: what rested on it stays
 // hidden from everybody, as it has been since the document was deleted. So no reader's answer moves, and nobody is told.
 // A contract's bundle gets a version without the passages, and each before it that had them goes.
-import { canonicalJson, type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { despiteHold, type ExpungedDocument, whenExpunged } from "@civicsmith/kernel-passages";
-import { bundleHistory, expungeHistory, promote, readBundle, type VersionKey } from "@civicsmith/kernel-record";
+import { bundleHeld, expungeHistory, promote, readBundle } from "@civicsmith/kernel-record";
 import { parsePhase, registerConsumer, type SchedulerHold } from "@civicsmith/kernel-scheduler";
 import { expunge, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
@@ -32,11 +32,7 @@ import { CONTRACT, EXPUNGED, REWRITING, SUBCONTRACT } from "./tables.ts";
 /** After that of every package that rests on contracts, and before those that contracts rest on. */
 const PHASE = 32;
 
-/** How many revisions one read of a bundle's history takes. */
-const REVISIONS = 200;
-
 const asJson = (value: unknown): JsonValue => value as JsonValue;
-const digestOf = (value: unknown) => sha256(canonicalJson(asJson(value)));
 
 /** Every document that a passage within the value still has words of: one that keeps its document alone has none. */
 function wordedIn(value: unknown): readonly string[] {
@@ -61,7 +57,7 @@ const versionsOf = (state: ContractsState, ctx: CallContext, bundle: Id<string>,
   Array.from({ length: versionCount(state, contract) }, (_, at) => heldVersion(state, ctx, bundle, at + 1));
 
 /** Of the documents named, those that contracts hold words of, each contract whose terms do being noted, since its
- *  bundle goes by a hold of its own. */
+ *  bundle goes by a hold of its own. One whose bundle a purge took has nothing left to say. */
 function heldOf(
   state: ContractsState,
   tx: Transaction,
@@ -72,6 +68,7 @@ function heldOf(
   const joined = sql`SELECT DISTINCT json_extract(cites, '$.document') AS document FROM ${SUBCONTRACT} WHERE json_type(cites, '$.extent') IS NOT NULL AND json_extract(cites, '$.document') IN (SELECT value FROM json_each(${canonicalJson(documents)}))`;
   const held = new Set(runIn(tx, joined).map(({ document }) => text(document) as Id<string>));
   for (const { entity, bundle } of runIn(tx, sql`SELECT entity, bundle FROM ${CONTRACT} ORDER BY entity`)) {
+    if (!bundleHeld(state.record, text(bundle) as Id<string>)) continue;
     const versions = versionsOf(state, ctx, text(bundle) as Id<string>, text(entity) as EntityId);
     for (const document of new Set(wordedIn(versions).filter((one) => asked.has(one)))) {
       held.add(document as Id<string>);
@@ -108,17 +105,8 @@ function withoutDates(held: HeldRecord, versions: readonly HeldVersion[], docume
   return { ...held, period };
 }
 
-/** The digests of a version's file as it stood before any clause of the document was held in it: a clause is only ever
- *  added after the others. None where its text is of the document. */
-function digestsBefore(held: HeldVersion, document: string): readonly string[] {
-  if (wordedIn(held.text).includes(document)) return [];
-  const first = held.clauses.findIndex((clause) => wordedIn(clause).includes(document));
-  const clean = first === -1 ? held.clauses.length : first;
-  return Array.from({ length: clean + 1 }, (_, at) => digestOf({ ...held, clauses: held.clauses.slice(0, at) }));
-}
-
 /** Writes the contract's bundle anew without what it says of the document, by contracts' own operation and in nobody's
- *  name, and takes each earlier version that said it out of the history. Who held each clause is written with it first,
+ *  name, and takes each earlier version that names it out of the history. Who held each clause is written with it first,
  *  where only the history told that. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 function takeFromBundle(
@@ -134,7 +122,6 @@ function takeFromBundle(
   const held = heldRecord(state, ctx, bundle);
   const versions = versionsOf(state, ctx, bundle, held.contract);
   if (!wordedIn(versions).includes(document)) return;
-  const before = new Map(versions.map((one) => [termsPath(one.version), new Set(digestsBefore(one, document))]));
   const terms = versions.map((one) =>
     bared(asJson({ ...one, clauses: withHolders(state, ctx, bundle, one) }), document),
   );
@@ -152,18 +139,7 @@ function takeFromBundle(
     "a contract without what its document said",
   );
   if (written.landed !== "promoted") throw new TypeError("contracts: a write over the live version diverged");
-  const going: VersionKey[] = [];
-  for (let after = 0; ; ) {
-    const page = must(bundleHistory(record, ctx, bundle, after, REVISIONS), "a contract's history");
-    if (page.revisions.length === 0) break;
-    for (const { version, files } of page.revisions) {
-      const said = files.some(({ path, sha256: digest }) => before.get(path)?.has(digest) === false);
-      if (version !== written.version && said) going.push(version);
-    }
-    after = page.next;
-  }
-  const history = { bundle, versions: going, follows: document, hold };
-  must(expungeHistory(record, tx, ctx, history), "a contract's earlier versions");
+  must(expungeHistory(record, tx, ctx, { bundle, follows: document, hold }), "a contract's earlier versions");
 }
 
 /** The contracts' bundles still to be written anew without what the document said. */

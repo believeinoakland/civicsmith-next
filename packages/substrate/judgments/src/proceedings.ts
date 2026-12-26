@@ -62,7 +62,7 @@ function facetFrom(state: JudgmentsState, ctx: CallContext, row: Row): C.Proceed
   const forum = entityOf(state.given.entities, ctx, row.forum);
   const number = text(row.number);
   const description = text(row.description);
-  const label = [...(forum.ok ? [forum.value.label] : []), number, description].join(", ");
+  const label = [...(forum.ok ? [forum.value.label] : []), number, description].filter(Boolean).join(", ");
   return {
     proceeding: text(row.proceeding) as EntityId,
     forum: text(row.forum) as EntityId,

@@ -218,7 +218,7 @@ export const startNorms: (
 
 /** Takes the handle and the core's hold on the scheduler, and registers what takes out of norms, once a document is
  *  expunged, what was read from it, which nobody is shown by then: its passages, the dates they state and each part of a
- *  detail resting on one. A portion so emptied is unknown, never one that requires nothing. Called once, at startup. */
+ *  detail resting on one, with the whole of a list's member that it is a field of. A portion so emptied is unknown, never one that requires nothing. Called once, at startup. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const normsFollowExpunged: (
   norms: Norms,

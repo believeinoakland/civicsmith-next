@@ -96,6 +96,7 @@ import {
   DOCUMENT,
   deleted,
   edgesIn,
+  namesBundle,
   query,
   type Reach,
   restrictionOf,
@@ -1006,7 +1007,10 @@ function prepare(
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   const follows = "follows" in target ? target.follows : undefined;
-  const following = follows !== undefined && wholeExpungingIn(readReaches(hold), follows) !== null;
+  const following =
+    follows !== undefined &&
+    wholeExpungingIn(readReaches(hold), follows) !== null &&
+    namesBundle(reach, id, baseFiles, follows);
   if (kind === "accrete" && replaces !== null && !judging) {
     const changed = notAccreted(replaces, subject, textReader(reach, id, replaces.files, new Map()));
     if (captureMoved && replaces.capture !== null) changed.push(replaces.capture);

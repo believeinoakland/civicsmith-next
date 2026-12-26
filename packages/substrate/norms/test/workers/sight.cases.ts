@@ -438,4 +438,33 @@ export const Cases = casesObject({
         [` unlawful_to_hold ${w.ctx.ann.caller} in_place`, `${n.id} unlawful_to_hold ${w.ctx.ann.caller} in_place`],
       );
     },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+  "a document purged once it was expunged, and a norm purged before, keep nothing read from a document": async (s) => {
+    const w = await world(s);
+    const [doc, other] = [captured(w), captured(w)];
+    const declared = { kind: "policy", reason: "The council passed it." };
+    const cleared = await norm(w, { ...declared, held: { state: "text", text: [page(doc, 6)] } });
+    const stated = page(other, 8);
+    const n = await norm(w, {
+      ...{ ...declared, citation: "Harbour notice 9", held: { state: "text", text: [stated] } },
+      detail: {
+        cited: [
+          { volume: "volume 88", by: stated },
+          { volume: "volume 12", by: null },
+        ],
+      },
+    });
+    await w.purged(cleared.id);
+    for (const one of [doc, other]) await expunged(w, one, { ground: "unlawful_to_hold" });
+    await w.purged(other);
+    await w.fireOnce();
+    const tables = [...s.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'")]
+      .map(({ name }) => String(name))
+      .filter((name) => !name.startsWith("_cf"));
+    const kept = JSON.stringify(tables.map((name) => [...s.storage.sql.exec(`SELECT * FROM "${name}"`)]));
+    for (const text of ["page 7", "page 9", "volume 88"]) assert.ok(!kept.includes(text), text);
+    assert.deepEqual((await readOf(w, n.id)).norm.detail, { cited: [{ volume: "volume 12", by: null }] });
+  },
 });

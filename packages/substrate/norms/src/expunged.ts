@@ -5,15 +5,7 @@
 import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { despiteHold, type ExpungedDocument, whenExpunged } from "@civicsmith/kernel-passages";
-import {
-  bundleHistory,
-  expungeHistory,
-  promote,
-  readBundle,
-  readFile,
-  readOwnFile,
-  type VersionKey,
-} from "@civicsmith/kernel-record";
+import { bundleHeld, expungeHistory, promote, readBundle, readFile, readOwnFile } from "@civicsmith/kernel-record";
 import { parsePhase, registerConsumer, type SchedulerHold } from "@civicsmith/kernel-scheduler";
 import {
   append,
@@ -45,9 +37,6 @@ import {
 /** Before time's own (35), on which norms rest, and after that of every package that rests on norms. */
 const PHASE = 32;
 
-/** How many revisions one read of a bundle's history takes. */
-const REVISIONS = 200;
-
 // ---- a passage without its words ----
 
 /** Whether the value is a passage of the document that still says where it stands. */
@@ -67,6 +56,11 @@ function bared(value: JsonValue, document: string): JsonValue {
       .map(([key, one]) => [key, bared(one, document)]),
   );
 }
+
+/** Where what a passage states stands: in the part that names it, or, where that part is one field of a list's member,
+ *  in the whole member, whose other fields say what the passage does. */
+const statedAt = (at: C.DetailPath): C.DetailPath =>
+  typeof at.at(-1) === "string" && typeof at.at(-2) === "number" ? at.slice(0, -1) : at;
 
 /** The detail with `null` in the place that a path leads to; as it is where a part holding that place went before. */
 function emptied(detail: JsonValue, [step, ...rest]: C.DetailPath): JsonValue {
@@ -159,13 +153,13 @@ const HOLDERS: readonly Holder[] = [
 ];
 
 /** Of the documents named, those that a row holds words of, each norm whose declaration does being noted, since its
- *  bundle says the same and goes by a hold of its own. */
-function heldOf(tx: Transaction, documents: readonly Id<string>[]): readonly Id<string>[] {
+ *  bundle says the same and goes by a hold of its own. One whose bundle a purge took has nothing left but its row. */
+function heldOf(state: NormsState, tx: Transaction, documents: readonly Id<string>[]): readonly Id<string>[] {
   const held = new Set<Id<string>>();
   for (const { table, holding } of HOLDERS)
     for (const { key, document } of runIn(tx, holding(canonicalJson(documents)))) {
       held.add(text(document) as Id<string>);
-      if (table !== NORM) continue;
+      if (table !== NORM || !bundleHeld(state.record, text(key) as Id<string>)) continue;
       runIn(
         tx,
         sql`INSERT INTO ${REWRITING} (document, bundle) VALUES (${text(document)}, ${text(key)}) ON CONFLICT DO NOTHING`,
@@ -181,6 +175,14 @@ function without(row: Row, { columns }: Holder, document: string, parts: readonl
     const held = row[column] ?? null;
     if (held !== null) now[column] = canonical(bared(json(held), document));
   }
+  // A detail's part stands from then on where what it stated went, so that every reader is told nothing is there.
+  if (row.names !== undefined)
+    now.names = canonical(
+      json<readonly C.DetailPart[]>(row.names).map((part) => {
+        const isGone = part.rests.some((one) => isWorded(one, document));
+        return { ...part, ...(isGone && { at: statedAt(part.at) }), rests: bared(part.rests as never, document) };
+      }) as never,
+    );
   if (parts.length > 0) now.detail = canonical(parts.reduce(emptied, json<JsonValue>(row.detail)));
   const rested = (column: string) => row[column] !== undefined && isWorded(json(row[column]), document);
   // The day a relation takes effect, and the one a version is known in force through, were read from its passage.
@@ -215,7 +217,7 @@ function takeRows(tx: Transaction, { document, ground, by, hold }: ExpungedDocum
         const resting = names.filter(({ rests }) => rests.some((one) => isWorded(one, document)));
         parts.set(
           subject,
-          resting.map(({ at }) => at),
+          resting.map(({ at }) => statedAt(at)),
         );
       }
   for (const [holder, own] of keys) {
@@ -242,7 +244,7 @@ function takeRows(tx: Transaction, { document, ground, by, hold }: ExpungedDocum
 // ---- the bundles ----
 
 /** Writes the norm's bundle anew without what it says of the document, by the core's own operation and in nobody's name,
- *  and takes every version before that out of its history. */
+ *  and takes each version before that which names the document out of its history. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
 function takeFromBundle(
@@ -259,7 +261,7 @@ function takeFromBundle(
   if (now === held) return;
   const base = must(readBundle(record, ctx, bundle), "a norm's bundle").version;
   const cover = must(readFile(record, ctx, bundle, "bundle.md"), "a norm's document").text;
-  const written = must(
+  must(
     promote(record, tx, ctx, {
       target: { bundle, base, follows: document },
       writer: { writer: "mechanical", operation: state.taking() },
@@ -271,15 +273,7 @@ function takeFromBundle(
     }),
     "a norm without what its document said",
   );
-  const versions: VersionKey[] = [];
-  for (let after = 0; ; ) {
-    const page = must(bundleHistory(record, ctx, bundle, after, REVISIONS), "a norm's history");
-    if (page.revisions.length === 0) break;
-    for (const { version } of page.revisions)
-      if (written.landed !== "promoted" || version !== written.version) versions.push(version);
-    after = page.next;
-  }
-  must(expungeHistory(record, tx, ctx, { bundle, versions, follows: document, hold }), "a norm's earlier versions");
+  must(expungeHistory(record, tx, ctx, { bundle, follows: document, hold }), "a norm's earlier versions");
 }
 
 /** The norms' bundles still to be written anew without what the document said. */
@@ -306,7 +300,7 @@ export function normsFollowExpunged(
       name: "norms-expunged",
       phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
       tables: EXPUNGED,
-      held: (tx, _ctx, documents) => heldOf(tx, documents),
+      held: (tx, _ctx, documents) => heldOf(state, tx, documents),
       // No row here is of one document alone, so none goes by the hold's answer for the document.
       remove: () => {},
       under: [],

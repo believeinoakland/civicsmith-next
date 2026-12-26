@@ -1,7 +1,8 @@
 // What judgments does once a document is expunged, by the consumer that `kernel/passages` makes (`whenExpunged`): the
-// caption's passage goes from every version of a proceeding's facet that cites the document. No reader's answer moves,
-// since a caption in a document nobody sees is answered as none, so nobody is told. What a judgment read from the
-// document stands in the core, which takes it out.
+// caption's passage goes from every version of a proceeding's facet that cites the document, and with it the number and
+// the description, which a member read there. A caption in a document nobody sees is answered as none already; the other
+// two are shown until then, and nothing rests on them. What a judgment read from the document stands in the core, which
+// takes it out.
 import { canonicalJson, type Id, type Outcome } from "@civicsmith/kernel-grammar";
 import { despiteHold, type ExpungedDocument, whenExpunged } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
@@ -15,22 +16,22 @@ import { JudgmentsState, placeOf, runIn } from "./state.ts";
 /** Before the core's own (32), on which judgments rests. */
 const PHASE = 26;
 
+/** What a version says in the place of what was read from its caption. */
+const GONE = { number: "", description: "", caption: null, caption_undetermined: null };
+
 /** The versions of facets whose caption lies in one of the documents. */
 const captionedBy = (documents: readonly string[]) =>
   sql`SELECT f.*, json_extract(f.caption, '$.document') AS document FROM ${FACET} f WHERE json_extract(f.caption, '$.document') IN (SELECT value FROM json_each(${canonicalJson(documents)})) ORDER BY f.proceeding, f.version`;
 
-/** Adds each version again under its own key without its caption, in the place it was written in. The number and the
- *  description stay, which a member entered. */
+/** Adds each version again under its own key without its caption, its number and its description, in the place it was
+ *  written in. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 function takeCaptions(tx: Transaction, { document, ground, by, hold }: ExpungedDocument): void {
   for (const held of runIn(tx, captionedBy([document]))) {
     const { write_order: _, document: _of, ...row } = held;
     const { proceeding, version } = held;
     must(expunge(tx, FACET, { proceeding, version } as Row, ground, by, hold), "an expunging of a facet's version");
-    must(
-      append(tx, FACET, { ...row, caption: null, caption_undetermined: null, place: placeOf(held) }),
-      "a facet's version without its caption",
-    );
+    must(append(tx, FACET, { ...row, ...GONE, place: placeOf(held) }), "a facet's version without its caption");
   }
 }
 

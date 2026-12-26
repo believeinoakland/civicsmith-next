@@ -62,7 +62,7 @@ const ground: ExpungeGround = { ground: "unlawful_to_hold" };
 
 const expunging = (
   w: World,
-  asked: Omit<HistoryExpunging, "ground" | "hold">,
+  asked: Omit<Extract<HistoryExpunging, { readonly ground: ExpungeGround }>, "ground" | "hold">,
   ctx: CallContext = w.ctx.ann,
   on: ExpungeGround = ground,
 ) =>
@@ -405,20 +405,22 @@ export const Cases = casesObject({
             resolves: [],
           }),
         );
+      const authored = (target: Promotion["target"], words: string) =>
+        value(written(w.ctx.bo, { writer: { writer: "authored" }, target }, words)) as Promoted;
       const created = { create: "term" as ObjectTypeName, year: 2026, slug: null };
-      const term = value(
-        written(w.ctx.bo, { writer: { writer: "authored" }, target: created }, "its secret words"),
-      ) as Promoted;
-      const { bundle } = term;
-      const without = (follows: Id<string>) =>
+      const [first, unrelated] = [authored(created, "words of its own"), authored(created, "words of its own")];
+      const { bundle } = first;
+      const words = `its secret words, from ${source.bundle} and ${other.bundle}`;
+      const term = authored({ bundle, base: first.version }, words);
+      const without = (follows: Id<string>, { bundle, version: base }: Promoted = term) =>
         written(
           w.ctx.scheduler,
-          { writer: { writer: "mechanical", operation: taking }, target: { bundle, base: term.version, follows } },
+          { writer: { writer: "mechanical", operation: taking }, target: { bundle, base, follows } },
           "its other words",
         );
-      const past = (follows: Id<string>, ctx: CallContext, versions: HistoryExpunging["versions"] = [term.version]) =>
+      const past = (follows: Id<string>, ctx: CallContext) =>
         askHold(terms.store, { form: "bundle", bundle }, (hold) =>
-          inTx(terms.store, (tx) => expungeHistory(terms.hold, tx, ctx, { bundle, versions, follows, hold })),
+          inTx(terms.store, (tx) => expungeHistory(terms.hold, tx, ctx, { bundle, follows, hold })),
         );
       const order: ExpungeGround = { ground: "court_order", order: "Order 14" };
       for (const { bundle: note, version } of [source, other])
@@ -432,7 +434,8 @@ export const Cases = casesObject({
 
       refusedWith(without(other.bundle), "fields_undeclared", "a document deleted and not expunged");
       refusedWith(await past(other.bundle, w.ctx.scheduler), "expunging_unauthored");
-      refusedWith(await past(source.bundle, w.ctx.scheduler), "version_live");
+      refusedWith(without(source.bundle, unrelated), "fields_undeclared", "a bundle that never named the document");
+      refusedWith(await past(source.bundle, w.ctx.scheduler), "version_unknown", "none but the live one names it");
       const clean = value(without(source.bundle)) as Promoted;
       refusedWith(await past(source.bundle, w.ctx.assistant), "expunging_unauthored");
       value(await past(source.bundle, w.ctx.scheduler));
@@ -440,8 +443,11 @@ export const Cases = casesObject({
       const { revisions, expunged } = value(bundleHistory(terms.hold, w.ctx.ann, bundle, 0, 10));
       assert.deepEqual(
         revisions.map(({ version, writer, class: by }) => [version, writer.writer, by]),
-        [[clean.version, "mechanical", "scheduler"]],
-        "no member's revision",
+        [
+          [clean.version, "mechanical", "scheduler"],
+          [first.version, "authored", "interface"],
+        ],
+        "no member's revision, and what never named the document stays",
       );
       assert.deepEqual(
         expunged.map(({ version, ground, by }) => [version, ground, by]),

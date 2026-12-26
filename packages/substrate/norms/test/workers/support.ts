@@ -83,6 +83,7 @@ import {
   parseActor,
   parsePackageName,
   parseStoreName,
+  purge,
   registerHoldCheck,
   type Transaction,
   transact,
@@ -268,10 +269,10 @@ const echoes = (detail: JsonValue) =>
   detail !== null && typeof detail === "object" && (detail as { readonly echo?: unknown }).echo === true;
 
 /** A test layer's detail with the parts that name passages and events: a passage at `lone`, each of a list at `list`,
- *  and an event's id at `when`. */
+ *  that at `by` of each of a list at `cited`, and an event's id at `when`. */
 export function named(detail: JsonValue): JsonValue | NamedDetail {
   if (detail === null || typeof detail !== "object" || Array.isArray(detail)) return detail;
-  const given = detail as { readonly lone?: JsonValue; readonly list?: JsonValue; readonly when?: JsonValue };
+  const given = detail as { readonly [key in "lone" | "list" | "when" | "cited"]?: JsonValue };
   const names: DetailPart[] = [];
   if (typeof given.when === "string") names.push({ at: ["when"], rests: [], events: [given.when as EventId] });
   if (given.lone !== undefined && given.lone !== null)
@@ -279,6 +280,10 @@ export function named(detail: JsonValue): JsonValue | NamedDetail {
   if (Array.isArray(given.list))
     given.list.forEach((one, n) => {
       names.push({ at: ["list", n], rests: [one as unknown as CitedPassage] });
+    });
+  if (Array.isArray(given.cited))
+    (given.cited as unknown as { readonly by: CitedPassage | null }[]).forEach(({ by }, n) => {
+      if (by !== null) names.push({ at: ["cited", n, "by"], rests: [by] });
     });
   return names.length === 0 ? detail : namedDetail(detail, names);
 }
@@ -413,6 +418,8 @@ export type World = {
   readonly start: NormsStart;
   /** Whether a litigation hold stands in the team, over everything. */
   readonly holds: { stands: boolean };
+  /** Purges one bundle. */
+  readonly purged: (bundle: string) => Promise<unknown>;
   /** Fires the scheduler once, as its alarm would. */
   readonly fireOnce: () => ReturnType<typeof fire>;
   /** Replaces the jurisdiction the reader gives. */
@@ -608,6 +615,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     recaptures,
     start,
     holds,
+    purged: async (bundle) =>
+      value(await purge(store, value(parseStoreName("ellery-team")), { form: "bundle", bundle: bundle as Id<string> })),
     fireOnce: () => fire(scheduler),
     setJurisdiction(j) {
       current = j;

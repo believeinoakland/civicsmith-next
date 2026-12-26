@@ -75,6 +75,7 @@ import {
   parseActor,
   parsePackageName,
   parseStoreName,
+  purge,
   registerHoldCheck,
   transact,
 } from "@civicsmith/kernel-store";
@@ -214,6 +215,8 @@ export type Bound = {
   readonly ctx: Contexts;
   readonly current: { jurisdiction: Jurisdiction };
   readonly scheduler: Scheduler;
+  /** Purges one bundle. */
+  readonly purged: (bundle: Id<string>) => Promise<unknown>;
   /** Whether a litigation hold stands over everything. */
   readonly holds: { stands: boolean };
   /** Why a captured document is held out of use, by its id; any other is released. */
@@ -320,6 +323,8 @@ export function bound(
   return {
     clock,
     scheduler,
+    purged: async (bundle) =>
+      value(await purge(store, value(parseStoreName("ellery-team")), { form: "bundle", bundle })),
     holds,
     own,
     ops: contractsOps,

@@ -120,6 +120,8 @@ export const Cases = casesObject({
       value(await act(w, setPeriod, { contract: made, ...stated }));
       const under = await contract(w, "grant", "A grant under it");
       value(await act(w, joinSubcontract, { subcontract: under, contract: made, cites: page(doc, 6) }));
+      await contract(w, "grant", "A grant purged since");
+      await w.purged("CTR-2026-0003" as Id<string>);
 
       const standing = (text: string) =>
         [...s.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'")]

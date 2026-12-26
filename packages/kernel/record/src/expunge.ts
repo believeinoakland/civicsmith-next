@@ -34,6 +34,7 @@ import { accept, refuse } from "./outcome.ts";
 import {
   bundleRow,
   deletedType,
+  namesBundle,
   query,
   type Reach,
   restrictionOf,
@@ -129,11 +130,17 @@ export function expungeHistory(
 > {
   const hold = Hold.of(given);
   const reach = writeReach(hold, tx, ctx);
-  const { bundle, versions: asked, hold: answer } = expunging;
+  const { bundle, hold: answer } = expunging;
   const admitted = expungeable(hold, reach, ctx, bundle, actOf(hold, ctx, expunging));
   if (!admitted.ok) return admitted;
   const live = bundleRow(reach, bundle);
   const held = versionRows(reach, bundle, writerReader(hold.kernel));
+  const asked =
+    "follows" in expunging
+      ? held
+          .filter((one) => one.version !== live?.version && namesBundle(reach, bundle, one.files, expunging.follows))
+          .map(({ version }) => version)
+      : expunging.versions;
   if (asked !== "every") {
     const unknown = asked.find((version) => !held.some((one) => one.version === version));
     if (unknown !== undefined) return refuse("version_unknown", { version: unknown });

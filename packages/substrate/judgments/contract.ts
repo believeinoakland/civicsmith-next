@@ -159,9 +159,9 @@ export const startJudgments: (
   { readonly kernelCode?: KindsClosed | Claimed | RegistrationMalformed }
 > = startJudgmentsImpl;
 
-/** Takes the handle and judgments' holds on the record and the scheduler, and registers what takes the caption's passage
- *  out of every version of a facet once its document is expunged, when nobody is shown it any more. The number and the
- *  description stay, which a member entered. Called once, at startup. */
+/** Takes the handle and judgments' holds on the record and the scheduler, and registers what takes out of every version of a
+ *  facet, once the document of its caption is expunged, the caption's passage with the number and the description read
+ *  there. Called once, at startup. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const judgmentsFollowExpunged: (
   judgments: Judgments,
@@ -200,7 +200,8 @@ export type MadeIn = { readonly proceeding: EntityId } | { readonly statedBy: Ci
 
 /** One reporter citation a judgment is known by: the volume, the reporter and the edition (the series the volume is
  *  in) as `found/court-citations` reads them, so a citation to one series never matches another's, and the page; and
- *  the passage of the judgment's held text that states it, or `null` when the member enters it with none. */
+ *  the passage of the judgment's held text that states it, or `null` when the member enters it with none. One that such
+ *  a passage states goes whole once that text's document is expunged. */
 // canon:dnz3wt — A court citation is "verified" only when a held capture the viewer may see states it
 export type ReporterCitation = {
   readonly volume: number;
@@ -268,8 +269,9 @@ export const judgmentDetail: (
  *  it; its kind, one of the active profiles' proceeding kinds; its neutral description; the caption as a citable
  *  passage, or `null`; that passage again where its place in its document could not be told when it was recorded, as
  *  the core states it (`PlaceUndetermined`; empty where no caption is answered); its label, composed on each read from the forum's
- *  current label (organisations'), the number and the description, and never stored; and who recorded it and when. A
- *  caption may also be added as the entity's alias. */
+ *  current label (organisations'), the number and the description, and never stored; and who recorded it and when. The
+ *  number and the description are empty, and left out of the label, once the document its caption was in is expunged,
+ *  until a member corrects the facet. A caption may also be added as the entity's alias. */
 // canon:xmv4gf — Proceeding
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
 // canon:4w0qyr — A forum is an organization: a court, a commission, a grand jury, an auditor

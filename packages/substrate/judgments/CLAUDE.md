@@ -19,7 +19,7 @@ Judgments over the norms core: a court's decisions and orders, and a regulator's
 
 **Limiting a document afterward:** `proceedingsResting` tells `intake/withholding` which proceedings' captions rest, by no edge, on what is to be limited; a judgment is told of by `substrate/norms`.
 
-**After an expunging** (`src/expunged.ts`): `judgmentsFollowExpunged`, called once at startup, registers `judgments-expunged` (phase 26), made by `whenExpunged` of `kernel/passages`: every version of a facet whose caption lies in the document is added again without it, in its `place`, by which proceedings are ordered. The number and the description stay. What a judgment's detail read from the document is taken out by the core. `judgmentsExpungedUnderHold` tells what so went under a hold.
+**After an expunging** (`src/expunged.ts`): `judgmentsFollowExpunged`, called once at startup, registers `judgments-expunged` (phase 26), made by `whenExpunged` of `kernel/passages`: every version of a facet whose caption lies in the document is added again without it, its number and its description, in its `place`, by which proceedings are ordered. Both are empty then, and left out of the label, until a member corrects the facet; nothing rests on them, so nobody is told. What a judgment's detail read from the document is taken out by the core. `judgmentsExpungedUnderHold` tells what so went under a hold.
 
 Export classes: every table is exported but how far the record's feed was read. `JUDGMENTS_READINGS` (`src/readings.ts`) states what the rows name: each proceeding's versions, as its history. A table added is stated there.
 
