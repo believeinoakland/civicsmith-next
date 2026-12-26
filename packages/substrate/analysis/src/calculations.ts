@@ -653,7 +653,7 @@ export async function exportRun(
   const out = judgedHeld(state, row)?.out ?? [];
   for (const input of inputsHeld(state, text(row.id))) {
     if (out.includes(input.name)) continue;
-    const one = bindInput(state, ctx, input, chosenHeld(row));
+    const one = bindInput(state, ctx, input, chosenHeld(row), "all");
     if (typeof one === "string" || one.fingerprint !== input.fingerprint)
       return about("export_refused", "reason", "stale");
     if (!("fields" in one.bound)) {
@@ -907,7 +907,9 @@ function inputCauses(state: AnalysisState, ctx: CallContext, row: Row): readonly
     // Whether money facts read otherwise is told with how they are judged.
     if ("moneyFacts" in ref && judged !== null) return [];
     const now =
-      "set" in ref || "draw" in ref ? countedSeen(state, ctx, ref) : bindInput(state, ctx, input, chosenHeld(row));
+      "set" in ref || "draw" in ref
+        ? countedSeen(state, ctx, ref)
+        : bindInput(state, ctx, input, chosenHeld(row), "all");
     if (now === null || typeof now === "string" || now.fingerprint !== fingerprint) return [{ input: name, by: null }];
     if (!("calculation" in ref)) return [];
     const standing = stalingsOf(state, ref.calculation).filter((one) => one.lapsed === null);

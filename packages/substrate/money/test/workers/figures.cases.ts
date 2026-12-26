@@ -230,6 +230,12 @@ export const Cases = casesObject({
         await fact(w, docs[1] ?? "", paid({ payee: { stated: true, asWritten: "Harbor Salt" } })),
       ];
       for (const other of far) assert.deepEqual(told(w, [a, other]).unsaid, []);
+      // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+      const beside = async () => (await looked(w, readFact, { fact: a }, w.ctx.assistant)).mayBeOne.facts;
+      assert.deepEqual(await beside(), sorted(b, c));
+      w.keptPlaces.set(docs[0] ?? "", () => true);
+      assert.deepEqual(await beside(), sorted(b, c, far[1] ?? ""), "no other words tell what a kept fact's are");
+      w.keptPlaces.clear();
       const label = (year: number) => ({ period: null, fiscal: { label: `FY${year}`, body: null } });
       const unlike = await fact(w, docs[1] ?? "", { kind: "transfer", payee: party(acme), period: label(2026) });
       const vendor = await fact(w, docs[2] ?? "", { payee: party(await entity(w, "institution", "Salt Co")) });

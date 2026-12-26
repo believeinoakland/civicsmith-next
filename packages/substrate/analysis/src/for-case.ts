@@ -49,7 +49,7 @@ export function calculationForCaseRun(
     const { name } = input;
     const kept = fields[name];
     if (kept !== undefined) return { name, table: { fields: kept, rows: keptRows(state, held.id, name) } };
-    const one = bindInput(state, ctx, input, chosenHeld(row));
+    const one = bindInput(state, ctx, input, chosenHeld(row), "all");
     if (typeof one === "string") throw new TypeError("analysis: an input of a calculation seen was not read");
     return computedOver(name, one.bound);
   });

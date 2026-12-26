@@ -301,7 +301,7 @@ function rowsCounted(
 
 /** Binds one input for the call, or says why it cannot: not held or not seen (`unknown`), or a figure whose passage
  *  the call may not see (`passage`). Of money facts, those that count by what was chosen are bound (`chosen`, `null` for
- *  a calculation made before that was asked, which counts each). */
+ *  a calculation made before that was asked, which counts each); of one made already, with `all` (`moneyCounted`). */
 // canon:h3d8hy — Each input states the fingerprint of the bytes it was computed over
 // canon:bqt7qs — Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
@@ -310,8 +310,9 @@ export function bindInput(
   ctx: CallContext,
   { name, ref }: InputGiven,
   chosen: FiguresChosen | null,
+  words?: "all",
 ): Bound | "unknown" | "passage" {
-  if ("moneyFacts" in ref) return moneyInput(state, ctx, name, ref.moneyFacts, chosen);
+  if ("moneyFacts" in ref) return moneyInput(state, ctx, name, ref.moneyFacts, chosen, words);
   if ("figure" in ref) {
     if (!state.sees(ctx, ref.cites.document)) return "passage";
     // A figure a member read from a passage is a single reading, capped at C as every single reading is.
@@ -396,8 +397,9 @@ function moneyInput(
   name: string,
   ids: readonly MoneyFactId[],
   chosen: FiguresChosen | null,
+  words?: "all",
 ): Bound | "unknown" {
-  const money = moneyCounted(state, ctx, name, ids, chosen);
+  const money = moneyCounted(state, ctx, name, ids, chosen, words);
   if (money === null) return "unknown";
   const { facts, withdrawn } = money;
   const side = (party: MoneyFact["payer"], what: "entity" | "fund") => (party.stated ? (party[what] ?? "") : "");

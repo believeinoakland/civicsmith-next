@@ -89,7 +89,8 @@ function sourceOf(state: AnalysisState, ctx: CallContext, source: FactSource): s
 }
 
 /** Judges the money facts of one input by what was chosen; with `null`, for a calculation made before that was asked,
- *  each one that stands counts. `null` where the call may not see one of them. */
+ *  each one that stands counts. `null` where the call may not see one of them. Whether a calculation made still stands
+ *  is asked by `all` of the facts' words, those kept from the call too, or it would have moved for that call alone. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:2hwcny — Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
 export function moneyCounted(
@@ -98,6 +99,7 @@ export function moneyCounted(
   input: string,
   ids: readonly MoneyFactId[],
   chosen: FiguresChosen | null,
+  words?: "all",
 ): MoneyCounted | null {
   const known = new Map<string, MoneyFact | null>();
   const read = (id: MoneyFactId): MoneyFact | null => {
@@ -147,7 +149,7 @@ export function moneyCounted(
     return [...all];
   };
   let turnsOn = withAdjusted(ids);
-  let answered = statesOf(state.money, ctx, turnsOn);
+  let answered = statesOf(state.money, ctx, turnsOn, words);
   for (;;) {
     const more = withAdjusted([
       ...turnsOn,
@@ -155,7 +157,7 @@ export function moneyCounted(
     ]);
     if (more.length === turnsOn.length) break;
     turnsOn = more;
-    answered = statesOf(state.money, ctx, turnsOn);
+    answered = statesOf(state.money, ctx, turnsOn, words);
   }
   /** By a fact, the states of its figure, one list for each figure; of one withdrawn, those that are left. */
   const figureOf = new Map<MoneyFactId, readonly FigureState[]>();
@@ -254,7 +256,7 @@ export function moneyCounted(
       if (adjusts !== null) inPlay.add(figureOf.get(adjusts) ?? []);
     }
   const among = new Set([...asked, ...[...inPlay].flat().map(({ fact }) => fact)]);
-  const unsaid = answered.unsaid.length === 0 ? [] : statesOf(state.money, ctx, [...among]).unsaid;
+  const unsaid = answered.unsaid.length === 0 ? [] : statesOf(state.money, ctx, [...among], words).unsaid;
   const out = [...leftOut].filter(([id]) => figures.has(figureOf.get(id) ?? []));
   const apart = [...settled.keys()].filter((states) => !figures.has(states)).flat();
   const besides = [

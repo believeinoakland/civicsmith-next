@@ -134,7 +134,13 @@ export const Cases = casesObject({
     };
     const cut = value(await act(w, deriveThrough, { entity: person, bound: 1 })).written;
     assert.deepEqual([cut.documents, cut.pairs, cut.bound, cut.truncated], [2, 1, 1, true]);
-    assert.equal(value(await act(w, connectionsOf, { of: person, after: null, limit: 10 })).truncated, true);
+    const isCut = async (ctx = w.ctx.ann) =>
+      value(await act(w, connectionsOf, { of: person, after: null, limit: 10 }, ctx)).truncated;
+    assert.deepEqual([await isCut(), await isCut(w.ctx.assistant)], [true, true]);
+    // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+    for (const document of documents.slice(1)) w.keptPlaces.set(document, () => true);
+    assert.deepEqual([await isCut(), await isCut(w.ctx.assistant)], [true, false]);
+    w.keptPlaces.clear();
     const [left, paired] = [
       [0, true],
       [1, true],

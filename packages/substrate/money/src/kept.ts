@@ -10,7 +10,7 @@ import type { MoneyState } from "./state.ts";
 
 /** Whether nothing is ever kept from a call: a member's own session, a member who is away, and the scheduler's own call,
  *  which answers nobody. */
-const isGivenAll = ({ class: is, session, away }: CallContext): boolean =>
+export const isGivenAll = ({ class: is, session, away }: CallContext): boolean =>
   away || is === "scheduler" || (is === "interface" && session !== null);
 
 /** Whether the words at a passage are kept from a call; with none given, nothing tells where they stand. */

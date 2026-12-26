@@ -39,7 +39,8 @@
 // fact or the table beneath it, no read here gives them to a caller that is no member, signed in or away, nor the
 // scheduler's own call, and no search finds a fact by them for one; `membersOnly` says so. What the fact states by them
 // is the record's own, and told to whoever sees it: the amount by its digits, the axes, the period with its fiscal year,
-// the entities named, and where it was read.
+// the entities named, and where it was read. Which facts may state one payment is told to such a caller without them too:
+// a side held only in words or an identifier kept from it counts as one that its source leaves open.
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 
 import type { Figure, FigureStanding } from "@civicsmith/found-calc";
@@ -1240,7 +1241,8 @@ export type StatesHeld = {
  *  else that both state to tell them apart: the words for a side that neither of them names, but for case, spacing and
  *  punctuation; and what they concern, as the call sees it, events, entities and lines each by themselves. So may two
  *  that an act said to be one and a later one leaves open, whatever tells them apart so and wherever they come from.
- *  Two from tables whose bindings name no document come from two, unless the table is one. */
+ *  Two from tables whose bindings name no document come from two, unless the table is one. For a call that a fact's words
+ *  are kept from, none of them tells it apart from another (rule: what is kept inside the team). */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:m3nb22 — A count is a disclosure
 export type StatesAnswered = {
@@ -1252,10 +1254,14 @@ export type StatesAnswered = {
 /** Takes the handle, the call's context and facts' ids, and answers the figure each states and which of them may be one
  *  payment, called without waiting. It is the one holder of whether two facts are one figure or two, and of the order
  *  of a figure's states; which of them counts is for whoever uses them to have chosen (`found/calc`'s `statesCounted`).
- *  Read by `substrate/money-sums`, `substrate/analysis` and `slice/contradiction`. */
+ *  Read by `substrate/money-sums`, `substrate/analysis` and `slice/contradiction`. A package that asks whether what it
+ *  worked out still stands, which must be the same whoever asks, gives `all`: `unsaid` then goes by the words kept from
+ *  the call too, and that package tells it to no caller. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:5hqfdw — Whether two figures count as one is judged only when they are used, at the resolution asked for
-export const statesOf: (money: Money, ctx: CallContext, facts: readonly Id<string>[]) => StatesAnswered = statesOfImpl;
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const statesOf: (money: Money, ctx: CallContext, facts: readonly Id<string>[], words?: "all") => StatesAnswered =
+  statesOfImpl;
 
 // ---- for the package that takes facts together ----
 

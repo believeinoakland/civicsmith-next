@@ -912,7 +912,8 @@ export const readTheme: Op<
  *  strongest first. `truncated` says of the whole list, alike on every page, whether it is cut: whether the derivation
  *  through the entity, through one that a connection listed runs through, or through one that the document resolves to
  *  was, as the call's sight reaches it, cut or is incomplete (`Derived`). So a document that the bound left out of every
- *  pair is told that too, and never that it has no connection. Admits a member's session, the assistant and the
+ *  pair is told that too, and never that it has no connection; and a document that names the entity only in a text kept
+ *  from the call counts for nothing in it. Admits a member's session, the assistant and the
  *  scheduler, for a package that reads the same for everybody: its context sees everything, and a cut list says so to it
  *  as to anyone. `membersOnly` says to every caller that a text may be kept from that a connection resting on such a text
  *  is left out (`Connection`), whether or not one is: to say it only where one was would tell whom the text names. */
