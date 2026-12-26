@@ -12,6 +12,7 @@ Written to its contract, by [`six-escalation-contracts.md`](six-escalation-contr
 - `slice/escalation`: `nmv8bna9w` (`cyhzyr`): of an ended escalation, which ending it was, and by what, or who judged anew, when and why (`EscalationListed`, `ExitShown`).
 - `app/plane`: the start, right after the dates; the source of outward acts and the lane of the timeline (`src/escalating.ts`), the feed of removals (`src/holds.ts`), the package and its readings. No rebuild, and no name in `RESTING`: nothing here rests on a document.
 - `app/plane`: the feed of `slice/projects` (`projectWorkExpungedUnderHold`) among those a litigation hold is told of, as [`w14-litigation-holds.md`](w14-litigation-holds.md), "Owes", asks; the two meet here first.
+- `app/plane`: `noneExistsReader` of `slice/action-keeping` to `registerNoneExists` of `slice/projects`, which [`w14-action-keeping.md`](w14-action-keeping.md) asks of whichever lands second.
 - `edge/words`: every act, item, refusal, code and fact of `slice/escalation`: the facts `stage`, `lacks` and `consequences` are new.
 - `slice/restore`'s test starts nothing for this package, which rebuilds nothing: every row comes back as it was, and the number of the last act with it.
 
