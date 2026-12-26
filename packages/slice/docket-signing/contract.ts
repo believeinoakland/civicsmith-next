@@ -170,7 +170,8 @@ import { startDocketSigning as startDocketSigningImpl } from "./src/start.ts";
  *  thing, that one let a document in again, and what one said of a case's numbers; all in a team's copy of either kind,
  *  since none is a source's. The session that delivered an act travels for administrators only, and so does a signed
  *  entry whose placing is not done: put back, it is followed as after any stop where the public docket has it there,
- *  and is dropped where it has not, since it may have gone on where the copy was made. */
+ *  and is dropped where it has not, since it may have gone on where the copy was made. The filing of each entry placed
+ *  that the public docket has there is seen to say so, though the copy's docket was read before that was kept. */
 // canon:x5344y — Every package declares its scope, and the store hands out handles by scope
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
@@ -1007,8 +1008,10 @@ export type CitationMoved = {
  *  standing edition) quotes that changed since or can't be told of, for an owner of the case's project alone: whoever
  *  else asks is refused alike whether or not any did. A newer document the owner may not see is left out, and `of`
  *  always says so. `untold` names, on every page alike and each with why, the documents that edition cites of which a
- *  passage can't be compared and no newer copy is listed, never read as nothing moved. The edition is neither marked
- *  nor altered by it. Admitted to their session. */
+ *  passage can't be compared and no newer copy is listed, never read as nothing moved. `laterLost` says that a later
+ *  edition was published than a team's copy put back holds (`numbersOf` of `slice/public-docket`): which passages that
+ *  one quotes nobody can look at here, and none of an older one's is answered in their place. The edition is neither
+ *  marked nor altered by it. Admitted to their session. */
 // canon:kmjrr7 — For a published case, only its owners are told, once, and the case is never altered
 // canon:17htym — Publication is one-way
 // canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
@@ -1017,6 +1020,7 @@ export const citationsMoved: Op<
   { readonly case: string; readonly after: string | null; readonly limit: number },
   DocketPageOf<CitationMoved> & {
     readonly untold: readonly { readonly document: Id<string>; readonly why: CitedUntold }[];
+    readonly laterLost: boolean;
     readonly of: "copies_you_may_see";
   },
   ArgumentsMalformed | NotASession | CaseUnknown | NotAnOwner | PositionMalformed,
@@ -1098,21 +1102,21 @@ export type StillHeldCode = "unlawful_still_held";
  *
  *  A To-do for each published edition or docket entry that still carries what was removed as unlawful to hold, by a
  *  court's order or on a lawful demand, whether the record gave it up or `deleteForCause` deleted it elsewhere, in the
- *  same case too, to the owners of that case's project, naming the ground and the day and nothing else of what was
- *  removed: not the document, the other case, or who acted. It offers `beforeDeletion` of the document or the copy for
- *  what is unlawful to hold alone, since neither a court's order nor a lawful demand is a ground to delete what is
- *  published; it leaves by `deleteForCause` or by the general "resolve", since the document may rightly stay. Each
- *  removal raises its own, one of the same ground too and though an earlier one was resolved, and none for a place
- *  deleted since. On the confidential ground nothing is said: what was published is public. A place that carries an
- *  archive the record learns only later to hold what was removed raises its own, as the record learns of it. What the
- *  record gave up counts as carried where its own bytes were carried as it was removed, whichever document they came
- *  there by and though that one is gone, so that a file or an archive brought in again and removed again raises its
- *  own; where it is published, or another document of the record that held the same bytes as it was removed and holds
- *  them yet (`documentsGone` of `intake/withholding`), as a copy made of it too; or where one of these, or an archive
- *  it was cut from that is such a document, is carried as an archive beside something else cut from that; whoever may
- *  act on that document is told by `intake/withholding` (`WITHHOLDING_ITEMS`). None is raised where a place carries
- *  only a copy made of a document of the same bytes, or only an archive that held them, and the record gave that
- *  document or that archive up before: it no longer says then that they were the same.
+ *  same case too, to the owners of that case's project, naming the ground and the day, as days are counted where the
+ *  team is, and nothing else of what was removed: not the document, the other case, or who acted. It offers
+ *  `beforeDeletion` of the document or the copy for what is unlawful to hold alone, since neither a court's order nor a
+ *  lawful demand is a ground to delete what is published; it leaves by `deleteForCause` or by the general "resolve",
+ *  since the document may rightly stay. Each removal raises its own, one of the same ground too and though an earlier
+ *  one was resolved, and none for a place deleted since. On the confidential ground nothing is said: what was published
+ *  is public. A place that carries an archive the record learns only later to hold what was removed raises its own, as
+ *  the record learns of it. What the record gave up counts as carried where its own bytes were carried as it was
+ *  removed, whichever document they came there by and though that one is gone, so that a file or an archive brought in
+ *  again and removed again raises its own; where it is published, or another document of the record that held the same
+ *  bytes as it was removed and holds them yet (`documentsGone` of `intake/withholding`), as a copy made of it too; or
+ *  where one of these, or an archive it was cut from that is such a document, is carried as an archive beside something
+ *  else cut from that; whoever may act on that document is told by `intake/withholding` (`WITHHOLDING_ITEMS`). None is
+ *  raised where a place carries only a copy made of a document of the same bytes, or only an archive that held them,
+ *  and the record gave that document or that archive up before: it no longer says then that they were the same.
  *
  *  A To-do for each document of the record that still holds a file marked `cause` in `DeletionTold`, or that its
  *  published copy was made from, or the same bytes as that one, for each deletion of one here, to whoever `holdersOf`

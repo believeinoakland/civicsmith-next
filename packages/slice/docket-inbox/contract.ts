@@ -253,11 +253,12 @@ export const startDocketInbox: (
  *  - `withdrawal_is_told`: if whoever sent such a response takes it back before it is listed, the docket still says
  *    that a response came and was withdrawn, and on which day, without their name or anything of its text; but where
  *    the case names one subject and nobody was granted standing, whoever reads that can tell whose it was;
- *  - `stays_listed`: whatever is listed stays, though its sender takes it back. */
+ *  - `stays_listed`: whatever is listed stays, though its sender takes it back;
+ *  - `tell_us_to_take_back`: how they take it back, and that it can still be listed before a member has read that. */
 // canon:qvby4n — Whoever sends a response is told first that it will be listed, and that taking it back is told of too
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 // canon:f5684r — A consent covers one entry for one audience
-export type ResponseTold = "subject_is_listed" | "withdrawal_is_told" | "stays_listed";
+export type ResponseTold = "subject_is_listed" | "withdrawal_is_told" | "stays_listed" | "tell_us_to_take_back";
 
 /** Takes a published case and an edition, and answers whom it names that a response can be from as its subject
  *  (`subjectsNamed` of `slice/docket`), as a help to who files. With it comes what whoever gives a response is told
@@ -316,9 +317,9 @@ export const SUBMISSION_BYTES_MAX: 8_388_608 = SUBMISSION_BYTES_MAXImpl;
 
 /** What a sender is told before they send, each a fact of how a docket works. The first of them, `ResponseTold`,
  *  members are told too: that a response of the subject's is listed; that, taken back before then, it is still said to
- *  have been withdrawn, and when; and that, once listed, it stays. The others:
- *  - `tell_us_to_take_back`: they take it back by writing to the team in any way, saying which response and case they
- *    mean, for which the receipt serves; a member records it, and until then it can still be listed;
+ *  have been withdrawn, and when; that, once listed, it stays; and `tell_us_to_take_back`, that they take it back by
+ *  writing to the team in any way, saying which response and case they mean, for which the receipt serves, and that
+ *  until a member has recorded it the response can still be listed. The others:
  *  - `listed_whole`: a response is public whole, under the name they give, or not on the docket at all; nothing is
  *    listed in confidence, and nobody shortens it;
  *  - `team_decides`: any other is listed only if the team chooses;
@@ -340,7 +341,6 @@ export const SUBMISSION_BYTES_MAX: 8_388_608 = SUBMISSION_BYTES_MAXImpl;
 // canon:qvby4n — Whoever sends a response is told first that it will be listed, and that taking it back is told of too
 export type SenderTold =
   | ResponseTold
-  | "tell_us_to_take_back"
   | "listed_whole"
   | "team_decides"
   | "only_you_redact"

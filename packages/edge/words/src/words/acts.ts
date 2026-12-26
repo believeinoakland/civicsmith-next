@@ -1173,7 +1173,7 @@ export const WARNED_ACTS = {
   ],
   delete_for_cause: [
     "Delete for cause",
-    "Nobody can read this document or this copy any more, and its files are destroyed. A public entry with your reason stays. The edition a document goes from stays too, with a note in the document's place, and can never again be checked whole. Copies that others have made are not reached, and the hosting provider may be able to restore the files for a time. This can never be undone.",
+    "Nobody can read it any more in the editions or the entry you name. Each of its files is destroyed once nothing else your team has published carries it, and stays public there until then. What an edition's own signed words say of it stays, and so does what your team's record holds of it, until that is removed there. A public entry with your reason stays. The edition a document goes from stays too, with a note in the document's place, and can never again be checked whole. Copies that others have made are not reached, and the hosting provider may be able to restore the files for a time. This can never be undone.",
   ],
   expunge_reasons: [
     "Remove this reason for good",
@@ -1189,7 +1189,7 @@ export const WARNED_ACTS = {
   ],
   place_entry: [
     "Publish on the docket",
-    "Everyone can read it from now on, signed with your key. If it carries a document, look in it first for somebody's home address: it is published as it stands. A later entry can take this one back, and what was read can't be called back.",
+    "Everyone can read it from now on, signed with your key. Look first for a person's home address or phone number in its words and in what it carries: none may be published. What somebody sent to this docket goes as they sent it, and any other document as the copy you were told of. A later entry can take this one back, unless this one gives or ends standing or takes another back. What was read can't be called back.",
   ],
   set_response_aside: ["Set aside", "The suggestion ends for good. This can never be undone."],
   withdraw_editions: [

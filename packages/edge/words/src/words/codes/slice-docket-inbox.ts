@@ -51,7 +51,7 @@ export const docketInbox = vocabulary<Met, Record<never, never>, typeof ELSEWHER
       "If whoever sent such a response takes it back before it is listed, the docket still says that a response came and was withdrawn, and on which day, without their name or any of its text. Where the case is about one person or body alone, and nobody else was given the same right, readers can tell whose it was.",
     stays_listed: "Once a response is listed it stays there, even if whoever sent it takes it back.",
     tell_us_to_take_back:
-      "You can take it back by writing to the team in any way. Say which response you mean; the number you are given helps. It can still be listed before somebody has read that.",
+      "Whoever sends a response can take it back by writing to the team in any way, saying which one they mean; the number they are given helps. It can still be listed before somebody has read that.",
     listed_whole: "Your response is published whole, as you send it and under the name you give, or not at all.",
     team_decides: "Any other response is listed only if the team chooses to.",
     only_you_redact:
@@ -67,7 +67,7 @@ export const docketInbox = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     not_from_them: "It is not from the person it says it is from.",
     no_response: "It is no response to this case.",
     file_stayed: "Its file stayed behind when the team's copy was put back.",
-    sent_before: "They sent the same before, and that was filed.",
+    sent_before: "They sent the same before, that was filed, and they haven't taken it back.",
     suggestion: "A suggestion",
     claim: "Why something sent was not taken as a response",
   },

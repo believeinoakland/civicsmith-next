@@ -32,7 +32,7 @@ import {
   withdrawEditions,
 } from "./declare.ts";
 import { casesOf } from "./entries.ts";
-import { byName, casesOwned, filingOwed, filingsDue, nameOf, newestHeld, owedBeside } from "./owed.ts";
+import { byName, casesOwned, filingOwed, filingsDue, nameOf, newestStanding, owedBeside } from "./owed.ts";
 import { type Carrying, holderOf, isCarrying } from "./removed.ts";
 import { isSession, owns, type State, sees } from "./state.ts";
 import { TOLD_CITED, TOLD_HELD, TOLD_PUBLISHED, UNDER_WAY } from "./tables.ts";
@@ -260,7 +260,7 @@ async function stoppedItems(state: State, ctx: CallContext, of: PublishedCase): 
 /** The items on the passages a case quotes that its owners were told of, each as it stands now for this reader. */
 // canon:kmjrr7 — For a published case, only its owners are told, once, and the case is never altered
 async function citedItems(state: State, ctx: CallContext, of: PublishedCase): Promise<readonly Item[]> {
-  const ref = newestHeld(state, of.case);
+  const ref = newestStanding(state, of.case);
   if (ref === null) return [];
   const passages = new Map(passagesOf(state, ref).map((one) => [passageKey(one), one]));
   const items: Item[] = [];
@@ -321,7 +321,6 @@ const STILL: Readonly<Record<string, C.StillPublishedCode>> = {
   court_order: "ordered_still_published",
   lawful_demand: "demanded_still_published",
 };
-const dayOf = (at: Instant): string => at.slice(0, 10);
 /** The To-dos on a case's places that still carry what was removed elsewhere. */
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
@@ -345,7 +344,7 @@ async function publishedItems(state: State, _ctx: CallContext, of: PublishedCase
       const key = sha256(JSON.stringify([row.removal, of.case, row.is_entry, row.number, row.place]));
       const on = { kind: "case", id: of.case };
       const options = code === "unlawful_still_published" ? [act(beforeDeletion, on)] : [];
-      const words = { code, values: { edition: null, entry: null, path: null, ...where, on: dayOf(at) } };
+      const words = { code, values: { edition: null, entry: null, path: null, ...where, on: state.dayOf(at) } };
       return [ofCase(of, { kind: PUBLISHED, key, words, at, addressed: toOwners(of.project), options })];
     });
 }
@@ -372,7 +371,7 @@ function heldItems(state: State, ctx: CallContext, of: string): readonly Item[] 
       if (addressed === null) return [];
       const [facts] = documentFacts(state.given.capturing, [document]);
       const at = String(row.at) as Instant;
-      const words = { code: "unlawful_still_held", values: { on: dayOf(at) } } as const;
+      const words = { code: "unlawful_still_held", values: { on: state.dayOf(at) } } as const;
       const ref = { kind: "document", id: document };
       const item: Item<C.StillHeldCode> = {
         kind: HELD,

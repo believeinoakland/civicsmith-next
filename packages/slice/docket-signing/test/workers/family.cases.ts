@@ -287,4 +287,25 @@ export const Cases = casesObject({
       assert.equal((await unprepared(w, { place: "filing", filing })).code, "filing_settled");
       assert.equal((await placed(w, { ...granting, case: of })).entry, 2);
     },
+
+  // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+  "a copy of the team put back whose docket was read before a response was followed, and its placings after, owes it no more":
+    async (state, env) => {
+      const w = await family(state, env);
+      const { case: of } = await published(w);
+      const { filing } = await answered(w, of, LETTER);
+      await placed(w, { place: "filing", filing });
+      const { sql } = state.storage;
+      for (const table of ["meaning__slice_docket__act", "meaning__slice_docket__session"]) {
+        // Such a table takes no removal, and the copy never had the row.
+        const guards = sql.exec("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ?", table);
+        for (const { name } of guards.toArray()) sql.exec(`DROP TRIGGER "${name}"`);
+        sql.exec(`DELETE FROM ${table} WHERE filing = ? AND act = 2`, filing);
+      }
+      assert.equal((await standsNow(w, filing)).is, "to_place");
+      putBack(state, w);
+      await w.settle();
+      assert.deepEqual(await standsNow(w, filing), { is: "placed", entry: 1, takenBackBy: null });
+      assert.deepEqual(await owed(w, of), ["numbers"]);
+    },
 });

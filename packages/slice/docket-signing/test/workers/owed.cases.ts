@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
+import { sayOneIsWrong } from "@civicsmith/slice-contradiction-acts";
 import { publicDocketRebuild } from "@civicsmith/slice-public-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, TIPS, value } from "@civicsmith/world-docket";
@@ -225,6 +226,42 @@ export const Cases = casesObject({
         null,
       );
       assert.deepEqual([conflicts.map((one) => one.candidate), isWhole], [[since.candidate], true]);
+    },
+
+  // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+  "a conflict that an edition states by its own side alone is disclosed still once another that it states whole was settled, whoever asks":
+    async (state, env) => {
+      const w = await world(state, env);
+      w.here.owners.set(TIPS, ["bo", "ann"]);
+      const claim = "The lease was approved without a vote";
+      const finding = await w.claimed("lease", claim, "The Board approved the lease of pier one.\n");
+      const settled = "The lease was put to a vote";
+      const { candidate } = await inConflict(w, finding.question, settled, MINE);
+      await inConflict(w, finding.question, "The lease was never approved", MINE);
+      const own = { to: "finding", finding: "lease" } as const;
+      const at = new Date(w.clock.now()).toISOString().replace(/\.\d+Z/, "Z");
+      const stated = { findings: ["lease"], acknowledged: { by: { level: "team" }, at }, publisherSays: null };
+      const contradictions = [
+        {
+          ...stated,
+          standing: "in_tension",
+          sides: [
+            { at: own, says: claim },
+            { at: own, says: settled },
+          ],
+        },
+        { ...stated, standing: "not_shown", sides: [{ at: own, says: claim }] },
+      ];
+      w.clock.advance(HOUR);
+      const over = () => ({ contradictions }) as never;
+      const { case: of } = await publish(w, { project: TIPS, findings: [finding], over });
+      w.clock.advance(HOUR);
+      await w.done("ann", sayOneIsWrong, { candidate, wrong: "b", reason: "The minutes show no vote." });
+      await w.settle();
+      for (const by of ["ann", "bo"] as const) assert.deepEqual((await owes(w, of, by)).items, [], by);
+      const edition = { case: of, edition: 1 };
+      const { conflicts, whole: isWhole } = await undisclosedOf(w.signing, edition, finding.question as never, null);
+      assert.deepEqual([conflicts, isWhole], [[], true]);
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer

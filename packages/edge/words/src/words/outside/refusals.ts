@@ -276,6 +276,10 @@ export const OUTSIDE_OWNERS_REFUSALS = {
   "docket-inbox": {
     day_malformed: DOCKET_DAY_MALFORMED,
     filed_already: DOCKET_FILED_ALREADY,
+    text_malformed: [
+      "The text is empty, longer than fits, has more lines than it may, or is a reason that begins with a web address.",
+      "Write something, or shorten it. Nothing is ever cut off for you.",
+    ],
   },
   instance: {},
   members: {

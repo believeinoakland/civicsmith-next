@@ -7,6 +7,9 @@ import { held } from "@civicsmith/world-published/publishers";
 import { codesTold, filesOf, placedAlone, prepared, told, zipOf } from "./support.ts";
 import { type World, world } from "./world.ts";
 
+const DAY = 86_400_000;
+/** An hour after midnight by the world's clock. */
+const EVENING = DAY / 24;
 const reason = "Nobody may hold it.";
 const deleting = (w: World, of: string) =>
   prepared(w, {
@@ -25,12 +28,15 @@ export const Cases = casesObject({
       const w = await world(state, env);
       const { case: of, finding } = await published(w);
       const document = finding.papers[0]?.document ?? assert.fail("no paper");
+      // Late in the evening, when the day has ended already where days are counted by the world's clock.
+      w.clock.advance(EVENING - (w.clock.now() % DAY) + DAY);
+      const day = new Date(w.clock.now() - DAY).toISOString().slice(0, 10);
       await w.done("ann", expungeDocument, { document, ground: { ground: "unlawful_to_hold" }, reason });
       await w.settle();
       const [item, ...more] = await told(w, "bo");
       assert.equal(more.length, 0);
       assert.equal(item?.summary.code, "unlawful_still_published");
-      assert.equal(item?.summary.values.edition, 1);
+      assert.deepEqual([item?.summary.values.edition, item?.summary.values.on], [1, day]);
       assert.deepEqual(
         item?.options.map((one) => one.op.name),
         ["before_deletion"],
@@ -100,6 +106,11 @@ export const Cases = casesObject({
         materials: materials.map((one) => ({ ...one, travels: { as: "whole", container: held(outer) } })) as never,
       }),
     });
+    // It is the last of more removals than a firing looks at.
+    for (let i = 1; i <= 11; i += 1) {
+      const other = await w.read(`Paper ${i} of the tenants.\n`);
+      await w.done("ann", expungeDocument, { document: other, ground: { ground: "unlawful_to_hold" }, reason });
+    }
     await w.done("ann", expungeDocument, { document: roll, ground: { ground: "unlawful_to_hold" }, reason });
     await w.settle();
     assert.deepEqual(await codesTold(w, "bo"), []);

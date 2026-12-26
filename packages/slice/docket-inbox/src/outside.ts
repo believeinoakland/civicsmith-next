@@ -24,11 +24,11 @@ const RESPONSE: Readonly<Record<C.ResponseTold, true>> = {
   subject_is_listed: true,
   withdrawal_is_told: true,
   stays_listed: true,
+  tell_us_to_take_back: true,
 };
 const RESPONSE_TOLD = told(RESPONSE);
 const SENDER_TOLD = told<C.SenderTold>({
   ...RESPONSE,
-  tell_us_to_take_back: true,
   listed_whole: true,
   team_decides: true,
   only_you_redact: true,

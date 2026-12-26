@@ -1,6 +1,7 @@
 // The tables. A placing under way or stopped, with the signed entry it is of, stands in `under_way`, which travels
-// for administrators only, and of which a copy put back keeps nothing that isn't public there (`placing.ts`); once the public docket has the entry the placing stands in `placed` and there alone, so that whether one is
-// placed is told by where it stands. What an owner wrote and may have to be expunged stands in `reasons` alone.
+// for administrators only, and of which a copy put back keeps nothing that isn't public there (`placing.ts`); once the
+// public docket has the entry the placing stands in `placed` and there alone, so that whether one is placed is told by
+// where it stands. What an owner wrote and may have to be expunged stands in `reasons` alone.
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./values.ts";
@@ -30,9 +31,9 @@ const table = (
  *  they were signed, which `placed` goes on with. `asked`, `text` and `signature` hold words, and are `null` once it
  *  stopped; `same` is a digest under the package's own secret of what was to be placed, by which a later placing of the
  *  same is known, and `signed_again` is that one once it is public. `try_at` is when `docket-placing` takes one up that
- *  goes on, `null` once it stopped. `brings` is the document whose copy it
- *  carries, and `reach`, of a deletion, the editions and the forms it was judged to reach, as JSON. `answers` is, as JSON, what the entry answers of what was owed, one
- *  object for each row of `answered` it will have. */
+ *  goes on, `null` once it stopped. `brings` is the document whose copy it carries, and `reach`, of a deletion, the
+ *  editions and the forms it was judged to reach, as JSON. `answers` is, as JSON, what the entry answers of what was
+ *  owed, one object for each row of `answered` it will have. */
 export const UNDER_WAY = table(
   "under_way",
   (t) => [

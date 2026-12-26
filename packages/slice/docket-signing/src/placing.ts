@@ -49,7 +49,9 @@ import {
 } from "./prepare.ts";
 import {
   armed,
+  forget as drop,
   isSession,
+  keep,
   moved,
   owns,
   PLACING_MOVES,
@@ -239,8 +241,27 @@ const later = (state: State, placing: C.PlacingId, at: Instant): void =>
     ),
   );
 
-/** Whether something of a placing is kept already. A copy put back may have a part of it, since each table is read into a
- *  copy at a moment of its own. */
+/** Has the filing of an entry that the public docket has say so. A copy put back may lack the filing itself, since each
+ *  table is read into a copy at a moment of its own, and then there is nothing to say it of. */
+function saidPlaced(state: State, tx: Transaction, filing: FilingId, entry: PublishedEntry, by: Signer): void {
+  const { body } = entry.says.entry;
+  const base = { ...by, entry: entry.entry };
+  const did = (): EntryDid => {
+    if (body.kind === "response_withdrawn") return { ...base, did: "withdrawal_listed", day: body.withdrawn };
+    return { ...base, did: body.kind === "receipt" ? "received" : "placed" };
+  };
+  const told = entryMoved(state.given.docket, tx, filing, did());
+  if (!told.ok && !(told.code === "filing_unknown" && putBackAt(state.given.publicDocket) !== null))
+    must(told, "a filing's entry");
+}
+/** Which placing it was, who signed it, and the session that delivered it, `null` where a copy put back lost that. */
+type Signer = {
+  readonly placing: C.PlacingId;
+  readonly by: Actor;
+  readonly session: NonNullable<CallContext["session"]> | null;
+};
+
+/** Whether something of a placing is kept already, as a copy put back may have a part of it. */
 const isKeptOf = (tx: Transaction, kept: TableDeclaration, placing: C.PlacingId): boolean =>
   runIn(tx, sql`SELECT placing FROM ${kept} WHERE placing = ${placing} LIMIT 1`).length > 0;
 
@@ -250,17 +271,7 @@ const isKeptOf = (tx: Transaction, kept: TableDeclaration, placing: C.PlacingId)
 function follow(state: State, held: Held, entry: PublishedEntry): Instant {
   const { placing, filing, row } = held;
   step(step("going_on", "entered"), "followed");
-  const { body } = entry.says.entry;
-  const did = (): EntryDid => {
-    const by = {
-      placing,
-      entry: entry.entry,
-      by: held.by,
-      session: String(row.session) as NonNullable<CallContext["session"]>,
-    };
-    if (body.kind === "response_withdrawn") return { ...by, did: "withdrawal_listed", day: body.withdrawn };
-    return { ...by, did: body.kind === "receipt" ? "received" : "placed" };
-  };
+  const session = String(row.session) as NonNullable<CallContext["session"]>;
   const others = HELD_TO[held.signed.asked.place].waits
     ? []
     : goingOnAt(state, held.case).filter(
@@ -289,7 +300,7 @@ function follow(state: State, held: Held, entry: PublishedEntry): Instant {
     );
     runIn(tx, sql`DELETE FROM ${UNDER_WAY} WHERE placing = ${placing}`);
     carryingEnds(tx, placing, "placed", state.instant());
-    if (filing !== null) must(entryMoved(state.given.docket, tx, filing, did()), "a filing's entry");
+    if (filing !== null) saidPlaced(state, tx, filing, entry, { placing, by: held.by, session });
     for (const one of others) stopIn(state, tx, one, "entry_stale");
     return accept(true);
   });
@@ -319,6 +330,40 @@ function fromCopy(state: State): readonly Row[] {
     .rows(sql`SELECT * FROM ${UNDER_WAY} ORDER BY n`)
     .filter((row) => compareInstants(String(row.signed_at) as Instant, at) <= 0);
 }
+/** Whether every entry that a copy put back says was placed has been looked at (`filingsFollowed`). */
+const COPY_FOLLOWED = "copy_followed";
+const isCopyFollowed = (state: State): boolean => {
+  const at = putBackAt(state.given.publicDocket);
+  return at === null || state.kept(COPY_FOLLOWED) === String(at);
+};
+const FOLLOWED_TO = "copy_followed_to";
+/** How many of these a firing looks at. */
+const PLACED_AT_ONCE = 50;
+/** Sees that the filing of each entry placed before a copy was put back says so. The docket's acts may have been read
+ *  into the copy before an entry was followed and this package's rows after, and its filing would then be owed though it
+ *  is listed. Said twice it changes nothing, and an entry that the copy's public docket lacks is left. */
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+function filingsFollowed(state: State): boolean {
+  if (isCopyFollowed(state)) return false;
+  const rows = state.rows(
+    sql`SELECT p.placing, p.n, p.case_id, p.entry, p.filing, p.by_actor, s.session FROM ${PLACED} p LEFT JOIN ${SESSIONS} s ON s.placing = p.placing WHERE p.n > ${Number(state.kept(FOLLOWED_TO) ?? 0)} ORDER BY p.n LIMIT ${PLACED_AT_ONCE}`,
+  );
+  state.transact(null, (tx) => {
+    for (const row of rows) {
+      const entry = docketEntryAt(state.given.publicDocket, String(row.case_id) as Id<"CASE">, Number(row.entry));
+      if (row.filing === null || !entry.ok) continue;
+      const session = row.session === null ? null : (String(row.session) as NonNullable<Signer["session"]>);
+      const by = { placing: String(row.placing) as C.PlacingId, by: String(row.by_actor) as Actor, session };
+      saidPlaced(state, tx, String(row.filing) as FilingId, entry.value, by);
+    }
+    const last = rows.at(-1);
+    if (last !== undefined && rows.length === PLACED_AT_ONCE) return accept(keep(tx, FOLLOWED_TO, Number(last.n)));
+    drop(tx, FOLLOWED_TO);
+    return accept(keep(tx, COPY_FOLLOWED, String(putBackAt(state.given.publicDocket))));
+  });
+  return true;
+}
+
 /** Settles each of these. One that the public docket has was made public by the first of its two commits, and is
  *  followed as after any stop, or its filing would be owed though it is listed; nothing else goes on from a copy, since
  *  it may have gone on where the copy was made. */
@@ -689,7 +734,7 @@ export const withdrawRun = async (state: State, ctx: CallContext, signed: C.Sign
 /** The first instant at which a placing, or a file to give up, is to be taken up; `null` while there is none. What a copy
  *  put back brought is taken up at once. */
 function nextTry(state: State): Instant | null {
-  if (fromCopy(state).length > 0) return putBackAt(state.given.publicDocket);
+  if (fromCopy(state).length > 0 || !isCopyFollowed(state)) return putBackAt(state.given.publicDocket);
   const [row] = state.rows(
     sql`SELECT min(at) AS at FROM (SELECT min(try_at) AS at FROM ${UNDER_WAY} WHERE state = 'going_on' UNION ALL SELECT min(try_at) AS at FROM ${CARRIED} WHERE state = 'to_drop')`,
   );
@@ -708,8 +753,8 @@ export const placingConsumer = (state: State): ConsumerSpec => ({
   holdsItself: false,
   async run(ctx, began) {
     const budget = { parts: PARTS_A_RUN };
-    let endedRows = false;
     await settleCopy(state);
+    let endedRows = filingsFollowed(state);
     const due = state.rows(
       sql`SELECT placing FROM ${UNDER_WAY} WHERE state = 'going_on' AND try_at <= ${began} ORDER BY place IN ('withdrawal', 'deletion') DESC, n LIMIT ${BATCH}`,
     );

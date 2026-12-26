@@ -64,13 +64,13 @@ export function newestHeld(state: State, of: Id<"CASE">): EditionRef | null {
 
 /** Whether a later edition was published than the newest held, which a team's copy put back lacks. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-function isLaterLost(state: State, { case: of, edition }: EditionRef): boolean {
+export function isLaterLost(state: State, { case: of, edition }: EditionRef): boolean {
   const stand = numbersOf(state.given.publicDocket, of);
   return stand.numbers === "later_lost" && stand.edition > edition;
 }
 /** A case's newest standing edition, or `null` where its newest is withdrawn, or isn't held here (rule: newest standing
  *  edition). */
-function newestStanding(state: State, of: Id<"CASE">): EditionRef | null {
+export function newestStanding(state: State, of: Id<"CASE">): EditionRef | null {
   const held = newestHeld(state, of);
   return held === null || isLaterLost(state, held) ? null : held;
 }

@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import { publicDocketRebuild } from "@civicsmith/slice-public-docket";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bytesOf, DUES, TIPS } from "@civicsmith/world-docket";
 import { asCoveredCopy, publish } from "@civicsmith/world-docket/cases";
-import { citationsMoved, publishedLane } from "../../contract.ts";
+import { citationsMoved, publishedLane, settleCaseNumbers } from "../../contract.ts";
 import { codesTold, placed, told } from "./support.ts";
 import { world } from "./world.ts";
 
@@ -27,7 +28,7 @@ export const Cases = casesObject({
     const { case: of } = await publish(w, { project: TIPS, findings: [finding] });
     await w.settle();
     const moved = () => w.done("bo", citationsMoved, { case: of, after: null, limit: 10 });
-    const none = { items: [], next: null, untold: [], of: "copies_you_may_see" };
+    const none = { items: [], next: null, untold: [], laterLost: false, of: "copies_you_may_see" };
     assert.deepEqual(await moved(), none);
 
     w.clock.advance(DAY);
@@ -99,6 +100,31 @@ export const Cases = casesObject({
     const { items, untold } = await w.done("bo", citationsMoved, { case: of, after: null, limit: 10 });
     assert.deepEqual([items, untold], [[], [{ document: finding.papers[0]?.document, why: "not_in_use" }]]);
   },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "of a case whose newest edition a copy put back lacks, no older one's passages are answered in its place, and it is said":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = await w.fetched("minutes", FIRST);
+      const finding = await w.claimed("lease", "The lease was approved without a vote", FIRST, { document, para: 0 });
+      const { case: of } = await publish(w, { project: TIPS, findings: [finding] });
+      await w.settle();
+      w.clock.advance(DAY);
+      await w.fetched("minutes", `The motion failed for want of a second.\n\n${VOTE}\n`);
+      const moved = () => w.done("bo", citationsMoved, { case: of, after: null, limit: 10 });
+      assert.equal((await moved()).items.length, 1);
+      publicDocketRebuild(w.publicDocket).rebuild(null);
+      await w.done("bo", settleCaseNumbers, {
+        case: of,
+        project: TIPS,
+        edition: { number: 2, sha256: sha256("the second edition") },
+        entry: null,
+        why: "The old address shows it.",
+      });
+      const none = { items: [], next: null, untold: [], of: "copies_you_may_see" };
+      assert.deepEqual(await moved(), { ...none, laterLost: true });
+      assert.deepEqual(await codesTold(w, "bo"), ["not_looked_for"]);
+    },
 
   // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
   "the published lane gives each edition and each entry of a case about something asked for, on its day": async (

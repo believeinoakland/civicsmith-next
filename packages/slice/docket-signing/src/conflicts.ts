@@ -1,7 +1,7 @@
 // The conflicts of the record that a published finding would have to disclose today and that nothing public discloses:
 // the one function that `docketOwes`, `undisclosedOf` and an entry prepared go by.
 import { compareInstants, type Id, type Instant, instantAt, sha256 } from "@civicsmith/kernel-grammar";
-import { type CallContext, call } from "@civicsmith/kernel-ops";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CaseMoment } from "@civicsmith/slice-case-facts";
 import {
@@ -10,7 +10,6 @@ import {
   type ContradictionPosition,
   conflictsToDisclose,
   contradictionsChangedAfter,
-  readCandidate,
   type Side,
   type ToDisclose,
 } from "@civicsmith/slice-contradiction";
@@ -35,7 +34,7 @@ const stoodAs = ({ weight, state }: Pick<ContradictionChanged, "weight" | "state
 type Change = { readonly candidate: string; readonly stood: Stood; readonly at: Instant; readonly read: Instant };
 
 /** The digest of a side's own name, which is the same words whenever it is read. */
-const sideKey = (side: unknown): string => {
+const digestOfSide = (side: unknown): string => {
   const plain = (one: unknown): unknown =>
     typeof one === "object" && one !== null
       ? Object.entries(one)
@@ -43,6 +42,20 @@ const sideKey = (side: unknown): string => {
           .sort(([a], [b]) => (a < b ? -1 : 1))
       : one;
   return sha256(JSON.stringify(plain(side)));
+};
+/** What a side is known by here. A conclusion holds the words of the claim it stood on, whatever else it said, so it is
+ *  known by its project, its question and its version. */
+const sideKey = (side: Side): string => {
+  if (!("conclusion" in side)) return digestOfSide(side);
+  const { question, project, version } = side.conclusion;
+  return digestOfSide({ conclusion: { question, project, version } });
+};
+/** What each side is known by that a project's finding may hold in the same words as this one: a claim and that
+ *  project's conclusion on it are two sides, and a case that states either states the same words. */
+const keysOf = (side: Side, project: Id<string>): readonly string[] => {
+  const { question, version } = "claim" in side ? side.claim : "conclusion" in side ? side.conclusion : {};
+  if (question === undefined) return [sideKey(side)];
+  return [digestOfSide({ claim: { question, version } }), digestOfSide({ conclusion: { question, project, version } })];
 };
 
 /** Every change the feed holds after a position. */
@@ -107,9 +120,8 @@ export class Standings {
       }));
     return [...kept, ...this.#since.filter((one) => one.candidate === candidate)];
   }
-  /** Every conflict that one of these sides was ever in. */
-  withSide(sides: readonly Side[]): readonly string[] {
-    const keys = [...new Set(sides.map(sideKey))];
+  /** Every conflict that a side known by one of these was ever in. */
+  withSide(keys: readonly string[]): readonly string[] {
     const kept = keys.flatMap((key) =>
       this.#state.rows(sql`SELECT DISTINCT candidate FROM ${CONFLICTS} WHERE a = ${key} OR b = ${key}`),
     );
@@ -207,33 +219,25 @@ async function conflictsRead(
     other: "other" in one ? one.other.words : (words.get(one.candidate) ?? null),
   }));
 }
-/** Both sides of a conflict in their words, read in the call given or, where that may not see them, in the context that
- *  sees everything; `null` where neither can. */
-async function sidesOf(state: State, ctx: CallContext, candidate: string) {
-  for (const asking of [ctx, state.given.whole()]) {
-    const read = await call(state.given.ops, asking, readCandidate, { candidate });
-    if (read.ok) return { a: read.value.a.words, b: read.value.b.words };
-  }
-  return null;
-}
-
 /** Which of a finding's conflicts its edition discloses. A disclosure that states both sides is of the conflict of these
  *  words. One that states the finding's own side alone may be of any conflict of that side that stood, or may have, as
  *  the edition was signed; so these are taken to be disclosed only where there are as many such disclosures as such
- *  conflicts. `isAll`: the conflicts given are all that the finding has. */
+ *  conflicts. A conflict that has ended since can be read for nobody any more, so which one it was that a disclosure of
+ *  both sides states isn't known then; but each such disclosure that is of no conflict read here is of one that can't
+ *  be read, and so accounts for one of these. It goes by nothing that one caller sees and another doesn't. `isAll`: the
+ *  conflicts given are all that the finding has. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
-async function disclosedByEdition(
+function disclosedByEdition(
   state: State,
-  ctx: CallContext,
   edition: PublishedEdition,
   stated: readonly Stated[],
   conflicts: readonly Conflict[],
   isAll: boolean,
-): Promise<ReadonlySet<string>> {
-  const isStated = (a: string | null, b: string | null) => stated.some((one) => statesBoth(one, a, b));
+): ReadonlySet<string> {
+  const isOf = (one: Stated, { held, other }: Conflict) => statesBoth(one, held.side.words, other);
   const disclosed = new Set<string>(
-    conflicts.filter((one) => isStated(one.held.side.words, one.other)).map((one) => one.candidate),
+    conflicts.filter((conflict) => stated.some((one) => isOf(one, conflict))).map((one) => one.candidate),
   );
   const standings = new Standings(state);
   const [from, to] = around(edition.signedAt);
@@ -241,20 +245,24 @@ async function disclosedByEdition(
     const alone = stated.filter((one) => saysOf(one).length === 1 && saysOf(one)[0] === words).length;
     if (words === null || alone === 0) continue;
     const of = conflicts.filter((one) => one.held.side.words === words);
+    const keys = new Set(of.flatMap((one) => keysOf(one.held.side.side as Side, edition.project)));
     const possible: { readonly candidate: string; readonly stood: boolean | null }[] = [];
-    for (const candidate of standings.withSide(of.map((one) => one.held.side.side as Side))) {
+    for (const candidate of standings.withSide([...keys])) {
       if (disclosed.has(candidate)) continue;
       const isOwed = of.some((one) => one.candidate === candidate) || (isAll ? false : null);
       const stood = standings.stoodThrough(candidate, from, to, isOwed);
-      if (stood === false) continue;
-      if (isOwed !== true) {
-        // One that ended since: what it said is asked of it.
-        const sides = await sidesOf(state, ctx, candidate);
-        if (sides !== null && isStated(sides.a, sides.b)) continue;
-      }
-      possible.push({ candidate, stood });
+      if (stood !== false) possible.push({ candidate, stood });
     }
-    if (possible.length > alone) continue;
+    const unread = possible.filter(
+      ({ candidate }) => !of.some((one) => one.candidate === candidate && one.other !== null),
+    );
+    const unmet = stated.filter(
+      (one) =>
+        saysOf(one).length === 2 && saysOf(one).includes(words) && !conflicts.some((conflict) => isOf(one, conflict)),
+    );
+    // More of them than there are conflicts to state would be of something nobody can place, and tells nothing then.
+    const elsewhere = unmet.length > unread.length ? 0 : unmet.length;
+    if (possible.length - elsewhere > alone) continue;
     for (const one of possible) if (one.stood === true) disclosed.add(one.candidate);
   }
   return disclosed;
@@ -276,9 +284,11 @@ export function answeredOn(
         );
   let last: Instant | null = null;
   for (const row of rows) {
-    const entry = must(docketEntryAt(state.given.publicDocket, of, Number(row.entry)), "an entry placed");
-    if (entry.takenBack === null) return "answered";
-    const { publishedAt } = must(docketEntryAt(state.given.publicDocket, of, entry.takenBack.by), "a taking back");
+    const entry = docketEntryAt(state.given.publicDocket, of, Number(row.entry));
+    // A copy put back may lack an entry that it says was placed: it was public, and nothing here says it was taken back.
+    if (!entry.ok || entry.value.takenBack === null) return "answered";
+    const { by } = entry.value.takenBack;
+    const { publishedAt } = must(docketEntryAt(state.given.publicDocket, of, by), "a taking back");
     last = later(last, publishedAt);
   }
   return last;
@@ -312,7 +322,7 @@ export async function undisclosedPage(
   const isAll = after === null && next === null && whole;
   const stated = edition.document.document.contradictions.filter((one) => one.findings.includes(key));
   const read = await conflictsRead(state, pinned, items, stated);
-  const disclosed = await disclosedByEdition(state, ctx, edition, stated, read, isAll);
+  const disclosed = disclosedByEdition(state, edition, stated, read, isAll);
   const standings = new Standings(state);
   const conflicts = items.flatMap((told): readonly Undisclosed[] => {
     const { candidate } = told;

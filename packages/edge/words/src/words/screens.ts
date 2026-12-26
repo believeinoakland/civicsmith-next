@@ -40,7 +40,11 @@ export const SCREEN_WORDS = {
     protected: true,
   },
   "screen.deletion.stays": {
-    en: "This file stays public there. Only what publishes it there can delete it.",
+    en: "This file stays public there. Only an owner of the project that published it there can delete it.",
+    protected: true,
+  },
+  "screen.deletion.stays-told": {
+    en: "The owners of that project are told that it still stands there.",
     protected: true,
   },
   "screen.deletion.held": {
