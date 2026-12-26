@@ -389,6 +389,17 @@ export const ITEMS = {
       worked_out_from: "Worked out from the record as it stands now, by what the project's conclusion rests on.",
     },
   },
+  milestone_overdue: {
+    name: "A milestone whose day has passed",
+    says: {
+      overdue: "Its day was {day}, and something it waits for isn't done: {milestone}",
+      overdue_and_stuck: "Its day was {day}, and something it waits for is stuck: {milestone}",
+    },
+  },
+  milestone_reminder: {
+    name: "A milestone you asked to be reminded of",
+    says: { reminder: "You asked to be reminded of this. Its day is {day}: {milestone}" },
+  },
   wait_due: {
     name: "Something you wait for",
     says: {

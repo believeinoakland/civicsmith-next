@@ -330,6 +330,14 @@ import {
   startOperations,
 } from "@civicsmith/slice-operations";
 import {
+  PROJECT_JOURNAL_ITEMS,
+  PROJECT_JOURNAL_PACKAGE,
+  PROJECT_JOURNAL_TEAM_TEXTS,
+  PROJECT_JOURNAL_TYPES,
+  projectsTimeline,
+  startProjectJournal,
+} from "@civicsmith/slice-project-journal";
+import {
   findingsUnderLens,
   importReader,
   PROJECT_STANCES_ITEMS,
@@ -1834,6 +1842,22 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       entities,
     }),
   );
+  const { journal } = kept(
+    startProjectJournal({
+      ...holds(PROJECT_JOURNAL_PACKAGE),
+      ...common,
+      record: recordOf(PROJECT_JOURNAL_PACKAGE, PROJECT_JOURNAL_TYPES),
+      items: itemsOf(PROJECT_JOURNAL_PACKAGE, PROJECT_JOURNAL_ITEMS),
+      stances,
+      inquiries,
+      steps,
+      understanding,
+      contents,
+      finding,
+      entities,
+      acts,
+    }),
+  );
   const standing = kept(
     startStanding({
       ...holds(STANDING_PACKAGE),
@@ -1987,6 +2011,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerTimelineSource(time, "money", moneyLane(money)),
     () => registerTimelineSource(time, "steps", stepTimeline(steps)),
     () => registerTimelineSource(time, "published", publishedLane(docket)),
+    () => registerTimelineSource(time, "projects", projectsTimeline(journal)),
     () => registerInForceResolver(calendar, inForceResolver(norms)),
     () => registerLiveDeadlines(calendar, "obligations", liveDeadlines(obligations)),
     () => registerPartyReader(contracts, partyReader(organisations)),
@@ -2040,6 +2065,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     biasSetText(bias),
     FOLLOW_TEAM_TEXT,
     ...OPERATIONS_TEAM_TEXTS,
+    ...PROJECT_JOURNAL_TEAM_TEXTS,
   ] as readonly TeamText[])
     kept(registerTeamText(finding, text));
   kept(registerMarks(finding, marksReader(watches)));
@@ -2119,6 +2145,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     finding,
     reevaluating,
     stances,
+    journal,
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));
 

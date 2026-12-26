@@ -52,6 +52,7 @@ import type * as Inquiry from "@civicsmith/slice-inquiry";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
 import type * as Operations from "@civicsmith/slice-operations";
+import type * as ProjectJournal from "@civicsmith/slice-project-journal";
 import type * as ProjectStances from "@civicsmith/slice-project-stances";
 import type * as PublicDocket from "@civicsmith/slice-public-docket";
 import type * as PublicRead from "@civicsmith/slice-public-read";
@@ -143,6 +144,7 @@ type OfOps =
   | RefusedBy<typeof Looks>
   | RefusedBy<typeof Network>
   | RefusedBy<typeof Operations>
+  | RefusedBy<typeof ProjectJournal>
   | RefusedBy<typeof ProjectStances>
   | RefusedBy<typeof PublicRead>
   | RefusedBy<typeof QuestionReading>
@@ -1295,7 +1297,44 @@ export const REFUSALS = {
     "There is nothing to show. A case that carries the document itself gives its own fingerprint.",
   ],
   never_drafted: ["The assistant never drafts this part.", "Write it yourself."],
+  account_unknown: [
+    "The project has nothing of that kind that you can see.",
+    "Go back to what its members recalled and reported.",
+  ],
+  member_not_joined: ["This member takes no part in the project.", "Choose one of its members."],
+  milestone_unknown: [
+    "The project has no such milestone, or it was taken off.",
+    "Go back to the project's milestones.",
+  ],
+  not_in_account: [
+    "These words aren't in what they are said to be from, or that was taken back or removed.",
+    "Quote them exactly, or write the claim in your own words.",
+  ],
+  not_yours_to_withdraw: [
+    "Only whoever gave this can take it back, and a status report nobody takes back.",
+    "Ask its author. What may not be held at all can be removed for good.",
+  ],
+  nothing_to_undo: [
+    "There is nothing of that change left to undo.",
+    "Look at what the project has selected now, and change that.",
+  ],
+  own_words_unchecked: [
+    "Your words can't be checked here yet, so they aren't kept.",
+    "Keep them outside Civicsmith for now.",
+  ],
+  waits_for_nothing: [
+    "A milestone has to wait for something.",
+    "Choose a question or a step, or take the whole milestone off.",
+  ],
   bar_unchanged: ["The project's bar is that already.", "There is nothing more to do."],
+  set_moved: [
+    "What you chose from a search holds other things now than when you saw it.",
+    "Look at it again, or say that you want it as it is now.",
+  ],
+  thing_unknown: [
+    "One of the things named isn't held, or you can't see it.",
+    "Reload the page to see what is there now.",
+  ],
   moved: [
     "Somebody has changed this since you read it, or there is something new to look at.",
     "Read it again as it now stands, then decide.",
@@ -2240,7 +2279,6 @@ export const REFUSALS = {
   hypothesis_unknown: ["There is no such hypothesis that you can see.", "Go back to the question to see those held."],
   hypothesis_withdrawn: ["This hypothesis was withdrawn.", "Hold one like it anew."],
   made_unknown: ["There is no such thing that you can see.", "Choose it again."],
-  moved: ["This has changed since you read it.", "Read it again as it now stands, then decide."],
   not_the_holder: [
     "This hypothesis is another member's.",
     "Hold one of your own, or say what speaks for or against this one.",
@@ -3213,6 +3251,12 @@ const REASON_TEXT_MALFORMED = [
 /** The codes by which a package means something else than the others do, by its folder's name. */
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 export const OWNERS_REFUSALS = {
+  "project-journal": {
+    person_unacknowledged: [
+      "These words name a person who holds no public role.",
+      "Say that you mean to name them, or leave the name out.",
+    ],
+  },
   analysis: {
     capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
     table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
@@ -3494,6 +3538,7 @@ export const OWNERS_REFUSALS = {
   },
   ...OUTSIDE_OWNERS_REFUSALS,
 } as const satisfies {
+  "project-journal": OwnRefusals<typeof ProjectJournal>;
   analysis: OwnRefusals<typeof Analysis>;
   authority: OwnRefusals<typeof Authority>;
   calendar: OwnRefusals<typeof Calendar>;

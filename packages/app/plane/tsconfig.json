@@ -224,6 +224,9 @@
       "path": "../../slice/operations"
     },
     {
+      "path": "../../slice/project-journal"
+    },
+    {
       "path": "../../slice/project-stances"
     },
     {
