@@ -106,20 +106,28 @@ export const Cases = casesObject({
         ],
       });
     const result = { address: "https://a.example.org/1", title: "", says: "" };
-    for (let i = 0; i < 2; i += 1) tell("one", [result], { words: "asks https://a.example.org/2" });
-    tell("two", null);
+    for (let i = 0; i < 2; i += 1) await tell("one", [result], { words: "asks https://a.example.org/2" });
+    await tell("two", null);
     w.end();
-    tell("three", [{ ...result, address: "https://a.example.org/3" }], { words: null });
+    await tell("three", [{ ...result, address: "https://a.example.org/3" }], { words: null });
     const kept = searchesOf(w.web, FIRST);
     assert.deepEqual(
       kept.map(({ by, came, captures, cut, words }) => [by.engine, came, captures, cut, words?.length ?? null]),
       [
         [null, "found", true, false, null],
-        [null, "found", false, true, RUN_WEB_LIMITS.search],
+        [null, "results_untold", false, true, RUN_WEB_LIMITS.search],
         [null, "found", true, false, 28],
       ],
     );
-    assert.equal(w.looked(await w.as("ann")).length, 3);
+    // canon:arfq6z — What each level's looks record
+    assert.deepEqual(
+      w.looked(await w.as("ann")).map((look) => [look.state, look.condition]),
+      [
+        ["partial", null],
+        ["looked_indeterminate", "results_untold"],
+        ["partial", null],
+      ],
+    );
   },
 
   // canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
@@ -133,10 +141,19 @@ export const Cases = casesObject({
     assert.deepEqual([searchBy(w.web, RUN, "none"), next()], ["system", "own"]);
     await w.done("ann", chooseSearch, { engine: "exa" });
     await w.pass(SECOND);
-    w.brings(null, { came: "failed" });
+    await w.brings(null, { came: "failed" });
     assert.equal(next(), "own", "one that only failed may be tried again");
-    w.brings(null, { came: "refused" });
+    await w.brings(null, { came: "refused" });
     assert.equal(next(), "none", "what was chosen before is no answer to it");
+    await w.brings([]);
+    assert.deepEqual(
+      searchesOf(w.web, FIRST).map(({ came, others }) => [came, others]),
+      [
+        ["nothing_found", []],
+        ["refused", ["exa"]],
+        ["unreached", ["exa"]],
+      ],
+    );
     await w.pass(SECOND);
     await w.done("bo", chooseSearch, { engine: "exa" });
     assert.equal(next(), "none", "another member's choice is not theirs");
@@ -144,6 +161,7 @@ export const Cases = casesObject({
     assert.equal(next(), "system");
     w.end();
     assert.equal(next(), "none");
+    assert.equal(await w.refused(AI, searchWeb, { words: "after the end" }), "run_closed");
   },
 
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -159,7 +177,7 @@ export const Cases = casesObject({
       if (drawn > 1) throw new Error("stopped");
       fill(bytes);
     };
-    assert.throws(() => w.brings([]), /stopped/);
+    await assert.rejects(w.brings([]), /stopped/);
     w.randomness.fill = fill;
     assert.deepEqual(
       searchesOf(w.web, FIRST).map(({ look }) => look),

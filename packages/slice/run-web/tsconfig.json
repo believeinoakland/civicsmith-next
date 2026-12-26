@@ -34,6 +34,9 @@
       "path": "../../kernel/authority"
     },
     {
+      "path": "../../kernel/credentials"
+    },
+    {
       "path": "../../kernel/dimension"
     },
     {

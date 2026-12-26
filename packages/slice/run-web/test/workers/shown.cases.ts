@@ -49,7 +49,7 @@ export const Cases = casesObject({
       for (const order of orders) {
         const one = `https://${order.join("-")}.example.org/a`;
         // Whichever scheme an address is given in, it is one address.
-        for (const event of order) comes[event](event === "member" ? one.replace("https", "http") : one);
+        for (const event of order) await comes[event](event === "member" ? one.replace("https", "http") : one);
         const stands = [ctx, scheduler].map((as) => addressStands(w.web, as, RUN, address(one))?.is);
         assert.deepEqual(stands, [expected(order), expected(order)], order.join(", "));
         const may = (["read", "capture"] as const).map((purpose) =>
@@ -65,7 +65,7 @@ export const Cases = casesObject({
       }
       w.end();
       assert.equal(addressStands(w.web, ctx, RUN, address("https://found.example.org/a")), null);
-      w.brings(["https://late.example.org/a"]);
+      await w.brings(["https://late.example.org/a"]);
       w.begin(2);
       const again = addressStands(w.web, ctx, RUN, address("https://late.example.org/a"));
       assert.equal(again?.is, "composed", "nothing is shown to an answer that has ended");
@@ -104,7 +104,7 @@ export const Cases = casesObject({
     const secret = (await bring(w, "Confidential.")).document;
     await limit(w, secret, [MINE]);
     w.begin();
-    w.brings(["https://city.example.org/minutes/2020.pdf"]);
+    await w.brings(["https://city.example.org/minutes/2020.pdf"]);
     showMembers(w.web, RUN, "https://member.example.org/minutes/2020.pdf");
     showDocument(w.web, RUN, id(secret), ["https://secret.example.org/minutes/2020.pdf"]);
     const ctx = await w.as(AI);
@@ -142,7 +142,7 @@ export const Cases = casesObject({
     assert.equal(addressesTried(w.web, ctx, RUN).length, 5, "they outlast the run");
     // The next reading of a standing question has its own few.
     w.begin(2);
-    w.brings([minutes(2020)], {}, 2);
+    await w.brings([minutes(2020)], {}, 2);
     assert.equal(tries(2030), "tried");
   },
 
@@ -160,7 +160,7 @@ export const Cases = casesObject({
       );
       await w.calls();
       w.begin();
-      w.brings(["https://city.example.org/towing"]);
+      await w.brings(["https://city.example.org/towing"]);
       sentByRun(w.web, RUN, "https://evil.example.org/sent");
       const page = await w.done(AI, readWebPage, { address: "https://city.example.org/towing" });
       assert.equal(page.title, "Towing");
@@ -193,13 +193,20 @@ export const Cases = casesObject({
     );
     await w.calls();
     w.begin();
-    w.brings(["https://city.example.org/minutes/2020.pdf", "https://down.example.org/a", "https://team.example.org/a"]);
+    await w.brings([
+      "https://city.example.org/minutes/2020.pdf",
+      "https://down.example.org/a",
+      "https://team.example.org/a",
+    ]);
     const read = async (one: string) => {
       const answer = await w.ask(AI, readWebPage, { address: one });
       return answer.ok ? "read" : [answer.code, ...(answer.facts ?? []).map((fact) => fact.code ?? fact.value)];
     };
     assert.deepEqual(await read("https://city.example.org/minutes/2020.pdf"), ["web_unreadable", "pdf"]);
     assert.deepEqual((await read("https://down.example.org/a")).slice(0, 2), ["source_failed", "unreachable"]);
+    const down = await w.ask(AI, readWebPage, { address: "https://down.example.org/a" });
+    assert.ok(!down.ok && down.facts?.some(({ code }) => code === "wait"));
+    assert.equal(typeof down.askAgain, "string", "to wait is said with until when");
     assert.equal((await read("https://team.example.org/a"))[0], "own_host");
     assert.equal((await read("ftp://city.example.org/a"))[0], "address_not_https");
     assert.equal((await read("https://made.example.org/a"))[0], "address_composed");
@@ -216,7 +223,7 @@ export const Cases = casesObject({
       const [first = "", second = "", third = ""] = documents;
       w.begin();
       const tries = async (one: string) => tryAddress(w.web, await w.as(AI), RUN, address(one), "capture");
-      w.brings(["https://found.example.org/a"]);
+      await w.brings(["https://found.example.org/a"]);
       showDocument(w.web, RUN, id(first), ["https://both.example.org/a", "https://untried.example.org/a"]);
       showDocument(w.web, RUN, id(second), ["https://both.example.org/a"]);
       showDocument(w.web, RUN, id(third), ["https://third.example.org/1", "https://found.example.org/a"]);

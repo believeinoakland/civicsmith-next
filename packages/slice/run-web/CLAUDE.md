@@ -26,7 +26,7 @@ Told from above: that an answer began and ended (`beginRunWeb`, `endRunWeb`), wh
 A change keeps these:
 
 - One judge says how an address stands: `judge` of `src/shown.ts`. A page read, a capture and what a fetch directs ask it, and nothing judges beside it. `addressStands` writes nothing; `tryAddress` alone counts.
-- `beginRunWeb`, `endRunWeb`, `forgetRunWeb` and `forgetWebOf` join the caller's transaction and wait for nothing.
+- `beginRunWeb`, `endRunWeb`, `forgetRunWeb` and `forgetWebOf` join the caller's transaction and wait for nothing. `ownSearches` alone of what is told waits, for which engines stand ready.
 - No word of a search, and no address a run was shown, stands in a table that travels, in a look, an item, a log line, an error or a tombstone.
 - Whatever is told once a run has ended is dropped, but that a search was made.
 
@@ -35,9 +35,10 @@ A change keeps these:
 The tables of what goes through states, and which one place answers each fact, are in the head of `src/state.ts`; each stands as data once: `STANDS` and `MAY` (`src/shown.ts`), `CAME` and `LOOK_OF` (`src/searches.ts`).
 
 - The order of showings and sendings is kept by what is written: a showing of an address already sent is not written. So every showing held counts.
-- What was sent is held by its digest: it outlasts the document that showed it, whose words may be gone.
+- What was sent is held by its digest, marked where the run tried it as one made from another: it outlasts the document that showed it, whose words may be gone, so no try is counted anew.
 - An address made from another has a row for each document that showed the other, and one of no document where a search, a page or the member did. So each goes with its document, by an expunging or a purge, and is seen by who sees one of them.
-- An expunging must hand on an answer of the hold asked of the whole store: a search's words are of no bundle.
+- An expunging takes what the hold's answer covers, and answers what it must still be asked of. A row that may be expunged names what it belongs to as its bundle: a document, or the project the run is over.
+- What comes after a wait is judged by `stillOpen` of `src/state.ts`: the run may work toward another answer by then.
 - A search is kept in one commit with its look owed; the log, in another scope, is told after it, and again by `carryOwedLooks`.
 
 ## Dependencies
@@ -46,7 +47,7 @@ The tables of what goes through states, and which one place answers each fact, a
 - `intake/addresses` and `slice/answer-check`: what a public address is, how two differ, and which stand in words.
 - `intake/fetch`: a page. `found/formats`, `found/formats-container` and `found/html-capture`: its words, its text and its links.
 - `intake/capture`, `intake/sources`: whether a document is confidential. `slice/project-stances` (`thingsSeen`): who may see one.
-- `slice/web-search`: the engines. `slice/looks`: the log, and the frontier.
+- `kernel/credentials`: the code of a run that has ended. `slice/web-search`: the engines. `slice/looks`: the log, and the frontier.
 - `kernel/*`: the store, ops, sight's levels, the grammar, and what a receipt says of an address made from another.
 
 No third-party dependency.

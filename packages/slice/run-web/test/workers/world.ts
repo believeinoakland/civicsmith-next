@@ -4,7 +4,7 @@ import type { PublicAddress } from "@civicsmith/intake-addresses";
 import { keepBrowser, type Mandate } from "@civicsmith/intake-fetch";
 import { recordGiver } from "@civicsmith/intake-sources";
 import type { CallContext, RunId } from "@civicsmith/kernel-ops";
-import { askHold, type ExpungeGround, type Transaction, transact } from "@civicsmith/kernel-store";
+import { askHold, type ExpungeGround, type HoldFound, type Transaction, transact } from "@civicsmith/kernel-store";
 import type { AiId } from "@civicsmith/slice-ai-catalog";
 import { looksUnder } from "@civicsmith/slice-looks";
 import { type HostingSearch, startWebSearch, WEB_SEARCH_PACKAGE } from "@civicsmith/slice-web-search";
@@ -20,6 +20,7 @@ import {
   beginRunWeb,
   type ExpungingWith,
   endRunWeb,
+  type forgetWebOf,
   ownSearches,
   RUN_WEB_PACKAGE,
   type RunAnswer,
@@ -112,16 +113,29 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     ownStore: store,
     within,
     begin: (answer = 1, member: string | null = "ann") =>
-      within((tx) => beginRunWeb(web, tx, { ...of(answer), member: member === null ? null : actor(member) })),
+      within((tx) =>
+        beginRunWeb(web, tx, {
+          ...of(answer),
+          member: member === null ? null : actor(member),
+          over: id(MINE),
+        }),
+      ),
     end: () => within((tx) => endRunWeb(web, tx, RUN)),
-    /** Expunges as the package above does, having asked the hold of the whole store. */
+    /** Expunges as the package above does, having asked the hold of the whole store, or of what is given; answers what
+     *  is left, or why nothing went, which undoes the act. */
     expunging: (
-      work: (tx: Transaction, given: ExpungingWith) => void,
+      work: (tx: Transaction, given: ExpungingWith) => ReturnType<typeof forgetWebOf>,
+      over: HoldFound["over"] = { form: "whole" },
       ground: ExpungeGround = { ground: "confidential" },
     ) =>
-      askHold(above.store, { form: "whole" }, (hold) => within((tx) => work(tx, { ground, by: actor("ann"), hold }))),
+      askHold(above.store, over, (hold) => {
+        const gone = transact(above.store, attribution, (tx) => work(tx, { ground, by: actor("ann"), hold }));
+        return gone.ok
+          ? gone.value.left.map((one) => (one.form === "whole" ? "whole" : String(one.bundle)))
+          : gone.code;
+      }),
     /** Tells of a search that the run's AI made by itself, and that brought these addresses. */
-    brings: (
+    brings: async (
       addresses: readonly string[] | null,
       more: Partial<Parameters<typeof ownSearches>[2]["searched"][number]> = {},
       answer = 1,
@@ -129,7 +143,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
       calls += 1;
       const results = addresses?.map((one) => ({ address: one, title: "", says: "" })) ?? null;
       const one = { words: "towing", engine: "brave", came: "answered" as const, results, ...more };
-      ownSearches(web, of(answer), { ai: MODEL, call: `call-${calls}`, at: at(w.clock.now()), searched: [one] });
+      await ownSearches(web, of(answer), { ai: MODEL, call: `call-${calls}`, at: at(w.clock.now()), searched: [one] });
     },
     /** A document that anybody at all may be told of: a member took it from a public counter. */
     open: async (words: string): Promise<string> => {

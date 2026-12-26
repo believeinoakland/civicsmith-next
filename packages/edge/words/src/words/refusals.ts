@@ -194,7 +194,8 @@ type OfTheDoor = Codes<
   | Authority.SightCode
 >;
 
-/** What a person meets of a package outside its ops: as a file is opened, or a page of the public door asked for; and what the packages that act on a question will pass on, and no op tells yet. */
+/** What a person meets of a package outside its ops: as a file is opened, or a page of the public door asked for; and
+ *  what the packages that act on a question will pass on, and no op tells yet. */
 type OfOthers = Codes<
   | FileSafety.WarningsUnconfirmed
   | FileSafety.ScanPending

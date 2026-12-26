@@ -17,8 +17,8 @@ import type { CallContext, ForeignCode, OffendingItems, RefusalFact } from "@civ
 import { addressesIn } from "@civicsmith/slice-answer-check";
 import type * as C from "../contract.ts";
 import { RUN_WEB_LIMITS } from "./declare.ts";
-import { MAY, show, tryAddress } from "./shown.ts";
-import { openAnswer, type State } from "./state.ts";
+import { show, tryAddress } from "./shown.ts";
+import { openAnswer, type State, stillOpen } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
 /** The most of a page that is taken up, in bytes, and how long an answer may take to begin, in milliseconds. */
@@ -45,6 +45,7 @@ type BodyRefusal = Extract<Awaited<ReturnType<Body["next"]>>, { readonly ok: fal
 function toldBy(refusal: FetchRefusal | BodyRefusal, next: Explained["next"]): Told {
   const owner = FETCH_PACKAGE.name;
   const steps = next.map(({ step }) => byCode("next_step", step, owner));
+  const wait = next.find((one) => one.step === "wait");
   const status = (of: number | null) => (of === null ? [] : [value("status", of)]);
   switch (refusal.code) {
     case "browser_down":
@@ -71,7 +72,10 @@ function toldBy(refusal: FetchRefusal | BodyRefusal, next: Explained["next"]): T
         ],
       };
     case "source_failed":
-      return { facts: [byCode("reason", refusal.reason, owner), ...status(refusal.status), ...steps] };
+      return {
+        ...(wait === undefined ? {} : { askAgain: wait.until }),
+        facts: [byCode("reason", refusal.reason, owner), ...status(refusal.status), ...steps],
+      };
     case "redirect_refused":
       return { facts: [value("led_to", refusal.target), byCode("reason", refusal.why, owner), ...steps] };
     default:
@@ -101,8 +105,8 @@ type Page = { readonly title: string | null; readonly words: string; readonly ad
 const unreadable = (...facts: readonly RefusalFact[]): Refused<C.WebUnreadable, Told> =>
   refuse("web_unreadable", { facts });
 
-/** What a page says: its words, but for its furniture's; and each public address it links to or writes, its furniture's
- *  too, once each. */
+/** What a page says: its words, but for its furniture's; and once each the public addresses it links to, its furniture's
+ *  links among them, and those written in its words. */
 async function pageOf(served: Served, bytes: Uint8Array): Promise<Outcome<Page, C.WebUnreadable, Told>> {
   const { mediaType, headers, servedFrom } = served.observed;
   const is = await detectFormat(bytes, mediaType);
@@ -142,7 +146,7 @@ export async function readRun(state: State, ctx: CallContext, args: { readonly a
   const address = readPublicAddress(args.address);
   if (!address.ok) return refuse(address.code as string as ForeignCode);
   const to = ctx.run === null ? null : openAnswer(state, ctx.run.id);
-  if (to === null) return refuse(MAY.composed.read);
+  if (to === null) return refuse("run_closed");
   const { run } = to;
   const tried = tryAddress(state as object as C.RunWeb, ctx, run, address.value, "read");
   if (!tried.ok)
@@ -169,8 +173,8 @@ export async function readRun(state: State, ctx: CallContext, args: { readonly a
   if (!page.ok) return page;
   // What comes once the run, or its reading, has ended is dropped unread.
   const shown = state.transact(ctx, (tx) => {
-    const now = openAnswer(state, run);
-    if (now === null || now.answer !== to.answer) return refuse("web_unreached");
+    const now = stillOpen(state, to);
+    if (now === null) return refuse("web_unreached");
     show(tx, now, page.value.addresses, { by: "found" });
     return accept(true);
   });

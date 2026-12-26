@@ -8,7 +8,7 @@
 // | none | `beginRunWeb` | open | whatever the run had open before ends, as by `endRunWeb` |
 // | open, ended | `beginRunWeb` again | as it was | nothing |
 // | open | `endRunWeb` | ended | its showings and sendings go; whatever is told of it later is dropped, but that a search was made |
-// | open, ended | `forgetRunWeb`, `forgetWebOf` | as it was | the words of its searches go, and those of any told later that was made before |
+// | open, ended | `forgetRunWeb`, `forgetWebOf` | as it was | the words of its searches go, or are withheld until the hold is asked of them, and those of any told later that was made before go |
 //
 // An address in an open run (`SHOWN`, `SENT`). The one order of showings and sendings is kept by what is written: a
 // showing of an address already sent is not written, so every showing held counts, and no row says when it came.
@@ -20,13 +20,14 @@
 // | sent, shown or not | as it was | as it was |
 //
 // How it then stands is `STANDS` and `MAY` of `shown.ts`; what a search came to, and the look of each, `CAME` and
-// `LOOK_OF` of `searches.ts`. A look is owed (`OWED`) -> answered (`SEARCH.look`); words are held (`WORDS`) -> gone.
+// `LOOK_OF` of `searches.ts`. A look is owed (`OWED`) -> answered (`SEARCH.look`); words are held (`WORDS`) -> withheld,
+// where a hold must yet be asked of them -> gone.
 //
 // | Fact | The one place that answers it |
 // |---|---|
-// | whether a run goes on, toward which answer and for whom | `openAnswer` |
+// | whether a run goes on, toward which answer and for whom | `openAnswer`; whether toward this one still, `stillOpen` |
 // | how an address stands to a run, and what it may be used for | `judge` of `shown.ts` |
-// | how many addresses made from others an answer tried | `ANSWER.varied`, which `tryAddress` alone counts |
+// | which addresses made from others an answer tried, and so how many | the marked rows of `SENT`, which `tryAddress` alone marks |
 // | whether a document is confidential | `confidential` of `shown.ts`, asked anew each time |
 // | whether the words of a search may be held | `ANSWER.words_gone`, asked by `keepSearch` of `searches.ts` |
 // | whether an AI's own search was refused or failed in a run | its rows in `SEARCH` |
@@ -97,7 +98,7 @@ export type OpenAnswer = {
   readonly run: RunId;
   readonly answer: number;
   readonly member: Actor | null;
-  readonly varied: number;
+  readonly over: Id<string> | null;
 };
 export function openAnswer(state: State, run: RunId): OpenAnswer | null {
   const [row] = state.rows(sql`SELECT * FROM ${ANSWER} WHERE run = ${run} AND is_open = 1`);
@@ -106,8 +107,14 @@ export function openAnswer(state: State, run: RunId): OpenAnswer | null {
     run,
     answer: Number(row.answer),
     member: textOrNull(row.member) as Actor | null,
-    varied: Number(row.varied),
+    over: textOrNull(row.over) as Id<string> | null,
   };
+}
+/** The answer given, where its run still works toward it: what comes for one that has ended is dropped, though the run
+ *  works toward another by then. */
+export function stillOpen(state: State, { run, answer }: C.RunAnswer): OpenAnswer | null {
+  const now = openAnswer(state, run);
+  return now?.answer === answer ? now : null;
 }
 
 /** Which of these documents the call may see. */

@@ -1,6 +1,7 @@
 // The searches of a run: the system's, which `searchWeb` makes; an AI's own, which it is told of; what is kept of each;
 // and the look that each owes the log.
 
+import type { OwnSearch } from "@civicsmith/fleet-agent";
 import { type PublicAddress, readPublicAddress } from "@civicsmith/intake-addresses";
 import { type Id, type Instant, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems, RefusalFact, RunId } from "@civicsmith/kernel-ops";
@@ -9,6 +10,7 @@ import { addressesIn } from "@civicsmith/slice-answer-check";
 import { carryLook, type LookGiven, type LookId } from "@civicsmith/slice-looks";
 import {
   type EngineId,
+  enginesReady,
   SEARCH_WORDS,
   type SearchCode,
   searchFor,
@@ -19,7 +21,7 @@ import {
 import type * as C from "../contract.ts";
 import { RUN_WEB_LIMITS, RUN_WEB_PACKAGE } from "./declare.ts";
 import { send, show } from "./shown.ts";
-import { type OpenAnswer, openAnswer, runIn, State, textOrNull } from "./state.ts";
+import { type OpenAnswer, openAnswer, runIn, State, stillOpen, textOrNull } from "./state.ts";
 import { ANSWER, CALL, OWED, SEARCH, WORDS } from "./tables.ts";
 import { accept, firstOf, limitOf, must, refuse } from "./values.ts";
 
@@ -39,10 +41,11 @@ export const CAME = {
   engine_unready: "unready",
 } as const satisfies Record<SearchCode, C.SearchCame>;
 /** What each search is in the log: `condition` says why where nothing could be told, by the code a search is refused
- *  with. */
+ *  with, or that its results were kept from us. */
 // canon:arfq6z — What each level's looks record
 export const LOOK_OF = {
   found: { state: "partial", condition: null },
+  results_untold: { state: "looked_indeterminate", condition: "results_untold" },
   nothing_found: { state: "looked_absent", condition: null },
   refused: { state: "looked_indeterminate", condition: "search_refused" },
   no_credit: { state: "looked_indeterminate", condition: "search_no_credit" },
@@ -50,7 +53,7 @@ export const LOOK_OF = {
   unready: { state: "looked_indeterminate", condition: "engine_unready" },
 } as const satisfies Record<
   C.SearchCame,
-  { readonly state: LookGiven["state"]; readonly condition: SearchCode | null }
+  { readonly state: LookGiven["state"]; readonly condition: SearchCode | C.ResultsUntold | null }
 >;
 
 type Made = {
@@ -73,7 +76,10 @@ function keepSearch(state: State, tx: Transaction, of: C.RunAnswer, made: Made):
   );
   const search = Number(row?.search);
   runIn(tx, sql`INSERT INTO ${OWED} (search, message) VALUES (${search}, ${state.mark()})`);
-  const [held] = runIn(tx, sql`SELECT is_open, words_gone FROM ${ANSWER} WHERE run = ${run} AND answer = ${answer}`);
+  const [held] = runIn(
+    tx,
+    sql`SELECT is_open, over, words_gone FROM ${ANSWER} WHERE run = ${run} AND answer = ${answer}`,
+  );
   const gone = textOrNull(held?.words_gone);
   const areGone = gone !== null && (held?.is_open !== 1 || Date.parse(made.at) <= Date.parse(gone));
   const { words } = made;
@@ -81,7 +87,7 @@ function keepSearch(state: State, tx: Transaction, of: C.RunAnswer, made: Made):
   const first = firstOf(words, RUN_WEB_LIMITS.search);
   runIn(
     tx,
-    sql`INSERT INTO ${WORDS} (search, run, answer, words, is_cut) VALUES (${search}, ${run}, ${answer}, ${first}, ${first === words ? 0 : 1})`,
+    sql`INSERT INTO ${WORDS} (search, run, answer, words, is_cut, over) VALUES (${search}, ${run}, ${answer}, ${first}, ${first === words ? 0 : 1}, ${textOrNull(held?.over)})`,
   );
   return search;
 }
@@ -89,7 +95,7 @@ function keepSearch(state: State, tx: Transaction, of: C.RunAnswer, made: Made):
 export const searchesOf: typeof C.searchesOf = (web, { run, answer }) =>
   State.of(web)
     .rows(
-      sql`SELECT s.*, w.words, w.is_cut FROM ${SEARCH} s LEFT JOIN ${WORDS} w ON w.search = s.search WHERE s.run = ${run} AND s.answer = ${answer} ORDER BY s.search DESC LIMIT ${SEARCHES_SHOWN}`,
+      sql`SELECT s.*, w.words, w.is_cut FROM ${SEARCH} s LEFT JOIN ${WORDS} w ON w.search = s.search AND w.is_withheld = 0 WHERE s.run = ${run} AND s.answer = ${answer} ORDER BY s.search DESC LIMIT ${SEARCHES_SHOWN}`,
     )
     .map((row) => {
       const engine = textOrNull(row.engine);
@@ -169,16 +175,24 @@ const addressesOf = (results: readonly WebResult[]): readonly PublicAddress[] =>
     const own = readPublicAddress(address);
     return [...(own.ok ? [own.value] : []), ...addressesIn(title), ...addressesIn(says)];
   });
-/** Shows a run what a search brought, unless the run, or its reading, has ended since the search was begun. */
-const showResults = (state: State, tx: Transaction, of: C.RunAnswer, results: readonly WebResult[]) => {
-  const to = openAnswer(state, of.run);
-  if (to !== null && to.answer === of.answer) show(tx, to, addressesOf(results), { by: "found" });
-};
+/** Keeps what a search sent and showed the answer it was made toward, unless the run has ended since, or works toward
+ *  another. What a search asked for is sent before what it brings is shown. */
+function showSearch(
+  state: State,
+  tx: Transaction,
+  of: C.RunAnswer,
+  { words, results }: { readonly words: string | null; readonly results: readonly WebResult[] },
+): void {
+  const to = stillOpen(state, of);
+  if (to === null) return;
+  if (words !== null) send(tx, to.run, addressesIn(words));
+  show(tx, to, addressesOf(results), { by: "found" });
+}
 
 export async function searchRun(state: State, ctx: CallContext, args: { readonly words: string }) {
   const to: OpenAnswer | null = ctx.run === null ? null : openAnswer(state, ctx.run.id);
-  // The assistant's gate lets no call through for a run that isn't under way.
-  if (to === null) throw new TypeError("run-web: a search was asked for by a run that isn't under way");
+  // The run may end between the assistant's gate and here.
+  if (to === null) return refuse("run_closed");
   const words = searchWords(args.words);
   if (!words.ok) {
     if (words.code !== "words_too_long") return refuse(words.code);
@@ -205,9 +219,7 @@ export async function searchRun(state: State, ctx: CallContext, args: { readonly
       captures: true,
       others: asked.ok ? [] : asked.others,
     });
-    // What a search asked for is sent before what it brings is shown.
-    send(tx, to.run, addressesIn(args.words));
-    showResults(state, tx, to, results);
+    showSearch(state, tx, to, { words: args.words, results });
     return accept(kept);
   });
   carry(state, [must(search, "keeping a search")]);
@@ -240,13 +252,16 @@ export const searchBy: typeof C.searchBy = (web, run, own) => {
 const engineOf = (given: string | null): string | null =>
   given !== null && given.length <= 100 && /^[a-z0-9]+(_[a-z0-9]+)*$/.test(given) ? given : null;
 
-export const ownSearches: typeof C.ownSearches = (web, of, made) => {
+export const ownSearches: typeof C.ownSearches = async (web, of, made) => {
   const state = State.of(web);
   if (made.searched.length === 0) return;
   // The log takes no look of an instant to come.
   const now = state.instant();
   const told = parseInstant(made.at);
   const at = told.ok && Date.parse(told.value) <= Date.parse(now) ? told.value : now;
+  const isOwed = (one: OwnSearch) => one.came !== "answered";
+  // canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
+  const others = made.searched.some(isOwed) ? await enginesReady(state.given.search) : [];
   const kept = state.transact(null, (tx) => {
     const { run, answer } = of;
     const isKnown = runIn(tx, sql`SELECT 1 FROM ${ANSWER} WHERE run = ${run} AND answer = ${answer}`).length > 0;
@@ -256,7 +271,6 @@ export const ownSearches: typeof C.ownSearches = (web, of, made) => {
     if (!isNew) return accept([]);
     return accept(
       made.searched.map((one) => {
-        const results = one.results ?? [];
         const search = keepSearch(state, tx, of, {
           at,
           by: { by: "ai", ai: made.ai, engine: engineOf(one.engine) },
@@ -264,25 +278,18 @@ export const ownSearches: typeof C.ownSearches = (web, of, made) => {
           came: ownCame(one),
           askAgain: null,
           captures: one.results !== null,
-          others: [],
+          others: isOwed(one) ? others : [],
         });
-        if (openAnswer(state, run) !== null && one.words !== null) send(tx, run, addressesIn(one.words));
-        showResults(state, tx, of, results);
+        showSearch(state, tx, of, { words: one.words, results: one.results ?? [] });
         return search;
       }),
     );
   });
   carry(state, must(kept, "keeping an AI's own searches"));
 };
-/** How an AI's own search came out. One whose results its provider keeps from us was answered, and nothing says that it
- *  found nothing. */
-const ownCame = ({
-  came,
-  results,
-}: {
-  readonly came: "answered" | "refused" | "failed";
-  readonly results: readonly unknown[] | null;
-}): C.SearchCame => {
-  if (came === "answered") return results !== null && results.length === 0 ? "nothing_found" : "found";
+/** How an AI's own search came out. */
+const ownCame = ({ came, results }: OwnSearch): C.SearchCame => {
+  if (came === "answered")
+    return results === null ? "results_untold" : results.length === 0 ? "nothing_found" : "found";
   return came === "refused" ? "refused" : "unreached";
 };

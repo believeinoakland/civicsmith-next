@@ -13,6 +13,7 @@ type Met = Codes<RunWeb.SearchCame> | Told;
 export const runWeb = vocabulary<Met>()({
   found: "Results came",
   nothing_found: "Nothing was found",
+  results_untold: "It was answered, and whether anything was found isn't known",
   refused: "The search was refused",
   no_credit: "What pays for the search is used up",
   unreached: "No answer came",

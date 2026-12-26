@@ -12,7 +12,7 @@ import { addressesIn } from "@civicsmith/slice-answer-check";
 import type * as C from "../contract.ts";
 import { RUN_WEB_LIMITS } from "./declare.ts";
 import { documentsSeen, type OpenAnswer, openAnswer, runIn, State, textOrNull } from "./state.ts";
-import { ANSWER, PLACE, SENT, SHOWN, TRIED } from "./tables.ts";
+import { PLACE, SENT, SHOWN, TRIED } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
 
 /** An address without its scheme: the two forms of one address are one here. */
@@ -51,7 +51,7 @@ export function show(tx: Transaction, to: OpenAnswer, addresses: readonly Public
     if (origins.has(alike))
       runIn(
         tx,
-        sql`INSERT OR IGNORE INTO ${TRIED} (run, answer, at, address, alike, made_from, from_alike, changed, document) SELECT run, answer, at, address, alike, made_from, from_alike, changed, ${document} FROM ${TRIED} WHERE run = ${run} AND answer = ${answer} AND from_alike = ${alike} GROUP BY alike`,
+        sql`INSERT OR IGNORE INTO ${TRIED} (run, answer, at, address, alike, made_from, from_alike, changed, document, belongs) SELECT run, answer, at, address, alike, made_from, from_alike, changed, ${document}, ${document ?? to.over} FROM ${TRIED} WHERE run = ${run} AND answer = ${answer} AND from_alike = ${alike} GROUP BY alike`,
       );
   }
 }
@@ -173,8 +173,10 @@ function judge(state: State, ctx: CallContext, to: OpenAnswer, address: PublicAd
       may: origins.some((one) => one.strength === "member") ? "made_from_members" : "in_confidence",
       made: null,
     };
+  const tried = state.rows(sql`SELECT digest FROM ${SENT} WHERE run = ${run} AND is_varied = 1`);
+  const isAgain = tried.some((row) => row.digest === sha256(alike));
   return {
-    may: before !== undefined || to.varied < RUN_WEB_LIMITS.varied ? "varied" : "varied_spent",
+    may: isAgain || tried.length < RUN_WEB_LIMITS.varied ? "varied" : "varied_spent",
     made: { from: from.from, varied: { ...from.varied, from: from.from } },
   };
 }
@@ -215,15 +217,16 @@ export const tryAddress: typeof C.tryAddress = (web, ctx, run, address, purpose)
         );
       return accept(true as const);
     }
-    const isAgain =
+    // Tried once it is so for good, whatever becomes of the document that showed what it was made from.
+    runIn(tx, sql`UPDATE ${SENT} SET is_varied = 1 WHERE run = ${run} AND digest = ${sha256(alike)}`);
+    const isListed =
       runIn(tx, sql`SELECT 1 FROM ${TRIED} WHERE run = ${run} AND answer = ${to.answer} AND alike = ${alike} LIMIT 1`)
         .length > 0;
-    if (isAgain) return accept(true as const);
-    runIn(tx, sql`UPDATE ${ANSWER} SET varied = varied + 1 WHERE run = ${run} AND answer = ${to.answer}`);
+    if (isListed) return accept(true as const);
     const from = alikeOf(made.from);
     runIn(
       tx,
-      sql`INSERT INTO ${TRIED} (run, answer, at, address, alike, made_from, from_alike, changed, document) SELECT DISTINCT run, ${to.answer}, ${state.instant()}, ${address}, ${alike}, ${made.from}, ${from}, ${JSON.stringify(made.varied.changed)}, document FROM ${SHOWN} WHERE run = ${run} AND alike = ${from}`,
+      sql`INSERT INTO ${TRIED} (run, answer, at, address, alike, made_from, from_alike, changed, document, belongs) SELECT DISTINCT run, ${to.answer}, ${state.instant()}, ${address}, ${alike}, ${made.from}, ${from}, ${JSON.stringify(made.varied.changed)}, document, ifnull(document, ${to.over}) FROM ${SHOWN} WHERE run = ${run} AND alike = ${from}`,
     );
     return accept(true as const);
   });

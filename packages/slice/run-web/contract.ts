@@ -50,6 +50,7 @@ import type { Capturing } from "@civicsmith/intake-capture";
 import type { Fetching, FetchPurpose } from "@civicsmith/intake-fetch";
 import type { Sources } from "@civicsmith/intake-sources";
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
+import type { RunClosed } from "@civicsmith/kernel-credentials";
 import type { SearchLevel } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type {
@@ -68,8 +69,12 @@ import type {
   Actor,
   Clock,
   ExpungeGround,
+  GroundIncomplete,
   HeadScope,
   HoldAnswer,
+  HoldFound,
+  HoldInPlace,
+  HoldUnknown,
   OwnerReadings,
   PackageDeclaration,
   PackageStore,
@@ -167,11 +172,15 @@ export const RUN_WEB_LIMITS: { readonly search: 2_000; readonly varied: 5 } = RU
 /** One answer that a run works toward: its only one, 1; or, of a run that reads for a standing question, each
  *  reading's, in turn. */
 export type RunAnswer = { readonly run: RunId; readonly answer: number };
-/** Takes the open transaction of the caller, an answer that a run begins to work toward, and the member it is for,
- *  `null` for a run of the team's; from here until `endRunWeb` its addresses are judged and its searches made. Given
+/** Takes the open transaction of the caller, an answer that a run begins to work toward, the member it is for, `null`
+ *  for a run of the team's, and the project the run is over, `null` for none, since a litigation hold over that project
+ *  covers the words of its searches; from here until `endRunWeb` its addresses are judged and its searches made. Given
  *  again it changes nothing. */
-export const beginRunWeb: (web: RunWeb, tx: Transaction, began: RunAnswer & { readonly member: Actor | null }) => void =
-  beginRunWebImpl;
+export const beginRunWeb: (
+  web: RunWeb,
+  tx: Transaction,
+  began: RunAnswer & { readonly member: Actor | null; readonly over: Id<string> | null },
+) => void = beginRunWebImpl;
 /** Takes a run and words its member asked or typed for it, and keeps the addresses in them as the member's. */
 export const showMembers: (web: RunWeb, run: RunId, words: string) => void = showMembersImpl;
 /** Takes a run, a document and words of the document's own that an op answered the run, and keeps the addresses in
@@ -188,11 +197,20 @@ export const sentByRun: (web: RunWeb, run: RunId, words: string) => void = sentB
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 export const endRunWeb: (web: RunWeb, tx: Transaction, run: RunId) => void = endRunWebImpl;
 /** An expunging, as the package that does it hands it on into its own transaction: the ground, the member whose act it
- *  is, and what the hold's check answered of the whole store, since the words of a search are of no bundle. */
+ *  is, and what the hold's check answered. Asked of one thing, the answer covers what belongs to that alone, and only
+ *  that goes; asked of the whole store it covers everything. What a document showed belongs to that document; the words
+ *  of a run's searches, and what the run tried that no document stands behind, to the project the run is over, and of a
+ *  run over none to nothing, so that they need the whole store's. So a hold keeps only what it covers. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type ExpungingWith = { readonly ground: ExpungeGround; readonly by: Actor; readonly hold: HoldAnswer };
+/** What a removal left, as what the hold must be asked of before the rest goes: the caller asks of each (`askHold`), in
+ *  a transaction of its own, and calls again with that answer. Empty once nothing is left. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export type WebForgotten = { readonly left: readonly HoldFound["over"][] };
 /** Takes the open transaction of the caller and an answer, `null` in place of its number for every one of the run's,
  *  and removes the words of its searches; and, with an expunging, the addresses the run tried too, places among them,
- *  leaving tombstones. */
+ *  leaving tombstones, as far as the hold's answer covers them. Words that are left are answered to nobody from here.
+ *  Or refuses, and changes nothing: the ground is incomplete, or a hold keeps what the answer covers. */
 // canon:7z23py — Transcripts are internal notes, never in the record
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const forgetRunWeb: (
@@ -200,10 +218,11 @@ export const forgetRunWeb: (
   tx: Transaction,
   of: { readonly run: RunId; readonly answer: number | null },
   expunging: ExpungingWith | null,
-) => void = forgetRunWebImpl;
+) => Outcome<WebForgotten, GroundIncomplete | HoldInPlace | HoldUnknown> = forgetRunWebImpl;
 /** Takes the open transaction of the caller, a document expunged, the expunging and every run that had read it, and
  *  removes all that is held of it: what it showed, places among it, each address tried that was made from one it
- *  alone showed, and the words of every search of those runs, since no code can tell whether any came from it. */
+ *  alone showed, and the words of every search of those runs, since no code can tell whether any came from it; as far
+ *  as the hold's answer covers them, and else as `forgetRunWeb` does. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const forgetWebOf: (
@@ -212,7 +231,7 @@ export const forgetWebOf: (
   document: Id<string>,
   expunging: ExpungingWith,
   runs: readonly RunId[],
-) => void = forgetWebOfImpl;
+) => Outcome<WebForgotten, GroundIncomplete | HoldInPlace | HoldUnknown> = forgetWebOfImpl;
 
 // ---- whether an address was shown ----
 
@@ -294,17 +313,21 @@ export const addressesTried: (web: RunWeb, ctx: CallContext, run: RunId) => read
 export type SearchedBy =
   | { readonly by: "engine"; readonly engine: EngineId }
   | { readonly by: "ai"; readonly ai: AiId; readonly engine: string | null };
-/** How a search came out: it gave results, or none; the service refused it; what pays for it is used up; it was not
- *  reached; or its engine was not set up. */
+/** An AI's own search was answered, and its provider keeps from us what it gave, or the search was told of too late to
+ *  say: whether it found anything isn't known. */
+// canon:arfq6z — What each level's looks record
+export type ResultsUntold = "results_untold";
+/** How a search came out: it gave results, or none; it was answered, and whether it gave any isn't known; the service
+ *  refused it; what pays for it is used up; it was not reached; or its engine was not set up. */
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
-export type SearchCame = "found" | "nothing_found" | "refused" | "no_credit" | "unreached" | "unready";
+export type SearchCame = "found" | "nothing_found" | ResultsUntold | "refused" | "no_credit" | "unreached" | "unready";
 /** A search of the open web that a run made, and all that is kept of it: when; by what; the words asked; how it came
  *  out; and, where the service that refused it said, from when it may be asked again, else `null`.
  *
  *  It stands in the log of looks, at the internet's level, under the run, as `look`, which is `null` until the log has
  *  answered (`carryOwedLooks`), as a stop may put off: that it was made, when, by which engine and how it came out,
  *  each a code, and never its words. An AI wrote them from what a member asked, so they can tell what that was. They go
- *  by the rule in the head, and are in no log, item or export: `words` is `null` once they are gone, and where an AI's
+ *  by the rule in the head, and are in no log, item or export: `words` is `null` once they are to go, and where an AI's
  *  provider does not say them or says blank ones. An AI's own words longer than `RUN_WEB_LIMITS.search` are held up to
  *  that length, and `cut` says so. While they are held, or from their own device, a member who wants the search on the
  *  record, to show in a case where the team looked, puts it there with its words by an act of theirs: they state it as
@@ -350,7 +373,8 @@ export const searchBy: (web: RunWeb, run: RunId, own: OwnSearchGiven) => "own" |
 /** Takes a run, its AI, a call of it by its id, when, and the searches the AI made by itself in that call, and keeps
  *  each as any search is kept, with its look and the addresses in the results its provider handed over. Told again of
  *  the same call it adds nothing. Told of a run that has ended, or later than the call itself (`results` is `null`), it
- *  keeps that they were made, and nothing of what they brought. */
+ *  keeps that they were made, and nothing of what they brought. Where one was refused or failed it waits to be told
+ *  which engines stand ready (`enginesReady` of `slice/web-search`), and for nothing else. */
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 export const ownSearches: (
   web: RunWeb,
@@ -361,12 +385,13 @@ export const ownSearches: (
     readonly at: Instant;
     readonly searched: readonly OwnSearch[];
   },
-) => void = ownSearchesImpl;
+) => Promise<void> = ownSearchesImpl;
 /** Takes a limit, and hands to the log of looks each look of a search that it has not yet answered, by the message id
  *  drawn for it at random, repeated until it is; returns how many are left. Each search has a look of its own, under
  *  the run, at the internet's level (`carryLook` of `slice/looks`): `partial` where it gave results, `looked_absent`
- *  where it gave none, and `looked_indeterminate`, with the code, where it was refused or could not be made. It is
- *  handed over as the search is kept; `assistant-runs` asks for those that a stop left. */
+ *  where it gave none, and `looked_indeterminate`, with the code, where it was refused, could not be made, or whether
+ *  it gave any isn't known (`ResultsUntold`). It is handed over as the search is kept; `assistant-runs` asks for those
+ *  that a stop left. */
 // canon:arfq6z — What each level's looks record
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export const carryOwedLooks: (web: RunWeb, limit: number) => number = carryOwedLooksImpl;
@@ -380,14 +405,15 @@ export const carryOwedLooks: (web: RunWeb, limit: number) => number = carryOwedL
  *  the team's for a run of no one member's (`searchFor`). Where it refuses, or could not search, no other is tried in
  *  its place: the refusal says why by its own code, and when to ask again where the service said (`askAgain`), and the
  *  member is told and offered another (`WebSearched`). Which run is offered it, `searchBy` says. Admitted to the
- *  assistant alone, in a run that was begun (`beginRunWeb`). */
+ *  assistant alone, in a run that was begun (`beginRunWeb`); in one that has ended by then nothing is searched, and it
+ *  is refused so. */
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:sepgak — The assistant may read any public site to plan research, and nothing it reads that way enters the record
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 export const searchWeb: Op<
   { readonly words: string },
   { readonly engine: EngineId; readonly results: readonly WebResult[] },
-  ArgumentsMalformed | WordsTooLong | SearchNoCredit | EngineUnready | SearchRefused | SearchUnreached,
+  ArgumentsMalformed | RunClosed | WordsTooLong | SearchNoCredit | EngineUnready | SearchRefused | SearchUnreached,
   "look"
 > = searchWebImpl;
 
@@ -399,13 +425,14 @@ export type WebUnreached = "web_unreached";
 /** What was served is no page whose words can be read here, as a PDF file, a picture or a spreadsheet isn't; the refusal
  *  tells what it is, or why it could not be read. The assistant may ask for its capture, and read it then. */
 export type WebUnreadable = "web_unreadable";
-/** Takes the address of a public page, and answers its words and the addresses on it, fetched by the system as the act
- *  of the run's member. The address is one the run found, one its member gave it, or one varied from one found, by the
- *  rules in the head, and is counted as `tryAddress` does. An address the page's own redirect leads to is read too,
- *  since the source named it, unless only a confidential document shows it (`runMandate` of `slice/assistant`). The
- *  page is no capture, and nothing of it enters the record: fetch is told that it is only read (`Order.purpose`). A
- *  refusal of fetch's has its own code, and carries on when to ask again and what is wrong with the team's browser,
- *  where fetch says them (`askAgain`, `browser`). Admitted as `searchWeb`. */
+/** Takes the address of a public page, and answers its words and the addresses on it, which are those it links to
+ *  anywhere and those written in the words answered, fetched by the system as the act of the run's member. The address
+ *  is one the run found, one its member gave it, or one varied from one found, by the rules in the head, and is counted
+ *  as `tryAddress` does. An address the page's own redirect leads to is read too, since the source named it, unless
+ *  only a confidential document shows it (`runMandate` of `slice/assistant`). The page is no capture, and nothing of it
+ *  enters the record: fetch is told that it is only read (`Order.purpose`). A refusal of fetch's has its own code, and
+ *  carries on when to ask again and what is wrong with the team's browser, where fetch says them (`askAgain`,
+ *  `browser`). Admitted as `searchWeb`. */
 // canon:sepgak — The assistant may read any public site to plan research, and nothing it reads that way enters the record
 // canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
@@ -413,6 +440,7 @@ export const readWebPage: Op<
   { readonly address: string },
   { readonly title: string | null; readonly words: string; readonly addresses: readonly string[] },
   | ArgumentsMalformed
+  | RunClosed
   | AddressComposed
   | VariedSpent
   | AddressUndirected

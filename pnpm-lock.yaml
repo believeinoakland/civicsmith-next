@@ -9102,6 +9102,9 @@ importers:
       '@civicsmith/slice-publication':
         specifier: workspace:*
         version: link:../publication
+      '@civicsmith/slice-run-web':
+        specifier: workspace:*
+        version: link:../run-web
       '@civicsmith/substrate-analysis':
         specifier: workspace:*
         version: link:../../substrate/analysis
@@ -9422,6 +9425,9 @@ importers:
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../kernel/credentials
       '@civicsmith/kernel-dimension':
         specifier: workspace:*
         version: link:../../kernel/dimension
@@ -9498,9 +9504,6 @@ importers:
       '@civicsmith/intake-withholding':
         specifier: workspace:*
         version: link:../../intake/withholding
-      '@civicsmith/kernel-credentials':
-        specifier: workspace:*
-        version: link:../../kernel/credentials
       '@civicsmith/kernel-members':
         specifier: workspace:*
         version: link:../../kernel/members

@@ -24,12 +24,12 @@ const table = (
     `the table ${name}`,
   );
 
-/** An answer that a run works toward: for whom, whether it goes on, how many addresses it tried that it made from
- *  others, and since when the words of its searches are gone. */
+/** An answer that a run works toward: for whom, the project it is over, whether it goes on, and since when the words of
+ *  its searches are gone. */
 export const ANSWER = table(
   "answer",
   (t) => [
-    sql`CREATE TABLE ${t} (run TEXT NOT NULL, answer INTEGER NOT NULL, member TEXT, is_open INTEGER NOT NULL, varied INTEGER NOT NULL, words_gone TEXT, PRIMARY KEY (run, answer))`,
+    sql`CREATE TABLE ${t} (run TEXT NOT NULL, answer INTEGER NOT NULL, member TEXT, over TEXT, is_open INTEGER NOT NULL, words_gone TEXT, PRIMARY KEY (run, answer))`,
   ],
   { key: ["run", "answer"] },
 );
@@ -44,21 +44,24 @@ export const SHOWN = table(
   { key: ["run"], bundleColumn: "document" },
 );
 /** An address a run sent, by its digest alone: it may be one that a document showed, and outlasts that document's
- *  showing. */
+ *  showing. `is_varied` is whether the run tried it as one it made from another, which is taken for good. */
 export const SENT = table(
   "sent",
-  (t) => [sql`CREATE TABLE ${t} (run TEXT NOT NULL, digest TEXT NOT NULL, PRIMARY KEY (run, digest))`],
+  (t) => [
+    sql`CREATE TABLE ${t} (run TEXT NOT NULL, digest TEXT NOT NULL, is_varied INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (run, digest))`,
+  ],
   { key: ["run"] },
 );
 /** An address a run tried and had made from another: a row for each document that showed the other, and one of no
- *  document where something else showed it, so that each goes, and is seen, as what stands behind it. */
+ *  document where something else showed it, so that each goes, and is seen, as what stands behind it. `belongs` is what
+ *  a litigation hold must cover to keep the row: that document, or else the project the run is over. */
 export const TRIED = table(
   "tried",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, run TEXT NOT NULL, answer INTEGER NOT NULL, at TEXT NOT NULL, address TEXT NOT NULL, alike TEXT NOT NULL, made_from TEXT NOT NULL, from_alike TEXT NOT NULL, changed TEXT NOT NULL, document TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, run TEXT NOT NULL, answer INTEGER NOT NULL, at TEXT NOT NULL, address TEXT NOT NULL, alike TEXT NOT NULL, made_from TEXT NOT NULL, from_alike TEXT NOT NULL, changed TEXT NOT NULL, document TEXT, belongs TEXT)`,
     sql`CREATE UNIQUE INDEX ${t}_once ON ${t} (run, answer, alike, ifnull(document, ''))`,
   ],
-  { key: ["run", "answer"], bundleColumn: "document" },
+  { key: ["run", "answer"], bundleColumn: "belongs" },
 );
 /** An address a run tried that a document showed it, with that document. `mark` is drawn at random, and orders the
  *  places, so that no position tells how many there are. */
@@ -66,7 +69,7 @@ export const PLACE = table(
   "place",
   (t) => [
     sql`CREATE TABLE ${t} (mark TEXT PRIMARY KEY, run TEXT NOT NULL, answer INTEGER NOT NULL, address TEXT NOT NULL, alike TEXT NOT NULL, document TEXT NOT NULL)`,
-    sql`CREATE UNIQUE INDEX ${t}_once ON ${t} (run, alike, document)`,
+    sql`CREATE UNIQUE INDEX ${t}_once ON ${t} (run, answer, alike, document)`,
     sql`CREATE INDEX ${t}_by_address ON ${t} (alike, mark)`,
   ],
   { key: ["run", "answer"], bundleColumn: "document" },
@@ -80,14 +83,15 @@ export const SEARCH = table(
   ],
   { key: ["search"], exportClass: "exported" },
 );
-/** The words of a search, while they are held. */
+/** The words of a search, while they are held, with the project the run is over, which a hold must cover to keep them.
+ *  Those that are to go, and wait for what the hold answers, are withheld: nobody is answered them. */
 export const WORDS = table(
   "words",
   (t) => [
-    sql`CREATE TABLE ${t} (search INTEGER PRIMARY KEY, run TEXT NOT NULL, answer INTEGER NOT NULL, words TEXT NOT NULL, is_cut INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (search INTEGER PRIMARY KEY, run TEXT NOT NULL, answer INTEGER NOT NULL, words TEXT NOT NULL, is_cut INTEGER NOT NULL, over TEXT, is_withheld INTEGER NOT NULL DEFAULT 0)`,
     sql`CREATE INDEX ${t}_by_answer ON ${t} (run, answer)`,
   ],
-  { key: ["run", "answer"] },
+  { key: ["run", "answer"], bundleColumn: "over" },
 );
 /** A call of an AI whose own searches are kept already. */
 export const CALL = table(
