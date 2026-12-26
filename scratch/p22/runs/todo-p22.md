@@ -82,3 +82,4 @@
 - six-success-records and sm-22-b meet a conflict with main in slice/determinations and tools/world-stances: resolved already in 6a1b24385 of claude/sm-22-l: take it from there.
 - 906 (K+Q) read by a second worker; merged.sh runs. norms contract 94,595 bytes.
 - 906 (K, Q) MERGED.
+- HANDED OVER: claude/six-filings (e97e6d03c; joined, checked, 17 mended; action-dates at 16dfb332e in it). Lands after action-dates: left.md, pr-body.md. Question to Bob qnje2dew5 (may a document's own words fill a letter by themselves; built as no): look for his answer first.
