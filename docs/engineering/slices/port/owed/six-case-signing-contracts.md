@@ -1,6 +1,6 @@
 # `six-case-signing-contracts`: the contract of `slice/case-signing`, on paper
 
-The paper is [`slice-case-signing.ts`](../../splits/contracts/slice-case-signing.ts), made from the package's contract as `main` had it at `ad953ee07`. No package has changed. What it needs beneath and the papers of wave 13 lacked is written into two of them, `slice-case-preparation.ts` and `slice-case-checks.ts` ("Owed by others"). Sizes in bytes, formatted, and as a contract bound to its code:
+The paper, `slice-case-signing.ts`, is the package's contract since [`six-case-signing.md`](six-case-signing.md). It was made from the package's contract as `main` had it at `ad953ee07`. No package has changed. What it needs beneath and the papers of wave 13 lacked is written into two of them, `slice-case-preparation.ts` and `slice-case-checks.ts` ("Owed by others"). Sizes in bytes, formatted, and as a contract bound to its code:
 
 | | Formatted | Bound |
 |---|---|---|

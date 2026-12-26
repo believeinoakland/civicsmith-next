@@ -4,12 +4,25 @@
 // canon:1w356k — Tone by moment
 
 import type { ItemKindWords } from "../bind.ts";
+import { caseSigningStoppedBy } from "./codes/slice-case-signing.ts";
 import { reevaluation } from "./codes/slice-reevaluation.ts";
 
 /** Why something is to be looked at again, said in an item as it is where the finding is read. */
 const { not_said: _, ...AGAIN } = reevaluation.words;
 
 export const ITEMS = {
+  case_not_published: {
+    name: "A signed case was not published",
+    says: {
+      publishing_stopped:
+        "Edition {edition} of this case was signed and is not published. Prepare it again, or sign it again if its check still holds.",
+      ...caseSigningStoppedBy.words,
+    },
+  },
+  asked_to_sign: {
+    name: "You are asked to sign a case",
+    says: { asked_to_sign: "{by} asks an owner to prepare this draft's case and sign it." },
+  },
   credit_asked: {
     name: "You are asked how you want to be named in a case",
     says: {

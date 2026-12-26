@@ -4,20 +4,18 @@
 
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { Op } from "@civicsmith/kernel-ops";
-import type { FileBeingDestroyed } from "@civicsmith/slice-public-docket";
+import type { FileBeingDestroyed, SignerNotOwner } from "@civicsmith/slice-public-docket";
 import type { EditionRefusal, SignedEdition } from "@civicsmith/slice-publication";
 import type {
-  cancelPublishing,
-  HoldsReader,
+  goOnPublishing,
   judgeThinking,
-  movePublishing,
-  OpenRequest,
   Signatures,
   SigningShown,
   SigningStands,
   Statements,
   StoppedBy,
   signCase,
+  ThinkingMoved,
   ToSign,
   thinkingJudged,
 } from "../contract.ts";
@@ -58,26 +56,23 @@ export const nothingToSign: Same<
   0
 > = true;
 
-/** No signature says when an edition is published, so moving its time asks for none. */
-// canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
-export const movedBy: Same<keyof Takes<typeof movePublishing>, "project" | "preparation" | "stamp" | "at"> = true;
 /** The password is the door's to ask, so none comes among what a signing takes. */
-// canon:5fms5n — Choose when it becomes public, enter your password again, and sign
-export const askedAtTheDoor: Same<Extract<keyof Takes<typeof signCase>, "password">, never> = true;
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+export const askedAtTheDoor: Same<
+  Extract<keyof Takes<typeof signCase> | keyof Takes<typeof goOnPublishing>, "password">,
+  never
+> = true;
 
-/** A cancel names the signing it was shown, so a late one never cancels the next, and is told so. */
+/** Going on names the signing it was shown, so that a late call never goes on with the next. */
 // canon:343836 — A write over a stale base is never silently applied
 // @ts-expect-error `stamp` is required
-export const unstamped: Takes<typeof cancelPublishing> = { project: "", preparation: "" };
-/** A move or a cancel made over a signing that changed since is refused by name. */
-// canon:343836 — A write over a stale base is never silently applied
-export const stale: Refuses<typeof movePublishing> & Refuses<typeof cancelPublishing> = "signing_moved";
+export const unstamped: Takes<typeof goOnPublishing> = { project: "", preparation: "" };
 
 /** Whatever refuses an edition at its commit can be told of one that was stopped, but what is waited for. */
-// canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
-export const told: (code: Exclude<EditionRefusal, FileBeingDestroyed>) => StoppedBy = (code) => code;
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const told: (code: Exclude<EditionRefusal, FileBeingDestroyed | SignerNotOwner>) => StoppedBy = (code) => code;
 /** A file being destroyed stops no signed edition: it is tried again. */
-// canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
+// canon:8ghvb1 — Undetermined is a first-class answer
 // @ts-expect-error it is never why one was stopped
 export const waitedFor: StoppedBy = "file_being_destroyed";
 /** One stopped says why, and what failed is said or withheld, never left out. */
@@ -85,33 +80,10 @@ export const waitedFor: StoppedBy = "file_being_destroyed";
 // @ts-expect-error `failed` is required
 export const unexplained: SigningStands = { is: "stopped", at: now, why: "gave_up", changed: [] };
 
-/** A set time that would tell an unnamed source's hour is never shown without saying so. */
-// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
-// @ts-expect-error `tellsHour` is required
-export const unwarned: SigningStands = {
-  is: "waiting",
-  at: now,
-  local: { date: "2026-12-23", time: "08:00" },
-  zone: "America/Los_Angeles",
-  setBy,
-  setAt: now,
-};
-
 /** Signer and deliverer are two facts. */
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
 export const twoFacts: Pick<SigningShown, "by" | "deliveredBy"> = { by: setBy, deliveredBy: setBy };
 
 /** Whether something tells of a source is read by those alone who may judge it. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
-export const readAsJudged: Same<Refuses<typeof thinkingJudged>, Refuses<typeof judgeThinking>> = true;
-
-/** A hold that can't be told is no answer that none stands. */
-// canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
-export const untold: ReturnType<HoldsReader> = null;
-/** A hold is asked of what the case carries, and not of the case and its project alone. */
-// canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
-export const heldBy: Same<keyof Parameters<HoldsReader>[0], "project" | "case" | "carries"> = true;
-/** An open request says whether a reply came. */
-// canon:havbwy — At signing, each open request for comment on the case is shown once as one line of fact, never a gate
-// @ts-expect-error `answered` is required
-export const silent: OpenRequest = { asked: "The clerk", at: now, closes: null };
+export const readAsJudged: Same<Refuses<typeof thinkingJudged> | ThinkingMoved, Refuses<typeof judgeThinking>> = true;
