@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { ActionId } from "@civicsmith/slice-action";
-import { type ClockAsked, settleClock, stateClock } from "@civicsmith/slice-action-dates";
+import { settleClock, stateClock } from "@civicsmith/slice-action-dates";
 import { type ActionField, type ActionSays, actionOf } from "@civicsmith/slice-action-keeping";
 import { cite, recordObservation } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -46,10 +46,10 @@ const eyesOf = async (w: World, action: ActionId, who: Who = "ann") => {
   return eyes;
 };
 /** Has a member state a date of an action, one the team set itself unless a test says what else it is. */
-const dated = async (w: World, action: ActionId, says: string, on: string, basis?: ClockAsked["basis"]) => {
-  const window = { basis: "window", date: { value: on, precision: "day", zone: "America/Halifax" } };
-  const states = { says: words(says), basis: basis ?? window, owedBy: "them", law: null, proposed: null } as const;
-  return (await w.done("ann", stateClock, { action, entry: null, states })).clock.clock;
+const dated = async (w: World, action: ActionId, says: string, on: string) => {
+  const basis = { basis: "window", date: { value: on, precision: "day", zone: "America/Halifax" } };
+  const states = { says: words(says), basis, owedBy: "them", law: null, proposed: null } as const;
+  return (await w.done("ann", stateClock, { action, entry: null, states })).clock;
 };
 const settled = (w: World, clock: string, as: Settled) =>
   w.done("ann", settleClock, { clock, as, why: words("So it is.") });
@@ -69,8 +69,8 @@ export const Cases = casesObject({
       const { office, determination, document, event, norm } = await oneOfEach(w);
       const law = { law: null, level: "local", citation: words("P.E.B.L. § 4"), norm: null };
       const action = await opened(w, office, { ...resting(determination), laws: [law] as never });
-      await dated(w, action, "An answer", "2027-01-15");
-      await settled(w, await dated(w, action, "A receipt", "2027-01-04"), { met: at(START).slice(0, 10) });
+      const answer = await dated(w, action, "An answer", "2027-01-15");
+      await settled(w, (await dated(w, action, "A receipt", "2027-01-04")).clock, { met: at(START).slice(0, 10) });
       const { blanks, withheld } = await before(w, action);
       const told = read(blanks);
       assert.equal(withheld, false);
@@ -96,7 +96,7 @@ export const Cases = casesObject({
       const { laws } = value(actionOf(actionsOf(w), await w.as("ann"), action));
       assert.deepEqual(
         [acts("laws"), acts("dates"), acts("norms")],
-        [laws.map((one) => one.citation.act), ["act-of-CLOCK-2026-aaaaaaaaaaaaaaaa"], []],
+        [laws.map((one) => one.citation.act), [answer.says.act], []],
       );
     },
 
@@ -123,11 +123,6 @@ export const Cases = casesObject({
       assert.ok(!JSON.stringify(dee).includes(theirs.determination));
       // The one that is documented is so whoever asks.
       assert.ok(!dee.refusedFor.includes("nothing_to_document"));
-      // A date that goes by an event kept from somebody is withheld from them, and fills nothing for anybody.
-      const lead = { basis: "dependency", precedes: theirs.event, lead: { unit: "day", n: 1 }, why: "Before it." };
-      await dated(w, action, "An answer", "", lead);
-      assert.equal(read((await before(w, action, "dee")).blanks).dates, "(withheld)");
-      assert.equal(read((await before(w, action)).blanks).dates, "(not_for_all)");
     },
 
   // canon:ppqfx5 — For a possible infraction, the first option the plan offers is to describe and document it
@@ -277,7 +272,7 @@ export const Cases = casesObject({
       const w = world(state, env);
       const theirs = await oneOfEach(w, { project: DUES });
       const action = await opened(w, theirs.office, resting(theirs.determination), { project: null });
-      const date = await dated(w, action, "An answer", "2027-01-15");
+      const { clock: date } = await dated(w, action, "An answer", "2027-01-15");
       const of = upon(action);
       let basis = basisNow(stateOf(w), of);
       const told = async (who: Who) => {

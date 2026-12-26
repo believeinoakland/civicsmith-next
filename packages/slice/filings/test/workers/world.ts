@@ -28,7 +28,9 @@ import { FILINGS_ITEMS, FILINGS_PACKAGE, FILINGS_TYPES, FILINGS_WORK, startFilin
 import { actionsOf, datesOf, holdsOf, keepingOf } from "./family.ts";
 
 /** What a test says of the stake a project declares in its matter. */
-export const givenOf = starter("what a test gives", (): { stake: string | null } => ({ stake: null }));
+export const givenOf = starter("what a test gives", (): { stake: string | null; unread: boolean } => ({
+  ...{ stake: null, unread: false },
+}));
 const TEAM = "pier-watch" as never;
 /** Public-read, by which a stamp says who the team is. Nothing is fetched or checked by it here. */
 export const publicReadOf = starter("slice-public-read", (w) => {
@@ -77,7 +79,8 @@ export const filingsOf = starter("slice-filings", (w) => {
       ownMatter: authority.ownMatter,
       stake: (project) => {
         if (project !== TIPS && project !== DUES) return null;
-        const { stake } = givenOf(w);
+        const { stake, unread } = givenOf(w);
+        if (unread) return null;
         return { stake: stake as never, since: stake === null ? null : (at(START) as never) };
       },
       cover: authority.cover as never,
@@ -92,6 +95,7 @@ export const filingsOf = starter("slice-filings", (w) => {
 
 export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}) {
   const w = begin(state, env, { jurisdiction: "test-port-ellery", ...given });
+  givenOf(w);
   filingsOf(w);
   aboveOf(w);
   return w;

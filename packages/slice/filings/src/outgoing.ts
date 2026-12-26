@@ -209,7 +209,7 @@ function asApproved(eyes: Eyes, { text }: VersionOf): C.OutgoingShown["asApprove
   const held = entry.ok ? entry.value.held : null;
   if (words === null || held === null || !("document" in held) || held.document === null) return "undetermined";
   if (!eyes.sees(held.document)) return "undetermined";
-  const read = passageText(state.given.texts, ctx, held.document, { kind: "document", ref: "" });
+  const read = passageText(state.given.texts, ctx, held.document, { kind: "document", ref: "document" });
   if (!read.ok) return "undetermined";
   const own = read.value.parts.filter((one) => one.says === "document" && !one.machineRead);
   return bare(own.map((one) => one.text).join("")).includes(bare(words)) ? true : "undetermined";
