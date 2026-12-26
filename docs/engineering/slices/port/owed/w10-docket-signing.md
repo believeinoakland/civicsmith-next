@@ -58,6 +58,11 @@ For `claude/w10-docket-family`, `edge/words`: every code of `PrepareRefused` can
 - What `EntryTold.persons` covers is what the owner wrote, as its comment says. The words of a filing that a member of the team wrote, such as the summary of a reaction or what an outcome says, may name a person too, and nobody is told of that as its entry is prepared. Recommended: the comment says "the team's own words", and they are looked through as well (`q7x94s`).
 - `citationsMoved` of a case whose newest edition a team's copy put back lacks: the rule of the newest standing edition would have it answer nothing, which would read as nothing moved, and `untold` there names only documents, with a code that says something else. So it goes by the newest edition held, which each answer names. Recommended: the rule says this of cited passages (`kmjrr7`, `8ghvb1`).
 
+## For the canon
+
+- `wp95fe` is narrowed when this lands: an owner lifts the refusal of a deleted document by `letMaterialIn`. Its first half, that no screen shows what was removed from an imported edition, stands.
+- `0yrydr` (the owners' notice for a published case is not built) has its code here, `docket-cited`, `citationsMoved` and the To-dos; it goes once `app/plane` and `edge/words` have taken them up.
+
 ## Changed in the contract
 
 - `EntryTold`, `pointsToOriginal`: of a file cut from an archive the owner may not see it is always `true`. `Arrived` of `intake/capture` shows nobody that such an archive was a covered one, and the contract didn't say what the owner is told; silence could let an entry lead to somebody's home.
