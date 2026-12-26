@@ -1860,8 +1860,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       held: heldCases,
     }),
   );
-  // `slice/case-checks` and `slice/action-keeping` have no code yet: nobody asks what a case is given
-  // (`determinationsForCases`), and no success states a cause or goes into a case until the second fills its slot.
+  // Until `slice/action-keeping` fills the slot here (`registerOwnActs`), no success states a cause or goes into a case.
   const successes = kept(
     startSuccessRecords({
       ...holds(SUCCESS_RECORDS_PACKAGE),
@@ -1879,6 +1878,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       bindings,
       time,
       entities,
+      analysis,
     }),
   );
   // Every dimension has registered by now, which a search needs.

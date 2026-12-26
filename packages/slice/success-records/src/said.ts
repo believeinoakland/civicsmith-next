@@ -1,10 +1,8 @@
 // The words this package gives a case in the case's own voice, for what the record holds as a code or as somebody else's
 // words. A code that has no words here doesn't compile.
-import { contentNamed, type PieceNamed } from "@civicsmith/slice-content";
 import type { Did, NormShown } from "@civicsmith/slice-determinations";
 import type { BindingBasis, BindingUndetermined } from "@civicsmith/substrate-norm-binding";
 import type { EventKind } from "@civicsmith/substrate-time";
-import type { State } from "./state.ts";
 
 /** An act, by the kind of its event: the record gives an event no name of its own. */
 export const ACT: Readonly<Record<EventKind, string>> = {
@@ -75,30 +73,19 @@ export function bindsBecause(binds: NonNullable<NormShown["binds"]>): string {
   return said.length === 0 ? "the record says so" : said.join("; ");
 }
 
-/** Says what pieces hold, each once. The words of one are quoted only where the case carries its document: those of any
- *  other would be published by themselves. */
+/** What a norm asked and what was done are said to stand in what shows them, and never in its words: whoever states a
+ *  determination here is told neither which passages a finding of the case relies on, nor what of a document its copy
+ *  covers. A finding that relies on a passage quotes it, and is judged for that. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
 // canon:nh6ewp — The published form of an obligation-against-act finding
-export function quoted(
-  state: State,
-  pieces: readonly PieceNamed[],
-  carried: readonly boolean[],
-  what: { readonly shown: string; readonly notCarried: string },
-): readonly string[] {
-  const held = contentNamed(state.given.contents, state.given.whole(), pieces);
-  return pieces.map((_, n) => {
-    if (carried[n] !== true) return what.notCarried;
-    const words = held[n]?.text.words ?? null;
-    return words === null || words.trim() === "" ? what.shown : `“${words.trim()}”`;
-  });
-}
 export const ASKED = {
-  shown: "What it requires stands in the passage shown here.",
-  notCarried: "What it requires stands in a passage that this case does not carry.",
+  shown: "What it requires stands in the material shown here.",
+  notCarried: "What it requires stands in material that this case does not carry.",
 } as const;
 export const DONE = {
-  shown: "What was done stands in the passage shown here.",
-  notCarried: "What was done stands in a passage that this case does not carry.",
+  shown: "What was done stands in the material shown here.",
+  notCarried: "What was done stands in material that this case does not carry.",
 } as const;
 /** What was done, where a calculation says it. Its result is read where the case states the calculation, and nowhere
  *  else, so that the two can't differ. */

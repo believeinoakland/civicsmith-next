@@ -171,10 +171,14 @@ class Answering {
       const says = writtenIn(state, one.carried, showing.tells(one.carried))("says");
       const rests = kind === "success" ? null : outcomeStands(state.given.determinations, id as Id<"HARM">);
       const isOnHeld = rests !== null && rests.stands === null;
-      const isOver =
-        says === null ||
-        says.gone === "expunged" ||
-        (!isOnHeld && outcomeRefused(state, ctx, project, one.of, waited.shown) !== null);
+      const isGone = says === null || says.gone === "expunged";
+      const refused = isGone || isOnHeld ? null : outcomeRefused(state, ctx, project, one.of, waited.shown);
+      // canon:8ghvb1 — Undetermined is a first-class answer
+      if (refused?.code === "own_acts_unreadable") {
+        this.unread = true;
+        continue;
+      }
+      const isOver = isGone || refused !== null;
       // One that no case could state is left out whoever asks, so only of the others is it said that some are unseen.
       if (isOver) {
         if (seen !== null) this.#ended.push(one.carried);

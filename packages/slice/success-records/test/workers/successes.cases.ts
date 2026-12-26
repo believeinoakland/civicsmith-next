@@ -8,7 +8,19 @@ import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { aboveOf } from "@civicsmith/world-stances";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import { readSuccess, recordSuccess, type SuccessAsked, successOf, successRecords } from "../../contract.ts";
-import { answered, answers, day, event, paid, piece, placedAt, recorded, says, stating } from "./support.ts";
+import {
+  answered,
+  answers,
+  calculated,
+  day,
+  event,
+  paid,
+  piece,
+  placedAt,
+  recorded,
+  says,
+  stating,
+} from "./support.ts";
 import { ownActsOf, successesOf, unfilledOf, world } from "./world.ts";
 
 const read = async (w: World, success: string, who: Who = "ann") =>
@@ -255,6 +267,15 @@ export const Cases = casesObject({
     await concludedFor(w, TIPS, ours.question, { version: "second" });
     assert.equal(await why({ question: ours.question }), "accepted");
     assert.equal(await why({ question: above }), "accepted");
+
+    // A calculation shows no more than the documents it was worked out from.
+    const reckoned = await opened(w, "How many days were left?");
+    const calculation = (await calculated(w, letter.document, clerk.document)) as Id<"CALC">;
+    await cited(w, reckoned, { target: { kind: "calculation", calculation } });
+    await answers(w, reckoned);
+    assert.equal(await why({ question: reckoned }), "accepted");
+    acts.own?.add(id(clerk.document));
+    assert.deepEqual(await why({ question: reckoned }), only(reckoned));
 
     acts.own = null;
     assert.deepEqual(await why(clerk.given), ["own_acts_unreadable", undefined]);

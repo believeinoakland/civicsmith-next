@@ -10221,6 +10221,9 @@ importers:
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../question-reading
+      '@civicsmith/substrate-analysis':
+        specifier: workspace:*
+        version: link:../../substrate/analysis
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
@@ -10327,9 +10330,6 @@ importers:
       '@civicsmith/slice-steps':
         specifier: workspace:*
         version: link:../steps
-      '@civicsmith/substrate-analysis':
-        specifier: workspace:*
-        version: link:../../substrate/analysis
       '@civicsmith/substrate-calendar':
         specifier: workspace:*
         version: link:../../substrate/calendar

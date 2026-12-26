@@ -15,6 +15,7 @@ import {
   chainOf,
   type LegConditionCode,
 } from "@civicsmith/slice-question-reading";
+import { gradeFactsOf } from "@civicsmith/substrate-analysis";
 import { thingOf } from "./eyes.ts";
 import type { State } from "./state.ts";
 
@@ -33,8 +34,8 @@ export function answerNow(state: State, project: Id<string>, question: Id<string
 }
 
 /** What an answer rests on that isn't a question: the things in the record it is taken from, none for another team's
- *  finding, and the piece itself where it is one. */
-type Leaf = { readonly things: readonly Id<string>[]; readonly piece: PieceNamed | null };
+ *  finding; the piece itself where it is one; and whether those are all of them. */
+type Leaf = { readonly things: readonly Id<string>[]; readonly piece: PieceNamed | null; readonly whole: boolean };
 type Rests = {
   readonly answer: Answer | null;
   readonly leaves: readonly Leaf[];
@@ -56,13 +57,13 @@ const SHOWS_NOTHING: ReadonlySet<LegConditionCode> = new Set<LegConditionCode>([
 ]);
 
 /** What one finding of a chain rests on: its legs that support it, but for a hunch and one that shows nothing now. */
-function restsIn(chain: Chain, question: string, answer: Answer): Rests {
+function restsIn(state: State, chain: Chain, question: string, answer: Answer): Rests {
   const read = chain.findings.get(question);
   const facts = chain.facts.get(question);
   // An answer given while the chain was read is another than the one it read.
   if (read === undefined || facts === undefined || read.version !== answer.version)
     return { answer, leaves: [], under: [], unread: true };
-  const on = new RestsOn();
+  const on = new RestsOn(state);
   let unread = false;
   for (const [n, { target, conditions }] of read.legs.entries()) {
     const fact = facts[n];
@@ -75,19 +76,38 @@ function restsIn(chain: Chain, question: string, answer: Answer): Rests {
 }
 /** What the legs of one answer come to, by what each names. */
 class RestsOn {
+  readonly #state: State;
   readonly leaves: Leaf[] = [];
   readonly under: { question: Id<string>; published: boolean }[] = [];
+  constructor(state: State) {
+    this.#state = state;
+  }
+  #thing(...things: readonly Id<string>[]): void {
+    this.leaves.push({ things, piece: null, whole: true });
+  }
+  /** A calculation shows no more than the documents its inputs were taken from. */
+  #calculation(id: Id<string>): void {
+    const { analysis, whole } = this.#state.given;
+    const held = gradeFactsOf(analysis, whole(), id);
+    const inputs = held.ok ? held.value.restsOn() : [];
+    const things = [...new Set(inputs.flatMap(({ documents }) => documents))];
+    this.leaves.push({ things, piece: null, whole: things.length > 0 && inputs.every((one) => one.whole) });
+  }
   add(target: BasisHeld["legs"][number]["target"]): void {
     const { leaves, under } = this;
     if (target.kind === "content")
-      leaves.push({ things: [target.document], piece: { document: target.document, address: target.address } });
+      leaves.push({
+        things: [target.document],
+        piece: { document: target.document, address: target.address },
+        whole: true,
+      });
     else if (target.kind === "inquiry") under.push({ question: target.inquiry, published: false });
     else if (target.kind === "published_case") under.push({ question: target.finding, published: true });
-    else if (target.kind === "imported_finding") leaves.push({ things: [], piece: null });
-    else if (target.kind === "standard") leaves.push({ things: [target.norm], piece: null });
-    else if (target.kind === "calculation") leaves.push({ things: [target.calculation], piece: null });
-    else if (target.kind === "occurrence") leaves.push({ things: [target.obligation], piece: null });
-    else leaves.push({ things: [target.from, target.to], piece: null });
+    else if (target.kind === "imported_finding") this.#thing();
+    else if (target.kind === "standard") this.#thing(target.norm);
+    else if (target.kind === "calculation") this.#calculation(target.calculation);
+    else if (target.kind === "occurrence") this.#thing(target.obligation);
+    else this.#thing(target.from, target.to);
   }
 }
 
@@ -100,7 +120,7 @@ export function restsNow(state: State, project: Id<string>, given: readonly Evid
     if (rests.has(question)) continue;
     const answer = answerNow(state, project, question);
     const legs = answer === null ? [] : legsOf(state, question, answer.version);
-    const on = new RestsOn();
+    const on = new RestsOn(state);
     for (const { target, role, hunch } of legs ?? []) if (role === "supports" && !hunch) on.add(target);
     rests.set(question, { answer, leaves: on.leaves, under: on.under, unread: legs === null });
     waiting.push(...on.under.map(({ question: next }) => next));
@@ -150,7 +170,7 @@ export async function ownActsOf(state: State, project: Id<string>, given: readon
       if (rests.has(one)) continue;
       const its = answerNow(state, project, one);
       const found =
-        its === null ? { answer: its, leaves: [], under: [], unread: false } : restsIn(chain.value, one, its);
+        its === null ? { answer: its, leaves: [], under: [], unread: false } : restsIn(state, chain.value, one, its);
       rests.set(one, found);
       for (const { question: next, published } of found.under) (published ? waiting : beneath).push(next);
     }
@@ -177,14 +197,14 @@ export function showsOtherwise(
   if (own === null) return { shows: given.length === 0 ? "no" : "untold", short: [] };
   const isOwn = new Map(things.map((thing, n) => [thing as string, own[n]]));
 
-  const leafShows = ({ things: from, piece }: Leaf): Shows => {
+  const leafShows = ({ things: from, piece, whole: isAll }: Leaf): Shows => {
     if (piece !== null) {
       const [held] = contentNamed(contents, whole(), [piece]);
       if (held === null || held === undefined || held.withdrawn) return "no";
     }
-    if (from.length === 0) return "yes";
+    if (from.length === 0 && isAll) return "yes";
     const answers = from.map((thing) => isOwn.get(thing));
-    return answers.includes(false) ? "yes" : answers.includes(undefined) ? "untold" : "no";
+    return answers.includes(false) ? "yes" : answers.includes(undefined) || !isAll ? "untold" : "no";
   };
   const together = (answers: readonly Shows[]): Shows =>
     answers.includes("yes") ? "yes" : answers.includes("untold") ? "untold" : "no";
@@ -205,7 +225,7 @@ export function showsOtherwise(
     return together([...its.leaves.map(leafShows), ...under, ...(its.unread ? (["untold"] as const) : [])]);
   };
   const answers = given.map((one) => {
-    if ("piece" in one) return leafShows({ things: [one.piece.document], piece: one.piece });
+    if ("piece" in one) return leafShows({ things: [one.piece.document], piece: one.piece, whole: true });
     walked.clear();
     return questionShows(one.question);
   });

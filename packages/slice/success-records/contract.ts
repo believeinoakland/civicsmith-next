@@ -109,6 +109,7 @@ import type { DemandKindReader, ProjectStances, WordsGone } from "@civicsmith/sl
 import type { CaseUnknown, EditionRef, EditionUnknown } from "@civicsmith/slice-public-docket";
 import type { Publication } from "@civicsmith/slice-publication";
 import type { QuestionReading } from "@civicsmith/slice-question-reading";
+import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { Norms } from "@civicsmith/substrate-norms";
@@ -169,10 +170,11 @@ export const SUCCESS_RECORDS_TEAM_TEXTS: readonly TeamText[] = SUCCESS_RECORDS_T
 /** This package's handle, given by the composition root to the packages that depend on it. */
 export type Successes = Branded<object, "Successes">;
 /** What this package is given at startup: its store handle; its holds on ops and on the record; the handles it reads
- *  by; where the public reads an edition of the team's, `null` while the copy's own address is not known, when no case
- *  can state a determination that rests on one; authority's reader; the kinds of lawful demand the active profiles list; the team's jurisdiction, in whose zone
- *  a day is read; the context of the scheduler's own calls, which sees the whole record, for what is so and is shown to
- *  nobody; the clock and the randomness. */
+ *  by, that of analysis for the documents behind a calculation (`CauseOwnActOnly`); where the public reads an edition
+ *  of the team's, `null` while the copy's own address is not known, when no case can state a determination that rests
+ *  on one; authority's reader; the kinds of lawful demand the active profiles list; the team's jurisdiction, in whose
+ *  zone a day is read; the context of the scheduler's own calls, which sees the whole record, for what is so and is
+ *  shown to nobody; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type SuccessRecordsStart = {
   readonly store: PackageStore;
@@ -190,6 +192,7 @@ export type SuccessRecordsStart = {
   readonly bindings: NormBindings;
   readonly time: Time;
   readonly entities: Entities;
+  readonly analysis: Analysis;
   readonly contribute: ContributeReader;
   readonly demandKinds: DemandKindReader;
   readonly jurisdiction: () => Jurisdiction;

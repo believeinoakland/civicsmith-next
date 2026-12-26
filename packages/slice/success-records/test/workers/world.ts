@@ -111,6 +111,7 @@ export const unfilledOf = starter("slice-success-records", (w) => {
       bindings: bindingsOf(w),
       time: timeOf(w),
       entities: entitiesOf(w),
+      analysis: analysisOf(w),
       contribute: w.authority.contribute,
       demandKinds: w.demandKinds,
       jurisdiction: () => w.jurisdiction(),
