@@ -1183,6 +1183,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "WorkProductKindMalformed",
     ],
   },
+  "slice/case-checks": {
+    starting: ["DeterminationsRegistered", "OutwardActsRegistered", "RegistrationRefused"],
+    names: ["CheckedLine", "CheckRow", "CheckTable", "MoveTold"],
+  },
   "slice/case-document": {
     between_packages: ["CaseFormatUnknown", "CaseMalformed", "CaseMethodUnknown", "CasePageDiffers", "CaseTooLarge"],
     names: ["Moments"],
@@ -1191,6 +1195,14 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/case-drafts": {
     starting: ["CopyKeeperRegistered", "DraftHoldsRegistered", "RegistrationRefused"],
     between_packages: ["CopyKeeper", "DraftNamedElsewhere", "DraftStandsElsewhere", "JoinedCopy", "LinksEnd"],
+  },
+  "slice/case-evidence": {
+    starting: ["RegistrationRefused"],
+    between_packages: ["EvidenceLapsed", "EvidenceMoved", "FileBehind", "MaterialReached"],
+  },
+  "slice/case-preparation": {
+    starting: ["PreparationHoldsRegistered", "RegistrationRefused"],
+    between_packages: ["FileNotOwed"],
   },
   "slice/case-facts": {
     between_packages: ["CalculationInputMalformed"],
@@ -1412,10 +1424,15 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/success-records": {
     starting: ["RegistrationRefused", "SlotFilled"],
   },
+  "slice/project-journal": {
+    starting: ["RegistrationRefused"],
+    names: ["ProjectJournalConsumer"],
+    between_packages: ["JournalChanged"],
+  },
   "slice/project-stances": {
     starting: ["DefaultBarReader", "RegistrationRefused", "SlotFilled"],
     names: ["ProjectStancesConsumer"],
-    // The last four become a member's own refusals, or a flag's own words, with the ops of `slice/projects`.
+    // The last two become a member's own refusals, or a flag's own words, with the ops of `slice/projects`.
     between_packages: [
       "FlagEventSeen",
       "FlagLookSeen",
@@ -1426,7 +1443,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ThingSeen",
       "CauseWithheld",
       "NotFlaggedHere",
-      "ThingUnknown",
     ],
   },
   "slice/question-keeping": {
@@ -1490,6 +1506,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     shape: ["SaidBefore"],
     starting: ["DraftField", "ProposesOf", "ToolGiven"],
   },
+  "slice/run-web": {
+    between_packages: ["AddressStands"],
+    shape: ["SearchedBy"],
+  },
   "slice/seal-format": {
     between_packages: [
       "OpeningFormatUnknown",
@@ -1517,7 +1537,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["UnderstandingChanged"],
   },
   "substrate/analysis": {
-    between_packages: ["CalculationStale", "EngineCell", "EvaluationSettings"],
+    between_packages: ["CalculationStale", "EngineCell", "EvaluationSettings", "InputDocuments"],
     starting: ["RegistrationRefused"],
   },
   "substrate/calendar": {

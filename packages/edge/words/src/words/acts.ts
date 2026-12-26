@@ -400,6 +400,36 @@ export const ACTS = {
     "Say that you read what this leaves out",
     "Your word is recorded, and the published case may carry it.",
   ],
+  ask_for_credits: [
+    "Ask how they want to be named",
+    "Each member whose own account, or whose word for a document, the case would hold is asked. One who isn't in this project learns that some project is making a case, and not which.",
+  ],
+  choose_credit: [
+    "Choose how you are named",
+    "You are named so in this edition. Once it is published, that can't be changed or taken back. Named for the team or the project, your word counts only beside other evidence.",
+  ],
+  check_home_details: [
+    "Save what is covered",
+    "The case holds a copy of this document in which everything you left covered is gone. The document itself stays as it is.",
+  ],
+  prepare_case: [
+    "Prepare this case",
+    "Its text is fixed as it now stands, checked, and held for you to sign. Nothing is published. A case prepared before for the same edition holds no more.",
+  ],
+  settle_prepared: [
+    "Check it again",
+    "Every check is run over the case as it was prepared. If one fails, it has to be prepared again.",
+  ],
+  end_hold: ["End this", "The prepared text is removed. The draft stays, and can be prepared again."],
+  leave_out_of_case: [
+    "Leave this out of the case",
+    "The case doesn't show it. The record keeps it, and you can put it back.",
+  ],
+  acknowledge_for_case: [
+    "Say that you know of it",
+    "The case says that you know of this, and gives your reason where you gave one. If it changes, you are asked again.",
+  ],
+  say_how_they_know: ["Save", "The case says this of how the source came to learn it."],
   ask_for_drafting: ["Ask for a draft", "Members see your request among the work to be done."],
   comment_on_case_draft: ["Comment", "Members of the project can read it. It can't be changed afterwards."],
   draw_review_copy: ["Draw the evidence again", "The draft shows the evidence as the record holds it now."],
@@ -641,6 +671,45 @@ export const ACTS = {
   declare_bar: [
     "Set the project's bar",
     "The project's questions are held to it when a case is published, and nowhere before. What was published keeps its own.",
+  ],
+  change_selection: [
+    "Change what the project selected",
+    "It names what bears on the project's work, and copies nothing. Nobody outside the project is told.",
+  ],
+  undo_selection: [
+    "Undo this change",
+    "What it added is taken out and what it took out comes back, where nobody has changed it since.",
+  ],
+  set_milestone: ["Set a milestone", "It is the project's own date. It is met once everything it waits for is done."],
+  take_off_milestone: ["Take this off", "It stays on the record that it was taken off, by whom and why."],
+  remind_me_of_milestone: ["Remind me", "Only you are reminded, once, from that day on."],
+  keep_report: [
+    "Keep this status report",
+    "It is your dated account for the project's members. It is never published.",
+  ],
+  keep_interview: [
+    "Keep these answers",
+    "They are kept in your words, as you recall it, for the project's members. They are never evidence.",
+  ],
+  share_note: [
+    "Share this note with the project",
+    "Its members read it as it is now. It is never evidence and never published, and you can take it back.",
+  ],
+  withdraw_account: [
+    "Take this back",
+    "Nobody reads its words any more, nor any claim quoted from them. The record says that you gave it and took it back.",
+  ],
+  record_claim: [
+    "Keep this as something to find",
+    "It is shown as you recall it until somebody finds it in the record.",
+  ],
+  tie_to_claim: [
+    "Say what was done to find this",
+    "It is shown beside the claim, whose words stay as they are. It makes nothing evidence.",
+  ],
+  keep_own_words: [
+    "Check and keep these words",
+    "They are checked against the record, and kept for you alone. Nobody else is told that there are any.",
   ],
   draw_on_question: [
     "Draw on this question",
@@ -1266,6 +1335,26 @@ export const WARNED_ACTS = {
   expunge_words: [
     "Remove these words for good",
     "They are destroyed wherever your team's Civicsmith holds them. What was done, by whom and when, stays. This can never be undone.",
+  ],
+  ready_evidence: [
+    "Ask again for what is missing",
+    "Outside services are asked for a timestamp, and for an archive's copy where one was wanted. They are sent a fingerprint, or the page's address.",
+  ],
+  expunge_from_checks: [
+    "Remove this reason for good",
+    "It is destroyed, and a case prepared with it has to be prepared again, once an owner gives another. An edition already published doesn't change. This can never be undone.",
+  ],
+  expunge_from_evidence: [
+    "Remove these words for good",
+    "They are destroyed, and a case prepared with them has to be prepared again. An edition already published doesn't change. This can never be undone.",
+  ],
+  expunge_from_preparation: [
+    "Remove these reasons for good",
+    "Why each prepared case was ended is destroyed. That it was ended, by whom and when, stays. This can never be undone.",
+  ],
+  expunge_my_credit: [
+    "Remove how I am named for good",
+    "Every reason you gave is destroyed, and the name kept with it. You are asked again how you want to be named. An edition already published doesn't change. This can never be undone.",
   ],
   expunge_from_case_draft: [
     "Remove these words for good",

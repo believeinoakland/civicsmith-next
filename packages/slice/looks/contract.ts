@@ -287,7 +287,8 @@ export type LookSubject =
  *  `[a-z0-9]` joined by underscores. The look that has it says when the search was made and how it came out: `partial`
  *  where it gave results, which the look does not name; `looked_absent` where it gave none; `looked_indeterminate`,
  *  and only then with a condition, which says why, where it was refused or, though the run tried it, could not be made,
- *  as where its engine was not set up.
+ *  as where its engine was not set up; or where it was answered and whether it gave any isn't known, as of an AI's own
+ *  search whose provider keeps its results from us.
  *
  *  It holds no words of the search. The log takes no result, change, bound or detail with it. That the engine and the
  *  condition are codes from closed lists, and never words of the search put as one, is the promise of whoever gives

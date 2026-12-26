@@ -909,7 +909,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       projector: value(openProjector(record, NETWORK_PACKAGE.name, ["head", "corpus", "meaning", "project"])),
       scheduler: schedulerOf(NETWORK_PACKAGE),
       publication,
-      worked: { steps: () => [], drafts: () => () => [], understanding: () => [], aspirations: () => [] },
+      worked: { steps: () => [], drafts: () => () => [], preparations: () => ({ evidence: () => [], checks: () => [], prepared: () => [] }), understanding: () => [], aspirations: () => [] },
       // No week is sealed here: which projects there are can't be told it.
       projects: () => null,
       team: () => TEAM,

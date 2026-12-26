@@ -18,6 +18,7 @@ import {
   OBSERVATION_MAX,
   type ObservationShown,
   type ObservationStated,
+  observationFile,
   observationsExpungedUnderHold,
   observationsNamed,
   observationText,
@@ -147,6 +148,10 @@ export const Cases = casesObject({
       await w.refused("cy", contentOfDocument, { document: observation, after: null, limit: 5 }),
       "document_unknown",
     );
+    // The file a case carries is the one its fingerprint is of.
+    const file = observationFile(w.contents, await w.as("ann"), observation);
+    assert.ok(file.ok && file.value.includes(SAID) && sha256(file.value) === shown.capture);
+    assert.deepEqual(observationFile(w.contents, await w.as("cy"), observation).ok, false);
     const piece = { document: observation, address: shown.address };
     assert.deepEqual(contentNamed(w.contents, await w.as("cy"), [piece]), [null]);
     const asked = { observation, reason: `The project agreed. ${"It did. ".repeat(100)}` };

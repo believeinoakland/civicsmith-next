@@ -27,6 +27,50 @@ export const ITEMS = {
         "Something was removed for good as unlawful to hold, while a litigation hold covered it. The hold doesn't stop that, and the record doesn't say who removed it.",
     },
   },
+  credit_asked: {
+    name: "You are asked how you want to be named in a case",
+    says: {
+      observation_in_a_case:
+        "A case that isn't published yet would hold something you saw or heard. Choose how you are named for it.",
+      word_for_a_document_in_a_case:
+        "A case that isn't published yet would hold a document somebody gave you. Choose how you are named for your word on it, and say whether you are acquainted with whoever gave it, where you are asked.",
+    },
+  },
+  prepared_case_void: {
+    name: "A prepared case has to be prepared again",
+    says: {
+      preparer_changed:
+        "Whoever prepared this case no longer owns the project, or can no longer see all that the case rests on. Another owner can prepare it.",
+      counsel_matter:
+        "Your project, or a finding of this case, is now a matter for a lawyer, which is never published.",
+      finding_moved: "A finding of this case has changed, or your project concludes it no longer.",
+      source_lapsed: "What may be told of a source of this case has changed.",
+      acceptance_lapsed: "Another team's finding that this case rests on is no longer accepted as it was.",
+      copy_lapsed: "What is covered or left out in a document of this case has changed.",
+      material_removed: "Something this case states was removed, or is out of use.",
+      credit_changed: "A member chose another way to be named in this case.",
+      bar_changed: "Your project now asks for other evidence than when this case was prepared.",
+      lens_changed: "The bias your team declares has changed since this case was prepared.",
+      stake_changed: "What your team has at stake in this has changed.",
+      conflict_moved: "Something in the record now contradicts this case, or a contradiction it states has changed.",
+      calculation_changed: "A calculation in this case has changed, or a check of one.",
+      standard_changed: "A rule this case states is held otherwise now.",
+      register_changed: "A row of a public register that this case states has changed.",
+      actions_changed: "What your team did toward others has changed since this case was prepared.",
+      determination_changed: "What your team determined, or what came of it, has changed since this case was prepared.",
+      edition_overtaken: "Another edition was published since this case was prepared.",
+      material_deleted: "Something this case brings was deleted because it is unlawful to hold.",
+      check_fails: "A check that this case passed now fails. Run the checks to see which.",
+      put_back: "Your team's copy was put back, so the prepared text is gone. Prepare the case again.",
+    },
+  },
+  method_note_travels: {
+    name: "A case would publish how you made a calculation",
+    says: {
+      method_note_in_a_case:
+        "A case that isn't published yet would show what you wrote on how you made this calculation, word for word. Write it anew if it should say something else.",
+    },
+  },
   reading_ended: {
     name: "A document was read",
     says: {
@@ -431,11 +475,27 @@ export const ITEMS = {
       acceptance_unread:
         "A determination rests on another team's finding whose acceptance can't be read right now. It reads undetermined while that is so.",
       edition_withdrawn:
-        "A determination rests on a published finding that was withdrawn or deleted. It reads undetermined until a member looks again.",
+        "A determination rests on a published finding that was withdrawn. It reads undetermined until a member looks again.",
       norm_moved:
         "A rule that a determination names was found not to apply to the act, or was changed more than once since. It reads undetermined until a member looks again.",
       cause_withheld:
         "A determination reads undetermined, and what leaves it so is withheld from you. Somebody who can see it has to look again.",
+    },
+  },
+  milestone_overdue: {
+    name: "A milestone whose day has passed",
+    says: {
+      overdue: "Its day was {day}, and something it waits for isn't done: {milestone}",
+      overdue_and_stuck: "Its day was {day}, and something it waits for is stuck: {milestone}",
+      overdue_unnamed: "Its day was {day}, and something it waits for isn't done. Its name was removed.",
+      overdue_and_stuck_unnamed: "Its day was {day}, and something it waits for is stuck. Its name was removed.",
+    },
+  },
+  milestone_reminder: {
+    name: "A milestone you asked to be reminded of",
+    says: {
+      reminder: "You asked to be reminded of this. Its day is {day}: {milestone}",
+      reminder_unnamed: "You asked to be reminded of this. Its day is {day}. Its name was removed.",
     },
   },
   wait_due: {
