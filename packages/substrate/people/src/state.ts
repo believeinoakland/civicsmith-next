@@ -89,6 +89,11 @@ export class PeopleState {
     return heldAndVisible(this.record, ctx, id as Id<string>).ok;
   }
 
+  /** The present as milliseconds since the epoch. */
+  nowMs(): number {
+    return this.#clock.now();
+  }
+
   /** The present, to the millisecond. */
   now(): Instant {
     return instantAt(this.#clock.now(), "millisecond");

@@ -39,6 +39,7 @@ import { chosenHeld, saidOfFigure, termsHeld } from "./chosen.ts";
 import { type GivenAs, periodSaid, standingIn, standingOver } from "./figures.ts";
 import { heldAs, heldOf, heldOrNone } from "./held.ts";
 import { isGivenAll, partiesTold } from "./kept.ts";
+import { isTableThen } from "./noted.ts";
 import type { EvaluationRead } from "./settings.ts";
 import { idText, isObject, json, keysAre, passage, shaKey, text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
@@ -463,7 +464,7 @@ function moneyInput(
 
 /** A calculation held, when it is not fenced from the call and the call may see every input it names, its threshold's
  *  passage or norm, what states whether its target binds the body, and, for a workbook, its capture and every binding's
- *  source; one it may not see is answered as absent. */
+ *  source; one it may not see is answered as absent, and so to everybody is one that rested on an expunged document. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
@@ -474,18 +475,22 @@ export function calculationRow(
   seen: Set<string> = new Set(),
 ): Row | null {
   const [row] = state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`);
-  if (row === undefined || seen.has(id) || !state.open(ctx, row.focus)) return null;
+  if (row === undefined || row.gone !== null || seen.has(id) || !state.open(ctx, row.focus)) return null;
   const within = new Set([...seen, id]);
-  for (const input of inputsHeld(state, id)) if (!refSeen(state, ctx, input.ref, within)) return null;
-  if (row.threshold !== null && !thresholdSeen(state, ctx, json<Threshold>(row.threshold))) return null;
+  for (const { ref } of inputsHeld(state, id)) if (!refStands(state, ctx, id, ref, within)) return null;
+  if (!measureSeen(state, ctx, row)) return null;
   if (chosenHeld(row) !== null && !besideSeen(state, ctx, id)) return null;
-  // canon:p80hn5 — A fact from a public document follows that document's visibility
-  if (row.target !== null) {
-    const read = heldOrNone<EvaluationRead>(state, heldAs.read(id));
-    if (!restsSeen(state, ctx, read?.binding)) return null;
-  }
   if (row.workbook !== null && !workbookSeen(state, ctx, text(row.id))) return null;
   return row;
+}
+
+/** Whether the call may see all that a held calculation was measured against: its threshold, and what puts the norm of its
+ *  target in force. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function measureSeen(state: AnalysisState, ctx: CallContext, row: Row): boolean {
+  if (row.threshold !== null && !thresholdSeen(state, ctx, json<Threshold>(row.threshold))) return false;
+  if (row.target === null) return true;
+  return restsSeen(state, ctx, heldOrNone<EvaluationRead>(state, heldAs.read(text(row.id)))?.binding);
 }
 
 /** Whether the call may see what a calculation counted or left out beside the money facts its inputs name, and the
@@ -523,6 +528,15 @@ export function refSeen(state: AnalysisState, ctx: CallContext, ref: InputRef, s
   return countedSeen(state, ctx, ref) !== null;
 }
 
+/** The same of what a calculation held refers to, which a table that came in again after it was expunged isn't. */
+export const refStands = (
+  state: AnalysisState,
+  ctx: CallContext,
+  calculation: string,
+  ref: InputRef,
+  seen?: Set<string>,
+): boolean => refSeen(state, ctx, ref, seen) && (!("table" in ref) || isTableThen(state, calculation, ref.table));
+
 /** Whether the call may see what a threshold rests on: its passage; or its norm, the text of it and the passages its
  *  target rests on. A declaration is never revised, so a norm answered here without a target is one whose target the
  *  call may not read. */
@@ -543,7 +557,7 @@ export function workbookSeen(state: AnalysisState, ctx: CallContext, calculation
   return state.rows(sql`SELECT source FROM ${WORKBOOK_BINDING} WHERE calculation = ${calculation}`).every((binding) => {
     const source = json<{ readonly table?: TableKey; readonly cites?: CitedPassage }>(binding.source);
     return source.table !== undefined
-      ? countedSeen(state, ctx, { table: source.table }) !== null
+      ? countedSeen(state, ctx, { table: source.table }) !== null && isTableThen(state, calculation, source.table)
       : source.cites !== undefined && state.sees(ctx, source.cites.document);
   });
 }

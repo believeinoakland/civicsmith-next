@@ -11,7 +11,16 @@ import {
   type DimensionsReader,
   dimensionsReader,
 } from "@civicsmith/kernel-dimension";
-import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import {
+  declareIdKind,
+  type Heading,
+  type Id,
+  type JsonValue,
+  type ObjectTypeName,
+  type Outcome,
+  type TeamSlug,
+  writeDocument,
+} from "@civicsmith/kernel-grammar";
 import {
   admitCaller,
   bindOpsPackage,
@@ -24,12 +33,33 @@ import {
   registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
+  type SessionId,
 } from "@civicsmith/kernel-ops";
-import { bindRecordPackage, createRecord, RECORD_PACKAGE, type RecordHold } from "@civicsmith/kernel-record";
 import {
+  bindRecordPackage,
+  createRecord,
+  declareBundleType,
+  deleteBundle,
+  expungeHistory,
+  promote,
+  RECORD_PACKAGE,
+  type RecordHold,
+  readBundle,
+  registerTeamReader,
+} from "@civicsmith/kernel-record";
+import {
+  bindSchedulerPackage,
+  createScheduler,
+  fire,
+  SCHEDULER_PACKAGE,
+  start as startScheduler,
+} from "@civicsmith/kernel-scheduler";
+import {
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   openStore,
   type PackageStore,
   parseActor,
@@ -37,6 +67,7 @@ import {
   parseStoreName,
   purge,
   registerHoldCheck,
+  transact,
 } from "@civicsmith/kernel-store";
 import {
   type CitedPassage,
@@ -47,6 +78,7 @@ import {
   type EntityId,
   type PassageJudge,
   type Reference,
+  registerEntitiesExpunged,
   registerPassageJudge,
   startEntities,
 } from "../../contract.ts";
@@ -138,8 +170,8 @@ export const doc = (text: string) => text as DocumentId;
 
 /** The callers the test resolver knows, by what is presented. */
 const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
-  ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null },
-  bo: { caller: actor("bo"), class: "interface", actsFor: actor("bo"), session: null },
+  ann: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: "s-ann" as SessionId },
+  bo: { caller: actor("bo"), class: "interface", actsFor: actor("bo"), session: "s-bo" as SessionId },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
@@ -169,6 +201,8 @@ export type World = {
   readonly judged: Map<string, "held" | "outside" | "untold">;
   /** Binds the record beside entities, and answers entities' hold on it. */
   record(): RecordHold;
+  /** Asked for by a case that expunges a document. */
+  readonly following: Following | null;
   /** Purges the whole store, no hold standing. */
   purgeWhole(): Promise<void>;
   purgeDocument(document: DocumentId): Promise<void>;
@@ -176,17 +210,70 @@ export type World = {
   setJurisdiction(j: Jurisdiction): void;
 };
 
+const KEPT = value(declareIdKind("CAP", "sequential", null, false));
+const KEPT_TYPE = value(
+  declareBundleType("capture" as ObjectTypeName, KEPT, [
+    {
+      version: 1,
+      headings: ["## Text" as Heading],
+      machine: { states: ["held"], legacyStates: [], transitions: [], retired: [], lowest: "held" },
+    },
+  ]),
+);
+const CAPTURES = {
+  name: pkg("slice-capture"),
+  scope: "corpus" as const,
+  tables: [],
+  idKinds: [KEPT],
+  dependsOn: [],
+};
+
+/** What a case has where the record holds its documents and the scheduler runs. */
+export type Following = {
+  /** Promotes a document, which every caller sees, and answers its id. */
+  document(): DocumentId;
+  /** Deletes a document and expunges its history, as the act that expunges a document does. */
+  expunge(document: DocumentId, ground: ExpungeGround): Promise<void>;
+  /** The documents a litigation hold stands over. */
+  readonly holds: Set<string>;
+  /** Fires the scheduler once. */
+  fire(): Promise<void>;
+};
+
+/** A document's bundle as the record takes it. */
+const documentText = writeDocument(
+  {
+    id: "CAP-2026-0000",
+    object_type: "capture",
+    schema: "capture@1",
+    title: "A captured document",
+    current_state: "held",
+    prior_state: null,
+    created: "2026-01-01T00:00:00Z",
+    last_updated: "2026-01-01T00:00:00Z",
+    produced_by: "tester",
+    group: "harbor-team",
+    references: [],
+    state_history: [],
+    annotations_open: 0,
+    reeval_pending: false,
+    visuals: [],
+  } as Parameters<typeof writeDocument>[0],
+  "## Text\nThe captured text.\n",
+);
+
 /** Binds every package as the composition root would and starts entities. Documents `DOC-2026-0001` to
  *  `DOC-2026-0009` are held and seen, and the passage judge is registered unless asked otherwise. */
 export async function world(
   state: DurableObjectState,
-  options: { readonly passageJudge?: boolean } = {},
+  options: { readonly passageJudge?: boolean; readonly following?: boolean } = {},
 ): Promise<World> {
   const clock = testClock();
   const storeName = value(parseStoreName("harbor-team"));
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const store = value(openStore(state.storage, storeName, clock, randomness));
-  value(registerHoldCheck(store, async () => false));
+  const holds = new Set<string>();
+  value(registerHoldCheck(store, async (over) => over.form === "bundle" && holds.has(over.bundle)));
   const own = value(bindPackage(store, ENTITIES_PACKAGE));
   const ops = createOps<never, never>(clock);
   value(
@@ -197,7 +284,12 @@ export async function world(
     }),
   );
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
-  value(registerSightProducer(ops, () => ({ ok: true, value: { projects: [], skeleton: [], administers: false } })));
+  value(
+    registerSightProducer(ops, ({ actsFor }) => ({
+      ok: true,
+      value: { projects: actsFor === null ? "all" : [], skeleton: [], administers: false },
+    })),
+  );
   const entitiesOps = value(bindOpsPackage(ops, ENTITIES_PACKAGE));
   const caller = value(
     bindOpsPackage(ops, {
@@ -223,6 +315,64 @@ export async function world(
       clock,
     ),
   );
+  /** Holds documents in the record beside entities, follows those expunged, and starts the scheduler. */
+  const follows = async (): Promise<(ctx: CallContext) => Following> => {
+    const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
+    const record = createRecord(clock, randomness);
+    value(registerTeamReader(record, () => "harbor-team" as TeamSlug));
+    const captures = value(bindPackage(store, CAPTURES));
+    const held = value(bindRecordPackage(record, scopes.corpus, CAPTURES, [KEPT_TYPE]));
+    const scheduler = value(
+      createScheduler(
+        value(bindOpsPackage(ops, SCHEDULER_PACKAGE)),
+        "scheduler",
+        clock,
+        { get: async () => await state.storage.getAlarm(), set: async () => {}, remove: async () => {} },
+        value(bindPackage(store, SCHEDULER_PACKAGE)),
+        10_000,
+      ),
+    );
+    const hold = value(bindRecordPackage(record, scopes.meaning, ENTITIES_PACKAGE, []));
+    value(registerEntitiesExpunged(entities, value(bindSchedulerPackage(scheduler, ENTITIES_PACKAGE)), hold));
+    await startScheduler(scheduler);
+    return (ctx) => {
+      const by = { producedBy: { component: CAPTURES.name, version: "1.0.0" }, actor: ctx.caller };
+      return {
+        document() {
+          const landed = value(
+            transact(captures, by, (tx) =>
+              promote(held, tx, ctx, {
+                target: { create: "capture" as ObjectTypeName, year: 2026, slug: null },
+                writer: { writer: "authored" },
+                files: [{ held: "inline", path: "bundle.md", text: documentText, sha256: null }],
+                resolves: [],
+              }),
+            ),
+          );
+          if (landed.landed !== "promoted") throw new Error("a creation diverged");
+          documents.add(landed.bundle);
+          return landed.bundle;
+        },
+        async expunge(document, ground) {
+          const base = value(readBundle(held, ctx, document)).version;
+          await askHold(captures, { form: "bundle", bundle: document }, (answer) =>
+            value(
+              transact(captures, by, (tx) => {
+                value(deleteBundle(held, tx, ctx, { bundle: document, base, reason: "It may not be held." }));
+                return expungeHistory(held, tx, ctx, { bundle: document, versions: "every", ground, hold: answer });
+              }),
+            ),
+          );
+          documents.delete(document);
+        },
+        holds,
+        async fire() {
+          const { threw, admission } = await fire(scheduler);
+          assert.deepEqual([threw, admission], [[], null]);
+        },
+      };
+    };
+  };
   const judged: World["judged"] = new Map();
   const judge: PassageJudge = async (_ctx, { document }) => {
     const answer = judged.get(document);
@@ -235,12 +385,14 @@ export async function world(
         judged.get(document) === "held" ? { inUse: false, heldFor: "awaiting_scan" } : { inUse: true, heldFor: null },
       ),
     );
+  const followed = options.following === true ? await follows() : null;
   const ctx: Contexts = {
     ann: value(await admitCaller(ops, "ann")),
     bo: value(await admitCaller(ops, "bo")),
     assistant: value(await admitCaller(ops, "assistant")),
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
+  const following = followed?.(ctx.ann) ?? null;
   return {
     clock,
     store: own,
@@ -256,6 +408,7 @@ export async function world(
       const { meaning } = value(bindEveryScope(store, RECORD_PACKAGE));
       return value(bindRecordPackage(createRecord(clock, randomness), meaning, ENTITIES_PACKAGE, []));
     },
+    following,
     async purgeWhole() {
       value(await purge(store, storeName, { form: "whole" }));
     },

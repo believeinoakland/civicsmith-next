@@ -49,11 +49,14 @@ import {
   bindRecordPackage,
   createRecord,
   declareBundleType,
+  deleteBundle,
+  expungeHistory,
   heldAndVisible,
   type Promoted,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  readBundle,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
@@ -67,9 +70,11 @@ import {
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   openStore,
   type PackageDeclaration,
   type PackageStore,
@@ -493,6 +498,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       money,
       jurisdiction: () => current,
       cover: () => null,
+      randomness,
       clock,
     }),
   );
@@ -569,6 +575,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ops: value(bindOpsPackage(ops, DATASETS_PACKAGE)),
     record: value(bindRecordPackage(kernel, stores.meaning, DATASETS_PACKAGE, [])),
     scheduler: value(bindSchedulerPackage(scheduler, DATASETS_PACKAGE)),
+    money,
     time,
     obligations,
     jurisdiction: () => current,
@@ -576,6 +583,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     fence: (ctx, project) => (sees(ctx, project) || fakes.discoverable.has(project) ? "open" : "fenced"),
     captures,
     keptFrom: (ctx) => (document) => (ctx.class === "assistant" ? (fakes.keptIn.get(document) ?? null) : null),
+    randomness,
     clock,
   };
   const datasets = value(startDatasets(start));
@@ -728,6 +736,22 @@ export function captured(w: World, restricted = false, author = "tester", cites:
   );
   if (made === undefined) assert.fail("the document was made");
   return made.bundle;
+}
+
+/** Deletes a document and expunges its history on the ground given, as the act that expunges a document does. */
+export async function expungeDocument(w: World, document: string, ground: ExpungeGround): Promise<void> {
+  const bundle = document as Id<string>;
+  const { hold: record, store } = w.intake;
+  const by = { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: w.ctx.ada.caller };
+  const base = value(readBundle(record, w.ctx.ada, bundle)).version;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(deleteBundle(record, tx, w.ctx.ada, { bundle, base, reason: "It may not be held." }));
+        return expungeHistory(record, tx, w.ctx.ada, { bundle, versions: "every", ground, hold });
+      }),
+    ),
+  );
 }
 
 /** A passage of one page of the document, counted from zero. */
@@ -890,13 +914,15 @@ export async function attested(w: World, event: string, on: string, restricted =
   return { attestation: made.id, fact: fact?.id, document };
 }
 
-/** An office holding a power under an ordinance in force (or, where asked, under a policy restricted to project A), and
- *  events of the kinds given, each a use of the power a member linked; answers the office and the events. */
+/** An office holding a power under an ordinance in force (or, where asked, under a policy restricted to project A, or
+ *  from another source), and events of the kinds given, each a use of the power a member linked; answers the office and
+ *  the events. */
 export async function heldUses(
   w: World,
   kinds: readonly string[],
   restricted = false,
   trigger: (clerk: EntityId) => unknown = () => ({ kind: "date", date: day("2026-02-02") }),
+  source: unknown = null,
 ): Promise<{ readonly clerk: EntityId; readonly events: readonly Event[]; readonly power: string }> {
   const clerk = await entity(w);
   const doc = captured(w, restricted);
@@ -922,7 +948,7 @@ export async function heldUses(
       obligee: null,
       actingFor: null,
       performance: { act: "waive a fee", moneyFacts: [], reaches: [] },
-      source: { kind: "norm", norm: n.id, path: null },
+      source: source ?? { kind: "norm", norm: n.id, path: null },
       commitsTo: null,
       trigger: trigger(clerk),
       due: { basis: "rule", rule: RULE, office: null },

@@ -2,7 +2,7 @@
 
 import { readPdf } from "@civicsmith/found-formats-pdf";
 import type { Extent } from "@civicsmith/found-passages";
-import type { FoundPlace, LookedAt, Place, PlacesFound, Stretch } from "../../contract.ts";
+import type { CellBeside, FoundPlace, LookedAt, Place, PlacesFound, Stretch } from "../../contract.ts";
 import { pause } from "../reading.ts";
 import { unreadable } from "../refusal.ts";
 import { fold } from "../words.ts";
@@ -10,7 +10,7 @@ import { type Rect, Shown, Walk, walkContent } from "./content.ts";
 import { Graph, isStream } from "./graph.ts";
 import { annotationsOf, contentOf, drawnBy, place, SEEN, UNKNOWN_WORD, wordsOf } from "./redact.ts";
 
-type Look<T extends Stretch> = (text: string, of: LookedAt) => readonly T[];
+type Look<T extends Stretch> = (text: string, of: LookedAt, beside: CellBeside | null) => readonly T[];
 type Found<T extends Stretch> = Omit<PlacesFound<T>, "ok">;
 
 const SAME = [1, 0, 0, 1, 0, 0] as const;
@@ -33,7 +33,7 @@ export async function findInPdf<T extends Stretch>(
     const shown = new Shown(true);
     const plain = await contentOf(g, page);
     if (plain !== null) await walkContent(walk, plain, g.inherited(page, "Resources"), SAME, [], shown);
-    const here = [...look(shown.text, "passage")].map((of): FoundPlace<T> => {
+    const here = [...look(shown.text, "passage", null)].map((of): FoundPlace<T> => {
       const words = shown.text.slice(of.from, of.to);
       return { of, words, at: place(i), places: linesAt(shown, of).map((rect) => areaOf(i, rect)) };
     });
@@ -41,7 +41,7 @@ export async function findInPdf<T extends Stretch>(
     // The reader sets a page's words in their order where its content draws them in another.
     const said = new Set(here.map(({ words }) => fold(words).letters));
     const text = read.text.pages[i]?.text ?? "";
-    for (const of of look(text, "passage")) {
+    for (const of of look(text, "passage", null)) {
       const words = text.slice(of.from, of.to);
       if (!said.has(fold(words).letters)) here.push({ of, words, at: place(i), places: [] });
     }
@@ -75,7 +75,7 @@ async function onAnnotation<T extends Stretch>(
   const places = rect?.length === 4 ? [areaOf(page, inOrder(rect))] : [];
   const said = new Map<string, FoundPlace<T>>();
   for (const text of [...(await wordsOf(g, d, SEEN)), drawn.text])
-    for (const of of look(text, "passage")) {
+    for (const of of look(text, "passage", null)) {
       const words = text.slice(of.from, of.to);
       said.set(fold(words).letters, { of, words, at: place(page), places });
     }
