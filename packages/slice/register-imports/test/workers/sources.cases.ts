@@ -244,7 +244,7 @@ export const Cases = casesObject({
     const { last } = await importOf(w, one);
     assert.deepEqual([last.doing, last.files.map(({ data }) => data.covers)], ["done", [yearOf(2025)]]);
   },
-  // canon:fnvpg0 — A later file corrects an earlier one of the same data, whichever came first
+  // canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
   "a file is read whole again once a member's word on another moved its rows": async (state, env) => {
     const w = world(state, env);
     const read = await named(w);
@@ -308,5 +308,32 @@ export const Cases = casesObject({
       ["F-8", "not_found"],
       ["F-9", "not_found"],
     ]);
+  },
+  // canon:wwwc20 — A "no" always says which kind it is
+  "an answer for one number that has no rows is read whole, and the rows held of that number are not found": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    listed(w, ["Filing ID"]);
+    const [register] = profilesOf(w).registers;
+    assert.ok(register);
+    const answer = "https://records.example.gov/filing?id=";
+    profilesOf(w).registers = [{ ...register, rowsFor: [{ is: "other", space: null, address: `${answer}{value}` }] }];
+    const read = value(registerRead(listOf(w), "ellery"));
+    const { at } = sourcesOf(w);
+    at.set(`${answer}F-1`, { body: csv(ADA) });
+    const filter = { identifiers: [{ is: "other" as const, space: null, value: "F-1" }] };
+    const one = await broughtIn(w, read, { filter });
+    await w.pass(HOUR);
+    at.set(`${answer}F-1`, { body: csv() });
+    await asks(w, one);
+    await w.pass(HOUR);
+    const { last } = await importOf(w, one);
+    assert.deepEqual([last.cut, last.rows.notFound], [null, 1]);
+    assert.deepEqual(
+      (await rowsOf(w)).map(({ standing }) => standing.standing),
+      ["not_found"],
+    );
   },
 });

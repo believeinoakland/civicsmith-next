@@ -262,6 +262,9 @@ importers:
       '@civicsmith/slice-register-imports':
         specifier: workspace:*
         version: link:../../slice/register-imports
+      '@civicsmith/slice-register-list':
+        specifier: workspace:*
+        version: link:../../slice/register-list
       '@civicsmith/slice-registers':
         specifier: workspace:*
         version: link:../../slice/registers
@@ -12738,9 +12741,12 @@ importers:
       '@civicsmith/slice-following':
         specifier: workspace:*
         version: link:../../slice/following
-      '@civicsmith/slice-registers':
+      '@civicsmith/slice-register-imports':
         specifier: workspace:*
-        version: link:../../slice/registers
+        version: link:../../slice/register-imports
+      '@civicsmith/slice-register-list':
+        specifier: workspace:*
+        version: link:../../slice/register-list
       '@civicsmith/substrate-analysis':
         specifier: workspace:*
         version: link:../../substrate/analysis

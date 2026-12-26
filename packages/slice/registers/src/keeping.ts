@@ -3,6 +3,7 @@
 
 import { KEPT_FILE_MAX, writeLine } from "@civicsmith/found-register-files";
 import {
+  armCapture,
   arrivalsOf,
   type DocumentUnknown,
   documentFacts,
@@ -12,6 +13,7 @@ import {
 import type { FilesUnavailable } from "@civicsmith/intake-captured-files";
 import type { MemberGone } from "@civicsmith/intake-fetch";
 import { admitRegisterPart } from "@civicsmith/intake-gathering";
+import { keepReasonBroughtIn } from "@civicsmith/intake-review";
 import { type Outcome, type Sha256Hex, startSha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DocumentNotInUse } from "@civicsmith/kernel-passages";
@@ -569,8 +571,15 @@ const filedAs = (state: State, { sha256, at }: Meant): InformationId | null =>
     return first?.came === "register_part" && first.at >= at;
   })?.document ?? null;
 
+/** The reason that stands with the file the rows were read from, and whether it is of the member whose bringing in this
+ *  is, as whose the record files the document. */
+function reasonOf(state: State, { file, by }: Meant) {
+  const why = fileAt(state, file)?.why ?? null;
+  return why === null ? null : { ...why, isOwn: why.by === by };
+}
 /** Files what was put by, unless it is filed already, and holds its rows. Where it can't be filed what was put by goes,
  *  but where the team's files can't be reached and nobody else would come back for it. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
 async function fileIt(
   state: State,
   ctx: CallContext,
@@ -584,6 +593,7 @@ async function fileIt(
     let document = filedAs(state, meant);
     if (document === null) {
       const { derived, gathering } = state.given;
+      const why = reasonOf(state, meant);
       const answered = await admitRegisterPart(
         gathering,
         ctx,
@@ -591,6 +601,7 @@ async function fileIt(
         streamOf(derived, meant.sha256),
         meant.name,
         meant.by,
+        why?.isOwn === true ? why.reason : null,
       );
       if (!answered.ok) {
         const { code } = answered;
@@ -601,7 +612,11 @@ async function fileIt(
       }
       document = filedAs(state, meant);
     }
-    if (document !== null) return hold(state, ctx, run, meant, document, also);
+    if (document !== null) {
+      const held = await hold(state, ctx, run, meant, document, also);
+      if (held.ok && reasonOf(state, meant)?.isOwn === false) await armCapture(state.given.capturing);
+      return held;
+    }
     // Somebody brought in the same bytes meanwhile, so that they are no more this file's alone.
     const moved = await tellApart(state, run, meant);
     if (!moved.ok) return moved;
@@ -718,6 +733,9 @@ async function hold(
         tx,
         sql`UPDATE ${KEPT_FILE} SET added = ${counts.added}, changed = ${counts.changed}, behind = ${counts.behind}, lines = (SELECT max(line) FROM ${TEXT} WHERE kept = ${kept}) WHERE n = ${kept}`,
       );
+      // A reason another member gave of the file is theirs, so gathering can't file it as this one's.
+      const why = reasonOf(state, meant);
+      if (why?.isOwn === false) keepReasonBroughtIn(state.given.reviewing, tx, document, why.reason, why.by, why.at);
       noteKept(tx, reading, file, counts.added + counts.changed + counts.behind + meant.passedOver);
       forgetPutBy(tx, reading, fileNo);
       runIn(tx, sql`DELETE FROM ${MEANT} WHERE reading = ${reading} AND file_no = ${fileNo}`);

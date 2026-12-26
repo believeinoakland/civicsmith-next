@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { holdersOf } from "@civicsmith/intake-capture";
+import { whyBroughtIn } from "@civicsmith/intake-review";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { askHold } from "@civicsmith/kernel-store";
 import {
@@ -280,15 +281,32 @@ export const Cases = casesObject({
     const read = await named(w);
     await reads(w, read, csv(ADA), { on: "2024-06-01", standing: "final" });
     await reads(w, read, csv("Ada Lane,90.00,F-1"), { on: "2024-07-01", standing: "preliminary" });
-    await reads(w, read, csv("Ada Lane,80.00,F-1"), { on: "2024-05-01", reason: "To show how it changed." });
+    const reason = "To show how it changed.";
+    const ofAda = { ...EVERY, names: ["LANE, ada"] };
+    const early = await reads(w, read, csv("Ada Lane,80.00,F-1", CID), { on: "2024-05-01", reason, filter: ofAda });
     await reads(w, read, csv("Ada Lane,101.00,F-1"), { on: "2024-08-01", standing: "amended" });
     const files = await filesOf(w, read);
     const why = files.map((file) => (typeof file.why === "string" ? file.why : file.why.reason));
-    assert.deepEqual(why, ["none_needed", "none_given", "none_needed", "To show how it changed."]);
+    assert.deepEqual(why, ["none_needed", "none_given", "none_needed", reason]);
     const lesser = String(files[1]?.file);
     const said = { covers: files[1]?.data.covers as FileSettled["covers"], date: null, standing: null };
     const settled = await w.done("bo", settleFile, { file: lesser, said, reason: "It shows the first count." });
     assert.equal(typeof settled.why === "object" && settled.why.by, "bo");
+
+    // The document of its rows says so too, and one filed later for Ann says the reason that Bo gave, as his.
+    const words = "The first count of all.";
+    await w.done("bo", settleFile, { file: String(files[3]?.file), said, reason: words });
+    const { document } = early.file.from;
+    const rest = await reads(w, read, csv("Ada Lane,80.00,F-1", CID), {
+      on: "2024-05-01",
+      ...(document === null ? {} : { document }),
+    });
+    const documents = [early, rest].map(({ kept }) => String(kept?.document));
+    const broughtIn = await w.done("ann", whyBroughtIn, { documents });
+    assert.deepEqual(
+      broughtIn.map((one) => one?.reasons.map((given) => [given.reason, given.by])),
+      [[[reason, "ann"]], [[words, "bo"]]],
+    );
   },
 
   // canon:8ghvb1 — Undetermined is a first-class answer

@@ -1300,10 +1300,10 @@ export type RegisterMoved = "register_moved";
  *     is where a member settled the file to cover something else since its rows were compared. A date they settled is
  *     gone by as the rows are kept. From here on the register is in use (`RegisterInUse`), and no row of the file can
  *     be removed until it is kept (`RowBeingKept`).
- *  2. *Filed.* Why it came in beside a better one (`WhyLesser`) is kept here. Bytes the record holds already are this
- *     file only where they were filed under this meaning; else the file is told apart by blank lines, which hold no
- *     row, and filed as its own. Of a register a member named, the file's name gives the id and never their words,
- *     which may be expunged (`forgetNamedWords`).
+ *  2. *Filed.* Why it came in beside a better one (`WhyLesser`), where a member said, stays with the document, as
+ *     that member's. Bytes the record holds already are this file only where they were filed under this meaning; else
+ *     the file is told apart by blank lines, which hold no row, and filed as its own. Of a register a member named, the
+ *     file's name gives the id and never their words, which may be expunged (`forgetNamedWords`).
  *  3. *Kept.* In one commit the rows are held, what moved is told, where a row's last version is another now, the files
  *     in which the one before stands are set `modified`, and `also` is called with the transaction, so that a reading's
  *     place moves with its rows. Each version has the register as it is described there and then (`RowVersion.then`),
@@ -1350,7 +1350,8 @@ export const keepRows: (
 export type KeptState = "meant" | "waits" | "taking" | "ready" | "barring" | "gone";
 
 /** One file a reading kept: which of its files it is, its document, `null` until it is filed; where it stands; and why
- *  file safety holds it from use now, `null` where it doesn't, and while it still judges. */
+ *  file safety holds it from use now, `null` where it doesn't, and while a first scan is awaited. Where the scanner
+ *  gave no answer, file safety still judges, and this says `scanner_unreachable`: a later scan may release the file. */
 export type KeptOf = {
   readonly file: number;
   readonly document: InformationId | null;

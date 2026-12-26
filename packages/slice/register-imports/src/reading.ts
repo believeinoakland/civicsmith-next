@@ -304,6 +304,7 @@ export class Turn {
         open.bytes,
         headings.names,
         work.place as ReadFrom | null,
+        file.number === null ? "file" : "answer",
       );
       if (!opened.ok) {
         const cut: EndedWhy =

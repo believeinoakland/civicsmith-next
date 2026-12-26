@@ -375,7 +375,8 @@ async function samples(state: State, ctx: CallContext, asked: PlanAsked, files: 
         bytes = source;
         await source.open(0);
       }
-      const opened = await openRegisterFile(state.given.list, read, file.part, bytes, headings.names, null);
+      const of = file.number === null ? "file" : "answer";
+      const opened = await openRegisterFile(state.given.list, read, file.part, bytes, headings.names, null, of);
       if (!opened.ok) return refuseWith(opened.code, limitsOf(opened as SizeTold));
       const { told } = opened.value;
       const got = await opened.value.stretch(null, SAMPLE_BYTES);

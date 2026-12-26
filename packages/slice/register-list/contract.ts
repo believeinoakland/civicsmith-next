@@ -598,7 +598,7 @@ export type PartUnknown = "part_unknown";
  *  out, so that no row would be known again. */
 export type ColumnsUnsaid = "columns_unsaid";
 
-/** The document is not that register's: its headings are others, or it holds no rows. */
+/** The document is not that register's: its headings are others, or it holds no rows and is no answer for one number. */
 export type NotThatRegister = "not_that_register";
 
 /** What tells one description of a register from another, as its rows are read by it: its files, their form, its
@@ -639,12 +639,16 @@ export type RegisterFileOpened = {
 
 /** Takes the handle, a register as it is read, a part of it, the bytes of the file as its caller gets them, the headings
  *  where the register has them at an address of their own (else `null`), and the place a reading of that file goes on
- *  from (`null` for its start), and opens that file as the register says it is written. To tell what it is, it reads the
- *  stretch that begins at that place, some 256 KB of it, and asks for no byte before it but as `RegisterBytes` says; the
- *  first `stretch` from there answers what was read so, whatever size is asked, and any other reads as asked. Refused where it can't be read, and where its headings are not the register's: every column kept
- *  stands in it under one heading, in any order, and a heading the register does not name is left out. It asks no
- *  source itself, and writes nothing but what the profiles now say of their registers (`RegisterFrom`), so no
- *  transaction is open around it: under whose act the bytes are asked is the caller's. */
+ *  from (`null` for its start), and whether it is a part's file or an answer for one number (`rowsFor`), and opens that
+ *  file as the register says it is written. To tell what it is, it reads the stretch that begins at that place, some
+ *  256 KB of it, and asks for no byte before it but as `RegisterBytes` says; the first `stretch` from there answers what
+ *  was read so, whatever size is asked, and any other reads as asked. Refused where it can't be read, and where its
+ *  headings are not the register's: every column kept stands in it under one heading, in any order, and a heading the
+ *  register does not name is left out. A part's file with no row is refused likewise; an answer with the register's
+ *  headings and no row is opened, and says that the register has no row of that number. It asks no source itself, and
+ *  writes nothing but what the profiles now say of their registers (`RegisterFrom`), so no transaction is open around
+ *  it: under whose act the bytes are asked is the caller's. */
+// canon:wwwc20 — A "no" always says which kind it is
 export const openRegisterFile: (
   list: RegisterList,
   read: RegisterRead,
@@ -652,6 +656,7 @@ export const openRegisterFile: (
   bytes: RegisterBytes,
   headings: readonly string[] | null,
   from: ReadFrom | null,
+  of?: "file" | "answer",
 ) => Promise<Outcome<RegisterFileOpened, FileUnread | NotThatRegister>> = openRegisterFileImpl;
 
 /** Takes the handle, the open transaction in which a reading notes that it was given a file, which it joins, a register

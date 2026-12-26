@@ -13,7 +13,8 @@ import {
   TOOL_KEY,
   useReader,
 } from "@civicsmith/intake-file-safety";
-import { beginUpload, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
+import { beginUpload, finishUpload, putUploadPart, registerReasonKept } from "@civicsmith/intake-gathering";
+import { keepReasonBroughtIn } from "@civicsmith/intake-review";
 import { registerRegisterFiles, registerTextIndex, textReader } from "@civicsmith/intake-text";
 import { bindSecretsPackage } from "@civicsmith/kernel-credentials";
 import { type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
@@ -287,7 +288,9 @@ const started = starter("slice-registers", (w) => {
       randomness: w.randomness,
     }),
   );
-  // As the composition root does: a kept file is never read into the text of the record, and its rows can be cited.
+  // As the composition root does: why a document came in beside a better one stays with it, a kept file is never read
+  // into the text of the record, and its rows can be cited.
+  value(registerReasonKept(gathering, (...given) => keepReasonBroughtIn(reviewing, ...given)));
   const places = rowPlaces(registers);
   value(registerRowPlaces(contents(w).contents, places));
   value(registerRegisterFiles(contents(w).text, places.holds));

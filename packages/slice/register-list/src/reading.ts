@@ -62,7 +62,7 @@ export const noteFileMet: typeof C.noteFileMet = (list, tx, read, part, met) => 
   noteMet(state, joinTransaction(tx, state.given.store), read.register, fileOf(read, part), read.form, met);
 };
 
-export const openRegisterFile: typeof C.openRegisterFile = async (list, read, part, bytes, headings, from) => {
+export const openRegisterFile: typeof C.openRegisterFile = async (list, read, part, bytes, headings, from, of = "file") => {
   const state = State.of(list);
   const file = fileOf(read, part);
   noteListed(state, state.now());
@@ -71,7 +71,9 @@ export const openRegisterFile: typeof C.openRegisterFile = async (list, read, pa
   if (!first.ok) return first;
   const { told, rows, next } = first.value;
   const isThat = headingsFit(read.columns, told.headings) && told.headings.length <= REGISTER_LIMITS.columns;
-  if (!isThat || (from === null && next === null && rows.length === 0)) return refuse("not_that_register");
+  const hasNone = from === null && next === null && rows.length === 0;
+  // canon:wwwc20 — A "no" always says which kind it is
+  if (!isThat || (hasNone && of === "file")) return refuse("not_that_register");
   // Whoever reads on from there is given the stretch that was read to tell this, so its bytes are asked for once.
   let unread: typeof first | null = first;
   const stretch = async (after: ReadFrom | null, most: number) => {

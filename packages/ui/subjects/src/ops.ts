@@ -9,7 +9,8 @@ import type * as content from "@civicsmith/slice-content";
 import type * as find from "@civicsmith/slice-find";
 import type * as readings from "@civicsmith/slice-follow-readings";
 import type * as following from "@civicsmith/slice-following";
-import type * as registers from "@civicsmith/slice-registers";
+import type * as imports from "@civicsmith/slice-register-imports";
+import type * as registers from "@civicsmith/slice-register-list";
 import type * as analysis from "@civicsmith/substrate-analysis";
 import type * as calendar from "@civicsmith/substrate-calendar";
 import type * as datasets from "@civicsmith/substrate-datasets";
@@ -193,7 +194,8 @@ type Owned = Pick<
   Pick<typeof find, "search"> &
   Pick<typeof following, "followSubject" | "follows"> &
   Pick<typeof readings, "giveReading"> &
-  Pick<typeof registers, "identifierSubject" | "registers">;
+  Pick<typeof registers, "registers"> &
+  Pick<typeof imports, "identifierSubject">;
 
 /** An op under each name its owner's contract has it by. */
 export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {

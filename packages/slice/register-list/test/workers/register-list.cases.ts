@@ -533,8 +533,8 @@ export const Cases = casesObject({
           yield bytesOf(text).subarray(offset);
         },
       });
-      const open = (text: string, from: ReadFrom | null = null) =>
-        openRegisterFile(listOf(w), read, "contributions_2024", bytes(text), null, from);
+      const open = (text: string, from: ReadFrom | null = null, of: "file" | "answer" = "file") =>
+        openRegisterFile(listOf(w), read, "contributions_2024", bytes(text), null, from, of);
       const { told, stretch } = value(await open("filing id,Town,amount,Contributor\n1,Ellery,10,A. Reyes\n"));
       const first = value(await stretch(null, 1_000));
       assert.deepEqual([told.headings.length, first.rows.length, first.next, asked], [4, 1, null, 1]);
@@ -554,6 +554,13 @@ export const Cases = casesObject({
         const answer = await open(text);
         assert.equal(answer.ok ? null : answer.code, "not_that_register");
       }
+      // An answer for one number with the register's headings and no row says that the register has none of it.
+      const none = value(
+        await value(await open("Contributor,Amount,Filing ID\n", null, "answer")).stretch(null, 1_000),
+      );
+      assert.deepEqual([none.rows, none.next], [[], null]);
+      const other = await open("Contributor,Amount\n", null, "answer");
+      assert.equal(other.ok ? null : other.code, "not_that_register");
       const damaged = await open("");
       assert.equal(damaged.ok ? null : damaged.code, "no_rows");
     },
