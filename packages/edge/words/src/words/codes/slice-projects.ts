@@ -45,6 +45,7 @@ type Met = Codes<
   | At<At<AnswerOf<typeof Projects.objectiveHistory>, "items">, "was">
   | At<Projects.FlagShown, "on">
   | At<Projects.WordsKept, "on">
+  | At<AnswerOf<typeof Projects.startFrom>, "stayed">
   | At<AnswerOf<typeof Projects.expungeFromProject>, "expunged">
 >;
 
@@ -110,6 +111,10 @@ export const projects = vocabulary<Met | Told | InTheLane>()({
   claim: "A claim to find",
   watch: "Watching the work",
   flag: "A look at something that changed",
+  version: "The version of a question the project stands on",
+  waits_for: "Something a milestone waits for",
+  selected: "Something in the selection",
+  need: "Part of the condition",
   not_said: "Done. Whether there was anything to remove isn't said.",
   reason: "The reason",
   why: "Why",

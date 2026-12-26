@@ -252,6 +252,8 @@ export const READ_AS: Readonly<
       "ThingUnknown",
       "TooMany",
     ],
+    // What `startFrom` answers.
+    projects: ["StayedBehind"],
   },
   "slice/public-read": {
     "public-read": ["DomainVerdict"],

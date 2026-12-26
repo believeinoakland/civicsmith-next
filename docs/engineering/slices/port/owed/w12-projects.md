@@ -45,8 +45,9 @@ The package whole, its start in `app/plane` and its words in `edge/words`: the l
 - `tools/world` and `tools/world-stances` leave room for the packages a test starts itself (`standing`, `leaveLife`).
 - The other two packages' parts of a page, of a removal and of a start are asked as they are: where one refuses, its refusal is passed on.
 - `startFrom` brings the objective and the condition in the commit that ends it. *Tradeoff:* none; until then the page says that the project was begun from another, and has neither.
+- `startFrom` tells the owner what they see and can't take along (`NotBrought.stayed`, flaw notice `n7frxafb7`): by its kind alone, once each, since the other project shows them which. A milestone that nothing it waits for came along with; what one that came doesn't wait for here; what is selected and held no longer or can't be named in another project; the version of a question that nobody may stand on now; a need. *Tradeoff:* where a question was set aside there, a milestone that waited for it too is said to have lost something.
 - The reason of a start is kept with its mark, and listed as `life` in `wordsKept`: `WordsKept` has no word for a beginning. An objective brought has no reason, as a first one has none.
-- An objective whose words were expunged is brought without them, so that its condition can be. A need on a question that was dismissed for the team is not brought, unsaid: neither `withheld` nor `noRoom` is true of it.
+- An objective whose words were expunged is brought without them, so that its condition can be. A need on a question that was dismissed for the team is not brought, and the answer says so (`stayed`, `need`). No case shows that one, since the team can't dismiss a question that a project draws on.
 - `setCondition` refuses, `question_unknown`, a question that was dismissed for the team, since the record lets no edge lead to one. It threw before.
 - The project it was begun from is told to whoever has that one in their sight, or was invited to it, as `projectOrigin` has it; not to one whom a published case alone lets in there.
 - `lookedAtFlag` settles what its member was shown, by the stamp; `changedSinceClosed` passes over looks, which not everybody may be told of.
@@ -66,5 +67,8 @@ The package whole, its start in `app/plane` and its words in `edge/words`: the l
 - `slice/projects` `flagsOn`, `lookedAtFlag`, `FlagShown` -> none: `seen` is the stamp that `FlagStands` has since `claude/st-1`; no screen has either yet.
 - `slice/projects` `setCondition`, `ProjectsConsumer` -> none: a question dismissed for the team is refused; the daily clearing of a flag is said.
 - `slice/projects` `PROJECTS_TYPES`, `startProjects` -> none: the edge leads to questions alone; nobody reads it.
+- `slice/project-stances` `NotBrought`, `StayedBehind`, `bringStances` -> none: `slice/project-journal`, `slice/projects` and `edge/words` are brought into step here.
+- `slice/project-journal` `bringJournal` -> none: `slice/projects` alone reads its answer.
+- `slice/projects` `startFrom` -> none: no screen has it yet.
 - `slice/projects` `ProgressState`, `ProgressWhy`, `Gap` -> none: an instance outside the bounds of an amount is none of the need's; nobody else reads instances.
 - `slice/projects` * -> none: bound to their code, with their words as they were.

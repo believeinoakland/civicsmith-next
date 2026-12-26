@@ -114,7 +114,11 @@ export const Cases = casesObject({
     const bo = await w.as("bo");
     assert.equal((await bringStances(joining, await w.as("cy"), DUES, TIPS, why)).ok, false);
     assert.deepEqual(await bringStances(joining, bo, TIPS, DUES, why), { ok: false, code: "not_an_owner" });
-    assert.deepEqual(value(await bringStances(joining, bo, DUES, TIPS, why)), { withheld: true, noRoom: false });
+    assert.deepEqual(value(await bringStances(joining, bo, DUES, TIPS, why)), {
+      ...{ withheld: true, noRoom: false },
+      // The version stood on of the second was destroyed since.
+      stayed: ["version"],
+    });
     const stances = stancesOf(w);
     const now = () =>
       stancesNow(stances, DUES, null).map(({ question, state: stands, stands: version, everConcluded }) => [

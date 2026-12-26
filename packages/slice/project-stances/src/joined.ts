@@ -121,7 +121,7 @@ export const bringStances: typeof C.bringStances = async (joining, ctx, project,
       const still = actingIn(state, ctx, project, "owner");
       if (!still.ok) return still;
       write(tx);
-      return accept({ withheld: false, noRoom: false });
+      return accept({ withheld: false, noRoom: false, stayed: [] });
     });
 
   const bar = reader.bar();
@@ -133,6 +133,7 @@ export const bringStances: typeof C.bringStances = async (joining, ctx, project,
     if (!brought.ok) return brought;
   }
   let withheld = false;
+  let isVersionLeft = false;
   for (const stance of reader.stances().filter(({ state: stands }) => stands !== "left")) {
     const { question } = stance;
     if (reader.question(question).told === null) {
@@ -142,6 +143,7 @@ export const bringStances: typeof C.bringStances = async (joining, ctx, project,
     // Set aside there; asked after the sight, since saying nothing of one withheld would tell that it was.
     if (stance.state === "deferred" || stance.state === "dismissed") continue;
     const version = versionBrought(state, reader, stance);
+    if (stance.stands !== null && version === null) isVersionLeft = true;
     const brought = piece((tx) => {
       if (stanceOn(state, project, question) !== null) return;
       const on = { kind: "stance", question } as const;
@@ -154,5 +156,5 @@ export const bringStances: typeof C.bringStances = async (joining, ctx, project,
     if (!brought.ok) return brought;
   }
   await arm(state.given.scheduler);
-  return accept({ withheld, noRoom: false });
+  return accept({ withheld, noRoom: false, stayed: isVersionLeft ? ["version"] : [] });
 };

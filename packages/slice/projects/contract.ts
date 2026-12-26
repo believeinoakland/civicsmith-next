@@ -1140,17 +1140,18 @@ export type NotEmpty = "not_empty";
  *  so, and the caller's own reason, given here, is the reason of each act that needs one. No reason that anybody gave
  *  in the other project is brought.
  *
- *  Not brought: a conclusion, since each project concludes for itself; what was set aside or left; reports, interviews,
- *  claims and shared notes, which are other members' words, given to that project alone; reminders and the watch. What
- *  members wrote in the first meanwhile is not written over, and what that leaves no room for is not brought, which the
- *  answer says (`noRoom`). What the caller may not see is not brought either, and the answer says that something was
- *  not (`withheld`). What only those who joined the second project can see is brought as anything else is, and stays
- *  limited as it was: a step taken in it that a milestone waits for, and a question, a document or anything else
- *  limited to it. Another member of the first who may not see it reads there that something is withheld, never what,
- *  how much, or where it came from. The caller sees it, since they joined the second. Which project
- *  it was begun from `readProject` says, to whoever sees that one too (`ProjectShown.begunFrom`), whether or not the
- *  first is its fork. The second is told nothing. Given again after an interruption it goes on where it stopped. An
- *  owner's act of the first. Rung: reversible. */
+ *  Not brought: a conclusion, since each project concludes for itself; what was set aside or left; reports,
+ *  interviews, claims and shared notes, which are other members' words, given to that project alone; reminders and the
+ *  watch. What members wrote in the first meanwhile is not written over, and what that leaves no room for is not
+ *  brought, which the answer says (`noRoom`). What the caller may not see is not brought either, and the answer says
+ *  that something was not (`withheld`). What they see and can't take along is said by its kind (`stayed`): a milestone
+ *  all of whose things waited for stay behind, for one. What only those who joined the second project can see is
+ *  brought as anything else is, and stays limited as it was: a step taken in it that a milestone waits for, and a
+ *  question, a document or anything else limited to it. Another member of the first who may not see it reads there
+ *  that something is withheld, never what, how much, or where it came from. The caller sees it, since they joined the
+ *  second. Which project it was begun from `readProject` says, to whoever sees that one too
+ *  (`ProjectShown.begunFrom`), whether or not the first is its fork. The second is told nothing. Given again after an
+ *  interruption it goes on where it stopped. An owner's act of the first. Rung: reversible. */
 // canon:qywyxp — A joined participant with create-projects may fork a project
 // canon:8q1yq0 — A fork does not disclose the original
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance

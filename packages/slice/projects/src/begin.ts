@@ -4,7 +4,7 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bringJournal, journalEmpty } from "@civicsmith/slice-project-journal";
-import { bringStances, gate, stancesEmpty, TEXT_MAX } from "@civicsmith/slice-project-stances";
+import { bringStances, gate, type StayedBehind, stancesEmpty, TEXT_MAX } from "@civicsmith/slice-project-stances";
 import { type Held, namedByNeed } from "./acts.ts";
 import { bundleOf, isNameable, lastHeld, rewriteAct, writeAct } from "./documents.ts";
 import { type Eyes, eyesOf, owningOf } from "./eyes.ts";
@@ -43,6 +43,7 @@ function bringWork(state: State, ctx: CallContext, eyes: Eyes, project: Id<strin
     const owner = owningOf(state, ctx, project);
     if (!owner.ok) return owner;
     let noRoom = false;
+    let isNeedLeft = false;
     if (objective !== null) {
       const { statement, about, from, to } = objective.body;
       const seen = about.filter((entity) => eyes.shows([entity]));
@@ -56,18 +57,22 @@ function bringWork(state: State, ctx: CallContext, eyes: Eyes, project: Id<strin
       const seen = condition.body.needs.filter((need) => eyes.shows([namedByNeed(need)]));
       const needs = seen.filter((need) => need.needs === "flow" || isNameable(state, ctx, project, need.question));
       if (conditionHeld(state, project) !== null) noRoom = true;
-      else if (needs.length > 0 && objectiveHeld(state, project) !== null)
-        writeAct<"condition_set">(
-          ...([state, tx, ctx, project] as const),
-          { did: "condition_set", needs, why },
-          { names: questionsIn(needs) },
-        );
+      else {
+        isNeedLeft = needs.length < seen.length;
+        if (needs.length > 0 && objectiveHeld(state, project) !== null)
+          writeAct<"condition_set">(
+            ...([state, tx, ctx, project] as const),
+            { did: "condition_set", needs, why },
+            { names: questionsIn(needs) },
+          );
+      }
     }
     rewriteAct<"begun_from_another">(state, tx, ctx, project, { n: start.n, did: "begun_from_another" }, (body) => ({
       ...body,
       done: true,
     }));
-    return accept({ withheld: eyes.left.withheld || eyes.left.sourceWithheld, noRoom });
+    const stayed: readonly StayedBehind[] = isNeedLeft ? ["need"] : [];
+    return accept({ withheld: eyes.left.withheld || eyes.left.sourceWithheld, noRoom, stayed });
   });
 }
 
@@ -106,6 +111,7 @@ export async function startFromRun(state: State, ctx: CallContext, asked: StartA
     brought: true as const,
     withheld: parts.some(({ withheld }) => withheld),
     noRoom: parts.some(({ noRoom }) => noRoom),
+    stayed: parts.flatMap(({ stayed }) => stayed),
   });
 }
 

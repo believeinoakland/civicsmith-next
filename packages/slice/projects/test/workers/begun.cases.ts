@@ -69,6 +69,9 @@ async function thinking(w: World) {
   const waitsFor = [{ question: open }, { step }, { question: hidden }];
   const dated = { project: TIPS, milestone: null, name: bare("Before the vote"), day: "2027-02-01" };
   await w.done("ann", setMilestone, { ...dated, waitsFor, reason: null, was: null });
+  // Nothing is left of this one, whose question was set aside.
+  const alone = { ...dated, name: bare("Before the dues"), waitsFor: [{ question: later }] };
+  await w.done("ann", setMilestone, { ...alone, reason: null, was: null });
   const report = { project: TIPS, question: null, text: bare("Ann's own report."), rests: [], corrects: null };
   await w.done("ann", keepReport, report);
   const claim = { project: TIPS, text: bare("Ann's own claim."), from: null, body: null, acknowledged: [] };
@@ -93,7 +96,8 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", C.startFrom, { ...start, from: DUES }), "arguments_malformed");
     assert.equal(await w.refused("bo", C.startFrom, { ...start, project: TIPS, from: DUES }), "not_an_owner");
     await w.pass(MINUTE);
-    assert.deepEqual(await w.done("bo", C.startFrom, start), { brought: true, withheld: true, noRoom: false });
+    const told = { brought: true, withheld: true, noRoom: false, stayed: ["milestone"] };
+    assert.deepEqual(await w.done("bo", C.startFrom, start), told);
 
     const shown = await page(w, "bo", DUES);
     const { objective, condition: held, bar, begunFrom, questions, withheld, stage } = shown;
@@ -147,7 +151,10 @@ export const Cases = casesObject({
     assert.deepEqual([half.objective, half.questions.open, half.begunFrom], [null, 2, TIPS]);
     assert.equal(await w.refused("bo", C.startFrom, { ...start, from: MINE }), "not_empty");
     await stated(w, "Whether the dues were raised.", { project: DUES }, "cy");
-    assert.deepEqual(await w.done("bo", C.startFrom, start), { brought: true, withheld: false, noRoom: true });
+    assert.deepEqual(await w.done("bo", C.startFrom, start), {
+      ...{ brought: true, withheld: false, noRoom: true },
+      stayed: ["milestone"],
+    });
     const { objective, condition: held, questions } = await page(w, "bo", DUES);
     assert.deepEqual([objective?.by, held?.needs.length, questions.open], ["cy", 2, 2]);
     assert.equal((await w.done("bo", milestones, { project: DUES, ...FIRST })).items.length, 1);
