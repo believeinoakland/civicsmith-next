@@ -21,6 +21,8 @@ const WITHIN = R`(?![a-z\d])(?<=[(\[][^()[\]\d\r\n]{0,55})`;
  *  before the bracket of a word. */
 const NO_DOCKET = R`(?!\.?\s?[:)\]]{1,2}\s{0,3}(?:19|20)\d\d[–-]\d)`;
 const NO_DOCKET_BEFORE = R`(?<!(?<!\d)(?:19|20)\d\d[–-]\d{1,8}\s{0,3}[(\[]\s?[a-z]{1,9})`;
+/** A date as a PDF file writes it, right after its "D": "D:20190304", "D:20190304093000". */
+const NO_PDF_DATE = R`(?!:(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?:(?:[01]\d|2[0-3])[0-5]\d[0-5]\d)?(?!\d))`;
 
 /** The shared list of English words, by kind. Its basis is that of a shipped list whose sources (the documents it was
  *  measured on) have not yet been read again, which every word carries but those of the `unmeasured` kinds. */
@@ -58,7 +60,6 @@ export const en: {
     "phone_after_words",
     "phone_side_words",
     "phone_short_words",
-    "phone_figure_words",
     "reference_words",
   ],
   words: {
@@ -792,20 +793,21 @@ export const en: {
       },
     ],
     // Right after a number, with no parentheses: "612 345 678 mobile". What is counted is none, "1 234 567 phones",
-    // and "Telephone" and "Cellular" aren't among them: they begin a budget's line and a code's title.
+    // and "telephone" and "cellular" are signs only where no word follows: a budget's line and a code's title go on.
     phone_after_words: [
       {
         pattern: {
           re: R`(?:(?:cell)?phone|tel|mobile|cell|landline|fax|whatsapp)(?!\s+(?:accounts?|apps?|applications?|banking|bills?|books?|calls?|carriers?|clinics?|customers?|data|devices?|equipment|food|homes?|interviews?|lines|minutes|parks?|phones|plans?|records|services?|sites?|subscribers?|subscriptions?|surveys?|towers?|units?|users?|vendors?|vans?)\b)`,
         },
       },
+      { pattern: { re: R`(?:telephone|cellular)(?![^\S\r\n]{1,3}[a-z])` } },
       {
         pattern: { re: R`(?:text|txt|sms|call|whatsapp)\s+(?:only|or\s+(?:call|text)|me|him|her|them|us|any\s?time)` },
       },
     ],
     // With a colon, "home: 612 345 678", or in brackets on either side, "612 345 678 (h)".
     phone_side_words: [{ pattern: { re: R`(?:home|work|office|direct|[cfhmptw])` } }],
-    // Abbreviations and labels whose first meaning is a telephone's.
+    // Abbreviations and labels that can mean a telephone, whatever else they mean.
     phone_short_words: [
       {
         pattern: {
@@ -813,8 +815,8 @@ export const en: {
         },
       },
       // These end what they stand in, or digits follow them; "txt" is no file's ending.
-      { pattern: { re: R`(?:teleph|phn|sms|txt|facsimile|tty|tdd)${ENDS}` } },
-      { pattern: { re: R`(?:teleph|phn|sms|txt|facsimile|tty|tdd)${WITHIN}` } },
+      { pattern: { re: R`(?:tele|teleph|phn|sms|txt|facsimile|fx|tty|tdd)${ENDS}` } },
+      { pattern: { re: R`(?:tele|teleph|phn|sms|txt|facsimile|fx|tty|tdd)${WITHIN}` } },
       // "Ph" after digits, but no phase, "Ph II". Before them it is one of `phone_words`.
       {
         pattern: {
@@ -822,24 +824,19 @@ export const en: {
         },
       },
       // With a colon, or in parentheses or brackets.
-      { pattern: { re: R`(?:hm|wk|ofc|residence)(?=\.?\s?:)${NO_DOCKET}` } },
-      { pattern: { re: R`(?:hm|wk|ofc|residence)${WITHIN}${NO_DOCKET_BEFORE}${NO_DOCKET}` } },
+      { pattern: { re: R`(?:hm|wk|ofc|residence|hp|cells)(?=\.?\s?:)` } },
+      { pattern: { re: R`(?:hm|wk|ofc|residence|hp|cells)${WITHIN}` } },
+      // The same, but for a resolution's number, "Res: 2023-0789".
+      { pattern: { re: R`res(?=\.?\s?:)${NO_DOCKET}` } },
+      { pattern: { re: R`res${WITHIN}${NO_DOCKET_BEFORE}${NO_DOCKET}` } },
+      // The office's and the direct number of a contact line, and WhatsApp's: with a colon before digits, or alone in
+      // parentheses or brackets.
+      { pattern: { re: R`(?:[do]|wa)(?=\s?:[\s(]{0,4}\d)${NO_PDF_DATE}` } },
+      { pattern: { re: R`(?:[do]|wa)(?=\s?[)\]])(?<=[(\[]\s?[a-z]{1,2})` } },
       // With a colon alone.
-      { pattern: { re: R`contacts?(?:\s{1,3}(?:details|info(?:rmation)?))?(?=\.?\s?:)${NO_DOCKET}` } },
+      { pattern: { re: R`contacts?(?:\s{1,3}(?:details|info(?:rmation)?))?(?=\.?\s?:)` } },
       // Not "one-off:".
-      { pattern: { re: R`off(?=\.?\s?:)(?<=(?:^|[\r\n,;|(]|\d\s)\s{0,3}off)${NO_DOCKET}` } },
-    ],
-    // What names figures too: a budget's line, an exchange of money, a reserve, an engine's power, a jail's cells, votes,
-    // a state's count.
-    phone_figure_words: [
-      { pattern: { re: R`(?:tele|fx)${ENDS}` } },
-      { pattern: { re: R`(?:tele|fx)${WITHIN}` } },
-      { pattern: { re: R`(?:hp|res|cells)(?=\.?\s?:)${NO_DOCKET}` } },
-      { pattern: { re: R`(?:hp|res)${WITHIN}${NO_DOCKET_BEFORE}${NO_DOCKET}` } },
-      // The office's and the direct number of a contact line, "D: 5512345" may be votes.
-      { pattern: { re: R`[do](?=\s?:[\s(]{0,3}(?:\d{2,5}\)?[\s.\/–-]\(?\d|\d{9,12}(?!\d)))${NO_DOCKET}` } },
-      // WhatsApp, or a state: eight digits or more, which seven run together don't begin, as a count of people does.
-      { pattern: { re: R`wa(?=\s?:[\s(]{0,4}(?!\d{7}(?!\d))\d(?:[\s().\/·–-]{0,3}\d){7})${NO_DOCKET}` } },
+      { pattern: { re: R`off(?=\.?\s?:)(?<=(?:^|[\r\n,;|(]|\d\s)\s{0,3}off)` } },
     ],
     reference_words: [
       {
