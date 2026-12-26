@@ -78,6 +78,7 @@ export const docketOf = starter("slice-docket", (w) => {
     startDocket({
       ...gives,
       ...own(DOCKET_PACKAGE),
+      jurisdiction: w.jurisdiction,
       sources: sourcesOf(w),
       attesting: attestingOf(w),
       docket: gives.publicDocket,

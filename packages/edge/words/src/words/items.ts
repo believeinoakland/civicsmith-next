@@ -10,6 +10,23 @@ import { reevaluation } from "./codes/slice-reevaluation.ts";
 const { not_said: _, ...AGAIN } = reevaluation.words;
 
 export const ITEMS = {
+  hold_unsaid: {
+    name: "A legal threat",
+    says: {
+      hold_unsaid:
+        "{by} marked this as a legal threat, and nobody has said whether what it may reach has to be kept. Place a litigation hold, or say that none is needed.",
+    },
+  },
+  hold_told: {
+    name: "About a litigation hold",
+    says: {
+      hold_released: "{by} released this litigation hold. What it alone kept can be removed again.",
+      removed_under_hold:
+        "{by} removed something for good as unlawful to hold, while a litigation hold covered it. The hold doesn't stop that.",
+      removed_by_unsaid:
+        "Something was removed for good as unlawful to hold, while a litigation hold covered it. The hold doesn't stop that, and the record doesn't say who removed it.",
+    },
+  },
   credit_asked: {
     name: "You are asked how you want to be named in a case",
     says: {
@@ -433,6 +450,15 @@ export const ITEMS = {
       question_moved: "The team set aside or divided a question the project concluded on: {question}",
       flagged: "Something has changed about a question the project concluded on: {question}",
       worked_out_from: "Worked out from the record as it stands now, by what the project's conclusion rests on.",
+    },
+  },
+  action_basis_moved: {
+    name: "What an action rests on has changed",
+    says: {
+      basis_undetermined:
+        "An action rests on a determination that reads undetermined now. Look at it before anything more is sent.",
+      basis_superseded: "An action rests on a determination, and a later one has taken its place since.",
+      breach_not_found: "An action says that a rule was broken, and a determination it rests on no longer finds that.",
     },
   },
   determination_undetermined: {

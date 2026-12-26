@@ -7,6 +7,24 @@ import type { ActPair } from "../bind.ts";
 import { OUTSIDE_ACTS } from "./outside/acts.ts";
 
 export const ACTS = {
+  record_pressure: ["Record pressure", "What came is kept as evidence. Nothing is started against whoever sent it."],
+  mark_recorded_pressure: [
+    "Say what this is",
+    "Your word stands in place of the one before, which stays in the history. What came stays as it was.",
+  ],
+  ask_from_pressure: ["Ask about this", "A question is opened, tied to what was recorded."],
+  place_hold: [
+    "Place a litigation hold",
+    "What it is on, what belongs to that, and what prompted it are kept: none of it can be purged, removed as confidential or published at a set time until the hold is released.",
+  ],
+  say_no_hold_needed: [
+    "Say that no hold is needed",
+    "Nobody is asked about this threat again. A hold can still be placed later.",
+  ],
+  record_hold_notice: [
+    "Record that you sent the notice",
+    "The record says that you sent it, and on which day. Nobody is asked whether they read it.",
+  ],
   accept_reading: ["Accept", "What was proposed for this document becomes your own statement about it."],
   ask_for_reading: [
     "Ask for a reading",
@@ -584,6 +602,35 @@ export const ACTS = {
     "It waits for the case's next edition, where an owner decides. Nothing is published by it.",
   ],
   withdraw_carried: ["Take this back", "It waits for the case no more. You can carry it again."],
+  create_action: ["Start this action", "It is planned, and nothing is sent. Members who can see the project see it."],
+  change_action: ["Change", "What it said before stays in the history."],
+  change_with_reason: ["Change", "What it said before stays in the history, with your reason."],
+  move_action: [
+    "Move this action",
+    "Where it stood stays in the history, with your reason. Its dates stay as they are.",
+  ],
+  record_no_response: [
+    "Record that no reply came",
+    "It is kept as a fact, and says of nobody that they broke a rule. A reply that comes after all is recorded beside it.",
+  ],
+  record_receipt: ["Record when they received it", "It takes the place of what was said of it before."],
+  take_back_entry: [
+    "Say that this was recorded by mistake",
+    "It stays readable and counts for nothing any more. A question or a project opened from it stays.",
+  ],
+  lay_out_reply: ["Set out the reply", "What the reply says of each claim stands as you found it. It rates nothing."],
+  say_not_quotable: ["Say whether it may be quoted", "Their own words that say so are kept beside the reply."],
+  link_arisen: ["Say what came of this reply", "The two are shown together to whoever may see both."],
+  ask_from_action: [
+    "Ask a question about this",
+    "It is opened in the action's project, where it has one, and tied to the entry you ask about, where you name one.",
+  ],
+  mark_reply_pressure: [
+    "Mark this as pressure on the team",
+    "It is listed with the other pressure on your team. The reply stays as it came.",
+  ],
+  record_promise: ["Record a promise", "Everybody who sees the action sees it. It is never published."],
+  end_promise: ["End this promise", "It stays readable, with your reason."],
   determine: [
     "Record a determination",
     "It says, in your name, whether the act kept each rule. It stays in the record, and a later one can take its place.",
@@ -1192,6 +1239,14 @@ export const ACTS = {
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
 // canon:a7gkpc — What an act does is protected where the act is signed, terminal, irreversible or outward, since it is the warning before the act
 export const WARNED_ACTS = {
+  release_litigation_hold: [
+    "Release the hold",
+    "Unless another hold covers it, what this one kept can be removed again, and what was kept for it alone is destroyed at once, for good: earlier versions of a case's draft, and the texts prepared of cases that are void or ended. A new hold can be placed, and doesn't bring them back.",
+  ],
+  expunge_from_holds: [
+    "Remove these words for good",
+    "They are destroyed wherever they show. That something was recorded, placed, released or sent, by whom and when, stays, and a hold goes on as before. A document is removed by itself. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+  ],
   declare_expertise: [
     "Declare this expertise",
     "Members see it beside your name from now on, and questions about it may come to you. You can't take it back.",

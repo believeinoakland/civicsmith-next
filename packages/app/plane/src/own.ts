@@ -47,11 +47,11 @@ import {
   type Randomness,
   type Scope,
 } from "@civicsmith/kernel-store";
+import { ACTION_PACKAGE, ACTION_READINGS, type Actions, actionRebuild } from "@civicsmith/slice-action";
 import {
   ACTION_KEEPING_PACKAGE,
   ACTION_KEEPING_READINGS,
   actionKeepingRebuild,
-  type HeldActions,
 } from "@civicsmith/slice-action-keeping";
 import { AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS } from "@civicsmith/slice-ai-accounts";
 import { AI_CATALOG_PACKAGE, AI_CATALOG_READINGS } from "@civicsmith/slice-ai-catalog";
@@ -114,6 +114,12 @@ import { IMPORT_ARRIVALS_PACKAGE, IMPORT_ARRIVALS_READINGS } from "@civicsmith/s
 import { IMPORT_KEEPING_PACKAGE, IMPORT_KEEPING_READINGS } from "@civicsmith/slice-import-keeping";
 import { IMPORT_LENS_PACKAGE, IMPORT_LENS_READINGS } from "@civicsmith/slice-import-lens";
 import { INQUIRY_PACKAGE, INQUIRY_READINGS, type Inquiries, inquiryRebuild } from "@civicsmith/slice-inquiry";
+import {
+  LITIGATION_HOLDS_PACKAGE,
+  LITIGATION_HOLDS_READINGS,
+  type LitigationHolds,
+  litigationHoldsRebuild,
+} from "@civicsmith/slice-litigation-holds";
 import { LOOKS_PACKAGE, LOOKS_READINGS, type Looks, looksRebuild } from "@civicsmith/slice-looks";
 import { NETWORK_PACKAGE, NETWORK_READINGS, NETWORK_REBUILD } from "@civicsmith/slice-network";
 import {
@@ -333,6 +339,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   DETERMINATIONS_PACKAGE,
   SUCCESS_RECORDS_PACKAGE,
   ACTION_KEEPING_PACKAGE,
+  ACTION_PACKAGE,
   PROJECT_JOURNAL_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   PROJECTS_PACKAGE,
@@ -340,6 +347,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   CASE_EVIDENCE_PACKAGE,
   CASE_CHECKS_PACKAGE,
   CASE_PREPARATION_PACKAGE,
+  LITIGATION_HOLDS_PACKAGE,
   GUIDES_PACKAGE,
   RUN_WEB_PACKAGE,
   EXPORT_PACKAGE,
@@ -432,6 +440,7 @@ export const READINGS: readonly OwnerReadings[] = [
   DETERMINATIONS_READINGS,
   SUCCESS_RECORDS_READINGS,
   ACTION_KEEPING_READINGS,
+  ACTION_READINGS,
   PROJECT_JOURNAL_READINGS,
   PROJECTS_READINGS,
   CASE_DRAFTS_READINGS,
@@ -439,6 +448,7 @@ export const READINGS: readonly OwnerReadings[] = [
   CASE_EVIDENCE_READINGS,
   CASE_CHECKS_READINGS,
   CASE_PREPARATION_READINGS,
+  LITIGATION_HOLDS_READINGS,
   GUIDES_READINGS,
   RUN_WEB_READINGS,
   EXPORT_READINGS,
@@ -478,6 +488,7 @@ export const RESTING: readonly Declared[] = [
   REVIEW_COPIES_PACKAGE,
   ACTION_KEEPING_PACKAGE,
   CASE_PREPARATION_PACKAGE,
+  LITIGATION_HOLDS_PACKAGE,
 ];
 
 /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
@@ -548,11 +559,12 @@ export const rebuildsOf = (made: {
   readonly stances: ProjectStances;
   readonly determining: Determinations;
   readonly successes: Successes;
-  readonly actions: HeldActions;
+  readonly actions: Actions;
   readonly evidencing: Evidencing;
   readonly checking: Checking;
   readonly journal: ProjectJournal;
   readonly preparing: Preparing;
+  readonly litigation: LitigationHolds;
   readonly pursued: Projects;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
@@ -594,10 +606,12 @@ export const rebuildsOf = (made: {
   determinationsRebuild(made.determining),
   successRecordsRebuild(made.successes),
   actionKeepingRebuild(made.actions),
+  actionRebuild(made.actions),
   caseEvidenceRebuild(made.evidencing),
   caseChecksRebuild(made.checking),
   projectJournalRebuild(made.journal),
   casePreparationRebuild(made.preparing),
+  litigationHoldsRebuild(made.litigation),
   projectsRebuild(made.pursued),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
