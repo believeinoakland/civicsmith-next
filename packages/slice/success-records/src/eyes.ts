@@ -35,9 +35,9 @@ export function mayAct(
 ): Refusal<NotASession | CapabilityMissing | ProjectAbsent | NotAParticipant | NotJoined> | null {
   const refused = actRefused(state, ctx);
   if (refused !== null) return refused;
-  const let_in = gate(state.given.stances, ctx, project);
-  if (!let_in.ok) return refuse(let_in.code);
-  const { acts } = let_in.value;
+  const letIn = gate(state.given.stances, ctx, project);
+  if (!letIn.ok) return refuse(letIn.code);
+  const { acts } = letIn.value;
   return acts.may ? null : refuse(acts.why);
 }
 

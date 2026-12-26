@@ -110,10 +110,13 @@ export const Cases = casesObject({
         [judged?.citedAs, judged?.inForce.answer, judged?.binding.answer, judged?.binding.body],
         ["LP 101", "in_force", "binds", "Port Ellery Board"],
       );
-      // The words of a document are quoted where the case carries it, and of any other it is only said that there are.
-      assert.match(judged?.done?.says ?? "", /^“The minutes, on this: /);
+      // Whether the case carries a document or not, none of its words are said here.
+      assert.deepEqual(judged?.done, {
+        says: "What was done stands in the material shown here.",
+        shownBy: [{ to: "material", material: given.paper }],
+      });
       assert.deepEqual(first?.norms[0]?.done, {
-        says: "What was done stands in a passage that this case does not carry.",
+        says: "What was done stands in material that this case does not carry.",
         shownBy: [{ notCarried: true }],
       });
       assert.deepEqual(read.drafted, [{ part: "determinations", then: "adopted" }]);

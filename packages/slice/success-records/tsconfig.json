@@ -67,6 +67,9 @@
       "path": "../question-reading"
     },
     {
+      "path": "../../substrate/analysis"
+    },
+    {
       "path": "../../substrate/entities"
     },
     {

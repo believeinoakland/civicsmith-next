@@ -11,6 +11,7 @@ import {
   stateAddressed,
 } from "@civicsmith/slice-determinations";
 import { readQuestion } from "@civicsmith/slice-question-reading";
+import { createCalculation } from "@civicsmith/substrate-analysis";
 import { recordFact } from "@civicsmith/substrate-money";
 import { recordAdoption } from "@civicsmith/substrate-norm-binding";
 import { declareNorm } from "@civicsmith/substrate-norms";
@@ -114,6 +115,29 @@ export async function paid(w: World, amount: string, standing: string, only: typ
   } as never);
   return fact as string;
 }
+
+/** A difference worked out from a figure in each of two documents. */
+export const calculated = async (w: World, ...from: readonly [string, string]) =>
+  (
+    await w.done("ann", createCalculation, {
+      question: "How many days were left?",
+      terms: { counts: "days", population: null, definition: null, measuresOn: null },
+      period: { value: "2026", precision: "edtf", zone: ZONE },
+      kind: "difference",
+      inputs: from.map((document, n) => ({
+        name: ["a", "b"][n],
+        ref: {
+          figure: { value: ["10", "5"][n], sign: "+", precision: "exact" },
+          cites: { document, extent: paragraph(0) },
+        },
+      })),
+      recipe: null,
+      threshold: null,
+      methodNote: null,
+      evidenceOf: [],
+      focus: null,
+    } as never)
+  ).id as string;
 
 /** A question answered in a published case of the project's. */
 export async function foundPublished(w: World, words = "Was the lease put to a vote?") {

@@ -2,7 +2,7 @@
 // team's work, which has to be waited for and is given.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { StatedInCase } from "@civicsmith/slice-case-checks";
+import type { RecordEvidence, StatedInCase } from "@civicsmith/slice-case-checks";
 import type { CaseDetermination, DeterminedOn, NormJudged, SaidAndShown } from "@civicsmith/slice-case-document";
 import type { DeterminationHeld, NormShown, RestsOnHeld } from "@civicsmith/slice-determinations";
 import { acceptedFindings, acceptedWork, type ImportedFindingRef } from "@civicsmith/slice-import";
@@ -11,7 +11,7 @@ import { findingAt } from "@civicsmith/slice-publication";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
 import { dateGiven, eventOf } from "@civicsmith/substrate-time";
-import { ACT, ASKED, bindsBecause, COMPUTED, DONE, inForceBecause, isPiece, quoted } from "./said.ts";
+import { ACT, ASKED, bindsBecause, COMPUTED, DONE, inForceBecause, isPiece } from "./said.ts";
 import type { State } from "./state.ts";
 
 type Accepted = Extract<DeterminedOn, { readonly from: "accepted" }>;
@@ -85,24 +85,34 @@ function restStated(
   };
 }
 
-/** What the rows of a norm say on one side, by the words of what shows it. */
-function sideStated(state: State, stated: StatedInCase, norm: NormShown, side: "asked" | "done"): SaidAndShown | null {
-  const pieces = norm.rows.flatMap(({ requires, did }) =>
-    side === "asked" ? [requires] : did !== null && isPiece(did) ? [did.piece] : [],
-  );
-  const own = [...new Map(pieces.map((piece) => [JSON.stringify([piece.document, piece.address]), piece])).values()];
-  const computed = side === "asked" ? [] : norm.rows.flatMap(({ did }) => (did === null || isPiece(did) ? [] : [did]));
-  const shownBy = stated.shownBy([
-    ...own.map((piece) => ({ piece })),
-    ...[...new Set(computed.map(({ calculation }) => calculation))].map((calculation) => ({ calculation })),
+/** What the rows of a norm say on one side: what kind of thing shows it, and whether the case carries that. Pieces and
+ *  calculations are asked of the case apart, since it says of each only where it stands. */
+function sideStated(stated: StatedInCase, norm: NormShown, side: "asked" | "done"): SaidAndShown | null {
+  const did = side === "asked" ? [] : norm.rows.flatMap((row) => (row.did === null ? [] : [row.did]));
+  const pieces =
+    side === "asked" ? norm.rows.map(({ requires }) => requires) : did.filter(isPiece).map(({ piece }) => piece);
+  const computed = did.flatMap((one) => (isPiece(one) ? [] : [one.calculation]));
+  const says: string[] = [];
+  const asShown = (
+    evidence: readonly RecordEvidence[],
+    words: { readonly shown: string; readonly notCarried: string },
+  ) => {
+    const shownBy = once(stated.shownBy(evidence));
+    if (shownBy.some((one) => !("notCarried" in one))) says.push(words.shown);
+    if (shownBy.some((one) => "notCarried" in one)) says.push(words.notCarried);
+    return shownBy;
+  };
+  const shownBy = once([
+    ...asShown(
+      pieces.map((piece) => ({ piece })),
+      side === "asked" ? ASKED : DONE,
+    ),
+    ...asShown(
+      computed.map((calculation) => ({ calculation })),
+      COMPUTED,
+    ),
   ]);
-  if (shownBy.length === 0) return null;
-  const carried = shownBy.map((one) => !("notCarried" in one));
-  const says = [
-    ...quoted(state, own, carried, side === "asked" ? ASKED : DONE),
-    ...carried.slice(own.length).map((is) => (is ? COMPUTED.shown : COMPUTED.notCarried)),
-  ];
-  return { says: [...new Set(says)].join(" "), shownBy: once(shownBy) };
+  return shownBy.length === 0 ? null : { says: says.join(" "), shownBy };
 }
 const once = <T>(all: readonly T[]): readonly T[] => [
   ...new Map(all.map((one) => [JSON.stringify(one), one])).values(),
@@ -119,7 +129,7 @@ function normStated(
   const held = normOf(norms, ctx, norm.norm);
   const { inForce, binds, outcome } = norm;
   if (!held.ok || inForce === null || binds === null) return "unseen";
-  const asked = sideStated(state, stated, norm, "asked");
+  const asked = sideStated(stated, norm, "asked");
   // One that doesn't read as it did is told by no case until a member has looked.
   if (outcome === "undetermined" || asked === null) return "unread";
   if (inForce.answer !== "in_force" && inForce.answer !== "undetermined") return "unread";
@@ -135,7 +145,7 @@ function normStated(
     binding: { answer: binds.answer, body: office, because: bindsBecause(binds) },
     outcome,
     asked,
-    done: sideStated(state, stated, norm, "done"),
+    done: sideStated(stated, norm, "done"),
     questions: questions.flatMap((one) => (one.ok ? [one.value.words] : [])),
   };
 }

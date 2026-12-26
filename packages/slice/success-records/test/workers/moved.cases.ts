@@ -80,8 +80,16 @@ export const Cases = casesObject({
     assert.deepEqual([moved(), moved()], [true, false], "answered anew, it shows the same as before");
     assert.deepEqual((await read())?.carried, [carried]);
 
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    const acts = ownActsOf(w);
+    const { own } = acts;
+    acts.own = null;
+    assert.deepEqual([moved(), await read()], [null, null], "what can't be told is neither moved nor ended");
+    acts.own = own;
+    assert.deepEqual([moved(), (await read())?.carried], [false, [carried]]);
+
     // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
-    ownActsOf(w).own?.add(letter.document as Id<string>);
+    acts.own?.add(letter.document as Id<string>);
     assert.deepEqual([moved(), moved()], [true, false], "no feed tells of it, and it is seen as it stands");
     assert.deepEqual([(await read())?.carried, (await read())?.ended], [[], [carried]]);
     // A question that nothing carried rests on is none of the case's.

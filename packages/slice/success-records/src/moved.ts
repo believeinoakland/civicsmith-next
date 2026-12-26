@@ -91,7 +91,8 @@ const TELLS: ReadonlySet<DeterminationsChanged["did"]> = new Set<DeterminationsC
 const UNDER: ReadonlySet<string> = new Set(["state", "conclusion", "version", "flagged", "version_expunged"]);
 const ANSWERS: ReadonlySet<string> = new Set(["stood_on", "concluded", "looked_again", "withdrawn", "expunged"]);
 
-/** How everything a case is given stands now, and what to look for in the feeds. */
+/** How everything a case is given stands now, and what to look for in the feeds; `null` where something can't be told
+ *  now, which is no move. */
 function standsNow(state: State, project: Id<string>, of: MovedOf) {
   const { determinations } = state.given;
   const told = new Set<string>();
@@ -112,7 +113,11 @@ function standsNow(state: State, project: Id<string>, of: MovedOf) {
       const rests = restsNow(state, project, evidence);
       const answers = [...rests.rests].map(([question, { answer }]) => [question, answer?.mark ?? null]);
       for (const question of rests.rests.keys()) questions.add(question);
-      stands.push([carried, gone, replacedBy(state, id), showsOtherwise(state, rests, evidence).shows, answers]);
+      const later = replacedBy(state, id);
+      const { shows } = showsOtherwise(state, rests, evidence);
+      // One that is over by its own record is so whatever its evidence comes to.
+      if (shows === "untold" && later === null && gone !== "expunged") return null;
+      stands.push([carried, gone, later, shows, answers]);
       continue;
     }
     const now = outcomeStands(determinations, id as Id<"HARM">);
@@ -130,7 +135,9 @@ export function movedSince(state: State, project: Id<string>, of: MovedOf, after
   const { determinations, inquiries, stances } = state.given;
   const from = after === null ? START : positionIn(after);
   if (from === null) return null;
-  const { stood, told, breaches, questions } = standsNow(state, project, of);
+  const now = standsNow(state, project, of);
+  if (now === null) return null;
+  const { stood, told, breaches, questions } = now;
   const here = readOn(from.here, (last) => {
     const rows = state.rows(
       sql`SELECT position, what, case_id FROM ${FEED} WHERE project = ${project} AND position > ${last ?? 0} ORDER BY position LIMIT ${PAGE}`,
