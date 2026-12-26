@@ -192,7 +192,6 @@ export type HoldFeedsGiven = {
   readonly checking: First<typeof checksExpungedUnderHold>;
   readonly preparing: Preparing;
   readonly journal: First<typeof journalExpungedUnderHold>;
-  readonly pursued: First<typeof projectWorkExpungedUnderHold>;
   readonly guides: First<typeof guideWordsExpungedUnderHold>;
   readonly actions: Actions;
   readonly escalations: Escalations;
@@ -246,7 +245,6 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "slice/case-checks": byProject(checksExpungedUnderHold, given.checking, given.projects),
   "slice/case-preparation": byProject(preparationsExpungedUnderHold, given.preparing, given.projects),
   "slice/project-journal": byProject(journalExpungedUnderHold, given.journal, given.projects),
-  "slice/projects": byProject(projectWorkExpungedUnderHold, given.pursued, given.projects),
   "slice/guides": source(guideWordsExpungedUnderHold, given.guides),
   "slice/action-keeping": (after, most) => actionsExpungedUnderHold(given.actions, after, most),
   "slice/escalation": (after, most) => escalationsExpungedUnderHold(given.escalations, after, most),

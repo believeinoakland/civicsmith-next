@@ -2418,7 +2418,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       checking,
       preparing,
       journal,
-      pursued,
     },
     ...{ guides, actions, dates, escalations, filings, plans },
   });
