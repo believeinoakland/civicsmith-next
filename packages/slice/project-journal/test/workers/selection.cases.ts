@@ -168,10 +168,10 @@ export const Cases = casesObject({
       );
       return done.ok ? "cleared" : done.code;
     };
-    assert.equal(await look("bo", flag?.last ?? ""), "cause_withheld");
+    assert.equal(await look("bo", flag?.stamp ?? ""), "cause_withheld");
     assert.equal(await look("ann", "2026-12-01T00:00:00.000Z"), "moved");
-    assert.equal(await look("ann", flag?.last ?? ""), "cleared");
-    assert.equal(await look("ann", flag?.last ?? ""), "not_flagged_here");
+    assert.equal(await look("ann", flag?.stamp ?? ""), "cleared");
+    assert.equal(await look("ann", flag?.stamp ?? ""), "not_flagged_here");
     assert.deepEqual((await flags("bo")).flags, []);
     // What is gone is still taken out.
     await change(w, [], [a]);
