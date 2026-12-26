@@ -100,6 +100,13 @@ export const cutOff = (w: World, when: "before" | "after"): void => {
   authorityOf(w).cut.next = when;
 };
 
+/** The acts of this package that are still to be written before one is cut off as it is; `null` for none. */
+const stopping = starter("slice-projects-stop", () => ({ after: null as number | null }));
+/** Has the package stop at one of the next acts it writes, counted from the first, with nothing of that one written. */
+export const stopAt = (w: World, act: number): void => {
+  stopping(w).after = act - 1;
+};
+
 const operatingOf = starter("slice-operations", (w) =>
   startStandingActsFamily({
     holds: (of) => w.holds(of),
@@ -308,6 +315,7 @@ export const projectsOf = starter("slice-projects", (w) => {
   const { acts, operating } = operatingOf(w);
   const journal = journalOf(w);
   const stakes = stakesOf(w);
+  const stop = stopping(w);
   return value(
     startProjects({
       store: own.store,
@@ -343,7 +351,14 @@ export const projectsOf = starter("slice-projects", (w) => {
         w.here.projects.has(project) ? ((stakes.get(project) ?? { stake: null, since: null }) as never) : null,
       demandKinds: w.demandKinds,
       clock: w.clock,
-      randomness: w.randomness,
+      randomness: {
+        fill: (bytes) => {
+          const { after } = stop;
+          stop.after = after === null || after === 0 ? null : after - 1;
+          if (after === 0) throw new Error("cut off");
+          w.randomness.fill(bytes);
+        },
+      },
       whole: w.whole,
     }),
   );

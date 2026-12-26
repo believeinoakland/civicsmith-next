@@ -87,7 +87,7 @@ async function quietItem(eyes: Eyes, name: string): Promise<Told[]> {
   const { progress } = await conditionRead(eyes.anew());
   const code = { code: progress.state, values: { project: name } };
   const isOwner = gate.acts.may && gate.acts.owns;
-  const doors = [
+  const [lead = actOn(stateObjective, project), ...others] = [
     ...(progress.state === "met" ? [startDraft] : []),
     ...(needsHeld(state, project).length > 0 && !isWatched(state, project) ? [watchWork] : []),
     ...(isOwner ? [closeProject] : []),
@@ -102,7 +102,7 @@ async function quietItem(eyes: Eyes, name: string): Promise<Told[]> {
     summary: code,
     detail: code,
     basis: { rests: [projectRef(project)], derivation: null },
-    door: doors as [ItemAct<AnyOp>, ...ItemAct<AnyOp>[]],
+    door: [lead, ...others],
     options: [],
     raised: { at: quietSince },
   };

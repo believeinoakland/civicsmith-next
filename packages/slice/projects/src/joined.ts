@@ -33,8 +33,7 @@ function placesOf(after: string | null, parts: number): Outcome<readonly Place[]
   }
   return refuse("position_malformed");
 }
-const positionOf = (places: readonly Place[]): string =>
-  JSON.stringify(places.map(({ from, given }) => [from, given]));
+const positionOf = (places: readonly Place[]): string => JSON.stringify(places.map(({ from, given }) => [from, given]));
 
 /** The mark of a thing on a page asked for from a place: known again on that page alone. */
 const markOf = (from: string | null, name: string): string => sha256(JSON.stringify([from, name])).slice(0, 24);
