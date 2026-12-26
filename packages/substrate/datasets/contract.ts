@@ -217,8 +217,8 @@ export type CaptureReader = (
 export const DATASETS_PACKAGE: PackageDeclaration<MeaningScope> = DATASETS_PACKAGEImpl;
 
 /** What this package's rows name, for an export, stated for each table: the captured file a declared table was read
- *  from; and no text or history. None holds what a source gave of itself, so every table travels in both kinds of a
- *  team's copy. The composition root registers it with the package that exports the record. */
+ *  from; and no text or history. None holds what a source gave of itself, so every table that travels does so in both
+ *  kinds of a team's copy. The composition root registers it with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const DATASETS_READINGS: OwnerReadings = DATASETS_READINGSImpl;
@@ -328,9 +328,9 @@ export const bindingResolver: (datasets: Datasets) => BindingResolver = bindingR
  *  A stand-in is a digest of the key under a secret of the team's copy, in the form of a key. It is the same for every
  *  declaration of a table and in every package; and a table that comes in again after it was expunged, cell for cell the
  *  same, is another table, under its plain key and with another stand-in, which no read ties to the first. It stands
- *  beside each table, so in a team's copy put back every one still answers. The secret goes along there, marked for
- *  administrators: whoever holds that whole copy could try what an expunged table may have been. Nobody else can, and
- *  nothing here tells a caller whether a stand-in is a given table's. Internal: it applies no sight. */
+ *  beside each table, so in a team's copy put back every one still answers. The secret itself is in no copy, of either
+ *  kind, so nobody who holds one can try what an expunged table may have been; and nothing here tells a caller whether
+ *  a stand-in is a given table's. Internal: it applies no sight. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const tableStandIn: (datasets: Datasets, table: TableKey) => TableKey | null = tableStandInImpl;
 

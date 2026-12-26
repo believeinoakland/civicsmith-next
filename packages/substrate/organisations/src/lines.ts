@@ -2,7 +2,7 @@
 // earned and never given, its one write site, its withdrawal, and its sight. A member's declared tie is a line whose
 // `from` is the member's handle; every read but the tie reads leaves it out.
 import { type EndGrades, type Grade, weakerGrade } from "@civicsmith/kernel-dimension";
-import { type Id, type Instant, type Refused, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type Refused, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { cascade } from "@civicsmith/kernel-record";
 import { type Actor, allocateId, append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -33,6 +33,7 @@ import {
   MEMBER_TIE,
   MEMBER_TIE_WITHDRAWAL,
   RUN,
+  SOURCE_KEY,
   TIE_DISCLOSURE,
   TIES_MARK,
 } from "./tables.ts";
@@ -457,8 +458,36 @@ export function seenBy(row: Row): {
   return { documents: named(row.document), events: named(row.from_event, row.to_event) };
 }
 
-/** What is kept of a source's row whose line was expunged: a digest of the row's system and key. */
-export const sourceDigest = (key: string): Sha256Hex => sha256(key);
+/** The secret by which such rows are known, or `null` while none is held: then no line from one was ever expunged. */
+const secretHeld = (state: OrgState): string | null => {
+  const [row] = state.rows(sql`SELECT secret FROM ${SOURCE_KEY}`);
+  return row === undefined ? null : text(row.secret);
+};
+
+/** What is kept of a source's row whose line was expunged: a digest of the row's system and key under the secret, since
+ *  both are easily guessed. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+const sourceDigest = (secret: string, key: string): Sha256Hex => sha256(canonicalJson([secret, key]));
+
+/** The same, the secret drawn at the first of them. */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+function keptSource(state: OrgState, tx: Transaction, key: string): Sha256Hex {
+  const held = secretHeld(state);
+  if (held !== null) return sourceDigest(held, key);
+  const bytes = new Uint8Array(32);
+  state.randomness.fill(bytes);
+  const secret = sha256(bytes);
+  runIn(tx, sql`INSERT INTO ${SOURCE_KEY} (one, secret) VALUES (1, ${secret})`);
+  return sourceDigest(secret, key);
+}
+
+/** What is kept of each line from a source's row that was expunged. */
+export function removedFrom(state: OrgState, key: string): readonly Row[] {
+  const secret = secretHeld(state);
+  return secret === null
+    ? []
+    : state.rows(sql`SELECT * FROM ${LINE_REMOVED} WHERE source = ${sourceDigest(secret, key)}`);
+}
 
 /** Keeps beside the tombstone of a line which entity it led from, what it was seen by and a digest of the source's row
  *  it was from, and whether it went along with its document, in the transaction that expunges it; of a declared tie,
@@ -476,7 +505,7 @@ export function keepRemoved(state: OrgState, tx: Transaction, row: Row, along = 
     entity: text(row.from_entity),
     cited: documents.length,
     events: JSON.stringify([...new Set(events)]),
-    source: row.source_key === null ? null : sourceDigest(text(row.source_key)),
+    source: row.source_key === null ? null : keptSource(state, tx, text(row.source_key)),
     along: along ? 1 : null,
   };
   must(append(tx, LINE_REMOVED, kept), "what is kept of a line removed");

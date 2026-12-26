@@ -13,6 +13,7 @@ import {
   PROPOSAL,
   SECTOR,
   SEEDED_OFFICE,
+  SOURCE_KEY,
   TIE_ATTESTATION,
 } from "./tables.ts";
 
@@ -25,6 +26,7 @@ export const ORGANISATIONS_READINGS: OwnerReadings = Object.freeze({
     [LINE_GIVEN.name]: SAYS_NOTHING,
     [LINE_WITHDRAWAL.name]: SAYS_NOTHING,
     [LINE_REMOVED.name]: SAYS_NOTHING,
+    [SOURCE_KEY.name]: SAYS_NOTHING,
     [LINE_REMOVED_DOCUMENT.name]: SAYS_NOTHING,
     [SECTOR.name]: SAYS_NOTHING,
     [SEEDED_OFFICE.name]: SAYS_NOTHING,

@@ -456,6 +456,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     money,
     jurisdiction: () => current,
     cover: (member) => covers.get(member) ?? null,
+    randomness,
     clock,
   };
   const organisations = value(startOrganisations(start));

@@ -310,8 +310,8 @@ export type PositionReader = (
  *  opaque here. */
 export type TableKey = Sha256Hex;
 
-/** A binding's key as `substrate/datasets` holds it: the fingerprint of its table and the roles adopted together, its
- *  only identity. Held opaque here. */
+/** A binding's key as `substrate/datasets` holds it: a digest, under a secret of the team's, of its table and the roles
+ *  adopted together, its only identity. Held opaque here. */
 export type BindingKey = Sha256Hex;
 
 /** A binding of a table's columns to money's fields that a member adopted: the binding's key, the table's key, the

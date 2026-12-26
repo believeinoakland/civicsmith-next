@@ -553,6 +553,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       money,
       jurisdiction: () => current,
       cover: () => null,
+      randomness,
       clock,
     }),
   );

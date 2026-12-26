@@ -258,6 +258,7 @@ export async function fullWorld(
       time,
       money,
       cover: () => null,
+      randomness,
     }),
   );
   value(registerLineReader(money, lineReader(organisations)));

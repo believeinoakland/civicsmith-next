@@ -74,9 +74,12 @@ export const DATA_TABLE = table(
   ],
 );
 
-/** The secret that stand-ins, and the keys of bindings and ingests, are digests under. It goes along in a team's own copy,
- *  marked for administrators, and no answer, log or refusal tells it. */
+/** The secret that stand-ins, and the keys of bindings and ingests, are digests under. No answer, log or refusal tells
+ *  it, and it leaves in no copy of the team's: each of these is kept as made, so a copy put back needs none of them made
+ *  again, and draws a secret of its own. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export const STAND_IN_KEY = table(
   "stand_in_key",
   "mutable",
@@ -84,7 +87,7 @@ export const STAND_IN_KEY = table(
   (t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), secret TEXT NOT NULL)`],
   [],
   null,
-  "administrators_only",
+  "never",
 );
 
 /** Every row of every table in canonical form: its table, its order in the table, the row number its sheet gave it,

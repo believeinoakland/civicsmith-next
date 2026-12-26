@@ -619,7 +619,7 @@ export const Cases = casesObject({
       const propose = (proposal: unknown) => act(w, proposeToAnalysis, { request: requestId(1), proposal } as never);
       value(await propose({ types }));
       const bound = { calculation: book.calculation, sheet: "Moorings", range: "A1" };
-      await wrote(w, bindWorkbookInput, { ...bound, source: { table: read.key, range: "A2" } });
+      const binding = await wrote(w, bindWorkbookInput, { ...bound, source: { table: read.key, range: "A2" } });
 
       await expunged(inDocument);
       for (const calculation of [sum, less]) {
@@ -636,6 +636,8 @@ export const Cases = casesObject({
       await expunged(read.document);
       assert.equal(rows("%proposal").length, 0);
       assert.deepEqual(left(book.calculation), ["workbook"]);
+      const went = value(staleSince(w.analysis, w.ctx.ann, null, 100)).items;
+      assert.equal(went.find(({ calculation }) => calculation === book.calculation)?.input, binding.id);
       assert.deepEqual(
         rows("workbook_note").map(({ content }) => content),
         [JSON.stringify({ note: "Typed so." })],
@@ -824,12 +826,17 @@ export const Cases = casesObject({
       // So where analysis hears of an expunging only after the table's rows went and it came in again.
       const heard = "meaning__substrate_analysis__deletions_read";
       s.storage.sql.exec(`UPDATE "${heard}" SET position = position + 1000`);
+      const also = await count(w, [{ table: (await held(w, 2)).key }, { table: back.key }]);
       await expunged(back.document);
       await held(w, 1);
       refusedWith(await act(w, readCalculation, { calculation: anew }), "calculation_unknown");
       s.storage.sql.exec(`DELETE FROM "${heard}"`);
       later(w, 61);
       assert.deepEqual((await fireOnce(w)).threw, []);
-      assert.deepEqual(told(), [over, visited, anew].toSorted());
+      assert.deepEqual(told(), [over, visited, anew, also].toSorted());
+      const [one] = value(staleSince(w.analysis, w.ctx.ann, null, 10)).items.filter(
+        (each) => each.calculation === also,
+      );
+      assert.equal(one?.input, "n1", "the input that went is named, though its cells came in again");
     },
 });

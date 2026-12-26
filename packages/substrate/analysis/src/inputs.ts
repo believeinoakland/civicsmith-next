@@ -474,8 +474,7 @@ export function calculationRow(
   const [row] = state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`);
   if (row === undefined || row.gone !== null || seen.has(id) || !state.open(ctx, row.focus)) return null;
   const within = new Set([...seen, id]);
-  for (const { ref } of inputsHeld(state, id))
-    if (!refSeen(state, ctx, ref, within) || ("table" in ref && !isTableThen(state, id, ref.table))) return null;
+  for (const { ref } of inputsHeld(state, id)) if (!refStands(state, ctx, id, ref, within)) return null;
   if (row.threshold !== null && !thresholdSeen(state, ctx, json<Threshold>(row.threshold))) return null;
   if (chosenHeld(row) !== null && !besideSeen(state, ctx, id)) return null;
   // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -521,6 +520,15 @@ export function refSeen(state: AnalysisState, ctx: CallContext, ref: InputRef, s
   if ("calculation" in ref) return calculationRow(state, ctx, ref.calculation, seen) !== null;
   return countedSeen(state, ctx, ref) !== null;
 }
+
+/** The same of what a calculation held refers to, which a table that came in again after it was expunged isn't. */
+export const refStands = (
+  state: AnalysisState,
+  ctx: CallContext,
+  calculation: string,
+  ref: InputRef,
+  seen?: Set<string>,
+): boolean => refSeen(state, ctx, ref, seen) && (!("table" in ref) || isTableThen(state, calculation, ref.table));
 
 /** Whether the call may see what a threshold rests on: its passage; or its norm, the text of it and the passages its
  *  target rests on. A declaration is never revised, so a norm answered here without a target is one whose target the

@@ -534,6 +534,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
       money: {} as never,
       jurisdiction: (() => place) as never,
       cover: () => null,
+      randomness,
       clock,
     }),
   );

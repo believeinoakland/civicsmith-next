@@ -72,6 +72,7 @@ import type {
   OwnerReadings,
   PackageDeclaration,
   PackageStore,
+  Randomness,
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
@@ -200,8 +201,8 @@ export type Organisations = Branded<object, "Organisations">;
 export type CoverReader = (member: Actor) => string | null;
 
 /** What organisations is given at startup: its store handle; its holds on ops, the dimension registry, the record,
- *  the scheduler and work; the handles of entities, time and money; the jurisdiction reader; the cover reader; and
- *  the clock. */
+ *  the scheduler and work; the handles of entities, time and money; the jurisdiction reader; the cover reader; the
+ *  randomness that a secret is drawn from (`expunge`); and the clock. */
 export type OrganisationsStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -214,6 +215,7 @@ export type OrganisationsStart = {
   readonly money: Money;
   readonly jurisdiction: JurisdictionReader;
   readonly cover: CoverReader;
+  readonly randomness: Randomness;
   readonly clock: Clock;
 };
 
@@ -1472,8 +1474,8 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes a line (`{ line }`) and a ground, and expunges the line through `kernel/store`, leaving a tombstone and
  *  never the content, as the act of a named member in their own session, the authority that releases and redacts;
  *  never a machine's. Beside the tombstone is kept which entity the line led from and by which documents and events
- *  it was seen (`linesRemovedOf`, `lineSeenBy`), and of one from a source's row a digest of the row's system and key,
- *  by which `importSourceLines` doesn't write it again; and nothing else it said, the proposal it was taken up from
+ *  it was seen (`linesRemovedOf`, `lineSeenBy`), and of one from a source's row a digest of the row's system and key
+ *  under a secret of the team's copy, by which `importSourceLines` doesn't write it again; and nothing else it said, the proposal it was taken up from
  *  expunged with it. Of a member's declared tie not even that is kept.
  *  Expunging one expunges its disclosures and what the machine noticed of it. A line belongs to no one bundle, so the
  *  hold asked is any in place: while one is, or it cannot be told, the confidential ground is refused, and the other

@@ -77,7 +77,7 @@ export const LINE_WITHDRAWAL = table(
 /** What is kept of each line expunged, but a declared tie, beside its tombstone: an opaque id of its own, the line's id,
  *  which the tombstone's key holds, the entity the line led from, whether it cited a document, and the events (as JSON)
  *  that bound it; whether it went with its document (`along`); and of one from a source's row a digest of the row's system
- *  and key, by which the machine doesn't write it again. Which entity it led to is not kept: with both, the row would say the line. */
+ *  and key under the secret of `SOURCE_KEY`, by which the machine doesn't write it again. Which entity it led to is not kept: with both, the row would say the line. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const LINE_REMOVED = table(
@@ -94,6 +94,18 @@ export const LINE_REMOVED = table(
     ],
     (t) => [sql`ALTER TABLE ${t} ADD COLUMN along INTEGER`],
   ),
+);
+
+/** The secret that those digests are made under, drawn at the first of them, which no answer, log or refusal tells. It
+ *  goes wherever they go, in the team's own copy and marked for administrators as they are, or a copy put back would take
+ *  such a row for new. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const SOURCE_KEY = table(
+  "source_key",
+  "administrators_only",
+  "mutable",
+  [],
+  created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), secret TEXT NOT NULL)`]),
 );
 
 /** The document that each of them cited, which a purge of the document takes with it: so one that cited a document with
@@ -310,6 +322,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LINE_GIVEN,
   LINE_WITHDRAWAL,
   LINE_REMOVED,
+  SOURCE_KEY,
   LINE_REMOVED_DOCUMENT,
   MEMBER_TIE,
   MEMBER_TIE_WITHDRAWAL,

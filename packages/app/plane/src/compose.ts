@@ -1385,7 +1385,13 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   kept(contractsFollowExpunged(contracts, kept(bindSchedulerPackage(bound.schedulerNow(), CONTRACTS_PACKAGE))));
   const organisations = kept(
-    startOrganisations({ ...dimensional(ORGANISATIONS_PACKAGE, ORGANISATIONS_WORK_KINDS), ...common, time, money }),
+    startOrganisations({
+      ...dimensional(ORGANISATIONS_PACKAGE, ORGANISATIONS_WORK_KINDS),
+      ...common,
+      time,
+      money,
+      randomness,
+    }),
   );
   kept(registerTieItems(organisations, itemsOf(ORGANISATIONS_PACKAGE, TIE_ITEMS)));
   const peopleHolds = holds(PEOPLE_PACKAGE);

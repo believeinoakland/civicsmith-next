@@ -23,7 +23,8 @@ import { Beneath, isNoted, keepBehind, keepLimits, keepNames } from "./behind.ts
 import { PACKAGE_NAME, PRODUCED_BY, STALING_ID } from "./declare.ts";
 import { behindOf, WORKBOOK_NAME } from "./documents.ts";
 import { heldAs, heldOrNone, hold } from "./held.ts";
-import { calculationRow, inputsHeld, refSeen, THRESHOLD_NAME } from "./inputs.ts";
+import { calculationRow, inputsHeld, refStands, refsHeld, THRESHOLD_NAME } from "./inputs.ts";
+import { judgedOtherwise } from "./judged.ts";
 import { must } from "./outcome.ts";
 import { behindProposal, isNamedSeen } from "./proposals.ts";
 import { json, text } from "./shapes.ts";
@@ -184,17 +185,19 @@ async function noteUnnoted(state: AnalysisState, ctx: CallContext): Promise<void
 // ---- telling ----
 
 /** Marks each calculation that rests on the documents as gone, and tells by a staling of its own, though it was stale
- *  before, by which of its inputs. */
+ *  before, by which of its inputs: of a workbook, by the binding that went, or by its own file. */
 // canon:tnxf4b — The removal of cited material is never silent
 function tellGone(state: AnalysisState, tx: Transaction, ctx: CallContext, documents: readonly Id<string>[]): void {
   const beneath = new Beneath(state);
   const resting = documents.flatMap((document) => restingOn(state, ctx, beneath, document));
   const fresh = new Map(resting.filter(({ gone }) => gone === null).map((row) => [text(row.id), row]));
   const told = [...fresh].map(([id, row]) => {
-    const inputs = inputsHeld(state, id);
-    const lost = inputs.find(({ ref }) => !refSeen(state, ctx, ref))?.name;
-    const other = row.workbook !== null ? WORKBOOK_NAME : row.threshold === null ? inputs[0]?.name : THRESHOLD_NAME;
-    return { id, input: lost ?? other ?? THRESHOLD_NAME };
+    const [lost] = [...refsHeld(state, row)].find(([, ref]) => !refStands(state, ctx, id, ref)) ?? [];
+    if (lost !== undefined) return { id, input: lost };
+    if (row.workbook !== null) return { id, input: WORKBOOK_NAME };
+    // Every input stands, so what went says how settled a figure is, or is another state of one, or is the threshold's.
+    const other = row.threshold === null ? inputsHeld(state, id)[0]?.name : THRESHOLD_NAME;
+    return { id, input: judgedOtherwise(state, ctx, row) ?? other ?? THRESHOLD_NAME };
   });
   for (const { id, input } of told) {
     const staling = must(allocateId(tx, STALING_ID, state.year(), null), "a staling's id");

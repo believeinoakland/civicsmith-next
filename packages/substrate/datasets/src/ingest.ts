@@ -223,8 +223,14 @@ export async function adoptBindingRun(
   if (unseen !== null) return roleRefused(unseen, true);
   // The roles name columns, and the key stays once the table is expunged.
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
-  const of = { table: standInOf(state, text(table.key)), roles: roles as unknown as JsonValue };
-  const key = keyedDigest(secretOf(state, ctx), "binding", of);
+  const [tableKey, said] = [text(table.key), roles as unknown as JsonValue];
+  // A copy put back has another secret, so one adopted before is known by its table and roles.
+  // canon:t9qem8 — Money facts written from a table are attributed to the machine, and no row is written twice
+  const [adopted] = state.rows(
+    sql`SELECT key FROM ${MONEY_BINDING} WHERE data_table = ${tableKey} AND roles = ${canonicalJson(said)} LIMIT 1`,
+  );
+  const of = { table: standInOf(state, tableKey), roles: said };
+  const key = adopted === undefined ? keyedDigest(secretOf(state, ctx), "binding", of) : text(adopted.key);
   const held = bindingRow(state, ctx, key);
   if (held !== null) return accept(bindingOf(held));
   state.write(ctx, (tx) =>
@@ -232,8 +238,8 @@ export async function adoptBindingRun(
       append(tx, MONEY_BINDING, {
         key,
         declaration: Number(table.seq),
-        data_table: text(table.key),
-        roles: canonicalJson(roles as unknown as JsonValue),
+        data_table: tableKey,
+        roles: canonicalJson(said),
         reason,
         author: ctx.caller,
         made_at: state.now(),
