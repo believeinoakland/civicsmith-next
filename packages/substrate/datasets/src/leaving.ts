@@ -1,6 +1,6 @@
-// What is left out of a declared table's cells, and of the name of its sheet, before it is held: a telephone number and a
-// street address, a mark in the place of each. Which cells are kept, replaced whole or searched is judged here and nowhere else; what finds a contact
-// is `found/jurisdictions`', and what a heading names `found/register-files`'.
+// What is left out of a declared table's cells and headings, and of the name of its sheet, before it is held: a telephone
+// number and a street address, a mark in the place of each. Which cells are kept, replaced whole or searched is judged
+// here and nowhere else; what finds a contact is `found/jurisdictions`', and what a heading names `found/register-files`'.
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { ADDRESS_LEFT_OUT, contactCutter, hasLeftOut, PHONE_LEFT_OUT } from "@civicsmith/found-jurisdictions";
 import { headingReads } from "@civicsmith/found-register-files";
@@ -35,6 +35,27 @@ export function sheetPlace(jurisdiction: Jurisdiction, sheets: readonly string[]
   return alike.length === 1 ? (alike[0] as number) : -1;
 }
 
+/** What the headings of a table are held as: each searched as a cell of text is, but one of a column whose contacts a
+ *  member says are nobody's; and where that leaves two alike, with the heading's place after it. The file's own first row
+ *  is known by the same. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export function headingsHeld(
+  { view }: Jurisdiction,
+  names: readonly string[],
+  columns: readonly Pick<Column, "contacts">[],
+): readonly string[] {
+  const { cut } = contactCutter(view);
+  const cuts = names.map((name, k) => (columns[k]?.contacts === undefined ? cut(name) : name));
+  return names.map((name, k) => {
+    const left = cuts[k] as string;
+    return left === name || cuts.indexOf(left) === cuts.lastIndexOf(left) ? left : `${left} (${k + 1})`;
+  });
+}
+
+/** What a heading says of its column, a mark in it saying nothing. */
+const saidBy = (view: Jurisdiction["view"], heading: string) =>
+  headingReads(view, heading.replaceAll(PHONE_LEFT_OUT, " ").replaceAll(ADDRESS_LEFT_OUT, " "));
+
 /** What is left out of the cells of each column, under the active profiles. A column whose contacts a member says are
  *  nobody's is kept. Under a heading that names an address, and in a text column under one that names a telephone
  *  number, the whole cell goes. A cell that reads as its column's type is kept in any other column of numbers, days or
@@ -53,7 +74,7 @@ export function leavingOf({ view }: Jurisdiction, columns: readonly Column[]): L
     streetsSought: cutter.readsStreets,
     columns: columns.map(({ name, type, contacts }) => {
       if (contacts !== undefined) return orAsLeft;
-      const heading = headingReads(view, name);
+      const heading = saidBy(view, name);
       const whole = heading === "address" ? ADDRESS_LEFT_OUT : PHONE_LEFT_OUT;
       if (heading === "address" || (heading === "phone" && type === "string"))
         return (cell) => (cell.trim() === "" ? null : whole);

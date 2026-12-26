@@ -57,7 +57,7 @@ import {
   parseValidOn,
   RESOLVED_ROLES,
 } from "./declare.ts";
-import { leavingOf, leftOutOf, sheetCut, sheetPlace, valueIn } from "./leaving.ts";
+import { headingsHeld, leavingOf, leftOutOf, sheetCut, sheetPlace, valueIn } from "./leaving.ts";
 import { heldList, holdList, listOf } from "./lists.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { utf8 } from "./platform.ts";
@@ -332,7 +332,8 @@ type Built = {
   readonly leftOut: TableLeftOut;
 };
 
-/** The rows read into canonical cells under the columns: the header row dropped where it repeats the declared header;
+/** The rows read into canonical cells under the columns: the header row dropped where it repeats the declared header,
+ *  the same left out of both;
  *  each row as wide as the header, a cell beyond it refusing the schema; a telephone number or a street address left out
  *  of a cell as `leavingOf` judges, whose rest is then no undetermined cell; any other cell that `found/formats` could
  *  not read, or that is not of its column's type, listed undetermined; a typed boolean in its lower-case form. */
@@ -345,6 +346,14 @@ function build(
   jurisdiction: Jurisdiction,
 ): Built | null {
   const width = names.length;
+  const isHeader = (row: readonly (string | null)[]): boolean => {
+    const written = headingsHeld(
+      jurisdiction,
+      row.slice(0, width).map((cell) => (cell ?? "").trim()),
+      cols,
+    );
+    return row.length >= width && names.every((name, k) => written[k] === name);
+  };
   const leaving = leavingOf(jurisdiction, cols);
   const unreadable = new Set(read.undetermined.map((cell) => `${cell.row}:${cell.column}`));
   const typed = new Map(read.typed.map((cell) => [`${cell.row}:${cell.column}`, cell.kind]));
@@ -355,7 +364,7 @@ function build(
   for (const [i, given] of read.rows.entries()) {
     const number = read.rowNumbers[i] as number;
     const numbers = new Set(read.numbers[i]);
-    if (i === 0 && given.length >= width && names.every((name, k) => (given[k] ?? "").trim() === name)) {
+    if (i === 0 && isHeader(given)) {
       if (given.slice(width).every((cell) => cell === null || cell.trim() === "")) continue;
     }
     if (given.slice(width).some((cell) => cell !== null && cell.trim() !== "")) return null;
@@ -819,13 +828,16 @@ function withContacts(given: readonly unknown[], held: readonly Column[]): reado
   );
 }
 
-/** What is given judged by what the call may see and name: the header, the columns with each crosswalk they name, the
- *  vintage, the project and what is said of its data. */
+/** What is given judged by what the call may see and name: the header as it is held, the columns with each crosswalk they
+ *  name, the vintage, the project and what is said of its data. */
 function judged(state: DatasetsState, ctx: CallContext, given: Given) {
-  const names = header(given.header);
+  const written = header(given.header);
+  if (written === null) return about("schema_refused", "header");
+  const declared = columns(state, ctx, given.columns, written);
+  if ("ok" in declared) return declared;
+  const names = header(headingsHeld(state.jurisdiction(), written, declared));
   if (names === null) return about("schema_refused", "header");
-  const cols = columns(state, ctx, given.columns, names);
-  if ("ok" in cols) return cols;
+  const cols = declared.map((column, k) => ({ ...column, name: names[k] as string }));
   const vintage = vintageOf(given.vintage);
   if (vintage === undefined) return dateRefused("vintage");
   if (given.focus !== null && (idText(given.focus) === null || !focusAllowed(state, ctx, given.focus)))

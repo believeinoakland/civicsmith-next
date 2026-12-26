@@ -39,7 +39,7 @@ Two readers of `kernel/authority` are given at startup: `position` says who has 
 
 **Every wait lets another act in.** An act that waits (for a passage, a capture, the spreadsheet engine) asks again, in the turn that writes, whatever may have changed that its contract promises: `acceptRun`, `recomputeRun`, `acceptProposalRun`. A table proposed is taken up by `takeUpTable`, with `takeUp` as its mark, in one transaction of both packages.
 
-**The names of a workbook's sheets**, and those it defines, are held under what is left once a telephone number or a street address is taken out (`src/sheet-names.ts`), wherever they stand: in cells, formulas, lint, bindings and recomputes. Whatever reads the file anew puts its own names through `heldUnder` before anything is kept or answered.
+**The names of a workbook's sheets**, and those it defines, are held under what is left once a telephone number or a street address is taken out (`src/sheet-names.ts`), wherever they stand, with the other names and the tables' columns that formulas call: in cells, formulas, lint, bindings and recomputes. Whatever reads the file anew puts its own names through `heldUnder` before anything is kept or answered.
 
 **What may be long is held in runs** (`src/held.ts`, the table `held_json`), since the store refuses a row past about 2 MB: a calculation's inputs, recipe, results, grade facts, unplaced passages and what its evaluation read; a workbook's envelope, lint and recomputes; a proposal and how it was taken up. A column added that has no small bound goes there.
 

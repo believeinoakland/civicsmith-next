@@ -1340,8 +1340,9 @@ export type WorkbookGiven = Pick<Calculation, "period"> & Pick<WorkbookBinding, 
 /** Takes a captured spreadsheet, its question and period, and a project as focus (or `null`), and holds it as a
  *  calculation whose engine is that workbook, keyed by the captured file, as the caller's act. A live cloud
  *  spreadsheet is never an engine: only a capture is. Of a text that stands in a cell, or is quoted in a formula or in
- *  what a defined name refers to, what `contactCutter` of `found/jurisdictions` takes out is not held, nor of the name
- *  of a sheet: it is held and answered everywhere under what is left of it, its place in the workbook after that in
+ *  what a defined name refers to, what `contactCutter` of `found/jurisdictions` takes out is not held, nor of a table's
+ *  column that these name; a defined name or a table's that holds any is held as another, the same wherever it stands. Nor
+ *  is it held of the name of a sheet: that is held and answered everywhere under what is left of it, its place in the workbook after that in
  *  parentheses where two would be alike. Lint and a recompute go by the file's own cells. It carries no rung, on the ground of an observation. */
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:88xr2y — A live cloud spreadsheet is never an engine
@@ -1509,9 +1510,11 @@ export type SuggestionsOff = "suggestions_off";
  *  sees that the member's suggestions are on; what it sends is held, and is read and taken up only by members whose own
  *  suggestions are on. What a source's date is known by, and an explanation of lint, are the member's reasons once taken
  *  up, and are judged as such here. So are the source's words for how settled a proposed table's data is: with a
- *  telephone number or a street address in them, nothing is held. The name of a sheet is held without them, and taken up
- *  as proposed it names the one sheet that this is left of; where several are, the member takes it up with the name edited
- *  as the file has it. */
+ *  telephone number or a street address in them, nothing is held. A proposed table's
+ *  headings, and the name of its sheet, are held without them, as `substrate/datasets` holds a table's; taken up as
+ *  proposed, that name is of the one sheet that this is left of, and where several are, the member takes it up with the
+ *  name edited as the file has it. The sheet of a finding of lint is given by the name its workbook holds it under, or by
+ *  the file's own, and is held under the first. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published

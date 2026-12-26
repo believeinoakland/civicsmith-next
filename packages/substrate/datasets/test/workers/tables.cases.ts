@@ -217,6 +217,36 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a heading that holds a telephone number is held under what is left of it, and names its column as before": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [pat, lee] = ["510-555-0123", "510-555-0147"];
+    const csv = `${pat},${lee},Visits\r\nAda Park,Ben Cole,3\r\n`;
+    const given = { capture: capture(w, csv) };
+    const held = value(await table(w, csv, [column(pat), column(lee), column("Visits")], given)).written;
+    const names = [`${PHONE} (1)`, `${PHONE} (2)`, "Visits"];
+    assert.deepEqual([held.header, held.columns.map(({ name }) => name)], [names, names]);
+    const columns = [column(`${PHONE} (1)`), column(`${PHONE} (2)`), column("Visits", "number")];
+    const { made } = value(
+      await takeUpTable(w.datasets, w.ctx.ann, {
+        makes: { types: { table: held.key, columns } },
+        open: () => null,
+        mark: () => ({ ok: true, value: true }),
+      }),
+    );
+    // The file's own heading row is no row, and a mark in a heading names no column of numbers.
+    for (const key of [held.key, made])
+      assert.deepEqual((await looked(w, readTable, { table: key, after: null, limit: 9 })).rows.items, [
+        { row: 2, cells: ["Ada Park", "Ben Cole", "3"] },
+      ]);
+    assert.ok(!everyRow(s).includes("555-01"));
+    const office = column(pat, "string", { contacts: "not_personal" });
+    const kept = value(await table(w, csv, [office, column(lee), column("Visits")], given)).written;
+    assert.deepEqual(kept.header, [pat, PHONE, "Visits"]);
+  },
+
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
   "a table declared before what was left out was told is kept, and doesn't say": async (s) => {
     const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };

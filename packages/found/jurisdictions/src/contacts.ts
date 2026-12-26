@@ -32,35 +32,42 @@ const PHONE = [
   // One with no area code. A blank between its digits may part two things, so what is joined before it then keeps it only
   // where it can begin a number.
   `(?<![\\d$])(?<!${PARCEL_BEFORE})(?!(?<=${NO_NUMBER})\\d{3}[${DASHES}.\\s]\\d{4}(?!${JOIN}\\d))(?!(?<=\\d${JOIN})[01]\\d{2}\\s)(?![01]\\d{2}\\s\\d{4}\\s\\d{3}(?!${JOIN}?\\d))\\d{3}[${DASHES}.\\s]\\d{4}(?!\\d)`,
-  // One run together, which is no decimal's end.
-  `(?<!\\d)(?<!(?<!\\d${JOIN}?)\\d{1,9}\\.)${TOGETHER}(?![\\d@])`,
+  // One run together; ten digits that are a decimal's fraction, with nothing joined after them, are none.
+  `(?<!\\d)(?!(?<=(?<!\\d${JOIN}?)\\d{1,9}\\.)\\d{10}(?!${JOIN}?\\d))${TOGETHER}(?![\\d@])`,
 ].join("|");
 
 /** A whole number that a dash or a point may join to another. */
 const WHOLE = `(?:(?:(?:1${GAP})?(?:\\(${FIRST}${CLOSED}|${FIRST}${GAP}))?${FIRST}[${DASHES}.\\s]\\d{4}|${TOGETHER})`;
-const WHOLES = new RegExp(`^${WHOLE}(?:${JOIN}${WHOLE})*$`);
+const WHOLES = new RegExp(`^${WHOLE}(?:${JOIN}${WHOLE})*(?!\\d)`);
+/** More than what can stand between the end of a run and that of a number that begins in it and goes on after a blank. */
+const PAST_RUN = 24;
 /** A run that is no telephone number: a parcel's, parted by one sign throughout, or ten digits, a 1 before them or not,
  *  parted as a North American number is. One that is such a number is found whole, and never asked of here. */
 const NOT_ONE = new RegExp(
   `^(?:\\d{3}(${JOIN})\\d{4}\\1(?:\\d{2}|\\d{3}(?:\\1\\d{2})?)|(?:1${JOIN})?\\d{3}${JOIN}\\d{3}[${DASHES}.\\s]\\d{4})$`,
 );
-const JOINED_BEFORE = new RegExp(`(?:\\d+${JOIN})+$`);
 const JOINED_AFTER = new RegExp(`(?:${JOIN}\\d+)*`, "y");
-const IN_RUN = new RegExp(`[\\d${DASHES}.]`);
+const JOINS = new RegExp(JOIN);
+const isDigit = (one: string): boolean => one >= "0" && one <= "9";
 
 /** The digits that a dash or a point joins to a stretch that reads as a telephone number, with it, and what they are:
  *  telephone numbers all of them; another thing's; or neither, and then the whole is taken for one, since a range's end or
  *  a footnote's figure can't be told from the number. */
 type Run = { readonly from: number; readonly to: number; readonly is: "numbers" | "another" | "one" };
 function runAt(text: string, from: number, to: number): Run {
-  let back = from;
-  while (back > 0 && IN_RUN.test(text.charAt(back - 1))) back--;
-  const start = from - (JOINED_BEFORE.exec(text.slice(back, from))?.[0].length ?? 0);
+  let start = from;
+  while (start > 1 && JOINS.test(text.charAt(start - 1)) && isDigit(text.charAt(start - 2))) {
+    start -= 2;
+    while (start > 0 && isDigit(text.charAt(start - 1))) start--;
+  }
   JOINED_AFTER.lastIndex = to;
   const end = to + (JOINED_AFTER.exec(text)?.[0].length ?? 0);
   const run = text.slice(start, end);
   // What the pattern found with nothing joined to it needs no other look.
-  const is = (start === from && end === to) || WHOLES.test(run) ? "numbers" : NOT_ONE.test(run) ? "another" : "one";
+  if (start === from && end === to) return { from, to, is: "numbers" };
+  // The run's last digits may be the first of a number that a blank parts: "555-0100-510 555-0101".
+  const wholes = WHOLES.exec(text.slice(start, end + PAST_RUN))?.[0].length ?? 0;
+  const is = wholes >= end - start ? "numbers" : NOT_ONE.test(run) ? "another" : "one";
   return { from: start, to: end, is };
 }
 

@@ -506,6 +506,8 @@ test("telephone numbers and street addresses are found in a text as they are wri
     "510-555-0100-0107",
     "(510) 555-0100.12",
     "5105550100-0107",
+    "3.5105550100-0107",
+    "12.15105550100",
   ])
     assert.deepEqual(found(`Pat Lee, ${run}`), [["phone", run]], run);
   // Whole numbers that a dash or a point joins.
@@ -514,6 +516,8 @@ test("telephone numbers and street addresses are found in a text as they are wri
     ["555-0100.555-0101", "555-0100", "555-0101"],
     ["510-555-0100-555-0101-555-0102", "510-555-0100", "555-0101", "555-0102"],
     ["555-0100-510-555-0101", "555-0100", "510-555-0101"],
+    // The last digits joined begin a number that a blank parts.
+    ["555-0100-510 555-0101", "555-0100", "510 555-0101"],
   ] as const)
     assert.deepEqual(
       found(`Pat Lee, ${joined}`),

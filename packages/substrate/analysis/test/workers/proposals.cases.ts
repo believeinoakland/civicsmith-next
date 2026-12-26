@@ -256,10 +256,10 @@ export const Cases = casesObject({
     const named = {
       capture: capture(
         w,
-        spreadsheet([{ name: "Lee 510-555-0123", rows: [[{ text: "name" }], [{ text: "Ada Park" }]] }]),
+        spreadsheet([{ name: "Lee 510-555-0123", rows: [[{ text: "510-555-0188" }], [{ text: "Ada Park" }]] }]),
       ),
       extent: { sheet: "Lee 510-555-0123", range: null },
-      header: ["name"],
+      header: ["510-555-0188"],
     };
     const { proposal: sheet } = value(
       await act(w, proposeToAnalysis, { request: null, proposal: { structure: named } }),
@@ -267,9 +267,40 @@ export const Cases = casesObject({
     const [open] = (await looked(w, openAnalysisProposals, { request: null, after: null, limit: 9 })).items;
     assert.ok(open && "structure" in open.proposal);
     assert.deepEqual(open.proposal.structure.extent, { sheet: "Lee [telephone number left out]", range: null });
+    assert.deepEqual(open.proposal.structure.header, ["[telephone number left out]"]);
     const taking = { proposal: sheet, taken: { uptake: "as_proposed" as const }, reason: "It is so." };
     const from = (await wrote(w, acceptAnalysisProposal, taking)).made as string;
     assert.equal((await looked(w, readTable, { table: from, after: null, limit: 9 })).rows.items.length, 1);
+    const cells = [[{ number: "1" }, { formula: "2*A1", cached: { number: "2" } }]];
+    const two = spreadsheet(["Lee 510-555-0123", "Lee 510-555-0147"].map((name) => ({ name, rows: cells })));
+    const { calculation } = await wrote(w, addWorkbook, {
+      capture: capture(w, two),
+      question: "How many?",
+      period: YEAR,
+      focus: null,
+    });
+    const finding = {
+      calculation,
+      kind: "constant_in_formula",
+      sheet: "Lee 510-555-0147",
+      cell: "B1",
+      words: "Double.",
+    };
+    const { proposal: note } = value(
+      await act(w, proposeToAnalysis, { request: null, proposal: { lint: finding } }, w.ctx.assistant),
+    );
+    const second = "Lee [telephone number left out] (2)";
+    const waits = (await looked(w, openAnalysisProposals, { request: null, after: null, limit: 9 })).items;
+    assert.ok(waits.some(({ proposal: one }) => "lint" in one && one.lint.sheet === second));
+    const inFile = { uptake: "edited" as const, content: { lint: finding } };
+    await wrote(w, acceptAnalysisProposal, { proposal: note, taken: inFile, reason: "It is so." });
+    assert.deepEqual(
+      (await looked(w, readWorkbook, { calculation })).lint.map(({ sheet, notes }) => [sheet, notes.length]),
+      [
+        ["Lee [telephone number left out] (1)", 0],
+        [second, 1],
+      ],
+    );
     const book = (
       await wrote(w, addWorkbook, {
         capture: capture(w, erring(spreadsheet([{ name: "M", rows: [[{ text: "#N/A" }]] }]))),

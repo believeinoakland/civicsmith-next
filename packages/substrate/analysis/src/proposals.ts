@@ -40,10 +40,11 @@ import { calculationRow, countedSeen, inputsOf, refSeen } from "./inputs.ts";
 import { accept, refuse } from "./outcome.ts";
 import { textRefused } from "./refusals.ts";
 import { isObject, keysAre, memberReason, shaKey, text, textOrNull } from "./shapes.ts";
+import { namesHeld } from "./sheet-names.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 import { setAside, type Taking, takeUp } from "./uptake.ts";
-import { judgeLintNote } from "./workbooks.ts";
+import { judgeLintNote, sheetOfWorkbook } from "./workbooks.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -156,14 +157,24 @@ function judged(state: AnalysisState, ctx: CallContext, value: unknown, proposed
   return "arguments_malformed";
 }
 
-/** What is proposed as it is held: something may be left out of the name of a sheet. */
+/** What is proposed as it is held: something may be left out of the name of a sheet, which a finding of lint names as its
+ *  workbook holds it, and of a table's headings, which are left as `substrate/datasets` leaves them. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-function asHeld(state: AnalysisState, proposal: AnalysisProposal): AnalysisProposal {
+async function asHeld(state: AnalysisState, ctx: CallContext, proposal: AnalysisProposal): Promise<AnalysisProposal> {
   const { cut } = contactCutter(state.jurisdiction().view);
-  if ("lint" in proposal) return { lint: { ...proposal.lint, sheet: cut(proposal.lint.sheet) } };
-  if (!("structure" in proposal) || !("sheet" in proposal.structure.extent)) return proposal;
-  const { sheet, range } = proposal.structure.extent;
-  return { structure: { ...proposal.structure, extent: { sheet: cut(sheet), range } } };
+  if ("lint" in proposal) {
+    const { lint } = proposal;
+    return { lint: { ...lint, sheet: (await sheetOfWorkbook(state, ctx, lint)) ?? cut(lint.sheet) } };
+  }
+  if (!("structure" in proposal)) return proposal;
+  const { extent, header } = proposal.structure;
+  return {
+    structure: {
+      ...proposal.structure,
+      extent: "sheet" in extent ? { ...extent, sheet: cut(extent.sheet) } : extent,
+      header: namesHeld(header, cut),
+    },
+  };
 }
 
 /** What judging a proposal answers where it names something not held, or that the call may not see. */
@@ -237,12 +248,13 @@ export async function proposeRun(
   if (refused !== null) return refused;
   const id = newProposalId(state.work);
   const capture = "structure" in proposal ? proposal.structure.capture : null;
+  const content = await asHeld(state, ctx, proposal);
   state.write(ctx, (tx) => {
     runIn(
       tx,
       sql`INSERT INTO ${PROPOSAL} (id, request, capture, proposer, machine, member, made_at) VALUES (${id}, ${args.value.request}, ${capture}, ${ctx.caller}, ${isMachine(ctx)}, ${member}, ${state.now()})`,
     );
-    hold(tx, heldAs.proposal(id), asHeld(state, proposal));
+    hold(tx, heldAs.proposal(id), content);
   });
   return accept({ proposal: id });
 }
@@ -364,7 +376,8 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
     return refuse(content === "table_unknown" ? "input_unknown" : content);
   }
   if ("ok" in content) return content;
-  const kept = "content" in uptake.value ? { ...uptake.value, content: asHeld(state, content) } : uptake.value;
+  const held = await asHeld(state, ctx, content);
+  const kept = "content" in uptake.value ? { ...uptake.value, content: held } : uptake.value;
   const taking: Taking = { id, uptake: kept as unknown as Taking["uptake"], reason };
   if ("types" in content || "structure" in content) {
     const declared = await takeUpTable<"proposal_unknown">(state.datasets, ctx, {
@@ -394,7 +407,8 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
     if (!created.ok) return created;
     act = created.value;
   } else {
-    const p = content.lint;
+    // The finding is known by the sheet's name as it is held.
+    const p = "lint" in held ? held.lint : content.lint;
     const noted = judgeLintNote(state, ctx, {
       calculation: p.calculation,
       kind: p.kind,

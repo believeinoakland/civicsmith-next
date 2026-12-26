@@ -732,7 +732,7 @@ export type ContactFinder = {
  * found: `555-0100` in "Suite 100 555-0100", `555 0100` in "555 0100 123 copies". Digits that a dash or a point joins are
  * judged together. A parcel's number is none: 3-4-3, 3-4-2 or 3-4-3-2 digits, parted by one and the same sign, as
  * `024-0481-012`, `024-0481-12` and `024-0481-012-00` are. Where all that is so joined is whole numbers, as in
- * "555-0100-555-0101", each of them is found. Any other digits that hold a telephone number, one run together or parted,
+ * "555-0100-555-0101", each of them is found, also where a blank parts the last: "555-0100-510 555-0101". Any other digits that hold a telephone number, one run together or parted,
  * are found whole, with what is joined to it: a footnote's figure in "555-0100.12", the end of a range in
  * "555-0100-0107"; but ten digits that are a decimal's fraction, as in "0.5105550100", are none. An address that is part of an organization's name
  * ("1221 Oak Street LLC") is none, nor is the number of an office or a court ("Division 3 Appellate Court"). Never

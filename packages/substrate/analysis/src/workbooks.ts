@@ -67,7 +67,7 @@ import {
   shaKey,
   text,
 } from "./shapes.ts";
-import { formulaHeld, heldUnder, renamingOf, sheetsHeld } from "./sheet-names.ts";
+import { formulaHeld, heldUnder, namesHeld, renamingOf } from "./sheet-names.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
 import { CALC_INPUT, CALCULATION, RECOMPUTE, WORKBOOK, WORKBOOK_BINDING, WORKBOOK_NOTE } from "./tables.ts";
 
@@ -646,7 +646,7 @@ function withoutContacts(
   texts: readonly boolean[],
 ): { readonly kept: Envelope; readonly sheetOf: (sheet: string) => string } {
   const { cut } = contactCutter(state.jurisdiction().view);
-  const sheets = sheetsHeld(envelope.sheets, cut);
+  const sheets = namesHeld(envelope.sheets, cut);
   const sheetOf = heldUnder(file, sheets);
   const renaming = renamingOf(file, sheets, cut);
   const on = <T extends { readonly sheet: string }>(one: T): T => ({ ...one, sheet: sheetOf(one.sheet) });
@@ -817,6 +817,18 @@ async function sheetNamed(
   const captured = await state.captures(ctx, capture, boundOf("workbook", "bytes"));
   const file = captured.ok ? await readEnvelope(captured.value.bytes) : null;
   return file?.ok ? (sheets[file.sheets.findIndex(({ name }) => name === named)] ?? null) : null;
+}
+
+/** The name under which a sheet that a finding is said to be on is held, as `sheetNamed` tells it; `null` also where the
+ *  call sees no such workbook. */
+export async function sheetOfWorkbook(
+  state: AnalysisState,
+  ctx: CallContext,
+  { calculation, sheet }: { readonly calculation: string; readonly sheet: string },
+): Promise<string | null> {
+  const held = workbookRow(state, ctx, calculation);
+  if (held === null) return null;
+  return sheetNamed(state, ctx, envelopeOf(state, calculation), text(held.book.capture) as Sha256Hex, sheet);
 }
 
 /** Binds a rectangle of a workbook's input cells to a source, as the member's act. */
