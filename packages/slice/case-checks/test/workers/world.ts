@@ -6,7 +6,6 @@ import { bindSecretsPackage } from "@civicsmith/kernel-credentials";
 import { CASE_EVIDENCE_ITEMS, CASE_EVIDENCE_PACKAGE, startCaseEvidence } from "@civicsmith/slice-case-evidence";
 import { registerRowPlaces } from "@civicsmith/slice-content";
 import { DOCKET_SIGNING_ITEMS, DOCKET_SIGNING_PACKAGE, startDocketSigning } from "@civicsmith/slice-docket-signing";
-import { IMPORT_KEEPING_PACKAGE } from "@civicsmith/slice-import-keeping";
 import {
   ALERT_KEY,
   REGISTER_WORK,
@@ -272,7 +271,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
 export const HOME = "https://oakland.example.org";
 
 export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}): World {
-  const forgetters = [...DRAFTS_FORGETTERS, REGISTERS_PACKAGE.name, IMPORT_KEEPING_PACKAGE.name];
+  const forgetters = [...DRAFTS_FORGETTERS, REGISTERS_PACKAGE.name];
   const w = begin(state, env, { forgetters, ...given });
   DOORS.set(w, HOME);
   checksOf(w);

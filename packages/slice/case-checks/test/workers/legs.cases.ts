@@ -51,7 +51,7 @@ async function legsOf(
   );
   const made = await composed(w, await drafted(w, [question], documents));
   const legs = made.evidence.facts.chain?.[0]?.legs ?? assert.fail(`no chain: ${wants(made).join(", ")}`);
-  return { made, legs, materials: made.evidence.facts.materials ?? [] };
+  return { question, legs, materials: made.evidence.facts.materials ?? [] };
 }
 type Leg<Key extends string> = Extract<ChainFinding["legs"][number], Readonly<Record<Key, unknown>>>;
 
@@ -66,7 +66,7 @@ export const Cases = casesObject({
       const issuer = { name: "Pier Institute" };
       const { document, norm } = await normOf(w, { kind: "standard", citation: "PC 7-2020", issuer, detail });
       const target = { kind: "standard", norm, portion: null };
-      const { legs, materials } = await legsOf(w, [target], [document], [{ entity: port }]);
+      const { question, legs, materials } = await legsOf(w, [target], [document], [{ entity: port }]);
       const { standard } = legs[0] as Leg<"standard">;
       const { binding, ...said } = standard;
       assert.deepEqual(said, {
@@ -84,6 +84,8 @@ export const Cases = casesObject({
         [material?.travels.as, material?.text, material?.travels.as === "passages_only" && material.travels.access],
         ["passages_only", null, "paywalled"],
       );
+      // Its passages are quoted, so somebody looks through it first as through any other.
+      assert.ok(wants(await composed(w, await drafted(w, [question], []))).includes("home_details_check"));
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer

@@ -37,7 +37,11 @@ const LEG: { readonly [K in LegTarget["kind"]]: (making: Making, target: Of<K>, 
   content: (making, target) => {
     const material = making.stated(target.document);
     const [piece] = contentNamed(making.state.given.contents, making.ctx, [target]);
-    if (material === null || piece == null || piece.text.words === null) return null;
+    if (material === null || piece == null) return null;
+    // A document cited whole quotes nothing. What is cited as itself, as part of a photo is, has no words.
+    const isWhole = piece.place.kind === "document";
+    const quoted = piece.text.words ?? (isWhole || piece.text.why === "cited_as_itself" ? "" : null);
+    if (quoted === null) return null;
     const cited = making.cited.get(target.document) ?? new Map();
     making.cited.set(target.document, cited.set(target.address, { address: target.address, place: piece.place }));
     // Neither the leg's address nor the passage's is the record's own where the fingerprint is sealed.
@@ -48,15 +52,15 @@ const LEG: { readonly [K in LegTarget["kind"]]: (making: Making, target: Of<K>, 
       capture: material.stated,
       extent: piece.place,
       chain: piece.chain,
-      quoted: piece.text.words,
+      quoted,
       address,
     };
-    const passage = piece.place.kind === "document" ? asRecorded : asCarried(making, material, asRecorded);
+    const passage = isWhole ? asRecorded : asCarried(making, material, asRecorded);
     if (passage === null) return null;
     return {
       target: { ...target, address },
       version: piece.capture === material.own ? { capture: material.stated } : "undetermined",
-      passages: piece.place.kind === "document" ? [] : [passage],
+      passages: isWhole ? [] : [passage],
     };
   },
   inquiry: (_, target) => ({ target }),

@@ -76,7 +76,8 @@ type Alike = Pick<Material, "sha256" | "document" | "text" | "travels">;
 async function travelsStated(making: Making, one: Stated, isRelied: boolean): Promise<Travels | null> {
   const { travels, material: document } = one;
   const cited = making.standards.get(document);
-  if (cited !== undefined) return cited;
+  // The passages of a standard are quoted all the same, so somebody looks through what holds it first.
+  if (cited !== undefined && travels.as !== "unchecked") return cited;
   const wantsOr = (wanted: Parameters<Making["want"]>[0]): Travels | null => {
     const isPhoto = one.is === "photo" || ("is" in travels && travels.is === "photo");
     if (!isRelied && !isPhoto) return { as: "fingerprint" };
