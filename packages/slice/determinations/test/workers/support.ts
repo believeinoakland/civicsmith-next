@@ -52,22 +52,27 @@ export async function placed(w: World, its: string, date: JsonValue): Promise<vo
 
 const bound = (date: string | null, document: string) =>
   date === null ? { stated: false } : { stated: true, date: day(date), cites: { document, extent: paragraph(0) } };
+/** The one edition there is of each standard. */
+const EDITION = "2000";
 /** A policy whose text is a document of the team's, in force over the days given, of a league of ports or of the office
- *  given; limited to a project where one is named. */
+ *  given; limited to a project where one is named, and with a text in further documents too where they are. A standard is
+ *  one that is paid for, whose text is kept inside the team. */
 export async function norm(
   w: World,
   citation: string,
   [from, to]: readonly [string | null, string | null] = ["2000-01-01", "2030-12-31"],
   office: string | null = null,
   only: typeof DUES | null = null,
+  kind: "policy" | "standard" = "policy",
+  beside: readonly string[] = [],
 ) {
   const { document } = await bring(w, `${citation}: a lease is put to a vote.`);
   if (only !== null) await limit(w, document, [only]);
   const { id } = await w.done("ann", declareNorm, {
     citation,
-    kind: "policy",
+    kind,
     issuer: office === null ? { name: "The League of Ports" } : { entity: office },
-    held: { state: "text", text: [{ document, extent: paragraph(0) }] },
+    held: { state: "text", text: [document, ...beside].map((one) => ({ document: one, extent: paragraph(0) })) },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
     period: { start: bound(from, document), end: bound(to, document) },
     basis: null,
@@ -75,12 +80,20 @@ export async function norm(
     reason: "The port measures itself by it.",
     inquiry: null,
     restrictedTo: only === null ? null : [only],
-    detail: null,
+    detail:
+      kind === "policy"
+        ? null
+        : { designation: citation, edition: EDITION, editionDate: null, access: "paywalled", target: null },
   } as never);
-  return { norm: id as string, document: document as string };
+  return { norm: id as string, document: document as string, kind };
 }
-/** Has an office adopt a policy, by a resolution of its own, and answers what withdraws that. */
-export async function adopts(w: World, its: { readonly norm: string }, office: string, from = "2020-01-01") {
+/** Has an office adopt a policy or a standard, by a resolution of its own, and answers what withdraws that. */
+export async function adopts(
+  w: World,
+  its: { readonly norm: string; readonly kind: "policy" | "standard" },
+  office: string,
+  from = "2020-01-01",
+) {
   const by = await norm(w, "Resolution 7", undefined, office);
   const { id } = await w.done("ann", recordAdoption, {
     norm: its.norm,
@@ -88,7 +101,7 @@ export async function adopts(w: World, its: { readonly norm: string }, office: s
     act: { norm: by.norm },
     cites: { document: by.document, extent: paragraph(0) },
     from: { date: from },
-    detail: null,
+    detail: its.kind === "policy" ? null : { edition: EDITION, localAmendments: [], mode: "voluntary" },
     reason: "The board adopted it.",
   });
   return () => w.done("ann", withdrawBinding, { fact: id, reason: "It was read wrong." });
