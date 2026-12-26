@@ -35,3 +35,9 @@
 - 23:05 962 = sm-24-c merging (nwkk4nxer). case-signing at 7b230ef15: its LANDER reads that commit. FOUR jobs run: assistant, b3, filings, projects. NEXT: screens-question.
 - 23:10 filings' FIRST HALF done (99e1c5981), all unread: read by H's blind check. 962 MERGED. H starts with say-24-h.txt once 935 is on main.
 - 23:10 STARTED screens-question. NEXT when a place is free: ui/ai (script to write), ui/home.
+- 23:20 b3 READY at 136b95741: LANDING before 965 (sm-b4-docket; Arch #17 told). ids njtd3tgv7,ng8hb8z2k,n320bd9m7,n9v8469zv,nsa0x37dr. Then case-signing, after 965.
+- 23:22 Arch #17: b3 first, 965 after (it waits for n5ebpyxhx, n7rk0wb7r). case-signing may be joined early on claude/sm-b4-docket + b3, lands after 965. qnfy9zqzn open with Bob (a small unit later).
+- 23:28 960 MERGED. STARTED screens-ai (ui-ai, then ui-ai-panel). screens-home READY, lands after question and projects; start when a place is free.
+- 23:33 966 = b3; mends after 136b95741 being READ, auto-merge OFF; then merged.sh 966 with its five ids. Owed: slice/citing refuses a benchmark named as a duty at concluding.
+- 23:40 966 at 196b8dfea read by the coordinator, sound; merged.sh runs. Then case-signing joined on it (+ sm-b4-docket).
+- 23:45 966 (b3) MERGED: unit B whole.
