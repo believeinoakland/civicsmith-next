@@ -7,6 +7,7 @@ import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 type Met = Codes<
   | CaseFacts.RiskTier
   | CaseFacts.SearchLevel
+  | At<CaseFacts.AgainstOffice, "criteria">
   | At<CaseFacts.AgainstOffice, "cause">
   | CaseFacts.CitedVersion
   | At<CaseFacts.AcceptedWork, "recreated">
@@ -60,6 +61,7 @@ export const caseFacts = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
     content: "The words of documents the team holds",
     documents: "Documents the team holds",
     internet: "The internet",
+    none_cited: "No rule or duty is cited",
     not_established: "because it has not been established",
     recreated: "Worked out again",
     recreated_in_part: "Worked out again in part",

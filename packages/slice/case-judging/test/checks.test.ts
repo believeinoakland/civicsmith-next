@@ -793,7 +793,8 @@ test("a standard whose text is not known to be free travels as the passages reli
     has("material_not_presentable", on(access, { as: "fingerprint" }), { finding: "lease", leg: 2, material: MEMO });
   }
   clean("standard_text_carried", on("free", whole));
-  has("material_not_presentable", on("free", passages), { material: MEMO });
+  // Where the one named is free, another text there that no leg names isn't.
+  clean("material_not_presentable", on("free", passages));
   // How its text may be had is said one way by the document and by the leg on the standard it holds.
   // canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
   has("material_not_presentable", on("paywalled", { ...passages, access: "reading_room" }), { material: MEMO });
@@ -991,7 +992,7 @@ test("a long line of findings that each claim a violation is judged in time that
 });
 
 // canon:nh6ewp — The published form of an obligation-against-act finding
-test("each part of a finding against an office is in words and taken from legs of that finding", () => {
+test("each part of a finding against an office is in words and taken from legs of that finding, or none is cited", () => {
   const check = "office_finding_unsupported";
   const part = { says: "It was so", legs: [0] };
   const sound: NonNullable<ChainFinding["againstOffice"]> = {
@@ -1014,6 +1015,21 @@ test("each part of a finding against an office is in words and taken from legs o
     { recommendation: "" },
   ])
     has(check, on(over), { finding: "lease" });
+
+  const none = (...on: CaseLeg[]) => ({
+    chain: [
+      finding({ againstOffice: { ...sound, criteria: "none_cited", condition: part }, legs: [minutesLeg, ...on] }),
+    ],
+  });
+  const binding = (answer: "binds" | "benchmark" | "undetermined", body: string) =>
+    onStandard({ binding: { answer, body, because: "It says so" } });
+  const owed = everyForm().chain[0]?.legs.find((leg) => "occurrence" in leg);
+  assert.ok(owed && "occurrence" in owed);
+  const owedBy = (name: string): CaseLeg => ({ ...owed, occurrence: { ...owed.occurrence, owedBy: name } });
+  clean(check, none());
+  clean(check, none(binding("benchmark", "The clerk"), binding("binds", "The Port"), owedBy("The Port")));
+  for (const leg of [binding("binds", "The clerk"), binding("undetermined", "The clerk"), owedBy("The clerk")])
+    has(check, none(leg), { finding: "lease" });
 });
 
 // canon:b89akp — The fence sits on the provenance chain, and every hop names who

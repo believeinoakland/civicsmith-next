@@ -244,6 +244,8 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       finding.question,
       finding.claim,
       ...officeTexts(finding.againstOffice),
+      ...(finding.againstOffice?.criteria === "none_cited" ? [say("office.criteria_none_cited")] : []),
+      ...(finding.againstOffice?.cause === "not_established" ? [say("office.cause_not_established")] : []),
       ...(strength === undefined ? [] : [strengthWords(say, strength)]),
     ];
     ofFindings.set(finding, made);

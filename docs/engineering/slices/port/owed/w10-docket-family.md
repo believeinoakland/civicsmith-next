@@ -33,11 +33,6 @@
 
 ## Owed by others
 
-- `slice/case-checks`: a side that a case states of a conflict (`CarriedSide.says`) holds the words of that side exactly as `slice/contradiction` gives them (`SideShown.words`), and it cites a claim that a side is at the finding, or the leg, whose claim it is, and any other side at the leg that names it or the document it is in (`CarriedSide.at`). By these it is known afterwards which conflict an edition disclosed.
-- `slice/case-preparation`: its start takes `docketSigning: DocketSigning` in place of `docket`, and it fills `registerLateDisclosures`. Until then `docketOwes` says that late disclosures were not looked for.
-- `slice/reevaluation`: it takes `signing: DocketSigning` for `undisclosedOf`, and `docket` for `docketMovedAfter`.
-- `slice/litigation-holds`: it takes `docket` for `docketMovedAfter` and `pressureOf`; `app/plane` hands it `docketExpungedUnderHold`, `docketInboxExpungedUnderHold` and `signingExpungedUnderHold`, with `over` as each gives it, and `publishedRemovedUnderHold` of `slice/publication` with `over` as `null`, since that feed is asked of no one thing. All stay unfilled until then.
-- `slice/action`, `slice/plans`: `fileFor` takes what `foreseeFiling` answered in the same call, asked before the transaction is open.
 - Whoever draws the screens on which an owner prepares and signs an entry: what `EntryTold` of `slice/docket-signing` says beside the entry has no sentences yet (`gy6n52`). An item's own sentence can hold no code, so that an entry stopped (`sign_again`) and a late disclosure name the edition or the entry, and the screen says why by `foreignCodeWord`. Nor has what `beforeDeletion` answers but by `screen.deletion.*`.
 - `tools/template`: its consumer asks for the present instant as its wake while a hold keeps it from going on, and by the scheduler's contract the alarm then fires again and again until the hold ends (`gcrkad`, `18xbfb`). Read, not measured. The canon has no entry for `tools/template`, so it takes no notice: the coordinator has it.
 - `kernel/record-forms` (`contract.ts:347`), `kernel/record` (`src/expunge.ts:56`, a test) and `kernel/store` (`contract.ts:786`, `1487`, `1508`, `1514`, `1519`, `src/expunge.ts:114`, `src/files.ts:355`, `359`, two tests) cite `mtb4xp`, which the fold retires, and change when their contracts are next opened.

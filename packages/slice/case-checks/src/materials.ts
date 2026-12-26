@@ -37,6 +37,7 @@ import {
   WROTE,
 } from "./said.ts";
 import { type AcknowledgedAct, acknowledgedIn, standingOf } from "./standing.ts";
+import { UnfreeTexts } from "./unfree.ts";
 
 /** What an owner acknowledges of a document that nothing confirms: that document, as it stands, with what is lacking.
  *  When it was asked for again is no part of it. */
@@ -47,11 +48,12 @@ export const shownLacking = (making: Making, one: Stated) =>
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 export async function materialsStated(making: Making): Promise<readonly CopyMaterial[] | null> {
   const stated: CopyMaterial[] = [];
+  const unfree = await UnfreeTexts.of(making);
   let isWhole = true;
   for (const { material, reliedOn } of making.reach.materials) {
     const one = making.stated(material);
     // Each is asked, whatever the one before it lacks, so that all that is wanted is told at once.
-    const made = one === null ? null : await materialStated(making, one, reliedOn);
+    const made = one === null ? null : await materialStated(making, one, reliedOn, unfree);
     if (made === null) isWhole = false;
     else stated.push(made);
   }
@@ -61,13 +63,21 @@ export async function materialsStated(making: Making): Promise<readonly CopyMate
   return isUnnamed ? stated.sort((a, b) => (a.sha256 < b.sha256 ? -1 : 1)) : stated;
 }
 
-async function materialStated(making: Making, one: Stated, isRelied: boolean): Promise<CopyMaterial | null> {
-  const travels = await travelsStated(making, one, isRelied);
+async function materialStated(
+  making: Making,
+  one: Stated,
+  isRelied: boolean,
+  unfree: UnfreeTexts,
+): Promise<CopyMaterial | null> {
+  const travels = await travelsStated(making, one, isRelied, unfree);
   if (travels === null) return null;
   making.travelling.set(one.material, travels);
   // Of one that travels as its fingerprint, or by its passages, no file of its own goes along.
   const isCarried = travels.as !== "fingerprint" && travels.as !== "passages_only";
-  making.files.push(...one.files.filter(({ is }) => isCarried || is === "attestation"));
+  const isInArchive = travels.as === "whole" && travels.container !== null;
+  making.files.push(
+    ...one.files.filter(({ is }) => is === "attestation" || (isCarried && (is !== "container" || isInArchive))),
+  );
   const alike = {
     sha256: one.stated,
     document: one.material,
@@ -87,11 +97,17 @@ type Alike = Pick<Material, "sha256" | "document" | "text" | "travels">;
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
 // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
 // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
-async function travelsStated(making: Making, one: Stated, isRelied: boolean): Promise<Travels | null> {
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+async function travelsStated(
+  making: Making,
+  one: Stated,
+  isRelied: boolean,
+  unfree: UnfreeTexts,
+): Promise<Travels | null> {
   const { travels, material: document } = one;
-  const cited = making.standards.get(document);
+  const cited = making.standards.get(document) ?? (await unfree.heldTo(one));
   // The passages of a standard are quoted all the same, so somebody looks through what holds it first.
-  if (cited !== undefined && travels.as !== "unchecked") return cited;
+  if (cited !== null && travels.as !== "unchecked") return cited;
   const wantsOr = (wanted: Parameters<Making["want"]>[0]): Travels | null => {
     const isPhoto = one.is === "photo" || ("is" in travels && travels.is === "photo");
     if (!isRelied && !isPhoto) return { as: "fingerprint" };
@@ -100,10 +116,8 @@ async function travelsStated(making: Making, one: Stated, isRelied: boolean): Pr
   };
   switch (travels.as) {
     case "whole":
-      return {
-        as: "whole",
-        container: travels.is === "document" && travels.container?.travels ? travels.container.capture : null,
-      };
+      // An archive with such a text in another of its files stays, and the document goes without it.
+      return { as: "whole", container: unfree.archiveWith(one) };
     case "photo_copy":
       return {
         as: "photo_copy",

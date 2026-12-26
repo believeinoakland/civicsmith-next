@@ -1794,6 +1794,17 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **927** [Minutes, fiscal years and closed offices go by the body they are of](rulings/927.md). 26 December, a session, under Bob's delegation
 - **928** [Which links a call may see is answered for links taken back too](rulings/928.md). 26 December, a session, under Bob's delegation
 - **929** [A profile says which of its offices a kind of action is brought to](rulings/929.md). 26 December, a session, under Bob's delegation
+- **930** [A letter the team sent isn't kept when it is brought in again after a passage went from it](rulings/930.md). 26 December, Bob
+- **931** [What is told where a passage went from a letter the team sent](rulings/931.md). 26 December, Arch #16, under Bob's delegation
+- **932** [The last six readers of a kept text ask where its words stand](rulings/932.md). 26 December, a session, under Bob's delegation
+- **933** [What the dimensions read out of an expunged document goes with it](rulings/933.md). 26 December, a session, under Bob's delegation
+- **934** [A covered copy goes by the finder's own answer of what a telephone number is](rulings/934.md). 26 December, a session, under Bob's delegation
+- **935** [A word in a column's heading counts as beside the number](rulings/935.md). 26 December, a session, under Bob's delegation
+- **936** [The key by which the marks of removed material are read goes along in both kinds of a team's copy](rulings/936.md). 26 December, Bob
+- **937** [An outsider's reply that holds a whole standard that is sold is listed as received, without its text](rulings/937.md). 26 December, Bob
+- **938** [How a finding against an office says that it cites no rule or duty](rulings/938.md). 26 December, a session, under Bob's delegation
+- **939** [How an escalation stands is read off its acts](rulings/939.md). 26 December, a session, under Bob's delegation
+- **940** [A document that holds a sold standard travels only as the passages relied on, whatever leads the case to it](rulings/940.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

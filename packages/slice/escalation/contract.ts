@@ -180,6 +180,41 @@ import type { Entities, EntityId } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
 import type { LineId, Organisations } from "@civicsmith/substrate-organisations";
 import type { EventId, Time, TimelineSource } from "@civicsmith/substrate-time";
+import { attachAction as attachActionImpl, beforeAttaching as beforeAttachingImpl } from "./src/attaching.ts";
+import { ESCALATION_TYPES as ESCALATION_TYPESImpl } from "./src/bundles.ts";
+import {
+  ESCALATION_ID as ESCALATION_IDImpl,
+  ESCALATION_PACKAGE as ESCALATION_PACKAGEImpl,
+  ESCALATION_PAGE_MAX as ESCALATION_PAGE_MAXImpl,
+  ESCALATION_READINGS as ESCALATION_READINGSImpl,
+} from "./src/declare.ts";
+import { STAGE_EDGES as STAGE_EDGESImpl } from "./src/effects.ts";
+import {
+  escalationsExpungedUnderHold as escalationsExpungedUnderHoldImpl,
+  expungeFromEscalation as expungeFromEscalationImpl,
+} from "./src/expunging.ts";
+import { ESCALATION_ITEMS as ESCALATION_ITEMSImpl } from "./src/items.ts";
+import { answerStage as answerStageImpl, evaluateResponse as evaluateResponseImpl } from "./src/judging.ts";
+import {
+  escalationHistory as escalationHistoryImpl,
+  escalations as escalationsImpl,
+  escalationsOf as escalationsOfImpl,
+  readEscalation as readEscalationImpl,
+} from "./src/listing.ts";
+import {
+  beforeEscalating as beforeEscalatingImpl,
+  declineToEscalate as declineToEscalateImpl,
+  openEscalation as openEscalationImpl,
+  whetherEscalated as whetherEscalatedImpl,
+} from "./src/opening.ts";
+import { escalationActs as escalationActsImpl } from "./src/outward.ts";
+import {
+  changePursuit as changePursuitImpl,
+  endEscalation as endEscalationImpl,
+  takeUpEscalation as takeUpEscalationImpl,
+} from "./src/pursuing.ts";
+import { startEscalation as startEscalationImpl } from "./src/start.ts";
+import { escalationTimeline as escalationTimelineImpl } from "./src/timeline.ts";
 
 // ---- binding ----
 
@@ -191,13 +226,13 @@ import type { EventId, Time, TimelineSource } from "@civicsmith/substrate-time";
  *  is rebuilt once a copy is put back, and no position of a feed is given twice. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
-export declare const ESCALATION_PACKAGE: PackageDeclaration<MeaningScope>;
+export const ESCALATION_PACKAGE: PackageDeclaration<MeaningScope> = ESCALATION_PACKAGEImpl;
 /** What its rows name, for an export. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const ESCALATION_READINGS: OwnerReadings;
+export const ESCALATION_READINGS: OwnerReadings = ESCALATION_READINGSImpl;
 /** An escalation's id kind: prefix `ESCL`, opaque, so that no gap tells of one somebody may not see. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const ESCALATION_ID: IdKind<"ESCL">;
+export const ESCALATION_ID: IdKind<"ESCL"> = ESCALATION_IDImpl;
 /** An escalation's id. */
 export type EscalationId = Id<"ESCL">;
 /** Whether an escalation goes on (rule: how an escalation stands). `suspended` and `stopped` are a member's choice and
@@ -217,7 +252,7 @@ export type EscalationEnding = "restored" | "no_breach";
  *  expunged; the record's history says a fixed sentence. */
 // canon:c9dcdt — State and its transitions are legal for the type
 // canon:414594 — An open or suspended escalation may be stopped directly; stopping one ended or stopped is refused with its own sentence
-export declare const ESCALATION_TYPES: readonly BundleType[];
+export const ESCALATION_TYPES: readonly BundleType[] = ESCALATION_TYPESImpl;
 /** The seven stages, first to last. */
 // canon:q91sqq — The seven stages, and what the protocol shows at any stage
 export type Stage =
@@ -230,7 +265,7 @@ export type Stage =
   | "political_accountability";
 /** The edges a member may move an escalation along: from each stage, those it may go to. */
 // canon:0r1tpf — A member moves an escalation only along an edge of the stage table, and no stage is skipped
-export declare const STAGE_EDGES: {
+export const STAGE_EDGES: {
   readonly documentation: readonly ["notification"];
   readonly notification: readonly ["clock"];
   readonly clock: readonly ["response_evaluation"];
@@ -238,7 +273,7 @@ export declare const STAGE_EDGES: {
   readonly legal_tools: readonly ["sustained_attention", "political_accountability"];
   readonly sustained_attention: readonly ["response_evaluation"];
   readonly political_accountability: readonly ["response_evaluation"];
-};
+} = STAGE_EDGESImpl;
 /** Escalation's handle, given by the composition root to the packages that depend on it. */
 export type Escalations = Branded<object, "Escalations">;
 /** What escalation is given at startup: its store handle; its holds on ops, the record and items, bound with
@@ -282,16 +317,16 @@ export type EscalationStart = {
 // canon:maxbp9 — Nothing the machine writes moves an escalation, and every escalation act is kept with who, when and why, never edited
 // canon:3vfby0 — The proposal is computed from the record at the time of reading
 // canon:6yerxn — A member takes every act that commits the team
-export declare const startEscalation: (
+export const startEscalation: (
   start: EscalationStart,
 ) => Outcome<
   Escalations,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startEscalationImpl;
 /** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
  *  number as 1. */
-export declare const ESCALATION_PAGE_MAX: 200;
+export const ESCALATION_PAGE_MAX: 200 = ESCALATION_PAGE_MAXImpl;
 /** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more that
  *  the call may see follows. */
 // canon:m3nb22 — A count is a disclosure
@@ -366,35 +401,35 @@ export type OpeningFacts = {
 /** Takes a determination, and answers every code by which opening an escalation of it, or declining to, would be
  *  refused, and what the record holds for the reason, `null` where the determination finds no breach. */
 // canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
-export declare const beforeEscalating: Op<
+export const beforeEscalating: Op<
   { readonly determination: string },
   { readonly refusedFor: readonly (NotToEscalate | PositionCode)[]; readonly facts: OpeningFacts | null },
   ArgumentsMalformed | DeterminationUnknown,
   "look"
->;
+> = beforeEscalatingImpl;
 /** Takes a determination and why the breach is worth pursuing, and opens its escalation at `documentation`, for every
  *  norm the determination finds broken. Any one member may, alone. Rung: reasoned. */
 // canon:7bv7sp — An escalation is opened by a member, never the machine, and is refused without a live noncompliant determination
 // canon:s0wwq3 — An escalation pursues one noncompliant determination, and each determined breach keeps its own
 // canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
-export declare const openEscalation: Op<
+export const openEscalation: Op<
   { readonly determination: string; readonly reason: Wording },
   { readonly escalation: EscalationShown },
   ActRefused | NotToEscalate,
   "authored"
->;
+> = openEscalationImpl;
 /** That a member said why the team does not pursue a breach now. */
 // canon:299cvm — A member may record why the team is not pursuing a live noncompliant determination now
 export type Declined = { readonly by: Actor; readonly at: Instant; readonly why: Written };
 /** Takes a determination and why the team does not pursue the breach now, and records it. A later decline, or a later
  *  opening, stands in its place; every one stays readable. Rung: reasoned. */
 // canon:299cvm — A member may record why the team is not pursuing a live noncompliant determination now
-export declare const declineToEscalate: Op<
+export const declineToEscalate: Op<
   { readonly determination: string; readonly reason: Wording },
   { readonly declined: Declined },
   ActRefused | NotToEscalate,
   "authored"
->;
+> = declineToEscalateImpl;
 
 // ---- attaching an action ----
 
@@ -497,7 +532,7 @@ export type Attached = {
  *  with its line, but for a line that the call may not see; and whether anything is withheld. It chooses none. */
 // canon:8fq4m4 — At stage 7 each attachment states one of five purposes and a pursued norm, and requests to the wrong office are refused
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
-export declare const beforeAttaching: Op<
+export const beforeAttaching: Op<
   Omit<AttachAsked, "reason">,
   {
     readonly refusedFor: readonly (AttachRefused | PositionCode)[];
@@ -507,18 +542,18 @@ export declare const beforeAttaching: Op<
   },
   ArgumentsMalformed | EscalationUnknown | ActionUnknown,
   "look"
->;
+> = beforeAttachingImpl;
 /** Takes an attachment and makes it at the escalation's stage. An action is attached to one escalation, at one stage,
  *  as far as anybody who may see both can tell, and stays so. Rung: reasoned. */
 // canon:jytemd — A member attaches a breach action to its escalation with a reason, only at stage 2, 5 or 7, and once
 // canon:q2r0v7 — An action sent on the override grounds is attached only once a member's revision makes it rest on the determination
 // canon:8fq4m4 — At stage 7 each attachment states one of five purposes and a pursued norm, and requests to the wrong office are refused
-export declare const attachAction: Op<
+export const attachAction: Op<
   AttachAsked,
   { readonly escalation: EscalationShown },
   ActRefused | EscalationUnknown | AttachRefused,
   "authored"
->;
+> = attachActionImpl;
 
 // ---- judging a response, and moving ----
 
@@ -546,7 +581,7 @@ export type NotUnanswered = "not_unanswered";
  *  new reply. Compliance in part neither stops the clock nor ends anything. Rung: reasoned. */
 // canon:jd70fs — At stage 4 a member evaluates each response, with a reason, and evaluations are never edited
 // canon:x4e94f — Partial compliance is documented and does not stop the clock
-export declare const evaluateResponse: Op<
+export const evaluateResponse: Op<
   {
     readonly escalation: string;
     readonly seen: string;
@@ -564,7 +599,7 @@ export declare const evaluateResponse: Op<
   | ResponseRefused
   | NotUnanswered,
   "authored"
->;
+> = evaluateResponseImpl;
 /** What meets the condition of a move: the determination, a sending or reply, silence recorded, a date that passed, or
  *  an evaluation. */
 export type MetBy =
@@ -629,7 +664,7 @@ export type StageNotProposed = "stage_not_proposed";
 // canon:nrznn4 — A met trigger proposes the next stage, and a member advances or declines it with a reason; the protocol never advances itself
 // canon:0r1tpf — A member moves an escalation only along an edge of the stage table, and no stage is skipped
 // canon:0qs7q8 — Advancing or declining is refused unless the escalation is open, with its own sentence
-export declare const answerStage: Op<
+export const answerStage: Op<
   {
     readonly escalation: string;
     readonly seen: string;
@@ -640,7 +675,7 @@ export declare const answerStage: Op<
   { readonly escalation: EscalationShown },
   ActRefused | EscalationUnknown | EscalationMoved | EscalationNotOpen | StageUnreachable | StageNotProposed,
   "authored"
->;
+> = answerStageImpl;
 
 // ---- waiting, stopping, ending ----
 
@@ -662,12 +697,12 @@ export type PursuitNotSo = "pursuit_not_so";
 // canon:fqqb1f — An escalation may be stopped
 // canon:414594 — An open or suspended escalation may be stopped directly; stopping one ended or stopped is refused with its own sentence
 // canon:sp6zyd — A stopped escalation may be reopened by a member, with a reason, at the stage where it stopped
-export declare const changePursuit: Op<
+export const changePursuit: Op<
   { readonly escalation: string; readonly seen: string; readonly change: PursuitChange; readonly reason: Wording },
   { readonly escalation: EscalationShown },
   ActRefused | EscalationUnknown | EscalationMoved | EscalationOver | PursuitNotSo | AlreadyEscalated | BreachEnded,
   "authored"
->;
+> = changePursuitImpl;
 /** A member's judgment that took the place of the one that found the breach: which determination, who made it, when,
  *  and why it took that place, in that member's words as `slice/determinations` keeps them. */
 // canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
@@ -726,7 +761,7 @@ export type BreachNotCleared = "breach_not_cleared";
 // canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
 // canon:pra5kr — An escalation ends only when compliance is restored and the consequences are addressed, or when there was no breach after all
 // canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
-export declare const endEscalation: Op<
+export const endEscalation: Op<
   {
     readonly escalation: string;
     readonly seen: string;
@@ -742,21 +777,22 @@ export declare const endEscalation: Op<
   | ConsequencesNotAddressed
   | BreachNotCleared,
   "authored"
->;
+> = endEscalationImpl;
 /** Takes an open or suspended escalation, and puts the caller down as whoever its proposals go to from now on, in place
  *  of whoever that was. Nobody can put another down. Rung: reversible. */
 // canon:149fhq — Any member who can see an item may take it up by one act, which routes its to-dos to them
-export declare const takeUpEscalation: Op<
+export const takeUpEscalation: Op<
   { readonly escalation: string },
   { readonly escalation: EscalationShown },
   ActRefused | EscalationUnknown | EscalationOver,
   "authored"
->;
+> = takeUpEscalationImpl;
 
 // ---- reading ----
 
 /** An escalation as it is listed: its id and project; the determination it pursues, the last of its line, or the one it
- *  ended on; how that carries the breach now; its stage and state; which ending it was, `null` for one not ended, and
+ *  ended on; how that carries the breach now; its stage and state; each stage and state it came
+ *  to, with when, in order, `open` and `documentation` first, one it came to again once more; which ending it was, `null` for one not ended, and
  *  with "no breach" who judged anew, when and why, else `null`; whoever its proposals go to, the first of who took it
  *  up last and who opened it that still takes part in the project, `null` where neither does; and who opened it, when
  *  and why. */
@@ -770,6 +806,7 @@ export type EscalationListed = {
   readonly breach: BreachStands["is"];
   readonly stage: Stage;
   readonly state: EscalationState;
+  readonly reached: readonly { readonly is: Stage | EscalationState; readonly at: Instant }[];
   readonly ended: EscalationEnding | null;
   readonly judgedAnew: JudgedAnew | null;
   readonly with: Actor | null;
@@ -813,17 +850,17 @@ export type EscalationShown = EscalationListed & {
 /** Takes an escalation and answers it whole, as far as the call may see. */
 // canon:3vfby0 — The proposal is computed from the record at the time of reading
 // canon:bhb6we — Every read of an escalation honors the reader's sight, withholding an unseen attached action whole
-export declare const readEscalation: Op<
+export const readEscalation: Op<
   { readonly escalation: string },
   { readonly escalation: EscalationShown },
   ArgumentsMalformed | EscalationUnknown,
   "look"
->;
+> = readEscalationImpl;
 /** Takes a project, a determination, a stage and a state to list by, each `null` for any, a position (or `null`) and a
  *  limit, and answers the escalations the call may see, newest first. To list by something the call may not see answers
  *  none, as by an id that names nothing. */
 // canon:m3nb22 — A count is a disclosure
-export declare const escalations: Op<
+export const escalations: Op<
   {
     readonly project: string | null;
     readonly determination: string | null;
@@ -835,16 +872,16 @@ export declare const escalations: Op<
   EscalationPage<EscalationListed>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = escalationsImpl;
 /** Takes a determination, and answers whether the team pursues it, by the latest of the openings, reopenings and
  *  declines of its line: it was escalated, declined, or neither; and every decline, the latest first. */
 // canon:299cvm — A member may record why the team is not pursuing a live noncompliant determination now
-export declare const whetherEscalated: Op<
+export const whetherEscalated: Op<
   { readonly determination: string },
   { readonly stands: "escalated" | "declined" | "neither"; readonly declines: readonly Declined[] },
   ArgumentsMalformed | DeterminationUnknown,
   "look"
->;
+> = whetherEscalatedImpl;
 /** One act in an escalation's history: its id; what was done, `expunged` being that words of it were removed; from
  *  which stage to which, `null` for one that moves none; the action attached or `null`; what met the condition of an
  *  advance; which ending, `null` for any other act; by whom, when and why, `null` for taking it up, which needs no
@@ -877,12 +914,12 @@ export type EscalationAct = {
  *  and `metBy` leaves out its entries and dates. */
 // canon:maxbp9 — Nothing the machine writes moves an escalation, and every escalation act is kept with who, when and why, never edited
 // canon:bhb6we — Every read of an escalation honors the reader's sight, withholding an unseen attached action whole
-export declare const escalationHistory: Op<
+export const escalationHistory: Op<
   { readonly escalation: string; readonly after: string | null; readonly limit: number },
   EscalationPage<EscalationAct>,
   ArgumentsMalformed | EscalationUnknown | PositionMalformed,
   "look"
->;
+> = escalationHistoryImpl;
 
 // ---- removing what may not be held ----
 
@@ -902,12 +939,12 @@ export declare const escalationHistory: Op<
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
-export declare const expungeFromEscalation: Op<
+export const expungeFromEscalation: Op<
   { readonly acts: readonly string[]; readonly ground: AsData<ExpungeGround>; readonly reason: string },
   { readonly expunged: true },
   ActRefused | NothingThere | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown,
   "authored"
->;
+> = expungeFromEscalationImpl;
 
 // ---- what members are told ----
 
@@ -927,7 +964,7 @@ export type StageProposedCode = "stage_proposed";
 // canon:41geq4 — The feed is judged at the server's own time
 // canon:149fhq — Any member who can see an item may take it up by one act, which routes its to-dos to them
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
-export declare const ESCALATION_ITEMS: readonly [ItemKind<StageProposedCode>];
+export const ESCALATION_ITEMS: readonly [ItemKind<StageProposedCode>] = ESCALATION_ITEMSImpl;
 
 // ---- for the packages above, and readers the root hands on ----
 
@@ -936,24 +973,26 @@ export declare const ESCALATION_ITEMS: readonly [ItemKind<StageProposedCode>];
  *  (`ended`) is never read as a breach put right. */
 // canon:e7erc9 — The plan never moves an escalation
 // canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
-export declare const escalationsOf: (
+export const escalationsOf: (
   escalations: Escalations,
   ctx: CallContext,
   determination: Id<string>,
-) => readonly EscalationListed[];
+) => readonly EscalationListed[] = escalationsOfImpl;
 /** Takes the handle, and returns the source `slice/action-dates` asks for a case's record of actions
  *  (`registerOutwardActSource`, under `escalation`). `read` answers what is public of the project's escalations (rule:
- *  what is public), each act with its day. What was done is said in one of this package's own fixed sentences, one for
+ *  what is public), each act with its day, under its escalation's id. What was done is said in one of this package's own fixed sentences, one for
  *  each kind of act, each stage and each ending, with the office's label in `substrate/entities`, of the office so read
  *  when the escalation was opened (rule: days and offices): no act changes a label, and a correction made since alters
  *  no sentence. No word that a member wrote is in it, a stop's reason is `null`, and an end with "no breach" says that
  *  a member judged anew and found none, with both days, and never that anything was put right. It is `null` where any
- *  part can't be read.
+ *  part can't be read. `sees` answers whether the call may see each escalation asked about, or, for no call, whether
+ *  anything of it is public.
  *
  *  `movedAfter` tells whether that changed: by a public act; where the determination came to rest, or rests no longer,
  *  on a finding not yet published (`determinationsChangedAfter` of `slice/determinations`); and where the attaching of
  *  an action came to be public or is so no longer (`actionsChangedAfter` of `slice/action`). Nothing else changes what
- *  `read` gives, and nothing else moves it, since what moves voids a held check for good. */
+ *  `read` gives, and nothing else moves it, since what moves voids a held check for good. No words it gives are ever
+ *  removed (`expunged`): each sentence is this package's own. */
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
 // canon:nnqd0j — A published record of actions shows "stopped pursuing" with its date, the reason staying inside
 // canon:htx6k7 — A confidential act is seen inside the team and never in anything published
@@ -962,22 +1001,22 @@ export declare const escalationsOf: (
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 // canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
-export declare const escalationActs: (escalations: Escalations) => OutwardActSource;
+export const escalationActs: (escalations: Escalations) => OutwardActSource = escalationActsImpl;
 /** Takes the handle, and returns the lane of the timeline (`registerTimelineSource`, under `escalations`): the acts
  *  that the rule "what is public" gives the timeline, among what the team did, for whatever is asked of the
  *  determination's event or office, under the call's sight. Each item names its escalation and, as its kind, what was
  *  done, an end by its ending. */
 // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
-export declare const escalationTimeline: (escalations: Escalations) => TimelineSource;
+export const escalationTimeline: (escalations: Escalations) => TimelineSource = escalationTimelineImpl;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns this package's own
  *  expungings that went on under a hold, for `slice/litigation-holds` (`registerRemovedUnderHold`), in order, each act
  *  once for each escalation or decline: `over` is what the hold was asked of, the escalation or the determination
  *  declined; and `next` the position to read after, the one given where nothing followed. Internal: it applies no
  *  sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const escalationsExpungedUnderHold: (
+export const escalationsExpungedUnderHold: (
   escalations: Escalations,
   after: string | null,
   limit: number,
-) => ReturnType<RemovedUnderHoldSource>;
+) => ReturnType<RemovedUnderHoldSource> = escalationsExpungedUnderHoldImpl;
