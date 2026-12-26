@@ -318,6 +318,8 @@ export const ITEMS = {
       headings_changed: "The headings of the file are not the ones this register had.",
       register_changed: "What is said of the register has changed since.",
       source_whole: "Its site gives the file only as a whole, and it is too large to be read that way.",
+      period_unconfirmed:
+        "The file says that it covers another period than you confirmed. No row of it came in. Confirm the period, and have it read again.",
       held_from_use: "What came is being held back.",
       stopped: "A member stopped it.",
     },

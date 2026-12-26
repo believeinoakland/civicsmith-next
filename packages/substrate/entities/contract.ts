@@ -12,6 +12,7 @@ import type { BoundLevel, BoundUnchecked, ExtentBounds, Passage } from "@civicsm
 import type { DimensionHold, Grade, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { KindNotDeclared, RecordHold, RowKindTaken } from "@civicsmith/kernel-record";
 import type {
   Actor,
   Clock,
@@ -66,7 +67,7 @@ import {
 import { ENTITIES_READINGS as ENTITIES_READINGSImpl } from "./src/readings.ts";
 import { referencesIn as referencesInImpl } from "./src/resolve.ts";
 import { entitiesResting as entitiesRestingImpl } from "./src/resting.ts";
-import { startEntities as startEntitiesImpl } from "./src/start.ts";
+import { registerEntityRows as registerEntityRowsImpl, startEntities as startEntitiesImpl } from "./src/start.ts";
 
 // ---- shapes as they cross the door ----
 
@@ -231,6 +232,19 @@ export const startEntities: (
   { readonly dimensionCode?: string }
 > = startEntitiesImpl;
 
+/** Takes the handle and entities' hold on the record, and registers `ENTITY_ID` with it as a row kind, or refuses. From
+ *  then on a bundle may cite an entity by an edge, and `heldAndVisible` of `kernel/record` answers every entity held, to
+ *  every call, as every op here does: no document that names one, hidden or purged since, changes that. So a row that
+ *  would tell that somebody looked into an entity is judged by `entitySeen`, and never by the record. Called once, at
+ *  startup, by the composition root. The record names no declared relation. */
+// canon:emc1p6 — A project holds its selection of what bears on its objective by reference, never by copy
+// canon:aj9ta0 — Every edge's target resolves
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const registerEntityRows: (
+  entities: Entities,
+  record: RecordHold,
+) => Outcome<true, KindNotDeclared | RowKindTaken> = registerEntityRowsImpl;
+
 // ---- the registry ----
 
 /** The kinds of entity, a closed list: every kind the registry carries is a legal subject, and no narrower list is
@@ -289,7 +303,7 @@ export type KindUnknown = "kind_unknown";
 export type TextMalformed = "text_malformed";
 /** A person's label or alias holds what `found/jurisdictions`' `contactFinder` reads as a telephone number or a street
  *  address, which is not taken into the record. A street is told only by the words of the active profiles' language. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type ContactInText = "phone_in_text" | "street_address_in_text";
 /** No entity has that id. */
 export type EntityUnknown = "entity_unknown";
@@ -664,7 +678,8 @@ export const entityDirectory: Op<
   "look"
 > = entityDirectoryImpl;
 
-/** Takes an entity, and answers its standing declared relations, both directions. */
+/** Takes an entity, and answers its standing declared relations, both directions. Admitted to the scheduler's class too,
+ *  for the housekeeping of a package whose work a relation bears on. */
 export const relationsOf: Op<
   { readonly entity: string },
   readonly DeclaredRelation[],

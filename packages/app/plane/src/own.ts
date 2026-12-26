@@ -133,6 +133,18 @@ import {
   type Reevaluating,
   reevaluationRebuild,
 } from "@civicsmith/slice-reevaluation";
+import {
+  REGISTER_IMPORTS_PACKAGE,
+  REGISTER_IMPORTS_READINGS,
+  type RegisterImports,
+  registerImportsRebuild,
+} from "@civicsmith/slice-register-imports";
+import {
+  REGISTER_LIST_PACKAGE,
+  REGISTER_LIST_READINGS,
+  type RegisterList,
+  registerListRebuild,
+} from "@civicsmith/slice-register-list";
 import { REGISTERS_PACKAGE, REGISTERS_READINGS, type Registers, registersRebuild } from "@civicsmith/slice-registers";
 import { RENDITIONS_PACKAGE, RENDITIONS_READINGS } from "@civicsmith/slice-renditions";
 import { RESTORE_PACKAGE, RESTORE_READINGS } from "@civicsmith/slice-restore";
@@ -259,7 +271,9 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   FOLLOW_READINGS_PACKAGE,
   FOLLOWING_PACKAGE,
   WATCHES_PACKAGE,
+  REGISTER_LIST_PACKAGE,
   REGISTERS_PACKAGE,
+  REGISTER_IMPORTS_PACKAGE,
   FIND_PACKAGE,
   STANDING_PACKAGE,
   IMPORT_KEEPING_PACKAGE,
@@ -348,7 +362,9 @@ export const READINGS: readonly OwnerReadings[] = [
   FOLLOW_READINGS_READINGS,
   FOLLOWING_READINGS,
   WATCHES_READINGS,
+  REGISTER_LIST_READINGS,
   REGISTERS_READINGS,
+  REGISTER_IMPORTS_READINGS,
   IMPORT_KEEPING_READINGS,
   IMPORT_READINGS,
   IMPORT_LENS_READINGS,
@@ -386,6 +402,7 @@ export const RESTING: readonly Declared[] = [
   OPERATIONS_PACKAGE,
   FOLLOW_READINGS_PACKAGE,
   REGISTERS_PACKAGE,
+  REGISTER_IMPORTS_PACKAGE,
   INQUIRY_PACKAGE,
   STEPS_PACKAGE,
   UNDERSTANDING_PACKAGE,
@@ -456,7 +473,9 @@ export const rebuildsOf = (made: {
   readonly readings: FollowReadings;
   readonly following: Following;
   readonly watches: Watches;
+  readonly list: RegisterList;
   readonly registers: Registers;
+  readonly bringingIn: RegisterImports;
   readonly finding: Finding;
   readonly reevaluating: Reevaluating;
   readonly stances: ProjectStances;
@@ -491,7 +510,9 @@ export const rebuildsOf = (made: {
   followingRebuild(made.following),
   followReadingsRebuild(made.readings),
   watchesRebuild(made.watches),
+  registerListRebuild(made.list),
   registersRebuild(made.registers),
+  registerImportsRebuild(made.bringingIn),
   findRebuild(made.finding),
   reevaluationRebuild(made.reevaluating),
   projectStancesRebuild(made.stances),

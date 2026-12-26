@@ -25,7 +25,9 @@ import {
   registerClassResolver,
   registerSightProducer,
 } from "@civicsmith/kernel-ops";
+import { bindRecordPackage, createRecord, RECORD_PACKAGE, type RecordHold } from "@civicsmith/kernel-record";
 import {
+  bindEveryScope,
   bindPackage,
   type Clock,
   openStore,
@@ -165,6 +167,8 @@ export type World = {
   /** How the passage judge answers for a document: not released for use, or not one whose passage it finds inside;
    *  every other passage it finds inside. */
   readonly judged: Map<string, "held" | "outside" | "untold">;
+  /** Binds the record beside entities, and answers entities' hold on it. */
+  record(): RecordHold;
   /** Purges the whole store, no hold standing. */
   purgeWhole(): Promise<void>;
   purgeDocument(document: DocumentId): Promise<void>;
@@ -180,11 +184,8 @@ export async function world(
 ): Promise<World> {
   const clock = testClock();
   const storeName = value(parseStoreName("harbor-team"));
-  const store = value(
-    openStore(state.storage, storeName, clock, {
-      fill: (bytes) => crypto.getRandomValues(bytes),
-    }),
-  );
+  const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+  const store = value(openStore(state.storage, storeName, clock, randomness));
   value(registerHoldCheck(store, async () => false));
   const own = value(bindPackage(store, ENTITIES_PACKAGE));
   const ops = createOps<never, never>(clock);
@@ -251,6 +252,10 @@ export async function world(
     documents,
     hidden,
     judged,
+    record() {
+      const { meaning } = value(bindEveryScope(store, RECORD_PACKAGE));
+      return value(bindRecordPackage(createRecord(clock, randomness), meaning, ENTITIES_PACKAGE, []));
+    },
     async purgeWhole() {
       value(await purge(store, storeName, { form: "whole" }));
     },

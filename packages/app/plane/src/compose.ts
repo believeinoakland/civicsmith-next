@@ -368,18 +368,17 @@ import { REEVALUATION_ITEMS, REEVALUATION_PACKAGE, startReevaluation } from "@ci
 import {
   ALERT_KEY,
   interestSource,
+  REGISTER_IMPORTS_BUNDLES,
+  REGISTER_IMPORTS_PACKAGE,
   REGISTER_WORK,
   REGISTERS_ITEMS,
+  registerImportsResting,
   registerInterestTurns,
   standingBehind as registersBehind,
+  startRegisterImports,
 } from "@civicsmith/slice-register-imports";
-import {
-  REGISTERS_BUNDLES,
-  REGISTERS_PACKAGE,
-  registersResting,
-  rowPlaces,
-  startRegisters,
-} from "@civicsmith/slice-registers";
+import { REGISTER_LIST_PACKAGE, REGISTERS_BUNDLES, startRegisterList } from "@civicsmith/slice-register-list";
+import { REGISTERS_PACKAGE, registersResting, rowPlaces, startRegisters } from "@civicsmith/slice-registers";
 import { RENDITIONS_PACKAGE, startRenditions } from "@civicsmith/slice-renditions";
 import {
   RESTORE_ITEMS,
@@ -484,6 +483,7 @@ import {
   entitiesResting,
   entityOf,
   entitySeen,
+  registerEntityRows,
   registerPassageJudge,
   startEntities,
 } from "@civicsmith/substrate-entities";
@@ -855,6 +855,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       clock,
     ),
   );
+  kept(registerEntityRows(entities, recordOf(ENTITIES_PACKAGE)));
   kept(registerEntityReader(looks, (ctx, entity) => entitySeen(entities, ctx, entity)));
   kept(
     registerPassageJudge(
@@ -1004,6 +1005,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     SWEEPS_PACKAGE,
     FOLLOW_READINGS_PACKAGE,
     WATCHES_PACKAGE,
+    // It asks the package after it what the document was.
+    REGISTER_IMPORTS_PACKAGE,
     REGISTERS_PACKAGE,
     FIND_PACKAGE,
     STANDING_PACKAGE,
@@ -1673,6 +1676,19 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       obligations,
     }),
   );
+  const list = kept(
+    startRegisterList({
+      ...holds(REGISTER_LIST_PACKAGE),
+      ...common,
+      ...intake,
+      reviewing,
+      record: recordOf(REGISTER_LIST_PACKAGE, REGISTERS_BUNDLES),
+      time,
+      // No profile lists a register yet, so a team brings in those its members name. The federal
+      // limit on campaign finance data is told whatever its profiles state.
+      listed: (view) => ({ registers: [], ...publicRegisters(view) }),
+    }),
+  );
   const registers = kept(
     startRegisters({
       ...holds(REGISTERS_PACKAGE),
@@ -1682,17 +1698,29 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       reviewing,
       withholding,
       derived: derivedOf(REGISTERS_PACKAGE),
-      record: recordOf(REGISTERS_PACKAGE, REGISTERS_BUNDLES),
-      work: workOf(REGISTERS_PACKAGE, [REGISTER_WORK]),
-      items: itemsOf(REGISTERS_PACKAGE, REGISTERS_ITEMS),
-      secrets: kept(bindSecretsPackage(credentials.sealed, REGISTERS_PACKAGE.name, [ALERT_KEY])),
-      acts,
+      record: recordOf(REGISTERS_PACKAGE),
+      list,
       contents,
+      entities,
+    }),
+  );
+  const bringingIn = kept(
+    startRegisterImports({
+      ...holds(REGISTER_IMPORTS_PACKAGE),
+      ...common,
+      ...intake,
+      reviewing,
+      withholding,
+      derived: derivedOf(REGISTER_IMPORTS_PACKAGE),
+      record: recordOf(REGISTER_IMPORTS_PACKAGE, REGISTER_IMPORTS_BUNDLES),
+      work: workOf(REGISTER_IMPORTS_PACKAGE, [REGISTER_WORK]),
+      items: itemsOf(REGISTER_IMPORTS_PACKAGE, REGISTERS_ITEMS),
+      secrets: kept(bindSecretsPackage(credentials.sealed, REGISTER_IMPORTS_PACKAGE.name, [ALERT_KEY])),
+      registers,
+      list,
+      acts,
       following,
       entities,
-      // No profile lists a register yet, so a team brings in those its members name. The federal
-      // limit on campaign finance data is told whatever its profiles state.
-      listed: (view) => ({ registers: [], limits: publicRegisters(view).limits }),
     }),
   );
   const importKeeping = kept(
@@ -1897,7 +1925,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       const behind = [
         actsBehind(acts, "watch"),
         followingBehind(following),
-        registersBehind(registers),
+        registersBehind(bringingIn),
         importsStandingBehind(arrivals),
       ];
       const said = await Promise.all(behind.map((read) => read(member)));
@@ -1932,6 +1960,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       NBF: apart,
       CASE: apart,
       THEME: apart,
+      ENT: apart,
     })(asked);
   const resting: Readonly<Record<string, RestingReader>> = {
     [ENTITIES_PACKAGE.name]: entitiesResting(entities),
@@ -1953,6 +1982,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [OPERATIONS_PACKAGE.name]: actsResting(operating),
     [FOLLOW_READINGS_PACKAGE.name]: followsResting(readings),
     [REGISTERS_PACKAGE.name]: registersResting(registers),
+    [REGISTER_IMPORTS_PACKAGE.name]: registerImportsResting(bringingIn),
     [INQUIRY_PACKAGE.name]: inquiryResting(reading),
     [STEPS_PACKAGE.name]: stepsResting(steps),
     [UNDERSTANDING_PACKAGE.name]: hypothesesResting(understanding),
@@ -1971,8 +2001,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const rowsAt = rowPlaces(registers);
   kept(registerRowPlaces(contents, rowsAt));
   kept(registerRegisterFiles(text, rowsAt.holds));
-  kept(registerInterestSource(readings, interestSource(registers)));
-  kept(registerInterestTurns(registers, interestTurns(readings)));
+  kept(registerInterestSource(readings, interestSource(bringingIn)));
+  kept(registerInterestTurns(bringingIn, interestTurns(readings)));
 
   for (const register of [
     () => tiesHypotheses(ties, isHypothesis),
@@ -2115,7 +2145,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     readings,
     following,
     watches,
+    list,
     registers,
+    bringingIn,
     finding,
     reevaluating,
     stances,

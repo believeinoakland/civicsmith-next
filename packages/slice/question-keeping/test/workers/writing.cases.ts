@@ -133,6 +133,21 @@ export const Cases = casesObject({
     },
 
   // canon:gse9ge — Retirement is refused while a live edge cites the item
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "a question that a project cites is dismissed and divided by nobody who sees the project, who are told by what; others do it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [ann, bo] = [await w.as("ann"), await w.as("bo")];
+      const question = asked(w, ann, { legs: [on(content(await w.document(null)))] });
+      const selection = await w.select(DUES, question.id, "cy");
+      const refused = { ok: false, code: "rested_on", items: [selection] };
+      assert.deepEqual(write(w, ann, question, "set_aside", { state: "dismissed" }), refused);
+      assert.deepEqual(divide(w, ann, question), refused);
+      const deferred = wrote(w, ann, question, "set_aside", { state: "deferred" });
+      assert.equal(wrote(w, bo, deferred, "set_aside", { state: "dismissed" }).state, "dismissed");
+    },
+
+  // canon:gse9ge — Retirement is refused while a live edge cites the item
   // canon:cqpe2q — A cascade flags every direct dependent
   "a retirement is one event for a question that rests there unseen, and for one that rested there once": async (
     state,

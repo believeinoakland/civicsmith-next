@@ -4,7 +4,8 @@ import type { Stretch } from "@civicsmith/found-redaction";
 import type { RemovalPlace } from "@civicsmith/intake-withholding";
 
 /** What is covered, by its letters, with the part of the document each stands in, once for each place it stands at;
- *  none for what a machine read in a picture, where the place alone says what is left out. */
+ *  none for what a machine read in a picture, where the place alone says what is left out, nor for a number told apart
+ *  from what is joined to it, which stands where that does. */
 export type Letters = { readonly letters: string; readonly at: readonly Extent[] };
 
 /** A text's letters and digits alone, by which an address is told however it is spaced and marked, with where in the text

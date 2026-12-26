@@ -25,6 +25,7 @@ export const REMEDIES = {
     hunch_uncleared: "Write another version from this one, in which that stays a hunch, and conclude on that.",
     question_aside: "Reopen the question, then conclude it.",
   },
+  connect_register_alerts: { source_unread: "Try again in a few minutes." },
   declare_obligation: {
     amount_held:
       "Say what has to be done without the amount. The figure itself is entered from its document, on Money trail.",
