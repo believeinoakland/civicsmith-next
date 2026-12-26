@@ -49,7 +49,10 @@ function partiesOf(state: ContractsState, ctx: CallContext, contract: EntityId):
   return read.value ? { parties: "recorded" } : { parties: "none_recorded" };
 }
 
-/** The contract's record, with whether any party is recorded. */
+/** The contract's record, with whether any party is recorded; or, where it has none, that, with what the call is told
+ *  went from its joins, which need no record. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export async function readContractRun(
   state: ContractsState,
   ctx: CallContext,
@@ -60,7 +63,15 @@ export async function readContractRun(
   const contract = contractOf(state, ctx, args.value.contract);
   if (contract === null) return refuse("not_a_contract");
   const index = indexed(state, contract);
-  if (index === null) return refuse("record_absent");
+  if (index === null) {
+    const removed = joinsRemoved(state, ctx, contract);
+    if (removed.length === 0) return refuse("record_absent");
+    const facts = removed.flatMap(({ document, on }) => [
+      { name: "removed_from", value: document },
+      { name: "removed_on", value: on },
+    ]);
+    return refuse("record_absent", { facts });
+  }
   return accept({
     ...seen(state, ctx, recordOf(state, ctx, contract, index)),
     parties: partiesOf(state, ctx, contract),

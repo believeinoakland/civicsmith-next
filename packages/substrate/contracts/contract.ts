@@ -226,12 +226,15 @@ export type Clause = {
   readonly requires: readonly ClauseRequirement[];
 };
 
-/** A document amends the text, and the caller may not see it: neither the document nor its id is told. */
+/** What a later version is to the one before isn't told to the caller: a document amends the text and the caller may not
+ *  see it, and neither the document nor its id is told; or the version reads the text before it again, which the caller
+ *  isn't told. The two read alike, so neither says that something went. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export type AmendmentWithheld = "withheld";
 
 /** One version of a contract's terms: its number; the passages its text is held as; the document that amends the
- *  text, withheld from a caller who may not see it, or `null` for the first; who held it and when; and its clauses. A
+ *  text, withheld from a caller who may not see it, or `null` for the first, and for one that reads again the text before
+ *  it, to whoever that one's `removed` tells so (`AmendmentWithheld`); who held it and when; and its clauses. A
  *  passage, a clause or a requirement in a document the caller may not see is left out; and from everybody, one read in
  *  a file that its document has no more, having given way to another. Of what was so read, `removed` tells whoever may see
  *  that document that something went, and the day (`removedNotes` of `kernel/passages`), whatever is read again since; it
@@ -254,7 +257,8 @@ export type TermsVersion = {
  *  stated, which never reads as "always" or "current"; or, to a caller who may not see the passage of the clause it
  *  cites, or to anyone once that passage was read in a file that its document has no more, withheld, which says neither
  *  its value nor its clause; and in the latter case `removed` tells whoever may see that document that it went, and the
- *  day, as in `TermsVersion`, until the period is set anew. */
+ *  day, as in `TermsVersion`, until a clause the caller may see states the bound. So one set to not stated since reads
+ *  withheld to them, and not stated to anybody else. */
 // canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export type PeriodBound =
@@ -372,14 +376,16 @@ export const setKind: Op<
 
 /** Takes a contract, the citation its text is known by (from which, with the profiles, the instrument's key is
  *  composed on the first version), the passages of the held text, the document that amends it (`null` for the first)
- *  and the latest version it follows (`null` for the first), and holds the next version of its terms, as the
- *  caller's act. Where the citation names the contracts source of a body the profiles mark as publishing no contract
- *  or purchase order numbers and states no number, the terms are held all the same, from the captured text cited by
- *  document and passage, under the instrument whose key reads unpublished at source. The instrument is fixed by the
- *  first version: a later version's citation is not read for a key, so a number cited by an amendment changes
- *  neither the instrument nor its clauses' references. Every passage, and the amending document, must be in use, and
- *  each passage inside its document as far as the record can tell. It carries no rung, on the ground of an
- *  observation. */
+ *  and the latest version it follows (`null` for the first), and holds the next version of its terms, as the caller's
+ *  act. No document amends it either where it reads again the text of that latest version: where the caller is told
+ *  that something went from that one (`TermsVersion`), and the text given has a passage of a letter so named; a
+ *  version after the first that names none is refused otherwise. Where the citation names the contracts source of a
+ *  body the profiles mark as publishing no contract or purchase order numbers and states no number, the terms are held
+ *  all the same, from the captured text cited by document and passage, under the instrument whose key reads
+ *  unpublished at source. The instrument is fixed by the first version: a later version's citation is not read for a
+ *  key, so a number cited by an amendment changes neither the instrument nor its clauses' references. Every passage,
+ *  and the amending document, must be in use, and each passage inside its document as far as the record can tell. It
+ *  carries no rung, on the ground of an observation. */
 // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
 // canon:76z2ny — An amendment to a contract's text is a new version of its instrument
 // canon:dfzs9q — A contract whose body publishes no number is held from its captured text
@@ -427,7 +433,8 @@ export const holdClause: Op<
  *  held terms that states it (`cites: { version, path }`, in the contract's own instrument), or `null` for not
  *  stated, and records the period with its validity form, as the caller's act. A stated bound needs a held clause
  *  whose passage the call may see; any other is refused as `clause_unknown`, as `clauseAt` answers it. The document
- *  of each clause cited must be in use, since the act rests a date on it. Rung: reversible, by setting it again. */
+ *  of each clause cited must be in use, since the act rests a date on it. It answers the period as the caller reads it
+ *  (`PeriodBound`). Rung: reversible, by setting it again. */
 // canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
 // canon:ajd3xa — Validity has one form everywhere, so "as of a date" is one read across dimensions
 export const setPeriod: Op<
@@ -497,7 +504,9 @@ export type ContractRead = ContractRecord & {
 /** Takes a contract, and answers its record with whether any party is recorded, read through the registered party
  *  reader with the call's sight; where none is recorded, the read says so. A passage, clause or requirement in a
  *  document the call may not see is left out, and an amending document or a period bound's clause it may not see is
- *  withheld. */
+ *  withheld. A join needs no record, so `record_absent` tells what `joinsRemoved` would, for each letter as the facts
+ *  `removed_from`, its id, and `removed_on`, the day; and nothing where nothing is told. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export const readContract: Op<
   { readonly contract: string },

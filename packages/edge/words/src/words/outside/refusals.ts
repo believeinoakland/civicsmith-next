@@ -370,6 +370,8 @@ export const REFUSED_WORDS = {
   "refusal.fact.reads": "It reads as",
   "refusal.fact.status": "The site's answer, by its number",
   "refusal.fact.at": "When",
+  "refusal.fact.removed_from": "Letter from which something read here was removed",
+  "refusal.fact.removed_on": "Removed on",
   "refusal.fact.progression": "Progression",
   "refusal.fact.entity": "Person, body or place",
   // What a page or a search of the web met.

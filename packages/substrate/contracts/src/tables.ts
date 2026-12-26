@@ -3,7 +3,7 @@
 // its terms, and hold the subcontract joins, whose withdrawal is written beside them, never in their place. Wherever a
 // passage stands, here or in a bundle, one in a document since expunged, or read in a file it has no more, is that
 // document's id with no extent (`src/expunged.ts`); so what went is told from the row that held it (`src/removed.ts`),
-// and no mark of it is kept.
+// and a mark of it is kept only where a period is set anew over the bound that it stated.
 import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";

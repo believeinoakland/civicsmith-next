@@ -20,6 +20,7 @@ import {
   captured,
   contract,
   day,
+  entity,
   expunged,
   fireOnce,
   givesWay,
@@ -194,6 +195,15 @@ export const Cases = casesObject({
       value(await clause(1));
       value(await ends(1));
       value(await act(w, joinSubcontract, join));
+      // Two contracts of no record, joined by the letter alone.
+      const [bare, part] = [await entity(w), await entity(w)];
+      value(await act(w, joinSubcontract, { subcontract: part, contract: bare, cites: page(letter, 61) }));
+      const unrecorded = async (ctx = w.ctx.ann) => {
+        const answer = await act(w, readContract, { contract: bare }, ctx);
+        refusedWith(answer, "record_absent");
+        return answer.ok ? null : answer.facts;
+      };
+      assert.equal(await unrecorded(), undefined);
       const read = async (version: number, ctx = w.ctx.ann) => {
         const { terms, period, joinsRemoved } = value(await act(w, readContract, { contract: made }, ctx));
         const at = clauseAt(w.contracts, ctx, { instrument, version, path: "1" } as never);
@@ -244,12 +254,29 @@ export const Cases = casesObject({
       const isHidden = async () => {
         assert.deepEqual(await read(1), hidden);
         assert.deepEqual(await read(1, w.ctx.bo), outside, "who may not see the letter is told nothing");
+        assert.deepEqual(await unrecorded(), [
+          { name: "removed_from", value: letter },
+          { name: "removed_on", value: "2026-12-21" },
+        ]);
+        assert.equal(await unrecorded(w.ctx.bo), undefined);
       };
       await isHidden();
       await fireOnce(w);
       await isHidden();
       refusedWith(await clause(1), "clause_not_in_text", "the version's text was the old file's");
       refusedWith(await ends(1), "clause_unknown");
+
+      // Whoever sets the period anew without the bound that went, it is told still, and to nobody else.
+      const unstated = { contract: made, start: null, end: null, longestExtension: null };
+      const setBy = async (ctx: World["ctx"]["bo"]) => value(await act(w, setPeriod, unstated, ctx)).written.end;
+      assert.deepEqual(await setBy(w.ctx.bo), { stated: false });
+      assert.deepEqual(await setBy(w.ctx.ann), { stated: "withheld", removed: told });
+      assert.deepEqual([(await read(1)).end, (await read(1, w.ctx.bo)).end], [told, false]);
+
+      // The same text is read again as no amendment, by whoever is told that it went, and in that letter alone.
+      const again = { ...base, amendedBy: null, follows: 1 };
+      refusedWith(await act(w, holdTerms, again, w.ctx.bo), "arguments_malformed");
+      refusedWith(await act(w, holdTerms, { ...again, text: [whole(captured(w))] }), "arguments_malformed");
 
       // Read again in the copy, which gives way in its turn while the act waits: it is judged by the last.
       w.holds.stands = false;
@@ -262,7 +289,21 @@ export const Cases = casesObject({
         w.clock.advance(1000);
         w.meanwhile.run = async () => void (asked += 1);
       };
-      value(await act(w, holdTerms, { ...base, amendedBy: letter, follows: 1 }));
+      value(await act(w, holdTerms, again));
+      const amending = async (ctx: World["ctx"]["bo"]) =>
+        value(await act(w, readContract, { contract: made }, ctx)).terms?.versions.map((one) => one.amendedBy);
+      assert.deepEqual(
+        [await amending(w.ctx.ann), await amending(w.ctx.bo)],
+        [
+          [null, null],
+          [null, "withheld"],
+        ],
+      );
+      refusedWith(
+        await act(w, holdTerms, { ...again, follows: 2 }),
+        "arguments_malformed",
+        "nothing went from this one",
+      );
       assert.equal(asked, 2, "the record is asked again of the file that stands");
       value(await clause(2));
       value(await ends(2));

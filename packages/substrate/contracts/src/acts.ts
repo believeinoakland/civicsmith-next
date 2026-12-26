@@ -3,10 +3,10 @@
 // write joins, so the index and the bundle land together or not at all.
 
 import { instrumentKey, parsePortionPath } from "@civicsmith/found-passages";
-import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql, transact } from "@civicsmith/kernel-store";
-import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
+import { type CitedPassage, type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import type {
   ArgumentsMalformed,
   CitationRefused,
@@ -58,6 +58,7 @@ import {
 import { accept, refuse } from "./outcome.ts";
 import { documentId, heldWithin, passage, passages, requirements, unpublishedAtSource } from "./passages.ts";
 import { boundOf, type GivenBound, periodInverted, periodOf, UNSTATED } from "./period.ts";
+import { keepBoundNotes, versionRemoved } from "./removed.ts";
 import { seen } from "./sight.ts";
 import type { ContractsState } from "./state.ts";
 import { runIn, text } from "./state.ts";
@@ -134,10 +135,31 @@ type HoldTermsCode =
   | VersionUnknown
   | VersionStale;
 
+/** A version of a contract's terms with when it was held. */
+function datedVersion(state: ContractsState, ctx: CallContext, contract: EntityId, bundle: Id<string>, number: number) {
+  const at = versionMade(state, contract, number);
+  if (at === null) throw new TypeError("contracts: a version held has no row");
+  return { ...heldVersion(state, ctx, bundle, number), at };
+}
+
+/** Whether the text given reads again a letter from which, as the call is told, something in the version named went. */
+// canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
+const readsAgain = (
+  state: ContractsState,
+  ctx: CallContext,
+  contract: EntityId,
+  version: ReturnType<typeof datedVersion>,
+  given: readonly CitedPassage[],
+): boolean => {
+  const letters = versionRemoved(state, ctx, contract, version).map((one) => text(one.document));
+  return given.some(({ document }) => letters.includes(document));
+};
+
 /** Holds the next version of the contract's terms. The first composes the instrument's key from the citation and the
  *  profiles, or, where the citation names a body's contracts source the profiles mark as publishing no numbers and
  *  states none, holds the text under the instrument whose key reads unpublished at source, named by the contract; a
- *  later one follows the latest version, amended by a document the call may see. */
+ *  later one follows the latest version, amended by a document the call may see, or by none where it reads that version's
+ *  text again in a letter whose file gave way. */
 // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
 // canon:76z2ny — An amendment to a contract's text is a new version of its instrument
 // canon:r3z84g — A contract's text is captured content, and its passages may be cited as legs
@@ -166,8 +188,10 @@ export async function holdTermsRun(
       const latest = versionCount(state, contract, tx);
       if (follows !== null && follows > latest) return refuse("version_unknown");
       if ((follows ?? 0) !== latest) return refuse("version_stale");
-      // The first text is not an amendment; every later one is.
-      if ((latest === 0) !== (amendedBy === null)) return refuse("arguments_malformed");
+      // The first text is not an amendment; every later one is, but the same text read again.
+      const isRepeat = (): boolean =>
+        readsAgain(state, ctx, contract, datedVersion(state, ctx, contract, index.bundle, latest), held);
+      if (latest === 0 ? amendedBy !== null : amendedBy === null && !isRepeat()) return refuse("arguments_malformed");
       if (!cited.ok) return cited;
       const rests = [...cited.value.map((one) => one.document), ...(amendedBy === null ? [] : [amendedBy])];
       const used = documentsInUse(state.record, ctx, rests);
@@ -269,7 +293,8 @@ function clauseBound(
 }
 
 /** Sets the period: each bound stated with the clause of the contract's held terms that states it, or not stated; the
- *  validity form is made from the bounds in the same write. */
+ *  validity form is made from the bounds in the same write. Answered as it is read, so a bound left not stated says where
+ *  something went from it. */
 // canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
 // canon:1feb1y — A contract's terms are its text held as an instrument: each held text a version, each clause a portion
 // canon:ajd3xa — Validity has one form everywhere, so "as of a date" is one read across dimensions
@@ -302,9 +327,11 @@ export async function setPeriodRun(
       }
       const [start, end, longestExtension] = cited as [PeriodBound, PeriodBound, PeriodBound];
       if (periodInverted(start, end, longestExtension)) return refuse("period_inverted");
-      const period = periodOf(start, end, longestExtension);
-      reviseRecord(state, tx, ctx, index.bundle, { ...heldRecord(state, ctx, index.bundle), period }, []);
-      return accept(period);
+      const held = heldRecord(state, ctx, index.bundle);
+      const versionAt = (version: number) => datedVersion(state, ctx, contract, index.bundle, version);
+      keepBoundNotes(state, tx, contract, versionAt, held.period);
+      reviseRecord(state, tx, ctx, index.bundle, { ...held, period: periodOf(start, end, longestExtension) }, []);
+      return accept(seen(state, ctx, recordOf(state, ctx, contract, index)).period);
     },
   );
 }

@@ -21,7 +21,8 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
     }),
   },
   proceedings_held: {
-    purpose: "List the legal proceedings held, in the order they were registered.",
+    purpose:
+      "List the legal proceedings held, in the order they were registered. `removed` names a letter from which something read there was removed, and the day: say so.",
     args: record("Which proceedings.", {
       forum: orNull(text("The forum's entity id; null for every forum.")),
       kind: orNull(text("The kind of proceeding, as registered; null for every kind.")),
@@ -42,7 +43,8 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
     args: record("The text.", { text: text("The text whose citations are judged, at most 100,000 characters.") }),
   },
   read_judgment: {
-    purpose: "Read a court's or agency's judgment held in the record.",
+    purpose:
+      "Read a court's or agency's judgment held in the record, with its proceeding. There `removed` names a letter from which something read there was removed, and the day: say so.",
     args: record("The judgment.", { norm: judgment }),
   },
   judgments_in: {
