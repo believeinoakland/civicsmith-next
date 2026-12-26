@@ -159,13 +159,16 @@ export const figuresPinned = (
       pin: pin as C.FigurePin,
     }));
 
-/** The copies of a piece's document that were known when it was last pinned for what names it, or `null` where it never
- *  was. What those say of the piece is settled. */
-export function copiesKnown(state: State, about: string, piece: string): readonly string[] | null {
+/** Of the copies of a piece's document those by which nothing is told of it any more: `known`, which were there as it was
+ *  first named, whatever stands in them; and `gone`, which were found to hold it no longer, as a member was told who then
+ *  looked. */
+export type CopiesPin = { readonly known: readonly string[]; readonly gone: readonly string[] };
+/** The copies settled when a piece was last pinned for what names it, or `null` where it never was. */
+export function copiesKnown(state: State, about: string, piece: string): CopiesPin | null {
   const row = state.row(
     sql`SELECT s.pin FROM ${STOOD} s JOIN ${ACT} a ON a.act = s.act WHERE s.about = ${about} AND s.what = 'piece' AND s.name = ${piece} ORDER BY a.n DESC LIMIT 1`,
   );
-  return row === null ? null : readAs<readonly string[]>(row.pin);
+  return row === null ? null : readAs<CopiesPin>(row.pin);
 }
 
 /** Pins at a look what a determination rests on, or what one part of its harm names. A pin is worked out before the

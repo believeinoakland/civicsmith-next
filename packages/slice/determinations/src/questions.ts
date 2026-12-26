@@ -5,7 +5,7 @@
 import { canonicalJson, type Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { questionOf } from "@civicsmith/slice-inquiry";
-import { type Cause, causesOn } from "@civicsmith/slice-reevaluation";
+import { type Cause, causesOnEach, causesStanding } from "@civicsmith/slice-reevaluation";
 import type { Eyes } from "./eyes.ts";
 import { idOf, type State } from "./state.ts";
 
@@ -26,19 +26,15 @@ export function conclusionNow(state: State, question: string): string | null {
   return canonicalJson([version, digest, at]);
 }
 
-async function causesRead(state: State, ctx: CallContext, question: string): Promise<readonly Cause[]> {
-  const on = await causesOn(state.given.reevaluating, ctx, idOf(question), null);
-  return on.ok ? on.value.causes : [];
-}
-/** The same for as long as one list is read, each question once, since many determinations may rest on one finding. */
-export type CausesRead = typeof causesRead;
-export function causesOnce(): CausesRead {
-  const known = new Map<string, Promise<readonly Cause[]>>();
-  return (state, ctx, question) => {
-    const read = known.get(question) ?? causesRead(state, ctx, question);
-    known.set(question, read);
-    return read;
-  };
+/** The causes that a call reads now of each question, by its id. */
+export type CausesRead = ReadonlyMap<string, readonly Cause[]>;
+/** Asks them in one reading, each question once, however many determinations rest on it: a list asks for its whole page,
+ *  and by it all the rest is then told as it stands at one moment. */
+export async function causesRead(state: State, ctx: CallContext, questions: Iterable<string>): Promise<CausesRead> {
+  const asked = [...new Set(questions)];
+  if (asked.length === 0) return new Map();
+  const each = await causesOnEach(state.given.reevaluating, ctx, asked.map(idOf));
+  return new Map(asked.map((question, n) => [question, each[n]?.causes ?? []]));
 }
 /** The name by which a cause is settled for one member alone. */
 const alone = (ctx: CallContext, cause: string): string => `${cause} ${ctx.caller}`;
@@ -56,21 +52,10 @@ const toldOf = (ctx: CallContext, own: readonly Cause[], { from, settled }: Ques
 export type UnderQuestions = ReadonlyMap<string, readonly string[]>;
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export async function underQuestions(
-  eyes: Eyes,
-  pins: ReadonlyMap<string, QuestionPin>,
-  read: CausesRead = causesRead,
-): Promise<UnderQuestions> {
-  const { state, ctx } = eyes;
-  const under = new Map<string, readonly string[]>();
-  for (const [question, pin] of pins) {
-    const told = eyes.sees(question) ? toldOf(ctx, await read(state, ctx, question), pin) : [];
-    under.set(
-      question,
-      told.map(({ cause }) => cause),
-    );
-  }
-  return under;
+export function underQuestions(eyes: Eyes, pins: ReadonlyMap<string, QuestionPin>, read: CausesRead): UnderQuestions {
+  const told = ([question, pin]: readonly [string, QuestionPin]) =>
+    eyes.sees(question) ? toldOf(eyes.ctx, read.get(question) ?? [], pin).map(({ cause }) => cause) : [];
+  return new Map([...pins].map((one) => [one[0], told(one)]));
 }
 /** Whether a finding of ours is no longer concluded as it was, for whoever sees it. */
 export const isReopened = (eyes: Eyes, question: string, { concluded }: QuestionPin): boolean =>
@@ -96,11 +81,20 @@ export class Questions {
   ): Promise<Questions> {
     const { state, ctx } = eyes;
     const taken = new Map<string, Taken>();
-    for (const question of new Set(questions)) {
+    const asked = [...new Set(questions)];
+    const from = state.instant();
+    const standing =
+      asked.length === 0 ? [] : await causesStanding(state.given.reevaluating, state.given.whole(), asked.map(idOf));
+    const read = await causesRead(
+      state,
+      ctx,
+      asked.filter((question) => eyes.sees(question)),
+    );
+    for (const [n, question] of asked.entries()) {
       const was = pinned(question);
-      const from = was?.from ?? state.instant();
-      const all = (await causesRead(state, state.given.whole(), question)).map(({ cause }) => cause);
-      const own = eyes.sees(question) ? await causesRead(state, ctx, question) : [];
+      // Whoever may be told of each: of one that has another id for who sees less of it, both.
+      const all: readonly string[] = standing[n] ?? [];
+      const own = read.get(question) ?? [];
       const shown = was === null ? own : toldOf(ctx, own, was);
       // Which fall of a strength this is, is told by the letter the call reads. Where the whole record counts none so,
       // the name may come to mean another fall to others, who are still to be told of it.
@@ -108,7 +102,11 @@ export class Questions {
         why === "rests_on_weaker" && !all.includes(cause) ? alone(ctx, cause) : cause,
       );
       const settled = [...new Set([...(was?.settled ?? all), ...names])].sort();
-      taken.set(question, { was, now: { from, settled }, told: was === null ? [] : shown.map(({ cause }) => cause) });
+      taken.set(question, {
+        was,
+        now: { from: was?.from ?? from, settled },
+        told: was === null ? [] : shown.map(({ cause }) => cause),
+      });
     }
     return new Questions(taken);
   }

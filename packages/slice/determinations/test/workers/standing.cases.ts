@@ -34,8 +34,9 @@ import {
 } from "../../contract.ts";
 import { wholeEyes } from "../../src/eyes.ts";
 import { determinationKept } from "../../src/kept.ts";
+import { causesRead } from "../../src/questions.ts";
 import { State } from "../../src/state.ts";
-import { seenHolds, seenOf, underPins } from "../../src/stirred.ts";
+import { questionsSeen, seenHolds, seenOf, underPins } from "../../src/stirred.ts";
 import {
   adopts,
   begins,
@@ -762,7 +763,7 @@ export const Cases = casesObject({
     const seen = (await w.done("bo", readDetermination, { determination: id })).determination.seen;
     await w.settle();
     await w.pass(SECOND);
-    const under = await underPins(eyes, kept);
+    const under = underPins(eyes, kept, await causesRead(own, eyes.ctx, questionsSeen(eyes, kept)));
     assert.equal(seenOf(eyes, kept, under), seen);
     assert.equal(seenHolds(eyes, kept, seen, under), true);
     // Another norm's binding moves nothing here.

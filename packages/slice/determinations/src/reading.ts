@@ -20,10 +20,11 @@ import { isNews } from "./gone.ts";
 import { type DeterminationKept, latestLook, looksAt, type NormKept, type RowKept, restsAt, stoodOf } from "./kept.ts";
 import { since, undone, workThing } from "./moves.ts";
 import { actDay, boundBy, normTold } from "./norms.ts";
+import { causesRead } from "./questions.ts";
 import { eventNow, isOffice, normKey, officeNow } from "./spelling.ts";
 import { type NormPin, pinIn, pinOf, standingOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
-import { seenOf, stirredShown, underPins } from "./stirred.ts";
+import { questionsSeen, seenOf, stirredShown, underPins } from "./stirred.ts";
 import { COMPARISON_USED } from "./tables.ts";
 import { accept, parser, refuse, text } from "./values.ts";
 import { actKept, noteSlot, reasonedBy, writtenIn, writtenThere } from "./words.ts";
@@ -213,10 +214,11 @@ export const wholeShown: WholeShown = async (eyes, kept) => {
     const read = await acceptedWork(state.given.importing, ctx, rests.finding);
     if (read.ok) work.set(JSON.stringify(rests.finding), read.value as never);
   }
-  const under = await underPins(eyes, kept);
+  const causes = await causesRead(state, ctx, questionsSeen(eyes, kept));
   // Sight is asked anew: the call may see less than when it began to wait.
   const now = eyesOn(state, ctx, kept.project, kept.norms);
   if (now === null) return null;
+  const under = underPins(now, kept, causes);
   const showing = now.showing();
   const { rests, ...held } = shownBy(showing, kept);
   return {

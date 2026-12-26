@@ -10,7 +10,7 @@ import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { stancesNow } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import type { Eyes } from "./eyes.ts";
-import type { Pinned } from "./kept.ts";
+import type { CopiesPin, Pinned } from "./kept.ts";
 import { idOf, type State } from "./state.ts";
 import { accept, refuse, written } from "./values.ts";
 
@@ -34,10 +34,10 @@ const held = (state: State, ctx: CallContext, asked: PieceAsked) => {
   return piece === null || piece.withdrawn ? null : piece;
 };
 
-/** The newer copies of a piece's document, by its address, the oldest first, whoever may see each; none where its history
- *  can't be read. */
-export const newerCopies = (state: State, document: string): readonly Id<string>[] =>
-  (newerDocuments(state.given.reviewing)(idOf(document)) ?? []).toReversed();
+/** The newer copies of a piece's document, by its address, whoever may see each, in the order its owner gives now, the
+ *  oldest first; `null` where its history can't be read. */
+export const newerCopies = (state: State, document: string): readonly Id<string>[] | null =>
+  newerDocuments(state.given.reviewing)(idOf(document))?.toReversed() ?? null;
 
 /** The pieces an act names, each with whether it may be newly cited. It keeps the reading the member named. */
 // canon:yzbt2r — Content is made or found first, and the reference to it is written after, by its address
@@ -57,7 +57,8 @@ export class Pieces {
       const piece = held(state, ctx, one);
       const may = await Pieces.#take(state, ctx, one, piece);
       taken.set(key, may);
-      if (may.ok && piece !== null) read.set(key, { place: piece.place, newer: newerCopies(state, piece.document) });
+      if (may.ok && piece !== null)
+        read.set(key, { place: piece.place, newer: newerCopies(state, piece.document) ?? [] });
     }
     return new Pieces(taken, read);
   }
@@ -88,7 +89,8 @@ export class Pieces {
   pinsOf(named: readonly PieceNamed[]): readonly Pinned[] {
     return named.map((piece) => {
       const name = pieceKey(piece);
-      return { what: "piece", name, pin: written([...(this.#read.get(name)?.newer ?? [])].sort()) };
+      const known = [...(this.#read.get(name)?.newer ?? [])].sort();
+      return { what: "piece", name, pin: written({ known, gone: [] } satisfies CopiesPin) };
     });
   }
 }

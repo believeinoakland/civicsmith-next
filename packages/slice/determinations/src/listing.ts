@@ -3,16 +3,16 @@ import { canonicalJson } from "@civicsmith/kernel-grammar";
 import { type CallContext, shapes } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type ArgsOf, look, type RunOf } from "./declare.ts";
+import { type ArgsOf, DETERMINATIONS_PAGE_MAX, look, type RunOf } from "./declare.ts";
 import { determinationSeen, type Seen } from "./eyes.ts";
 import { type DeterminationKept, latestLook, restsAt, supersededBy } from "./kept.ts";
 import { pageOf } from "./pages.ts";
-import { type CausesRead, causesOnce } from "./questions.ts";
+import { type CausesRead, causesRead } from "./questions.ts";
 import { heldShown, normsListed } from "./reading.ts";
 import { eventNow, isOurs, officeNow } from "./spelling.ts";
 import { standingShown } from "./standing.ts";
 import type { State } from "./state.ts";
-import { stirredShown, underPins } from "./stirred.ts";
+import { questionsSeen, stirredShown, underPins } from "./stirred.ts";
 import { DETERMINATION } from "./tables.ts";
 import { accept, flag, number, oneOf, orNull, parser, text } from "./values.ts";
 import { actKept } from "./words.ts";
@@ -73,17 +73,15 @@ function isAsked(state: State, { kept, eyes }: Seen<DeterminationKept>, asked: A
   );
 }
 
-/** One as it is listed. What stirred has to be waited for, and all the rest is then read as it stands at one moment;
- *  `null` where the call came to see it no more meanwhile. */
-async function listed(
-  state: State,
-  ctx: CallContext,
-  id: string,
-  once: CausesRead,
-): Promise<C.DeterminationListed | null> {
-  const first = determinationSeen(state, ctx, id);
-  if (first === null) return null;
-  const under = await underPins(first.eyes, first.kept, once);
+/** One that a page is to list, with the findings of ours it rests on that the call sees, whose causes are to be read. */
+type ToList = { readonly id: string; readonly questions: readonly string[] };
+/** Whether a page may list one more: the causes under a finding are worked out from all it rests on, at each reading. */
+const fits = (items: readonly ToList[], shown: ToList): boolean =>
+  new Set([...items, shown].flatMap(({ questions }) => questions)).size <= DETERMINATIONS_PAGE_MAX;
+
+/** One as it is listed, by what was waited for of the whole page; `null` where the call came to see it no more
+ *  meanwhile. */
+function listed(state: State, ctx: CallContext, id: string, causes: CausesRead): C.DeterminationListed | null {
   const seen = determinationSeen(state, ctx, id);
   const made = seen === null ? null : actKept(state, seen.kept.act);
   if (seen === null || made === null) return null;
@@ -97,7 +95,7 @@ async function listed(
   // A part kept back in what the list leaves out, as a finding or a row, is said to be all the same.
   if (heldShown(eyes, kept).withheld) showing.leaveOut();
   const { determination, project } = kept;
-  const stirred = stirredShown(eyes, kept, under);
+  const stirred = stirredShown(eyes, kept, underPins(eyes, kept, causes));
   return { determination, project, ...read, stirred, withheld: showing.withheld, by: made.by, at: made.at };
 }
 // canon:m3nb22 — A count is a disclosure
@@ -114,15 +112,19 @@ export const runDeterminations: RunOf<typeof C.determinations> = async (state, c
         .map((row) => ({ n: Number(row.n), determination: String(row.determination) })),
     ({ determination }) => {
       const seen = determinationSeen(state, ctx, determination);
-      return seen !== null && isAsked(state, seen, { after, limit, ...asked }) ? determination : null;
+      return seen !== null && isAsked(state, seen, { after, limit, ...asked })
+        ? { id: determination, questions: questionsSeen(seen.eyes, seen.kept) }
+        : null;
     },
+    fits,
   );
   if (!page.ok) return page;
-  const items: C.DeterminationListed[] = [];
-  const once = causesOnce();
-  for (const id of page.value.items) {
-    const one = await listed(state, ctx, id, once);
-    if (one !== null) items.push(one);
-  }
+  // All that has to be waited for is asked at once; the page is then read as it stands at one moment.
+  const causes = await causesRead(
+    state,
+    ctx,
+    page.value.items.flatMap(({ questions }) => questions),
+  );
+  const items = page.value.items.flatMap(({ id }) => listed(state, ctx, id, causes) ?? []);
   return accept({ items, next: page.value.next });
 };

@@ -734,7 +734,6 @@ export const reevaluate: Op<
 
 /** Something that leaves a determination undetermined: why a finding fell, as the table there says (rule: a finding
  *  pinned); or `norm_moved`, that a norm did (rule: how a determination stands). */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 // canon:fn3v54 — A determination of noncompliance is refused against a benchmark, and against a norm whose binding is undetermined
@@ -747,11 +746,12 @@ export type Unsettled =
   | "edition_withdrawn"
   | "norm_moved";
 /** Something that moved under a determination since a member last looked, and changes no outcome: a finding was
- *  reopened, or a cause to look at it again stands (`causesOn` of `slice/reevaluation`, as the call reads it) that nobody
- *  settled who was told of it, but for those known as it was first named here; a newer edition of its case was published; something about whether a norm
+ *  reopened, or a cause to look at it again stands (`causesOn` of `slice/reevaluation`, as the call reads it), but for
+ *  those known as it was first named here; a newer edition of its case was published; something about whether a norm
  *  applies was changed (`NormShown.changed`); the event was placed at another date, or a participant of it corrected; a
- *  piece stands no longer in the newest copy; a figure of it, or of its harm, moved (`figureNow`); or something else that
- *  either cites was flagged. Each is told only where the call may hear of it; of another nothing is said. */
+ *  piece stands no longer in the newest copy that the call sees, by one that came since; a figure of it, or of its
+ *  harm, moved (`figureNow`); or something else that either cites was flagged. Each is told only where the call may
+ *  hear of it, until somebody looks who was told; of another nothing is said. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 export type Stirred =
   | "finding_reopened"
@@ -772,7 +772,6 @@ export type Standing =
 
 /** A determination as it is listed: each norm with its outcome as it reads now, never joined into one; how it stands;
  *  what stirred since the last look at it; and whether any part is withheld from the call, which no move changes. */
-// canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
 export type DeterminationListed = {
   readonly determination: DeterminationId;
   readonly project: Id<string>;
@@ -820,7 +819,9 @@ export const readDetermination: Op<
 /** Takes what to list by, each `null` for any (an outcome as the member found it, though it reads undetermined now);
  *  whether superseded ones are listed too; a position (or `null`) and a limit; and answers the determinations the call
  *  may see, newest first. Compliant ones are listed like any other. To list by something the call may not see answers
- *  none, as by an id that names nothing. */
+ *  none, as by an id that names nothing. What moved under each finding of ours is worked out at every read, in one
+ *  reading for a page (`causesOnEach`), which costs as much as the legs of those findings are many. So a page ends
+ *  before its limit where one more would have it rest on over 200 that the call sees. */
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:m3nb22 — A count is a disclosure

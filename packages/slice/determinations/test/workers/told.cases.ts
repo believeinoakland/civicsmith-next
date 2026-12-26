@@ -1,6 +1,10 @@
 // What is told once a determination came to stand otherwise by no member's act: the note the consumer keeps, the feed
 // for the packages above and the To-do; and the same once a copy is put back.
 import assert from "node:assert/strict";
+import { CAPTURE_PACKAGE } from "@civicsmith/intake-capture";
+import { expungeDocument } from "@civicsmith/intake-withholding";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { restrictBundles } from "@civicsmith/kernel-record";
 import {
   type Actor,
   bindPackage,
@@ -12,16 +16,20 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import type { HeldFinding, HeldState } from "@civicsmith/slice-case-preparation";
+import { readCandidate } from "@civicsmith/slice-contradiction";
+import { reopenCandidate, sayOneIsWrong } from "@civicsmith/slice-contradiction-acts";
 import { flagImported } from "@civicsmith/slice-import";
 import { rewordQuestion } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { confirmOffices, correctOffice } from "@civicsmith/substrate-organisations";
 import { addParticipant, attest, correctParticipant, mergeEvents, readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { at, DUES, TIPS, value, type Who, type World } from "@civicsmith/world";
-import { bring, capture, limit } from "@civicsmith/world/intake-capture";
+import { at, DUES, MINE, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { bring, capture } from "@civicsmith/world/intake-capture";
+import { browserOf, pagesOf } from "@civicsmith/world/intake-fetch";
 import { passage } from "@civicsmith/world/slice-content";
-import { cited } from "@civicsmith/world/slice-inquiry";
+import { conflict } from "@civicsmith/world/slice-contradiction";
+import { cited, concluded, draws } from "@civicsmith/world/slice-inquiry";
 import {
   DETERMINATIONS_PACKAGE,
   type DeterminationsPosition,
@@ -34,8 +42,6 @@ import {
   reevaluate,
   supersede,
 } from "../../contract.ts";
-import { runIn, State } from "../../src/state.ts";
-import { IN_COPY } from "../../src/tables.ts";
 import {
   adopts,
   begun,
@@ -86,6 +92,15 @@ function changedBefore(state: DurableObjectState): void {
       ),
     ),
   );
+}
+/** Limits a copy captured from its address to a project by the record alone, as one taken in with a member's own sign-in
+ *  is. */
+async function hidden(w: World, document: string): Promise<void> {
+  const { store, record } = w.holds(CAPTURE_PACKAGE);
+  const ctx = await w.as("ann");
+  const by = { producedBy: { component: CAPTURE_PACKAGE.name, version: "0.1.0" }, actor: ctx.caller };
+  const asked = { bundles: [document as Id<string>], restrictedTo: [DUES], projects: [DUES, TIPS] };
+  value(transact(store, by, (tx) => restrictBundles(record(), tx, ctx, { ...asked, reason: "It was signed in." })));
 }
 const items = async (w: World, who: Who = "ann") =>
   (await w.items(who, DETERMINATIONS_PACKAGE)).map(({ subject, summary, addressed }) => [
@@ -490,27 +505,84 @@ export const Cases = casesObject({
     assert.deepEqual([await stirred(), (await seenBy(w, later)).stirred], [["piece_moved"], ["piece_moved"]]);
     // A copy that bo doesn't see tells him nothing, and neither his look nor another in its place settles it for ann.
     for (const one of [id, later]) assert.equal((await looked(w, one)).ok, true);
-    const { document: copy } = await bring(w, "The clerk's own copy: nothing was signed.");
-    await limit(w, copy, [DUES]);
-    const own = State.of(determinationsOf(w));
-    const compared = own.transact(null, (tx) => {
-      runIn(
-        tx,
-        sql`INSERT INTO ${IN_COPY} (about, document, address, copy, stands, at) SELECT about, document, address, ${copy}, 0, ${"2099-01-01T00:00:00.000Z"} FROM ${IN_COPY} GROUP BY about, document, address`,
-      );
-      return { ok: true, value: true } as const;
-    });
-    assert.ok(compared.ok);
+    const { document: hers } = await capture(w, ADDRESS, "The clerk's own copy.\n\nNothing was signed.");
+    await hidden(w, hers);
+    await w.pass(DAY);
     const both = async (one: string) => [(await seenBy(w, one)).stirred, (await seenBy(w, one, "bo")).stirred];
     assert.deepEqual(await both(id), [["piece_moved"], []]);
     assert.equal((await looked(w, id, null, "bo")).ok, true);
     const anew = { determination: later, by: shown, reason: says("Anew.") };
     const { determination: his } = await w.done("bo", supersede, anew);
+    for (const one of [id, his as string]) assert.deepEqual(await both(one), [["piece_moved"], []]);
+    // Nor once he is told of an open one that came after it.
+    await capture(w, ADDRESS, "The page moved.\n\nNothing is here.");
+    await w.pass(DAY);
     for (const one of [id, his as string]) {
+      assert.deepEqual(await both(one), [["piece_moved"], ["piece_moved"]]);
+      assert.equal((await looked(w, one, null, "bo")).ok, true);
       assert.deepEqual(await both(one), [["piece_moved"], []]);
       assert.equal((await looked(w, one)).ok, true);
       assert.deepEqual(await both(one), [[], []]);
     }
+  },
+
+  // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
+  // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
+  "a piece is judged by the copy that is the newest now, whichever came or was compared last": async (state, env) => {
+    const w = world(state, env);
+    const { breach } = await begun(w);
+    const ADDRESS = "https://port.example/minutes";
+    const [HOLDS, GONE] = ["The lease was signed on 3 June 2024.", "Nothing was signed."];
+    const served = async (words: string) => {
+      const { document } = await capture(w, ADDRESS, words);
+      await w.pass(DAY);
+      return document;
+    };
+    const { document } = await capture(w, ADDRESS, `${HOLDS}\n\nThe first.`);
+    const early = new Date(w.clock.now() + MINUTE).toUTCString();
+    const shownBy = [await passage(w, document, 0)];
+    const shown = { ...breach, act: { ...breach.act, shownBy } };
+    const { determination: id } = await w.done("ann", determine, { project: TIPS, ...shown });
+    const stirred = async () => (await seenBy(w, id)).stirred;
+    // The archive's copies were taken the minute after the first, and come late.
+    const browser = browserOf(w) as { send: (asked: { readonly address: string }) => Promise<object> };
+    const { send } = browser;
+    browser.send = async (asked) => {
+      const answer = (await send(asked)) as { readonly headers?: readonly object[] };
+      if (!asked.address.startsWith("https://web.archive.org/") || answer.headers === undefined) return answer;
+      const link = { name: "link", value: `<${ADDRESS}>; rel="original"` };
+      return { ...answer, headers: [...answer.headers, { name: "memento-datetime", value: early }, link] };
+    };
+    let copies = 0;
+    const archived = async (words: string) => {
+      copies += 1;
+      const at = `https://web.archive.org/web/2026122209310${copies}`;
+      pagesOf(w).set(`${at}id_/${ADDRESS}`, { type: "text/plain", body: new TextEncoder().encode(words) });
+      await capture(w, `${at}/${ADDRESS}`, words);
+      await w.pass(DAY);
+    };
+
+    await w.pass(DAY);
+    const without = `${GONE}\n\nThe second.`;
+    await served(without);
+    assert.deepEqual(await stirred(), ["piece_moved"]);
+    await archived(`${HOLDS}\n\nThe archive's first.`);
+    assert.deepEqual(await stirred(), ["piece_moved"], "the newest is still without it");
+    const third = await served(`${HOLDS}\n\nThe third.`);
+    assert.deepEqual(await stirred(), []);
+    await archived(`${GONE}\n\nThe archive's second.`);
+    assert.deepEqual(await stirred(), [], "the newest still holds it");
+    assert.equal((await looked(w, id)).ok, true);
+    const ground = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", expungeDocument, { document: third, ground, reason: "It names a child." });
+    await w.settle();
+    assert.deepEqual(await stirred(), ["piece_moved"], "the one that held it is gone");
+    await served(`${HOLDS}\n\nThe fourth.`);
+    assert.deepEqual(await stirred(), []);
+    await served(without);
+    assert.deepEqual(await stirred(), ["piece_moved"], "the source went back");
+    assert.equal((await looked(w, id)).ok, true);
+    assert.deepEqual(await stirred(), []);
   },
 
   // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
@@ -537,6 +609,45 @@ export const Cases = casesObject({
       assert.deepEqual(await both(), [["finding_reopened"], ["finding_reopened"]]);
       assert.equal((await looked(w, id, null, "bo")).ok, true);
       assert.deepEqual(await both(), [[], []]);
+    },
+
+  // canon:1z5vwa — A stale mark moves nothing by itself; findings resting on that side get a re-evaluation notice
+  // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
+  "a side found wrong stirs what rests on it each time, for who sees one side too, and not where it stood already":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, its, found } = await begun(w);
+      const paper = async (words: string) => (await bring(w, words)).document;
+      const wrong = await concluded(w, "When was the vote?", "It was in May", await paper("The vote was in May."));
+      const given = { project: MINE };
+      const other = await concluded(w, "When did it meet?", "It was in June", await paper("It met in June."), given);
+      await cited(w, found.question, { target: { kind: "inquiry", inquiry: wrong.question } } as never);
+      await draws(w, TIPS, wrong.question);
+      const side = ({ question }: { readonly question: string }) => ({ claim: { question, version: "first" } });
+      const candidate = await conflict(w, side(wrong) as never, side(other) as never);
+      const { a } = await w.done("ann", readCandidate, { candidate });
+      const says = { candidate, wrong: JSON.stringify(a.side).includes(wrong.question) ? "a" : "b" } as const;
+      const findsWrong = async () => {
+        await w.done("ann", sayOneIsWrong, { ...says, reason: "The minutes say June." });
+        await w.settle();
+        await w.pass(MINUTE);
+      };
+      await findsWrong();
+      const id = await determined(w, { ...of, norms: [{ ...its, outcome: "compliant" }] });
+      const both = async () => [(await seenBy(w, id)).stirred, (await seenBy(w, id, "bo")).stirred];
+      assert.deepEqual(await both(), [[], []], "it stood as this was determined");
+      for (const _ of ["again", "and again"]) {
+        await w.done("ann", reopenCandidate, { candidate, reason: "It isn't so sure." });
+        await w.settle();
+        await w.pass(MINUTE);
+        assert.deepEqual(await both(), [[], []]);
+        await findsWrong();
+        assert.deepEqual(await both(), [["finding_reopened"], ["finding_reopened"]]);
+        assert.equal((await looked(w, id, null, "bo")).ok, true);
+        assert.deepEqual(await both(), [["finding_reopened"], []]);
+        assert.equal((await looked(w, id)).ok, true);
+        assert.deepEqual(await both(), [[], []]);
+      }
     },
 
   // canon:gvzb94 — An action uses five kinds of link, from a closed list

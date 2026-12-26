@@ -13,7 +13,6 @@ import type { SeenHolds, SeenOf, StirredShown } from "./forms.ts";
 import {
   type ConsequenceKept,
   consequenceKept,
-  copiesKnown,
   type DeterminationKept,
   figuresPinned,
   latestLook,
@@ -29,6 +28,7 @@ import {
   type UnderQuestions,
   underQuestions,
 } from "./questions.ts";
+import { goneIn } from "./shown.ts";
 import { findingKey } from "./spelling.ts";
 import { eventReads, harmReadUnder, normThenWhole, pinIn, standingOf } from "./standing.ts";
 import type { State } from "./state.ts";
@@ -38,32 +38,19 @@ const json = (value: unknown): string => canonicalJson(value as JsonValue);
 
 // ---- one thing at a time, as a call is told it ----
 
-/** The pieces a record names that no longer stand in the newest copy of their document, of those that the reader sees, as
- *  the consumer found: of each, the document. A copy that was known at the last look tells nothing any more, and one
- *  that can't be compared yet nothing so far. */
-function piecesGone(
-  state: State,
-  about: string,
-  sees: (copy: string) => boolean,
-): readonly { document: string; piece: string }[] {
-  const latest = new Map<string, { document: string; piece: string; isGone: boolean }>();
-  // A round compares the older copy first, and one compared again for want of its text keeps its place.
-  for (const row of state.rows(sql`SELECT * FROM ${IN_COPY} WHERE about = ${about} ORDER BY rowid`)) {
-    if (!sees(String(row.copy))) continue;
-    const document = String(row.document);
-    const copy = String(row.copy);
-    const piece = pieceKey({ document, address: String(row.address) });
-    const isGone = row.stands === 0 && !(copiesKnown(state, about, piece) ?? []).includes(copy);
-    latest.set(piece, { document, piece: json([piece, copy]), isGone });
-  }
-  return [...latest.values()].filter(({ isGone }) => isGone);
+/** The pieces a record names that are gone from the newest copy of their document that a reader sees, each with the
+ *  copies by which they are told so (`goneIn`). */
+function piecesGone(state: State, about: string, sees: (document: string) => boolean): readonly string[] {
+  const compared = state.rows(sql`SELECT DISTINCT document, address FROM ${IN_COPY} WHERE about = ${about}`);
+  return compared
+    .map(({ document, address }) => pieceKey({ document: String(document), address: String(address) }))
+    .map((piece) => ({ piece, copies: goneIn(state, about, piece, sees) }))
+    .flatMap(({ piece, copies }) => (copies.length === 0 ? [] : [json([piece, copies])]))
+    .sort();
 }
-/** Of a copy that the call may not see nothing is told, since to it there is none. */
-// canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
-export function piecesShown(eyes: Eyes, about: string): boolean {
-  const gone = piecesGone(eyes.state, about, (copy) => eyes.sees(copy));
-  return gone.some(({ document }) => eyes.sees(document));
-}
+const piecesTold = (eyes: Eyes, about: string): readonly string[] =>
+  piecesGone(eyes.state, about, (document) => eyes.sees(document));
+export const piecesShown = (eyes: Eyes, about: string): boolean => piecesTold(eyes, about).length > 0;
 /** Whether a figure that a record names moved, as the call sees it. Of one that moved unseen nothing is told. */
 export const figuresMoved = (eyes: Eyes, about: string): boolean =>
   figuresPinned(eyes.state, about).some(({ from, pin }) => {
@@ -78,8 +65,11 @@ const questionsPinned = (state: State, kept: DeterminationKept): ReadonlyMap<str
       .filter(({ what }) => what === "question")
       .map(({ name, pin }) => [name, pinIn<QuestionPin>(pin)]),
   );
-/** What a call is told that stands under those. */
-export const underPins = (eyes: Eyes, kept: DeterminationKept, read?: CausesRead): Promise<UnderQuestions> =>
+/** Those of them whose causes a call is told of. */
+export const questionsSeen = (eyes: Eyes, kept: DeterminationKept): readonly string[] =>
+  [...questionsPinned(eyes.state, kept).keys()].filter((question) => eyes.sees(question));
+/** What a call is told that stands under those, by the causes it was given of them (`causesRead`). */
+export const underPins = (eyes: Eyes, kept: DeterminationKept, read: CausesRead): UnderQuestions =>
   underQuestions(eyes, questionsPinned(eyes.state, kept), read);
 
 // ---- all of it ----
@@ -145,13 +135,14 @@ function ownNow(eyes: Eyes, kept: DeterminationKept): readonly unknown[] {
     eventReads(state, kept.event),
     [...questionsPinned(state, kept).keys()].map((question) => conclusionNow(state, question)),
     figuresPinned(state, kept.determination).map(({ from }) => figurePin(state, from)),
-    piecesGone(state, kept.determination, () => true).map(({ piece }) => piece),
+    piecesGone(state, kept.determination, () => true),
+    piecesTold(eyes, kept.determination),
     namesOf(flagEvents(state, kept.determination)),
     namesOf(flagsTold(eyes, kept.determination)),
   ];
 }
-/** Of one part of its harm: that something is flagged under it, each thing by itself, and that a figure is not what it
- *  was. It goes by the first of the parts put in one another's place. So one recorded or revised changes nothing, though
+/** Of one part of its harm: that something is flagged under it, each thing by itself, that a figure is not what it was,
+ *  and that a piece is told to be gone. It goes by the first of the parts put in one another's place. So one recorded or revised changes nothing, though
  *  the new one takes over what others are still to be told of. */
 function partNow(eyes: Eyes, part: ConsequenceKept): readonly unknown[] {
   const { state } = eyes;
@@ -167,7 +158,8 @@ function partNow(eyes: Eyes, part: ConsequenceKept): readonly unknown[] {
   });
   const told = new Set(namesOf(flagsTold(eyes, consequence)));
   const flags = namesOf(flagEvents(state, consequence));
-  return [...moved, ...flags.map((name) => ["flag", first, name, told.has(name)])];
+  const pieces = piecesTold(eyes, consequence).map((piece) => ["piece", first, piece]);
+  return [...moved, ...pieces, ...flags.map((name) => ["flag", first, name, told.has(name)])];
 }
 const SHORT = 24;
 // canon:343836 — A write over a stale base is never silently applied

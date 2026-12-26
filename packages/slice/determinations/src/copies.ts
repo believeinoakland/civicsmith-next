@@ -19,7 +19,7 @@ import {
   statementsOn,
   supersededBy,
 } from "./kept.ts";
-import { copiesSettled } from "./shown.ts";
+import { copiesSettled, NONE_SETTLED } from "./shown.ts";
 import { harmReadUnder } from "./standing.ts";
 import { runIn, type State } from "./state.ts";
 import { IN_COPY, STOOD } from "./tables.ts";
@@ -75,8 +75,9 @@ export async function compared(
   const kept = determinationKept(state, determination);
   const found: Compared[] = [];
   for (const { about, piece } of kept === null ? [] : namedWith(state, kept).values()) {
-    const known = new Set(copiesKnown(state, about, pieceKey(piece)));
-    for (const copy of newerCopies(state, piece.document).filter((one) => !known.has(one))) {
+    const { known, gone } = copiesKnown(state, about, pieceKey(piece)) ?? NONE_SETTLED;
+    const settled = new Set([...known, ...gone]);
+    for (const copy of (newerCopies(state, piece.document) ?? []).filter((one) => !settled.has(one))) {
       const row = state.row(
         sql`SELECT stands, at FROM ${IN_COPY} WHERE about = ${about} AND document = ${piece.document} AND address = ${piece.address} AND copy = ${copy}`,
       );
@@ -104,9 +105,8 @@ export function keepCompared(state: State, tx: Transaction, kept: DeterminationK
 
 // ---- what a look settles ----
 
-/** What a member who looks again pins of every piece that a determination and its harm name: the copies known before, and
- *  each that was compared since and that they see. One that came and wasn't compared yet, or that they may not see,
- *  stays to be told of, since the look couldn't show it. */
+/** What a member who looks again pins of every piece that a determination and its harm name: the copies settled before,
+ *  and each by which they were told that the piece is gone. Any other stays to be told of. */
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 export function copiesAtLook(eyes: Eyes, kept: DeterminationKept): ReadonlyMap<string, readonly Pinned[]> {
