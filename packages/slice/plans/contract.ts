@@ -77,26 +77,27 @@ import type {
   Addressee,
   AddresseeAsked,
   AddresseeRefused,
-  BasisMalformed,
-  ClockBasis,
-  ClockId,
   DayMalformed,
   DemandKindUnlisted,
   EntryId,
   EntryUnknown,
-  LitigationHoldId,
   NothingThere,
   PositionMalformed,
-  ProposalUnknown,
   RegistrationRefused,
-  RemovedUnderHoldSource,
-  ReplyFollower,
   SlotFilled,
   StatedRefused,
   TextMalformed,
   TooMany,
   Wording,
 } from "@civicsmith/slice-action";
+import type {
+  ActionDates,
+  BasisMalformed,
+  ClockBasis,
+  ClockId,
+  ProposalUnknown,
+  ReplyFollower,
+} from "@civicsmith/slice-action-dates";
 import type { ActEstimate } from "@civicsmith/slice-ai-use";
 import type { RiskTier } from "@civicsmith/slice-case-facts";
 import type {
@@ -113,7 +114,9 @@ import type { TeamText } from "@civicsmith/slice-find";
 import type { Following } from "@civicsmith/slice-following";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
 import type { Inquiries, QuestionId, QuestionState, QuestionUnknown } from "@civicsmith/slice-inquiry";
-import type { DemandKindReader, OpenedReader, Projects } from "@civicsmith/slice-projects";
+import type { LitigationHoldId, LitigationHolds, RemovedUnderHoldSource } from "@civicsmith/slice-litigation-holds";
+import type { ProjectJournal } from "@civicsmith/slice-project-journal";
+import type { DemandKindReader, OpenedReader, ProjectStances } from "@civicsmith/slice-project-stances";
 import type { MarkableReader, PlanReader, WatchLinkId } from "@civicsmith/slice-watches";
 import type { DueDate, RuleUnknown, VenueUnknown } from "@civicsmith/substrate-calendar";
 import type { AsJson, EntityUnknown } from "@civicsmith/substrate-entities";
@@ -177,7 +180,7 @@ export declare const PLAN_TEAM_TEXTS: readonly TeamText[];
 
 /** Answers whether a finding a determination rests on falls short of the evidence bar of a project, `false` where the
  *  project declares none, and `null` where the finding's strength or the bar can't be read in the call. The composition
- *  root makes it from the packages that keep findings and `slice/projects`' bar. */
+ *  root makes it from the packages that keep findings and the bar of `slice/project-stances`. */
 // canon:mfsxfm — Action plan
 export type ShortReader = (ctx: CallContext, project: Id<string>, finding: RestsOn) => boolean | null;
 /** Answers the versions of the instructions a run was told, in turn, or `null` for no such run. The composition root
@@ -201,11 +204,14 @@ export type PlansStart = {
   readonly work: WorkHold;
   readonly items: ItemHold;
   readonly actions: Actions;
+  readonly dates: ActionDates;
+  readonly holds: LitigationHolds;
   readonly determinations: Determinations;
   readonly escalations: Escalations;
   readonly filings: Filings;
   readonly inquiries: Inquiries;
-  readonly projects: Projects;
+  readonly stances: ProjectStances;
+  readonly journal: ProjectJournal;
   readonly following: Following;
   readonly obligations: Obligations;
   readonly norms: Norms;
@@ -229,10 +235,10 @@ export type PlansStart = {
  *  when every promise a matter rests on has been met (`substrate/obligations`' `everyDutyMet`), for `planReader`. A
  *  reply on an action of no project reaches the plan that action came from, and those of no project that share a matter
  *  with it. Where a date an option hangs on now stands on its action's clock too, it moves each reminder asked for on
- *  the option to that entry (`slice/action`'s `takeReminder`), so that one date holds one reminder, in one place. It
- *  changes no option, scenario, judgment or start, asks no AI and no outside host, takes a bounded batch a
- *  firing, writes what it found before it moves its position, marks nothing twice on a second run, and wants no wake
- *  with nothing to read. What has waited longer than a whole cadence goes first. */
+ *  the option to that entry (`slice/action-dates`' `takeReminder`), so that one date holds one reminder, in one place.
+ *  It changes no option, scenario, judgment or start, asks no AI and no outside host, takes a bounded batch a firing,
+ *  writes what it found before it moves its position, marks nothing twice on a second run, and wants no wake with
+ *  nothing to read. What has waited longer than a whole cadence goes first. */
 // canon:dswz3g — Each recorded response sets off a re-examination of every action with the same or a linked project as its focus
 // canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
 // canon:89dx9s — The machine's own writes are three mechanical marks that decide nothing
@@ -651,8 +657,8 @@ export declare const writeOption: Op<
 /** A day to be reminded is given for a date that is none of the option's, or while the option is not chosen or the
  *  plan is closed. To ask for none is refused for neither. */
 export type ReminderRefused = "reminder_refused";
-/** The date stands on the clock of the option's action (`OptionDate.onClock`), which the detail names, and a reminder of
- *  it is asked for there (`slice/action`'s `remindMe`). To ask for none here is not refused so. */
+/** The date stands on the clock of the option's action (`OptionDate.onClock`), which the detail names, and a reminder
+ *  of it is asked for there (`slice/action-dates`' `remindMe`). To ask for none here is not refused so. */
 // canon:xenz0n — One date gives one reminder
 export type DateOnClock = "date_on_clock";
 /** Takes a plan, how it read, some of its options, what the team does with them, why, which declining and blocking
@@ -706,7 +712,7 @@ export type DocumentingNotBegun = "documenting_not_begun";
 export type StartRefused = OptionUnknown | OptionNotChosen | OptionStarted | OptionNotOutward | DocumentingNotBegun;
 /** Takes a chosen option, and answers what starting it would state, put together from the option for the member to
  *  complete: whom it speaks to and what it rests on, as far as the call may see; and every code by which the plan would
- *  refuse it. What the action itself would do and refuse is `slice/action`'s `beforeStarting`, given the same. */
+ *  refuse it. What the action itself would do and refuse is `slice/action-dates`' `beforeStarting`, given the same. */
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
 export declare const beforeStartingOption: Op<
   { readonly plan: string; readonly option: string },
@@ -1449,15 +1455,15 @@ export type PlanMemberLeftCode = "plan_days_of_one_who_left" | "milestones_of_on
  *
  *  A To-do for each reminder whose day has come, to the member who asked for it alone, though the option was decided
  *  otherwise since or the plan was closed. It leaves by `remindMeOfOption`. One date is one item: a reminder that has
- *  moved to the action's clock (`PlansConsumer`) is `slice/action`'s to tell, and one still to move is not shown here
- *  where the member has one on that entry.
+ *  moved to the action's clock (`PlansConsumer`) is `slice/action-dates`' to tell, and one still to move is not shown
+ *  here where the member has one on that entry.
  *
  *  A Status, once for each reply that marked an open plan, to all who see both. It offers `readPlan`'s page and, where
  *  no run for options was started as the reply was recorded, `askForOptions`.
  *
  *  A Status, once, to a project's owners when a member has left it, or the team, to whom such days, or reminders of
  *  the project's milestones, were routed; for a plan of no project, to the administrators, when the member has left
- *  the team: it names them. Dates under actions are `slice/action`'s to tell of. */
+ *  the team: it names them. Dates under actions are `slice/action-dates`' to tell of. */
 // canon:mjtjfb — A checkpoint's condition is written in words and judged by a member, never by the system
 // canon:qmmacp — The team's own checkpoint is never a finding about government, and a dependency date is never a legal deadline
 // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
@@ -1514,7 +1520,7 @@ export type ReplyRuns = {
 /** Takes the handle and what starts such runs, and registers it; there is one. Until it is, recording a reply starts
  *  none. */
 export declare const registerReplyRuns: (plans: Plans, runs: ReplyRuns) => Outcome<true, SlotFilled>;
-/** Takes the handle, and returns what `slice/action` calls within a member's act of recording a reply
+/** Takes the handle, and returns what `slice/action-dates` calls within a member's act of recording a reply
  *  (`registerReplyFollower`). Where the owner of the account that would pay has not switched it on (`ReplyRuns.on`), it
  *  does nothing, and no request is made. Where they have, it takes each open plan the reply reaches (`PlansConsumer`)
  *  for which the member could themselves ask (`askForOptions`), the plan the action came from first, then the newest
@@ -1540,8 +1546,8 @@ export declare const planReader: (plans: Plans) => PlanReader;
 // canon:yjtmcf — Watch mark
 export declare const planMarkable: (plans: Plans) => MarkableReader;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns this package's own
- *  expungings that went on under a hold, for `slice/action` (`registerRemovedUnderHold`). Internal: it applies no
- *  sight. */
+ *  expungings that went on under a hold, for `slice/litigation-holds` (`registerRemovedUnderHold`). Internal: it
+ *  applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export declare const plansExpungedUnderHold: (
   plans: Plans,

@@ -1,24 +1,11 @@
-// What members are told and what a case must disclose; whether a document is contested; and the one connection walked.
+// Who is told of a conflict and what a case must disclose; whether a document is contested; the one connection walked;
+// and how a list goes on.
 import assert from "node:assert/strict";
 import { dimensionsReader, neighbours, ownerOf, rederive } from "@civicsmith/kernel-dimension";
-import { registerBindingResolver } from "@civicsmith/substrate-money";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import {
-  actor,
-  type CallerName,
-  DUES,
-  id,
-  LISTING,
-  MINE,
-  START,
-  TAKING,
-  TIPS,
-  value,
-  type World,
-  world,
-} from "./support.ts";
-import { at } from "./world.ts";
+import { at, type CallerName, DUES, id, LISTING, MINE, PARA, TIPS, text, value, type World, world } from "./support.ts";
 
 const disclosed = async (w: World, project: string, question: string, version: string, who: CallerName) => {
   const finding = { project: id(project), question: id(question), version };
@@ -27,63 +14,6 @@ const disclosed = async (w: World, project: string, question: string, version: s
 const KIND = "in_tension_with" as never;
 
 export const Cases = casesObject({
-  // canon:csg1xb — Noticed item, To-do and Status item
-  // canon:m3g05t — A world candidate is a lead; an undetermined candidate is a lead, never a duty
-  // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution
-  "a lead is noticed and a duty is a to-do, each with the acts that would not be refused": async (state, env) => {
-    const w = await world(state, env);
-    const { one, other } = await w.apart();
-    const duty = await w.flag(one.side, other.side);
-    const report = await w.read("It paid 90,000 dollars.\n");
-    const lead = await w.flag(one.side, await w.passage(report));
-    const items = await w.items("dee");
-    assert.deepEqual(
-      items.map((item) => [item.kind.name, item.kind.class, item.summary.code, item.subject.id, item.addressed]),
-      [
-        ["member_leads", "noticed", "may_conflict", lead, "all_who_see"],
-        ["member_duties", "to_do", "to_resolve", duty, "nobody_yet"],
-      ],
-    );
-    const doors = (item: (typeof items)[number] | undefined) =>
-      Array.isArray(item?.door) ? item.door.map((act) => String(act.op.name)) : [];
-    assert.deepEqual(doors(items[0]), ["take_up_candidate", "dismiss_lead"]);
-    assert.deepEqual(doors(items[1]), ["say_how_they_differ", "say_one_is_wrong", "take_up_candidate"]);
-    // A page holds what was asked for, and the next goes on from it.
-    const first = await w.itemsAfter("dee", null, 1);
-    assert.deepEqual([first.items.length, first.items[0]?.subject.id], [1, lead]);
-    const second = await w.itemsAfter("dee", first.next, 1);
-    assert.equal(second.items[0]?.subject.id, duty);
-
-    const question = await w.takeUp(duty);
-    const [, taken] = await w.items("dee");
-    assert.deepEqual([doors(taken), taken?.case], [["conclude_candidate"], { kind: "question", id: question }]);
-    // canon:n6qh7z — A candidate labeled precision or unrelated is never shown as a tension, and is counted
-    await w.done("ann", C.dismissLead, { candidate: lead, as: "same_fact", words: null });
-    assert.deepEqual(await w.told("dee"), [["member_duties", "to_resolve"]]);
-    const args = await w.conclude(question, { kind: "irreconcilable" });
-    await w.done("ann", C.concludeCandidate, args);
-    assert.deepEqual(await w.items("dee"), []);
-  },
-
-  // canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
-  // canon:sxt8qr — What a leg may rest on, and nothing else
-  "a lead on an amount read from no passage offers no taking up, which would be refused": async (state, env) => {
-    const [table, binding] = ["a".repeat(64), "b".repeat(64)] as const;
-    const adopted = { table: table as never, binding: binding as never, adoptedBy: actor("ann"), at: at(START) };
-    const w = await world(state, env, {
-      first: ({ money }) => void value(registerBindingResolver(money, () => ({ ok: true, value: adopted }))),
-    });
-    const { one } = await w.apart();
-    const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("source", "Marsh & Sons")];
-    const source = { tableRow: { table, row: "1", binding } };
-    const amount = await w.paid("", "$90,000", town, firm, { source, method: "table_binding" });
-    const candidate = await w.flag(one.side, { amount });
-    const item = (await w.items("ann")).find((each) => each.subject.id === candidate);
-    const doors = Array.isArray(item?.door) ? item.door.map((act) => String(act.op.name)) : [];
-    assert.deepEqual(doors, ["dismiss_lead"]);
-    assert.equal(await w.refused("ann", C.takeUpCandidate, { ...TAKING, candidate }), "side_uncitable");
-  },
-
   // canon:m8v6tg — A refusal never names a project the caller cannot see
   // canon:1249ha — Questions and some notices name the discoverable projects that draw on them
   "a conflict is told to those taking part in a project that draws on a side, or to all where none may be learned of":
@@ -94,7 +24,8 @@ export const Cases = casesObject({
       const who = async () => {
         const told: string[] = [];
         for (const member of ["ann", "bo", "cy", "dee"] as const)
-          if ((await w.items(member)).length > 0) told.push(member);
+          if (value(C.candidatesToTell(w.acting, await w.as(member), null, 9)).items.some((one) => one.told))
+            told.push(member);
         return told;
       };
       assert.deepEqual(await who(), ["ann", "bo", "cy", "dee"]);
@@ -146,7 +77,7 @@ export const Cases = casesObject({
       assert.ok(!(await items()).some((item) => item.candidate === lead));
       // canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
       const question = await w.takeUp(seen);
-      await w.done("ann", C.concludeCandidate, await w.conclude(question, { kind: "irreconcilable" }));
+      await w.conclude(question, { kind: "irreconcilable" });
       const stated = (await items()).find((item) => item.candidate === seen);
       if (stated === undefined || !("question" in stated)) assert.fail("the other side is not told");
       assert.deepEqual([stated.standing, stated.question], ["held_irreconcilable", question]);
@@ -160,6 +91,49 @@ export const Cases = casesObject({
       const lost = await C.conflictsToDisclose(w.contradictions, ctx, { ...finding, question: kept.question }, null);
       assert.equal(!lost.ok && lost.code, "question_unknown");
     },
+
+  // canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
+  // canon:g2hjvc — The disclosure reaches one level, and says so
+  "a case is told of a conflict on an amount read from the passage a leg cites, and on a portion of the norm it cites":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [town, firm] = [await w.entity("body", "Port Ellery"), await w.entity("source", "Marsh & Sons")];
+      const report = await w.read(text("It paid $1,200.", "Marsh & Sons,1300"));
+      const other = await w.paid(await w.read("It paid $1,204.\n"), "$1,204", town, firm);
+      const [table, binding] = [sha256("the table"), sha256("its binding")];
+      w.here.tables.set(table, [{ document: report, extent: PARA(1), at: at(w.clock.now()) }]);
+      const row = { source: { tableRow: { table, row: "1", binding } } };
+      const law = await w.law(await w.read("No fee is owed.\n"));
+      const pairs: (readonly [C.SideAsked, C.SideAsked])[] = [
+        [{ amount: await w.paid(report, "$1,200", town, firm) }, { amount: other }],
+        [{ amount: await w.paid(report, "$1,300", town, firm, row) }, { amount: other }],
+        [law, await w.law(await w.read("A fee is owed.\n"))],
+      ];
+      const held: string[] = [];
+      for (const [a, b] of pairs) {
+        const candidate = await w.flag(a, b);
+        await w.conclude(await w.takeUp(candidate), { kind: "irreconcilable" });
+        held.unshift(candidate);
+      }
+      const top = await w.open("Did the town overspend?");
+      const paid = await w.cite(top, { document: report, place: null });
+      const owed = await w.cite(top, { target: { kind: "standard", norm: law.rule.norm, portion: null } } as never);
+      await w.version(top, "final", "The town overspent.");
+      await w.move(top, "final", "accepted");
+      const { items } = await disclosed(w, TIPS, top, "final", "bo");
+      assert.deepEqual(
+        items.map((item) => [item.candidate, item.standing, item.held.leg]),
+        held.map((candidate, i) => [candidate, "held_irreconcilable", i === 0 ? owed : paid]),
+      );
+    },
+
+  // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
+  "a passage in which both sides of one conflict lie has its mark once": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read(text("It paid 40,000 dollars.", "It paid 90,000 dollars."));
+    const candidate = await w.flag(await w.passage(document, 0), await w.passage(document, 1));
+    assert.deepEqual(await w.marks(await w.passage(document)), [{ candidate, mark: "lead" }]);
+  },
 
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   "a finding with more conflicts than one page holds is told of every one": async (state, env) => {
@@ -200,30 +174,14 @@ export const Cases = casesObject({
   // canon:g4rm4t — Crucial or contested material is never released in a batch, and is shown as not eligible with the reason
   "a document is contested while a conflict on it that a member raised or took up stands": async (state, env) => {
     const w = await world(state, env);
-    C.registerMeasured(w.contradictions, () => ({
-      work: "judgment",
-      falseConflicts: { count: 0, of: 9 },
-      found: { count: 1, of: 9 },
-    }));
     const report = await w.read("It paid 90,000 dollars.\n");
     const minutes = await w.read("It paid 40,000 dollars.\n");
-    const question = await w.open("What was paid?");
-    await w.cite(question, { document: report, place: null });
-    await w.cite(question, { document: minutes, place: null }, { role: "cuts_against" });
-    await w.settle();
-    const [a, b] = [await w.passage(report), await w.passage(minutes)];
     const contested = async (document: string, who: CallerName = "bo") =>
       C.contestedReader(w.contradictions)(await w.as(who), id(document));
-    const proposal = {
-      pair: { key: "opposite_roles", a, b },
-      label: "world",
-      quoted: { a: "90,000", b: "40,000" },
-      reason: "Two figures.",
-    } as const;
-    const { candidate } = await w.done("run", C.proposeJudgment, { request: null, proposal });
+    const candidate = await w.judged(await w.passage(report), await w.passage(minutes), "world");
     // What only a machine found makes no document contested.
     assert.equal(await contested(report), false);
-    await w.done("ann", C.takeUpCandidate, { ...TAKING, candidate });
+    await w.takeUp(candidate);
     assert.deepEqual([await contested(report), await contested(minutes)], [true, true]);
     // One the call may not see both sides of is not counted.
     const [open, kept] = [await w.read("It paid 1 dollar.\n"), await w.read("It paid 2 dollars.\n")];
@@ -260,9 +218,9 @@ export const Cases = casesObject({
     if (derivation === undefined) assert.fail("no derivation");
     const again = rederive(reader, await w.as("bo"), C.CONTRADICTION_PACKAGE.name, { kind, from, to, derivation });
     assert.deepEqual(value(again), met);
-    await w.done("ann", C.dismissLead, { candidate, as: "same_fact", words: null });
+    value(await w.act(candidate, { did: "dismissed", as: "same_fact", words: null }));
     assert.deepEqual(await walk(report), []);
-    await w.done("ann", C.reopenCandidate, { candidate, reason: "It is not." });
+    value(await w.act(candidate, { did: "reopened", words: "It is not." }));
     await w.limit(report, [DUES]);
     assert.deepEqual(await walk(one.question), []);
     assert.equal((await walk(one.question, "cy")).length, 1);

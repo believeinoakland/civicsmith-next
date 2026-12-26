@@ -49,7 +49,7 @@ jobs:
           # What a package's turbo.json declares outside the packages counts as part of it.
           declared=$(git grep -hoE '"\$TURBO_ROOT\$/[^"]+"' HEAD -- 'packages/*/*/turbo.json' 'tools/*/turbo.json' | sed -E 's/^"\$TURBO_ROOT\$\/(.*)"$/:(glob)\1/' | sort -u)
           mapfile -t declared <<< "$declared"
-          if { [ -n "${declared[0]}" ] && ! git diff --quiet "$BASE" HEAD -- "${declared[@]}"; } || printf '%s\n' "$files" | grep -qE '^(packages/|tools/(clock|workers-test|world|world-acquisition|world-analysis|world-capture|world-contradiction|world-docket|world-following|world-norms|world-published|world-questions|world-sources|world-standing-acts|template|build-cache|checks|lint)/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.npmrc$|tsconfig[^/]*\.json$|turbo\.json$|biome\.json$|\.node-version$|\.github/workflows/ci\.yml$)'; then
+          if { [ -n "${declared[0]}" ] && ! git diff --quiet "$BASE" HEAD -- "${declared[@]}"; } || printf '%s\n' "$files" | grep -qE '^(packages/|tools/(clock|workers-test|world|world-acquisition|world-analysis|world-capture|world-contradiction|world-docket|world-following|world-imported|world-norms|world-published|world-questions|world-sources|world-standing-acts|template|build-cache|checks|lint)/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.npmrc$|tsconfig[^/]*\.json$|turbo\.json$|biome\.json$|\.node-version$|\.github/workflows/ci\.yml$)'; then
             echo "packages=true" >> "$GITHUB_OUTPUT"
           else
             echo "packages=false" >> "$GITHUB_OUTPUT"

@@ -3,7 +3,7 @@
 // a table, of the tables held and of which version is valid on a date; what a member says of a table's data later; and
 // how the call's sight of a table is judged.
 import { type FieldType, fieldTypes, parseFigure } from "@civicsmith/found-calc";
-import { isCalendarDate, type Validity, validAt } from "@civicsmith/found-civil-time";
+import { isCalendarDate, type Jurisdiction, type Validity, validAt } from "@civicsmith/found-civil-time";
 import { type CellsExtent, readCells } from "@civicsmith/found-formats";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { Grade } from "@civicsmith/kernel-dimension";
@@ -18,6 +18,7 @@ import {
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type AsJson, type DocumentId, entityByIdentifier, type Page } from "@civicsmith/substrate-entities";
+import type { ContactInText } from "@civicsmith/substrate-money";
 import { type DocumentDated, statedOrder } from "@civicsmith/substrate-time";
 import type {
   CellUndetermined,
@@ -30,6 +31,7 @@ import type {
   SupersessionId,
   Table,
   TableKey,
+  TableLeftOut,
   TableRow,
   TableTaking,
   ValidOn,
@@ -48,6 +50,7 @@ import {
   parseValidOn,
   RESOLVED_ROLES,
 } from "./declare.ts";
+import { leavingOf, leftOutOf, valueIn } from "./leaving.ts";
 import { heldList, holdList, listOf } from "./lists.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { utf8 } from "./platform.ts";
@@ -120,7 +123,7 @@ function header(names: readonly string[]): readonly string[] | null {
 /** The columns from outside over the declared header: one per name, in its order, each of a field type and a role of
  *  their lists, a role declared once, a role naming an entity saying how it resolves (an identifier space, or a held
  *  crosswalk the call sees, a table with both crosswalk roles) and no other role saying so, a crosswalk declared by
- *  both its ends, and an amount never a percentage. */
+ *  both its ends, an amount never a percentage, and nothing said of its contacts but that they are nobody's. */
 // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
 // canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
 // canon:xt1he5 — A percentage is never an amount, and a currency mark in a cell wins over its column's
@@ -134,7 +137,11 @@ function columns(
   const out: Column[] = [];
   const roles = new Set<string>();
   for (const [i, one] of given.entries()) {
-    if (!isObject(one) || !keysAre(one, ["name", "type", "role", "resolves", "unit", "combinedMeasure", "locale"]))
+    if (
+      !isObject(one) ||
+      !keysAre(one, ["name", "type", "role", "resolves", "unit", "combinedMeasure", "locale"], ["contacts"]) ||
+      ("contacts" in one && one.contacts !== "not_personal")
+    )
       return aboutColumn("schema_refused", "column", i);
     if (one.locale !== null && !oneOf(FIGURE_LOCALES, one.locale)) return about("vocabulary_unknown", "figure_locales");
     if (typeof one.name !== "string" || one.name.trim() !== names[i])
@@ -166,6 +173,7 @@ function columns(
       unit,
       combinedMeasure: one.combinedMeasure,
       locale,
+      ...("contacts" in one ? { contacts: "not_personal" } : {}),
     });
   }
   if (roles.has("crosswalk_from") !== roles.has("crosswalk_to")) return about("schema_refused", "crosswalk");
@@ -229,6 +237,9 @@ export function canonicalCell(type: FieldType, locale: FigureLocale | null, cell
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
 const storedNumber = (cell: string): string => (/^-?[1-9]\d{0,2}\.\d{3}$/.test(cell) ? `${cell}0` : cell);
 
+/** A number as a workbook stores one, in plain digits: `5.105550123E9` is ten digits run together. */
+const plainDigits = (cell: string): string => (/^[^a-z]*e[+-]?\d+$/i.test(cell.trim()) ? String(Number(cell)) : cell);
+
 /** Why a cell is undetermined as its column's type, or `null`: never coerced, and an empty cell is empty, not
  *  undetermined. A figure two locales read differently is undetermined only where the column states no locale. */
 // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
@@ -282,21 +293,25 @@ type Built = {
   readonly count: number;
   /** The places of the columns with a cell left undetermined. */
   readonly doubted: ReadonlySet<number>;
+  readonly leftOut: TableLeftOut;
 };
 
 /** The rows read into canonical cells under the columns: the header row dropped where it repeats the declared header;
- *  each row as wide as the header, a cell beyond it refusing the schema; a cell `found/formats` could not read, or one
- *  not of its column's type, listed undetermined; a typed boolean in its lower-case form. */
+ *  each row as wide as the header, a cell beyond it refusing the schema; a telephone number or a street address left out
+ *  of a cell as `leavingOf` judges, whose rest is then no undetermined cell; any other cell that `found/formats` could
+ *  not read, or that is not of its column's type, listed undetermined; a typed boolean in its lower-case form. */
 // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
 // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
 function build(
   cols: readonly Column[],
   names: readonly string[],
   read: Awaited<ReturnType<typeof readCells>> & { readonly ok: true },
+  jurisdiction: Jurisdiction,
 ): Built | null {
   const width = names.length;
+  const leaving = leavingOf(jurisdiction, cols);
   const unreadable = new Set(read.undetermined.map((cell) => `${cell.row}:${cell.column}`));
-  const booleans = new Set(read.typed.filter((cell) => cell.kind === "boolean").map((c) => `${c.row}:${c.column}`));
+  const typed = new Map(read.typed.map((cell) => [`${cell.row}:${cell.column}`, cell.kind]));
   const rows: TableRow[] = [];
   const undetermined: CellUndetermined[] = [];
   const doubted = new Set<number>();
@@ -312,11 +327,27 @@ function build(
     for (let k = 0; k < width; k++) {
       const place = `${number}:${read.firstColumn + k}`;
       const column = cols[k] as Column;
-      let cell = given[k] ?? null;
+      const written = given[k] ?? null;
+      const isStoredNumber = numbers.has(read.firstColumn + k);
+      const kind = typed.get(place);
+      let cell = written;
       if (cell !== null && isFigures(column.type))
-        cell = numbers.has(read.firstColumn + k) ? storedNumber(cell) : canonicalCell(column.type, column.locale, cell);
-      if (cell !== null && booleans.has(place)) cell = cell.toLowerCase();
+        cell = isStoredNumber ? storedNumber(cell) : canonicalCell(column.type, column.locale, cell);
+      if (cell !== null && kind === "boolean") cell = cell.toLowerCase();
       const why: CellWhy | null = unreadable.has(place) ? "unreadable" : cellWhy(column.type, cell, column.locale);
+      // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+      const cut =
+        written === null
+          ? null
+          : // A number is looked at in plain digits, however a workbook's file writes it.
+            (leaving.columns[k]?.(isStoredNumber ? plainDigits(written) : written, {
+              isOfType: why === null,
+              isStoredTyped: isStoredNumber || kind === "date" || kind === "boolean",
+            }) ?? null);
+      if (cut !== null) {
+        row.push(cut);
+        continue;
+      }
       if (why !== null) {
         count++;
         doubted.add(k);
@@ -326,7 +357,7 @@ function build(
     }
     rows.push({ row: number, cells: row });
   }
-  return { rows, undetermined, count, doubted };
+  return { rows, undetermined, count, doubted, leftOut: leftOutOf(cols, rows, leaving.streetsSought) };
 }
 
 // ---- held tables ----
@@ -572,6 +603,7 @@ export function tableOf(state: DatasetsState, ctx: CallContext, row: Row, read: 
       count: Number(row.undetermined_count),
       listed: json<readonly CellUndetermined[]>(row.undetermined),
     },
+    leftOut: row.left_out === null ? null : json<TableLeftOut>(row.left_out),
     vintage,
     ...orderOf(state, ctx, text(row.key), read),
     ...dataOf(state, ctx, Number(row.seq), columns),
@@ -599,7 +631,8 @@ export const rowNumbersOf = (state: DatasetsState, key: string): readonly number
  *  space. */
 export type Walks = Map<string, { readonly pairs: ReadonlyMap<string, string>; readonly space: string | null } | null>;
 
-/** A crosswalk read once: the first partner its far end lists for each value at its near end. */
+/** A crosswalk read once: the first partner its far end lists for each value at its near end, an end that something was
+ *  left out of being none. */
 function walkOf(state: DatasetsState, key: string, walks: Walks) {
   if (walks.has(key)) return walks.get(key) ?? null;
   const [walk] = state.rows(sql`SELECT columns FROM ${DATA_TABLE} WHERE key = ${key} LIMIT 1`);
@@ -611,9 +644,9 @@ function walkOf(state: DatasetsState, key: string, walks: Walks) {
     const to = end === undefined ? -1 : cols.indexOf(end);
     const pairs = new Map<string, string>();
     for (const row of rowsOf(state, key)) {
-      const near = row.cells[from]?.trim();
-      const far = row.cells[to];
-      if (near !== undefined && far !== null && far !== undefined && !pairs.has(near)) pairs.set(near, far);
+      const near = valueIn(row.cells[from])?.trim();
+      const far = valueIn(row.cells[to]);
+      if (near !== undefined && far !== null && !pairs.has(near)) pairs.set(near, far);
     }
     read =
       end === undefined
@@ -625,14 +658,17 @@ function walkOf(state: DatasetsState, key: string, walks: Walks) {
 }
 
 /** A cell's value and the space it resolves in: through its column's space, or through its captured crosswalk to the
- *  partner its other end lists and that end's space; `null` where the crosswalk lists none. */
+ *  partner its other end lists and that end's space; `null` where the crosswalk lists none, and for a cell that
+ *  something was left out of. */
 // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
 export function crossed(
   state: DatasetsState,
   column: Column,
-  value: string,
+  cell: string,
   walks: Walks,
 ): { readonly value: string; readonly space: string | null } | null {
+  const value = valueIn(cell);
+  if (value === null) return null;
   const resolves = column.resolves;
   if (resolves === null) return { value, space: null };
   if ("space" in resolves) return { value, space: resolves.space };
@@ -687,6 +723,7 @@ type DeclareCode =
   | "passage_unknown"
   | "passages_unreadable"
   | "text_malformed"
+  | ContactInText
   | "vocabulary_unknown"
   | "schema_refused"
   | "date_malformed"
@@ -708,7 +745,8 @@ function givenBy(state: DatasetsState, ctx: CallContext, given: unknown): Given 
 }
 
 /** What a held table with other columns asks to declare: from the capture and extent of the one the call sees, with its
- *  header, its vintage and the project it names; or a refusal. */
+ *  header, its vintage and the project it names, and what a member said there of a column's contacts still said of the
+ *  column of that name; or a refusal. */
 function givenByTypes(
   state: DatasetsState,
   ctx: CallContext,
@@ -725,13 +763,24 @@ function givenByTypes(
   return {
     capture: text(row.capture),
     extent: json<SourceExtent>(row.extent),
-    columns,
+    columns: withContacts(columns, json<readonly Column[]>(row.columns)),
     header: json<readonly string[]>(row.header),
     vintage: row.vintage === null ? null : json<Vintage>(row.vintage),
     focus: row.focus === null ? null : text(row.focus),
     said: null,
     rereads: Number(row.seq),
   };
+}
+
+/** The columns given for a held table, with what a member said there of a column's contacts wherever they don't say it:
+ *  whoever gives other types has not taken that back. */
+function withContacts(given: readonly unknown[], held: readonly Column[]): readonly unknown[] {
+  const kept = new Set(held.filter(({ contacts }) => contacts !== undefined).map(({ name }) => name));
+  return given.map((one) =>
+    isObject(one) && typeof one.name === "string" && kept.has(one.name.trim()) && !("contacts" in one)
+      ? { ...one, contacts: "not_personal" }
+      : one,
+  );
 }
 
 /** What is given judged by what the call may see and name: the header, the columns with each crosswalk they name, the
@@ -799,7 +848,7 @@ async function declaring<C extends string, G extends string>(
     const why = read.dialect.delimiterUndetermined;
     return why === null ? refuse("port_refused") : passedOn("port_refused", why, CODES_OF.formats);
   }
-  const built = build(cols, names, read);
+  const built = build(cols, names, read, state.jurisdiction());
   if (built === null) return about("schema_refused", "width");
   const cells = built.rows.length * names.length;
   const cellsBound = boundOf("table", "cells");
@@ -813,6 +862,7 @@ async function declaring<C extends string, G extends string>(
     columns: JSON.stringify(cols),
     header: JSON.stringify(names),
     undetermined: JSON.stringify(built.undetermined),
+    leftOut: JSON.stringify(built.leftOut),
     vintage: vintage === null ? null : canonicalJson(vintage as unknown as JsonValue),
   };
   const rows = built.rows.map((one) => ({ row: one.row, cells: JSON.stringify(one.cells) }));
@@ -852,7 +902,7 @@ async function declaring<C extends string, G extends string>(
   const declare = (tx: Transaction): number => {
     const [made] = runIn(
       tx,
-      sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, focus, author, made_at) VALUES (${key}, ${given.capture}, ${declared.extent}, ${document}, ${JSON.stringify(grade)}, ${declared.columns}, ${declared.header}, ${rows.length}, ${bytes.byteLength}, ${built.count}, ${declared.undetermined}, ${vintage?.key ?? null}, ${declared.vintage}, ${given.focus}, ${ctx.caller}, ${at}) RETURNING seq`,
+      sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, left_out, vintage_key, vintage, focus, author, made_at) VALUES (${key}, ${given.capture}, ${declared.extent}, ${document}, ${JSON.stringify(grade)}, ${declared.columns}, ${declared.header}, ${rows.length}, ${bytes.byteLength}, ${built.count}, ${declared.undetermined}, ${declared.leftOut}, ${vintage?.key ?? null}, ${declared.vintage}, ${given.focus}, ${ctx.caller}, ${at}) RETURNING seq`,
     );
     const seq = Number(made?.seq);
     saidAsDeclared(tx, seq, { cells: told, said, carried }, { by: ctx.caller, at });
@@ -868,8 +918,12 @@ async function declaring<C extends string, G extends string>(
   };
   return state.transact(ctx, (tx): Outcome<{ readonly key: TableKey; readonly seq: number }, C> => {
     const seq = held === null ? declare(tx) : Number(held.seq);
-    // Of a table that is held, what is said now is said as it is later.
-    if (held !== null) saidAfter(state, ctx, tx, seq, said, { by: ctx.caller, at });
+    // Of a table that is held, what is said now is said as it is later, and streets looked for now have been.
+    if (held !== null) {
+      saidAfter(state, ctx, tx, seq, said, { by: ctx.caller, at });
+      if (held.left_out === null || built.leftOut.streetsSought)
+        runIn(tx, sql`UPDATE ${DATA_TABLE} SET left_out = ${declared.leftOut} WHERE seq = ${seq}`);
+    }
     const marked = mark(tx, key);
     return marked.ok ? accept({ key, seq }) : marked;
   });
@@ -905,6 +959,7 @@ export async function stateTableDataRun(
   | "table_unknown"
   | "vocabulary_unknown"
   | "text_malformed"
+  | ContactInText
   | "date_malformed"
   | "passage_unknown"
   | "passages_unreadable"
@@ -963,7 +1018,8 @@ export async function takeUpRun<C extends string>(
 
 /** The entities a roster's organisation and person columns name, each value resolved once through the identifier
  *  space its column resolves through, or through its captured crosswalk and the space of that one's far end, on the
- *  vintage's first day or today; a value that comes to no space, or to no entity, is left unresolved. */
+ *  vintage's first day or today; a value that comes to no space, or to no entity, and a cell that something was left
+ *  out of, is left unresolved. */
 // canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
 async function resolveRosters(
@@ -984,8 +1040,8 @@ async function resolveRosters(
   const walks: Walks = new Map();
   for (const [seq, { cells }] of built.rows.entries())
     for (const { column, index } of roster) {
-      const value = cells[index];
-      if (value === null || value === undefined) continue;
+      const value = valueIn(cells[index]);
+      if (value === null) continue;
       const through = crossed(state, column, value, walks);
       if (through === null || through.space === null) continue;
       const { space } = through;

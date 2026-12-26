@@ -1119,6 +1119,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/ai-use": {
     between_packages: ["CallMade", "HoldAbsent", "NotAnswered", "NotThisAccounts", "ProviderTrouble", "QuestionHidden"],
   },
+  "slice/answer-check": {
+    between_packages: ["AnswerUnreadable"],
+    shape: ["AnswerSentence", "RunResult", "SentenceRests"],
+  },
   "slice/basis": {
     between_packages: [
       "BasisReading",
@@ -1193,8 +1197,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["ObservationText"],
   },
   "slice/contradiction": {
+    starting: ["RegistrationRefused"],
+    between_packages: ["ActToKeep", "ToDisclose"],
+  },
+  "slice/contradiction-acts": {
     starting: ["MeasuredRegistered", "RegistrationRefused"],
-    between_packages: ["Measured", "ToDisclose"],
+    between_packages: ["Measured"],
   },
   "slice/docket": {
     starting: ["LateDisclosuresRegistered", "RegistrationRefused"],
@@ -1228,10 +1236,21 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/guides": {
     starting: ["RulesCheckRegistered"],
   },
+  "slice/import-keeping": {
+    starting: ["ImportsHeldToldRegistered", "RegistrationRefused"],
+    names: ["HeldCaseConsumer"],
+    between_packages: ["CaseFileGone", "FilePut", "ImportsHeldChange", "MoveShown"],
+  },
   "slice/import": {
-    starting: ["ProjectsRegistered", "RegistrationRefused"],
+    starting: ["ImportSlotFilled"],
+    between_packages: ["ActAbove", "ImportChange"],
+  },
+  "slice/import-arrivals": {
     names: ["ImportConsumer"],
-    between_packages: ["ImportChange", "ProjectsReader"],
+  },
+  "slice/import-lens": {
+    starting: ["ProjectsRegistered"],
+    between_packages: ["ProjectsReader"],
   },
   "slice/inquiry": {
     starting: ["RegistrationRefused", "WorkOrderRegistered"],
@@ -1389,6 +1408,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["ComposerRegistered", "RegistrationRefused"],
     between_packages: ["ComposeRefused", "MissingToldTo", "StatementFacts"],
   },
+  "slice/run-kinds": {
+    between_packages: ["RunOpenedBy"],
+    shape: ["SaidBefore"],
+    starting: ["DraftField", "ProposesOf", "ToolGiven"],
+  },
   "slice/seal-format": {
     between_packages: [
       "OpeningFormatUnknown",
@@ -1410,6 +1434,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["ActionReaderRegistered", "RegistrationRefused", "StepOrderRegistered"],
     names: ["StepsConsumer"],
     between_packages: ["RunApart", "RunNotDoing", "StepChanged"],
+  },
+  "slice/understanding": {
+    starting: ["FalseAlarmsRegistered", "RegistrationRefused", "SourceTaken"],
+    between_packages: ["UnderstandingChanged"],
   },
   "substrate/analysis": {
     between_packages: ["CalculationStale", "EngineCell", "EvaluationSettings"],

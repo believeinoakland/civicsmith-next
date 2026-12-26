@@ -21,11 +21,11 @@ Of the notices' group (`7wf9m2`) it keeps `t3ek38`, and `mdtadz`'s rule of what 
 
 One consumer, `weekly-seal`, in the head, armed by the composition root (`armWeeklySeal`) and watched by the operator (`sealHealth`). After each week it lists what each project's members worked on (`WorkCounted`), seals every project's list under one digest, asks for one timestamp, and opens, for each published edition, the weeks that relate to it (`OpeningMade`). The form of all of it, and every digest, is `slice/seal-format`'s: make none here.
 
-Steps and drafts are rows of their packages and make no change of the record, so the composition root gives a reader of what was done on each (`NetworkStart.worked`); their lines stand in a table of their own, since nothing opens them.
+Steps, drafts, hypotheses and what is decided of something noticed are rows of their packages and make no change of the record, so the composition root gives a reader of what was done on each (`NetworkStart.worked`); their lines stand in a table of their own, since nothing opens them.
 
 No line of a seal is answered before it is opened. `openingsAfter` is the feed of what was opened, which is public and never changes; `weeksToOpen` tells a member of the project, before signing, which weeks a case would open and up to when that is known. One op, `sealsBehind`, tells administrators that a week has gone 14 days without its timestamp, and never which week.
 
-What its rows name, for an export, is `NETWORK_READINGS`. Once a copy is put back its consumer reads the feeds from their start (`NETWORK_REBUILD`); those of steps and drafts come back empty, so what was done on them is gathered as an export begins (`gatherWorked`), and travels.
+What its rows name, for an export, is `NETWORK_READINGS`. Once a copy is put back its consumer reads the feeds from their start (`NETWORK_REBUILD`); those of rows come back empty, so what was done on them is gathered as an export begins (`gatherWorked`), and travels.
 
 ## Dependencies
 

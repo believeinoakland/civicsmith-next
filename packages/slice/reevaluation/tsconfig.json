@@ -1,0 +1,79 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/withholding"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/notice"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/record"
+    },
+    {
+      "path": "../../kernel/scheduler"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../../slice/basis"
+    },
+    {
+      "path": "../../slice/content"
+    },
+    {
+      "path": "../../slice/contradiction"
+    },
+    {
+      "path": "../../slice/docket"
+    },
+    {
+      "path": "../../slice/import"
+    },
+    {
+      "path": "../../slice/inquiry"
+    },
+    {
+      "path": "../../slice/public-docket"
+    },
+    {
+      "path": "../../slice/publication"
+    },
+    {
+      "path": "../../slice/question-reading"
+    },
+    {
+      "path": "../../slice/steps"
+    },
+    {
+      "path": "../../slice/understanding"
+    },
+    {
+      "path": "../../substrate/analysis"
+    },
+    {
+      "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/obligations"
+    }
+  ]
+}

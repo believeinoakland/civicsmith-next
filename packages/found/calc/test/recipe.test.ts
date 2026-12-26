@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { span as spanTimes } from "@civicsmith/found-civil-time";
-import { combine } from "@civicsmith/found-jurisdictions";
+import { ADDRESS_LEFT_OUT, combine, PHONE_LEFT_OUT } from "@civicsmith/found-jurisdictions";
 import {
   bothWays,
   checkRecipe,
@@ -983,4 +983,90 @@ test("a recipe with an accessor property is not data: refused, and its getter ne
     },
   );
   assert.deepEqual(codes(checkRecipe(throwing)), ["recipe_invalid@null.null"]);
+});
+
+// canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
+// canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
+test("a cell from which a telephone number or a street address was left out is no value: it matches nothing, not even one written alike", () => {
+  const LEFT = `Lee, ${PHONE_LEFT_OUT}`;
+  const paid = {
+    fields: [
+      { name: "who", type: "string" },
+      { name: "kind", type: "string" },
+      { name: "amt", type: "number" },
+    ],
+    rows: [
+      { who: LEFT, kind: ADDRESS_LEFT_OUT, amt: "5" },
+      { who: LEFT, kind: ADDRESS_LEFT_OUT, amt: "7" },
+      { who: "Doe", kind: "rent", amt: "1" },
+    ],
+  };
+  const marked = [0, 1].map((row) => ({ row, why: "cell_mistyped" }));
+  for (const [test, value, kept] of [
+    ["eq", LEFT, []],
+    ["ne", "Roe", ["Doe"]],
+  ] as const) {
+    const r = run([{ op: "select", as: "s", from: "t", where: [{ field: "who", test, value }] }], { t: paid });
+    assert.deepEqual(
+      r.result.rows.map((x: any) => x.who),
+      kept,
+    );
+    assert.deepEqual(r.trace[0].setAside, marked);
+  }
+  assert.deepEqual(run([{ op: "count", as: "c", from: "t" }], { t: paid }).result, fig("3"));
+  const g = run([{ op: "group", as: "g", from: "t", by: ["who"], measure: { op: "count" } }], { t: paid });
+  assert.deepEqual(g.result.rows, [{ who: "Doe", count: "1" }]);
+  assert.deepEqual(g.trace[0].setAside, marked);
+
+  const on = { op: "join", as: "j", left: "t", right: "u", on: { left: "who", right: "who" } };
+  const held = { fields: [{ name: "who", type: "string" }], rows: [{ who: LEFT }, { who: "Doe" }] };
+  const joined = run([{ ...on, space: "payee" }], { t: paid, u: held }, { resolveId: (_: string, v: string) => v });
+  assert.deepEqual(
+    joined.result.rows.map((x: any) => x["u.who"]),
+    ["Doe"],
+  );
+  assert.deepEqual(joined.trace[0].setAside, [
+    ...marked.map((one) => ({ ...one, side: "left" })),
+    { row: 0, why: "cell_mistyped", side: "right" },
+  ]);
+  // A pair of a crosswalk with either end left out pairs nothing.
+  const pairs = {
+    fields: ["a", "b"].map((name) => ({ name, type: "string" })),
+    rows: [
+      { a: "Doe", b: LEFT },
+      { a: LEFT, b: "Doe" },
+    ],
+  };
+  const { objects, compared, streams } = bothWays(
+    recipeOf(
+      [{ ...on, crosswalk: { input: "x", left: "a", right: "b" } }],
+      "j",
+      ["t", "u", "x"].map((name) => ({ name, kind: "table" })),
+    ),
+    { t: paid, u: held, x: pairs },
+  );
+  assert.deepEqual(streams, compared);
+  assert.deepEqual(objects.result.rows, []);
+  assert.deepEqual(objects.trace[0].setAside, [
+    ...marked.map((one) => ({ ...one, side: "left" })),
+    { row: 2, why: "crosswalk_unmatched", side: "left" },
+    { row: 0, why: "cell_mistyped", side: "right" },
+  ]);
+
+  // Two rows whose axis was left out can't be told to agree on it, nor can what a grouping answers without it.
+  const alike = { ...paid, rows: paid.rows.slice(0, 2).map((row, k) => ({ ...row, who: ["Roe", "Doe"][k] })) };
+  const sum = run([{ op: "sum", as: "s", from: "t", field: "amt" }], { t: alike });
+  assert.deepEqual(sum.result, { undetermined: true, why: "total_undetermined" });
+  assert.deepEqual(sum.trace[0].setAside, marked);
+  const steps = [
+    { op: "group", as: "g", from: "t", by: ["who"], measure: { op: "sum", field: "amt" } },
+    { op: "group", as: "h", from: "t", by: ["who", "amt"], measure: { op: "count" } },
+    { op: "sum", as: "s", from: "h", field: "amt" },
+  ];
+  const later = evaluate(
+    { ...recipeOf(steps, "s", [{ name: "t", kind: "table" }]), method: "bio-calc/2" },
+    { t: alike },
+  );
+  assert.deepEqual(later.trace[0].setAside, marked);
+  assert.deepEqual(later.trace[2].setAside, marked);
 });

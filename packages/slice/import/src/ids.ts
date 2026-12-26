@@ -1,18 +1,6 @@
-// The kinds of id this package gives, and the marks drawn for what is done here.
-import { declareIdKind, type IdKind, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+// The marks drawn for what is done here.
+import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { Randomness } from "@civicsmith/kernel-store";
-import { must } from "./outcome.ts";
-
-// canon:a7ncz0 — The id grammar
-// canon:dcw5xt — An id carries no count and is never issued again
-const opaque = <P extends string>(prefix: P): IdKind<P> =>
-  must(declareIdKind(prefix, "opaque", null, false), `the id kind ${prefix}`) as IdKind<P>;
-
-export const IMPORT_ID = opaque("IMPT");
-export const IMPORTED_EDITION_ID = opaque("IMPE");
-export const BRINGING_ID = opaque("BRING");
-export const DOCKET_WATCH_ID = opaque("DWATCH");
-export const RERUN_ID = opaque("RERUN");
 
 /** A mark no count can be read from, in the form of a digest. */
 // canon:dcw5xt — An id carries no count and is never issued again

@@ -1,6 +1,6 @@
 # How `slice/projects` is split
 
-> The contracts are in [`contracts/`](contracts/), and hold where this drawing says otherwise: `project-stances` 86 KB, `project-journal` 66, `projects` 82. The selection is `slice/project-journal`'s, with `NotFlaggedHere` and `CauseWithheld` in `slice/project-stances`: see [`w12-projects-contracts.md`](../port/owed/w12-projects-contracts.md).
+> The contracts are the packages' own (`packages/slice/project-stances`, `project-journal`, `projects`), and hold where this drawing says otherwise: `project-stances` 86 KB, `project-journal` 66, `projects` 82. The selection is `slice/project-journal`'s, with `NotFlaggedHere` and `CauseWithheld` in `slice/project-stances`: see [`w12-projects-contracts.md`](../port/owed/w12-projects-contracts.md).
 
 *Paper only, 24 December 2026, under ruling 528. Measured from `contract.ts` (149,040 bytes), item by item, by script. It differs from the earlier design (`projects-build.md`), whose third piece came to 88 KB.*
 

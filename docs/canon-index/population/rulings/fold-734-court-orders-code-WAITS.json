@@ -1,5 +1,5 @@
 {
- "reason": "Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, \"There's no need for Civicsmith to support this situation.\"): the rules on carrying out a court order about something published go, with the code on main that carried them out (docs/engineering/slices/port/owed/court-orders.md). Material that is unlawful to possess keeps its rules, by Bob's answer to qr37stc50 (item 772).",
+ "reason": "Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, \"There's no need for Civicsmith to support this situation.\"): the rules on carrying out a court order about something published go, with the code on main that carried them out (docs/engineering/slices/port/owed/court-orders.md). Material that is unlawful to possess keeps its rules, by Bob's answer to qr37stc50 (item 772). The words of slice/docket on orders go with fold-529-w10-docket-2-pieces, which is applied before this one.",
  "source": "docs/harvest/rulings/734.md",
  "ops": [
   {
@@ -93,12 +93,6 @@
   },
   {
    "op": "edit",
-   "key": "4k6wt1",
-   "body": "If the source withdraws or revises, the acceptance is raised for re-evaluation.",
-   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. No edition is deleted whole any more, so nothing else raises it."
-  },
-  {
-   "op": "edit",
    "key": "4v8k5m",
    "body": "A held check is void as soon as anything it covered changes: the prepared document is replaced, a finding it names moves to another version, what may be published of a source it states lapses, another team's work it accepted lapses, or the marks on a photo it carries lapse. So does anything else by which signing would now refuse it: a change to the project's bar, the declared bias in force, what the team has at stake, how a member is credited, a calculation, a standard, a register's row, the recorded basis of someone it names, a tie, or the standing of the owner who prepared it; a new conflict in the record; an outward act of the team's; or an edition published since. A change to the draft's words alone does not void it, and is shown. A void check stays void even when the change is undone; running the checks again makes a new check. Where the state cannot be read, it is undetermined, never held.",
    "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. \"A court order\" goes from what voids a check."
@@ -120,12 +114,6 @@
    "key": "n5rbt9",
    "body": "The screens by which anyone reads a published case at the edition they name, checks its signature and a file they hold in their own browser, reads it at a strength they choose, and prints it whole; reads its docket and answers the case; and by which a reader outside the team reads a review copy by their link and comments on it. It keeps nothing once its reader has left it, and brings nothing that only a member's screens need.",
    "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. The sentence on what an order withholds goes."
-  },
-  {
-   "op": "edit",
-   "key": "4wkpe7",
-   "body": "A published case's life afterwards: what others submit and members file, what an owner places in public, standing granted to others, withdrawals, and, for cause, destroying one document of an edition, or the copy a docket entry carries.",
-   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. Leave this op out where fold-529-w10-docket-2-pieces has been applied first, since that rewrites the entry."
   },
   {
    "op": "edit",
@@ -177,12 +165,6 @@
   },
   {
    "op": "source",
-   "key": "4k6wt1",
-   "document": "docs/harvest/HARVEST-MAP.md",
-   "locator": "§6 item 734"
-  },
-  {
-   "op": "source",
    "key": "4v8k5m",
    "document": "docs/harvest/HARVEST-MAP.md",
    "locator": "§6 item 734"
@@ -202,12 +184,6 @@
   {
    "op": "source",
    "key": "n5rbt9",
-   "document": "docs/harvest/HARVEST-MAP.md",
-   "locator": "§6 item 734"
-  },
-  {
-   "op": "source",
-   "key": "4wkpe7",
    "document": "docs/harvest/HARVEST-MAP.md",
    "locator": "§6 item 734"
   },

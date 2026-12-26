@@ -1683,6 +1683,24 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **816** [Which figures a calculation counts, and how it says so](rulings/816.md). 25 December, a session, under Bob's delegation
 - **817** [How a member chooses a calculation's figures, and what a published case tells of them](rulings/817.md). 25 December, a session, under Bob's delegation
 - **818** [What a figure of harm or of success rests on](rulings/818.md). 25 December, a session, under Bob's delegation; on paper
+- **819** [Sums of a check on money over a fiscal year, and one holder of whether an adjustment counts](rulings/819.md). 26 December, a session, under Bob's delegation
+- **820** [A file that was cut short is held as altered, and each change at a source flags once](rulings/820.md). 26 December, a session, under Bob's delegation
+- **821** [A meeting that was moved or canceled is no absence, and an address tells its versions by when each came](rulings/821.md). 26 December, a session, under Bob's delegation
+- **822** [How `slice/follow-readings` reads what is followed](rulings/822.md). 26 December, a session, under Bob's delegation
+- **823** [How `slice/following` keeps what members follow](rulings/823.md). 26 December, a session, under Bob's delegation
+- **824** [How `slice/watches` keeps watches, plans, marks and flags](rulings/824.md). 26 December, a session, under Bob's delegation
+- **825** [How following's family lands, and what a followed portal lists](rulings/825.md). 26 December, a session, under Bob's delegation
+- **826** [A conflict, its two sides and how it stands are kept apart from the acts on it](rulings/826.md). 26 December, a session, under Bob's delegation
+- **827** [An imported case is kept by one package, and what went from it stays gone while more comes](rulings/827.md). 26 December, a session, under Bob's delegation
+- **828** [How the contracts of waves 11 to 14 stand in their places before any code](rulings/828.md). 26 December, a session, under Bob's delegation
+- **829** [An act that is for good only on this object, and a word asked only once it is needed](rulings/829.md). 26 December, a session, under Bob's delegation
+- **830** [What a team writes on an imported case goes with the case, and what brings a case in stands above what a team makes of it](rulings/830.md). 26 December, a session, under Bob's delegation
+- **831** [What a source says of a figure is quoted without a telephone number or a street address, and how settled a figure is goes out with every rendering of money](rulings/831.md). 26 December, a session, under Bob's delegation
+- **832** [A question can be marked and flagged, by a reader of `slice/question-reading`](rulings/832.md). 26 December, a session, under Bob's delegation
+- **833** [A declared table and a member's workbook hold no telephone number and no street address, unless a member says of a column that they are nobody's own](rulings/833.md). 26 December, a session, under Bob's delegation
+- **834** [How a sentence of an AI's is borne out](rulings/834.md). 26 December, a session, under Bob's delegation
+- **835** [What each part of the assistant may use](rulings/835.md). 26 December, a session, under Bob's delegation
+- **836** [How hypotheses and what was noticed are kept](rulings/836.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

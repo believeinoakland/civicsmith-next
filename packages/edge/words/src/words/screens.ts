@@ -34,8 +34,16 @@ export const SCREEN_WORDS = {
     en: "Its steps are opened with it, with their notes and the handles of the members who worked on them.",
     protected: true,
   },
+  "screen.contradictions.taking-opens": {
+    en: "This was suggested in work on a hidden project. Taking it shows the suggestion and its reason to every member who can see both sides.",
+    protected: true,
+  },
+  "screen.contradictions.told-apart": {
+    en: "Pairs of amounts left out, since their sources or a member say why they differ: {count}",
+  },
+  "screen.contradictions.unread": { en: "Pairs of which one side was read only in part, or not at all: {count}" },
   "screen.contradictions.first-act": {
-    en: "This was found in work on a hidden project. The first thing you do here, removing words too, shows it to every member who can see both sides.",
+    en: "This was found in work on a hidden project. The first thing you do here, removing words too, shows it to every member who can see both sides. Asking how these may differ does not.",
     protected: true,
   },
   "screen.sources.genuine-printed": {
@@ -1244,7 +1252,7 @@ export const SCREEN_WORDS = {
   "screen.find-in.table-no-header": { en: "because the first row of this table can't be read" },
   "screen.find-in.table-read": { en: "Read its cells" },
   "screen.find-in.table-says": {
-    en: "Its first row is taken as the names of its columns. Say what each column holds.",
+    en: "Its first row is taken as the names of its columns. Say what each column holds. Phone numbers and street addresses are left out.",
   },
   "screen.find-in.table-types-needed": { en: "Say what each column holds first." },
   "screen.find-in.table-unit": { en: "The unit of its figures" },
@@ -2542,6 +2550,7 @@ export const SCREEN_WORDS = {
   "screen.watched.your-words": { en: "Your own words" },
   // `ui/document`
   "screen.document.a-document": { en: "a document" },
+  "screen.document.another-document": { en: "another document" },
   "screen.document.a-hunch": { en: "a hunch" },
   "screen.document.a-question": { en: "A question" },
   "screen.document.a-subject": { en: "Somebody or something your team follows" },
@@ -3510,7 +3519,7 @@ export const SCREEN_WORDS = {
     en: "If nothing lets both answers stand, say so. Both projects then have to settle it.",
   },
   "screen.contradiction.nothing-shows": {
-    en: "This version rests on nothing but the two, so nothing in it can show how they differ.",
+    en: "This version cites nothing, so nothing in it can show how they differ.",
   },
   "screen.contradiction.or": { en: "Or" },
   "screen.contradiction.passage-shows": { en: "A passage that shows it" },
@@ -3567,6 +3576,9 @@ export const SCREEN_WORDS = {
   "screen.contradiction.this-shows-needed": { en: "Say what the passage shows first." },
   "screen.contradiction.title": { en: "Two documents in tension" },
   "screen.contradiction.turned-out": { en: "What it turned out to be" },
+  "screen.contradiction.turned-out-help": {
+    en: "Where one is only newer than the other, or final where the other is preliminary, neither is wrong: say that they differ.",
+  },
   "screen.contradiction.under-cover": { en: "goes by {cover}" },
   "screen.contradiction.unseen-says": {
     en: "It contradicts a record you can't see. Neither that record nor who holds it is shown to you.",
@@ -3578,6 +3590,9 @@ export const SCREEN_WORDS = {
   },
   "screen.contradiction.version-help": { en: "Only an accepted version can be concluded on." },
   "screen.contradiction.version-needed": { en: "Choose the version you conclude on first." },
+  "screen.contradiction.version-limited": {
+    en: "Some of what this version rests on is limited to certain projects",
+  },
   "screen.contradiction.waits-for": { en: "It waits for these projects:" },
   "screen.contradiction.what-shows": { en: "What shows it" },
   "screen.contradiction.what-you-can-do": { en: "What you can do" },
@@ -3594,9 +3609,11 @@ export const SCREEN_WORDS = {
   "screen.contradiction.why-wrong-help": { en: "Every member who sees this reads it." },
   "screen.contradiction.why-wrong-needed": { en: "Say why it is wrong first." },
   "screen.contradiction.wrong": { en: "Say that one of them is wrong" },
+  "screen.contradiction.wrong-otherwise": { en: "One is wrong, but was neither misquoted nor misread." },
   "screen.contradiction.wrong-says": {
     en: "It is never removed. It is marked as out of date, with your reason, your name and the time, and nothing that rests on it moves.",
   },
+  "screen.contradiction.words-removed": { en: "Words were removed for good by {member}," },
   "screen.contradiction.your-project": { en: "your project" },
   "screen.contradiction.your-side": { en: "What your project rests on" },
   "screen.account.administrator": { en: "An administrator of your team" },
@@ -5543,6 +5560,12 @@ export const SCREEN_WORDS = {
   "screen.calculation.cell-untold": { en: "because it can't be told here whether it is empty or was not read" },
   "screen.calculation.cells-agree": { en: "cells that agree with their source: {count}" },
   "screen.calculation.cells-differ": { en: "cells that differ from their source: {count}" },
+  "screen.calculation.cells-left-out": {
+    en: "Cells of {column} that a phone number or a street address was left out of: {count}",
+  },
+  "screen.calculation.cells-left-out-keep": {
+    en: "If you know that none of them is a person's, you can read the table in again and say so of its column.",
+  },
   "screen.calculation.cells-needed": { en: "Name the sheet and the cells." },
   "screen.calculation.cells-untold": {
     en: "Cells that could not be read as their column's kind: {count}. A row that needs one is set aside.",
@@ -5591,6 +5614,10 @@ export const SCREEN_WORDS = {
   "screen.calculation.combining-none": { en: "none are combined over a longer period" },
   "screen.calculation.computed": { en: "A computed fact" },
   "screen.calculation.condition-needed": { en: "Say which rows count, and by what." },
+  "screen.calculation.contacts": { en: "Its phone numbers and addresses" },
+  "screen.calculation.contacts-help": {
+    en: "Choose this only for those of offices, organizations or sites. Otherwise they are left out, and each cell says so.",
+  },
   "screen.calculation.count-visit": { en: "Count it for the thing drawn" },
   "screen.calculation.counting": { en: "Which counts, where sources give different figures for the same thing?" },
   "screen.calculation.counting-help": {
@@ -5926,6 +5953,9 @@ export const SCREEN_WORDS = {
   "screen.calculation.steps-fixed": {
     en: "The steps of this calculation can't be combined over that period. Leave the period as it was, or begin again from its table.",
   },
+  "screen.calculation.streets-unsought": {
+    en: "Street addresses could not be looked for in its cells, so some may still stand there.",
+  },
   "screen.calculation.suggested": { en: "Suggested" },
   "screen.calculation.suggested-coarsest": {
     en: "These figures are for different lengths of time, and the longest is suggested. Theirs are:",
@@ -5937,7 +5967,7 @@ export const SCREEN_WORDS = {
   "screen.calculation.table-newer": { en: "There is a newer version:" },
   "screen.calculation.table-range": { en: "The table's cells" },
   "screen.calculation.table-says": {
-    en: "The table is kept as it stands in its document. Nothing in the document changes.",
+    en: "The table is kept as it stands in its document, but phone numbers and street addresses are left out of its cells. Nothing in the document changes.",
   },
   "screen.calculation.table-title": { en: "A table your team holds" },
   "screen.calculation.table-unordered": {

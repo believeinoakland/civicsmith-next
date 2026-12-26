@@ -10,6 +10,8 @@ COPY found/civil-time/package.json found/civil-time/contract.ts found/civil-time
 COPY found/civil-time/src found/civil-time/src
 COPY found/calc/package.json found/calc/contract.ts found/calc/
 COPY found/calc/src found/calc/src
+COPY found/jurisdictions/package.json found/jurisdictions/contract.ts found/jurisdictions/
+COPY found/jurisdictions/src found/jurisdictions/src
 COPY fleet/provider-programs/package.json fleet/provider-programs/contract.ts fleet/provider-programs/
 COPY fleet/provider-programs/src fleet/provider-programs/src
 COPY fleet/agent/package.json fleet/agent/contract.ts fleet/agent/
@@ -19,7 +21,7 @@ COPY fleet/ai-tester/src/adapters.ts fleet/ai-tester/src/asked.ts fleet/ai-teste
 COPY fleet/ai-tester/container fleet/ai-tester/container
 # Node finds each package by its name, and runs it as it is, stripping its types: it does so only for a file whose real
 # place is outside node_modules, so the names are links.
-RUN mkdir -p node_modules/@civicsmith && for name in ai-gate civil-time calc; do ln -s ../../found/$name node_modules/@civicsmith/found-$name; done && for name in agent provider-programs; do ln -s ../../fleet/$name node_modules/@civicsmith/fleet-$name; done
+RUN mkdir -p node_modules/@civicsmith && for name in ai-gate civil-time calc jurisdictions; do ln -s ../../found/$name node_modules/@civicsmith/found-$name; done && for name in agent provider-programs; do ln -s ../../fleet/$name node_modules/@civicsmith/fleet-$name; done
 ARG BUILD=
 # The platform ends the container's TLS at the Worker, under an authority of its own that it puts here.
 ENV NODE_ENV=production PORT=8080 BUILD=$BUILD NODE_EXTRA_CA_CERTS=/etc/cloudflare/certs/cloudflare-containers-ca.crt

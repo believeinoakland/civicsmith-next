@@ -7,12 +7,6 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
-      "path": "../../found/civil-time"
-    },
-    {
-      "path": "../../intake/capture"
-    },
-    {
       "path": "../../intake/file-safety"
     },
     {
@@ -43,40 +37,49 @@
       "path": "../../kernel/store"
     },
     {
-      "path": "../../kernel/work"
+      "path": "../aspirations"
     },
     {
-      "path": "../../slice/basis"
+      "path": "../basis"
     },
     {
-      "path": "../../slice/bias"
+      "path": "../case-drafts"
     },
     {
-      "path": "../../slice/case-drafts"
+      "path": "../find"
     },
     {
-      "path": "../../slice/content"
+      "path": "../inquiry"
     },
     {
-      "path": "../../slice/find"
+      "path": "../operations"
     },
     {
-      "path": "../../slice/inquiry"
+      "path": "../project-journal"
     },
     {
-      "path": "../../slice/operations"
+      "path": "../project-stances"
     },
     {
-      "path": "../../slice/public-read"
+      "path": "../public-read"
     },
     {
-      "path": "../../slice/publication"
+      "path": "../publication"
     },
     {
-      "path": "../../slice/steps"
+      "path": "../question-reading"
     },
     {
-      "path": "../../slice/understanding"
+      "path": "../register-imports"
+    },
+    {
+      "path": "../standing-acts"
+    },
+    {
+      "path": "../steps"
+    },
+    {
+      "path": "../understanding"
     },
     {
       "path": "../../substrate/calendar"
@@ -89,24 +92,6 @@
     },
     {
       "path": "../../substrate/organisations"
-    },
-    {
-      "path": "../../substrate/time"
-    },
-    {
-      "path": "../citing"
-    },
-    {
-      "path": "../import-lens"
-    },
-    {
-      "path": "../question-reading"
-    },
-    {
-      "path": "../register-imports"
-    },
-    {
-      "path": "../standing-acts"
     }
   ]
 }

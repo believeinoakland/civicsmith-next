@@ -1,23 +1,22 @@
 // The acceptances of imported findings as they stand: in force, suspended or withdrawn; what is raised on one; and what
 // they are to the packages above and below, which rest questions, cases and actions on them.
-import type { Instant } from "@civicsmith/kernel-grammar";
+import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CreditLevel } from "@civicsmith/slice-basis";
+import type { FindingInHand } from "@civicsmith/slice-import-keeping";
 import type { AcceptedFindingReader } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { editionAddress } from "./addresses.ts";
-import { type Edition, editionOf, importedOf, shownOf } from "./editions.ts";
-import { type FindingHeld, findingHeld, markOf } from "./findings.ts";
 import { Eyes, flagsNow } from "./flags.ts";
-import { gapsHeld, isCaveat } from "./gaps.ts";
-import { raisedSince, tellingOf } from "./moves.ts";
+import { type Edition, editionOf, findingHeld, gapsHeld, isCaveat, raisedSince, saysOf } from "./held.ts";
 import { accept, refuse } from "./outcome.ts";
-import { ImportState, runIn } from "./state.ts";
-import { ACCEPTED, FINDING_GAP, GAP, KEPT, SAYS, STATED } from "./tables.ts";
-import { tell } from "./telling.ts";
+import { batches, orderAfter, positionAt } from "./positions.ts";
+import { ImportState, runIn, withinOf } from "./state.ts";
+import { ACCEPTED, DONE, KEPT, STATED } from "./tables.ts";
+import { ofEdition, tell } from "./telling.ts";
 import { wordsOfAct } from "./texts.ts";
-import { json, textOrNull } from "./values.ts";
+import { json, limitOf, textOrNull } from "./values.ts";
 
 /** The last acceptance of a finding, whatever became of it. */
 export const lastAccepted = (state: ImportState, edition: string, finding: string): Row | null =>
@@ -25,23 +24,83 @@ export const lastAccepted = (state: ImportState, edition: string, finding: strin
 /** The acceptances of an edition that no member withdrew. */
 export const standingAccepted = (state: ImportState, edition: string): readonly Row[] =>
   state.rows(sql`SELECT * FROM ${ACCEPTED} WHERE edition = ${edition} AND withdrawn IS NULL ORDER BY n`);
+/** Who gave some acceptances, each once, the first first. */
+export const acceptedBy = (rows: readonly Row[]): readonly Actor[] => [
+  ...new Set(rows.map((row) => String(row.by_actor) as Actor)),
+];
 export const isAccepted = (row: Row | null): boolean => row !== null && row.withdrawn === null;
+
+/** What stands raised on the acceptances of an edition, `null` for nothing. */
+// canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
+function raisedOn(state: ImportState, edition: Edition): C.AcceptancesRaised | null {
+  const rows = standingAccepted(state, edition.id);
+  const suspended = rows.filter((one) => one.suspended !== null);
+  const moves = new Map(
+    rows.flatMap((one) => raisedSince(state, edition, Number(one.settled))).map(({ number, move }) => [number, move]),
+  );
+  const unstated = rows.filter((one) => one.suspended === null && unstatedOf(state, one).length > 0);
+  if (suspended.length === 0 && moves.size === 0 && unstated.length === 0) return null;
+  const numbers = [...moves.keys()].sort((a, b) => a - b);
+  const suspensions = suspended.map((one) => String(one.suspended)).sort();
+  const sinces = [
+    ...suspensions,
+    ...[...moves.values()].map(({ seenAt }) => seenAt as string),
+    ...unstated.map((one) => unstatedSince(state, one)),
+  ].sort();
+  const gapsSince = unstated.flatMap((one) => unstatedOf(state, one).map(({ since }) => since as string)).sort();
+  // A suspension and a gap may be of one instant, so each is marked as what it is.
+  const last =
+    suspensions.length > 0
+      ? `suspended ${suspensions.at(-1)}`
+      : numbers.length > 0
+        ? `move ${numbers.at(-1)}`
+        : `gap ${gapsSince.at(-1)}`;
+  return {
+    edition,
+    accepted: rows.length,
+    suspended: suspended.length,
+    moves: numbers.map((number) => moves.get(number) as C.PublisherMove),
+    unstated: unstated.length > 0,
+    acceptedBy: acceptedBy(rows),
+    since: sinces[0] as Instant,
+    mark: sha256(last).slice(0, 16),
+  };
+}
+export const acceptancesRaised: typeof C.acceptancesRaised = (hold, after, limit) => {
+  const state = withinOf(hold);
+  const from = orderAfter(state, "raised", after, 0);
+  if (!from.ok) return from;
+  const most = limitOf(limit);
+  const rows = batches(from.value, (last) =>
+    state.rows(
+      sql`SELECT n, edition FROM ${DONE} WHERE n > ${last} AND did = 'brought_in' AND edition IN (SELECT edition FROM ${ACCEPTED} WHERE withdrawn IS NULL) ORDER BY n LIMIT 100`,
+    ),
+  );
+  const items: C.AcceptancesRaised[] = [];
+  let last = 0;
+  for (const row of rows) {
+    const edition = editionOf(state, String(row.edition));
+    const raised = edition === null ? null : raisedOn(state, edition);
+    if (raised === null) continue;
+    if (items.length === most) return accept({ items, next: positionAt(state, "raised", last) });
+    items.push(raised);
+    last = Number(row.n);
+  }
+  return accept({ items, next: null });
+};
 
 /** The gaps of what a row accepted that no act on it stated. */
 // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
-export function unstatedOf(state: ImportState, row: Row): readonly C.Gap[] {
+export function unstatedOf(state: ImportState, row: Row): ReturnType<typeof gapsHeld> {
   const stated = new Set(json<readonly string[]>(row.gaps));
   return gapsHeld(state, String(row.edition), String(row.finding)).filter(({ gap }) => !stated.has(gap));
 }
 /** Since when a row that lacks a statement of a gap has one: the first check that found it. */
 export function unstatedSince(state: ImportState, row: Row): string {
-  const unstated = new Set(unstatedOf(state, row).map(({ gap }) => String(gap)));
-  const [first] = state
-    .rows(
-      sql`SELECT g.gap, f.since FROM ${FINDING_GAP} f JOIN ${GAP} g ON g.edition = f.edition AND g.n = f.n WHERE f.edition = ${row.edition ?? null} AND f.finding = ${row.finding ?? null} ORDER BY f.since`,
-    )
-    .filter(({ gap }) => unstated.has(String(gap)));
-  return String(first?.since ?? row.at);
+  const [first] = unstatedOf(state, row)
+    .map(({ since }) => since)
+    .sort();
+  return first ?? String(row.at);
 }
 /** What the acts on an acceptance stated, each statement with what of this finding's it answers for. */
 type Statement = {
@@ -88,7 +147,7 @@ export function acceptanceRead(state: ImportState, edition: Edition, row: Row): 
     reason: wordsOfAct(state, edition.id, act, "reason"),
     checked: wordsOfAct(state, edition.id, act, "checked"),
     gaps: statementsOf(state, row).map(({ gaps, says }) => ({ missing: gaps.map(({ is }) => is), says })),
-    unstated: isStanding ? unstatedOf(state, row) : [],
+    unstated: isStanding ? unstatedOf(state, row).map(({ gap, is }) => ({ gap, is })) : [],
     credit: String(row.credit) as CreditLevel,
     stands: !isStanding
       ? {
@@ -108,12 +167,21 @@ export function acceptanceRead(state: ImportState, edition: Edition, row: Row): 
 /** Suspends the acceptances of findings that a check says did not recreate, and brings back those it suspended before
  *  that recreate again. */
 // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
-export function settleAcceptances(state: ImportState, tx: Transaction, edition: Edition): void {
+export function settleAcceptances(
+  state: ImportState,
+  tx: Transaction,
+  edition: Edition,
+  findings: Iterable<FindingInHand>,
+): void {
   const at = state.instant();
   const moved = { acceptance_suspended: [] as string[], acceptance_resumed: [] as string[] };
-  for (const row of standingAccepted(state, edition.id)) {
+  const accepted = standingAccepted(state, edition.id);
+  if (accepted.length === 0) return;
+  const failed = new Set<string>();
+  for (const { ref, mark } of findings) if (mark === "did_not_recreate") failed.add(ref.finding);
+  for (const row of accepted) {
     const finding = String(row.finding);
-    const isFailed = markOf(state, edition.id, finding) === "did_not_recreate";
+    const isFailed = failed.has(finding);
     if (isFailed === (row.suspended !== null)) continue;
     runIn(
       tx,
@@ -121,14 +189,14 @@ export function settleAcceptances(state: ImportState, tx: Transaction, edition: 
     );
     moved[isFailed ? "acceptance_suspended" : "acceptance_resumed"].push(finding);
   }
-  for (const [happened, findings] of Object.entries(moved))
-    if (findings.length > 0)
-      tell(state, tx, tellingOf(edition), happened as "acceptance_suspended" | "acceptance_resumed", findings);
+  for (const [happened, which] of Object.entries(moved))
+    if (which.length > 0)
+      tell(state, tx, ofEdition(edition), happened as "acceptance_suspended" | "acceptance_resumed", which);
 }
 
 // ---- for the packages above and below ----
 
-type Named = { readonly edition: Edition; readonly finding: FindingHeld; readonly row: Row };
+type Named = { readonly edition: Edition; readonly finding: FindingInHand; readonly row: Row };
 /** The finding a leg names, with its last acceptance, `null` where there is none. */
 function named(
   state: ImportState,
@@ -139,8 +207,8 @@ function named(
   }: Pick<C.ImportedFindingRef, "edition"> & Record<"imported" | "finding", string>,
 ): Named | null {
   const edition = editionOf(state, imported);
-  if (edition === null || edition.number !== number) return null;
-  const held = findingHeld(state, edition.id, finding);
+  if (edition === null || edition.edition !== number) return null;
+  const held = findingHeld(state, edition, finding);
   const row = held === null ? null : lastAccepted(state, edition.id, finding);
   return held === null || row === null ? null : { edition, finding: held, row };
 }
@@ -162,19 +230,6 @@ export const acceptedFindings: typeof C.acceptedFindings = (importing): Accepted
   };
 };
 
-/** What the publisher of a case says of itself, `null` where that was never read or was expunged. */
-export function saysOf(state: ImportState, imported: string): C.PublisherSays | null {
-  const row = state.row(sql`SELECT * FROM ${SAYS} WHERE imported = ${imported}`);
-  return row === null
-    ? null
-    : {
-        identity: json(row.identity),
-        matterStake: json(row.stake),
-        address: String(row.address),
-        readAt: String(row.read_at) as Instant,
-      };
-}
-
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 // canon:fbgt6k — An accepted finding becomes read-only evidence marked as another team's, never stronger than the edition it came from
 export const acceptedWork: typeof C.acceptedWork = async (importing, ctx: CallContext, of) => {
@@ -184,12 +239,12 @@ export const acceptedWork: typeof C.acceptedWork = async (importing, ctx: CallCo
   const found = named(state, of);
   if (found === null || !isAccepted(found.row) || found.row.suspended !== null) return refuse("not_accepted");
   const { edition, finding, row } = found;
-  const imported = importedOf(state, edition.imported);
-  const mark = markOf(state, edition.id, finding.finding);
-  if (imported === null || finding.published === null || (mark !== "recreated" && mark !== "recreated_in_part"))
+  const { mark } = finding;
+  const { finding: id } = finding.ref;
+  if (finding.published === null || (mark !== "recreated" && mark !== "recreated_in_part"))
     return refuse("not_accepted");
   const stated = statementsOf(state, row);
-  const lacks = gapsHeld(state, edition.id, finding.finding).map(({ gap, is }) => ({
+  const lacks = gapsHeld(state, edition.id, id).map(({ gap, is }) => ({
     is,
     says: stated.find(({ gaps }) => gaps.some((one) => one.gap === gap))?.says ?? null,
   }));
@@ -197,13 +252,13 @@ export const acceptedWork: typeof C.acceptedWork = async (importing, ctx: CallCo
   type Facts = C.AcceptedWorkFacts;
   return accept({
     manifest: edition.manifest,
-    address: editionAddress(edition.from ?? edition.address, imported.case, edition.number),
+    address: editionAddress(edition.from ?? edition.address, edition.case, edition.edition),
     strength: finding.published,
-    team: imported.team,
-    case: imported.case,
-    edition: edition.number,
+    team: edition.team,
+    case: edition.case,
+    edition: edition.edition,
     recreated: mark,
-    shown: shownOf(state, edition.id),
+    shown: edition.shown,
     missing: lacks.filter(({ is }) => !isCaveat(is)) as Facts["missing"],
     caveats: lacks.filter(({ is }) => isCaveat(is)) as Facts["caveats"],
     accepted: {
@@ -213,9 +268,10 @@ export const acceptedWork: typeof C.acceptedWork = async (importing, ctx: CallCo
       reason: wordsOfAct(state, edition.id, String(row.act), "reason"),
     },
     openIssues: flags
-      .filter((flag) => flag.cleared === null && (flag.finding === null || flag.finding === finding.finding))
+      .filter((flag) => flag.cleared === null && (flag.finding === null || flag.finding === id))
       .map(({ flag, issue }) => ({ flag, issue })),
     raised: raisedSince(state, edition, Number(row.settled)).map(({ move }) => move),
-    says: saysOf(state, edition.imported),
+    taken: finding.taken,
+    says: saysOf(state, edition),
   });
 };

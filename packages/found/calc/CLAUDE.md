@@ -19,4 +19,4 @@ Ported in LIFT mode from the old `calc-grammar` (port report: `docs/engineering/
 
 ## Dependencies
 
-`found/civil-time` (business-day spans, periods and how they stand to one another, its `Jurisdiction` and `Office` types) and `found/jurisdictions` (its `JsonValue`), same tier, below it by dependency level. The one hash and canonical JSON are `kernel/grammar`'s, given by the caller as a `Hashing`. No third-party dependency.
+`found/civil-time` (business-day spans, periods and how they stand to one another, its `Jurisdiction` and `Office` types) and `found/jurisdictions` (its `JsonValue`, and `hasLeftOut`), same tier, below it by dependency level. The one hash and canonical JSON are `kernel/grammar`'s, given by the caller as a `Hashing`. No third-party dependency.

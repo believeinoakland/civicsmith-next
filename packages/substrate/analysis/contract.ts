@@ -113,7 +113,7 @@ import type {
   Page,
   PositionMalformed,
 } from "@civicsmith/substrate-entities";
-import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
+import type { ContactInText, Money, MoneyFactId } from "@civicsmith/substrate-money";
 import type { BindingUndetermined, NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { NormId, Norms } from "@civicsmith/substrate-norms";
 import type {
@@ -382,6 +382,8 @@ export type RefusedPart =
   | "limitations"
   | "period"
   | "measures_on"
+  | "measures"
+  | "words"
   | "resolution"
   | "combining"
   | "state_chosen"
@@ -447,9 +449,12 @@ export type CalculationKind =
 export const CALCULATION_KINDS: readonly CalculationKind[] = CALCULATION_KINDSImpl;
 
 /** What a member read at the passage of a figure they cite: what it measures, in the source's words; its own period;
- *  and how settled the source says it is, in its words. Each is `null`, or `undetermined`, where the source doesn't say. */
+ *  and how settled the source says it is, in its words. Each is `null`, or `undetermined`, where the source doesn't say.
+ *  A telephone number or a street address in the source's words is not taken into the record: they are quoted without
+ *  that part, and the source keeps it. */
 // canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type FigureSaid = {
   readonly measures: string | null;
   readonly period: AsJson<DateTime> | null;
@@ -808,6 +813,7 @@ export const createCalculation: Op<
   Calculation,
   | ArgumentsMalformed
   | TextMalformed
+  | ContactInText
   | NotAMember
   | VocabularyUnknown
   | DateMalformed
@@ -852,6 +858,7 @@ export const trialEvaluation: Op<
   Trial,
   | ArgumentsMalformed
   | TextMalformed
+  | ContactInText
   | VocabularyUnknown
   | DateMalformed
   | InputUnknown
@@ -1204,7 +1211,8 @@ export type NotRecomputedWhy = "no_worker" | "worker_refused" | "over_bound" | "
 /** One recompute of a workbook: its outcome; its counts (formula cells that agree, differ, cannot be computed, are
  *  volatile and so listed and never compared, stale caches, an error cached where the engine gives a value, and those
  *  uncached, for which the file holds no value to compare with); the first 20 cells that differ, each with the value
- *  cached and the engine's; the cells it could not compute, each with the engine's code, or `not_computed` where the
+ *  cached and the engine's, what `addWorkbook` leaves out of a text left out of both, so that two which differ only in
+ *  that are listed alike; the cells it could not compute, each with the engine's code, or `not_computed` where the
  *  engine gave nothing for the cell; the volatile cells; why, when not recomputed here, with the worker's or the
  *  reader's code when it refused; the engine that answered and its measured agreement (`null` when none did); who asked
  *  and when. Every statement of it carries the disclosure the interface words from these fields. */
@@ -1318,7 +1326,8 @@ export type WorkbookOver = "workbook_over";
  *  withheld whole, as absent. */
 // canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
 export type WorkbookUnknown = "workbook_unknown";
-/** The range holds formulas, overlaps a standing binding, or is not a rectangle of the workbook. */
+/** The range holds formulas, overlaps a standing binding, or is not a rectangle of the workbook; or a cell of it, or of
+ *  the table's range, is one that a telephone number or a street address was left out of. */
 export type RangeRefused = "range_refused";
 /** No standing binding has that id. */
 export type BindingWithdrawn = "binding_withdrawn";
@@ -1330,9 +1339,12 @@ export type WorkbookGiven = Pick<Calculation, "period"> & Pick<WorkbookBinding, 
 
 /** Takes a captured spreadsheet, its question and period, and a project as focus (or `null`), and holds it as a
  *  calculation whose engine is that workbook, keyed by the captured file, as the caller's act. A live cloud
- *  spreadsheet is never an engine: only a capture is. It carries no rung, on the ground of an observation. */
+ *  spreadsheet is never an engine: only a capture is. Of a text that stands in a cell, or is quoted in a formula or in
+ *  what a defined name refers to, what `contactCutter` of `found/jurisdictions` takes out is not held; the names of the
+ *  sheets are. Lint and a recompute go by the file's own cells. It carries no rung, on the ground of an observation. */
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:88xr2y — A live cloud spreadsheet is never an engine
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const addWorkbook: Op<
   { readonly capture: string; readonly question: string; readonly period: unknown; readonly focus: string | null },
   { readonly calculation: CalculationId },
@@ -1494,14 +1506,17 @@ export type SuggestionsOff = "suggestions_off";
  *  they may read or take up. A call of the assistant's class names no member its run is for, so whoever starts the run
  *  sees that the member's suggestions are on; what it sends is held, and is read and taken up only by members whose own
  *  suggestions are on. What a source's date is known by, and an explanation of lint, are the member's reasons once taken
- *  up, and are judged as such here. */
+ *  up, and are judged as such here. So are the source's words for how settled a proposed table's data is: with a
+ *  telephone number or a street address in them, nothing is held. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const proposeToAnalysis: Op<
   Proposed<AnalysisProposal>,
   { readonly proposal: WorkProposalId },
   | ArgumentsMalformed
   | TextMalformed
+  | ContactInText
   | SuggestionsOff
   | TableUnknown
   | CaptureUnknown
@@ -1544,6 +1559,7 @@ export const acceptAnalysisProposal: Op<
   | ProposalUnknown
   | NotAMember
   | TextMalformed
+  | ContactInText
   | VocabularyUnknown
   | DateMalformed
   | InputUnknown

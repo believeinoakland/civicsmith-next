@@ -1,25 +1,31 @@
 // What the handle offers the packages above and the composition root: the feeds of what happened and of what went under
-// a hold, what would pause if a member left, what rests on a document about to be limited, and the slot of the package
-// that keeps projects.
-import type { RestingReader } from "@civicsmith/intake-withholding";
+// a hold, what moved an edition, and the slots of the two packages above that act on what is held here.
 import type { Instant } from "@civicsmith/kernel-grammar";
-import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, sql } from "@civicsmith/kernel-store";
+import { type MoveNumber, moveNumbered, movesInHand } from "@civicsmith/slice-import-keeping";
 import type * as C from "../contract.ts";
+import { editionOf } from "./held.ts";
 import { FEED_MOST } from "./limits.ts";
-import { moveAt } from "./moves.ts";
 import { accept, refuse } from "./outcome.ts";
-import { ImportState } from "./state.ts";
-import { BRINGING, CHANGE, MATERIAL, UNDER_HOLD, WATCH, WATCHER } from "./tables.ts";
-import { idOf, jsonOrNull, limitOf, numberOrNull } from "./values.ts";
+import { ImportState, withinOf } from "./state.ts";
+import { CHANGE, UNDER_HOLD } from "./tables.ts";
+import { jsonOrNull, limitOf, numberOrNull } from "./values.ts";
 
-export const registerProjects: typeof C.registerProjects = (importing, reader) => {
-  const state = ImportState.of(importing);
-  if (state.projects !== null) return refuse("projects_registered");
-  state.projects = reader;
+export const registerWrittenOn: typeof C.registerWrittenOn = (hold, removes) => {
+  const state = withinOf(hold);
+  if (state.writtenOn !== null) return refuse("import_slot_filled");
+  state.writtenOn = removes;
   return accept(true);
 };
 
+export const registerArrivals: typeof C.registerArrivals = (hold, above) => {
+  const state = withinOf(hold);
+  if (state.arrivals !== null) return refuse("import_slot_filled");
+  state.arrivals = above;
+  return accept(true);
+};
+
+type Told = Extract<C.ImportChange, { readonly happened: "publisher_moved" }>["move"];
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export const importChangesAfter: typeof C.importChangesAfter = (importing, after, limit) => {
   const state = ImportState.of(importing);
@@ -37,7 +43,7 @@ export const importChangesAfter: typeof C.importChangesAfter = (importing, after
       };
       const happened = String(row.happened) as C.ImportChange["happened"];
       return happened === "publisher_moved"
-        ? { ...base, happened, move: moveAt(state, Number(row.move)) }
+        ? { ...base, happened, move: moveNumbered(state.given.held, Number(row.move) as MoveNumber) as Told }
         : { ...base, happened };
     });
   return { items, next: items.at(-1)?.position ?? after };
@@ -55,45 +61,14 @@ export const importsExpungedUnderHold: typeof C.importsExpungedUnderHold = (impo
       ground: String(row.ground) as "confidential",
       by: String(row.by_actor) as Actor,
       when: String(row.at) as Instant,
+      over: null,
       hold: String(row.hold) as "in_place" | "unknown",
     }));
   return { expunged, next: expunged.at(-1)?.position ?? after };
 };
 
-// canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export const importsStandingBehind: typeof C.importsStandingBehind = (importing) => {
+// canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
+export const movesOf: typeof C.movesOf = (importing, edition) => {
   const state = ImportState.of(importing);
-  return async (member) => {
-    // A watch that somebody else still on the team set too goes on in their name.
-    const alone = state
-      .rows(
-        sql`SELECT w.watch, w.imported FROM ${WATCH} w JOIN ${WATCHER} r ON r.imported = w.imported WHERE r.member = ${member} ORDER BY w.watch`,
-      )
-      .filter(({ imported }) =>
-        state
-          .rows(sql`SELECT member FROM ${WATCHER} WHERE imported = ${imported ?? null} AND member <> ${member}`)
-          .every((row) => !state.given.activeMember(String(row.member) as Actor)),
-      );
-    const bringing = state.rows(
-      sql`SELECT bringing FROM ${BRINGING} WHERE member = ${member} AND listed = 1 AND state IN ('taking_files', 'coming') ORDER BY n`,
-    );
-    return [...alone.map(({ watch }) => watch), ...bringing.map((row) => row.bringing)].map((ref) => ({
-      ref: idOf(ref),
-      project: null,
-    }));
-  };
-};
-
-export const armImports: typeof C.armImports = (importing) => arm(ImportState.of(importing).given.scheduler);
-
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const importsResting: typeof C.importsResting = (importing): RestingReader => {
-  const state = ImportState.of(importing);
-  // Every member sees an imported case, so whatever one rests on is seen by somebody outside any projects.
-  return (documents) =>
-    state
-      .rows(
-        sql`SELECT DISTINCT edition FROM ${MATERIAL} WHERE document IN (SELECT value FROM json_each(${JSON.stringify(documents)})) ORDER BY edition`,
-      )
-      .map((row) => idOf(row.edition));
+  return editionOf(state, edition) === null ? [] : movesInHand(state.given.held, edition).map(({ move }) => move);
 };

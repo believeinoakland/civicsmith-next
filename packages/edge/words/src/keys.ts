@@ -92,8 +92,9 @@ const told = (name: string, value: Said | string | number): Said => ({
 });
 
 /** What counts from zero, where a person counts from one: the fields of a place, but for a slide, which goes by its
- *  number; and which sentence, entry or cite it is. */
-const FROM_ZERO: ReadonlySet<string> = new Set(["page", "para", "table", "shape", "cite", "place"]);
+ *  number; and which sentence, entry, cite, piece of a file or leg it is, where a leg is told by its place and not by
+ *  its key. */
+const FROM_ZERO: ReadonlySet<string> = new Set(["page", "para", "table", "shape", "cite", "place", "leg", "index"]);
 const counted = <V extends string | number>(name: string, value: V): V | number =>
   typeof value === "number" && FROM_ZERO.has(name) ? value + 1 : value;
 

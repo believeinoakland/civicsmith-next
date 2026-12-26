@@ -344,7 +344,22 @@
       "path": "packages/slice/import-arrivals"
     },
     {
+      "path": "packages/slice/import-keeping"
+    },
+    {
+      "path": "packages/slice/import-keeping/test"
+    },
+    {
+      "path": "packages/slice/import-keeping/test/workers"
+    },
+    {
       "path": "packages/slice/import-lens"
+    },
+    {
+      "path": "packages/slice/import-lens/test"
+    },
+    {
+      "path": "packages/slice/import-lens/test/workers"
     },
     {
       "path": "packages/slice/operations/test"
@@ -407,10 +422,22 @@
       "path": "packages/slice/understanding/test"
     },
     {
+      "path": "packages/slice/reevaluation/test"
+    },
+    {
+      "path": "packages/slice/aspirations/test"
+    },
+    {
       "path": "packages/slice/docket/test"
     },
     {
       "path": "packages/slice/projects/test"
+    },
+    {
+      "path": "packages/slice/project-stances/test"
+    },
+    {
+      "path": "packages/slice/project-journal/test"
     },
     {
       "path": "packages/slice/standing/test"
@@ -419,10 +446,34 @@
       "path": "packages/slice/determinations/test"
     },
     {
+      "path": "packages/slice/success-records/test"
+    },
+    {
+      "path": "packages/slice/action-keeping/test"
+    },
+    {
       "path": "packages/slice/action/test"
     },
     {
+      "path": "packages/slice/answer-check/test"
+    },
+    {
+      "path": "packages/slice/run-kinds/test"
+    },
+    {
+      "path": "packages/slice/litigation-holds/test"
+    },
+    {
+      "path": "packages/slice/action-dates/test"
+    },
+    {
       "path": "packages/slice/assistant/test"
+    },
+    {
+      "path": "packages/slice/case-evidence/test"
+    },
+    {
+      "path": "packages/slice/case-checks/test"
     },
     {
       "path": "packages/slice/case-preparation/test"

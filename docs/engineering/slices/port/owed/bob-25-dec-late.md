@@ -19,7 +19,7 @@ Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rul
 | `q5w09mp0n`, 765: who may send a letter; `q4s27xpmw`, `qg9pw6yc9`, `qpsm5fvwj`, `qwvjn97v8`, `q8gesdqj9`, 766 | nothing: the papers have it | `slice/filings`, `slice/counsel-packets`, `slice/plans`, `slice/plan-replies`, `slice/escalation`; none waits for these any more | with their code |
 | `q7q96sef1`, `qvh9kvwwa`, `q97rryc59`, `qwfc7128e`, 768 | nothing: the first is built, the papers have the others | `slice/assistant` and the three beneath it; none waits for these any more | with their code |
 | `qmtnbmfd3`, 770 (d), with `qzqqgw81x`, `qz8jy3nvf`, `qteh1rkr2`, 771: the registers in three | **code**, by the papers | `slice/register-list` (`nsp705`), `slice/registers`, `slice/register-imports`: `w9-registers-pieces` and what follows it ([`fg-registers-papers.md`](fg-registers-papers.md)). **Nothing of the registers waits for him any more** | wave 9 |
-| `qcy604rqg`, 770 (c): money in two, with the rule on figures | built (758, 762, 778, 787), and on the screens (790) | `substrate/money`, `substrate/money-sums`; "The cut of money", below | done, but for calculations: `claude/fg-analysis` |
+| `qcy604rqg`, 770 (c): money in two, with the rule on figures | built (758, 762, 778, 787), and on the screens (790) | `substrate/money`, `substrate/money-sums`; "The cut of money", below | done, with calculations (799, 800) |
 | `qdpvwq3f9`, 770 (a): the record in two | built (748) | `kernel/record`, `kernel/record-forms`; [`cut-record.md`](cut-record.md) | done |
 | `qfs76g4mf`, 770 (b): obligations in two | built (780), with the mend of `nrh3zb8ea` | `substrate/obligations`, `substrate/obligation-forms` (`2c0b51`); [`cut-obligations.md`](cut-obligations.md) | done |
 | `qr37stc50`, 772: a document unlawful to possess | nothing: it stays as built | the unit on court orders leaves it alone ([`court-orders.md`](court-orders.md)) | with that unit |
@@ -28,7 +28,7 @@ Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rul
 | `qk9pwfqd5`, `q04xw76cs`, `qrydrr2dx`, `q8vg3sxr5`, `qtwdp4caf`, `qjpmgrm8r`, 769 | nothing: built so | | |
 | `q8mcrynqk`, `qt1a9dbw8`, 774 | nothing: the first stays as it is, the second is built | `slice/content` | |
 | 776, no answer of his: a preliminary count dated after the certified one | built with pull request 739: the document that is held is told as the more final, whatever the dates | `intake/interpretation` | done |
-| `qe501ws1r`, `qz33zdg6k`, 773: two amounts for one payment, and a preliminary count beside the final one | nothing: the papers have both | `slice/contradiction`, `slice/contradiction-acts` | with their code |
+| `qe501ws1r`, `qz33zdg6k`, 773: two amounts for one payment, and a preliminary count beside the final one | done: `slice/contradiction` and `slice/contradiction-acts` have both, in code | none | |
 
 ## Owed by others
 
