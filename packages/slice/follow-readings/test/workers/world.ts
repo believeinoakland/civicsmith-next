@@ -168,7 +168,13 @@ export type World = ReturnType<typeof world>;
 
 export function world(state: DurableObjectState, env: CasesEnv) {
   const clock = keepTime(START);
-  const randomness = { fill: (bytes: Uint8Array): void => void crypto.getRandomValues(bytes) };
+  /** What the gap after each request of a host is drawn by, in the four bytes that `intake/fetch` alone asks for: at
+   *  random while it is `null`, and else each byte of it, 0 for the least gap. */
+  const pace: { drawn: number | null } = { drawn: null };
+  const randomness = {
+    fill: (bytes: Uint8Array): void =>
+      void (bytes.length === 4 && pace.drawn !== null ? bytes.fill(pace.drawn) : crypto.getRandomValues(bytes)),
+  };
   const name = value(parseStoreName("oakland-team"));
   const store = value(openStore(state.storage, name, clock, randomness));
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
@@ -679,6 +685,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
 
   return {
     clock,
+    pace,
     here,
     flagged,
     reader,
