@@ -388,12 +388,12 @@ type FaultPlace = Omit<CheckFault, "check" | "hour">;
  *  it is undetermined; and `not_publishable` has no `why`.
  *
  *  A person is named by any name the record holds of them, in every place where the team's own words stand, what it says
- *  of a document among them, compared as the record compares names: without case, spacing and punctuation. It counts
- *  where it is written as the record writes it: each word that begins there with a capital does in the case too, or, of a
- *  name kept all in capitals, the last. In a script that has capitals, words with none among them never count, though the
- *  record writes the name so. One of two to twelve words that doesn't count is told in a notice
- *  (`name_in_small_letters`), and one word in small letters, which may be any word, in none. A name that may mean several
- *  people is borne out where the case has a basis for one.
+ *  of a document among them, compared as the record compares names: without case, spacing and punctuation, but with its
+ *  accents, so "Jose" isn't found where the record holds "José" alone. It counts where it is written as the record writes
+ *  it: each word that begins there with a capital does in the case too, or, of a name kept all in capitals, the last. In
+ *  a script that has capitals, words with none among them never count, though the record writes the name so. One of two
+ *  to twelve words that doesn't count is told in a notice (`name_in_small_letters`), and one word in small letters, which
+ *  may be any word, in none. A name that may mean several people is borne out where the case has a basis for one.
  *
  *  In a member's own matter, a person named as a private party, or on their consent alone, is one named without a basis
  *  (`person_without_basis`). */
@@ -926,8 +926,8 @@ export type CaseNotice =
       readonly acknowledged: Acknowledged;
     }
   /** Conflicts were looked for in what the case's own findings rest on, one level deep (`conflictsToDisclose` of
-   *  `slice/contradiction`), and not in what these findings beneath them rest on. One
-   *  that the owner may not see isn't among them. */
+   *  `slice/contradiction`), and not in what these findings beneath them rest on. One that the owner may not see isn't
+   *  among them. */
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   | { readonly notice: "conflicts_not_looked_for"; readonly findings: readonly QuestionId[] }
   /** One side of a conflict that bore on a finding was found wrong, and it is the finding's own. */
