@@ -54,6 +54,7 @@ The package whole, its start in `app/plane` and its words in `edge/words`. It re
 
 - `kernel/authority`, `JoinedSinceReader` (its flaw notice, raised here): it tells when a member who is back joined, and nothing of one who left twice. Any act in the project removes the reminders of whoever left and is back. Where nobody did anything here before they left again, `remindersLeft` tells of the same ones a second time. *Recommended:* it answers too since when one who is out had last been in. It blocks nothing.
 - `substrate/entities`, `startEntities` (its flaw notice, raised here): it registers no kind of row with the record, so an entity can be neither selected (`emc1p6`) nor the target of an edge. *Recommended:* it registers one. `slice/project-journal` then needs no change for the selection.
+- `ui/subjects`, `src/timeline-lanes.ts`: a name for the source `projects`, beside `steps` and `published`. Until then an item of that lane says rightly what it is, and that it comes "from elsewhere".
 
 ## Must act
 
