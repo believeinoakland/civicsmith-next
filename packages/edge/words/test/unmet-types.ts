@@ -1123,6 +1123,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["AnswerUnreadable"],
     shape: ["AnswerSentence", "RunResult", "SentenceRests"],
   },
+  "slice/aspirations": {
+    starting: ["OpenGapsRegistered", "RegistrationRefused"],
+    between_packages: ["AspirationChanged"],
+  },
   "slice/basis": {
     between_packages: [
       "BasisReading",
@@ -1431,6 +1435,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["ComposerRegistered", "RegistrationRefused"],
     between_packages: ["ComposeRefused", "MissingToldTo", "StatementFacts"],
   },
+  "slice/run-kinds": {
+    between_packages: ["RunOpenedBy"],
+    shape: ["SaidBefore"],
+    starting: ["DraftField", "ProposesOf", "ToolGiven"],
+  },
   "slice/seal-format": {
     between_packages: [
       "OpeningFormatUnknown",
@@ -1453,8 +1462,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["StepsConsumer"],
     between_packages: ["RunApart", "RunNotDoing", "StepChanged"],
   },
+  "slice/understanding": {
+    starting: ["FalseAlarmsRegistered", "RegistrationRefused", "SourceTaken"],
+    between_packages: ["UnderstandingChanged"],
+  },
   "substrate/analysis": {
-    between_packages: ["CalculationStale", "EngineCell", "EvaluationSettings"],
+    between_packages: ["CalculationStale", "EngineCell", "EvaluationSettings", "InputDocuments"],
     starting: ["RegistrationRefused"],
   },
   "substrate/calendar": {

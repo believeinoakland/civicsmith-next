@@ -100,7 +100,7 @@ const publicReadOf = starter("slice-public-read", (w) => {
       projector: value(openProjector(w.recordKernel, NETWORK_PACKAGE.name, ["head", "corpus", "meaning", "project"])),
       scheduler: its.scheduler,
       publication: publicationOf(w),
-      worked: { steps: () => [], drafts: () => () => [] },
+      worked: { steps: () => [], drafts: () => () => [], understanding: () => [], aspirations: () => [] },
       projects: () => null,
       team: w.team,
       attesting: attestingOf(w),

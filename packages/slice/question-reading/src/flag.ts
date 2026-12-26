@@ -1,6 +1,6 @@
 // The record's flag on a question: what came under it, which legs each thing reaches the question through, and its end by a
 // member's re-evaluation.
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import {
@@ -8,7 +8,9 @@ import {
   type HeldLeg,
   type HeldQuestion,
   heldFlag,
+  movesSeen as heldMovesSeen,
   heldQuestion,
+  INQUIRY_ID,
   settleHeldFlag,
   targetsSeen,
   versionRole,
@@ -72,6 +74,16 @@ function sourceSeen(state: State, ctx: CallContext, source: Id<string>, reached:
   ]).includes("seen");
 }
 
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+// canon:m3nb22 — A count is a disclosure
+export const movesSeen: typeof C.movesSeen = (reading, ctx, question, instants) =>
+  heldMovesSeen(State.of(reading).given.held, ctx, question, instants);
+
+/** Whether an event is of an act on another question that the call may not be told of, since what that was on is
+ *  withheld from it. */
+const isUntoldMove = (reading: C.QuestionReading, ctx: CallContext, { cause, source, at }: HeldFlagEvent): boolean =>
+  cause === "source_status" && parseId(INQUIRY_ID, source).ok && movesSeen(reading, ctx, source, [at])[0] !== "seen";
+
 // canon:cqpe2q — A cascade flags every direct dependent
 // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
 export const flagOf: typeof C.flagOf = (reading, ctx, asked) => {
@@ -90,6 +102,7 @@ export const flagOf: typeof C.flagOf = (reading, ctx, asked) => {
   return accept({
     stamp: stampOf(state.secret(), question.id, events),
     events: events.map((event) => {
+      if (isUntoldMove(reading, ctx, event)) return { ...event, through: [], seen: false };
       const reached = legs
         .map((one, place) => ({ one, seen: seen[place] }))
         .filter(({ one }) => isReached(event, one.held));

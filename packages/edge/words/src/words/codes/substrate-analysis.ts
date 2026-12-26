@@ -11,6 +11,7 @@ type Met = Codes<
   | At<Datasets.SourceExtent, "whole">
   | Datasets.ColumnRole
   | Datasets.FigureLocale
+  | At<Datasets.Column, "contacts">
   | Datasets.CellWhy
   | Datasets.StandingWhy
   | Datasets.ResolutionWhy
@@ -65,6 +66,7 @@ export const analysis = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>(
     standing: "How settled each row is, in its source's words",
     decimal_point: "1,234.56 (a point marks the decimals)",
     decimal_comma: "1.234,56 (a comma marks the decimals)",
+    not_personal: "None is a person's: keep them",
     type_mismatch: "because it holds something of another kind than its column",
     locale_ambiguous: "because it can't be told whether a point or a comma marks the decimals",
     unreadable: "because it can't be read",
@@ -111,7 +113,7 @@ export const analysis = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>(
     derivation_cap: "because of how it was read from the document",
     testimony: "because it rests on a person's word",
     engine_unmeasured: "because nobody has measured how well the program that read it does",
-    formula_unread: "because a formula could not be read",
+    formula_unread: "because it could not be told which cells a formula reads",
     no_capture: "because no captured document and no visit stands behind it",
     unchecked: "Not checked yet",
     agrees: "Agrees",

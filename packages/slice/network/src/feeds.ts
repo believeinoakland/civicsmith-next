@@ -1,5 +1,6 @@
 // The feeds the week is read from: the record's changes in each team-wide scope but the published, and in each project;
-// and what was done on steps, and on each project's drafts, which their packages keep as rows.
+// and what was done on steps, on each project's drafts, on hypotheses and what was noticed, and on aspirations and
+// goals, which their packages keep as rows.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Change, type ProjectorPlace, type ProjectorPosition, projectedChanges } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
@@ -16,6 +17,8 @@ export type RowFeed = { readonly name: string; readonly rows: RowsWorked };
 export type Feed = ChangeFeed | RowFeed;
 
 const STEPS = "steps";
+const UNDERSTANDING = "understanding";
+const ASPIRATIONS = "aspirations";
 const DRAFTS = "drafts ";
 const TEAM_WIDE = ["head", "corpus", "meaning"] as const;
 const PAGE = 500;
@@ -34,16 +37,18 @@ export const feedNamed = (name: string): ChangeFeed =>
 /** Every feed, or only those of the projects seen before where the projects cannot be read now. */
 // canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
 export function feedsFor(kernel: Kernel, projects: readonly Id<string>[] | null): readonly Feed[] {
-  const { steps, drafts } = kernel.start.worked;
+  const { steps, drafts, understanding, aspirations } = kernel.start.worked;
   const of = (held: readonly Id<string>[]): readonly Feed[] => [
     ...teamFeeds,
     ...held.map(projectFeed),
     { name: STEPS, rows: steps },
+    { name: UNDERSTANDING, rows: understanding },
+    { name: ASPIRATIONS, rows: aspirations },
     ...held.map((project) => ({ name: DRAFTS + project, rows: drafts(project) })),
   ];
   if (projects !== null) return of(projects);
   const read = kernel.rows(sql`SELECT feed FROM ${POSITIONS} ORDER BY feed`).map((row) => text(row, "feed"));
-  const others: readonly string[] = ["published", STEPS, ...TEAM_WIDE];
+  const others: readonly string[] = ["published", STEPS, UNDERSTANDING, ASPIRATIONS, ...TEAM_WIDE];
   return of(
     read.filter((name) => !others.includes(name) && !name.startsWith(DRAFTS)).map((name) => name as Id<string>),
   );

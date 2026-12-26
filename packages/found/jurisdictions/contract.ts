@@ -509,13 +509,14 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  `other_articles`), abbreviations a sentence does not end at (`other_abbreviations`), and limits before a length of
  *  time (`other_time_limits`).
  *
- *  Four are read in the headings of a register's columns, and carry `UNMEASURED` too: what names an address or a
+ *  Five are read in the headings of a register's columns, and carry `UNMEASURED` too: what names an address or a
  *  street (`address_heading_words`), what names a telephone number (`phone_heading_words`), what stands beside an
- *  address and says which part or fact of one the column holds (`address_part_heading_words`), and what makes an
- *  address one of another kind, as "email" does (`other_address_heading_words`). A pattern of these four is matched
- *  against whole words of a heading in small letters, one word or several that stand together, as the heading has them
- *  or with one blank between them; it takes the fewest words it fits. A letter and its mark are one character, however
- *  the heading or the pattern writes them. */
+ *  address and says which part or fact of one the column holds (`address_part_heading_words`), what makes an
+ *  address one of another kind, as "email" does (`other_address_heading_words`), and what says that the column counts
+ *  or measures them and holds none (`counting_heading_words`). A pattern of these five is matched against whole words
+ *  of a heading in small letters, one word or several that stand together, as the heading has them or with one blank
+ *  between them; it takes the fewest words it fits. A letter and its mark are one character, however the heading or the
+ *  pattern writes them. To a word of counting `#` and `%` are words too. */
 // canon:r36beb — "Find in this", and browse
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
 // canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar
@@ -532,7 +533,9 @@ export type LanguageWordKind = (typeof languageWordKinds)[number];
  *  Of an address in a heading the value says what the word is: `address`; `street`; `beside_street`, what may follow
  *  "street" in the heading of a street itself; `joining`, what joins the street to the parts after it; or `whole`, a
  *  heading that is these words alone, one blank between them. Of a telephone number it is `word` or `whole`. Of a part
- *  beside an address it is `town`, `region`, `postal_code` or `fact`, which is any other thing told of one.
+ *  beside an address it is `town`, `region`, `postal_code` or `fact`, which is any other thing told of one. Of a word
+ *  of counting it is the side of the address or number it stands on: `before`, as in "number of addresses", or `after`,
+ *  as in "address count".
  *
  *  The value is a month's or weekday's number (Monday 1), a number word's value, the unit a time word is (`minutes`,
  *  `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is (`and`, `or`), the part of a
@@ -723,13 +726,15 @@ export type ContactFinder = {
  * from a source leaves them behind. It goes by shape and says nothing of whose they are. A street is a house number,
  * one to four words and a word such as "Avenue": "100 Broadway" is not found, nor is a post office box. A number that is
  * written as a telephone number is taken for one, and a few words that only look like a street are taken for one. Ten
- * digits with no country code that can't be a North American number are none: those whose area code or exchange would
- * begin with 0 or 1, and those parted elsewhere than such a number is. But where a blank parts seven of them, written
- * 3-4, from the other three, the two may be two things, and the seven are found: `555-0100` in "Suite 100 555-0100",
- * `555 0100` in "555 0100 123 copies"; not where blanks part all ten and the first is 0 or 1. Nor are seven digits
- * written 3-4 a number where a dash or a point joins them to more digits before or after: a parcel's `024-0481-012` or
- * `024-0481-12` is no telephone number. But where all that is so joined is whole numbers, as in "555-0100-555-0101",
- * each of them is found. An address that is part of an organization's name
+ * digits with no country code that can't be a North American number are none, where nothing more is joined to them: those
+ * whose area code or exchange would begin with 0 or 1, and those that blanks alone part 3-4-3, the first of them 0 or 1.
+ * But where a blank parts seven of them, written 3-4, from the other three, the two may be two things, and the seven are
+ * found: `555-0100` in "Suite 100 555-0100", `555 0100` in "555 0100 123 copies". Digits that a dash or a point joins are
+ * judged together. A parcel's number is none: 3-4-3, 3-4-2 or 3-4-3-2 digits, parted by one and the same sign, as
+ * `024-0481-012`, `024-0481-12` and `024-0481-012-00` are. Where all that is so joined is whole numbers, as in
+ * "555-0100-555-0101", each of them is found, also where a blank parts the last: "555-0100-510 555-0101". Any other digits that hold a telephone number, one run together or parted,
+ * are found whole, with what is joined to it: a footnote's figure in "555-0100.12", the end of a range in
+ * "555-0100-0107"; but ten digits that are a decimal's fraction, as in "0.5105550100", are none. An address that is part of an organization's name
  * ("1221 Oak Street LLC") is none, nor is the number of an office or a court ("Division 3 Appellate Court"). Never
  * throws.
  */

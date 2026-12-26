@@ -295,8 +295,10 @@ async function actRead(eyes: Eyes, row: Row): Promise<C.ImportAct | null> {
       return { ...base, did, flag: flag as C.FlagId, words: words("cleared") };
     case "publisher_moved":
       return { ...base, did, move: moveNumbered(state.given.held, Number(row.move) as MoveNumber) };
-    case "expunged":
-      return { ...base, did, ...json<{ what: never; ground: never }>(row.said) };
+    case "expunged": {
+      const { what, ground } = json<{ what: never; ground: never }>(row.said);
+      return { ...base, did, what, ground };
+    }
     default:
       return { ...base, did };
   }

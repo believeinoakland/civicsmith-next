@@ -342,7 +342,6 @@ export const REFUSED_WORDS = {
   "refusal.fact.kind": "Kind",
   "refusal.fact.axis": "Grade on",
   "refusal.fact.earned": "Grade the record gives there",
-  "refusal.fact.act": "The latest there",
   "refusal.fact.leg": "Thing the answer rests on",
   "refusal.fact.legs": "Things it rests on",
   "refusal.fact.statement": "Statement",
@@ -353,6 +352,10 @@ export const REFUSED_WORDS = {
   "refusal.fact.side": "Which of the two",
   "refusal.fact.respect": "How they may differ",
   "refusal.fact.words": "Words asked for",
+  "refusal.fact.act": "Act",
+  "refusal.fact.proposal": "Proposal",
+  "refusal.fact.progression": "Progression",
+  "refusal.fact.entity": "Person, body or place",
   // The fields of a place in a document, by which a refusal says what a passage lies outside.
   "refusal.fact.page": "Page",
   "refusal.fact.rect": "Place on the page",

@@ -1,6 +1,6 @@
 # `six-escalation-contracts`: the contract of `slice/escalation`, on paper
 
-The paper is [`slice-escalation.ts`](../../splits/contracts/slice-escalation.ts), made from the package's contract as `main` had it at `4cdde6ff3`. No package has changed, and no other paper. Sizes in bytes, formatted, and as a contract bound to its code:
+The paper is [`slice-escalation.ts`](../../../../../packages/slice/escalation/contract.ts), made from the package's contract as `main` had it at `4cdde6ff3`. No package has changed, and no other paper. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | | Formatted | Bound |
 |---|---|---|

@@ -100,6 +100,23 @@ test("a heading says whether its column is of streets or of telephone numbers, h
   assert.deepEqual(reads("Name", "E-mail Address", "Mailing Address City", "contributor_st"), Array(4).fill(null));
 });
 
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+test("a heading that counts or measures addresses or telephone numbers names no column of them", () => {
+  const reads = (...headings: readonly string[]) => headings.map((one) => [one, headingReads(VIEW, one)]);
+  const all = (reading: "address" | "phone" | null, ...headings: readonly string[]) =>
+    assert.deepEqual(
+      reads(...headings),
+      headings.map((one) => [one, reading]),
+    );
+  all(null, "Number of addresses", "No. of Addresses", "# of addresses", "num_addresses", "Total addresses");
+  all(null, "Address count", "addressCount", "Addresses inspected", "Addresses per block", "% of street addresses");
+  all(null, "Number of phones", "Phones per household", "Phone calls", "Number of addresses and phones");
+  // The number of a house, a street or a telephone is no count.
+  all("address", "House number", "Street number", "Address number", "Address No.", "House number of address");
+  all("address", "Address, number of units", "Address / phone count", "Address #");
+  all("phone", "Phone number", "Phone number of address", "Phone, total addresses", "Cell number");
+});
+
 // canon:kgbb6h — Stack recognizers name no place; a content type takes a jurisdiction's vocabulary from its profile, never from code
 test("a heading is read by the words its view holds: none of English's in another language, and a profile's own beside them", () => {
   const reads = (extra: object, ...headings: readonly string[]) => {

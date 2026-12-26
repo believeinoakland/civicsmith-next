@@ -1,6 +1,7 @@
 // Money facts from tables: a member adopts a binding of a table's columns to money's fields and asks for rows to be
 // written; the consumer `datasets-money-ingest` writes them in the background through money's own act, in pages, and
 // keeps every row's outcome; and the resolver money's slot is filled with.
+import { hasLeftOut } from "@civicsmith/found-jurisdictions";
 import { type Extent, readExtent } from "@civicsmith/found-passages";
 import { canonicalJson, type Instant, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
@@ -44,6 +45,7 @@ import {
   type Walks,
 } from "./datasets.ts";
 import { parseAdoptBinding, parseReadIngest, parseWriteMoney } from "./declare.ts";
+import { valueIn } from "./leaving.ts";
 import { heldFrom, heldList, holdList, listOf } from "./lists.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { about, roleRefused, textRefused } from "./refusals.ts";
@@ -324,11 +326,12 @@ export async function readIngestRun(
 
 // ---- the consumer ----
 
-/** What a cell gives money: its text; or `null` for an empty one, and for one the table holds undetermined, which is
- *  never guessed at. An amount is judged as a figure whatever type its column has, since money reads it as one. */
+/** What a cell gives money: its text; or `null` for an empty one, for one that something was left out of, and for one the
+ *  table holds undetermined, which is never guessed at. An amount is judged as a figure whatever type its column has, since money reads it as one. */
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
 // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
-function given({ type, locale }: Column, role: string, cell: string | null): string | null {
+function given({ type, locale }: Column, role: string, held: string | null): string | null {
+  const cell = valueIn(held);
   if (cell === null || cell.trim() === "") return null;
   if (role !== "amount") return cellWhy(type, cell, locale) === null ? cell : null;
   const isFigure = type === "number" || type === "integer";
@@ -445,14 +448,14 @@ async function ingestPage(state: DatasetsState, ctx: CallContext, ingest: Row): 
 // ---- what money's slot is filled with ----
 
 /** The passage a declaration's table was read from: the sheet's range, or the whole document where the table is a whole
- *  file or a sheet with no range the extent grammar can hold; `null` for a frozen table of uses, read from no
+ *  file, a sheet with no range the extent grammar can hold, or one something is left out of the name of; `null` for a frozen table of uses, read from no
  *  document. */
 // canon:twyb3n — A citation that names no part means the whole document; an extent is never empty
 function passageOf(declaration: Row): AdoptedBinding["passage"] | null {
   if (declaration.document === null) return null;
   const from = json<SourceExtent>(declaration.extent);
   const ranged =
-    "sheet" in from && from.range !== null
+    "sheet" in from && from.range !== null && !hasLeftOut(from.sheet)
       ? readExtent({ kind: "sheet-range", sheet: from.sheet, range: from.range, ref: `${from.sheet}!${from.range}` })
       : null;
   const extent: Extent = ranged?.ok ? ranged.extent : { kind: "document", ref: "the whole document" };

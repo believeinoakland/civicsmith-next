@@ -26,6 +26,7 @@ import type { Nature, Op, RunId } from "@civicsmith/kernel-ops";
 import type { WorkKind, WorkProposalId } from "@civicsmith/kernel-work";
 import type { ReadInRun } from "@civicsmith/slice-answer-check";
 import type { LookGiven } from "@civicsmith/slice-looks";
+import { ASKED_PARTS as ASKED_PARTSImpl, PART_USES as PART_USESImpl, runKind as runKindImpl } from "./src/kinds.ts";
 
 // ---- what an op is for ----
 
@@ -46,18 +47,27 @@ export type ToolUse =
   | "propose_reading"
   /** A question worth asking, what the system noticed put as one among them. */
   | "propose_question"
-  /** Another wording of a question. */
+  /** Another version of what a question rests on. */
   | "propose_version"
   | "propose_hypothesis"
   /** A step for a member to do. */
   | "propose_step"
-  /** Whether two sides contradict, or in what respects they may differ. */
+  /** Whether two sides contradict, or in what respects they may differ. No part has it, since a run of a part reads
+   *  more than the two sides: it is made only as the receiving op of work that asks for it (`WorkTaken`). */
   | "propose_judgment"
+  /** What norms require set beside what was done, with no outcome. */
+  | "propose_comparison"
   /** An option for a plan: how a question might be pursued, or what might be asked of whom. */
   | "propose_option"
   /** What a case's draft may say: its account, what changed in it, or a sentence its evidence does not support. */
   | "propose_account"
-  /** A standing request, such as a follow, a sweep or a register's alert, for a member to write. */
+  /** What may be stated of an action: the laws that govern it, its legal risk, what a records request seeks, a date it
+   *  runs under, or how a reply bears on each claim. */
+  | "propose_for_action"
+  /** For the words the team sends: a sentence of a text to point out, or a theory for a packet that briefs counsel. */
+  | "propose_for_filing"
+  /** A standing request, such as a follow, a sweep or a register's alert, for a member to write; and a search of a
+   *  register or a match of its row, which come by the same op as its alert. */
   | "propose_standing"
   /** A reading guide. */
   | "propose_guide"
@@ -70,7 +80,7 @@ export type ToolUse =
 // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
 // canon:px4gjz — In a planning run the assistant drafts no letter
 // canon:0gw5ah — A plan of where to look is a proposal, never a fetch
-export declare const PART_USES: { readonly [P in AiPart]: readonly ToolUse[] };
+export const PART_USES: { readonly [P in AiPart]: readonly ToolUse[] } = PART_USESImpl;
 /** What some words are of, or a proposal names, by which it is judged who may see them: each document; each other thing
  *  the record holds; and each act or thing of a project's own work, by its id, with the project. Where all three are
  *  empty, as of a look that found nothing, they are judged by what the run is over. */
@@ -96,25 +106,38 @@ export type ProposedAs = { readonly proposal: WorkProposalId } | { readonly thin
  *    same content that this run sent before a stop is found, `null` only where the owner, given the same again, makes
  *    no second one. An op whose owner does neither is given as no tool until it does.
  *
- *  Both are `null` for the two ops of `slice/run-web` and for a request to capture. */
+ *  Both are `null` for the two ops of `slice/run-web` and for a request to capture. The type ties the four together: an
+ *  op that looks is given for a use that reads, one that proposes for a use that proposes or captures, and neither
+ *  without what its use must say. Which of the proposing uses an op is of, the composition root alone says. */
 // canon:rzqj80 — Every use of another package names an item of its contract
 // canon:trqgam — Partial results survive, and a resumed run continues from its own log
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export type ToolGiven = {
-  readonly op: Op<unknown, JsonValue, string, Exclude<Nature, "authored">>;
-  readonly use: ToolUse;
-  readonly reads:
-    | ((args: JsonValue, answer: JsonValue) => WordsOf & Pick<ReadInRun, "own"> & { readonly look: LookGiven | null })
-    | null;
-  readonly proposes: {
-    readonly made: (answer: JsonValue) => ProposedAs;
-    readonly names: (sent: JsonValue) => WordsOf;
-    readonly open: {
-      readonly op: Op<unknown, JsonValue, string, "look">;
-      readonly args: (sent: JsonValue) => JsonValue;
-      readonly same: (answer: JsonValue, sent: JsonValue, run: RunId) => { readonly as: ProposedAs } | null;
-    } | null;
+export type ToolGiven =
+  | { readonly op: OpOf<"look">; readonly use: "read"; readonly reads: ReadsOf; readonly proposes: null }
+  | { readonly op: OpOf<"look">; readonly use: "web"; readonly reads: null; readonly proposes: null }
+  | { readonly op: OpOf<"propose">; readonly use: "capture"; readonly reads: null; readonly proposes: null }
+  | {
+      readonly op: OpOf<"propose">;
+      readonly use: Exclude<ToolUse, "read" | "web" | "capture">;
+      readonly reads: ReadsOf;
+      readonly proposes: ProposesOf;
+    };
+/** An op of one nature, whatever its arguments, its answer and its refusals. */
+type OpOf<N extends Nature> = Op<unknown, JsonValue, string, N>;
+/** What an answer's words are of, as `reads` says it. */
+type ReadsOf = (
+  args: JsonValue,
+  answer: JsonValue,
+) => WordsOf & Pick<ReadInRun, "own"> & { readonly look: LookGiven | null };
+/** What was proposed, and how it is found again, as `proposes` says it. */
+type ProposesOf = {
+  readonly made: (answer: JsonValue) => ProposedAs;
+  readonly names: (sent: JsonValue) => WordsOf;
+  readonly open: {
+    readonly op: OpOf<"look">;
+    readonly args: (sent: JsonValue) => JsonValue;
+    readonly same: (answer: JsonValue, sent: JsonValue, run: RunId) => { readonly as: ProposedAs } | null;
   } | null;
 };
 
@@ -202,7 +225,7 @@ export type AskedFor =
 /** The part each thing asked for is, by which its AI must have passed; a field's and a request's stand with them. */
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
 // canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
-export declare const ASKED_PARTS: {
+export const ASKED_PARTS: {
   readonly ask: "ask";
   readonly explain: "explain_rule";
   readonly read: "extract";
@@ -213,7 +236,7 @@ export declare const ASKED_PARTS: {
   readonly suggest: "check";
   readonly interview: "interview";
   readonly note: "draft";
-};
+} = ASKED_PARTSImpl;
 
 // ---- the kinds of run ----
 
@@ -232,4 +255,4 @@ export type RunKind = {
 // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
-export declare const runKind: (by: RunOpenedBy, part: AiPart) => RunKind;
+export const runKind: (by: RunOpenedBy, part: AiPart) => RunKind = runKindImpl;
