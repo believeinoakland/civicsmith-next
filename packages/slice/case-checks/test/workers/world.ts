@@ -282,10 +282,11 @@ export const checksOf = starter("slice-case-checks", (w) => {
     }),
   );
   const slots = slotsOf(w);
-  const movedAfter = (which: keyof Slots["moved"]) => (_project: string, _of: object, after: string | null) => ({
-    moved: Number(after ?? 0) < slots.moved[which],
-    next: String(slots.moved[which]),
-  });
+  /** One that a test made no number of can't be told. */
+  const movedAfter = (which: keyof Slots["moved"]) => (_project: string, _of: object, after: string | null) =>
+    Number.isNaN(slots.moved[which])
+      ? null
+      : { moved: Number(after ?? 0) < slots.moved[which], next: String(slots.moved[which]) };
   const seen = (_ctx: unknown, _project: string, named: readonly unknown[]) => named.map(() => true);
   value(C.registerOutwardActs(checking, { read: () => slots.outward, sees: seen, movedAfter: movedAfter("outward") }));
   value(

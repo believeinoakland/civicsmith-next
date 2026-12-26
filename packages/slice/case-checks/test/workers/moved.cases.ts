@@ -8,14 +8,12 @@ import { checkHomeDetails, chooseCredit, homeDetails } from "@civicsmith/slice-c
 import { tieSubjects } from "@civicsmith/slice-inquiry";
 import { declareBar } from "@civicsmith/slice-project-stances";
 import { drawCaseId } from "@civicsmith/slice-publication";
-import { recordSecondCheck } from "@civicsmith/substrate-analysis";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { holdPortion } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { placed, published } from "@civicsmith/world/editions";
 import { capture } from "@civicsmith/world/intake-capture";
-import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { conflict } from "@civicsmith/world/slice-contradiction";
 import { publicationOf } from "@civicsmith/world/slice-publication";
@@ -40,11 +38,11 @@ const MINUTES = "Item 7. The Board approved the lease.\n\nNo vote was taken.";
 async function prepared(w: World) {
   const { document, bytes } = await capture(w, "https://port.example.gov/minutes", MINUTES);
   const { document: code, norm } = await normOf(w, {});
-  const paid = await sheet(w, "paid.csv", [column("vendor")], ["V-000500", "V-501"]);
-  const steps = [{ step: "count", input: "paid", count: "rows" }];
+  const paid = await sheet(w, "paid.csv", [column("vendor")], ["V-000500", "V-501"], true);
+  const steps = [{ as: "count", op: "count", from: "paid" }];
   const calculation = await calculated(w, {
     inputs: [{ name: "paid", ref: paid.ref }],
-    recipe: { steps, output: "count" },
+    recipe: { method: "bio-calc/2", inputs: [{ name: "paid", kind: "table" }], steps, output: "count" },
   });
   const question = await finding(w, [
     { document, place: paragraph(0) },
@@ -64,9 +62,11 @@ type Step = (w: World, on: Prepared) => Promise<unknown> | unknown;
 const reason = "It has to be.";
 const place = (w: World) => w.here.projects.get(TIPS) ?? assert.fail("no project");
 
-/** What brings each cause about. Those that two packages would have to bring, another team's work taken back and a row of
- *  a register that changed, are not here. */
-const BRINGS: Readonly<Record<Exclude<C.MovedCause, "acceptance_lapsed" | "register_changed">, Step>> = {
+/** What brings each cause about. Those that packages beneath would have to bring, another team's work taken back, a row
+ *  of a register that changed and an input of a calculation that reads otherwise, are not here. */
+const BRINGS: Readonly<
+  Record<Exclude<C.MovedCause, "acceptance_lapsed" | "register_changed" | "calculation_changed">, Step>
+> = {
   finding_moved: async (w, { question }) => {
     const { entity } = await w.done("ann", createEntity, { kind: "office", label: "Harbor Board", aliases: [] });
     await w.done("ann", tieSubjects, { question, tie: [{ entity }], untie: [], reason, acknowledged: [] } as never);
@@ -108,13 +108,11 @@ const BRINGS: Readonly<Record<Exclude<C.MovedCause, "acceptance_lapsed" | "regis
     const claim = (one: string) => ({ claim: { question: one, version: "first" } });
     await conflict(w, claim(question), claim(other));
   },
-  calculation_changed: (w, { calculation }) =>
-    w.done("bo", recordSecondCheck, { calculation, outcome: "agrees", note: null } as never),
   standard_changed: (w, { norm, code }) =>
     w.done("ann", holdPortion, {
       norm,
-      path: "7",
-      passage: { document: code, place: paragraph(1) },
+      path: "1.01.2",
+      passage: { document: code, extent: paragraph(1) },
       requires: [],
     } as never),
   actions_changed: (w) => {
@@ -178,7 +176,7 @@ export const Cases = casesObject({
     const w = world(state, env);
     const steps = [
       ...(["stake_changed", "actions_changed", "determination_changed", "bar_changed", "credit_changed"] as const),
-      ...(["copy_lapsed", "lens_changed", "calculation_changed", "standard_changed", "conflict_moved"] as const),
+      ...(["copy_lapsed", "lens_changed", "standard_changed", "conflict_moved"] as const),
       ...(["finding_moved"] as const),
     ];
     const { on, told } = await walked(w, steps);
@@ -205,18 +203,22 @@ export const Cases = casesObject({
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "that somebody gave a document the case names nobody for is told as untold, until judging the case settles it":
-    async (state, env) => {
-      const w = world(state, env);
-      const { document, of } = await prepared(w);
-      await givenBySomeone(w, document);
-      await w.settle();
-      const look = moved(w, of);
-      assert.deepEqual([look.causes, look.untold], [[], true]);
-      const again = await judged(w, of);
-      assert.deepEqual([again.faults, again.wants], [[], []]);
-      assert.equal(moved(w, of, look.mark).untold, false);
-    },
+  "what a package above can't tell of is told as untold and as no cause, until judging the case settles it": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { made, of } = await prepared(w);
+    slotsOf(w).moved.outward = Number.NaN;
+    const look = moved(w, of);
+    assert.deepEqual([look.causes, look.untold], [[], true]);
+    slotsOf(w).moved.outward = 0;
+    const settled = await judged(w, of);
+    // Judged again it is as it was composed: a case of supporting findings alone, which that check refuses.
+    assert.deepEqual([settled.faults, settled.wants], [(await judged(w, made)).faults, []]);
+    const after = moved(w, of, look.mark);
+    assert.deepEqual([after.causes, after.untold], [[], false]);
+  },
 
   // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
   // canon:8ghvb1 — Undetermined is a first-class answer

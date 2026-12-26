@@ -1,6 +1,6 @@
 # `w13-case-checks`: `slice/case-checks` with its code
 
-Being written in parts. This page holds what its writers met, needed and decided.
+This page holds what its writers met, needed and decided.
 
 ## Owed by others
 
@@ -11,7 +11,8 @@ Being written in parts. This page holds what its writers met, needed and decided
 - `slice/case-evidence` and here: a leg may rest on a connection derived by `substrate/obligations` (`met_by`, `used_in`) or `slice/contradiction` (`in_tension_with`) too, and `connectionFrom` of `substrate/ties` knows its own alone. Of any other neither the documents behind it nor its words can be told, so it reads as out of the owner's sight and holds the case. *Recommended:* the root gives both the reader of the dimensions, whose `rederive` tells the ends of any, and each owner a function that says its connection in words with its passages, as `connectionFrom` does.
 - `slice/registers`, flaw `nz270fskv` (it stood already; what a case shows of it is added): a row goes on telling the address of its file after that document was expunged or its address cut back, so a case prints it. `composeCase` states `null` for an empty address and needs one line changed once `FileOrigin.address` may be `null`; `nxvmjcb0z` is whole with that.
 - Nobody's: how deep a case's conflicts reach. `conflictsToDisclose` goes one level beneath a finding "which whoever publishes says", and no fixed word of `slice/case-document` says it, so a reader isn't told that a conflict further down isn't looked for. *Recommended:* a sentence beside the conflicts in the complete edition, by `slice/case-document` at its next change of format. *The other way:* asking for every finding of the chain, which goes to the bottom, and has an owner acknowledge conflicts on findings the case doesn't put forward.
-- `slice/case-drafts` and part 4 here: a sentence can cite an event, a look, a conflict or anything else but a question only once `sees` of the composer answers; until then such a cite is `cite_unknown`.
+- `slice/registers`, flaw raised with this unit on `RowExtract`: `rowsMovedAfter` names a row and its register by their ids, and a cited row tells neither. So whatever moved in any register while a case states a row is `untold`, until its preparer judges it again, and a row changed and changed back voids nothing. *Recommended:* `RowExtract` gives both ids, for `rows` of the pins; then the line `rows` of `TOLD` (`src/moved.ts`) compares them.
+- `slice/action-dates` and `slice/success-records`, with their code: `sees` of what each gives a case ("Must act").
 
 ## Met
 
@@ -26,7 +27,7 @@ Being written in parts. This page holds what its writers met, needed and decided
 
 ## Owes
 
-- `slice/case-checks`: what stands in its `CLAUDE.md`, "Left to write".
+- `app/plane`, in this pull request: the start with `whole`, beside what the contracts' page asks; till a slot has its owner, `sees` answers `false` for each.
 
 ## Decided
 
@@ -73,9 +74,20 @@ Being written in parts. This page holds what its writers met, needed and decided
 - `slice/case-checks`: an acknowledgment is refused as `not_asked_again` until `readyEvidence` was asked for the document or its timestamp waits, whichever is lacking.
 - `slice/case-checks`: an owner's word on a member's own matter is looked for in the case both closed and opened to the public, since the act doesn't say which they were shown.
 
+- `slice/case-checks`, its start: takes `whole`, the context over the whole record, as `slice/case-evidence` does: `mayShow` asks no caller, and what a sentence cites is any id of the record, which no pin holds.
+- `slice/case-checks`, both slots: new `sees`, by which a draft may cite an act, a determination or an outcome, and a reader outside be told of it (`null`). `read` can't answer either: it takes the draft, and that of determinations waits.
+- `slice/case-checks`: a movement is told as the fault of the check it voids, though the thing was changed back (`4v8k5m`). *Tradeoff:* the last look may refuse a case that `judgeCase` finds whole; its preparer prepares it again.
+- `slice/case-checks`: that an entry was placed on a case's docket, a link added or an archive written moves no edition, and is no cause. Of the evidence, a level chosen for no document and an expunging are told by the act (`evidenceStill`), since the feed doesn't say whose or of what.
+- `slice/case-checks`: a resolved duty with a side the case holds, and a conflict over another portion of a standard it cites, are `untold`: the feed doesn't say whether the first is held irreconcilable. *Tradeoff:* its preparer judges the case again.
+- `slice/case-checks`: where which legs share an origin can't be told at once, as over an occurrence, the case is `untold` until it was judged again, and then no more. *Tradeoff:* a change of that alone after it is seen by `judgeCase` and by the feeds, and not by the look; the last look isn't asked that check.
+- `slice/case-checks`: an acknowledgment keeps a digest of how its thing stood under a word drawn for it, which leaves with the row; else none that came with a team's copy could stand, since no secret comes. *Tradeoff:* whoever holds the team's own copy could try a guess of the whole of what was shown.
+- `slice/case-checks`, late disclosures: a calculation is owed where an input reads otherwise or a recompute differed, since when the hourly pass marked it, and until then nothing can be told; an issue or a gap since the last that was told of the finding. One whose words were expunged, or whose acceptance ended, makes the whole answer `null`.
+- `slice/case-checks`, for a reader outside: a document that a person gave is told of only while its source may be named, since whether an unnamed one withdrew only a member's session is told; and nothing that rests on an occurrence, whose event must be waited for. A copy itself is drawn again once any of its documents may have another source. *Tradeoff:* more sentences are covered for them than need be.
+- `slice/case-checks`: of a document nobody looked through yet a copy quotes the words with every telephone number and street address left out, found by form.
+
 ## Must act
 
-- `slice/case-checks` `OutwardActsReader`, `OutwardActsForCases` -> none: each act is given with its id (`{ action, act }`), by which a draft cites it. `slice/action-dates` has no code yet and takes it as it finds it.
+- `slice/case-checks` `OutwardActsReader`, `OutwardActsForCases`, `DeterminationsForCases` -> none: each act is given with its id (`{ action, act }`), by which a draft cites it, and each slot has `sees`. `slice/action-dates` and `slice/success-records` have no code yet and take them as they find them.
 - `slice/case-evidence` `CaseReach`, `ConfirmedHere` -> none: a field more in each; only `slice/case-checks` reads them.
 - `slice/case-checks` `CaseNotice` -> `edge/words`, in this pull request: words for `calculation_inputs_moved`; else none.
 - `slice/case-checks` `CaseFault`, `CaseChecksStart` -> none: `slice/case-signing` takes `CaseFault` whole and names no field, and nobody starts the package yet.

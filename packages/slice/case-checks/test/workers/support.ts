@@ -146,11 +146,19 @@ export const column = (name: string, type = "string", more: object = {}) => ({
   locale: null,
   ...more,
 });
-/** Has a member bring in a sheet of columns and declare it a table. */
-export async function sheet(w: World, name: string, columns: readonly object[], rows: readonly string[]) {
+/** Has a member bring in a sheet of columns, or capture it from the site that serves it, and declare it a table. */
+export async function sheet(
+  w: World,
+  name: string,
+  columns: readonly object[],
+  rows: readonly string[],
+  isServed = false,
+) {
   const header = columns.map((one) => (one as { readonly name: string }).name);
   const text = `${[header.join(","), ...rows].join("\r\n")}\r\n`;
-  const { document, bytes } = await bring(w, text, { name, mediaType: "text/csv" });
+  const { document, bytes } = isServed
+    ? await capture(w, `https://port.example.gov/${name}`, text)
+    : await bring(w, text, { name, mediaType: "text/csv" });
   const { key } = await w.done("ann", declareTable, {
     capture: sha256(bytes),
     extent: { whole: "file" },

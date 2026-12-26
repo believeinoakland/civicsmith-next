@@ -222,7 +222,13 @@ export async function judgeCase(
 
   const asked = { state, ctx, project, draft: draft.draft, document, now, kept };
   const { foreseen, refused, unread } = foresee(
-    { state, document, reached: reachedBy(now, kept), statedAs: now.making.stated, signer: signerOf(asked) },
+    {
+      state,
+      document,
+      reached: reachedBy(now, kept),
+      statedAs: (id) => now.making.stated(id),
+      signer: signerOf(asked),
+    },
     text,
     isNew,
   );
