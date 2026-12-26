@@ -56,7 +56,7 @@ Eight packages of the 183 are left without code: those seven of `slice/`, and th
 
 **To make one:** the port says when a family wants it, and one worker makes it from the family's page under `port/owed/`, before the first piece lands. Read each entry again first, since a fold sets its whole text; `canon fold <file> --as architect --by "<session>"`; `canon package-keys <folder>` for each package whose list it makes out of date; name the change in its item; `canon applied <question> <change> --as architect`. The models are `fold-529-*`.
 
-**To settle:** (1) `nxxtarr6c` (`kernel/passages`), raised from `claude/sm-23-e`, asks that `OnceExpunged` allow a package to keep plain digests; by item [925](rulings/925.md) it is to allow keyed ones alone. (2) Whether the first condition of item 925, that no answer says whether a digest matches, leaves room for `xxcn1b`: a document deleted from a published case as unlawful to hold is refused when it is brought again, and `slice/public-docket` knows it by a plain digest.
+**To settle:** nothing. `nxxtarr6c` (`kernel/passages`) is settled by item [925](rulings/925.md), keyed marks alone, and goes with unit K; `xxcn1b` keeps its plain digest, as an exception there.
 
 **Not gone through:** whether the packages above the substrate refuse a reason that begins with a web address where nothing can cut it later (item [790](rulings/790.md)).
 
