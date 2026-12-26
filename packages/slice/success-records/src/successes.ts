@@ -265,12 +265,16 @@ export async function listRun(
 
 // ---- making one ----
 
-/** Today where the team is, by which a day that lies ahead is told. */
-export function dayOf(state: State, at: Instant): string {
+/** The zone a day is read in, `null` where the team's profiles state none. */
+export function zoneOf(state: State): string | null {
   const { view } = state.given.jurisdiction();
   const zone = (view as { readonly time_zone?: { readonly value?: unknown } }).time_zone?.value;
+  return typeof zone === "string" ? zone : null;
+}
+/** Today where the team is, by which a day that lies ahead is told. */
+export function dayOf(state: State, at: Instant): string {
   // An instant is written to the second there.
-  const day = localDay(`${at.slice(0, 19)}Z`, typeof zone === "string" ? zone : "UTC");
+  const day = localDay(`${at.slice(0, 19)}Z`, zoneOf(state) ?? "UTC");
   if (typeof day !== "string") throw new TypeError(`success-records: no day could be told (${day.refused})`);
   return day;
 }

@@ -1,10 +1,15 @@
 // One determination in the form a case states it. It is made at once from what the record holds then, but for another
 // team's work, which has to be waited for and is given.
-import type { Id } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RecordEvidence, StatedInCase } from "@civicsmith/slice-case-checks";
 import type { CaseDetermination, DeterminedOn, NormJudged, SaidAndShown } from "@civicsmith/slice-case-document";
-import type { DeterminationHeld, NormShown, RestsOnHeld } from "@civicsmith/slice-determinations";
+import {
+  type DeterminationHeld,
+  determinationOf,
+  type NormShown,
+  type RestsOnHeld,
+} from "@civicsmith/slice-determinations";
 import { acceptedFindings, acceptedWork, type ImportedFindingRef } from "@civicsmith/slice-import";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { findingAt } from "@civicsmith/slice-publication";
@@ -148,6 +153,49 @@ function normStated(
     done: sideStated(stated, norm, "done"),
     questions: questions.flatMap((one) => (one.ok ? [one.value.words] : [])),
   };
+}
+
+/** All that a case would say of a determination, as the call reads it, whether or not it stands; `null` where something
+ *  of it is kept from the call. */
+function readBy(state: State, ctx: CallContext, id: string): string | null {
+  const { determinations, entities, inquiries, norms, time } = state.given;
+  const read = determinationOf(determinations, ctx, id);
+  if (!read.ok || read.value.withheld || read.value.act.event === null) return null;
+  const { act, rests, norms: judged, cause } = read.value;
+  const event = eventOf(time, ctx, act.event);
+  const bodies = [act.office, ...act.actors.map(({ entity }) => entity)].map((one) => entityOf(entities, ctx, one));
+  if (!event.ok || bodies.some(({ ok }) => !ok)) return null;
+  const each = judged.map(({ norm, portion, outcome, determined, inForce, binds, rows, questions }) => {
+    const held = normOf(norms, ctx, norm);
+    const open = questions.map((one) => questionOf(inquiries, ctx, one));
+    if (!held.ok || inForce === null || binds === null || open.some(({ ok }) => !ok)) return null;
+    return [
+      ...[norm, held.value.citation, portion, outcome, determined],
+      ...[inForce.answer, inForceBecause(inForce), binds.answer, bindsBecause(binds)],
+      rows.map(({ requires, did }) => [requires, did]),
+      questions,
+      open.map((one) => (one.ok ? [one.value.words] : [])),
+    ];
+  });
+  if (each.includes(null)) return null;
+  const labels = bodies.map((one) => (one.ok ? one.value.label : null));
+  const said = [
+    event.value.kind,
+    dateGiven(event.value),
+    labels,
+    rests,
+    each,
+    cause?.says.words ?? null,
+    cause?.shownBy,
+  ];
+  return canonicalJson(JSON.parse(JSON.stringify(said)) as JsonValue);
+}
+/** Whether the call reads of a determination what the whole record holds of it. Where it doesn't, as where a document
+ *  kept from it says which day governs, or when a norm was in force, something is withheld from it. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export function isReadWhole(state: State, ctx: CallContext, id: string): boolean {
+  const read = readBy(state, ctx, id);
+  return read !== null && read === readBy(state, state.given.whole(), id);
 }
 
 /** States a determination that stands; or says why the case can't. */

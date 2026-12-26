@@ -558,6 +558,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   not_an_office: ["slice/determinations", "substrate/obligations"],
   not_an_owner: ["kernel/authority"],
   not_asked: ["slice/contradiction"],
+  not_held: ["slice/determinations"],
   not_the_author: ["slice/content", "slice/looks"],
   note_unknown: ["slice/project-journal", "slice/understanding"],
   nothing_there: ["slice/case-evidence", "slice/contradiction", "slice/determinations", "slice/docket", "slice/steps"],

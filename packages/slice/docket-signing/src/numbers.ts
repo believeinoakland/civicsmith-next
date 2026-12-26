@@ -24,6 +24,7 @@ import type * as C from "../contract.ts";
 import { given } from "./prepare.ts";
 import { giveReason, isSession, moved, owns, runIn, SAID_MOVES, type State, sees, takeReason } from "./state.ts";
 import { NUMBERS, REASONS } from "./tables.ts";
+import { lastNamed } from "./unsure.ts";
 import { accept, digestOf, fact, must, refuse, refuseWith, type Told } from "./values.ts";
 
 type Said = C.NumbersSaid["said"];
@@ -181,6 +182,9 @@ export async function settleCaseRun(state: State, ctx: CallContext, asked: CaseS
   const project = projectOf(state, ctx, asked.project, projectOfCase(state, of.value));
   const why = judged(state, ctx, project, asked.why);
   if (!why.ok) return why;
+  // Said to be less than it is, its number would be given again, to an entry that other rows are of.
+  const named = await lastNamed(state, ctx, of.value);
+  if (named > (entry?.number ?? 0)) return refuseWith("numbers_unsure", [fact("entry", named)]);
   const stated = {
     ...NONE,
     case_id: of.value,

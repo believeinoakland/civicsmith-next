@@ -76,6 +76,12 @@ import {
   caseEvidenceRebuild,
   type Evidencing,
 } from "@civicsmith/slice-case-evidence";
+import {
+  CASE_PREPARATION_PACKAGE,
+  CASE_PREPARATION_READINGS,
+  casePreparationRebuild,
+  type Preparing,
+} from "@civicsmith/slice-case-preparation";
 import { CITING_PACKAGE, CITING_READINGS, type Citing, citingRebuild } from "@civicsmith/slice-citing";
 import { CONTENT_PACKAGE, CONTENT_READINGS, type Contents, contentRebuild } from "@civicsmith/slice-content";
 import { CONTRADICTION_PACKAGE, CONTRADICTION_READINGS } from "@civicsmith/slice-contradiction";
@@ -333,6 +339,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   REVIEW_COPIES_PACKAGE,
   CASE_EVIDENCE_PACKAGE,
   CASE_CHECKS_PACKAGE,
+  CASE_PREPARATION_PACKAGE,
   GUIDES_PACKAGE,
   RUN_WEB_PACKAGE,
   EXPORT_PACKAGE,
@@ -431,6 +438,7 @@ export const READINGS: readonly OwnerReadings[] = [
   REVIEW_COPIES_READINGS,
   CASE_EVIDENCE_READINGS,
   CASE_CHECKS_READINGS,
+  CASE_PREPARATION_READINGS,
   GUIDES_READINGS,
   RUN_WEB_READINGS,
   EXPORT_READINGS,
@@ -469,6 +477,7 @@ export const RESTING: readonly Declared[] = [
   CASE_DRAFTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
   ACTION_KEEPING_PACKAGE,
+  CASE_PREPARATION_PACKAGE,
 ];
 
 /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
@@ -543,6 +552,7 @@ export const rebuildsOf = (made: {
   readonly evidencing: Evidencing;
   readonly checking: Checking;
   readonly journal: ProjectJournal;
+  readonly preparing: Preparing;
   readonly pursued: Projects;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
@@ -587,6 +597,7 @@ export const rebuildsOf = (made: {
   caseEvidenceRebuild(made.evidencing),
   caseChecksRebuild(made.checking),
   projectJournalRebuild(made.journal),
+  casePreparationRebuild(made.preparing),
   projectsRebuild(made.pursued),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,

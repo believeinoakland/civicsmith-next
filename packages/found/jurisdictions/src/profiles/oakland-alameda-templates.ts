@@ -49,6 +49,8 @@ const federalCivil = readAt(
   "2026-12-23 https://www.uscourts.gov/sites/default/files/document/federal-rules-of-civil-procedure.pdf",
 );
 const EVIDENCE_RULES = "2026-12-23 https://www.uscourts.gov/sites/default/files/document/federal-rules-of-evidence.pdf";
+const FOIA = "2026-12-26 https://uscode.house.gov/us/usc/t5/s552";
+const foia = readAt(FOIA);
 const civilRights = readAt("2026-12-23 https://uscode.house.gov/us/usc/t42/s1983");
 
 const letter = ({ text, notes, ...rest }: Letter) => ({
@@ -230,6 +232,72 @@ export const recordsRequestTemplates = lettersOf({
       code("Cal. Gov. Code § 7922.540 (a denial is in writing and names who is responsible)"),
       ordinance("Oakland Mun. Code §§ 2.20.240, 2.20.250, 2.20.270 (withholding, and mediation)"),
       mediation("Oakland Public Ethics Commission, Request Mediation of your Public Records Request"),
+    ],
+  },
+});
+
+const AGENCY_RULES_NOTE =
+  "Each federal agency publishes its own rules on where and how it takes requests and appeals, and Civicsmith holds none of them. Look them up on the agency's own site before you send this. The City's portal takes no request for a federal agency's records.";
+
+/** Requests for a federal agency's records, and the appeal of what it decides. */
+export const federalRecordsRequestTemplates = lettersOf({
+  initial: {
+    id: "TPL-federal-records-request",
+    name: "Records request to a federal agency",
+    use: "file",
+    text: [
+      "To the {{addressee_role}}:",
+      "Under the Freedom of Information Act (5 U.S.C. § 552), {{team}} requests a copy of these records:",
+      "{{records}}",
+      "They cover this period: {{period}}.",
+      "Please send us the records as {{form}}, if you can readily reproduce them in that form (§ 552(a)(3)(B)).",
+      "If part of a record is exempt, please release the rest of it, and show which exemption each deletion rests on (§ 552(b)). If you decide not to comply with any part of this request, please give us your reasons (§ 552(a)(6)(A)(i)).",
+      "Please tell us your determination within the time that § 552(a)(6)(A)(i) sets. If unusual circumstances call for more, please send us the written notice that § 552(a)(6)(B)(i) describes, with the day we can expect your determination.",
+      "Please tell us before you go ahead if the fees would be more than {{cost_limit}}.",
+      REACHED,
+      SIGNED,
+    ],
+    notes: [
+      AGENCY_RULES_NOTE,
+      "Use this only for an agency of the federal executive branch, or an independent regulatory agency. The Act does not reach Congress, the federal courts, or any state or local body; for a state or local body, use the public records request.",
+      "Describe the records well enough for the agency to find them (§ 552(a)(3)(A)).",
+      "Fees are waived or reduced where disclosing the records is in the public interest because it is likely to contribute significantly to public understanding of the operations or activities of the government, and is not primarily in the requester's commercial interest (§ 552(a)(4)(A)(iii)). If that holds here, ask for it and say why.",
+      "The agency has 20 working days, not counting Saturdays, Sundays and legal public holidays. They start when the part of the agency that is to answer first receives the request, and no later than ten days after any part that its rules name to take requests does (§ 552(a)(6)(A)).",
+    ],
+    sources: [
+      foia("5 U.S.C. § 552(a)(3)(A), (B) (who may ask, how, and in what form)"),
+      foia("5 U.S.C. § 552(a)(4)(A)(iii) (fees waived or reduced)"),
+      foia("5 U.S.C. § 552(a)(6)(A), (B) (the time to answer, and its extension)"),
+      foia("5 U.S.C. § 552(b) (exemptions, and what is not exempt is released)"),
+      foia("5 U.S.C. § 552(f)(1) (what an agency is)"),
+      readAt("2026-12-26 https://uscode.house.gov/us/usc/t5/s551")("5 U.S.C. § 551(1) (what an agency is)"),
+    ],
+  },
+  reconsideration: {
+    id: "TPL-federal-records-appeal",
+    name: "Appeal of a federal agency's denial",
+    use: "file",
+    text: [
+      "To the {{addressee_role}}:",
+      "This is an appeal under the Freedom of Information Act (5 U.S.C. § 552(a)(6)(A)). The agency denied all or part of {{team}}'s request: {{reference}}. It concerns these records:",
+      "{{records}}",
+      "Our reasons are these:",
+      "{{account}}",
+      "Please release every part that can reasonably be separated from what is exempt (§ 552(b)).",
+      "Please send us your determination within the time that § 552(a)(6)(A)(ii) sets. If you uphold any part of the denial, please tell us of the provisions for judicial review, as that clause requires.",
+      REACHED,
+      SIGNED,
+    ],
+    notes: [
+      AGENCY_RULES_NOTE,
+      "Send this within the time that the determination states, which is at least 90 days from its date (§ 552(a)(6)(A)(i)). It goes to the head of the agency, or to whom the determination says.",
+      "Answer the reasons the agency gave, one by one. For the reference, give the request's number, the day it was sent and the day of the determination.",
+      "The agency's FOIA Public Liaison and the Office of Government Information Services help to settle disputes (§ 552(a)(6)(A)(i)). The section doesn't say that asking them gives more time to appeal.",
+      "If you are thinking of going to court, ask a lawyer first.",
+    ],
+    sources: [
+      foia("5 U.S.C. § 552(a)(6)(A) (the time to appeal, and to decide an appeal)"),
+      foia("5 U.S.C. § 552(b) (exemptions, and what is not exempt is released)"),
     ],
   },
 });
@@ -703,6 +771,11 @@ export const recordsRequestEvidence = {
     "No evidence is asked for: a request reasonably describes the records (Gov. Code § 7922.530(a)), and its purpose limits nothing (§ 7921.300).",
   accepts: ANY_GRADE,
   basis: CODES,
+};
+export const federalRecordsRequestEvidence = {
+  standard: "No evidence is asked for: a request reasonably describes the records (5 U.S.C. § 552(a)(3)(A)).",
+  accepts: ANY_GRADE,
+  basis: FOIA,
 };
 export const grandJuryEvidence = {
   standard:

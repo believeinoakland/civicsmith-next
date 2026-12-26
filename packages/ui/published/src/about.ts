@@ -11,9 +11,11 @@ import {
   lanes,
   layout,
   list,
+  madeBy,
   facts as namesWithValues,
   type Phrase,
   paragraph,
+  recreated,
   row,
   said,
   section,
@@ -27,7 +29,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { account, type Cited, citeCalled, documentCalled, findingCalled } from "./cites.ts";
+import { account, type Cited, citeCalled, documentCalled, findingCalled, numberOf } from "./cites.ts";
 import type { Facts } from "./facts.ts";
 import { caseWhen, credited, joined, layer, line, named, sentences, when, worldTime } from "./parts.ts";
 
@@ -178,22 +180,76 @@ function readers({ read, leftOut: { publisher, undetermined: unknown } }: Facts[
 const calledBy = (who: Facts["acknowledgments"]["read"][number]["by"]): View =>
   "recipient" in who ? called(who.recipient) : credited(who);
 
-/** The contradictions the case discloses, each with both its sides, or with the one it can show. */
+/** The contradictions the case discloses, each with both its sides, or with the one it can show; and, with none too, how
+ *  far they were looked for. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+// canon:g2hjvc — The disclosure reaches one level, and says so
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 export const contradictionsOf = (facts: Some & Cited): ViewPart =>
   part(facts, "contradictions", (all) =>
     section(
       "screen.published.contradictions",
-      all.length === 0
-        ? layout("note", said("screen.published.contradictions-none"))
-        : together(
-            layout("note", said("screen.published.contradictions-say")),
-            ...all.map((held) => contradictionOf(facts, held)),
-          ),
+      together(
+        layout("note", said("screen.published.contradictions-reach")),
+        notLookedThrough(facts),
+        all.length === 0
+          ? layout("note", said("screen.published.contradictions-none"))
+          : together(...all.map((held) => contradictionOf(facts, held))),
+      ),
       { means: "screen.published.contradictions-means" },
     ),
   );
+
+/** The findings beneath those the case puts forward, which were not looked through: those of its chain, and those a leg
+ *  names of a published edition or of another team, which no chain holds. One the page can't show is told of, unnamed.
+ *  Without the case's own findings or its chain nobody can tell which stand beneath, and the page says that they are
+ *  missing. */
+// canon:g2hjvc — The disclosure reaches one level, and says so
+function notLookedThrough(facts: Cited): ViewPart {
+  const { findings, chain } = facts;
+  if (findings === null || chain === null) return null;
+  const named = new Map<string, View>();
+  for (const { key, question } of chain) if (numberOf(facts, key) === null) named.set(key, written(question));
+  let unshown = false;
+  for (const leg of chain.flatMap(({ legs }) => legs)) {
+    if ("published" in leg) {
+      const { finding, case: of, edition } = leg.target;
+      named.set(JSON.stringify([of, edition, finding]), findingElsewhere(finding, of, edition, leg.published.address));
+    } else if ("accepted" in leg) {
+      const { team, case: of, edition, recreated: how, address } = leg.accepted;
+      const { finding } = leg.target;
+      named.set(
+        JSON.stringify([team, of, edition, finding]),
+        // canon:e7763z — Another team's work is marked wherever it appears, and a finding not recreated never looks like one that was
+        madeBy(
+          { by: "elsewhere", team: called(team) },
+          line(
+            findingElsewhere(finding, of, edition, address),
+            recreated(how === "recreated" ? "recreated" : "in_part"),
+          ),
+        ),
+      );
+    } else if (leg.target.kind === "inquiry") {
+      const { inquiry: asked } = leg.target;
+      if (!chain.some(({ inquiry }) => inquiry === asked)) unshown = true;
+    }
+  }
+  return together(
+    named.size === 0
+      ? null
+      : together(layout("note", said("screen.published.contradictions-beneath")), list([...named.values()])),
+    unshown ? layout("note", said("screen.published.contradictions-unshown")) : null,
+  );
+}
+/** A finding that stands in an edition elsewhere, and where that is read. */
+const findingElsewhere = (finding: string, of: string, edition: number, address: string): View =>
+  line(
+    said({ key: "screen.published.contradictions-finding", values: { finding } }),
+    called(of),
+    said({ key: "screen.published.edition", values: { edition } }),
+    identifier(address),
+  );
+
 function contradictionOf(facts: Cited, held: Facts["contradictions"][number]): View {
   const side = (one: (typeof held.sides)[number] | { readonly notCarried: true }): View =>
     "says" in one

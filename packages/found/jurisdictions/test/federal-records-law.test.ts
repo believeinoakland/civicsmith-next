@@ -5,7 +5,7 @@ import { get, validate } from "./support.ts";
 
 const FIRST: any = "oakland-alameda";
 // The official text was read once; the shipped profile shows it not yet read again.
-const M: any = "NOT_YET_REREAD";
+const READ = "2026-12-26 https://uscode.house.gov/us/usc/t5/s552";
 const foia: any = () =>
   get(FIRST).records_laws.find((l: any) => l.level === "federal" && l.citation === "5 U.S.C. § 552");
 const hasError: any = (r: any, code: any, path: any) =>
@@ -20,7 +20,7 @@ test("The federal Freedom of Information Act is in the first profile, with its s
   const f: any = foia();
   assert.ok(f, "5 U.S.C. § 552 is a records_laws entry at level federal");
   assert.equal(f.name, "Freedom of Information Act");
-  assert.equal(f.basis, M, "the shipped law shows its official text not yet re-read");
+  assert.equal(f.basis, READ, "the shipped law shows when its official text was read");
   assert.deepEqual(
     f.stages.map((s: any) => s.stage),
     [
@@ -34,7 +34,7 @@ test("The federal Freedom of Information Act is in the first profile, with its s
       "court_filing",
     ],
   );
-  assert.deepEqual([f.requesters.status, f.requesters.basis], ["researched", M]);
+  assert.deepEqual([f.requesters.status, f.requesters.basis], ["researched", READ]);
   assert.ok(
     FOIA_SOURCE.url.startsWith("https://www.govinfo.gov/") || FOIA_SOURCE.url.startsWith("https://uscode.house.gov/"),
     "the official text",
@@ -56,11 +56,10 @@ test("The first profile with the federal law validates, and a law it does not li
   assert.equal(validate(get(FIRST)).ok, true);
   const named = (law: any) => {
     const p = get(FIRST);
-    p.action_kinds[0].laws = [law];
+    p.action_kinds.find((k: any) => k.kind === "federal_records_request").laws.push(law);
     return validate(p);
   };
-  assert.equal(named("Freedom of Information Act").ok, true, "a kind may name the federal law");
   const bad: any = named("Freedom of Information Act (unlisted)");
-  assert.ok(hasError(bad, "law_unknown", "action_kinds[0].laws[0]"), "control: an unlisted law is refused");
+  assert.ok(hasError(bad, "law_unknown", "action_kinds[1].laws[1]"), "control: an unlisted law is refused");
   assert.ok([foia().basis, foia().requesters.basis].every((b: any) => b !== "UNMEASURED"));
 });

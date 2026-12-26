@@ -1,6 +1,9 @@
 // Contracts' tables in the meaning scope, under no project. The contract's own record is its bundle in `kernel/record`;
 // these tables index it (which bundle holds each contract's record, its kind and its instrument), date each version of
-// its terms, and hold the subcontract joins, whose withdrawal is written beside them, never in their place.
+// its terms, and hold the subcontract joins, whose withdrawal is written beside them, never in their place. Wherever a
+// passage stands, here or in a bundle, one in a document since expunged is that document's id with no extent
+// (`src/expunged.ts`).
+import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -69,4 +72,30 @@ export const SUBCONTRACT = table(
   ]),
 );
 
-export const TABLES: readonly TableDeclaration[] = Object.freeze([CONTRACT, VERSION, SUBCONTRACT]);
+/** How contracts follow the documents that are expunged. */
+export const EXPUNGED = declareExpungedTables();
+
+/** The bundles that are to be written anew without what they read from a document expunged. A row goes with the act that
+ *  does it, by what the hold on the bundle answers, and its tombstone tells that answer to the package that keeps the
+ *  holds. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const REWRITING = must(
+  declareTable({
+    ...{ name: "rewriting", mode: "mutable", key: ["document"], purge: "clear", exportClass: "exported" },
+    bundleColumn: "bundle",
+    migrations: created((t) => [
+      sql`CREATE TABLE ${t} (document TEXT NOT NULL, bundle TEXT NOT NULL, PRIMARY KEY (document, bundle))`,
+    ]),
+  }),
+  "the table rewriting",
+);
+
+export const TABLES: readonly TableDeclaration[] = Object.freeze([
+  CONTRACT,
+  VERSION,
+  SUBCONTRACT,
+  EXPUNGED.read,
+  EXPUNGED.gone,
+  REWRITING,
+]);

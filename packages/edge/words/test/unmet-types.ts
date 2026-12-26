@@ -1210,6 +1210,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused"],
     between_packages: ["EvidenceLapsed", "EvidenceMoved", "FileBehind", "MaterialReached"],
   },
+  "slice/case-preparation": {
+    starting: ["PreparationHoldsRegistered", "RegistrationRefused"],
+    between_packages: ["FileNotOwed"],
+  },
   "slice/case-facts": {
     between_packages: ["CalculationInputMalformed"],
   },
@@ -1545,7 +1549,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/calendar": {
     starting: ["RegistrationRefused", "SlotClosed"],
-    between_packages: ["DueAsk", "InForce", "LateStageCase", "MeetingSight"],
+    between_packages: ["DueAsk", "InForce", "LateStageCase", "MeetingSight", "StageChanged"],
     names: ["CalendarField", "CalendarPart", "CalendarRecordType"],
   },
   "substrate/contracts": {
@@ -1622,6 +1626,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/time": {
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
+    // What a package may tell a call of; the member is told of the move, or of nothing.
+    between_packages: ["ChangesSeen"],
     names: ["TimeField", "TimePart", "TimeRecordType"],
   },
   "tool/case-checker": {
