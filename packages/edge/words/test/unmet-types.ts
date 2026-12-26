@@ -688,7 +688,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "intake/withholding": {
-    between_packages: ["NotExpunged", "PassageRemoved"],
+    between_packages: ["DocumentForgetter", "NotExpunged", "PassageRemoved"],
     starting: [
       "DocumentForgetterRegistered",
       "DocumentForgetterUnexpected",
