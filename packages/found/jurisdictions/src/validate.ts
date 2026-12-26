@@ -1361,12 +1361,14 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       statusBasis(at, d, true);
     });
 
-  // A law's window is one of a records request that names that law, or that names none.
-  const asksUnder = (law: Raw): Raw[] =>
-    (Array.isArray(p.action_kinds) ? p.action_kinds : [])
-      .filter((k: Raw) => isObj(k) && (k.kind === "records_request" || k.shape === "records_request"))
-      .filter((k: Raw) => !Array.isArray(k.laws) || k.laws.includes(law))
-      .map((k: Raw) => k.kind);
+  // A law's window is one of a records request that names the law, where any does.
+  const requests: Raw[] = (Array.isArray(p.action_kinds) ? p.action_kinds : []).filter(
+    (k: Raw) => isObj(k) && (k.kind === "records_request" || k.shape === "records_request"),
+  );
+  const asksUnder = (law: Raw): Raw[] => {
+    const naming = requests.filter((k: Raw) => Array.isArray(k.laws) && k.laws.includes(law));
+    return (naming.length ? naming : requests).map((k: Raw) => k.kind);
+  };
   for (const r of lawResponses) {
     const kindsAsking = asksUnder(r.law);
     const hit = Array.isArray(p.deadlines)
