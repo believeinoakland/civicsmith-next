@@ -7,16 +7,25 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/calc"
+    },
+    {
       "path": "../../found/civil-time"
     },
     {
       "path": "../../found/jurisdictions"
     },
     {
+      "path": "../../intake/capture"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {
       "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/members"
     },
     {
       "path": "../../kernel/notice"
@@ -32,6 +41,9 @@
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../../kernel/work"
     },
     {
       "path": "../action-keeping"
