@@ -143,7 +143,9 @@ export function namedIn(reading: Reading | undefined): readonly Beside[] {
 const fieldsOf = (proceeding: unknown): Partial<RegisterProceeding["fieldsAsWritten"]> =>
   (proceeding as Partial<RegisterProceeding> | undefined)?.fieldsAsWritten ?? {};
 /** The same fields found in the document's text by the names kept of them, for what is said of it later, since what they
- *  held is kept without the numbers: what follows a name on its line, or else the next line. */
+ *  held is kept without the numbers: what follows a name on its line, or else the next line. A page may put other lines
+ *  between the two, or list several names before what they hold, and may give two numbers under one name: so each long
+ *  number shortly below a name may be its own too, up to the next name that other lines part from it. */
 export function* namedAgain(proceeding: unknown, { text }: TextGiven): Iterable<Beside> {
   const plain = (words: string) =>
     words
@@ -154,13 +156,24 @@ export function* namedAgain(proceeding: unknown, { text }: TextGiven): Iterable<
   const names = new Map(Object.keys(fieldsOf(proceeding)).map((name) => [plain(name), labels([name])]));
   if (names.size === 0) return;
   let above: readonly string[] | undefined;
+  let shortly: string[] = [];
+  let since = 0;
   for (const line of text.split("\n")) {
     if (!/\S/.test(line)) continue;
+    since += 1;
     if (above !== undefined) yield { leads: above, words: line };
-    above = names.get(plain(line));
+    if (shortly.length > 0 && since <= REACH && hasLong(line)) yield { leads: shortly, words: line, isLoose: true };
+    const own = names.get(plain(line));
     const parted = /^([^:\t]*)[:\t]+(.*\S)/.exec(line);
     const leads = names.get(plain(parted?.[1] ?? ""));
     if (leads !== undefined && parted?.[2] !== undefined) yield { leads, words: parted[2] };
+    const name = own ?? leads;
+    if (name !== undefined) {
+      if (own === undefined || above === undefined) shortly = [];
+      shortly.push(...name);
+      since = 0;
+    }
+    above = own;
   }
 }
 

@@ -80,12 +80,21 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env, { text: true });
     const page = await w.bring(CASE);
-    await w.read(page, "html", ["Case Summary", "Phone:", "612 345 678", "Register of Actions"]);
+    await w.read(page, "html", ["Case Summary", "Bond:", "700 345 678", "Phone:", "Edit", "612 345 678"]);
     const told = await w.done("ann", contentOf, { document: page, ...first });
     assert.deepEqual([told.type, told.why], ["ecourt_roa", null]);
     assert.deepEqual(told.facts.leftOut, ["phone"]);
     assert.match(JSON.stringify(told.facts), /700 345 678/);
     assert.doesNotMatch(JSON.stringify(told), /612/);
+    // What a member states of it is judged by the same names, though the page puts a line between one and its number.
+    const stating = (label: string, para: number) => {
+      const place = { kind: "doc-para", ref: `¶${para + 1}`, para };
+      const name = { kind: "place", key: null, label, place, quote: label, facts: {} };
+      return w.ask("ann", stateReading, { document: page, names: [name], justification: "The clerk said so." });
+    };
+    const refused = await stating("612 345 678", 5);
+    assert.equal(refused.ok ? null : refused.code, "phone_in_text");
+    assert.equal((await stating("700 345 678", 2)).ok, true);
     // The heading of a table's column names what a reader keeps of its rows, of an agenda here, without the heading.
     const rows = ["Speaker\tPhone\tRoom", "Jane Doe\t612 345 678\t700 345 678", "25-0460"];
     const list = await w.bring("a list of speakers");
