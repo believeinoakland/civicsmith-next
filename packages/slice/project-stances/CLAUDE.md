@@ -1,6 +1,6 @@
 # `slice/project-stances`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w12-projects-contracts.md` and `w12-names.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/projects.md`.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w12-projects-contracts.md` and `w12-names.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/projects.md`.
 
 ## Keys this package implements
 
@@ -41,6 +41,20 @@ Nine rules a change must keep.
 
 Export classes: everything a member wrote is exported; positions, what was told of a drawing and since when a stance needs a second look, never.
 
+## How it is built
+
+- **The tables come first.** What goes through states, and which one place answers each fact, stand at the head of `src/state.ts`. Who the gate lets in is the table `GATE` (`src/gate.ts`), and what becomes of a stance the table `STANCE` (`src/stance-table.ts`): the bundle type's transitions, the refusals by state and the reading of a stance come from it, and nothing else says any of these.
+- **Each act is a file of its own** in its bundle, `acts/<act>.json`, since the record bounds one file. `writeAct` (`src/documents.ts`) alone writes them. Everything said of a bar or a stance is read from the live document's files, never from an older version: expunging a word removes every version that held it. The table `act` orders the acts and finds them, and is made again from the files.
+- **The documents are read by the scheduler's own context** (`whole`), since a published case may let in a member whose sight doesn't hold the project. So a reader begins with `eyesOf`, an act with `actingIn`, and a thing named is asked of `thingsSeen`.
+- **No member's word goes where nothing can cut it:** the record's state history is given the name of the act, `recordReevaluation` a fixed sentence, and no title, note of an edge or table holds any. A new act with a text is added to `textsOf` and `without` (`src/words.ts`), or no removal finds it.
+- **An act judges twice,** before its transaction, since a project that isn't there has no scope to open, and in it.
+- **A read goes through one `Reader`** (`src/reader.ts`), which has the reader's eyes, every stance, the bar and the chains read so far, for one call. `Reader.question` alone says whether a stance's question is told. That something is kept back is said of the project whole, never of the states asked for.
+- **The project's lens is applied to the facts of the whole chain** (`src/strength.ts`), on each question of it that the project draws on, and `slice/basis` does the arithmetic. A statement on the claim lowers no letter, since a strength is the legs' alone.
+- **A cause is settled by its name** (`src/look-again.ts`): a digest of what moved and which move it was. The stamp is the names shown, and `settled` of an act the names it closed, for as long as the stance is kept. A cause that is read has a name that changes with each move, or it could never be told again.
+- **An act of a stance** (`src/acts.ts`) judges in the turn that writes, after everything it waits for. `conclude` has the member's own version accepted last, once nothing else can refuse it, since `slice/citing` commits that by itself.
+- **A drawing's number** (`src/drawings.ts`) is worked out from the stance's entries and what an expunging took from the latest.
+- **The tests' world** starts this package by hand (`test/workers/world.ts`), and `slice/reevaluation` with what it reads (`test/workers/reevaluating.ts`); the others take `tools/world-stances`.
+
 ## Dependencies
 
-`slice/inquiry`, `slice/question-reading` and `slice/citing` (questions, their readings and accounts), `slice/reevaluation` (what moved under one), `slice/bias` (the lens), `slice/publication`, `slice/basis` (types), `slice/import-lens` (its slot's shape); `intake/file-safety` (a type); `kernel/authority`, `grammar`, `notice`, `ops`, `record`, `scheduler`, `store`, `work` (a type). No third-party dependency.
+`slice/inquiry`, `slice/question-reading` and `slice/citing` (questions, their readings and accounts), `slice/reevaluation` (what moved under one), `slice/bias` (the lens), `slice/publication`, `slice/basis` (the forms and the arithmetic), `slice/import-lens` (its slot's shape); `intake/file-safety` (a type); `kernel/authority`, `grammar`, `notice`, `ops`, `record`, `scheduler`, `store`, `work` (the mark of a draft). No third-party dependency.

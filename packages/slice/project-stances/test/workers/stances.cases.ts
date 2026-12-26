@@ -1,0 +1,308 @@
+import assert from "node:assert/strict";
+import { moveVersion, writeVersion } from "@civicsmith/slice-citing";
+import { readQuestion } from "@civicsmith/slice-question-reading";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { MINE, SECOND, TIPS, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
+import { cited, opened } from "@civicsmith/world/slice-inquiry";
+import {
+  applyInProject,
+  conclude,
+  declareBar,
+  drawOn,
+  lookedAgain,
+  readingOf,
+  readStance,
+  type StanceState,
+  setStance,
+  stances,
+  standOn,
+  whereEvidenceStands,
+  withdrawConclusion,
+} from "../../contract.ts";
+import { CLAIM, concludedOn, concluding, inForce, last, on, PAGE, question, resting } from "./support.ts";
+import { aboveOf, stancesOf, world } from "./world.ts";
+
+const reason = "We go on with the lease first.";
+/** Writes an account of a question that a member doesn't have accepted. */
+async function wrote(w: World, question: string, name: string, claim: string | null, who = "ann"): Promise<void> {
+  const { basis, seen } = await w.done(who, readQuestion, { question });
+  await w.done(who, writeVersion, {
+    ...{ question, seen, derivedFrom: null, name, description: "another account", claim },
+    ...{ legs: basis.legs.map(({ leg }) => leg), grounds: [], regroupedWhy: null, drafted: null, limited: true },
+  });
+}
+
+export const Cases = casesObject({
+  // canon:nfybh0 — "Concluded" belongs to a project's relationship with an inquiry
+  // canon:sbm7k6 — A project's record of conclusions and withdrawals is append-only, and the latest entry is its stance
+  // canon:frcdtw — A conclusion never reverts by itself; reopening is a member's act with a name and a date
+  "each act leads where the table says, writes one entry, and is refused from anywhere else": async (state, env) => {
+    const w = world(state, env);
+    const { question: its, leg } = await question(w);
+    const statement = await inForce(w);
+    const mine = on(its);
+    const read = async () => w.done("ann", readStance, { ...mine, after: null, limit: 200 });
+    let applied = false;
+    const acts = {
+      drawOn: () => w.ask("ann", drawOn, mine),
+      defer: async (was: string) => w.ask("ann", setStance, { ...mine, to: "deferred", reason, was }),
+      dismiss: async (was: string) => w.ask("ann", setStance, { ...mine, to: "dismissed", reason, was }),
+      takeUp: async (was: string) => w.ask("ann", setStance, { ...mine, to: "open", reason, was }),
+      leave: async (was: string) => w.ask("ann", setStance, { ...mine, to: "left", reason, was }),
+      standOn: async (was: string) => {
+        const version = (await read()).stance.stands === null ? "first" : null;
+        return w.ask("ann", standOn, { ...mine, version, reason, was });
+      },
+      conclude: async (was: string) => w.ask("ann", conclude, concluding(its, was)),
+      lookedAgain: async (was: string) =>
+        w.ask("ann", lookedAgain, { ...mine, note: { words: "It holds.", drafted: null }, seen: "", was }),
+      withdraw: async (was: string) => w.ask("ann", withdrawConclusion, { ...mine, reason, was }),
+      apply: async (was: string) => {
+        applied = (await read()).reading.applied.length === 0;
+        const effect = applied ? ({ did: "excluded" } as const) : null;
+        return w.ask("ann", applyInProject, { ...mine, leg, statement, effect, was });
+      },
+    };
+    type Act = keyof typeof acts;
+    /** From each state, in this order: the state an act leads to, or its refusal; `=` where it writes nothing. */
+    const states = ["open", "concluded", "deferred", "dismissed", "left"] as const;
+    const aside = "stance_aside";
+    const none = "not_concluded_here";
+    const table: Readonly<Record<Act, readonly string[]>> = {
+      drawOn: ["=", "=", "=", "=", "open"],
+      defer: ["deferred", "stance_concluded", "stance_unchanged", "deferred", "not_drawn_on"],
+      dismiss: ["dismissed", "stance_concluded", "dismissed", "stance_unchanged", "not_drawn_on"],
+      takeUp: ["stance_unchanged", "stance_concluded", "open", "open", "not_drawn_on"],
+      leave: ["left", "stance_concluded", "left", "left", "not_drawn_on"],
+      standOn: ["open", "stance_concluded", aside, aside, "not_drawn_on"],
+      conclude: ["concluded", "concluded", aside, aside, "not_drawn_on"],
+      lookedAgain: [none, "concluded", none, none, "not_drawn_on"],
+      withdraw: [none, "open", none, none, "not_drawn_on"],
+      apply: ["open", "concluded", "deferred", "dismissed", "not_drawn_on"],
+    };
+    /** One act that leads from a state towards another. */
+    const towards = (from: StanceState, to: StanceState): Act => {
+      if (from === "left") return "drawOn";
+      if (from === "concluded") return "withdraw";
+      if (from !== "open") return "takeUp";
+      return { open: "takeUp", concluded: "conclude", deferred: "defer", dismissed: "dismiss", left: "leave" }[
+        to
+      ] as Act;
+    };
+    await w.done("ann", drawOn, mine);
+    for (const act of Object.keys(table) as Act[])
+      for (const [i, from] of states.entries()) {
+        for (let now = (await read()).stance; now.state !== from; now = (await read()).stance)
+          assert.ok((await acts[towards(now.state, from)](now.act)).ok);
+        const before = await read();
+        const got = await acts[act](before.stance.act);
+        const after = await read();
+        const entries = after.record.items.length - before.record.items.length;
+        const told = got.ok ? (entries === 0 ? "=" : after.stance.state) : got.code;
+        assert.equal(told, table[act][i], `${act} from ${from}`);
+        assert.equal(entries, got.ok && told !== "=" ? 1 : 0, `${act} from ${from}`);
+        assert.equal(after.stance.act, after.record.items[0]?.act);
+        assert.equal(after.stance.conclusion === null, after.stance.state !== "concluded");
+        if (after.stance.state === "left") assert.deepEqual([after.stance.stands, after.reading.applied], [null, []]);
+      }
+  },
+
+  // canon:343836 — A write over a stale base is never silently applied
+  // canon:cfwc8v — One project's deferral or dismissal of a question never affects another project
+  "of two acts on one stance the second is moved, and two on two stances both land": async (state, env) => {
+    const w = world(state, env);
+    const { question: its } = await question(w);
+    const other = await opened(w, "What did the dredging cost?");
+    const { stance } = await w.done("ann", drawOn, on(its));
+    const { stance: second } = await w.done("bo", drawOn, on(other));
+    const elsewhere = await w.done("ann", drawOn, on(its, MINE));
+    const was = stance.act;
+    const both = await Promise.all([
+      w.ask("ann", conclude, concluding(its, was)),
+      w.ask("bo", setStance, { ...on(its), to: "dismissed", reason, was }),
+      w.ask("bo", setStance, { ...on(other), to: "deferred", reason, was: second.act }),
+    ]);
+    const now = await last(w, its);
+    const lost = both.slice(0, 2).filter((one) => !one.ok);
+    assert.deepEqual(lost, [{ ok: false, code: "moved", facts: [{ name: "act", value: now }] }]);
+    assert.ok(both[2]?.ok);
+    const read = await w.done("ann", readStance, { ...on(its, MINE), ...PAGE });
+    assert.deepEqual([read.stance.state, read.stance.act], ["open", elsewhere.stance.act]);
+  },
+
+  // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
+  // canon:dj84ef — A conclusion's falsifier is accounted for: stated, or its absence stated
+  // canon:5b31a1 — Concluding with no falsifier is refused unless the member explicitly says there is none
+  // canon:gwrwm8 — "No falsifier stated" is a first-class value that names who accepted the absence and when
+  "a member concludes on a version of their own, with its falsifier accounted for": async (state, env) => {
+    const w = world(state, env);
+    const { question: its } = await question(w);
+    await wrote(w, its, "mine", "Nobody voted");
+    await wrote(w, its, "silent", null);
+    const { stance } = await w.done("ann", drawOn, on(its));
+    const was = stance.act;
+    const ask = async (more: Parameters<typeof concluding>[2], who = "ann") => {
+      const got = await w.ask(who, conclude, concluding(its, was, more));
+      return got.ok ? "accepted" : [got.code, ...(got.facts ?? []).map((one) => one.value ?? one.code ?? null)];
+    };
+    const mine = { version: "mine" };
+    assert.deepEqual(await ask({ version: "none" }), ["version_unknown"]);
+    assert.deepEqual(await ask({ version: "silent" }), ["claim_missing"]);
+    assert.deepEqual(await ask(mine, "bo"), ["version_not_accepted"]);
+    assert.deepEqual(await ask({ ...mine, falsifier: { stated: " " } }), ["falsifier_unaccounted"]);
+    assert.deepEqual(await ask({ ...mine, falsifier: {} as never }), ["falsifier_unaccounted"]);
+    assert.deepEqual(await ask({ ...mine, falsifier: { stated: "One\nand two" } }), ["falsifier_malformed"]);
+    const long = { stated: "a".repeat(2001) };
+    assert.deepEqual(await ask({ ...mine, falsifier: long }), ["text_malformed", "falsifier", 2001, 2000]);
+    // Nothing was accepted by an act that was refused.
+    assert.deepEqual(
+      await w.refused("bo", standOn, { ...on(its), version: "mine", reason, was }),
+      "version_not_accepted",
+    );
+
+    const comment = { words: "The clerk agrees.", drafted: null };
+    const stated = { stated: "Minutes that record a vote" };
+    const got = await w.done("ann", conclude, concluding(its, was, { ...mine, falsifier: stated, comment }));
+    const { conclusion, stands, act } = got.stance;
+    assert.deepEqual(
+      [conclusion?.claim, conclusion?.falsifier, conclusion?.comment?.words, stands?.version, stands?.holds],
+      ["Nobody voted", stated, "The clerk agrees.", "mine", true],
+    );
+    await w.pass(SECOND);
+    const again = await w.done("bo", conclude, concluding(its, act));
+    assert.deepEqual(again.stance.conclusion?.falsifier, {
+      none: true,
+      acceptedBy: "bo",
+      acceptedAt: again.stance.conclusion?.at,
+    });
+  },
+
+  // canon:3ez2qf — A shared question is read under the team's statements; each project applies its own lens to its own reading, and owes that reading's bias debt
+  // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
+  // canon:xzzwvq — Each finding's own strength is shown beside the project's bar
+  "a project's lens weighs on its own reading alone, and only where the version has the leg": async (state, env) => {
+    const w = world(state, env);
+    const { question: its, leg } = await question(w);
+    const above = await resting(w, its);
+    const statement = await inForce(w);
+    const blocks = await inForce(w, { kind: "inference", effect: "blocks" });
+    await w.done("ann", declareBar, {
+      ...{ project: TIPS, bar: { capture: null, connection: "D" }, reason, was: null },
+    });
+    await concludedOn(w, its);
+    await w.done("ann", drawOn, on(above.question));
+    const letters = async (question: string, project = TIPS) => {
+      const got = await readingOf(stancesOf(w), await w.as("ann"), project, question as never);
+      assert.ok(got.ok);
+      const { strength, against } = got.value;
+      return [strength.connection.letter, against.stands];
+    };
+    assert.deepEqual(await letters(its), ["D", "meets"]);
+    assert.deepEqual(await letters(above.question), ["D", "meets"]);
+
+    const apply = async (more: object) =>
+      w.ask("ann", applyInProject, {
+        ...{ ...on(its), leg, statement, effect: { did: "excluded" }, was: await last(w, its), ...more },
+      } as never);
+    const code = async (more: object) => {
+      const got = await apply(more);
+      return got.ok ? "accepted" : got.code;
+    };
+    assert.equal(await code({ leg: "no such leg" }), "leg_unknown");
+    assert.equal(await code({ statement: { ...statement, statement: "s9999" } }), "statement_not_in_force");
+    // A letter is never raised, and each kind of statement has its own effects.
+    assert.equal(await code({ effect: { did: "lowered", axis: "connection", to: "C" } }), "effect_malformed");
+    assert.equal(await code({ effect: { did: "inference_refused" } }), "effect_malformed");
+    assert.equal(await code({ statement: blocks, effect: { did: "excluded" } }), "effect_malformed");
+    assert.equal(await code({ effect: null }), "stance_unchanged");
+    assert.equal(await code({}), "accepted");
+    assert.equal(await code({}), "stance_unchanged");
+    assert.equal(await code({ leg: null, statement: blocks, effect: { did: "inference_refused" } }), "accepted");
+    // It weighs on what rests on that question too, and on nobody else's reading of either.
+    assert.deepEqual(await letters(its), [null, "short"]);
+    assert.deepEqual(await letters(above.question), [null, "short"]);
+    assert.deepEqual(await letters(its, MINE), ["D", "no_bar"]);
+
+    // A version without the leg leaves it counting for nothing, and ends what was applied to the claim of the other.
+    const { document } = await bring(w, "Another paper altogether.");
+    const next = await cited(w, its, { document, place: null });
+    const { seen } = await w.done("ann", readQuestion, { question: its });
+    await w.done("ann", writeVersion, {
+      ...{ question: its, seen, derivedFrom: null, name: "second", description: "without the minutes", claim: CLAIM },
+      ...{ legs: [next], grounds: [], regroupedWhy: null, drafted: null },
+    });
+    await w.done("ann", conclude, concluding(its, await last(w, its), { version: "second" }));
+    const { reading } = await w.done("bo", readStance, { ...on(its), ...PAGE });
+    assert.deepEqual([reading.applied, reading.idle.map((one) => one.leg)], [[], [leg]]);
+    assert.equal(await code({ effect: null }), "accepted");
+  },
+
+  // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
+  // canon:m3nb22 — A count is a disclosure
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a colleague who may not see a question is told that something is withheld, and no more": async (state, env) => {
+    const w = world(state, env);
+    const { question: its } = await question(w);
+    const private_ = await opened(w, "Who told Mrs Vole?", { project: MINE });
+    await concludedOn(w, its);
+    await w.done("ann", drawOn, on(private_));
+    const list = (states: StanceState[] | null, who = "bo") => w.done(who, stances, { project: TIPS, states, ...PAGE });
+    assert.deepEqual((await list(null, "ann")).items.length, 2);
+    for (const states of [null, ["concluded"], ["dismissed"]] as const) {
+      const page = await list(states as StanceState[] | null);
+      assert.deepEqual([page.withheld, page.sourceWithheld, page.next], [true, false, null]);
+      assert.equal(page.items.length, states?.[0] === "dismissed" ? 0 : 1);
+    }
+    const evidence = await w.done("bo", whereEvidenceStands, { project: TIPS, ...PAGE });
+    assert.deepEqual([evidence.items.map((one) => one.question), evidence.withheld], [[its], true]);
+    const was = await last(w, private_);
+    for (const question of [private_, "INQ-2026-aaaaaaaaaaaaaaaa"]) {
+      const unknown = { ok: false, code: "question_unknown" };
+      assert.deepEqual(await w.ask("bo", readStance, { ...on(question), ...PAGE }), unknown);
+      assert.deepEqual(await w.ask("bo", setStance, { ...on(question), to: "left", reason, was }), unknown);
+      assert.deepEqual(await w.ask("bo", drawOn, on(question)), unknown);
+    }
+    // What it rests on is counted for everybody, and shown to those who may see it.
+    const { document } = await bring(w, "What Mrs Vole gave us.", { limitedTo: [MINE] });
+    const says = { stated: { capture: null, connection: "D" }, note: "She was there." } as const;
+    await cited(w, its, { document, place: null }, { ...says, limited: true });
+    await wrote(w, its, "second", CLAIM);
+    await w.done("ann", moveVersion, { question: its, version: "second", to: "accepted", reason, limited: true });
+    await w.done("ann", conclude, concluding(its, await last(w, its), { version: "second" }));
+    const read = (who: string) => w.done(who, readStance, { ...on(its), ...PAGE });
+    const [ann, bo] = [await read("ann"), await read("bo")];
+    assert.deepEqual(bo.reading.strength, ann.reading.strength);
+    assert.deepEqual([ann.reading.supports, ann.reading.withheld, ann.stance.lookAgain], [2, false, false]);
+    assert.deepEqual([bo.reading.supports, bo.reading.withheld, bo.stance.lookAgain], [1, true, null]);
+    assert.deepEqual([bo.lookAgain.causes, bo.lookAgain.withheld, bo.lookAgain.stamp], [[], true, ann.lookAgain.stamp]);
+  },
+
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  "whom a published case let in is kept from what would tell of its source": async (state, env) => {
+    const w = world(state, env);
+    const { question: its } = await question(w);
+    const other = await question(w, "What did the dredging cost?");
+    await w.done("ann", drawOn, on(its, MINE));
+    const { stance } = await w.done("ann", drawOn, on(other.question, MINE));
+    const stated = { stated: "Mrs Vole says otherwise" };
+    const { stance: concluded } = await w.done("ann", conclude, {
+      ...concluding(other.question, stance.act, { falsifier: stated }),
+      project: MINE,
+    });
+    const above = aboveOf(w);
+    above.opened.set(MINE, "team");
+    const list = () => w.done("dee", stances, { project: MINE, states: null, ...PAGE });
+    const whole = await list();
+    assert.deepEqual([whole.items.length, whole.sourceWithheld, whole.items[0]?.lookAgain], [2, false, false]);
+    for (const what of [its, concluded.act, other.document]) above.tells.add(what);
+    const page = await list();
+    assert.deepEqual([page.items.length, page.withheld, page.sourceWithheld], [1, false, true]);
+    const [one] = page.items;
+    assert.deepEqual(one?.conclusion?.falsifier, { stated: null, gone: "source" });
+    assert.equal(one?.lookAgain, null);
+    const { reading } = await w.done("dee", readStance, { ...on(other.question, MINE), ...PAGE });
+    assert.deepEqual([reading.supports, reading.withheld], [0, true]);
+    assert.equal(await w.refused("dee", readStance, { ...on(its, MINE), ...PAGE }), "question_unknown");
+  },
+});

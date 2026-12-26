@@ -89,13 +89,18 @@ import type {
 import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
+import {
+  REEVALUATION_PACKAGE as REEVALUATION_PACKAGEImpl,
+  reevaluationOf as reevaluationOfImpl,
+} from "./src/declare.ts";
+import { startReevaluation as startReevaluationImpl } from "./src/start.ts";
 
 // ---- binding ----
 
 /** What this package declares to the store and to ops: its name, the meaning scope, its tables and its dependencies.
  *  Everything here is rows and no bundle. The re-evaluations are only ever added to; what the consumer keeps, to find
  *  its way and to say since when, is written over. A purge of a question clears what is kept on it. */
-export declare const REEVALUATION_PACKAGE: PackageDeclaration<MeaningScope>;
+export const REEVALUATION_PACKAGE: PackageDeclaration<MeaningScope> = REEVALUATION_PACKAGEImpl;
 
 /** What this package's rows name, for an export. Re-evaluations, the causes they closed, and when each cause was first
  *  met and each fall of a strength counted go with a copy of either kind, so that what was closed stays closed in it.
@@ -181,13 +186,13 @@ export type RegistrationRefused = "registration_refused";
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:aqe6nw — What a consumer costs a team
-export declare const startReevaluation: (
+export const startReevaluation: (
   start: ReevaluationStart,
 ) => Outcome<
   Reevaluating,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startReevaluationImpl;
 
 /** Takes the handle, and returns what this package does over its own tables once a team's copy is put back: every
  *  finding is to be looked at whole, and until each was, `reevaluations` says so (`asOf`); both feeds below go on past
@@ -402,12 +407,12 @@ export type Reevaluation = {
 // canon:zj8j2j — The obligation is derived on read from facts about the target
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:d2jny2 — Re-evaluate findings when what they rest on changes
-export declare const reevaluationOf: Op<
+export const reevaluationOf: Op<
   { readonly question: string },
   Reevaluation & { readonly closed: readonly CauseClosed[] },
   ArgumentsMalformed | QuestionUnknown | QuestionDivided,
   "look"
->;
+> = reevaluationOfImpl;
 /** Takes a project whose drawings are asked for, or `null` for any, a position (or `null`) and a limit, and answers the
  *  findings with a cause that stands or something unread, the newest move first. A finding here is a question concluded
  *  on its own, one published, or one that a project whose thinking the call may read has concluded on. A project named
