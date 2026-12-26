@@ -229,7 +229,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       })
     ).leg.leg;
   /** Writes a version of the question's own legs that states a claim, by the caller, and answers its digest. */
-  async function version(question: string, name: string, claim: string | null, who: CallerName = "ann") {
+  async function version(
+    question: string,
+    name: string,
+    claim: string | null,
+    who: CallerName = "ann",
+    limited = false,
+  ) {
     const { basis, seen } = await done(who, readQuestion, { question });
     await done(who, writeVersion, {
       question,
@@ -242,11 +248,17 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       grounds: [],
       regroupedWhy: null,
       drafted: null,
+      limited,
     });
     return (await done(who, readVersion, { question, version: name })).digest;
   }
-  const move = (question: string, name: string, to: "accepted" | "rejected" | "considering", who: CallerName = "ann") =>
-    done(who, moveVersion, { question, version: name, to, reason: "It is how it stands." });
+  const move = (
+    question: string,
+    name: string,
+    to: "accepted" | "rejected" | "considering",
+    who: CallerName = "ann",
+    limited = false,
+  ) => done(who, moveVersion, { question, version: name, to, reason: "It is how it stands.", limited });
 
   /** A question the team holds a claim on: asked, resting on a document, its version accepted; answered with the side
    *  the claim is. */
@@ -258,14 +270,16 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       readonly on?: string;
       readonly project?: Id<string>;
       readonly who?: CallerName;
+      /** Whether what it rests on is limited to projects. */
+      readonly limited?: boolean;
     } = {},
   ) {
-    const { about = [], who = "ann", project = null } = given;
+    const { about = [], limited = false, who = "ann", project = null } = given;
     const question = await open(words, { about: about.map((one) => ({ entity: one })), project }, who);
     const document = given.on ?? (await read(`The ledger, for this: ${words}\n`, {}, who));
-    await cite(question, { document, place: null }, {}, who);
-    const digest = await version(question, "first", claim, who);
-    await move(question, "first", "accepted", who);
+    await cite(question, { document, place: null }, { limited }, who);
+    const digest = await version(question, "first", claim, who, limited);
+    await move(question, "first", "accepted", who, limited);
     await settle();
     return { question, digest, claim, side: { claim: { question, version: "first" } } as const };
   }
@@ -325,7 +339,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       }),
     );
   /** Has a member say that two things conflict, and answers the candidate. */
-  const flag = async (a: C.SideAsked, b: C.SideAsked, who: Who = "ann") => value(await raise(a, b, {}, who)).candidate;
+  const flag = async (a: C.SideAsked, b: C.SideAsked, who: Who = "ann") =>
+    value(await raise(a, b, {}, who)).candidate ?? assert.fail("not told");
   let judgments = 0;
   /** Has the two judged to stand as a label says, by the assistant unless another is named, and answers the candidate. */
   const judged = async (
@@ -337,13 +352,16 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   ) => {
     judgments += 1;
     const ctx = typeof who === "string" ? await as(who) : who;
-    const [pair] = value(C.pairsStanding(w.acting, ctx, null, [{ a, b, through: null }]));
+    const [pair] = value(C.pairsStanding(w.acting, ctx, null))([{ a, b, through: null }]);
     if (pair == null) assert.fail("no pair");
     const [one, other] = await C.sidesShown(w.acting, ctx, [pair.a, pair.b]);
     const quoted = { a: String(one?.words), b: String(other?.words) };
     const proposal = `proposal-${String(judgments).padStart(32, "0")}` as WorkProposalId;
     const reason = "The two cannot both be so.";
-    return value(await raise(a, b, { reason, ...given, judged: { label, quoted, proposal } }, who)).candidate;
+    return (
+      value(await raise(a, b, { reason, ...given, judged: { label, quoted, proposal } }, who)).candidate ??
+      assert.fail("not told")
+    );
   };
   /** Keeps what a member did on a candidate, by the hold. */
   const act = (candidate: string, kept: C.ActToKeep, who: Who = "ann") =>

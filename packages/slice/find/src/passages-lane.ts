@@ -92,10 +92,21 @@ function columnsAsked(ways: readonly Way[]): readonly Fragment[] {
   });
 }
 
-/** Whether a unit is kept from the call, by its place, which only `intake/text` has. */
+/** The units of a few that aren't kept from the call, by their places, which only `intake/text` has. They are told apart
+ *  before any is counted, so that where a page ends says nothing of the others. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-const isKept = (call: Call, { document, unit }: UnitHeld): boolean =>
-  call.keptIn(document) !== null && unitsNamed(call.state.given.text, call.ctx, [{ document, unit }])[0] === null;
+// canon:m3nb22 — A count is a disclosure
+function notKept(call: Call, units: readonly UnitHeld[]): readonly UnitHeld[] {
+  const asked = units.filter(({ document }) => call.keptIn(document) !== null);
+  if (asked.length === 0) return units;
+  const named = unitsNamed(
+    call.state.given.text,
+    call.ctx,
+    asked.map(({ document, unit }) => ({ document, unit })),
+  );
+  const kept = new Set(asked.filter((_, n) => named[n] === null));
+  return units.filter((unit) => !kept.has(unit));
+}
 
 type Read = (after: JsonValue, limit: number) => readonly UnitHeld[];
 
@@ -174,9 +185,10 @@ export const lookInPassages: LookIn<UnitHeld> = (call, look) => {
       parts,
       seen.map(({ document }) => document),
     );
+    const given = new Set(notKept(call, seen));
     for (const unit of units) {
       last = placeOf(unit);
-      if (!call.facts.isUsable(unit.document)) continue;
+      if (!given.has(unit)) continue;
       const row = call.facts.rows.of(unit.document);
       if (row === null || !ask.scope.admitsDocument(row)) continue;
       through += 1;
@@ -185,7 +197,6 @@ export const lookInPassages: LookIn<UnitHeld> = (call, look) => {
       const verdict = meetsAny(ways, (way) => meets(call, way, own(isExact), [unit.document]));
       if (verdict === false) continue;
       if (earlier.some((way) => meets(call, way, own(false), [unit.document]) !== false)) continue;
-      if (isKept(call, unit)) continue;
       const counted = isRanked ? { counts: countsIn(unit.kept, counters), length: unit.kept.length / 6 } : null;
       const place = isRanked ? {} : { at: last };
       found.push({ id: `${unit.document} ${unit.unit}`, thing: unit, undetermined: verdict, counted, ...place });

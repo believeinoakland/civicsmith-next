@@ -17,7 +17,7 @@ import type { Finding, FindStart, FocusReader, MarksReader, TeamText } from "../
 import { ITSELF, PRODUCED_BY } from "./names.ts";
 import { must, refuse } from "./outcome.ts";
 import { SECRET } from "./tables.ts";
-import { at, textOrNull } from "./values.ts";
+import { at, LOOK_CHARS, textOrNull } from "./values.ts";
 
 export interface Slots {
   focus: FocusReader | null;
@@ -31,6 +31,9 @@ export class FindState {
   readonly texts = new Map<string, TeamText>();
   /** Set by the first search, after which nothing more is declared. */
   isServing = false;
+  /** The most text one page of "find in this" reads, in characters; a case sets it lower, since no file a case can bring
+   *  in holds as much. */
+  findChars = LOOK_CHARS;
   #secret: string | null = null;
 
   constructor(start: FindStart) {
