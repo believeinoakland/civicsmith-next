@@ -1,0 +1,1 @@
+Left: apply outside.patch (beside this file) once the coordinator allows fleet/ai-tester and slice/review-copies to change; run `pnpm check packages/fleet/ai-tester packages/slice/review-copies`; take the first two "Owed by others" lines out of owed/lo-1.md; commit and push. Then the unit is whole. account.md has the rest.

@@ -17,3 +17,8 @@
 - 01:40: wave12-3 (project-stances) started EARLY from origin/main (say-w12-stances.txt); may end with "WAITS: claude/w11-reevaluation" at its last part. wave13-2 waits for claude/w12-users written.
 - 819 (nt-1) MERGED, its ten notices closed; n7nr4k4zp met by 817 (Port #19 closes it).
 - 820 (w9-import-lens) MERGED; Port #19 has claude/w9-import-arrivals left of import.
+- 01:47: small-p20-3 (lo-1, then lo-2) started from origin/main with say-lo.txt; lo-2 merges cw-1 in and closes ntrh36ef9; after it Arch folds the addition to w57fr8 (end of units/small-p20-3/design.md; copied as say, else in p19/small-p20-3/design.md).
+- 821 (w12-users) auto-merges. wave13-2 started. ndqwb1yt1,n1kwe2vm5 closed by 818. Its unchecked changes of slice/projects' contract read by me.
+- 821 MERGED; 822 (w13-names) auto-merges. six-2b started from claude/w13-names.
+- 822 MERGED. 823 (cw-1) auto-merges, closes nppw6xk5n,n610djqsb.
+- 823 MERGED. lo-1 goes on (small-p20-3-on, say-lo-2.txt), then lo-2.
