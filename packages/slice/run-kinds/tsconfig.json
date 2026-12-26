@@ -1,0 +1,17 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    { "path": "../../found/ai-gate" },
+    { "path": "../../kernel/credentials" },
+    { "path": "../../kernel/grammar" },
+    { "path": "../../kernel/ops" },
+    { "path": "../../kernel/work" },
+    { "path": "../answer-check" },
+    { "path": "../looks" }
+  ]
+}
