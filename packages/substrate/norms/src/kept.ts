@@ -1,29 +1,53 @@
 // The one answer to whether a place in a document lies in a text kept inside the team: read at once from the norms
 // held, whoever asks. Whoever gives a document's words asks it, and keeps them from a caller that is no member.
 import { type Extent, extentRelation, type Rect } from "@civicsmith/found-passages";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { bundleHeld } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { heldText } from "./norms.ts";
+import { heldText, holdsKept } from "./norms.ts";
 import { canonical, json, text, within } from "./shapes.ts";
 import { NormsState } from "./state.ts";
 import { NORM, PLACE_UNDETERMINED } from "./tables.ts";
 
-const isKept = (state: NormsState, row: Row): boolean =>
-  state.kinds.get(text(row.kind) as C.NormKind)?.registration.textKeptInTeam?.(json(row.detail)) === true;
+/** A norm in the line after another: what it holds as its text, whether that is kept, and whether it corrects the norm
+ *  it supersedes. */
+type Later = { readonly text: readonly CitedPassage[]; readonly isKept: boolean; readonly corrects: boolean };
 
-/** What the norms that supersede one, the next first, hold as their text, each with whether that is kept. */
-function* after(state: NormsState, norm: Row): Generator<{ readonly text: readonly CitedPassage[]; kept: boolean }> {
+/** The norms that supersede one, the next first. A correction with a passage since expunged, or whose declaration was
+ *  purged, no longer tells all that it names, so it isn't taken for one. */
+// canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
+function* after(state: NormsState, norm: Row): Generator<Later> {
   for (let id: unknown = norm.id; ; ) {
-    const [next] = state.rows(sql`SELECT id, kind, held, detail FROM ${NORM} WHERE supersedes = ${text(id)}`);
+    const [next] = state.rows(
+      sql`SELECT id, kind, held_state, held, detail, corrects FROM ${NORM} WHERE supersedes = ${text(id)}`,
+    );
     if (next === undefined) return;
-    yield { text: heldText(next) ?? [], kept: isKept(state, next) };
+    const passages = heldText(next) ?? [];
+    const isWhole = passages.every(({ extent }) => extent !== undefined);
+    const corrects = Number(next.corrects) === 1 && isWhole && bundleHeld(state.record, text(next.id) as Id<string>);
+    yield { text: passages, isKept: holdsKept(state, next), corrects };
     id = next.id;
   }
 }
 
-/** The passages of a norm's kept text whose places are known, and of the others the documents; but none that the last
- *  norm after it to hold it says is free. */
+/** Whether a passage of a kept text is opened by the norms after its own: by a correction of a norm that holds it, which
+ *  names it no more, or names it as a text that isn't kept; until a later one keeps it again. */
+// canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
+// canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
+function isOpened(one: CitedPassage, later: readonly Later[]): boolean {
+  let [isOpen, isHeld] = [false, true];
+  for (const next of later) {
+    const isCorrected = isHeld && next.corrects;
+    isHeld = within(one, next.text);
+    isOpen = (isOpen || isCorrected) && !(isHeld && next.isKept);
+  }
+  return isOpen;
+}
+
+/** The passages of a norm's kept text whose places are known, and of the others the documents; but none that a
+ *  correction opened. */
 function* passagesKept(state: NormsState, norm: Row): Generator<CitedPassage | { readonly whole: string }> {
   const [row] = state.rows(sql`SELECT passages FROM ${PLACE_UNDETERMINED} WHERE subject = ${text(norm.id)}`);
   const unplaced = new Set(
@@ -33,8 +57,7 @@ function* passagesKept(state: NormsState, norm: Row): Generator<CitedPassage | {
   );
   const later = [...after(state, norm)];
   for (const one of heldText(norm) ?? []) {
-    // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
-    if (later.findLast((norm) => within(one, norm.text))?.kept === false) continue;
+    if (isOpened(one, later)) continue;
     yield unplaced.has(canonical(one)) ? { whole: one.document } : one;
   }
 }
@@ -44,11 +67,11 @@ export const keptTexts: typeof C.keptTexts = (norms) => {
   const state = NormsState.of(norms).serve();
   const kinds = [...state.kinds].flatMap(([kind, { registration }]) => (registration.textKeptInTeam ? [kind] : []));
   const rows = state.rows(
-    sql`SELECT id, kind, held, detail FROM ${NORM} WHERE kind IN (SELECT value FROM json_each(${JSON.stringify(kinds)})) AND held_state = 'text'`,
+    sql`SELECT id, kind, held_state, held, detail FROM ${NORM} WHERE kind IN (SELECT value FROM json_each(${JSON.stringify(kinds)})) AND held_state = 'text'`,
   );
   const places = new Map<string, Extent[] | "whole">();
   for (const row of rows) {
-    if (!isKept(state, row)) continue;
+    if (!holdsKept(state, row)) continue;
     for (const one of passagesKept(state, row)) {
       const document = "whole" in one ? one.whole : one.document;
       const held = places.get(document) ?? [];

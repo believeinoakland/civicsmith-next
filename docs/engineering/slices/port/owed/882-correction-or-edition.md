@@ -1,5 +1,7 @@
 # Item 882: a correction, or a later edition
 
+**Built** in `substrate/norms`, `substrate/norm-binding`, `ui/subjects`, `ui/find` and `edge/words`: [`flb2-c2.md`](flb2-c2.md), which says where it was built otherwise than below: a place that a later norm names as a text that isn't kept is opened only where that norm is a correction.
+
 For the builder. What is built: item [882](../../../../harvest/rulings/882.md); in the canon `aj7pvs`, `5cajqx`, `d369t4`, `mfmh17`, `qczjb6`. It starts from `main` once 888 (`keptTexts`) and unit K (`substrate/norms`, what is expunged) are on it.
 
 ## `substrate/norms`, the contract

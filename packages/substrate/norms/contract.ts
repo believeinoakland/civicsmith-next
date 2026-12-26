@@ -693,8 +693,9 @@ export type NotPublic = { readonly releaseBy: readonly Id<string>[] } | null;
 
 /** A norm as the core holds it and every read answers it: its id; kind; citation as written; issuer; the source its
  *  citation matched; its held state; its instrument; its copy; its period with what it rests on; the norm it supersedes
- *  and the norm superseding it (each `null` to a caller who may not see that norm); the version's basis; who declared
- *  it, when, and why the team holds its government to it, in their words; the proposal it was adopted from (`null` to a
+ *  and the norm superseding it (each `null` to a caller who may not see that norm); whether it corrects the one it
+ *  supersedes (`true`) or follows it (`false`), `null` where nobody said and to a caller who may not see that norm; the
+ *  version's basis; who declared it, when, and why the team holds its government to it, in their words; the proposal it was adopted from (`null` to a
  *  viewer who may not see that proposal, as wherever a fact here names one); the inquiry it was declared from (`null`,
  *  and withheld as absent from a viewer who may not see that inquiry); whether it is not public; its kind's detail as
  *  its layer validated it, each part naming a passage the call may not see withheld (`NamedDetail`); its text's
@@ -719,6 +720,7 @@ export type Norm = {
   readonly period: Period;
   readonly basis: VersionBasis | null;
   readonly supersedes: NormId | null;
+  readonly corrects: boolean | null;
   readonly supersededBy: NormId | null;
   readonly declaredBy: Actor;
   readonly at: Instant;
@@ -735,6 +737,11 @@ export type Norm = {
  *  may not see included), or of another kind. */
 export type SupersessionRefused = "supersession_refused";
 
+/** The norm superseded holds a text kept inside the team (`textKeptInTeam` of its kind, by its own detail), and the
+ *  declaration doesn't say whether it corrects that norm; or it says so where no such norm is superseded. */
+// canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
+export type CorrectionRefused = "correction_refused";
+
 /** The held state and what it rests on disagree: text held with no passage or more than `PASSAGES_MAX`, a cited or
  *  not-found entry naming text, a cited entry with no citing passage, or a not-found entry with no place searched. */
 export type HeldMalformed = "held_malformed";
@@ -747,8 +754,8 @@ export type InquiryUnseen = "inquiry_unseen";
 
 /** What `declareNorm` takes as `unknown`: each part as a norm's read answers it, but that a cited entry always names
  *  its passage. A bound's date has its precision and zone; every other date an act here takes is a day (`YYYY-MM-DD`),
- *  and a passage taken as `unknown` is a `CitedPassage`. This only names what an act takes: each still judges what it
- *  is given. */
+ *  and a passage taken as `unknown` is a `CitedPassage`. With them stands `corrects`, as `declareNorm` says. This only
+ *  names what an act takes: each still judges what it is given. */
 export type DeclarationGiven = {
   readonly issuer: Issuer;
   readonly held:
@@ -757,6 +764,7 @@ export type DeclarationGiven = {
   readonly copy: Copy;
   readonly period: Period;
   readonly basis: VersionBasis | null;
+  readonly corrects: boolean | null;
 };
 
 /** A restriction was asked for a kind that keeps team-wide sight; or a passage the act names (a declaration's text,
@@ -768,13 +776,17 @@ export type DeclarationGiven = {
 export type RestrictionRefused = "restriction_refused";
 
 /** Takes a declaration (the citation as written, the kind, the issuer, the held state, the copy, the period, the
- *  version's basis, the norm it supersedes or `null`, the member's reason, the inquiry it is declared from or `null`,
+ *  version's basis, the norm it supersedes or `null`, whether it corrects that norm (`corrects`), the member's reason, the inquiry it is declared from or `null`,
  *  the projects of the confidential material its text was captured from or `null` (`RestrictionRefused`; where that
  *  material is limited to a project the member does not see, the norm is too, for sight, holds and keep-away alike, and
  *  nothing tells the member so), and the kind's detail), matches the citation against the profiles' sources, composes
  *  the instrument's key, has the kind's layer judge the detail, and writes the norm's bundle, as the caller's act. A
  *  correction is a new norm superseding the old; a declaration is never edited. When its text is held, a norm
- *  superseding a cited or not-found entry holds it from then on. */
+ *  superseding a cited or not-found entry holds it from then on.
+ *
+ *  * `corrects` is `true` for a correction of the norm superseded, whose passages that this one keeps no more it opens
+ *  (`keptTexts`), and `false` for a later edition or a newer copy, which opens nothing. It is said where that norm holds
+ *  a text kept inside the team, and only there (`CorrectionRefused`); left out, it is `null`. */
 // canon:81e72d — A declaration names a citation, a kind and an issuer, each required
 // canon:4dtcrr — Only a member declares a norm, and nothing a machine writes is a norm
 // canon:yqgj9c — The declaring or adopting member states in their own words why the team holds its government to the norm
@@ -783,6 +795,7 @@ export type RestrictionRefused = "restriction_refused";
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:mfmh17 — Declaring a norm, and entering one cited or not found
+// canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
 export const declareNorm: Op<
   {
     readonly citation: string;
@@ -793,6 +806,7 @@ export const declareNorm: Op<
     readonly period: unknown;
     readonly basis: unknown;
     readonly supersedes: string | null;
+    readonly corrects?: boolean | null;
     readonly reason: string;
     readonly inquiry: string | null;
     readonly restrictedTo: readonly string[] | null;
@@ -811,6 +825,7 @@ export const declareNorm: Op<
   | HeldMalformed
   | PeriodInverted
   | SupersessionRefused
+  | CorrectionRefused
   | InquiryUnseen
   | RestrictionRefused
   | DetailRefused
@@ -1379,13 +1394,15 @@ export const normDocuments: (
  *  asked in. Where there is no such text at all it returns `null` in the place of what tells. It knows a document by its id
  *  alone: another of the same bytes holds the same text, and `keptFrom` of `intake/text` sets the two together.
  *
- *  A norm superseded keeps its text so, since an older edition is no freer for being replaced; but of a passage that a
- *  norm after it in its line holds too, the last of these says whether it is kept, since that is how a wrong mark is
- *  corrected. One that no later norm holds stays kept: a new edition or a newer capture supersedes in the same form as a
- *  correction of the place, and the older text is no freer for either. Internal: it takes no context and applies no
+ *  A norm superseded keeps its text so, since an older edition is no freer for being replaced. A passage of it is opened
+ *  only by a norm of its line that says it corrects one holding the passage (`corrects`), and that names it no more or
+ *  names it as a text that isn't kept. It stays kept after one that follows, where nobody said which, and where
+ *  something of the correction's own text has been expunged; and any norm that keeps the place, in the line or not,
+ *  keeps it. Internal: it takes no context and applies no
  *  sight. Whoever gives a document's words, its pages or its files asks it, by `keptFrom` where that is in reach, and
  *  gives nothing of such a text to a caller that is no member, signed in or away. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
 export const keptTexts: (norms: Norms) => ((document: string) => ((place: Extent) => boolean) | null) | null =
   keptTextsImpl;
@@ -1611,6 +1628,7 @@ export const takeUpInNorms: <C extends string>(
     | HeldMalformed
     | PeriodInverted
     | SupersessionRefused
+    | CorrectionRefused
     | InquiryUnseen
     | RestrictionRefused
     | TextNotHeld

@@ -49,6 +49,7 @@ import type { CitedPassage, Entities, EntityId, Page, PositionMalformed } from "
 import type {
   ArgumentsMalformed,
   CitationRefused,
+  CorrectionRefused,
   DateMalformed,
   DetailNotTaken,
   DetailRefused,
@@ -587,7 +588,7 @@ export type TextUnnamed = "text_unnamed";
  *  refused as decided, before anything their act changed. A proposer's stated reason never serves as the member's.
  *
  *  * What `declaration` carries, by what is proposed. A norm: the fields of `declareNorm` that the proposal leaves
- *  open, among them `held` where it names no text. An adoption: `from`, when it began, always, and refused
+ *  open, among them `held` where it names no text, and `corrects`, which no proposal says. An adoption: `from`, when it began, always, and refused
  *  `arguments_malformed` without it; `body` where an event is the adopting act; and `detail`, a standard's edition and
  *  how it was taken in. A force or a relation: `detail`, as who holds a discretion, in place of what was proposed. An
  *  imposition: nothing. */
@@ -614,6 +615,7 @@ export const acceptNormsProposal: Op<
   | HeldMalformed
   | PeriodInverted
   | SupersessionRefused
+  | CorrectionRefused
   | InquiryUnseen
   | RestrictionRefused
   | TextNotHeld

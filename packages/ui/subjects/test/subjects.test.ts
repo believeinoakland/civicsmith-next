@@ -2016,6 +2016,7 @@ const norm = (more: object = {}) => ({
   copy: { declared: "vendor_model", saysOfItself: [], currentThrough: null },
   period: { start: { stated: false }, end: { stated: false } },
   supersedes: null,
+  corrects: null,
   supersededBy: null,
   reason: "the city says it follows it",
   notPublic: null,
@@ -2254,11 +2255,13 @@ test("a proposed adoption or discretion asks for what its op needs and the propo
 });
 
 // canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
-test("a rule is entered as what it is: only a code is called a standard, and access that isn't known is held as not known", () => {
-  const enter = (kind: string) =>
+// canon:mfmh17 — Declaring a norm, and entering one cited or not found
+test("a rule is entered as what it is: only a code is called a standard, access that isn't known is held as not known, and what it is to an entry whose text is kept is asked", () => {
+  const entry = (kind: string, replaced: object | null = null) =>
     drawn(standard, {
       memory: {
         kind,
+        law: { ...standard.memory.law, supersedes: { words: "", chosen: replaced } },
         held: "cited",
         source: {
           ...standard.memory.source,
@@ -2269,15 +2272,24 @@ test("a rule is entered as what it is: only a code is called a standard, and acc
         },
       },
       readings: { list: named(page()), proposals: yes({ given: page(), more: {} }), projects: yes([]) },
-    }).act(OPS.declareNorm);
+    });
+  const enter = (kind: string) => entry(kind).act(OPS.declareNorm);
   assert.equal(enter("policy")?.label, "screen.standard.declare");
   assert.equal(enter("standard")?.label, "screen.standard.declare-standard");
-  const sent = enter("standard")?.args({
+  const given = (which: string | null = null) => ({
     typed: (name: string) =>
       name.split("-")[1] === "request" || name.includes("start") || name.includes("end") ? "" : "D6433",
-    chosen: (name: string) => (name.includes("access") ? "unknown" : name.includes("copy") ? "undetermined" : null),
+    chosen: (name: string) =>
+      name.includes("which")
+        ? which
+        : name.includes("access")
+          ? "unknown"
+          : name.includes("copy")
+            ? "undetermined"
+            : null,
     reason: "why",
-  }) as { detail: object; held: object; reason: string };
+  });
+  const sent = enter("standard")?.args(given()) as { detail: object; held: object; reason: string };
   assert.deepEqual(sent.detail, {
     designation: "D6433",
     edition: "D6433",
@@ -2286,6 +2298,21 @@ test("a rule is entered as what it is: only a code is called a standard, and acc
     target: null,
   });
   assert.deepEqual([sent.held, sent.reason], [{ state: "cited", citedBy: PASSAGE }, "why"]);
+  const over = (keepsText: boolean) =>
+    entry("standard", { id: "STD-2", citation: "ASTM D6433", kind: "standard", keepsText });
+  const says = (asked: ReturnType<typeof over>, which: string | null) => {
+    const args = asked.act(OPS.declareNorm)?.args(given(which)) as Record<string, unknown>;
+    return "missing" in args ? args.missing : [args.supersedes, args.corrects];
+  };
+  const [kept, open] = [over(true), over(false)];
+  assert.deepEqual(
+    [kept, open].map(({ keys }) => keys.includes("screen.standard.which")),
+    [true, false],
+  );
+  assert.equal(says(kept, null), "screen.standard.which-needed");
+  assert.deepEqual(says(kept, "correction"), ["STD-2", true]);
+  assert.deepEqual(says(kept, "later"), ["STD-2", false]);
+  assert.deepEqual(says(open, null), ["STD-2", null]);
 });
 
 // ---- Calculation ----

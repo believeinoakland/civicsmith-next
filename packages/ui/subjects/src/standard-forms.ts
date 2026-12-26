@@ -371,6 +371,9 @@ function declared(
   const at = (name: string): string => `declare-${name}-${memory.made.declare}`;
   const [proposedText] = proposed?.text ?? [];
   const isDecision = kind === "court" || kind === "agency";
+  const replaced = memory.law.supersedes.chosen;
+  // By the entry replaced: what was said of one is never taken for another.
+  const which = replaced?.keepsText === true ? at(`which-${replaced.id}`) : null;
   const line = (name: string, label: Phrase, help?: Phrase): View =>
     field({ name: at(name), label, takes: "line", ...(help !== undefined && { help }) });
   const zone = zoneIn(atTimes(readings.zone));
@@ -457,6 +460,14 @@ function declared(
         isKind(kind) ? [kind] : null,
         null,
       ),
+      // canon:mfmh17 — Declaring a norm, and entering one cited or not found
+      // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+      which === null
+        ? null
+        : menu(which, "screen.standard.which", [
+            { value: "correction", words: said("screen.standard.which-correction") },
+            { value: "later", words: said("screen.standard.which-later") },
+          ]),
     ),
     taken: ({ typed, chosen }) => {
       const text = (name: string): string => typed(at(name)).trim();
@@ -484,6 +495,8 @@ function declared(
       const is = chosen(at("form"));
       if (isDecision && !is) return { missing: "screen.standard.form-needed" };
       const { chosen: proceeding } = memory.whom.proceeding;
+      const answer = which === null ? null : chosen(which);
+      if (which !== null && !answer) return { missing: "screen.standard.which-needed" };
       return {
         // What a proposal says of it already isn't given again: it would be the member's word against the proposal's.
         ...(proposed === null && { citation: text("citation") }),
@@ -500,7 +513,8 @@ function declared(
         copy: { declared: copy, saysOfItself: [], currentThrough: null },
         period: { start: bound(bounds[0], source?.passage), end: bound(bounds[1], source?.passage) },
         basis: null,
-        supersedes: memory.law.supersedes.chosen?.id ?? null,
+        supersedes: replaced?.id ?? null,
+        corrects: answer === null ? null : answer === "correction",
         inquiry: null,
         restrictedTo: null,
         detail:
