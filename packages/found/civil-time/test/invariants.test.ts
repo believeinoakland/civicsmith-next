@@ -21,7 +21,13 @@ function battery(j: any) {
     s.dayRange("2026-10-01", "2026-10-05", z, "2026-10-05T12:00:00Z"),
     s.joinLocal("2026-10-05", "6:00 PM", z),
     s.validAt({ valid: { from: "2026-01-01", to: null, precision: "day" } }, day("2026-06-01", z), { jurisdiction: j }),
-    s.evaluateRule({ rule, anchor: day("2026-10-07", z), jurisdiction: j, factOf: () => ({ status: "unconfirmed" }) }),
+    s.evaluateRule({
+      rule,
+      anchor: day("2026-10-07", z),
+      jurisdiction: j,
+      level: "city",
+      factOf: () => ({ status: "unconfirmed" }),
+    }),
     s.due({
       basis: "dependency",
       precedes: day("2026-10-20", z),
@@ -96,7 +102,12 @@ test("with every clock made to throw, every item answers, the same each time, an
 // canon:wp5k15 — One engine does every day computation
 test("the test profile's answers come from its facts alone, and change exactly as its facts change", () => {
   const r = (j: any) =>
-    s.evaluateRule({ rule: ruleOf(j, "records_answer"), anchor: day("2026-03-12", HFX), jurisdiction: j }).due.value;
+    s.evaluateRule({
+      rule: ruleOf(j, "records_answer"),
+      anchor: day("2026-03-12", HFX),
+      jurisdiction: j,
+      level: "city",
+    }).due.value;
   assert.equal(r(port()), "2026-03-19");
   const friSat = port();
   friSat.view.weekend = { ...friSat.view.weekend, days: ["fri", "sat"] };
@@ -112,12 +123,22 @@ test("the test profile's answers come from its facts alone, and change exactly a
   const tokyo = port();
   tokyo.view.time_zone = { ...tokyo.view.time_zone, value: "Asia/Tokyo" };
   const at = (j: any) =>
-    s.evaluateRule({ rule: ruleOf(j, "records_answer"), anchor: "2026-03-12T12:00:00Z", jurisdiction: j }).due.value;
+    s.evaluateRule({
+      rule: ruleOf(j, "records_answer"),
+      anchor: "2026-03-12T12:00:00Z",
+      jurisdiction: j,
+      level: "city",
+    }).due.value;
   assert.equal(at(port()), "2026-03-19");
   assert.equal(at(tokyo), "2026-03-20");
   const f = first();
   assert.equal(
-    s.evaluateRule({ rule: ruleOf(f, "records_response"), anchor: day("2026-09-15", LA), jurisdiction: f }).due.value,
+    s.evaluateRule({
+      rule: ruleOf(f, "records_response"),
+      anchor: day("2026-09-15", LA),
+      jurisdiction: f,
+      level: "city",
+    }).due.value,
     "2026-09-28",
   );
 });
@@ -135,7 +156,8 @@ test("with no active profile every item that needs a local fact is undetermined,
     status: "researched",
     basis: "2026-10-05",
   };
-  const run = (r: any, anchor: any, j: any = empty) => s.evaluateRule({ rule: r, anchor, jurisdiction: j });
+  const run = (r: any, anchor: any, j: any = empty) =>
+    s.evaluateRule({ rule: r, anchor, jurisdiction: j, level: "city" });
   assert.equal(run(rule, day("2026-10-07", LA)).undetermined, true);
   assert.equal(
     run({ ...rule, count: "calendar", roll: true }, day("2026-10-07", LA)).undetermined,
@@ -185,7 +207,12 @@ test("every undetermined answer and every refusal says which kind of no, as a co
       day("2026-06-01", LA),
     ),
     s.ev(s.firstUncovered2027(), "records_response", day("2026-12-28", LA)),
-    s.evaluateRule({ rule: { rule: "x", units: "weeks", amount: 1 }, anchor: day("2026-12-28", LA), jurisdiction: v }),
+    s.evaluateRule({
+      rule: { rule: "x", units: "weeks", amount: 1 },
+      anchor: day("2026-12-28", LA),
+      jurisdiction: v,
+      level: "city",
+    }),
     s.ev(v, "records_response", day("2026-10-01", LA), { factOf: () => ({ status: "disputed" }) }),
     s.overdueOn({
       due: { undetermined: true, code: "not_settled", why: { code: "end_unstated", fills: {} } },

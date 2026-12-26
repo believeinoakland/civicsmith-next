@@ -6405,6 +6405,7 @@ export const SCREEN_WORDS = {
   "screen.due-date.purpose": { en: "Where a due date comes from, and how its days were counted." },
   "screen.due-date.quote": { en: "Quote what the office answered" },
   "screen.due-date.quote-needed": { en: "Choose what its answer says first." },
+  "screen.due-date.received-later": { en: "It may count as received later" },
   "screen.due-date.reported-means": {
     en: "A member found the office's answer and said which one it is. The answers are named as your places word them; beneath each stand the passage and the office's own words there, or the document alone where no part of it was cited. Whether it is so is not judged here.",
   },
@@ -6445,6 +6446,9 @@ export const SCREEN_WORDS = {
   "screen.due-date.uncertain": { en: "because the rule can be read two ways, and each gives another day:" },
   "screen.due-date.uncertain-other": {
     en: "because what it rests on leaves the day open. The earliest and the latest day it may be:",
+  },
+  "screen.due-date.uncertain-receipt": {
+    en: "because it isn't certain on which day the office counts it as received, and each gives another day:",
   },
   "screen.due-date.uncertain-span": {
     en: "because what it is counted from is not known to the day. The earliest and the latest day it may be:",

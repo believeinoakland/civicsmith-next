@@ -11,7 +11,9 @@ import { documentAt } from "./parts.ts";
  *  in its words. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 export const laterSays = ({ standing, words }: HeldLater): View =>
-  said({ key: codeWord("gathering.held-later", standing), values: { words } });
+  words === null
+    ? said(codeWord("calc.standing", standing))
+    : said({ key: codeWord("gathering.held-later", standing), values: { words } });
 /** The way to it. */
 export const toLater = ({ document }: HeldLater): View => documentAt(document, "screen.intake.open-later");
 
@@ -33,7 +35,7 @@ export function besideLater({ why, reasons, later: told }: BroughtIn): View | nu
           said("screen.document.brought-later"),
           called(" "),
           said(codeWord("calc.standing", first.standing)),
-          called(` “${first.words}” `),
+          called(first.words === null ? " " : ` “${first.words}” `),
           toLater(first),
         ),
     later.length < 2 ? null : said({ key: "screen.find.later-more", values: { count: later.length - 1 } }),

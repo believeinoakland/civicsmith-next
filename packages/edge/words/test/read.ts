@@ -191,6 +191,7 @@ export const READ_AS: Readonly<
       "PromiseKind",
       "Resolution",
       "SentStage",
+      "VenueForOffice",
       "WhoseMove",
     ],
     "action-dates": ["DisclosureHeld"],

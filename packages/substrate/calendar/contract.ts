@@ -866,7 +866,10 @@ export type DueDate = DueAnswer | NothingOwed;
  *  it is (`statedBy`) and its citation in its trace: no rule, office or calendar is read for it. Counted from an event,
  *  or before one, it goes by that event's status as the call may see it: nothing is owed for one canceled, and for one
  *  put off the date is undetermined (`anchor_postponed`), whatever day it still holds, until its new day is known
- *  (`Event.putOff` of `substrate/time`). Derived on every read and never stored: the owner of the duty or the clock
+ *  (`Event.putOff` of `substrate/time`). A rule is counted for the level that the active profiles give the office asked
+ *  for, by its role or its body, or for the one level that the venue asked at is for. Where neither tells it, an
+ *  office's rule on when it counts something as received may not hold, and a date that it would move is uncertain
+ *  between the two. Derived on every read and never stored: the owner of the duty or the clock
  *  adopts the basis, not the date. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar

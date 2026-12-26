@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { type WriteTable, writeSpreadsheet } from "@civicsmith/found-formats";
 import { combine, get, type Profile, profileId } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import type { Position } from "@civicsmith/kernel-authority";
 import {
   bindDimensionPackage,
@@ -317,6 +318,8 @@ export type Fakes = {
   readonly positions: Map<string, Position>;
   /** Projects that are discoverable, so open to a caller who does not see them in full. */
   readonly discoverable: Set<string>;
+  /** What of a document is kept inside the team, and so from the assistant. */
+  readonly keptIn: Map<string, (place: Extent) => boolean>;
 };
 
 /** Everything a case starts from. */
@@ -521,6 +524,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     notInUse,
     positions: new Map(),
     discoverable: new Set(),
+    keptIn: new Map(),
   };
   const sees = (ctx: CallContext, project: string) =>
     ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);
@@ -571,6 +575,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     position,
     fence: (ctx, project) => (sees(ctx, project) || fakes.discoverable.has(project) ? "open" : "fenced"),
     captures,
+    keptFrom: (ctx) => (document) => (ctx.class === "assistant" ? (fakes.keptIn.get(document) ?? null) : null),
     clock,
   };
   const datasets = value(startDatasets(start));

@@ -29,7 +29,7 @@ import type {
 } from "../contract.ts";
 import { focusAllowed, focusSeen, hypothesisFence } from "./acts.ts";
 import { heldOutOfUse, isBundle } from "./citations.ts";
-import { rowFrom, rowNumbersOf, tableRow, usesOf } from "./datasets.ts";
+import { isTableKept, rowFrom, rowNumbersOf, tableRow, usesOf } from "./datasets.ts";
 import {
   DRAW_ID,
   FINDINGS,
@@ -268,7 +268,7 @@ export async function readDrawRun(
   ctx: CallContext,
   given: unknown,
 ): Answer<
-  { readonly draw: DrawMade; readonly things: Page<DrawnThing> },
+  { readonly draw: DrawMade; readonly things: Page<DrawnThing>; readonly membersOnly?: true },
   "arguments_malformed" | "set_unknown" | "position_malformed"
 > {
   const args = parseReadDraw(given);
@@ -282,9 +282,11 @@ export async function readDrawRun(
   if (args.value.after !== null && from === 0) return refuse("position_malformed");
   const page = drawn.slice(from, from + limit);
   const visits = visitsTo(state, text(row.key));
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  const isKept = isTableKept(state, ctx, text(row.frame));
   const items = page.map(({ item, row: number }): DrawnThing => {
     const [held] =
-      number === null
+      number === null || isKept
         ? []
         : state.rows(
             sql`SELECT row, cells FROM ${TABLE_ROW} WHERE data_table = ${text(row.frame)} AND row = ${number}`,
@@ -296,7 +298,11 @@ export async function readDrawRun(
     };
   });
   const next = from + limit < drawn.length ? (page.at(-1)?.item ?? null) : null;
-  return accept({ draw: drawMade(ctx, row), things: { items, next } });
+  return accept({
+    draw: drawMade(ctx, row),
+    things: { items, next },
+    ...(isKept ? { membersOnly: true as const } : {}),
+  });
 }
 
 /** Answers a page of the draws from a set or a table that the call may see, in the order they were made. */

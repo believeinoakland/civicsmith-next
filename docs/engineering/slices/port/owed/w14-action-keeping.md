@@ -11,7 +11,7 @@
 
 ## Contract changed
 
-- `kindForOffice`, `forOffice`, new: what the active profiles say of a kind for the office spoken to, by the level of its body (`OfficeLevel`): its venue, the records laws that bind it, and the judge of whether anything they state is for it. It stands here because `slice/action` and `slice/action-dates` ask the same. Where that can't be told they say why (`ForOfficeUntold`), and give no venue and no law as the office's.
+- `kindForOffice`, `ruleForOffice`, new: what the active profiles say of a kind for whom an action speaks to (`SpokenTo`): its venue, the records laws that bind the body it is judged by, and whether a rule is for that body, by its level (`OfficeLevel`). They stand here because `slice/action` and `slice/action-dates` ask the same. Where that can't be told they say why (`ForOfficeUntold`), and give no venue and no law as that body's.
 - `kindNow`, its comment and what it answers for a kind whose `shape` is `records_request`. `KindShown.venue` is the name of the kind's venue, whosever body that is for; for an office it is asked of `kindForOffice`.
 
 - `ActionKeepingStart`: `successes: Successes`. Without it nobody could tell that a success an action rests on was replaced (`basisMoved`), and a member whom a published case alone lets in was told that a success is withheld which they may see (`98qhc1`).
@@ -54,14 +54,16 @@
 - A copy put back numbers its feed from the clock's milliseconds, since no position travels. *Tradeoff:* none; positions only increase.
 - `tools/world-stances` offers `docketOf` and `stepsOf`, by the names that `claude/w12-project-journal` and `claude/w13-case-checks` give them; whichever lands later keeps the other's form.
 - `edge/words`: how an action stands has its words under `slice/action` now, since a member meets it in `project_actions`; what the letters say has them under `slice/action-keeping`.
-- An office's level is that of the counterparty which the profiles name it as: by role and body together, else by either alone, as `substrate/calendar` finds the office whose hours it counts by. Where several fit that aren't of one level, it isn't known. *Tradeoff:* a department that no profile names has no level, though its city is known; then the state's law is offered and the city's is said to be uncertain. The profiles name no federal office, so a federal request stands by what holds for every body its law binds.
+- An office's level is that of the profiles' entry it was made from at setup (`seededOffice`), or of the one it is named by, role and body together or body alone. A role's title alone gives none, since "City Council" may be another city's. *Tradeoff:* a department that no profile names has no level, though its city is known, nor has an office that a member named by its title; then the state's law is offered and the city's is said to be uncertain. The profiles name no federal office, so a federal request stands by what holds for every body its law binds.
+- A kind that a records law governs and that is no request itself, as a petition to a court, is judged by the body whose records were asked for: the addressee of the request it goes back to, as far as the call sees it. Where none is seen, that is said (`request_unknown`), and its venue is named with the bodies it is for, since the member has still to find the court.
+- Where two active profiles differ on whose body a rule or a venue is for, `bodies_untold` is answered, by the conflicts that the reader of the profiles gives; no case shows it, since no two profiles here differ so.
 - Where the level isn't known, what is for every body that the kind's records laws bind is still the office's, as `Profile` has it; what is for some of them can't be told. A kind that names no records law, but whose venue or date says whose body it is for, as the Brown Act's, can't be told for an office of unknown level either: nothing says that the office is one of those bodies.
 
 ## Must act
 
-- `slice/action-keeping` `kindNow` -> `slice/filings`: its text for an office takes the venue from `kindForOffice` of the action's addressee and not from `kindNow`, which names the City's portal in a request to the County; and a kind whose venue is `undetermined` goes to a venue all the same. Its code is on `claude/six-filings` alone (`goesToVenue` in `src/basis.ts`, `venue` and `venueHow` in `src/blanks.ts`).
+- `slice/action-keeping` `kindNow` -> `slice/filings`: its text for an office takes the venue from `kindForOffice`, for whom the action speaks to, and not from `kindNow`, which names the City's portal in a request to the County; and a kind whose venue is `undetermined` goes to a venue all the same. Its code is on `claude/six-filings` alone (`goesToVenue` in `src/basis.ts`, `venue` and `venueHow` in `src/blanks.ts`).
 - `slice/action-keeping` `ActionKeepingStart` -> none: `app/plane` alone starts it, in this pull request.
 - `slice/action-keeping` `EntryShown`, `ResponseShown`, `ActionDeed` -> none: `slice/action`, `slice/litigation-holds` and `slice/action-dates` name them in contracts that have no code yet, and pass them on as they are.
 - `slice/action-keeping` `ActionSays` -> none: only `slice/action` writes by it, and it has no code yet.
-- `slice/action-keeping` `requestsSent` -> none: `app/plane` hands it over whole.
+- `slice/action-keeping` `requestsSent` -> none: `app/plane` hands it over whole. A duty that names no rule is started by a request of any kind that goes by the rules of one, and a duty due by the rule on an appeal's decision by the appeal.
 - `slice/action-keeping` * -> none: what else is bound stands as its contract had it.

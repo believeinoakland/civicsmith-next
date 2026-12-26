@@ -67,6 +67,7 @@ export const organisations = vocabulary<Met>()({
   lines_overlap: "because two records overlap on that day",
   line_undetermined: "because the record of it has no certain dates",
   read_truncated: "because there was too much to read all of it",
+  members_only: "Only members may read this roster.",
   vintage_undetermined: "It can't be told whether the roster covers that day.",
   line: "A position, membership or tie",
   identity_claim: "A statement on whether two records are one person",

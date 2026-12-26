@@ -337,7 +337,7 @@ export type Unstated = { readonly undetermined: "not_stated" | "several" | "not_
  *  empty or to agree; what the document it is in is called, and which it is, `null` for what is in none; the date the
  *  document states of itself, with what that date is of; the kind of document; how settled its source says that it is
  *  (`standing`), with the source's own words and their passage, `null` where that is the table's row an amount is
- *  from; and who holds it, for a claim or a conclusion, the member who concluded or wrote the version. Of a conclusion
+ *  from, and both `null` where a document's words are kept inside the team and the call is no member's; and who holds it, for a claim or a conclusion, the member who concluded or wrote the version. Of a conclusion
  *  the project is named only here, to a call that may read its thinking.
  *
  *  An amount's standing is as its money fact has it, a passage's or a rule's as its document says of what it holds,
@@ -360,7 +360,7 @@ export type SideShown = {
   readonly standing:
     | {
         readonly value: Exclude<FigureStanding, "undetermined">;
-        readonly words: string;
+        readonly words: string | null;
         readonly passage: { readonly document: Id<string>; readonly extent: JsonValue } | null;
       }
     | Unstated
