@@ -214,8 +214,8 @@ export type Note = {
 // canon:2c79mb — Every link is put in one of four partitions
 export type LinkPartition = "anchor" | "intra" | "deferred" | "refused" | "undetermined";
 
-/** Where a link sits: its page from zero and its annotation's `/Rect` (null when absent or malformed); null for a
- *  document-level embedded file, which has no element. */
+/** Where a link sits: its page from zero and its annotation's `/Rect` (null when absent or malformed); null for an
+ *  embedded file that no attachment annotation of a page names, which has no element. */
 export type LinkSource = { readonly page: number; readonly rect: Rect | null } | null;
 
 /** Why a link's anchor text is not a complete reading. */
@@ -259,11 +259,11 @@ export type LinkWhy =
   | "dest-first-not-page"
   /** The destination is of no shape a destination takes. */
   | "dest-shape-unknown"
-  /** The embedded file's specification does not resolve. */
+  /** The embedded file's specification does not resolve, or was replaced by a later saving with the stream it names. */
   | "embedded-filespec-unresolved"
   /** The specification holds no embedded stream. */
   | "embedded-stream-absent"
-  /** The embedded stream could not be decoded, or passed its ceiling. */
+  /** The embedded stream could not be decoded, as in an encrypted document, or passed its ceiling. */
   | "embedded-stream-undecodable"
   /** An action the reader does not follow (`GoToR`, `Launch` and others); `action` names it. */
   | "unsupported-action"
@@ -279,7 +279,12 @@ export interface AnchorLink {
   readonly anchor: AnchorText;
 }
 
-/** An embedded file, addressed by its content: its SHA-256, its filing label (not its address) and its size. */
+/** An embedded file, addressed by its content: its SHA-256, its filing label (not its address) and its size. Every
+ *  stream that a file specification embeds is one, with those that go with it (`/RF`), wherever the specification
+ *  stands: the catalog's list, an attachment annotation, `/AF` of any object, an action, rich media, or an object
+ *  nothing leads to; and so is one that calls itself an embedded file, or that a later saving replaced. Each is told
+ *  once for each place in the list and each annotation that names it, or once where none does. An `active` item
+ *  `embedded-file` tells it too. What is not looked for is said with `ActiveItem`. */
 // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
 export interface IntraLink {
   readonly partition: "intra";
@@ -597,14 +602,22 @@ export interface PageBoxes {
 }
 
 /** Where a finding is: the indirect object holding it (null for none), its page when that object is a page or one of
- *  its annotations, and the key. */
+ *  its annotations, and the key; of bytes that are in no object, the mark they stand beside. */
 export interface ActiveWhere {
   readonly object: number | null;
   readonly page: number | null;
   readonly key: string;
 }
 
-/** A place the file can act when opened, found by its keys and never run; or a part that could not be examined. */
+/** A place the file can act when opened, found by its keys and never run; a file, or bytes, that it holds in it; or a
+ *  part that could not be examined.
+ *
+ *  A file within is told by the dictionary that names it, and nothing is opened to find one. So it is not looked for,
+ *  and no item says so, in: a program's private data (`/PieceInfo`), metadata, a signature's bytes, a script's own
+ *  text, a comment, bytes between two objects of one saving or after a stream's own data, a stream that neither calls
+ *  itself an embedded file nor is named as one, and an object stream that a later saving replaced. An XFA form may
+ *  hold files as text, and is told as `xfa` alone. Pictures, fonts, colour profiles, sounds and 3D models are parts of
+ *  a page, and no files. */
 // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
 // canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 export type ActiveItem =
@@ -612,7 +625,7 @@ export type ActiveItem =
   | { readonly kind: "open-action"; readonly where: ActiveWhere; readonly detail: string | null }
   /** An `/AA` dictionary: its trigger keys as written. */
   | { readonly kind: "additional-actions"; readonly where: ActiveWhere; readonly detail: readonly string[] }
-  /** A `/JS` key, a JavaScript action, or the `/Names /JavaScript` tree. */
+  /** A `/JS` key, a JavaScript action, the `/Names /JavaScript` tree, or a 3D model's script. */
   | { readonly kind: "javascript"; readonly where: ActiveWhere; readonly detail: null }
   /** An XFA form. */
   | { readonly kind: "xfa"; readonly where: ActiveWhere; readonly detail: null }
@@ -620,8 +633,12 @@ export type ActiveItem =
   | { readonly kind: "rich-media"; readonly where: ActiveWhere; readonly detail: null }
   /** A Launch action: its target as the file states it. */
   | { readonly kind: "launch"; readonly where: ActiveWhere; readonly detail: string | null }
-  /** An embedded file: its label. */
+  /** An embedded file, as `IntraLink` says which are: its label. */
   | { readonly kind: "embedded-file"; readonly where: ActiveWhere; readonly detail: string | null }
+  /** Bytes that are no part of the PDF, white space apart, as of another file joined to it: before its signature
+   *  (`where.key` `%PDF-`), or after an end of it, the last or one before a later saving (`%%EOF`). What they are is not
+   *  looked at. */
+  | { readonly kind: "joined-bytes"; readonly where: ActiveWhere; readonly detail: null }
   /** The standard security handler: its revision. */
   | { readonly kind: "encryption"; readonly where: ActiveWhere; readonly detail: number }
   /** A part not examined, so the list may lack items: its detail names which. */
@@ -633,7 +650,7 @@ export type UnreadPart =
   | "objstm-undecodable"
   /** The file is encrypted: its strings and streams. */
   | "encrypted"
-  /** Objects past the direct-object or object ceiling, never placed. */
+  /** Objects past the direct-object or object ceiling, never placed, or values nested past the tree-depth ceiling. */
   | "over-bound"
   /** The scan failed for a reason the reader did not foresee, or the document is not one this reader opened. */
   | "examination-failed";
@@ -687,8 +704,8 @@ export const readPdf: (bytes: unknown) => Promise<PdfReading | NotAPdf | TooLarg
 
 /** Which pages a range reads: from `from` (from zero), `count` pages (clamped to those left; all when absent), and, when
  *  `maxBytes` is a finite number above 0, no further once the pages' decoded content would pass it; nor, ever, once they
- *  would paint more images than one reading lists (65,536) or make more links than that, the files attached to the whole
- *  document counting as links of its first page. At least one page is read, however many it holds. */
+ *  would paint more images than one reading lists (65,536) or make more links than that, the files in the document that
+ *  no page's annotation attaches counting as links of its first page. At least one page is read, however many it holds. */
 export interface PageRange {
   readonly from?: number;
   readonly count?: number;
@@ -697,7 +714,7 @@ export interface PageRange {
 
 /** A range's reading: the document's page count, where it began and the pages built, those pages' text and markers,
  *  the open's notes then the range's own, what the document says of itself and its page boxes, the links its pages make,
- *  with the files attached to the whole document in the range that reads its first page (so the links of all ranges are
+ *  with the files that no page's annotation attaches in the range that reads its first page (so the links of all ranges are
  *  the whole reading's), the active content of the whole document, as a whole reading's `active`, in that same range and
  *  null in every other, the images on its pages (null with the reason when one cannot be walked, and then `imagesListed` holds
  *  those of every other page), who made the document's text layer as the whole reading's `text.producer` states it, and

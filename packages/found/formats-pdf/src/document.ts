@@ -6,6 +6,7 @@
 import type { PdfDictMap, PdfDocument, PdfObjects, PdfStream, PdfValue, Sha256Hex } from "../contract.ts";
 import { getBound, imagePixelsMax, imageRowStrideMax, keyOf, REF_HOPS_MAX, type StreamKind } from "./bounds.ts";
 import { binaryString, firstAscii, isJsSpaceByte, isWordByte, skipWsBytes, startsAscii } from "./bytes.ts";
+import { type FilesWithin, hasJoined } from "./files.ts";
 import { inflate, isFlate, streamInflated, undoAscii, unpredict } from "./filters.ts";
 import { inflateChecked, inflateProved } from "./inflate.ts";
 import { ObjectTable } from "./object-table.ts";
@@ -47,9 +48,10 @@ export const tickOf = (yieldNow: () => unknown) => async (): Promise<void> => {
 
 /** The PDF's `%PDF-x.y` signature in the first 1,024 bytes: its version, or null. */
 export function pdfVersion(bytes: Uint8Array): string | null {
-  const m = /%PDF-(\d+\.\d+)/.exec(binaryString(bytes.subarray(0, 1024)));
-  return m ? m[1]! : null;
+  return signatureIn(bytes)?.[1] ?? null;
 }
+const signatureIn = (bytes: Uint8Array): RegExpExecArray | null =>
+  /%PDF-(\d+\.\d+)/.exec(binaryString(bytes.subarray(0, 1024)));
 
 /** The `N G obj` that opens at `off` of `b`, white space first allowed. */
 export function objHeaderAt(b: Uint8Array, off: number): { num: number; gen: number; bodyStart: number } | null {
@@ -145,6 +147,10 @@ export class PdfDoc implements PdfDocument {
   readonly losing = new Set<string>();
   /** Where each stream already noted for trailing bytes starts. */
   trailingNoted = new Set<number>();
+  /** The files in the document, once they were looked for. */
+  filesWithin: FilesWithin | null = null;
+  /** Whether bytes that are no part of the PDF stand before its signature, and after an end of it. */
+  joined = { before: false, after: false };
 
   constructor(bytes: Uint8Array) {
     this.b = bytes;
@@ -176,6 +182,13 @@ export class PdfDoc implements PdfDocument {
     let objects = 0;
     const objectsMax = getBound("objects");
     let fence = -1;
+    // Where the object last read ends; what stands from there to the next is no object's.
+    let done = signatureIn(b)?.index ?? 0;
+    this.joined.before = skipWsBytes(b, 0) < done;
+    const lookBetween = (to: number): void => {
+      // A bare `endobj` between two objects is shorter than any end of a file with something after it.
+      if (!this.joined.after && to - done > 10) this.joined.after = hasJoined(b.subarray(done, to));
+    };
     for (let j = b.indexOf(0x6a); j !== -1; j = b.indexOf(0x6a, j + 1)) {
       if (j - sliceAt >= SLICE_BYTES || objects >= SLICE_OBJECTS) {
         sliceAt = j;
@@ -186,8 +199,11 @@ export class PdfDoc implements PdfDocument {
       if (!h) continue;
       const num = Number.parseInt(binaryString(b.subarray(h.numStart, h.numEnd)), 10);
       const bodyStart = j + 1;
+      lookBetween(h.numStart);
+      done = bodyStart;
       if (this.objs.size >= objectsMax && !this.objs.has(num)) {
         this.note(`over-bound:objects:${objectsMax + 1}:${objectsMax}`, true);
+        done = b.length;
         break;
       }
       if (fence <= j) fence = nextHeaderStart(b, bodyStart);
@@ -207,9 +223,12 @@ export class PdfDoc implements PdfDocument {
         // What a stream holds is its data, not objects: the scan resumes after it, and after any other value.
         const end = isStream(r.value) ? this.streamBodyEnd(r.value) : bodyStart + r.len;
         if (end > j) j = end - 1;
+        // A stream with no end takes in all that follows, as far as can be told.
+        done = end === -1 ? b.length : Math.max(end, bodyStart);
       }
       objects++;
     }
+    lookBetween(b.length);
     yield* this.xrefSteps();
   }
 
@@ -622,15 +641,17 @@ export class PdfDoc implements PdfDocument {
           const ent = xr ? xr.lookup(objNum) : null;
           // The chain places the object, or the file's own order decides: a top-level definition stands, and of two
           // object streams' the later one's.
-          if (ent ? !(ent.type === 2 && ent.stm === stm) : row >= 0 && this.objs.stm[row]! < 0) continue;
+          const isStanding = ent ? ent.type === 2 && ent.stm === stm : row < 0 || this.objs.stm[row]! >= 0;
           // Objects in streams are held to the same ceiling as top-level ones.
-          if (row < 0 && this.objs.size >= objectsMax) {
+          if (isStanding && row < 0 && this.objs.size >= objectsMax) {
             this.noteOnce(`over-bound:objects:${objectsMax + 1}:${objectsMax}`, true, "over-bound:objects");
             break;
           }
           const p = first + off;
           const r = parseWindow(bytes, p, nextAbove(p) - p + 16);
-          if (r && "value" in r) {
+          if (!isStanding) {
+            if (r && "value" in r) this.objs.lose(objNum, Math.trunc(p), r.len + 64, stm, r.value);
+          } else if (r && "value" in r) {
             this.objs.put(objNum, Math.trunc(p), r.len + 64, stm, 0, r.value);
             added++;
           } else if (r) {

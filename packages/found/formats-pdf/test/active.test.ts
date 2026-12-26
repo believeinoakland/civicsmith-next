@@ -1,9 +1,10 @@
 // Every place a file can act when opened, found by its keys and never run, with where it sits.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { readPdf } from "./support/contract.ts";
+import { readPdf, readPdfRange } from "./support/contract.ts";
 
-import { build, doc, flate } from "./support/pdf.ts";
+import { build, bytesOf, cat, doc, flate, indexed } from "./support/pdf.ts";
 
 const at = (kind: any, object: any, page: any, key: any, detail: any = null) => ({
   kind,
@@ -172,6 +173,181 @@ test("embedded-file is each embedded file's link, intra or undetermined, its det
   assert.equal(r.active.length, files.length);
 });
 
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
+test("a file is told wherever its specification stands, as an embedded file and as a link by its hash, once", async () => {
+  const SPEC = "<< /Type /Filespec /F (s.pdf) /EF << /F 60 0 R >> >>";
+  const rows: readonly {
+    readonly way: string;
+    readonly catalog?: string;
+    readonly page?: string;
+    readonly objs?: Record<number, any>;
+    readonly tail?: string;
+    readonly told: readonly (readonly [object: number, page: number | null, key: string, name: string | null])[];
+    /** What each is the hash of, or why there is none. */
+    readonly holds?: readonly string[];
+  }[] = [
+    { way: "/AF of the catalog", catalog: "/AF [50 0 R]", told: [[50, null, "EF", "s.pdf"]] },
+    {
+      way: "/AF of the page, written in place",
+      page: `/AF [${SPEC}]`,
+      objs: { 50: null },
+      told: [[100, 0, "EF", "s.pdf"]],
+    },
+    {
+      way: "/AF of a structure element, in an object stream",
+      objs: {
+        50: null,
+        70: { dict: "/Type /ObjStm /N 1 /First 5", data: `71 0 << /Type /StructElem /AF ${SPEC} >>` },
+      },
+      told: [[71, null, "EF", "s.pdf"]],
+    },
+    {
+      way: "the target of an action",
+      page: "/Annots [51 0 R]",
+      objs: {
+        50: null,
+        51: `<< /Type /Annot /Subtype /Link /Rect [0 0 1 1] /A << /S /GoToR /D [0 /Fit] /F ${SPEC} >> >>`,
+      },
+      told: [[51, 0, "EF", "s.pdf"]],
+    },
+    {
+      way: "rich media",
+      objs: { 51: "<< /RichMediaContent << /Assets << /Names [(s.pdf) 50 0 R] >> >> >>" },
+      told: [[50, null, "EF", "s.pdf"]],
+    },
+    { way: "/F of a movie", objs: { 51: "<< /Movie << /F 50 0 R >> >>" }, told: [[50, null, "EF", "s.pdf"]] },
+    {
+      way: "an attachment annotation on no page",
+      objs: { 51: "<< /Type /Annot /Subtype /FileAttachment /Contents (a) /FS 50 0 R >>" },
+      told: [[51, null, "FS", "a"]],
+    },
+    { way: "a specification nothing names", told: [[50, null, "EF", "s.pdf"]] },
+    {
+      way: "a stream that calls itself a file, and nothing names",
+      objs: { 50: null, 60: { dict: "/Type /EmbeddedFile", data: "a standard" } },
+      told: [[60, null, "Type", null]],
+    },
+    {
+      way: "the list, with a second stream and a related file",
+      catalog: "/Names << /EmbeddedFiles << /Names [(n) 50 0 R] >> >>",
+      objs: {
+        50: "<< /Type /Filespec /F (s.pdf) /EF << /F 60 0 R /UF 61 0 R >> /RF << /F [(r.xsd) 62 0 R] >> >>",
+        61: { data: "another" },
+        62: { data: "related" },
+      },
+      told: [
+        [1, null, "Names", "n"],
+        [50, null, "EF", "s.pdf"],
+        [50, null, "RF", "r.xsd"],
+      ],
+      holds: ["a standard", "another", "related"],
+    },
+    {
+      way: "a specification that a later saving replaced",
+      tail: "50 0 obj\n<< /Type /Filespec /F (s.pdf) >>\nendobj\n",
+      told: [[50, null, "EF", "s.pdf"]],
+    },
+    {
+      way: "a file whose own stream a later saving replaced",
+      objs: { 60: { dict: "/Type /EmbeddedFile", data: "a standard" } },
+      tail: "60 0 obj\n<< /Length 3 >>\nstream\nnew\nendstream\nendobj\n",
+      told: [
+        [50, null, "EF", "s.pdf"],
+        [60, null, "Type", null],
+      ],
+      holds: ["new", "a standard"],
+    },
+    {
+      way: "a specification whose stream isn't there",
+      catalog: "/AF [50 0 R]",
+      objs: { 60: null },
+      told: [[50, null, "EF", "s.pdf"]],
+      holds: ["embedded-stream-absent"],
+    },
+    {
+      way: "a specification replaced with the stream it names",
+      tail: "50 0 obj\nnull\nendobj\n60 0 obj\n<< /Length 3 >>\nstream\nnew\nendstream\nendobj\n",
+      told: [[50, null, "EF", "s.pdf"]],
+      holds: ["embedded-filespec-unresolved"],
+    },
+  ];
+  for (const {
+    way,
+    catalog = "",
+    page = "",
+    objs = {},
+    tail = "",
+    told,
+    holds = told.map(() => "a standard"),
+  } of rows) {
+    const bytes = doc([{ content: "", extra: page }], {
+      catalog,
+      objs: { 50: SPEC, 60: { data: "a standard" }, ...objs },
+      tail,
+    });
+    const r = await readPdf(bytes);
+    assert.deepEqual(
+      r.active.filter((one: any) => one.kind === "embedded-file"),
+      told.map(([object, on, key, name]) => at("embedded-file", object, on, key, name)),
+      way,
+    );
+    const files = r.links.filter((one: any) => one.source === null);
+    assert.deepEqual(
+      files.map((one: any) => one.target.sha256 ?? one.target.why),
+      holds.map((held) => (held.startsWith("embedded-") ? held : createHash("sha256").update(held).digest("hex"))),
+      way,
+    );
+    const range = await readPdfRange(bytes, { from: 0, count: 1 });
+    assert.deepEqual([range.links, range.active], [r.links, r.active], way);
+  }
+  // The hash of a file in a locked PDF would be that of its locked bytes.
+  const locked = await readPdf(
+    doc([{ content: "" }], {
+      catalog: "/Names << /EmbeddedFiles << /Names [(n) 50 0 R] >> >>",
+      objs: { 50: SPEC, 60: { data: "locked" }, 90: ENC },
+    }),
+  );
+  assert.deepEqual(
+    locked.links.map((one: any) => one.target.why),
+    ["embedded-stream-undecodable"],
+  );
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+test("bytes that are no part of the PDF are told, before its header and after any end of it, and a file as programs write one has none", async () => {
+  const page = { 1: "<< /Type /Catalog /Pages 2 0 R >>", 2: "<< /Type /Pages /Kids [] /Count 0 >>" };
+  const file = indexed(page);
+  const zip = bytesOf("PK\x03\x04 a standard PK\x05\x06");
+  const attached = { ...page, 9: { dict: "/Type /EmbeddedFile", data: file } };
+  const joined = (key: string) => at("joined-bytes", null, null, key);
+  for (const [way, bytes, told] of [
+    ["a ZIP after the end", cat([file, zip]), [joined("%%EOF")]],
+    ["a second PDF after it", cat([file, file]), [joined("%%EOF")]],
+    ["a ZIP before a later saving", indexed(page, { prev: cat([file, zip]) }), [joined("%%EOF")]],
+    ["a ZIP before the header", cat([zip, bytesOf("\n"), file]), [joined("%PDF-")]],
+    ["white space about it", cat([bytesOf("\r\n"), file, bytesOf("\r\n\0")]), []],
+    ["two savings, with a comment between", indexed(page, { prev: cat([file, bytesOf("%BeginUpdate\n")]) }), []],
+    ["a stream index", indexed(page, { xref: "stream", prev: indexed(page, { xref: "stream" }) }), []],
+    ["cut short", file.subarray(0, file.length - 20), []],
+    ["a PDF attached as it is", indexed(attached), [at("embedded-file", 9, null, "Type")]],
+  ] as const)
+    assert.deepEqual(await activeOf(bytes), told, way);
+});
+
+// canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
+test("a 3D model's script is a script, and a value nested too deep to be walked is said to be unread", async () => {
+  const deep = `${"[".repeat(300)}<< /S /JavaScript >>${"]".repeat(300)}`;
+  assert.deepEqual(
+    await activeOf(
+      doc([{ content: "" }], {
+        objs: { 40: { dict: "/Type /3D /Subtype /U3D /OnInstantiate 41 0 R" }, 41: { data: "x" }, 42: deep },
+      }),
+    ),
+    [at("javascript", 40, null, "OnInstantiate"), unread("over-bound")],
+  );
+});
+
 // canon:ggtd9f — A file is low only if every condition holds; anything else is high, with each reason named
 // canon:1qw1cd — "Unknown", "suspicious", "not scanned", "encrypted" and "unscannable" are never read as clean
 test("open-action's detail is the action's /S, \"destination\" for a bare destination, else null", async () => {
@@ -240,8 +416,6 @@ test("[] only when nothing was found and nothing went unread; a link, a form, an
           21: { dict: "/Type /XObject /Subtype /Form /BBox [0 0 1 1]", data: "" },
           30: "<< /Type /Annot /Subtype /Link /Rect [0 0 1 1] /A << /S /URI /URI (javascript:alert(1)) >> >>",
           31: "<< /Type /Annot /Subtype /Link /Rect [0 0 1 1] /A << /S /GoTo /D [100 0 R /Fit] >> >>",
-          40: "<< /Type /Filespec /F (orphan.txt) /EF << /F 41 0 R >> >>",
-          41: { dict: "/Type /EmbeddedFile", data: "never attached" },
         },
       },
     ),

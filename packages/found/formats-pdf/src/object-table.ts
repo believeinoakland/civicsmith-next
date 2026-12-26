@@ -4,6 +4,7 @@
 // object (dictionary, stream or neither; its direct `/Type`; whether it could be the standard security handler). The
 // value is parsed again from its window when asked for, and the recent ones kept.
 
+import { tellsFile } from "./files.ts";
 import { mapOf, nameIn, type Obj, parseWindow } from "./values.ts";
 
 /** Parsed objects kept for reuse, counted by the bytes they came from, times three. */
@@ -25,7 +26,8 @@ export class ObjectTable {
   private w = new Int32Array(256);
   stm = new Float64Array(256);
   private g = new Float64Array(256);
-  // Bits 0-1 the kind, bit 2 a standard-handler candidate.
+  // Bits 0-1 the kind, bit 2 a standard-handler candidate, bit 3 an embedded file or what names one, bit 4
+  // that a stream of this number was replaced.
   private fl = new Uint8Array(256);
   // An index into `types`; 0 none.
   private ty = new Uint16Array(256);
@@ -33,6 +35,9 @@ export class ObjectTable {
   private readonly typeIx = new Map<string, number>();
   // Row + 1; 0 empty.
   private slots = new Int32Array(512);
+
+  /** The definitions that another took the place of and that are an embedded file, or name one: where each is parsed. */
+  readonly replaced: { readonly num: number; readonly p: number; readonly w: number; readonly stm: number }[] = [];
 
   private readonly src: ObjectSource;
   constructor(src: ObjectSource) {
@@ -111,6 +116,10 @@ export class ObjectTable {
       let i = ObjectTable.hash(n) & mask;
       while (this.slots[i]) i = (i + 1) & mask;
       this.slots[i] = r + 1;
+      this.fl[r] = 0;
+    } else if (!this.isAt(n, p, stm)) {
+      if (this.fl[r]! & 8) this.replaced.push({ num: n, p: this.p[r]!, w: this.w[r]!, stm: this.stm[r]! });
+      if ((this.fl[r]! & 3) === 2) this.fl[r]! |= 16;
     }
     this.p[r] = p;
     this.w[r] = w;
@@ -131,7 +140,7 @@ export class ObjectTable {
     this.ty[r] = t;
     const sd = map !== null && nameIn(map.Filter) === "Standard" && map.R !== undefined && map.R !== null;
     const kind = v !== null && typeof v === "object" ? (v.t === "dict" ? 1 : v.t === "stream" ? 2 : 0) : 0;
-    this.fl[r] = kind | (sd ? 4 : 0);
+    this.fl[r] = kind | (sd ? 4 : 0) | (tellsFile(v) ? 8 : 0) | (this.fl[r]! & 16);
     this.pins.delete(n);
     const h = this.hot.get(n);
     if (h) {
@@ -186,11 +195,35 @@ export class ObjectTable {
     this.pins.set(n, v);
   }
 
+  /** Says of a definition of `n` that never stood, since another does, what `put` says of one replaced. */
+  lose(n: number, p: number, w: number, stm: number, v: Obj): void {
+    if (tellsFile(v)) this.replaced.push({ num: n, p, w, stm });
+  }
+
+  /** Whether object `n`'s definition is the one at `p` of the file (`stm` -1) or of object stream `stm`. */
+  isAt(n: number, p: number, stm: number): boolean {
+    const r = this.row(n);
+    return r >= 0 && this.p[r] === p && this.stm[r] === stm;
+  }
+
+  /** Whether a stream was defined as object `n` before the definition that stands. */
+  hadStream(n: number): boolean {
+    return (this.fl[this.row(n)] ?? 0) >= 16;
+  }
+
+  /** The value at `p` of the file (`stm` -1) or of object stream `stm`, in a window of `w` first. */
+  parseAt(p: number, w: number, stm: number): Obj {
+    return this.parsed(p, w, stm)?.value ?? null;
+  }
+
   private parse(r: number): { value: Obj; len: number } | null {
-    const stm = this.stm[r]!;
+    return this.parsed(this.p[r]!, this.w[r]!, this.stm[r]!);
+  }
+
+  private parsed(p: number, w: number, stm: number): { value: Obj; len: number } | null {
     const src = stm < 0 ? this.src.fileBytes() : this.src.innerBytes(stm);
     if (!src) return null;
-    const got = parseWindow(src, this.p[r]!, this.w[r]!);
+    const got = parseWindow(src, p, w);
     return got && "value" in got ? got : null;
   }
 

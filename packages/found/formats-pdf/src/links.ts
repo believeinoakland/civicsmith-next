@@ -5,10 +5,11 @@
 import type { AnchorText, LinkSource, LinkWhy, PdfDictMap, PdfLink, PdfStream, Rect, Sha256Hex } from "../contract.ts";
 import { DEST_HOPS_MAX, getBound } from "./bounds.ts";
 import type { PdfDoc } from "./document.ts";
+import { attachedBy, embeddedName, type FileWithin, filesOf, filesWithinSteps } from "./files.ts";
 import { nameOfIn } from "./fonts.ts";
 import { sha256Hex } from "./sha256.ts";
 import type { Placed, Slicer } from "./text.ts";
-import { isArr, isRef, isStr, isStream, type Obj } from "./values.ts";
+import { isArr, isRef, isStr, type Obj } from "./values.ts";
 
 type Unanchored<L> = L extends PdfLink ? Omit<L, "anchor"> : never;
 /** A link before its anchor text is read. */
@@ -21,7 +22,7 @@ type FileDigest = { readonly sha256: Sha256Hex; readonly bytes: number };
  *  destinations, read when a link first names one. */
 export interface LinkReading {
   readonly sl: Slicer | null;
-  readonly digests: Map<number | PdfStream, FileDigest | null>;
+  readonly digests: Map<number, FileDigest | null>;
   named: ReadonlyMap<string, Obj> | null;
 }
 
@@ -118,12 +119,6 @@ async function lookupNamedDest(doc: PdfDoc, name: string, using: LinkReading): P
   return null;
 }
 
-/** An embedded file's filing label: the given one (an annotation's `/Contents`, a tree's key), else the
- *  specification's `/UF` or `/F`, else null. */
-export function embeddedName(doc: PdfDoc, fs: PdfDictMap | null, given: string | null): string | null {
-  return given || (fs && (strOf(doc, fs.UF) || strOf(doc, fs.F))) || null;
-}
-
 const undetermined = (
   source: LinkSource,
   why: LinkWhy,
@@ -146,20 +141,30 @@ async function embeddedFileRecord(
 ): Promise<RawLink> {
   const fs = doc.dictOf(filespec);
   if (!fs) return undetermined(source, "embedded-filespec-unresolved", { name });
-  const ef = doc.dictOf(fs.EF);
-  const streamRef = ef ? (ef.F ?? ef.UF ?? ef.DOS ?? ef.Mac ?? ef.Unix) : undefined;
-  const stream = doc.resolve(streamRef);
   const label = embeddedName(doc, fs, name);
-  if (!isStream(stream)) return undetermined(source, "embedded-stream-absent", { name: label });
-  const digest = await digestOf(doc, stream, isRef(streamRef) ? streamRef.n : stream, using);
-  if (digest === null) return undetermined(source, "embedded-stream-undecodable", { name: label });
-  return { partition: "intra", target: { sha256: digest.sha256, name: label, bytes: digest.bytes }, source };
+  const [first] = filesOf(doc, fs, "EF");
+  return first === undefined
+    ? undetermined(source, "embedded-stream-absent", { name: label })
+    : streamRecord(doc, { ...first, name: label }, source, using);
+}
+
+async function streamRecord(
+  doc: PdfDoc,
+  { at, name, stream }: Pick<FileWithin, "at" | "name" | "stream">,
+  source: LinkSource,
+  using: LinkReading,
+): Promise<RawLink> {
+  if (typeof stream === "string") return undetermined(source, stream, { name });
+  // The hash of a file in a locked PDF would be that of its locked bytes.
+  const digest = doc.isEncrypted() ? null : await digestOf(doc, stream, at, using);
+  if (digest === null) return undetermined(source, "embedded-stream-undecodable", { name });
+  return { partition: "intra", target: { sha256: digest.sha256, name, bytes: digest.bytes }, source };
 }
 
 async function digestOf(
   doc: PdfDoc,
   stream: PdfStream,
-  key: number | PdfStream,
+  key: number,
   { sl, digests }: LinkReading,
 ): Promise<FileDigest | null> {
   const known = digests.get(key);
@@ -314,17 +319,48 @@ export async function attachedFiles(doc: PdfDoc, sl: Slicer | null): Promise<rea
   return [];
 }
 
-/** The links of those files, which have no element (their source is null, stated rather than invented). */
-export async function fileLinks(doc: PdfDoc, files: readonly AttachedFile[], using: LinkReading): Promise<RawLink[]> {
+/** The files in the document that neither that list nor a page's annotation tells: named elsewhere, or by nothing. An
+ *  encrypted file's aren't looked for. Where some could not be, it notes so. */
+export async function otherFiles(doc: PdfDoc, sl: Slicer | null): Promise<readonly FileWithin[]> {
+  if (doc.isEncrypted()) return [];
+  const steps = filesWithinSteps(doc);
+  let step = steps.next();
+  for (; !step.done; step = steps.next()) if (sl) await sl.go();
+  const { all, listed, annotated, isCut } = step.value;
+  if (isCut) noteLinksUnread(doc);
+  const others = [...all.values()].filter(({ at }) => !listed.has(at));
+  if (!others.some(({ at }) => annotated.has(at))) return others;
+  // An annotation that stands on no page makes no link of its own.
+  const onPages = new Set<number>();
+  for (let page = 0; page < doc.pageCount; page++)
+    for await (const { map } of linkAnnotations(doc, page, sl)) {
+      const at = attachedBy(doc, map);
+      if (at !== null) onPages.add(at);
+    }
+  return others.filter(({ at }) => !onPages.has(at));
+}
+
+/** The links of those files, and of the listed ones before them, which have no element (their source is null, stated
+ *  rather than invented). */
+export async function fileLinks(
+  doc: PdfDoc,
+  files: readonly AttachedFile[],
+  others: readonly FileWithin[],
+  using: LinkReading,
+): Promise<RawLink[]> {
   const links: RawLink[] = [];
   for (const [name, filespec] of files) {
     if (using.sl) await using.sl.add(1);
     links.push(await embeddedFileRecord(doc, filespec, null, name, using));
   }
+  for (const file of others) {
+    if (using.sl) await using.sl.add(1);
+    links.push(await streamRecord(doc, file, null, using));
+  }
   return links;
 }
 
-/** Every link of the document: each page's, then the files attached to the whole. It notes where some may be missing. */
+/** Every link of the document: each page's, then the files attached to the whole, then any other file in it. It notes where some may be missing. */
 export async function readLinks(doc: PdfDoc): Promise<RawLink[]> {
   const using = linkReading(null);
   const links: RawLink[] = [];
@@ -333,7 +369,8 @@ export async function readLinks(doc: PdfDoc): Promise<RawLink[]> {
     if (isShort) noteLinksUnread(doc);
     if (linked > 0) for (const l of await pageLinks(doc, pageIdx, using)) links.push(l);
   }
-  for (const l of await fileLinks(doc, await attachedFiles(doc, null), using)) links.push(l);
+  const files = await attachedFiles(doc, null);
+  for (const l of await fileLinks(doc, files, await otherFiles(doc, null), using)) links.push(l);
   return links;
 }
 

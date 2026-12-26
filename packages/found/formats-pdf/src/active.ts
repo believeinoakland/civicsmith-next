@@ -2,52 +2,19 @@
 // not read, only that a key holds one. Every object the open reached is examined in object-number order, each walked
 // through its direct dictionaries and arrays, so an action off the page tree is found. Names are compared decoded, so
 // `#xx` escapes cannot hide a key. One item per dictionary per kind, at the first key that shows it; an embedded file
-// is one item per file. A part that could not be examined is stated, so a short list is never read as a clean one.
+// is one item per file, wherever it is named. A part that could not be examined is stated, so a short list is never
+// read as a clean one.
 
 import type { ActiveItem, PdfDictMap, PdfDocument } from "../contract.ts";
-import { getBound, REF_HOPS_MAX } from "./bounds.ts";
 import { own, type PdfDoc, SLICE_OBJECTS } from "./document.ts";
+import { embeddedName, type FilesWithin, type FileWithin, filesOf, filesWithinSteps, WALK_DEPTH } from "./files.ts";
 import { nameOfIn } from "./fonts.ts";
-import { embeddedName } from "./links.ts";
 import type { Slicer } from "./text.ts";
-import { isArr, isRef, isStr, mapOf, type Obj } from "./values.ts";
-
-const ACTIVE_WALK_DEPTH = getBound("tree_depth");
-
-// The catalog's `/Names /EmbeddedFiles` tree's nodes, by the identity of their dictionaries; the objects on it are
-// pinned so every parse of one is the same value the walk meets.
-function* embeddedTreeNodes(doc: PdfDoc): Generator<void, Set<PdfDictMap>> {
-  const nodes = new Set<PdfDictMap>();
-  const pinned = (v: Obj | undefined): Obj => {
-    let x = v;
-    for (let hops = 0; isRef(x) && hops < REF_HOPS_MAX; hops++) {
-      doc.objs.pin(x.n);
-      x = doc.objs.get(x.n);
-    }
-    return x === undefined || isRef(x) ? null : x;
-  };
-  const names = doc.root ? mapOf(pinned(doc.root.Names)) : null;
-  let visited = 0;
-  const visit = function* (v: Obj | undefined, depth: number): Generator<void> {
-    if (++visited % SLICE_OBJECTS === 0) yield;
-    const node = pinned(v);
-    if (
-      node === null ||
-      typeof node !== "object" ||
-      node.t !== "dict" ||
-      depth > ACTIVE_WALK_DEPTH ||
-      nodes.has(node.map)
-    )
-      return;
-    nodes.add(node.map);
-    const kids = doc.resolve(node.map.Kids);
-    if (isArr(kids)) for (const kid of kids.items) yield* visit(kid, depth + 1);
-  };
-  if (names) yield* visit(names.EmbeddedFiles, 0);
-  return nodes;
-}
+import { isArr, isRef, isStr, isStream, mapOf, nameIn, type Obj } from "./values.ts";
 
 type Emit = (kind: ActiveItem["kind"], key: string, detail: unknown) => void;
+/** Tells the file of stream `at`, or of the object walked itself, where that object is the first to name it. */
+type Told = (at?: number) => void;
 
 const strOf = (doc: PdfDoc, v: Obj | undefined): string | null => {
   const x = doc.resolve(v);
@@ -75,10 +42,10 @@ function launchTarget(doc: PdfDoc, action: PdfDictMap): string | null {
   return null;
 }
 
-function walkActive(doc: PdfDoc, v: Obj | undefined, efNodes: Set<PdfDictMap>, depth: number, emit: Emit): void {
-  if (v === null || v === undefined || typeof v !== "object" || depth > ACTIVE_WALK_DEPTH) return;
+function walkActive(doc: PdfDoc, v: Obj | undefined, files: FilesWithin, depth: number, emit: Emit, named: Told): void {
+  if (v === null || v === undefined || typeof v !== "object" || depth > WALK_DEPTH) return;
   if (v.t === "arr") {
-    for (const it of v.items) walkActive(doc, it, efNodes, depth + 1, emit);
+    for (const it of v.items) walkActive(doc, it, files, depth + 1, emit, named);
     return;
   }
   const map = mapOf(v);
@@ -105,6 +72,10 @@ function walkActive(doc: PdfDoc, v: Obj | undefined, efNodes: Set<PdfDictMap>, d
       case "JS":
       case "JavaScript":
         once("javascript", key, null);
+        break;
+      case "OnInstantiate":
+        // A 3D model's script, a stream that no action holds.
+        if (isStream(doc.resolve(val))) once("javascript", key, null);
         break;
       case "S": {
         const s = nameOfIn(doc, val);
@@ -138,7 +109,7 @@ function walkActive(doc: PdfDoc, v: Obj | undefined, efNodes: Set<PdfDictMap>, d
         break;
       }
       case "Names": {
-        if (!efNodes.has(map)) break;
+        if (!files.listNodes.has(map)) break;
         const pairs = doc.resolve(val);
         if (!isArr(pairs)) break;
         for (let i = 0; i + 1 < pairs.items.length; i += 2) {
@@ -147,10 +118,17 @@ function walkActive(doc: PdfDoc, v: Obj | undefined, efNodes: Set<PdfDictMap>, d
         }
         break;
       }
+      case "Type":
+        if (nameIn(doc.resolve(val)) === "EmbeddedFile") named();
+        break;
+      case "EF":
+      case "RF":
+        for (const { at } of filesOf(doc, map, key)) named(at);
+        break;
       default:
         break;
     }
-    walkActive(doc, val, efNodes, depth + 1, emit);
+    walkActive(doc, val, files, depth + 1, emit, named);
   }
   // An attachment with no `/FS` is still an embedded file's record.
   if (attachment && !("FS" in map)) emit("embedded-file", "FS", embeddedName(doc, null, strOf(doc, map.Contents)));
@@ -170,20 +148,45 @@ function* activeSteps(doc: PdfDoc): Generator<void, ActiveItem[]> {
     if (!isArr(annots)) continue;
     for (const a of annots.items) if (isRef(a) && !pageOf.has(a.n)) pageOf.set(a.n, idx);
   }
-  const efNodes = yield* embeddedTreeNodes(doc);
+  const files = yield* filesWithinSteps(doc);
+  // The list of files and the attachment annotations tell the first stream of each file they name; any other is told
+  // where it is named first.
+  const due = new Map<number, FileWithin[]>();
+  for (const [at, file] of files.all)
+    if (!files.listed.has(at) && !files.annotated.has(at)) {
+      const same = due.get(file.object);
+      if (same) same.push(file);
+      else due.set(file.object, [file]);
+    }
   const items: ActiveItem[] = [];
   let walked = 0;
   for (const num of [...doc.objs.keys()].sort((a, b) => a - b)) {
     if (++walked % SLICE_OBJECTS === 0) yield;
     const page = pageOf.get(num) ?? null;
-    walkActive(doc, doc.objs.peek(num), efNodes, 0, (kind, key, detail) =>
-      items.push({ kind, where: { object: num, page, key }, detail } as ActiveItem),
-    );
+    const emit: Emit = (kind, key, detail) =>
+      items.push({ kind, where: { object: num, page, key }, detail } as ActiveItem);
+    const waiting = new Map(due.get(num)?.map((file) => [file.at, file]));
+    const named: Told = (at = num) => {
+      const file = waiting.get(at);
+      if (file && waiting.delete(at)) emit("embedded-file", file.key, file.name);
+    };
+    walkActive(doc, doc.objs.peek(num), files, 0, emit, named);
+    // What is left is of a definition that another took the place of.
+    for (const { key, name } of waiting.values()) emit("embedded-file", key, name);
   }
+  const joined = (key: string): void => {
+    items.push({ kind: "joined-bytes", where: { object: null, page: null, key }, detail: null });
+  };
+  if (doc.joined.before) joined("%PDF-");
+  if (doc.joined.after) joined("%%EOF");
   if (doc.notes.includes("objstm-undecodable"))
     items.push({ kind: "unread", where: null, detail: "objstm-undecodable" });
-  // An object past the direct-object or object ceiling was never placed, so never examined: said, never read as clean.
-  if (doc.notes.some((n) => n.startsWith("over-bound:direct_object") || n.startsWith("over-bound:objects")))
+  // An object past the direct-object or object ceiling was never placed, and a value nested past the depth walked was
+  // never reached, so neither was examined: said, never read as clean.
+  if (
+    files.isCut ||
+    doc.notes.some((n) => n.startsWith("over-bound:direct_object") || n.startsWith("over-bound:objects"))
+  )
     items.push({ kind: "unread", where: null, detail: "over-bound" });
   if (doc.isEncrypted()) items.push({ kind: "unread", where: null, detail: "encrypted" });
   return items;
