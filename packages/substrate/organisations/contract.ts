@@ -294,12 +294,14 @@ export type RosterEntry = {
  *  opaque here. */
 export type TableKey = Sha256Hex;
 
-/** Why a source did not read a roster table it holds for the units: its vintage does not settle whether it is valid
- *  on the date. */
-export type RosterNotReadCode = "vintage_undetermined";
+/** Why a source did not read a roster table: it holds it for the units, and its vintage does not settle whether it is valid
+ *  on the date; or it lies in a text that only members may read, and the call is no member's: this is said of every such
+ *  table, whether or not it names the units on the date, which would be to tell what it says. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type RosterNotReadCode = "vintage_undetermined" | "members_only";
 
 /** One roster's answer: the table it is read from (by its key), its entries, whether more were held, and the level
- *  searched; or, for a table the source holds for the units and did not read, `notRead` with why, and no entries. */
+ *  searched; or, for a table the source did not read, `notRead` with why, and no entries. */
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 export type RosterAnswer = {
   readonly table: TableKey;
@@ -310,7 +312,7 @@ export type RosterAnswer = {
 };
 
 /** A source of rosters: takes the call's context and what is asked, and answers each roster it holds for the units,
- *  or refuses with its owner's code. */
+ *  and each it may not say that of (`RosterNotReadCode`), or refuses with its owner's code. */
 export type RosterSource = (ctx: CallContext, ask: RosterAsk) => Outcome<readonly RosterAnswer[], ForeignCode>;
 
 /** Another source holds that name, or the name is not lower-case words joined by underscores. */

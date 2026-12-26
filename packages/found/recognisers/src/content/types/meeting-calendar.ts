@@ -58,6 +58,7 @@ function minutesDue(view: View, day: string): MinutesDue {
     rule,
     anchor: { value: day, precision: "day", zone },
     jurisdiction: { view, conflicts: [] },
+    level: "unknown",
   });
   if (!("due" in r) || !r.due) return { due: null, why: "period_not_counted" };
   // An uncertain due is the body's latest candidate: lateness is raised only after it.

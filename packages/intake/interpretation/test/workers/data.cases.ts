@@ -209,6 +209,15 @@ export const Cases = casesObject({
       [certified, "later", "later", "Certified Statement of the Vote"],
     );
     assert.deepEqual(brief(await states(w, "ann", { document: certified })), [[first, "earlier", "earlier"]]);
+    // Of words kept inside the team the assistant is told how settled they say the data is, and not the words.
+    w.keptIn.set(certified, () => true);
+    const run = await w.as("assistant");
+    const { reading } = one.standing;
+    const kept = { is: "final", reading, place: null, quote: null, membersOnly: true };
+    assert.deepEqual(value(standingOfData(w.interpreting, run, certified)), kept);
+    const [among] = statesOfDocuments(w.interpreting, run, [first]);
+    const later = laterAmong(among?.ok ? among.value.states : [])?.later;
+    assert.deepEqual(later, [{ document: certified, standing: "final", words: null }]);
     // The later state leads, though the other entered the record last; and so in a copy put back.
     const both = [
       [certified, "later", "undetermined"],

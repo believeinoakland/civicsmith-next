@@ -1121,12 +1121,13 @@ export type WhyBroughtIn =
 export type ReasonBroughtIn = { readonly reason: string; readonly by: Actor; readonly at: Instant };
 
 /** Another document that holds the same data in a later or more final state: which, how settled it says the data is, and
- *  the words in it that say so. */
+ *  the words in it that say so, `null` where they lie in a text kept inside the team and the call is no member's. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type LaterHeld = {
   readonly document: InformationId;
   readonly standing: Exclude<FigureStanding, "undetermined">;
-  readonly words: string;
+  readonly words: string | null;
 };
 
 /** Why one document was brought in, for a call that may see it: the answer; every reason given, the latest first; and

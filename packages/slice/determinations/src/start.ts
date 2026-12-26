@@ -36,6 +36,7 @@ function toldToRecord(state: State, record: RecordHold): readonly (() => Registe
           registerFocusReader(record, name, focus),
     ),
     () => registerCheck(record, onlyByItsActs(state)),
+    () => state.declareRenewing(),
     // canon:8cyw13 — The vocabulary of edge kinds is closed
     () =>
       registerEdgeKind(record, "cures", "the act this records put right the breach that the determination named finds"),

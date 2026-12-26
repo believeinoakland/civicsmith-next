@@ -5,11 +5,12 @@ import { captureFamilyOf } from "./intake-capture.ts";
 import { safetyOf } from "./intake-file-safety.ts";
 import { looksOf } from "./slice-looks.ts";
 import { tiesOf } from "./substrate-ties.ts";
-import { starter, value, type World } from "./world.ts";
+import { keptOf, starter, value, type World } from "./world.ts";
 
 /** Acquisition and the packages that share its work: they read texts, and no scan or PDF, for which there is no worker
  *  here. */
 const started = starter("intake-acquisition", (w) => {
+  const kept = keptOf(w);
   const family = startAcquisitionFamily({
     holds: (of) => w.holds(of),
     recordOf: (of, types) => w.holds(of).record(types),
@@ -24,6 +25,7 @@ const started = starter("intake-acquisition", (w) => {
     view: () => w.jurisdiction().view,
     contribute: w.authority.contribute,
     position: w.authority.position,
+    kept: () => kept.texts(),
     clock: w.clock,
     randomness: w.randomness,
   });
