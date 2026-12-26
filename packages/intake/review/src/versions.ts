@@ -1,8 +1,10 @@
 // The versions of an address: what the record holds of it, and which are newer than one. Both are read from the arrivals
 // that `addressServings` answers.
+import { normalizeAddress } from "@civicsmith/found-html-capture";
 import {
   type AddressServed,
   addressServings,
+  arrivalsOf,
   documentsSeen,
   holdersOf,
   type InformationId,
@@ -21,7 +23,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
 import { DOCUMENTS_MAX } from "./declare.ts";
 import { Repeats, renditionsOf } from "./repeats.ts";
-import { factsOf, isSeen, isWithin, positionAt, positionRead, State } from "./state.ts";
+import { type Facts, factsOf, isSeen, isWithin, positionAt, positionRead, State } from "./state.ts";
 import { accept, limitOf, must } from "./values.ts";
 
 type At = { readonly address: string } | { readonly capture: string };
@@ -145,4 +147,67 @@ function newerAt(state: State, document: Id<string>, address: string): ReadonlyM
     }
   });
   return new Map([...newer].map((one) => [one, last.get(one) ?? ""]));
+}
+
+// canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
+// canon:pr6j14 — "No newer version" is said only where the version history was read
+// canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
+export const versionsServed: typeof C.versionsServed = (handle, ctx, document) => {
+  const state = State.of(handle);
+  const hold = state.given.captureHold;
+  const [own = null] = factsOf(state, [document]);
+  if (own === null || !isSeen(state, ctx, document)) return [];
+  if (own.addressCut) return null;
+  if (own.address === null) return [];
+  const servings = addressServings(hold, { address: own.address })
+    .flatMap(({ at, ...one }) => (at === null ? [] : { ...one, at }))
+    .reverse();
+  // An archive's copy of a document that its publisher had served by the time it entered came after that, however long
+  // before the archive took it, and doesn't move back where the list begins.
+  const isFromPublisher = servings.some(
+    (one) => one.document === document && one.by === "publisher" && compareInstants(one.at, own.entered) <= 0,
+  );
+  const start = servings.findIndex((one) => one.document === document && !(one.by === "archive" && isFromPublisher));
+  if (start === -1) return addressServings(hold, { document }).length > 0 ? null : [];
+  const since = servings.slice(start);
+  // canon:m3nb22 — A count is a disclosure
+  const seen = [...new Set(since.map((one) => one.document))].filter((one) => isSeen(state, ctx, one));
+  const facts = new Map(factsOf(state, seen).map((one, at) => [seen[at], one]));
+  const repeats = new Repeats(state);
+  const archived = new Set<InformationId>();
+  const served: C.VersionServed[] = [];
+  let before: Instant | null = null;
+  since.forEach((one, at) => {
+    const held = facts.get(one.document) ?? null;
+    if (held === null) return;
+    const came = held.entered;
+    if (at > 0 && (one.by === "stated" || (one.by === "archive" && !cameByArchive(state, one, held)))) return;
+    if (one.by === "archive") {
+      if (archived.has(one.document)) return;
+      archived.add(one.document);
+    }
+    if (served.at(-1)?.document === one.document) return;
+    const own = later(one.at, came);
+    // The turn is known once both of its sides are.
+    served.push({ document: one.document, repeats: repeats.of(ctx, one.document), at: later(own, before ?? own) });
+    before = own;
+  });
+  return served;
+};
+
+const later = (a: Instant, b: Instant): Instant => (compareInstants(a, b) < 0 ? b : a);
+
+/** Whether an archive's copy at this address is what brought its document in, so that the entry tells when that copy came:
+ *  the document was fetched, this is the first address it came at, and no publisher had served it anywhere by then. The
+ *  first address is that of the facts only while none of its addresses was cut back. */
+function cameByArchive(state: State, copy: AddressServed, { address, entered }: NonNullable<Facts>): boolean {
+  const { document } = copy;
+  return (
+    address !== null &&
+    normalizeAddress(copy.address) === normalizeAddress(address) &&
+    arrivalsOf(state.given.capturing, document)[0]?.came === "fetched" &&
+    !addressServings(state.given.captureHold, { document }).some(
+      (one) => one.cut || (one.by === "publisher" && one.at !== null && compareInstants(one.at, entered) <= 0),
+    )
+  );
 }

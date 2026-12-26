@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { openOriginal } from "@civicsmith/intake-file-safety";
+import { objectForUse, openOriginal } from "@civicsmith/intake-file-safety";
 import { unreadOf } from "@civicsmith/intake-text";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
@@ -130,6 +130,19 @@ export const Cases = casesObject({
     await w.settle();
     assert.deepEqual(await stands(w, document), ["read", null, null, null]);
     assert.equal((await w.itemsFor("bo"))[0]?.summary.code, "read_whole");
+  },
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "a document whose stored file was cut short is held as altered once it is asked for again, and its run ends": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.bring("The council met.\n\nIt adjourned.");
+    const stored = await objectForUse(w.safety, w.whole, document, null);
+    await env.FILES.put(stored.ok ? stored.value.key : assert.fail(stored.code), "The council");
+    await w.askAgain("ann", [{ document, what: WHOLE }]);
+    await w.settle();
+    assert.deepEqual((await stands(w, document)).slice(0, 2), ["held", "file_altered"]);
   },
   "a request that waits as the bytes are altered under a hold ends as one of altered bytes does, once it is released":
     async (state, env) => {
