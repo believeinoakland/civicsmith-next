@@ -1,9 +1,0 @@
-{
-  "extends": "../../../../tsconfig.base.json",
-  "compilerOptions": {
-    "outDir": "../dist/generate",
-    "rootDir": ".",
-    "types": ["node"]
-  },
-  "include": ["."]
-}
