@@ -33,7 +33,8 @@ const table = (
 
 /** One row for each document expunged, by its place in the feeds: on what ground, whole; by whom and when; and what the
  *  litigation hold's check answered. One whose `passage` is 1 is of a document that stays, from which a passage was
- *  taken while a hold covered it or couldn't be asked: it is in the feed of those alone. */
+ *  taken while a hold covered it or couldn't be asked, which the feed of those alone tells; or while others held the
+ *  bytes of the file that gave way, beside which they are kept as beside any removal. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const REMOVED = table(
   "removed",
@@ -43,16 +44,25 @@ export const REMOVED = table(
   { mode: "append-only", key: ["n"], bundleColumn: "document", exportClass: "administrators_only" },
   (t) => [sql`ALTER TABLE ${t} ADD COLUMN passage INTEGER NOT NULL DEFAULT 0`],
 );
-/** One row for each document expunged of which a passage was taken out of one that stays: when, by whose act and on
- *  what ground; and the files that the document held then as an archive, by their documents (`within`, a list). The day
- *  alone is ever told, so that nobody learns from the document that stays which other it was. */
+/** One row for each document of which a passage was taken out of one that stays: when, by whose act and on what ground;
+ *  the document whose expunging that was (`follows`), which is the source itself, or, of a source that stays while its
+ *  file gave way, the one a passage of which had stood in it; when the file it was read in gave way (`went`), so that
+ *  passages of two files of one source are told apart, and nothing where the source went whole; and the files that the
+ *  document held then as an archive, by their documents (`within`, a list). The day alone is ever told, so that nobody
+ *  learns from the document that stays which other it was. No purge clears it, since what was filled from the document
+ *  into another before still has to go from there by the same act. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const PASSAGE = table(
   "passage",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, within TEXT NOT NULL, PRIMARY KEY (document, source))`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, went TEXT NOT NULL, follows TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, within TEXT NOT NULL, PRIMARY KEY (document, source, went))`,
   ],
-  { key: ["document", "source"], bundleColumn: "document", exportClass: "administrators_only" },
+  {
+    key: ["document", "source", "went"],
+    bundleColumn: "document",
+    purge: "exempt",
+    exportClass: "administrators_only",
+  },
 );
 /** The places in public that carried the bytes of a removed document then, on any ground but the confidential. */
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening

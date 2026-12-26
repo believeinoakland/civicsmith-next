@@ -5,7 +5,7 @@ import { filesInArchive, finishUpload } from "@civicsmith/intake-gathering";
 import { heldDocument, setAsideDocuments } from "@civicsmith/intake-review";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
-import { flagOn } from "@civicsmith/kernel-record";
+import { flagOn, originalsOf } from "@civicsmith/kernel-record";
 import { askHold, type ExpungeGround, parsePackageName } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -32,6 +32,7 @@ const OTHER = "a line of another paper";
 const LETTER = `%PDF-1.7\nTo the clerk: ${SECRET}. And also: ${OTHER}. Yours.\n%%EOF`;
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
 const CONFIDENTIAL = { ground: "confidential" } as const;
+const COURT = { ground: "court_order", order: "Order 14" } as const;
 
 const expunge = (w: World, document: string, ground: ExpungeGround) =>
   w.done("ann", expungeDocument, { document, ground, reason: "It may not be held." });
@@ -158,6 +159,82 @@ export const Cases = casesObject({
       const told = JSON.stringify([seen, receipts, asItCame(w.withholding, bo, letter), await reads(w, letter)]);
       for (const word of [lease, paper, "ann"]) assert.ok(!told.includes(word), word);
       assert.equal(codeOf(asItCame(w.withholding, await w.as("cy"), letter)), "document_unknown");
+    },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "of several acts in one call the one that no hold stops is followed, though a confidential one came first, and whoever holds the same bytes is told its ground":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [lease, paper] = [await w.bring("ann", SECRET), await w.bring("ann", OTHER)];
+      const beside = await w.bring("ann", LETTER, { limitedTo: [DUES] });
+      const letter = await w.bring("bo", LETTER);
+      await expunge(w, lease, CONFIDENTIAL);
+      await w.pass(DAY);
+      await expunge(w, paper, COURT);
+      const words = ["To the clerk: ", { of: lease }, ". And also: ", { of: paper }, ". Yours."] as const;
+      const goes = async () =>
+        value(await removePassage(w.withholding, await w.as("scheduler"), { document: letter, words })).removed;
+      const acts = () => originalsOf(w.readings.record, letter).gone.map(({ ground, by }) => [ground, by]);
+      assert.equal(await goes(), "now");
+      assert.deepEqual(acts(), [[COURT, "ann"]]);
+      assert.equal(await goes(), "before");
+      assert.equal(acts().length, 1);
+      const told = async (who: "ann" | "bo") =>
+        (await w.items(who)).map(({ subject, detail }) => [subject?.id, detail?.code]);
+      assert.deepEqual(await told("ann"), [[beside, "court_order"]]);
+      assert.deepEqual(await told("bo"), []);
+    },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  "a passage taken over from a letter whose own file gave way goes by the same act, each by the file it was read in":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [lease, paper] = [await w.bring("ann", SECRET), await w.bring("ann", OTHER)];
+      const letter = await w.bring("bo", LETTER);
+      const read = w.now();
+      await w.pass(DAY);
+      await expunge(w, lease, CONFIDENTIAL);
+      const scheduler = await w.as("scheduler");
+      const goes = (document: InformationId, words: PassageGoing["words"]) =>
+        removePassage(w.withholding, scheduler, { document, words });
+      const second = await w.bring("bo", `As I wrote: ${SECRET}. And: ${OTHER}.`);
+      const taken = { of: letter, read };
+      const one = ["As I wrote: ", taken, `. And: ${OTHER}.`] as const;
+      assert.equal(codeOf(await goes(second, one)), "not_expunged", "its file stands yet");
+
+      value(await goes(letter, ["To the clerk: ", { of: lease }, `. And also: ${OTHER}. Yours.`]));
+      assert.equal(codeOf(await goes(second, ["As I wrote: ", { of: letter }, "."])), "not_expunged");
+      w.litigation.stands = true;
+      assert.equal(codeOf(await goes(second, one)), "hold_in_place");
+      w.litigation.stands = false;
+      await w.pass(DAY);
+      const later = { of: letter, read: w.now() };
+      assert.equal(value(await goes(second, one)).removed, "now");
+      assert.equal(value(await goes(second, one)).removed, "before");
+      const first = w.now().slice(0, 10);
+
+      // What was read in the letter's copy goes when that gives way in turn, here by an act that no hold stops.
+      await w.pass(3 * DAY);
+      await expunge(w, paper, COURT);
+      w.litigation.stands = true;
+      value(await goes(letter, ["To the clerk: ", { of: lease }, ". And also: ", { of: paper }, ". Yours."]));
+      const both = ["As I wrote: ", taken, ". And: ", later, "."] as const;
+      assert.equal(value(await goes(second, both)).removed, "now");
+      const days = [first, w.now().slice(0, 10)] as const;
+      assert.ok((await reads(w, second)).endsWith(`As I wrote: ${GONE(days[0])}. And: ${GONE(days[1])}.`));
+      assert.deepEqual(
+        originalsOf(w.readings.record, second).gone.map(({ ground, by }) => [ground.ground, by]),
+        [
+          ["confidential", "ann"],
+          ["court_order", "ann"],
+        ],
+      );
+
+      // The letter's own expunging names what went from the other no differently.
+      await expunge(w, letter, COURT);
+      assert.equal(value(await goes(second, both)).removed, "before");
     },
 
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged

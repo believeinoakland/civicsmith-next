@@ -6,11 +6,12 @@
 // 1. What is kept beside a removal (`remains.ts`): its row of `REMAINS`, and its rows of `HELD`, or of `HELD_CONFIDED`
 //    where it was removed as confidential. The removal itself, in `REMOVED`, has no states, and nothing changes it.
 //      none               -> kept       a document is expunged (`remove`) whose bytes another document or a waiting copy
-//                                       holds, or of which a file waits outside the record
+//                                       holds, or of which a file waits outside the record; or a passage goes, on any
+//                                       ground but the confidential, from one whose bytes another document holds
 //      kept               -> kept       one that held them is expunged or purged, and its rows go; or a waiting copy is
 //                                       approved, and its row names the document it became (`copyFiled`)
-//      kept               -> kept       a passage goes from one that held them, whose file gives way (`fileLetGo`): it is
-//                                       named no more, and the other homes are named by their documents
+//      kept               -> kept       a passage goes from one that held them, whose file gives way: its rows go, and
+//                                       provenance names it no more
 //      kept               -> none       `withholding-clear` finds that nothing named there holds them, and no file waits
 //      kept               -> partly     the team's copy is put back: `REMAINS` and `HELD_CONFIDED` stayed behind
 //      partly             -> none       as from kept
@@ -47,17 +48,16 @@
 //      claimed            -> under way  a run's share was looked at: `reached` is written and `until` goes
 //      under way          -> claimed    at the next firing
 //
-// 6. A passage of an expunged document in one that stays, in `PASSAGE` (`passages.ts`).
+// 6. A passage of an expunged document, or of one whose file gave way, in one that stays, in `PASSAGE` (`passages.ts`).
 //      none               -> gone       `removePassage`: the file of the document that stays gives way to a copy
 //      gone               -> gone       it is asked for again: nothing changes, and the day stays
-//      gone               -> none       the document that stayed is expunged or purged
+//      gone               -> none       the document that stayed is expunged; a purge of it leaves the row
 //
 // Which one place answers each fact:
 //   what was removed, on what ground, by whom and when, and its place in the feeds   `REMOVED`, by `gone.ts`
 //   why it was removed                                                              the record's own word of the deletion
 //   which documents hold a removed one's bytes yet                                   `holdersYet` (`remains.ts`)
-//   which of them are homes of the bytes                                             `removalHolders` of `kernel/provenance`,
-//                                                                                    less those whose file gave way
+//   which of them are homes of the bytes                                             `removalHolders` of `kernel/provenance`
 //   which documents name a file now                                                  `namingOf` of `intake/captured-files`
 //   whether a file waits outside the record                                          `waitsOutside` of `intake/captured-files`
 //   which places in public carried a removed document                                `PUBLISHED_IN`
@@ -67,7 +67,8 @@
 //   what a document was cut or made from, and what from it                           `arrivalsOf`, `madeFrom` of `intake/capture`
 //   which redaction made which copy, whether it is approved, and what it became      `REDACTION`, `APPROVAL`
 //   how a document came whose file gave way, and every file it held                  `cameAs`, `capturesOf` of `intake/capture`
-//   when a passage was taken out of a document                                       `PASSAGE`
+//   when a file gave way, and by which act                                          `originalsOf` of `kernel/record`
+//   when a passage was taken out of a document, and whose expunging that followed    `PASSAGE`
 //   what a redacted copy says of itself                                              `documentsSeen` of `intake/capture`
 //   whether a waiting copy is in use                                                 `whyOutOfUse` of `intake/captured-files`
 //   at which address an arrival came                                                 `addressOf` (`cutting.ts`)

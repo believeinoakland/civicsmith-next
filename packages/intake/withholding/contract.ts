@@ -250,16 +250,18 @@ export const giveWayToCopy: (
 // ---- a passage that goes from a document that stays ----
 
 /** A passage of an expunged document that is to go from another, which stays: that other, such as the document that holds
- *  a letter as it was sent; and all its words, in order, with the document it was of in the place of each passage. Every
- *  passage that went before is named again in its place. One that is to stay, as while a hold keeps it, is given as its
- *  words. */
+ *  a letter as it was sent; and all its words, in order, with the document it was of in the place of each passage. That
+ *  one may stay itself, being a letter whose own file gave way since a passage went from it: the passage taken over from
+ *  it then goes too, and when it was read in it is named (`read`), which tells the file it stood in from the copy since.
+ *  Every passage that went before is named again in its place, and in the same way. One that is to stay, as while a hold
+ *  keeps it, is given as its words. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export type PassageGoing = {
   readonly document: InformationId;
-  readonly words: readonly (string | { readonly of: Id<string> })[];
+  readonly words: readonly (string | { readonly of: Id<string>; readonly read?: Instant })[];
 };
 
-/** A document that a passage is said to be of was not expunged. */
+/** A document that a passage is said to be of was not expunged, nor did its file give way since the passage was read. */
 export type NotExpunged = "not_expunged";
 
 /** A passage that is gone: whether it went now or was gone before; the digest of the file that came; and the documents
@@ -274,7 +276,8 @@ export type PassageRemoved = {
 };
 
 /** Takes the handle, a call's context, the scheduler's or a member's own, and a passage to go, and takes it out of the
- *  document that stays, as a consequence of the expunging of the one it was of: on that act's ground and by its member,
+ *  document that stays, as a consequence of the expunging of the one it was of, or of the one whose expunging that one's
+ *  own file gave way by: on that act's ground and by its member,
  *  never the caller's; or refuses, and leaves the document as it was. The document keeps its id, with how it came, its
  *  letter, its weighing and who may see it. Its file, of whatever kind, gives way to a text of the words given, which
  *  says in English, at its head, that it is not the file that came, and that one's digest; and where each passage stood,
@@ -285,7 +288,10 @@ export type PassageRemoved = {
  *  brought in again are answered as this document's and not kept.
  *
  *  Asked for again, it changes nothing. Passages of several documents may go at once or one after another; of those that
- *  go at once, the act that came first is the one that the tombstones state, and each is kept with its passage. The litigation
+ *  go at once, the first act that no litigation hold stops, or else the first, is the one that the tombstones state and
+ *  that other packages follow, and each is kept with its passage. Whoever may act on another document that holds the
+ *  bytes of the file that went is told that they were removed elsewhere, on what ground and the day (`WITHHOLDING_ITEMS`),
+ *  and never of this document; on the confidential ground nobody is. The litigation
  *  hold is asked of the document that stays: while one covers it, or can't be asked, a passage of a document expunged as
  *  confidential goes from it no more than any other named with it, nothing is changed, and the caller asks again later;
  *  on the other grounds it goes, and `expungedUnderHold` tells of it. The calling package has seen that the words given

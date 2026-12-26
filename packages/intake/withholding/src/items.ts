@@ -1,7 +1,7 @@
 // What members are told: that a document still holds bytes that were removed elsewhere. An item is derived at each
 // reading, under the caller's own sight.
 import { documentsSeen, type HolderTold, holdersOf } from "@civicsmith/intake-capture";
-import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Addressed, declareItemKind, type Item, type ItemProducerSpec } from "@civicsmith/kernel-notice";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { removedElsewhere } from "@civicsmith/kernel-provenance";
@@ -35,7 +35,7 @@ type Told = { readonly ground: ExpungeGround["ground"]; readonly on: string };
 /** The removals that a holder may be told of in a call: of a home of the bytes, as provenance says; and of a document
  *  that holds them otherwise, by what was kept of each. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-function toldOf(state: State, ctx: CallContext, document: Document, capture: Sha256Hex): readonly Told[] {
+function toldOf(state: State, ctx: CallContext, document: Document): readonly Told[] {
   const otherwise = state
     .rows(
       sql`SELECT r.ground, r.at, k.removal AS kept, k.limited_to FROM (SELECT removal, document FROM ${HELD} UNION SELECT removal, document FROM ${HELD_CONFIDED}) h JOIN ${REMOVED} r ON r.n = h.removal LEFT JOIN ${REMAINS} k ON k.removal = h.removal WHERE h.document = ${document}`,
@@ -47,9 +47,7 @@ function toldOf(state: State, ctx: CallContext, document: Document, capture: Sha
       limitedTo: row.limited_to === null ? null : (JSON.parse(String(row.limited_to)) as readonly Document[]),
     }))
     .filter((one) => one.ground !== "confidential" || (one.isKept && sawRemoved(ctx, one.limitedTo)));
-  // Of the bytes it holds now: the register names it as a home of those that gave way in it too.
-  const ofItsOwn = removedElsewhere(state.given.provenance, ctx, document).filter((one) => one.capture === capture);
-  return [...ofItsOwn, ...otherwise].map(({ ground, on }) => ({
+  return [...removedElsewhere(state.given.provenance, ctx, document), ...otherwise].map(({ ground, on }) => ({
     ground,
     on,
   }));
@@ -81,9 +79,7 @@ function itemsOf(state: State, ctx: CallContext, document: Document): readonly I
   const holder = holdersOf(state.given.capturing, capture).find((one) => one.document === document);
   if (holder === undefined) throw new TypeError("withholding: a document doesn't hold its own bytes");
   const [only, ...more] = limitedTo ?? [];
-  const keyed = new Map(
-    toldOf(state, ctx, document, capture).map((one) => [`${document} ${one.ground} ${one.on}`, one]),
-  );
+  const keyed = new Map(toldOf(state, ctx, document).map((one) => [`${document} ${one.ground} ${one.on}`, one]));
   return [...keyed]
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(
