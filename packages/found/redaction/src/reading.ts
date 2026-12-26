@@ -20,7 +20,7 @@ export interface Piece {
   readonly text: string;
   readonly place: Extent;
   readonly anchor: Extent | null;
-  readonly cell: Extent | null;
+  readonly cell: Unit["cell"];
   readonly runs: readonly { readonly place: Extent; readonly from: number; readonly to: number }[];
 }
 
