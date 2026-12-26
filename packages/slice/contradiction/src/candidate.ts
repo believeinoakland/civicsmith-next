@@ -161,8 +161,17 @@ export function seesRunOf(eyes: Eyes, thing: string): boolean {
 /** Whether the call may see a candidate, a judgment of no conflict among them: both sides, and, while nobody has acted
  *  on what a run over a hidden project judged, that project. */
 // canon:gmn2hs — A candidate is shown only to a member who may see both sides
-export const seesWhole = (eyes: Eyes, one: Candidate): boolean =>
+export const seesSides = (eyes: Eyes, one: Candidate): boolean =>
   isWhole(eyes, one) && eyes.sees(one.a) && eyes.sees(one.b) && (!one.hides || seesRunOf(eyes, one.id));
+/** Whether whatever is kept of two sides is for members alone, by `keptOver`. It goes by the two sides and by nothing
+ *  kept of them, so that it is the same whether there is anything or nothing. Everything here that tells of a pair asks
+ *  it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const isMembersOnly = (eyes: Eyes, a: Side, b: Side): boolean => eyes.keptOver(a, b) !== null;
+/** Whether a candidate is there for the call: one whose sides it sees, but none of a pair that is for members alone. */
+export const seesWhole = (eyes: Eyes, one: Candidate): boolean =>
+  seesSides(eyes, one) && !isMembersOnly(eyes, one.a, one.b);
 
 /** A candidate of an id, whoever may see it; none that gave way to another. */
 export function candidateHeld(state: ContradictionState, id: string): Candidate | null {
@@ -177,16 +186,18 @@ export function candidateSeen(eyes: Eyes, given: unknown): Candidate | null {
 }
 
 /** The candidates over two sides that the call may see: the conflict, and the judgment that there is none, one given on
- *  all of their text before one given on a part of it. */
+ *  all of their text before one given on a part of it. Whoever writes looks by `seesSides`, so that nothing is made
+ *  beside what is there and isn't told. */
 export function candidatesOver(
   eyes: Eyes,
   a: Side,
   b: Side,
+  sees = seesWhole,
 ): { readonly conflict: Candidate | null; readonly none: Candidate | null } {
   const all = eyes.state
     .rows(sql`SELECT * FROM ${CANDIDATE} WHERE pair = ${pairKey(a, b)} AND gave_way = 0 ORDER BY hides, n`)
     .map(candidateRead)
-    .filter((one) => seesWhole(eyes, one));
+    .filter((one) => sees(eyes, one));
   const none = all.filter(isNoConflict);
   return {
     conflict: all.find((one) => !isNoConflict(one)) ?? null,

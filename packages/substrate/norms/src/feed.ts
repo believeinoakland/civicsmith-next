@@ -9,15 +9,17 @@ import { canonical, json, text, textOrNull } from "./shapes.ts";
 import { NormsState, runIn } from "./state.ts";
 import { CHANGE, OVERRIDE, RELATION } from "./tables.ts";
 
-/** What was done: to a norm, or to a fact of the kind given, with the norms it names, the one it is about first. */
-type Done =
-  | { readonly norm: string; readonly did: "declared" | "superseded" | "released" }
+/** What was done: to a norm, or to a fact of the kind given, with the norms it names, the one it is about first; and,
+ *  of what went with documents expunged, those. */
+type Done = { readonly expunged?: readonly string[] } & (
+  | { readonly norm: string; readonly did: "declared" | "superseded" | "released" | "expunged" }
   | {
       readonly fact: string;
       readonly is: FactKind;
       readonly norms: readonly string[];
       readonly did: "recorded" | "withdrawn";
-    };
+    }
+);
 
 /** Tells what the act of this transaction did, at the instant the act keeps. Its position is the instant's
  *  milliseconds times 1,000, or the last position plus one where that is no later, so that positions only increase. */
@@ -28,7 +30,8 @@ export function tell(tx: Transaction, at: Instant, done: Done): void {
     "norm" in done
       ? { subject: done.norm, fact_kind: null, norms: null }
       : { subject: done.fact, fact_kind: done.is, norms: canonical([...new Set(done.norms)]) };
-  const appended = append(tx, CHANGE, { position, ...subject, did: done.did, at });
+  const expunged = done.expunged === undefined ? null : canonical(done.expunged);
+  const appended = append(tx, CHANGE, { position, ...subject, did: done.did, at, expunged });
   if (!appended.ok) throw new TypeError(`norms: what was done was not told (${appended.code})`);
 }
 
@@ -49,7 +52,8 @@ export function normsChangedAfter(
       sql`SELECT c.*, r.set_name, r.kind AS relation_kind, COALESCE(r.to_norm, o.target_norm) AS on_norm, COALESCE(r.to_path, o.target_path) AS on_path FROM ${CHANGE} c LEFT JOIN ${RELATION} r ON r.id = c.subject LEFT JOIN ${OVERRIDE} o ON o.id = c.subject WHERE c.position > ${after ?? 0} ORDER BY c.position LIMIT ${most}`,
     )
     .map((row) => {
-      const told = { position: Number(row.position), at: text(row.at), did: text(row.did) };
+      const expunged = row.expunged === null ? [] : json(row.expunged);
+      const told = { position: Number(row.position), at: text(row.at), did: text(row.did), expunged };
       if (row.fact_kind === null) return { ...told, norm: text(row.subject) } as C.NormChanged;
       const fact = { ...told, fact: text(row.subject), is: text(row.fact_kind), norms: json(row.norms) };
       if (row.on_norm === null) return fact as C.NormChanged;

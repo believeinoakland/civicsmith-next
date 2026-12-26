@@ -112,5 +112,5 @@ export async function theirs(w: World) {
   };
   const { imported, finding } = ref;
   const asked: FindingAsked = { from: "accepted", imported, edition: its.edition, finding };
-  return { finding: asked, pageSays, pageLists };
+  return { at: its, finding: asked, pageSays, pageLists };
 }

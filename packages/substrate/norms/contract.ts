@@ -55,8 +55,9 @@ import type {
   PositionMalformed,
   UncheckedBound,
 } from "@civicsmith/substrate-entities";
-import type { EventId, EventKind, Time } from "@civicsmith/substrate-time";
+import type { ChangesSeen, EventId, EventKind, Time } from "@civicsmith/substrate-time";
 import * as beside from "./src/beside.ts";
+import { normChangesSeen as normChangesSeenImpl } from "./src/changes-seen.ts";
 import * as core from "./src/declare.ts";
 import { BODY_KINDS as BODY_KINDSImpl } from "./src/declare-norm.ts";
 import * as expunged from "./src/expunged.ts";
@@ -76,7 +77,7 @@ import * as start from "./src/start.ts";
 
 /** A norm's id kind: prefix `STD`, opaque, so that no id, and no gap between two, tells a caller that a policy it may
  *  not see was declared. The old record's form, a sequence and a slug, is still read and never written. An id orders
- *  nothing: norms are listed in the order they were declared. */
+ *  nothing. */
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:a7ncz0 — The id grammar
 // canon:2g8cqe — A norm is a record object of its own type, with history, audit and export
@@ -183,8 +184,7 @@ export const normsExpungedUnderHold: (
 // ---- what a layer registers ----
 
 /** A kind of norm, a closed list read from `found/jurisdictions`' source kinds: statute, regulation, ordinance, court,
- *  agency, policy, commitment, standard. A kind is declarable only once a layer has registered it. A contracts source
- *  in the profiles is no kind of norm. */
+ *  agency, policy, commitment, standard. A kind is declarable only once a layer has registered it. */
 // canon:mbtpr6 — A norm is held as content in the record, with its own words, citation, kind, issuer, origin and period
 // canon:5g138k — To a member and in a case, laws, standards, policies and judgments are four dimensions over one shared core
 export type NormKind = StandardSourceKind;
@@ -234,7 +234,7 @@ export type RelationRole = TemporalRole | ReferentialRole;
 export const RELATION_ROLES: readonly RelationRole[] = core.RELATION_ROLES;
 
 /** A role a layer claims: only the claiming layer's acts write relations of it. `from` and `to` are the kinds its two
- *  ends may be (`null` for any registered kind); a relation outside them is refused. */
+ *  ends may be (`null` for any registered kind). */
 export type RoleClaim = {
   readonly role: RelationRole;
   readonly from: readonly NormKind[] | null;
@@ -1346,8 +1346,8 @@ export const isMeasure: (norms: Norms, ctx: CallContext, norm: NormId) => Outcom
 // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
 export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly reason: string };
 
-/** Takes a fact's id (a force, a relation, an override or a known-through record) and a reason, and withdraws it, kept
- *  with who, when and why, as the caller's act. Nothing about norms is edited or removed. */
+/** Takes a fact's id (a force, a relation, an override or a known-through record) and a reason, and withdraws it, as
+ *  the caller's act. */
 // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
 // canon:kz2nzc — A provision holds at most one confirmed force, withdrawn with a reason before a new one
 export const withdrawFact: Op<
@@ -1561,12 +1561,18 @@ export const namesOfNorms: Op<
 export type NormsPosition = Branded<number, "NormsPosition">;
 
 /** What was done, and when. To a norm: declared; superseded, told of the older norm in the turn that declares its
- *  successor; or released to the team. To a fact beside norms: recorded, or withdrawn, with what it is and every norm
- *  it names, the one it is about first. Of an override and a relation, withdrawn or not, `on` is the norm and the
- *  portion it acts on, a relation's `to`; and of a relation, `set` and `kind` are as `Relation` gives them, by which
- *  whoever is told knows whether it bears on when that norm is in force, or on whom it binds. */
-export type NormChanged = { readonly position: NormsPosition; readonly at: Instant } & (
-  | { readonly norm: NormId; readonly did: "declared" | "superseded" | "released" }
+ *  successor; released to the team; or expunged, once for each document that its period, copy or basis rested on. To a
+ *  fact beside norms: recorded, or withdrawn, as a relation, an override or a known-through record is told too once the
+ *  document it cites is expunged, with what it is and every norm it names, the one it is about first. `expunged` holds
+ *  that document, else nothing. Of an override and a relation, withdrawn or not, `on` is the norm and portion it acts on,
+ *  a relation's `to`; and of a relation, `set` and `kind` are as `Relation` gives them: whether it bears on when that
+ *  norm is in force, or on whom it binds. */
+export type NormChanged = {
+  readonly position: NormsPosition;
+  readonly at: Instant;
+  readonly expunged: readonly Id<string>[];
+} & (
+  | { readonly norm: NormId; readonly did: "declared" | "superseded" | "released" | "expunged" }
   | ({
       readonly fact: FactId;
       readonly norms: readonly NormId[];
@@ -1588,16 +1594,24 @@ export type NormChanged = { readonly position: NormsPosition; readonly at: Insta
  *  nothing followed. `bindingsChangedAfter` of `substrate/norm-binding` tells of an adoption, an imposition or a
  *  benchmark declaration.
  *
- *  Internal: it applies no sight, and tells of a restricted norm as of any other, by ids alone. So whoever is told asks
- *  the reads, under a call's sight, how a norm or a fact stands before anything is shown or counted. Not told here:
- *  that a stated end has come, or an event's date has moved (`inForce` is asked on the day); that a document was
- *  expunged or limited (the record and `intake/capture` tell it). No norm is removed but by a purge of the whole store.
- */
+ *  Internal: it applies no sight, and tells of a restricted norm as of any other, by ids alone. So what may be shown or
+ *  counted is asked of the reads, under a call's sight, or of `normChangesSeen`. That a stated end has come, or an
+ *  event's date has moved, is not told here: `inForce` is asked on the day. What an expunging moves is told from a
+ *  consumer's run, some time after the deletion before it moved the reads; that a document was limited, by the record and
+ *  `intake/capture`. No norm is removed but by a purge of the whole store. */
 export const normsChangedAfter: (
   norms: Norms,
   after: NormsPosition | null,
   limit: number,
 ) => { readonly changes: readonly NormChanged[]; readonly next: NormsPosition | null } = feed.normsChangedAfter;
+
+/** Who may be told of changes, each by its position (`ChangesSeen`): of a norm's, whoever sees the norm, with its
+ *  successor where it was superseded, and, of one expunged, with all documents of a bound, copy's statement or basis it
+ *  lost; of a fact's, whoever sees every norm, passage and event the fact names, and, of one that lies in a text kept
+ *  inside the team, that text. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
+export const normChangesSeen: ChangesSeen<Norms, NormsPosition> = normChangesSeenImpl;
 
 // ---- for the package that says whom a norm binds ----
 
@@ -1620,7 +1634,7 @@ export type BesideNorms = {
   readonly proposalSeen: (ctx: CallContext, proposal: ProposalId) => boolean;
 };
 
-/** The hold of the package beside norms, by which alone a proposal is taken up here. Held by that package alone. */
+/** The hold of the package beside norms, by which alone a proposal is taken up here. */
 export type BesideHold = Branded<object, "BesideHold">;
 
 /** A slot was filled twice, or after its package served its first call. */

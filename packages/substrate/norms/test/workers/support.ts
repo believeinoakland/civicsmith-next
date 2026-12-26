@@ -98,6 +98,7 @@ import {
   startEntities,
 } from "@civicsmith/substrate-entities";
 import {
+  attest,
   type Event,
   type EventId,
   holdEvent,
@@ -814,15 +815,8 @@ export function inquiry(w: World): Id<string> {
   return made.bundle;
 }
 
-/** An event Ann holds from a dated fact of the document given, dated as given, of the kind given: the dated fact drawn
- *  for an inquiry of Ann's that cites the document. */
-export async function attestedEvent(
-  w: World,
-  document: string,
-  date = "2026-03-01",
-  kind = "enactment",
-  concerns: readonly string[] = [],
-): Promise<Event> {
+/** The id of a dated fact that Ann draws from a document. */
+async function dated(w: World, document: string, date: string): Promise<string> {
   let request: string | undefined;
   value(
     transact(w.inquiry.store, attribution(), (t) => {
@@ -848,15 +842,34 @@ export async function attestedEvent(
   ).written;
   const fact = facts[0];
   if (fact === undefined) assert.fail("a dated fact was drawn");
+  return fact.id;
+}
+
+/** An event Ann holds from a dated fact of the document given, dated as given, of the kind given: the dated fact drawn
+ *  for an inquiry of Ann's that cites the document. */
+export async function attestedEvent(
+  w: World,
+  document: string,
+  date = "2026-03-01",
+  kind = "enactment",
+  concerns: readonly string[] = [],
+): Promise<Event> {
+  const fact = await dated(w, document, date);
   const held = await call(w.caller, w.ctx.ann, holdEvent, {
     kind,
     status: "scheduled",
-    attestation: { datedFact: fact.id, passage: null },
+    attestation: { datedFact: fact, passage: null },
     where: null,
     concerns,
     within: null,
   } as never);
   return value(held).written;
+}
+
+/** Has a document attest an event that another stated. */
+export async function attestedToo(w: World, event: string, document: string, date = "2026-03-01"): Promise<void> {
+  const attestation = { datedFact: await dated(w, document, date), passage: null };
+  value(await call(w.caller, w.ctx.ann, attest, { event, attestation } as never));
 }
 
 /** An event Ann holds from a dated fact of a document restricted to her project, dated as given, which Bo may not

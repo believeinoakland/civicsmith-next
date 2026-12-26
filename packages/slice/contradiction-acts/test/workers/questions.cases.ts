@@ -62,7 +62,14 @@ export const Cases = casesObject({
     await w.version(question, "plain", "Both were paid.");
     const now = await w.done("ann", readQuestion, { question });
     assert.notEqual(now.seen, seen);
-    const args = { question, seen: now.seen, version: "plain", falsifier: { none: true }, drafted: null } as const;
+    const args = {
+      question,
+      seen: now.seen,
+      version: "plain",
+      falsifier: { none: true },
+      drafted: null,
+      againstOffice: { against: false },
+    } as const;
     assert.equal(await w.refused("ann", concludeQuestion, args), "concluded_elsewhere");
   },
 
@@ -156,7 +163,14 @@ export const Cases = casesObject({
       await w.cite(child, { document: evidence, place: null });
       await w.version(child, "years", "They were two years.");
       const { seen } = await w.done("ann", readQuestion, { question: child });
-      const concluding = { question: child, seen, version: "years", falsifier: { none: true }, drafted: null } as const;
+      const concluding = {
+        question: child,
+        seen,
+        version: "years",
+        falsifier: { none: true },
+        drafted: null,
+        againstOffice: { against: false },
+      } as const;
       await w.done("ann", concludeQuestion, concluding);
       const leg = await w.cite(question, { target: { kind: "inquiry", inquiry: child } });
 
@@ -342,6 +356,7 @@ export const Cases = casesObject({
       reason: "Two figures for one office.",
     } as const;
     const { candidate } = await w.done("ann", C.proposeJudgment, { request: null, proposal });
+    if (candidate === null) assert.fail("not told");
     const taken = await w.takeUp(candidate);
     const respects = [{ respect: "subject", accepted: null, shownBy: [] }] as const;
     const turnedOut = { kind: "differ", respects, said: SAID, wrongSubject: ["b"] } as const;

@@ -41,7 +41,8 @@ const USES: Readonly<Record<string, ModelUse>> = {
     args: record("Which.", { candidate }),
   },
   candidates: {
-    purpose: "Lists candidate contradictions with both sides, and says why where there are none.",
+    purpose:
+      "Lists candidate contradictions with both sides, and says why where there are none. It never lists or counts one over a document that holds text only members may read, and membersOnly says that what was asked about is in such a document.",
     args: record("Which candidates.", {
       about,
       weights: orNull(
@@ -68,7 +69,7 @@ const USES: Readonly<Record<string, ModelUse>> = {
   },
   marks_on: {
     purpose:
-      "Reads what stands beside each of several things said: that it is in tension, was found wrong, or is qualified.",
+      "Reads what stands beside each of several things said: that it is in tension, was found wrong, or is qualified. membersOnly says that it is in a document that holds text only members may read, so what stands beside it isn't told.",
     args: record("Of what.", { sides: list("The things said, in order.", side, { least: 0, most: 200 }) }),
   },
 };

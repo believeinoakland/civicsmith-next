@@ -66,6 +66,7 @@ export async function concludedAnew(w: World, question: string, version: string)
     seen,
     version,
     falsifier: { stated: "Minutes that say otherwise" },
+    againstOffice: { against: false },
     drafted: null,
   });
 }
