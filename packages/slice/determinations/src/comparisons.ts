@@ -139,7 +139,7 @@ export function comparisonRead({ state, ctx }: Eyes, { content, event, office }:
     event: eventNow(state, event),
     office: officeNow(state, office),
     norms: content.norms.map((one) => {
-      const { told } = normTold(state, ctx, one as Parameters<typeof normTold>[2], { event, office });
+      const told = normTold(state, ctx, one as Parameters<typeof normTold>[2], { event, office });
       const isBenchmark = told.binds?.answer === "benchmark";
       const rows = one.rows.map((row) =>
         isBenchmark && row.reading === "diverges" ? { ...row, reading: "below_benchmark" as const } : row,

@@ -7,11 +7,9 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { reevaluationChangedAfter } from "@civicsmith/slice-reevaluation";
 import { bindingsChangedAfter } from "@civicsmith/substrate-norm-binding";
 import { normsChangedAfter } from "@civicsmith/substrate-norms";
-import { type DayTaken, dayTaken } from "./event.ts";
-import { eventNow } from "./spelling.ts";
 import { keep, runIn, type State } from "./state.ts";
 import { MOVED } from "./tables.ts";
-import { must, readAs, written } from "./values.ts";
+import { must } from "./values.ts";
 
 /** One feed, as it bears on a determination:
  *  - `norms`: a fact that bears on when a norm was in force, by each norm it names. That a norm was declared, superseded
@@ -67,19 +65,16 @@ const gatheredTo = (state: State, feed: Feed): number | null => {
 };
 
 /** Keeps the next entries of a feed, by what each is about, with how far it was read; and answers whether there may be
- *  more. With one that tells that an event moved goes the day that stands as it is taken in: where the event has moved on
- *  by then, nothing tells any more what stood in between. */
+ *  more. */
 export function gather(state: State, tx: Transaction, feed: Feed, limit: number = PAGE): boolean {
   const after = gatheredTo(state, feed);
   const { told, next } = READERS[feed](state, after, Math.min(limit, PAGE));
   for (const { position, at, things } of told)
-    for (const thing of new Set(things)) {
-      const stands = feed === "dates" ? written(dayTaken(state, thing)) : null;
+    for (const thing of new Set(things))
       runIn(
         tx,
-        sql`INSERT INTO ${MOVED} (feed, thing, position, at, stands) VALUES (${feed}, ${thing}, ${position}, ${at}, ${stands}) ON CONFLICT DO NOTHING`,
+        sql`INSERT INTO ${MOVED} (feed, thing, position, at) VALUES (${feed}, ${thing}, ${position}, ${at}) ON CONFLICT DO NOTHING`,
       );
-    }
   if (next === null || next === after) return false;
   keep(tx, keptTo(feed), next);
   return true;
@@ -133,16 +128,6 @@ export function since(state: State, feed: Feed, from: Mark): Since {
       return [...found].sort((a, b) => a - b);
     },
   };
-}
-/** Each day an event was moved to since a mark, of those taken in while they stood. */
-export function daysTaken(state: State, event: string, from: Mark): readonly DayTaken[] {
-  const [n, at] = from.copy === copyOf(state) ? [from.n, ""] : [0, from.at];
-  return state
-    .rows(
-      sql`SELECT thing, stands FROM ${MOVED} WHERE feed = 'dates' AND stands IS NOT NULL AND n > ${n} AND at > ${at}`,
-    )
-    .filter(({ thing }) => eventNow(state, String(thing)) === eventNow(state, event))
-    .map(({ stands }) => readAs<DayTaken>(stands));
 }
 /** Whether a feed holds more than is kept here. */
 export const hasMore = (state: State, feed: Feed): boolean => {

@@ -92,7 +92,7 @@ function disagrees(outcome: C.NormOutcome, rows: readonly Pick<RowKept, "reading
 function thenShown(showing: Showing, kept: DeterminationKept, one: NormKept): NormTold | null {
   const { state, ctx } = showing.eyes;
   if (showing.thing(eventNow(state, kept.event)) === null) return null;
-  const { told } = normTold(state, ctx, one, kept);
+  const told = normTold(state, ctx, one, kept);
   if (told.inForce === null || told.binds === null) showing.leaveOut();
   return told;
 }

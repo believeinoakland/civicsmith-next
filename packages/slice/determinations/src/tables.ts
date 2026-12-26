@@ -14,7 +14,6 @@ const table = (
   bundleColumn: string | null,
   exportClass: ExportClass,
   key: readonly string[] = [],
-  later: readonly ((table: Creating) => readonly Statement[])[] = [],
 ): TableDeclaration =>
   must(
     declareTable({
@@ -26,7 +25,7 @@ const table = (
       derivedFrom: [],
       bundleColumn,
       // A change to a merged table is a step more, never another first step.
-      migrations: [create, ...later].map((statements, at) => ({ step: at + 1, statements })),
+      migrations: [{ step: 1, statements: create }],
     }),
     `the table ${name}`,
   );
@@ -249,7 +248,7 @@ export const IN_COPY = table(
   "never",
 );
 /** What the feeds beneath told that moved, by the thing it is about and when, as far as the consumer or a look read each
- *  (`moves.ts`); and of an event, the day that stood then, sealed, with by what and who could see that. */
+ *  (`moves.ts`). */
 export const MOVED = table(
   "moved",
   (t) => [
@@ -258,8 +257,6 @@ export const MOVED = table(
   ],
   null,
   "never",
-  [],
-  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN stands TEXT`]],
 );
 /** How far each feed was read, the last position given in one here, and the secret that positions and
  *  `DeterminationSeen` are made under. */
