@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
+import { instantAt } from "@civicsmith/kernel-grammar";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { recordFact } from "@civicsmith/substrate-money";
 import { defineDetector, recordDetectorGate } from "@civicsmith/substrate-money-sums";
@@ -118,7 +119,11 @@ export const Cases = casesObject({
       ],
     );
     assert.deepEqual(await told(), [false, true, true]);
-    // So is what its source finds anew over the same things, as where it answers otherwise.
+    // Nothing is found since where the source writes the very moment of the decision to the second alone.
+    w.clock.advance(1000);
+    check.instances[0] = instance([row(w, "one")], instantAt(START, "second"));
+    assert.equal((await only(w, "bo", TIPS)).decision?.foundSince, false);
+    // What its source finds anew counts as found since, over the same things, as where it answers otherwise.
     w.clock.advance(3 * DAY);
     check.instances[0] = instance([row(w, "one")], at(START + 2 * DAY));
     assert.deepEqual(await told(), [true, true, true]);

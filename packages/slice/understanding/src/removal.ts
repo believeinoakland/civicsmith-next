@@ -1,7 +1,7 @@
 // Every text kept on a hypothesis and on what bears on one, and the removing of what may not be held. `cut` is the one
 // function by which words are removed, whether a member asks for it or a document they were written on was expunged.
 
-import type { Id, Instant, Refused } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Id, type Instant, type Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { arm } from "@civicsmith/kernel-scheduler";
@@ -181,6 +181,10 @@ export async function removeAsking<J extends Refused<string, object>>(
 
 // ---- what names something ----
 
+/** Whether something was written by an instant, `null` being any time. */
+const isBy = (at: unknown, until: Instant | null): boolean =>
+  until === null || compareInstants(String(at) as Instant, until) <= 0;
+
 /** The words of whatever names a thing, written until an instant: of a hypothesis, where any form of it names it; of
  *  what is judged to bear, by what it weighs; of every proposal; and what a finding decided on said that rests on it.
  *  With `isWithheld`, that nobody sees the thing any more, a hypothesis takes with it all that was said to bear on it,
@@ -193,14 +197,12 @@ export function cutsNaming(state: State, record: string, until: Instant | null, 
   for (const { hypothesis, project } of state.rows(isMatter)) {
     const own = state.rows(sql`SELECT act, did, at FROM ${ACT} WHERE hypothesis = ${String(hypothesis)}`);
     for (const { act, at, did } of own)
-      if ((isWithheld || did !== "bearing") && (until === null || String(at) <= until))
-        acts.set(String(act), textOrNull(project));
+      if ((isWithheld || did !== "bearing") && isBy(at, until)) acts.set(String(act), textOrNull(project));
   }
   const weighing = state.rows(
     sql`SELECT DISTINCT a.act, a.at, h.project FROM ${NAMED} n JOIN ${ACT} a ON a.act = n.owner JOIN ${HYPOTHESIS} h ON h.hypothesis = a.hypothesis WHERE n.record = ${record} AND n.role IN ('weighed', 'leg')`,
   );
-  for (const { act, at, project } of weighing)
-    if (until === null || String(at) <= until) acts.set(String(act), textOrNull(project));
+  for (const { act, at, project } of weighing) if (isBy(at, until)) acts.set(String(act), textOrNull(project));
   const isUnder = isWithheld ? (id: string) => id === record : restingOn(state, record);
   const behind = state
     .rows(sql`SELECT DISTINCT n.record FROM ${NAMED} n JOIN ${DECISION} d ON d.act = n.owner`)
@@ -212,7 +214,7 @@ export function cutsNaming(state: State, record: string, until: Instant | null, 
         sql`SELECT DISTINCT d.act, a.at, d.project FROM ${NAMED} n JOIN ${DECISION} d ON d.act = n.owner JOIN ${ACT} a ON a.act = d.act WHERE n.record = ${one}`,
       ),
     )
-    .filter(({ at }) => until === null || String(at) <= until);
+    .filter(({ at }) => isBy(at, until));
   const proposals = [TAKEN, OFFERED].flatMap(({ named, proposal }) =>
     state.rows(
       sql`SELECT DISTINCT p.proposal FROM ${named} n JOIN ${proposal} p ON p.proposal = n.owner WHERE n.record = ${record}`,
@@ -226,7 +228,7 @@ export function cutsNaming(state: State, record: string, until: Instant | null, 
     ]),
     ...proposals.flatMap(({ proposal }) => {
       const { own, taken } = cutsShared(state, String(proposal));
-      const theirs = taken.filter(({ at }) => !isWithheld && (until === null || at <= until));
+      const theirs = taken.filter(({ at }) => !isWithheld && isBy(at, until));
       return [...own, ...theirs.flatMap(({ cuts }) => cuts)];
     }),
   ]);

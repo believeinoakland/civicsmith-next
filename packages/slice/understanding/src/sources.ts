@@ -1,7 +1,7 @@
 // Where what the system noticed comes from: three packages whose checks have a measured rate, what is overdue, and what
 // packages above register. Each is read here and brought to one shape; whether something may be shown is judged here
 // alone, by its owner's own word of its rate. A source that doesn't answer is said to be unread, never empty.
-import { type Id, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Id, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type CheckId, checkNoticedBy, interestChecks } from "@civicsmith/substrate-interest-checks";
@@ -43,7 +43,12 @@ export const keyOf = (source: C.NoticedSource, { check, version }: Only, project
 /** What is newer comes first; what has no date before all that has one; and, of one instant, in one order that stays. */
 export type Dated = { readonly at: Instant | null; readonly key: string };
 export function newestFirst(a: Dated, b: Dated): number {
-  if (a.at !== b.at) return a.at === null || (b.at !== null && a.at > b.at) ? -1 : 1;
+  if (a.at === null || b.at === null) {
+    if (a.at !== b.at) return a.at === null ? -1 : 1;
+  } else {
+    const later = compareInstants(b.at, a.at);
+    if (later !== 0) return later;
+  }
   return a.key < b.key ? -1 : a.key === b.key ? 0 : 1;
 }
 /** An instance's key is what it is about and what it rests on, never when it was found: an interest check tells that by
@@ -321,7 +326,8 @@ export async function readSource(
   const began = state.instant();
   const read = await readAny(state, ctx, source, project as Id<string> | null, only);
   // A check that no run has read as the call sees it is told as found at the present, which says nothing of when.
-  const settled = (one: Instance): Instance => (one.at !== null && one.at >= began ? { ...one, foundBy: null } : one);
+  const settled = (one: Instance): Instance =>
+    one.at !== null && compareInstants(one.at, began) >= 0 ? { ...one, foundBy: null } : one;
   return { ...read, found: read.found.map((one) => ({ ...one, instances: one.instances.map(settled) })) };
 }
 async function readAny(

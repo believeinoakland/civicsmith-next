@@ -1,7 +1,7 @@
 // What the system noticed that nobody asked for. `noticedNow` is the only way to whether something is noticed now, and
 // `STANDS` says how it stands for one side: a project, or outside any. What each side decided is told to that side
 // alone.
-import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { openFor } from "@civicsmith/slice-citing";
@@ -178,7 +178,9 @@ const lastOf = (state: State, side: string | null, finding: string): Decided | n
  *  anew since, as where it came back or answers otherwise over the same things. */
 function isFoundSince(state: State, { act }: Decided, instances: readonly Instance[]): boolean {
   const had = new Set(state.rows(sql`SELECT instance FROM ${HAD} WHERE act = ${act.act}`).map((row) => row.instance));
-  return instances.some(({ foundBy, key }) => !had.has(key) || (foundBy !== null && foundBy > act.at));
+  return instances.some(
+    ({ foundBy, key }) => !had.has(key) || (foundBy !== null && compareInstants(foundBy, act.at) > 0),
+  );
 }
 function decisionShown(look: Look, one: Decided, found: Found | null): C.NoticedDecision {
   const { ctx, state } = look;
