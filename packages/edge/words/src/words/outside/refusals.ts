@@ -354,6 +354,7 @@ export const REFUSED_WORDS = {
   "refusal.fact.words": "Words asked for",
   "refusal.fact.act": "Act",
   "refusal.fact.proposal": "Proposal",
+  "refusal.fact.milestone": "Milestone, by its own id",
   // The fields of a place in a document, by which a refusal says what a passage lies outside.
   "refusal.fact.page": "Page",
   "refusal.fact.rect": "Place on the page",
@@ -374,5 +375,4 @@ export const REFUSED_WORDS = {
   "refusal.fact.chosen": "Chosen",
   "refusal.fact.more": "More such figures, not named here",
   "refusal.fact.cause": "What moved, by its own id",
-  "refusal.fact.act": "What was done, by its own id",
 } as const;

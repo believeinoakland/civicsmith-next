@@ -244,6 +244,9 @@ importers:
       '@civicsmith/slice-operations':
         specifier: workspace:*
         version: link:../../slice/operations
+      '@civicsmith/slice-project-journal':
+        specifier: workspace:*
+        version: link:../../slice/project-journal
       '@civicsmith/slice-project-stances':
         specifier: workspace:*
         version: link:../../slice/project-stances
@@ -864,6 +867,9 @@ importers:
       '@civicsmith/slice-operations':
         specifier: workspace:*
         version: link:../../slice/operations
+      '@civicsmith/slice-project-journal':
+        specifier: workspace:*
+        version: link:../../slice/project-journal
       '@civicsmith/slice-project-stances':
         specifier: workspace:*
         version: link:../../slice/project-stances
@@ -1075,9 +1081,6 @@ importers:
       '@civicsmith/slice-plans':
         specifier: workspace:*
         version: link:../../slice/plans
-      '@civicsmith/slice-project-journal':
-        specifier: workspace:*
-        version: link:../../slice/project-journal
       '@civicsmith/slice-projects':
         specifier: workspace:*
         version: link:../../slice/projects

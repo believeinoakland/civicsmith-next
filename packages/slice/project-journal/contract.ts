@@ -932,7 +932,8 @@ export const ifTheyLeave: Op<
 // ---- what members are told ----
 
 /** What an item about a milestone says: that its day has passed with something still to do; that something it waits for
- *  is stuck besides; or that it is the reminder the member asked for. */
+ *  is stuck besides; or that it is the reminder the member asked for. With each come `milestone`, what the project calls
+ *  it, `null` once that was expunged, and its `day`. */
 export type MilestoneCode = "overdue" | "overdue_and_stuck" | "reminder";
 
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each is told

@@ -529,6 +529,45 @@ export const ACTS = {
     "Set the project's bar",
     "The project's questions are held to it when a case is published, and nowhere before. What was published keeps its own.",
   ],
+  change_selection: [
+    "Change what the project selected",
+    "It names what bears on the project's work, and copies nothing. Nobody outside the project is told.",
+  ],
+  undo_selection: [
+    "Undo this change",
+    "What it added is taken out and what it took out comes back, where nobody has changed it since.",
+  ],
+  set_milestone: ["Set a milestone", "It is the project's own date. It is met once everything it waits for is done."],
+  take_off_milestone: ["Take this off", "It stays on the record that it was taken off, by whom and why."],
+  remind_me_of_milestone: ["Remind me", "Only you are reminded, once, from that day on."],
+  keep_report: [
+    "Keep this status report",
+    "It is your dated account for the project's members. It is never published.",
+  ],
+  keep_interview: [
+    "Keep these answers",
+    "They are kept in your words, as you recall it, for the project's members. They are never evidence.",
+  ],
+  share_note: [
+    "Share this note with the project",
+    "Its members read it as it is now. It is never evidence and never published, and you can take it back.",
+  ],
+  withdraw_account: [
+    "Take this back",
+    "Nobody reads its words any more, nor any claim quoted from them. The record says that you gave it and took it back.",
+  ],
+  record_claim: [
+    "Keep this as something to find",
+    "It is shown as you recall it until somebody finds it in the record.",
+  ],
+  tie_to_claim: [
+    "Say what was done to find this",
+    "It is shown beside the claim, whose words stay as they are. It makes nothing evidence.",
+  ],
+  keep_own_words: [
+    "Check and keep these words",
+    "They are checked against the record, and kept for you alone. Nobody else is told that there are any.",
+  ],
   draw_on_question: [
     "Draw on this question",
     "It is listed among the project's questions. The question itself isn't changed.",
