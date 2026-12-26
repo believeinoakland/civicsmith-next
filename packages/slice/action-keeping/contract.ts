@@ -457,8 +457,8 @@ export type LawForOffice = {
  *  for every body that the kind's records laws bind, since it is one of them. `null` for a kind that neither the
  *  profiles nor the product have.
  *
- *  An office's level is that of the entry it was made from (`seededOffice`), or of the one whose role and body, or whose
- *  body, it is named by. A role's title alone, such as "City Council", tells no level: it may be another place's. */
+ *  An office's level is that of the profile's entry it was made from (`seededOffice`), read for the office that it was
+ *  corrected to where it was (`officeReadAs`). Its name tells none: another place's office may have the same. */
 // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
 // canon:vrby7r — Reconsideration is a stage on the request; mediation, an ethics complaint and a court petition are new linked actions
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
