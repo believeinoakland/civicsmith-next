@@ -1749,6 +1749,13 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **882** [Civicsmith is to tell a correction of a paywalled standard from a new edition of it](rulings/882.md). 26 December, Bob
 - **883** [A telephone number of any country is found by a word beside it or by its shape](rulings/883.md). 26 December, a session, under Bob's delegation
 - **884** [Asked for help, a `canon` command prints it and does nothing else](rulings/884.md). 26 December, a session, under Bob's delegation
+- **885** [What was read out of an expunged document may be taken out of a bundle's files too](rulings/885.md). 26 December, a session, under Bob's delegation
+- **886** [How a project's state is worked out and told](rulings/886.md). 26 December, a session, under Bob's delegation
+- **887** [`canon` refuses an option that the command doesn't have](rulings/887.md). 26 December, a session, under Bob's delegation
+- **888** [A case names the findings beneath its own, and says how far they were looked through for contradictions](rulings/888.md). 26 December, a session, under Bob's delegation
+- **889** [The build cache's connections get five seconds before another address is tried](rulings/889.md). 26 December, a session, under Bob's delegation
+- **890** [A case is judged by composing it again, by one table of checks](rulings/890.md). 26 December, a session, under Bob's delegation
+- **891** [A rule that changed is marked beside a judgment that still stands](rulings/891.md). 26 December, Bob
 
 ### Leaning, not yet firm
 

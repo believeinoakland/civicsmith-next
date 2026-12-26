@@ -1516,7 +1516,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/calendar": {
     starting: ["RegistrationRefused", "SlotClosed"],
-    between_packages: ["DueAsk", "InForce", "LateStageCase", "MeetingSight"],
+    between_packages: ["DueAsk", "InForce", "LateStageCase", "MeetingSight", "StageChanged"],
     names: ["CalendarField", "CalendarPart", "CalendarRecordType"],
   },
   "substrate/contracts": {

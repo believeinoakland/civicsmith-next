@@ -25,3 +25,14 @@ export function* casesOf(state: State, project: Id<string> | null): Generator<Pu
     after = page.next;
   } while (after !== null);
 }
+
+/** The entries that some of a docket take back, each with that which does: a copy put back may lack the one taken back. */
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+export function takenBackIn(entries: Iterable<PublishedEntry>): ReadonlyMap<number, PublishedEntry> {
+  const taken = new Map<number, PublishedEntry>();
+  for (const one of entries) {
+    const { body } = one.says.entry;
+    if (body.kind === "take_back") taken.set(body.entry, one);
+  }
+  return taken;
+}

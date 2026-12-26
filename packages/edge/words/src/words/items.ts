@@ -613,6 +613,8 @@ export const ITEMS = {
         "Whoever sent this response took it back on {withdrawn}. Say so on the docket or, where the docket doesn't have to list it, decline it.",
       statement_owed: "Something the subject said in public elsewhere waits to be listed.",
       edition_owed: "Edition {newer} was published, and the docket doesn't say yet what changed.",
+      edition_unsure:
+        "Edition {newer} was published. The docket may say already what changed, in an entry that this copy of your team's Civicsmith doesn't have. Compare it with everything that was published before you sign anything.",
       disclosure_owed: "Something the case would have had to disclose waits to be listed.",
       contradiction_found:
         "The record holds something that contradicts a finding of edition {edition}, and neither the case nor its docket says so.",
@@ -624,8 +626,17 @@ export const ITEMS = {
       listing_chosen: "A member chose this for the public docket. An owner lists it or declines.",
       listing_unsure:
         "This may be on the docket already. Your team's Civicsmith was put back from a copy that doesn't say what these entries list: {entries}. Compare it with them before you sign anything.",
+      listing_unsure_more:
+        "This may be on the docket already. Your team's Civicsmith was put back from a copy, and not every entry that may list it can be named. Compare it with everything that was published before you sign anything.",
       not_looked_for:
         "Not everything that edition {edition} may have to disclose could be looked for, so there may be more.",
+    },
+  },
+  docket_entry_missing: {
+    name: "An entry of a case's docket may have been taken back",
+    says: {
+      taken_back_unsure:
+        "This copy of your team's Civicsmith doesn't have every entry of this docket. One that is missing may have taken an earlier entry back, and what that one listed then has to be listed again. Compare the docket with everything that was published. If an entry that this copy shows was taken back, take it back here too.",
     },
   },
   docket_placing_stopped: {

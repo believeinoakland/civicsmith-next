@@ -3,6 +3,7 @@ import { search } from "@civicsmith/slice-find";
 import { changeSelection } from "@civicsmith/slice-project-journal";
 import { drawOn } from "@civicsmith/slice-project-stances";
 import { listCases } from "@civicsmith/slice-public-read";
+import { dischargeStage } from "@civicsmith/substrate-calendar";
 import { declareRelation } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DAY, DUES, MINE, MINUTE, STRANGER, TIPS, type Who, type World } from "@civicsmith/world";
@@ -126,12 +127,11 @@ export const Cases = casesObject({
         [serves(question, TIPS), serves(pier, null), serves(award, null), serves(pier, DUES), serves(invoice, null)],
         [true, true, true, false, false],
       );
-      // Told by no feed, a document placed in a flow is met within a day.
       await w.pass(MINUTE);
       const between = at(w.clock.now());
       await placed(w, pier, "invoice", invoice);
       await w.done("ann", C.setCondition, condition([flow(pier)], { was: set.act }));
-      await w.pass(DAY + MINUTE);
+      await w.settle();
       assert.deepEqual([serves(question, TIPS), serves(pier, null)], [false, false]);
       const measured = async (who: Who, before: string | null = null) => {
         const asked = { aspiration: "ASP-x" as never, projects: [TIPS, MINE], before: before as never, limit: 10 };
@@ -152,6 +152,37 @@ export const Cases = casesObject({
       await w.done("ann", C.reopenProject, { project: TIPS, reason: "Once more." });
       await w.done("ann", C.closeProject, { ...closing, as: "abandoned" });
       assert.equal(standing(TIPS), "deactivated");
+    },
+
+  // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+  // canon:z0917b — Pursuit record
+  "a stage discharged for whoever a relation leads to is in the order of work, and measured, before the day's reading":
+    async (state, env) => {
+      const w = world(state, env);
+      const p = projectsOf(w);
+      await purchase(w);
+      const [board, pier] = [await entity(w, "body", "The harbor board"), await entity(w, "body", "Pier one")];
+      await w.done("ann", declareRelation, {
+        ...{ from: pier, to: board, kind: "member_of", justification: "The roll says so.", cites: null },
+      } as never);
+      await placed(w, pier, "award", await paper(w, "The award."));
+      await stated(w, "Whether the piers were bought lawfully.");
+      await w.done("ann", C.setCondition, condition([flow(board, { through: "member_of" })]));
+      await w.settle();
+      const measured = async () => {
+        const asked = { aspiration: "ASP-x" as never, projects: [TIPS], before: null, limit: 10 };
+        return (await C.measurements(p)(await w.as("ann"), asked))?.map((one) => one.at);
+      };
+      const serves = () => C.openGapReader(p)(pier as never, TIPS);
+      const first = at(w.clock.now());
+      assert.deepEqual([serves(), await measured()], [true, [first]]);
+      await w.pass(MINUTE);
+      const excuse = { document: await paper(w, "No invoice is owed."), reason: "It says so." };
+      await w.done("ann", dischargeStage, {
+        ...{ progression: "purchase", entity: pier, stage: "invoice", ...excuse },
+      });
+      await w.settle();
+      assert.deepEqual([serves(), await measured()], [false, [at(w.clock.now()), first]]);
     },
 
   // canon:m3nb22 — A count is a disclosure

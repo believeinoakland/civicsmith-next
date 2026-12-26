@@ -20,6 +20,7 @@ import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import { declineFiling, readFiling } from "@civicsmith/slice-docket";
+import { numbersOf, putBackAt } from "@civicsmith/slice-public-docket";
 import { CASE_KIND, type PublishedCase } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { citationNow, passageKey, passagesOf } from "./citations.ts";
@@ -36,6 +37,7 @@ import { byName, casesOwned, type Due, filingOwed, filingsDue, nameOf, newestSta
 import { type Carrying, holderOf, isCarrying } from "./removed.ts";
 import { isSession, owns, type State, sees } from "./state.ts";
 import { TOLD_CITED, TOLD_HELD, TOLD_PUBLISHED, UNDER_WAY } from "./tables.ts";
+import { isUnsure } from "./unsure.ts";
 import { accept, must, refuse } from "./values.ts";
 
 /** A kind's declaration but for what all of these say alike. */
@@ -64,6 +66,7 @@ const OWES = kind<C.DocketOwesCode>(1, {
     "response_withdrawn",
     "statement_owed",
     "edition_owed",
+    "edition_unsure",
     "disclosure_owed",
     "contradiction_found",
     "contradiction_unsure",
@@ -71,6 +74,7 @@ const OWES = kind<C.DocketOwesCode>(1, {
     "late_unsure",
     "listing_chosen",
     "listing_unsure",
+    "listing_unsure_more",
     "not_looked_for",
   ],
 });
@@ -103,12 +107,21 @@ const HELD = kind<C.StillHeldCode>(5, {
   resolves: "general_resolve",
   says: ["unlawful_still_held"],
 });
+// canon:8ghvb1 — Undetermined is a first-class answer
+const MISSING = kind<C.EntryMissingCode>(6, {
+  name: "docket_entry_missing",
+  class: "to_do",
+  aboutBody: false,
+  resolves: "general_resolve",
+  says: ["taken_back_unsure"],
+});
 export const DOCKET_SIGNING_ITEMS: typeof C.DOCKET_SIGNING_ITEMS = Object.freeze([
   OWES,
   STOPPED,
   CITED,
   PUBLISHED,
   HELD,
+  MISSING,
 ] as const);
 
 // ---- an item made ----
@@ -149,7 +162,7 @@ function owedWords(owed: C.Owed, due: Due | undefined): ItemWords<C.DocketOwesCo
     case "numbers":
       return { code: "numbers_to_compare", values: { edition: owed.edition, entry: owed.entry } };
     case "new_edition":
-      return { code: "edition_owed", values: { newer: owed.newer } };
+      return { code: isUnsure(owed) ? "edition_unsure" : "edition_owed", values: { newer: owed.newer } };
     case "contradiction": {
       const { edition, finding, standing, otherLimited } = owed;
       const values: Values = { edition, finding, standing, seen: owed.candidate !== null, otherLimited };
@@ -199,13 +212,13 @@ async function owedItems(state: State, ctx: CallContext, of: PublishedCase): Pro
     const door = isWithdrawn && !one.owed ? declining : placing;
     const words = owedWords(owed, one);
     // First that it may be listed, since what is signed twice stands twice in public.
-    const entries = one.mayBeListedAs.join(", ");
-    const unsure = { code: "listing_unsure", values: { ...words.values, entries } } as const;
+    const values = { ...words.values, entries: one.mayBeListedAs.join(", ") };
+    const unsure = { code: one.notAllNamed ? "listing_unsure_more" : "listing_unsure", values } as const;
     items.push(
       ofCase(of, {
         ...base,
         key: `${of.case}:${nameOf(owed)}`,
-        words: entries === "" ? words : unsure,
+        words: isUnsure(one) ? unsure : words,
         detail: words,
         at: one.since,
         door: [door],
@@ -215,13 +228,28 @@ async function owedItems(state: State, ctx: CallContext, of: PublishedCase): Pro
     );
   }
   // That nobody is registered to tell of other disclosures is nothing an owner can mend.
-  const untold = [...beside.untold].filter((one) => one === "contradictions" || state.lateDisclosures !== null);
-  if (untold.length > 0) {
-    const [contradictions, others] = [untold.includes("contradictions"), untold.includes("other_disclosures")];
+  const contradictions = beside.untold.has("contradictions");
+  const others = beside.untold.has("other_disclosures") && state.lateDisclosures !== null;
+  if (contradictions || others) {
     const words = { code: "not_looked_for", values: { edition: of.newest, contradictions, others } } as const;
     const door = act(placeEntry, { kind: "case", id: of.case });
     items.push(ofCase(of, { ...base, key: `${of.case}:not-looked`, words, at: of.publishedAt, door: [door] }));
   }
+  // While the numbers are to be compared, that To-do comes first. Its key says what was found, so that one put away is
+  // raised again once more is, or another copy is put back.
+  const putBack = putBackAt(state.given.publicDocket);
+  const stand = numbersOf(state.given.publicDocket, of.case);
+  if (putBack !== null && stand.numbers === "later_lost" && beside.untold.has("taken_back"))
+    items.push(
+      ofCase(of, {
+        kind: MISSING,
+        key: `${of.case}:${putBack}:${stand.entry}`,
+        words: { code: "taken_back_unsure", values: {} },
+        at: putBack,
+        addressed: base.addressed,
+        options: [act(placeEntry, { kind: "case", id: of.case })],
+      }),
+    );
   return items;
 }
 

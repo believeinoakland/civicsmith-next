@@ -1,7 +1,7 @@
-// `project-moves`: for each project, what moved on steps, on questions, in the project and on watched sources since it was
-// last looked at. It keeps which steps were taken there, whether the work is quiet, the news of watched sources still to
-// be told, and that the project's gaps must be read again. It reads with sight of everything, and nothing of it reaches a
-// member: whatever they are told is worked out under their own sight.
+// `project-moves`: for each project, what moved on steps, on questions, in the stages of flows, in the project and on
+// watched sources since it was last looked at. It keeps which steps were taken there, whether the work is quiet, the
+// news of watched sources still to be told, and that the project's gaps must be read again. It reads with sight of
+// everything, and nothing of it reaches a member: whatever they are told is worked out under their own sight.
 import { documentsAt } from "@civicsmith/intake-capture";
 import { compareInstants, type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
@@ -10,8 +10,12 @@ import { type QuestionPosition, questionsChangedAfter } from "@civicsmith/slice-
 import { type NewsPosition, newsAfter, type SourceNews, watchReader } from "@civicsmith/slice-operations";
 import { type ProjectPosition, projectChangedAfter } from "@civicsmith/slice-project-stances";
 import type { StepPosition } from "@civicsmith/slice-steps";
+import { type StageChanged, type StagePosition, stagesChangedAfter } from "@civicsmith/substrate-calendar";
 import { clearSpent, flagOf } from "./flags.ts";
+import { followed } from "./flows.ts";
+import { isFlow } from "./instances.ts";
 import { type DueProject, inOrderOfWork, type KeptName, keepAt, keptAt, positionOf } from "./kept.ts";
+import { needsHeld } from "./objective.ts";
 import { runIn, type State } from "./state.ts";
 import { NEWS, QUIET, READING } from "./tables.ts";
 import { accept, must } from "./values.ts";
@@ -57,6 +61,10 @@ const newsFeed =
     const { news, next } = newsAfter(state.given.operating, after, limit);
     return { changes: news, next };
   };
+const stagesFeed =
+  (state: State): Feed<StagePosition, StageChanged> =>
+  (after, limit) =>
+    stagesChangedAfter(state.given.calendar, after, limit);
 const stancesFeed =
   (state: State, project: Id<string>): Feed<ProjectPosition, unknown> =>
   (after, limit) =>
@@ -70,11 +78,13 @@ function moved(state: State, now: Instant) {
   const steps = once((after: StepPosition | null) => stepsSince(state, after).changes.length > 0);
   const questions = once((after: QuestionPosition | null) => questionsFeed(state)(after, 1).changes.length > 0);
   const news = once((after: NewsPosition | null) => newsFeed(state)(after, 1).changes.length > 0);
+  const stages = once((after: StagePosition | null) => stagesFeed(state)(after, 1).changes.length > 0);
   return state.given.everyProject().flatMap((project) => {
     const isMoved =
       steps(at(project, "steps")) ||
       questions(at(project, "questions")) ||
       news(at(project, "news")) ||
+      stages(at(project, "stages")) ||
       stancesFeed(state, project)(at(project, "stances"), 1).changes.length > 0;
     return isMoved ? [{ project, since: (keptAt(state, project, "moves_at") ?? now) as Instant }] : [];
   });
@@ -105,6 +115,20 @@ function newsOf(state: State, project: Id<string>, news: readonly SourceNews[]):
   });
 }
 
+/** Whether a need of the project's condition reads what was done to stages: its flow, declared anew, or an instance of it
+ *  that follows the entity the need names or one that stands in the relation to it now, as a reading asks for them. */
+async function readsStages(state: State, project: Id<string>, changes: readonly StageChanged[]): Promise<boolean> {
+  for (const need of needsHeld(state, project)) {
+    if (!isFlow(need)) continue;
+    const ofFlow = changes.filter(({ progression }) => progression === need.progression);
+    if (ofFlow.length === 0) continue;
+    if (ofFlow.some(({ did }) => did === "declared")) return true;
+    const entities = new Set<Id<string>>(await followed(state, state.whole(), need));
+    if (ofFlow.some(({ entity }) => entity !== null && entities.has(entity))) return true;
+  }
+  return false;
+}
+
 /** Keeps whether the work is quiet, where something moved in it. */
 function noteQuiet(tx: Transaction, project: Id<string>, isQuiet: boolean, now: Instant): void {
   if (isQuiet) runIn(tx, sql`INSERT OR IGNORE INTO ${QUIET} (project, since) VALUES (${project}, ${now})`);
@@ -130,12 +154,14 @@ export function movesConsumer(state: State): ConsumerSpec {
       const readSteps = once((after: StepPosition | null) => stepsSince(state, after));
       const readQuestions = once((after: QuestionPosition | null) => since(questionsFeed(state), after));
       const readNews = once((after: NewsPosition | null) => since(newsFeed(state), after));
+      const readStages = once((after: StagePosition | null) => since(stagesFeed(state), after));
       const due = inOrderOfWork(state, moved(state, now), now, HOUR, PROJECTS_AT_ONCE);
       for (const project of due) {
         const at = <P extends number>(name: KeptName) => positionOf<P>(keptAt(state, project, name));
         const steps = readSteps(at("steps"));
         const questions = readQuestions(at("questions"));
         const news = readNews(at("news"));
+        const stages = readStages(at("stages"));
         const stances = since(stancesFeed(state, project), at<ProjectPosition>("stances"));
         const drawn = new Set<Id<string>>(drawnOn(state, project));
         const isTouched =
@@ -145,6 +171,7 @@ export function movesConsumer(state: State): ConsumerSpec {
           ) ||
           questions.changes.some(({ question }) => drawn.has(question));
         const isQuiet = isTouched && (await isQuietAll(state, project));
+        const isStaged = await readsStages(state, project, stages.changes);
         const told = newsOf(state, project, news.changes);
         state.transact(ctx, project, (tx) => {
           noteTaken(tx, project, steps.changes);
@@ -156,10 +183,13 @@ export function movesConsumer(state: State): ConsumerSpec {
             );
           const [read] = state.rows(project, sql`SELECT names FROM ${READING} WHERE project = ${project}`);
           const names = new Set(read === undefined ? [] : (JSON.parse(String(read.names)) as readonly Id<string>[]));
-          if (stances.changes.length > 0 || questions.changes.some(({ question }) => names.has(question)))
+          if (isStaged || stances.changes.length > 0 || questions.changes.some(({ question }) => names.has(question)))
             runIn(tx, sql`UPDATE ${READING} SET moved = moved + 1 WHERE project = ${project}`);
           // canon:rmtktn — The consequences of a change are written before the record of the change
-          const reached = { steps: steps.next, questions: questions.next, news: news.next, stances: stances.next };
+          const reached = {
+            ...{ steps: steps.next, questions: questions.next, news: news.next },
+            ...{ stages: stages.next, stances: stances.next },
+          };
           for (const [name, position] of Object.entries(reached))
             if (position !== null) keepAt(tx, project, name as KeptName, String(position));
           keepAt(tx, project, "moves_at", now);
