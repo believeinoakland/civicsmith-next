@@ -1,7 +1,9 @@
 // What is said of a kind of action.
 import assert from "node:assert/strict";
+import type { EntityId } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { kindNow } from "../../contract.ts";
+import { entity } from "@civicsmith/world/substrate-entities";
+import { kindForOffice, kindNow } from "../../contract.ts";
 import { heldOf, world } from "./world.ts";
 
 export const Cases = casesObject({
@@ -25,5 +27,41 @@ export const Cases = casesObject({
     assert.deepEqual([own?.tier, own?.evidenceSeeking, own?.stages, own?.guide], ["undetermined", true, null, null]);
     assert.equal(kindNow(held, "other")?.evidenceSeeking, false);
     assert.equal(kindNow(held, "grand_jury"), null);
+  },
+  // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a records request goes by whose body is asked, and what can't be told to be an office's is said so": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env, { jurisdiction: "oakland-alameda" });
+    const held = heldOf(w);
+    const federal = kindNow(held, "federal_records_request");
+    assert.deepEqual([federal?.own, federal?.evidenceSeeking], ["records_request", true]);
+    assert.equal(federal?.stages?.includes("reconsideration_decision"), true);
+
+    const told = async (kind: string, name: string | null) => {
+      const office = name === null ? null : await entity(w, "office", name);
+      const its = kindForOffice(held, kind, office as EntityId | null);
+      return [its?.level, its?.venue, its?.laws.map((law) => [law.name, law.untold])];
+    };
+    const [state_, city] = ["California Public Records Act", "Oakland Sunshine Ordinance"];
+    const portal = { name: "the City's public records request portal (NextRequest)" };
+    const both = [
+      [state_, null],
+      [city, null],
+    ];
+    assert.deepEqual(await told("records_request", "City Auditor"), ["city", portal, both]);
+    assert.deepEqual(await told("records_request", "State Controller"), ["state", null, [[state_, null]]]);
+    const untold = "office_level_unknown";
+    const some = [
+      [state_, null],
+      [city, untold],
+    ];
+    assert.deepEqual(await told("records_request", "Harbour Master"), [null, { untold }, some]);
+    const [level, venue, laws] = await told("federal_records_request", null);
+    assert.deepEqual([level, laws], [null, [["Freedom of Information Act", null]]]);
+    assert.equal(venue !== null && typeof venue === "object" && "undetermined" in venue, true);
+    assert.deepEqual(await told("federal_records_request", "Controller, Finance Department"), ["city", null, []]);
   },
 });
