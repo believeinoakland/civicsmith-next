@@ -33,3 +33,22 @@ export const drafted: DraftField = { op: authored, field: "why", part: "draft" }
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
 // @ts-expect-error a draft is of the drafting part or of a case's account
 export const drafts: DraftField = { op: authored, field: "why", part: "ask" };
+
+// An op is given for a use of its own nature, with what that use must say.
+type Given<U extends ToolGiven["use"]> = Extract<ToolGiven, { readonly use: U }>;
+declare const reads: Given<"read">["reads"];
+declare const made: Given<"propose_step">["proposes"];
+export const reading: ToolGiven = { op: look, use: "read", reads, proposes: null };
+export const proposing: ToolGiven = { op: propose, use: "propose_step", reads, proposes: made };
+
+// canon:xrdpye — A member's standing question that runs without a member's act only reads
+// @ts-expect-error an op that proposes is not given as one that reads, or a run that only reads would be offered it
+export const disguised: ToolGiven = { op: propose, use: "read", reads, proposes: null };
+
+// canon:trqgam — Partial results survive, and a resumed run continues from its own log
+// @ts-expect-error an op that proposes says what it proposed, and how one sent before a stop is found
+export const untold: ToolGiven = { op: propose, use: "propose_step", reads, proposes: null };
+
+// canon:hjk254 — The assistant never reads material under a keep-away limit
+// @ts-expect-error an op that reads the record says whose words its answer holds
+export const unsaid: ToolGiven = { op: look, use: "read", reads: null, proposes: null };

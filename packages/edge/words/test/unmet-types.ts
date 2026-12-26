@@ -1411,7 +1411,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/run-kinds": {
     between_packages: ["RunOpenedBy"],
     shape: ["SaidBefore"],
-    starting: ["DraftField", "ToolGiven"],
+    starting: ["DraftField", "ProposesOf", "ToolGiven"],
   },
   "slice/seal-format": {
     between_packages: [

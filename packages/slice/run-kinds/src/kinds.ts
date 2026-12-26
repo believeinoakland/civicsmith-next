@@ -9,6 +9,11 @@ export const PART_USES: typeof PartUses = {
   // What a member asks for in their own words may be a thing to make. What is raised unasked is not among these.
   // canon:zjwnw1 — A request to the assistant is to find, to create or to act, each with its own ceremony
   // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
+  // canon:sepgak — The assistant may read any public site to plan research, and nothing it reads that way enters the record
+  // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
+  // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
+  // canon:cg7pwa — The assistant never approves a reading guide, and no guide can loosen its rules
+  // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
   ask: ["read", "web", "capture", "propose_step", "propose_standing", "propose_guide", "propose_calculation"],
   // Its words are its result, for a field or beside a document, and go nowhere else.
   draft: ["read"],
@@ -17,7 +22,21 @@ export const PART_USES: typeof PartUses = {
   // canon:bg71yn — Four roles name what the machine does when it looks: find, pursue, extract, check
   // canon:px4gjz — In a planning run the assistant drafts no letter
   // canon:0gw5ah — A plan of where to look is a proposal, never a fetch
-  check: ["read", "propose_question", "propose_step", "propose_judgment", "propose_option", "propose_redaction"],
+  // canon:edrpre — Who does what in Action: the member, the assistant and the system
+  // canon:n6hchy — Reaching a determination: a machine comparison, a member's outcome per norm
+  // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
+  // It judges no pair: it reads all that the run is over, and a judgment may see the two sides alone.
+  // canon:qtt0qv — The judgment sees only the two sides and their immediate context
+  check: [
+    "read",
+    "propose_question",
+    "propose_step",
+    "propose_comparison",
+    "propose_option",
+    "propose_for_action",
+    "propose_for_filing",
+    "propose_redaction",
+  ],
   // canon:1kymdt — The intake interview asks the same questions with or without the assistant
   interview: [],
   // canon:m115rj — The system may draft a case's account in more than one framing; the member writes the account, and it is published as theirs
@@ -26,6 +45,10 @@ export const PART_USES: typeof PartUses = {
   // canon:bg71yn — Four roles name what the machine does when it looks: find, pursue, extract, check
   // canon:vy772v — Receive suggested accounts of support
   // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
+  // canon:sepgak — The assistant may read any public site to plan research, and nothing it reads that way enters the record
+  // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
+  // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
+  // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
   investigate: [
     "read",
     "web",
@@ -41,6 +64,8 @@ export const PART_USES: typeof PartUses = {
   ],
   // canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
   // canon:0z3x76 — What the assistant may propose in extraction
+  // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
+  // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
   extract: [
     "read",
     "propose_passage",
@@ -53,6 +78,8 @@ export const PART_USES: typeof PartUses = {
   // canon:qr7tsf — The system, the AI included, takes steps, explores where switched on, has its own hunches and leads, judges finds and offers them
   // canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
   // canon:0gw5ah — A plan of where to look is a proposal, never a fetch
+  // canon:sepgak — The assistant may read any public site to plan research, and nothing it reads that way enters the record
+  // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
   explore: ["read", "web", "propose_connection", "propose_question", "propose_hypothesis", "propose_step"],
 };
 
@@ -80,7 +107,7 @@ const KINDS: { readonly [By in RunOpenedBy]: Row } = {
   interview: { reads: false, over: ANYTHING, shared: false },
   draft: { reads: false, over: ANYTHING, shared: false },
   note: { reads: false, over: ["question"], shared: false },
-  // Nobody else sees such a run, so it leaves no proposal that others would.
+  // What might be done next is its answer, on the page the member has open: they asked for nothing to be made.
   suggest: { reads: true, over: ANYTHING, shared: false },
   // canon:xrdpye — A member's standing question that runs without a member's act only reads
   standing: { reads: true, over: ANYTHING, shared: false },

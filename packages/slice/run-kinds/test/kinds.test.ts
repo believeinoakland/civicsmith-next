@@ -60,6 +60,11 @@ test("the part that plans proposes options, and no words for anybody to send or 
   assert.deepEqual(partsWith("propose_account"), ["case_account"]);
 });
 
+// canon:qtt0qv — The judgment sees only the two sides and their immediate context
+test("no part judges a pair, since a run of any part reads more than the two sides", () => {
+  assert.deepEqual(partsWith("propose_judgment"), []);
+});
+
 // canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
 test("what a document says is proposed by extracting alone, which a member asks for", () => {
   assert.deepEqual(partsWith("propose_reading"), ["extract"]);

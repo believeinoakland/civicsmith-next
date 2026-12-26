@@ -34,6 +34,7 @@ A change keeps these:
 - `runKind` alone says what kind a run is: nobody else judges by what opened a run.
 - A kind of run has the uses of its part or fewer, never another.
 - A part has a use only where its own test (`found/ai-gate`) tries the like, or the canon has the assistant propose such things. A new use of a part is judged by that, and by whom the canon has it reach.
+- No part has `propose_judgment`: a judgment sees the two sides alone, and is made only in work asked for.
 
 ## How it is built
 
