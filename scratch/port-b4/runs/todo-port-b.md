@@ -1,0 +1,71 @@
+# Port B #1 (units E, G, H only; it governs over todo-p22.md for these)
+- 26 December 2026: taken over from claude/p22-scratch. Worktrees /home/user/sm-22-<x>, made by tree-new.sh.
+- Order: E and g1 side by side; g2 once slice/determinations is on main; H lands last, when no other landing waits.
+- Bob's private rules are not on this machine (check.sh, F): told to Arch.
+- 14:35 started small-p22-e, small-p22-g1. Then small-p22-h-first: builds and checks H, does NOT land; later `python3 land.py small-p22-h fl22-h land`.
+- H built and checked, d52fc68cd, waits to land. PR 869 opened
+- 869 = g1: auto-merge turned off; waits for 868 to merge and a blind read of 90176bccc, 4024e3c8e
+- 868 on main; g2 written by small-p22-g2-first, doesn't land by itself. 869: blind2/findings.md being mended (5), then re-read by its checker
+- Arch: H lands as soon as nothing else is on its way (before g2, before Port 22's change of kernel/record expunge.ts)
+- Arch (Bob: 'Let Port B take repairs'): unit N after E, nqc19yxcy, small-p22-n.json (fetched). Out of units: one line to Arch, don't stop for good.
+- g2 written at 33cea2e3c; its two mends being read blind (p19/small-p22-g2/blind). Lands after H and 869.
+- g1 mended at 9e7f03848 (not pushed); description text in blind2/body-add.md
+- g2: blind read found 3-4 faults, being mended (blind/mend.md). g1: 9e7f03848 read by me, OK, ready to land after H.
+- 15:12 H landing started (871 open but its auto-merge is off, no shared file). E is in its landing: hold its auto-merge until H is in.
+- 874 = H, auto-merge on, merged.sh running (closes its 7 notices). Then E, then 869, then g2.
+- 15:17 unit R (Arch): tools/build-cache relay.ts, small-r, lands first when ready; tell Arch when merged
+- 876 = E, held: its nqc19yxcy mend (unit N, done within E) is being read blind. Unit N needs no run of its own.
+- H landed (874), notices closed. 869 on its way in, merged.sh running
+- unit Q (Arch): net9gvh81, slice/answer-check, small-q, branch claude/sm-22-q; its lander waits while another auto-merge is on
+- 876: W1, W2 (blind2/findings.md) being mended, not pushed; then body.md, push, auto-merge, merged.sh 876 nf4ymd91k,nqc19yxcy
+- g2 mended 499d23710 (not pushed), being re-read; the checker raises flaw notices on slice/content readContent if real
+- 869 landed, notices closed. 877 = R, auto-merge on, merged.sh running; then tell Arch (869+877). Then 876, then g2.
+- g2: second read found 2 (hidden adoption moves a member's answer; bundle doc has kept row's note), mended by abcabf...; notice n41ymbjzx raised on slice/content readContent
+- 877 landed
+- unit S (Arch): n41ymbjzx, small-s, claude/sm-22-s, lands after Port 22's claude/sm-22-k (substrate/norms) and after g2; tell Arch
+- unit T (Arch): nr107z9pb found/jurisdictions contactFinder, small-t, claude/sm-22-t, last in order. q3d2dba66 is put to Bob by Arch
+- 876 mended c55b0864e (not pushed); third read by ade2248...; then body.md, push, auto-merge, merged.sh 876 nf4ymd91k,nqc19yxcy
+- 876: third read: faults in the lost-entries part; it comes OUT of the branch and becomes its own unit (U, notice to come, slice/docket-signing docketOwes). Then land.
+- g2: 39ee79bab, third read by aaa86... judging corners (event_moved, hidden override, notes out of search until unit S's norms item). Then body.md known faults line, push, PR, merged.sh
+- 876 on its way in; merged.sh. New unit U: nrbh5qnw7 (docket-signing, lost entries): script to write once 876 is in
+- g2: last mend (event_moved; notes back as on main, flaw n21zcw8gs to be mended after S by its norms item: assign to S's follow-up). Then I read the diff, push, PR. S must NOT wait for g2 if g2 is late (it only shares the tools/world file).
+- 876 landed (E+N). Offered Arch: U nrbh5qnw7 (slice/docket-signing), V n21zcw8gs (slice/determinations, after S)
+- Arch assigned both: V n21zcw8gs right after S; U nrbh5qnw7 (small-u, claude/sm-22-u) started 15:48. Max 5 workers.
+- g2 read by me OK (1957f6061); needs a notice on Stirred (moved-and-back corner), then PR after 880 (Port 22, substrate/time) is in; merge main first and recheck
+- notice on Stirred: nn1h913mj, in body.md. Waiter b86mt8ibe: way free -> merge main, check, push, PR for g2
+- Arch 15:54: (1) the six flaws of 15:50 (interpretation 4, citing 1, datasets 1) + n21zcw8gs: ONE unit V after S, one rule one place, list every reader first. (2) small-r2 build cache, started
+- Q=881 waits for 880 (hold.sh). Question q6r65kz10 raised.
+- Arch: X = FEC headings into found/jurisdictions (sp-5.md 'found/jurisdictions, data'), after T lands (same package); OWED.md line on fec.gov out
+- ORDER (Arch, Bob's word to it): what is ready goes; a PR with failed ci or waiting for a mend holds nobody up. Port 22's main chain before ours when both ready; ours: what something waits for, what exposes (S, V), build cache, rest. 881 on its way.
+- 881 merged. g2 = PR 883 on its way
+- V started 16:20: six notices + n21zcw8gs, small-v, claude/sm-22-v on claude/sm-22-s. 882, 883 on their way (m882.log)
+- 883 HELD (Arch): mend nn1h913mj in it: flagged only where the call sees every attestation, else withheld
+- 883: f5d76b884 local; mender tries exact 'between' witnesses to end two leftover limits; then push, PATCH body, auto-merge, merged.sh 883 nn1h913mj
+- 886 (T) held: worker builds signs + FEC headings (X) into it; body-new.md; then I read, push, land, merged.sh 886 nr107z9pb. Q for Bob qa6bjj7rd raised
+- S ready (0125eb84c, left.md has description). Proposed to Arch: S before K, after 883. qprj4920v raised. Land: python3 land.py small-s fl22-s land with SAY
+- Arch: S lands now. land-fl22-s started; then merged.sh <pr> n41ymbjzx
+- 883: 3f7d67e41 local (exact rule), fourth read by aaa86; then push, PATCH body.md, auto-merge, merged.sh 883 nn1h913mj
+- 888 = S, auto-merge on, merged.sh running. 883: fourth read found 4 (readDay, participants, old pins, slow read); FRESH mender at work (abcabf0 is at 435k tokens: don't use). Checker aaa86 at 378k: last use, or a fresh one.
+- nmsnp2n9k (substrate/entities, kept text): seventh reader; NOT in V's task: add to V at its landing or a small unit after.
+- 883: NEW RULE, no record of moves: event read now vs last look; came back = told to nobody. Worker a65a8b2 told. Lands after 887 and Port 22's case-checks (merge main, settle substrate-policies.ts).
+- New: n8k331wqm (slice/case-document) after S and V, before case-signing lands. Small: `canon <command> --help` must only print help (tools/canon/cli), with any landing.
+- 886: 27dbf8ad0 + 299ca9ff9 local, being read blind (small-t/blind2); body-new.md ready; Bob's qa6bjj7rd open
+- canon --help: PR 889, auto-merge on
+- 886: blind2 found 5 on signs, being mended by a4a01847; then I read, push, PATCH body-new.md, land
+- 888: ci failed (restore, follow-readings); worker mends in sm-22-s, I push; then merged.sh 888 n41ymbjzx
+- 889 landed. 886 pushed f6cb1a6e9, read by me OK, ready; asked Arch: land before Bob answers qa6bjj7rd? then auto-merge + merged.sh 886 nr107z9pb
+- 886 auto-merge on (Arch's word)
+- 883: 93dcb9343 local (simple rule), fifth read by a fresh checker; lands after 887 + case-checks
+- 886 landed
+- W = n8k331wqm slice/case-document, small-w, claude/sm-22-w started 16:47
+- U written 75498a274: waits for 887 (edge/words items.ts); two late commits being read blind (small-u/blind2); closes nrbh5qnw7,nq3q1vx5b
+- Bob: qa6bjj7rd as recommended. qprj4920v: he wants a correction told from a new edition: own unit AFTER 888 and Port22's K, only when Arch writes that item 882's page is on main
+- 883: fifth read not clean (stirred/falls per reader). PROPOSED to Arch: divide: stirred/falls back to main's; nn1h913mj widened, own unit after success-records+dt-1 with substrate/time datedInOrder exported. HOLD until answer
+- 883 DIVIDED (Arch agreed): a65a8b2 puts stirred/falls back to main. Then I check the diff, push, PATCH body.md, land after 887+case-checks.
+- Later unit Y = nn1h913mj: after success-records+dt-1; DESIGN PAGE first, two promises with costs, sent to Arch before building.
+- U: blind2 found 2, being mended by a worker (not pushed). Then: read, push, wait for 887, PR with pr.md, merged.sh <pr> nrbh5qnw7,nq3q1vx5b
+- Unit X (Arch 16:52): nmsnp2n9k (substrate/entities resolutionsFor, keptFrom) + n6zrg9fhd (substrate/organisations RosterNotReadCode, edge/words, datasets). Branch claude/sm-22-x FROM origin/claude/sm-22-j (6e2a7ee8e) with S and V merged in, once those are finished. NO PR: Port 22's M takes the branch; tell Arch when it stands. organisations' contract has only ~120 bytes left under 100,000: shorten where added.
+- Unit C2 = item 882 (docs/engineering/slices/port/owed/882-correction-or-edition.md): after 888 + Port22 K on main, check blind.
+- Unit P = contactFinder "mob. 612 345 678" (notice on found/jurisdictions), small, blind.
+- canon refuses unknown options: doing it myself, branch claude/sm-22-opts
+- 16:58 Bob asked for a refresh session: HANDOVER-PORT-B2.md. #2 takes: canon options, mob., 882, X, nn1h913mj. I finish S, g2, U, V, W and take nothing new.
