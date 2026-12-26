@@ -121,6 +121,7 @@ import {
   registerGoverningLines as registerGoverningLinesImpl,
   registerInForceResolver as registerInForceResolverImpl,
   registerLiveDeadlines as registerLiveDeadlinesImpl,
+  registerOfficeReader as registerOfficeReaderImpl,
   stageKinds as stageKindsImpl,
 } from "./src/handle.ts";
 import { registerTimeItems as registerTimeItemsImpl, TIME_ITEMS as TIME_ITEMSImpl } from "./src/items.ts";
@@ -219,11 +220,29 @@ export const registerInForceResolver: (calendar: Calendar, resolver: InForceReso
 /** Takes the handle and the relationship kinds an office's governing calendar is found through (an office part of a
  *  body, a body part of another), and registers them; there is one set. Filled once at startup by the composition root
  *  with `substrate/organisations`' `part_of` kind. Calendar walks them upward through traverse, as of the date counted,
- *  to the nearest body whose calendar facts the profiles hold; until filled, an office's own calendar alone is read. */
+ *  to the nearest that was made from an entry of the profiles; until filled, an office's own calendar alone is read. */
 export const registerGoverningLines: (
   calendar: Calendar,
   kinds: readonly RelationshipKindName[],
 ) => Outcome<true, SlotClosed> = registerGoverningLinesImpl;
+
+/** An office as whoever holds the offices reads it: the office to read in its place, itself where it was not corrected to
+ *  another, and the profile's entry that one was made from, written `counterparties/<role>/<body>`, with the profile, or
+ *  `null` where it was made from none. */
+export type OfficeRead = {
+  readonly office: EntityId;
+  readonly rule: { readonly profile: string; readonly entry: string } | null;
+};
+
+/** The read of an office: takes the call's context and an office, and answers at once. */
+export type OfficeReader = (ctx: CallContext, office: EntityId) => OfficeRead;
+
+/** Takes the handle and the read of an office, and registers it; there is one. Filled once at startup by the
+ *  composition root from `substrate/organisations`' `officeReadAs` and `seededOffice`. `dueDate` asks it which of the
+ *  profiles' offices the one it is asked for is; until it is filled, no office is known as one of theirs. */
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+export const registerOfficeReader: (calendar: Calendar, reader: OfficeReader) => Outcome<true, SlotClosed> =
+  registerOfficeReaderImpl;
 
 /** One live deadline as its owner holds it: its id or key (the owner's, held opaque, such as an occurrence's key) and
  *  what its due date is counted from. */
@@ -866,10 +885,11 @@ export type DueDate = DueAnswer | NothingOwed;
  *  it is (`statedBy`) and its citation in its trace: no rule, office or calendar is read for it. Counted from an event,
  *  or before one, it goes by that event's status as the call may see it: nothing is owed for one canceled, and for one
  *  put off the date is undetermined (`anchor_postponed`), whatever day it still holds, until its new day is known
- *  (`Event.putOff` of `substrate/time`). A rule is counted for the level that the active profiles give the office asked
- *  for, by its role or its body, or for the one level that the venue asked at is for. Where neither tells it, an
- *  office's rule on when it counts something as received may not hold, and a date that it would move is uncertain
- *  between the two. Derived on every read and never stored: the owner of the duty or the clock
+ *  (`Event.putOff` of `substrate/time`). An office is one of the active profiles' by the entry it was made from
+ *  (`OfficeRead`), and by nothing else: its name tells nothing, since another place's office may have the same. A rule
+ *  is counted for the level that the profiles give that office, or for the one level that the venue asked at is for.
+ *  Where neither tells it, an office's rule on when it counts something as received may not hold, and a date that it
+ *  would move is uncertain between the two. Derived on every read and never stored: the owner of the duty or the clock
  *  adopts the basis, not the date. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar

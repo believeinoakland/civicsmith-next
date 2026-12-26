@@ -101,14 +101,65 @@ import type { QuestionId } from "@civicsmith/slice-inquiry";
 import type { ProjectStances } from "@civicsmith/slice-project-stances";
 import type { NoneExistsReader } from "@civicsmith/slice-projects";
 import type { StepId, Steps } from "@civicsmith/slice-steps";
-import type { OwnActsReader, SuccessId } from "@civicsmith/slice-success-records";
+import type { OwnActsReader, Successes, SuccessId } from "@civicsmith/slice-success-records";
 import type { ProgressionKey } from "@civicsmith/substrate-calendar";
 import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
-import type { TriggerSource } from "@civicsmith/substrate-obligations";
+import type { Obligations, TriggerSource } from "@civicsmith/substrate-obligations";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { TextOriginCheck } from "@civicsmith/substrate-policies";
 import type { TimelineSource } from "@civicsmith/substrate-time";
+import {
+  actionOfAct as actionOfActImpl,
+  actionOf as actionOfImpl,
+  actionsChangedAfter as actionsChangedAfterImpl,
+  actionsExpungedUnderHold as actionsExpungedUnderHoldImpl,
+  actionsHeld as actionsHeldImpl,
+  actionsNaming as actionsNamingImpl,
+  claimStands as claimStandsImpl,
+  deedsOf as deedsOfImpl,
+  entriesOf as entriesOfImpl,
+  entryOf as entryOfImpl,
+  expungeHeldWords as expungeHeldWordsImpl,
+  kindForOffice as kindForOfficeImpl,
+  kindNow as kindNowImpl,
+  linkedTo as linkedToImpl,
+  mayGoOut as mayGoOutImpl,
+  openAction as openActionImpl,
+  placeOf as placeOfImpl,
+  repliesMarked as repliesMarkedImpl,
+  responseOf as responseOfImpl,
+  responsesAfter as responsesAfterImpl,
+  ruleForOffice as ruleForOfficeImpl,
+  sightOf as sightOfImpl,
+  toldOfAction as toldOfActionImpl,
+  writeAction as writeActionImpl,
+} from "./src/bound.ts";
+import { ACTION_TEAM_TEXTS as ACTION_TEAM_TEXTSImpl } from "./src/bundle.ts";
+import {
+  ACTION_ID as ACTION_IDImpl,
+  ACTION_KEEPING_PACKAGE as ACTION_KEEPING_PACKAGEImpl,
+  ACTION_TYPES as ACTION_TYPESImpl,
+  correspondence as correspondenceImpl,
+  ENTRY_ID as ENTRY_IDImpl,
+  PAGE_MAX,
+  projectActions as projectActionsImpl,
+  responsesOf as responsesOfImpl,
+} from "./src/declare.ts";
+import {
+  actionsResting as actionsRestingImpl,
+  actionTimeline as actionTimelineImpl,
+  noneExistsReader as noneExistsReaderImpl,
+  ownActsReader as ownActsReaderImpl,
+  ownSendingCheck as ownSendingCheckImpl,
+  requestsPursued as requestsPursuedImpl,
+  requestsSent as requestsSentImpl,
+} from "./src/readers.ts";
+import {
+  ACTION_KEEPING_READINGS as ACTION_KEEPING_READINGSImpl,
+  actionKeepingRebuild as actionKeepingRebuildImpl,
+} from "./src/readings.ts";
+import { startActionKeeping as startActionKeepingImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -118,15 +169,15 @@ import type { TimelineSource } from "@civicsmith/substrate-time";
  *  who gave the team something, so none is a source's. A purge clears what belongs to the bundle purged. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
-export declare const ACTION_KEEPING_PACKAGE: PackageDeclaration<MeaningScope>;
+export const ACTION_KEEPING_PACKAGE: PackageDeclaration<MeaningScope> = ACTION_KEEPING_PACKAGEImpl;
 
 /** What its rows name, for an export. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const ACTION_KEEPING_READINGS: OwnerReadings;
+export const ACTION_KEEPING_READINGS: OwnerReadings = ACTION_KEEPING_READINGSImpl;
 
 /** An action's id kind: prefix `ACTN`, opaque, so that no gap tells of one somebody may not see. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const ACTION_ID: IdKind<"ACTN">;
+export const ACTION_ID: IdKind<"ACTN"> = ACTION_IDImpl;
 
 /** An action's id. */
 export type ActionId = Id<"ACTN">;
@@ -135,7 +186,7 @@ export type ActionId = Id<"ACTN">;
  *  kind of row, seen as its action is, so that an edge, a timeline or an obligation's trigger can name the entry. */
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const ENTRY_ID: IdKind<"CORR">;
+export const ENTRY_ID: IdKind<"CORR"> = ENTRY_IDImpl;
 
 /** The id of an entry of an action's correspondence. */
 export type EntryId = Id<"CORR">;
@@ -149,12 +200,12 @@ export type ActionState = "planned" | "active" | "awaiting" | "resolved" | "aban
  *  either way, from any of the three to an end, from an end back to `active`, and back to `planned` when the one thing
  *  sent is taken back. */
 // canon:59z3wa — An action's states
-export declare const ACTION_TYPES: readonly BundleType[];
+export const ACTION_TYPES: readonly BundleType[] = ACTION_TYPESImpl;
 
 /** What of an action a search of the team's texts may find (`registerTeamText`): its name, what it asks and what
  *  came of it. An entry, a promise, a stake and a reporter's name are read on their pages alone. */
 // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
-export declare const ACTION_TEAM_TEXTS: readonly TeamText[];
+export const ACTION_TEAM_TEXTS: readonly TeamText[] = ACTION_TEAM_TEXTSImpl;
 
 /** The hold by which held actions are read. `slice/action`'s handle is one, so that whoever is given that reads by
  *  it. */
@@ -164,7 +215,8 @@ export type HeldActions = Branded<object, "HeldActions">;
 export type HeldActionsWriter = Branded<object, "HeldActionsWriter">;
 
 /** What this package is given at startup: its store handle; its holds on ops and on the record, bound with
- *  `ACTION_TYPES`; the handles by which it says how what an action names stands; authority's readers; the active
+ *  `ACTION_TYPES`; the handles by which it says how what an action names stands, and that of obligations, by which it
+ *  tells whom a duty is of and which rule sets its day (`requestsSent`); authority's readers; the active
  *  profiles read as one; the context of the scheduler's own calls, which sees every project, for what is so and is
  *  shown to nobody; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -173,7 +225,9 @@ export type ActionKeepingStart = {
   readonly ops: PackageOps;
   readonly record: RecordHold;
   readonly determinations: Determinations;
+  readonly successes: Successes;
   readonly steps: Steps;
+  readonly obligations: Obligations;
   readonly entities: Entities;
   readonly organisations: Organisations;
   readonly stances: ProjectStances;
@@ -202,23 +256,23 @@ export type RegistrationRefused = "registration_refused";
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 // canon:trykz1 — Asking and asserting
-export declare const startActionKeeping: (
+export const startActionKeeping: (
   start: ActionKeepingStart,
 ) => Outcome<
   { readonly held: HeldActions; readonly writing: HeldActionsWriter },
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startActionKeepingImpl;
 
 /** Takes the hold, and returns what this package does over its own rows once a team's copy is put back: the feeds go
  *  on past the last position given, and what is worked out from the entries is made again. Every action, entry,
  *  promise and act is as it was. It is put back before `slice/action`. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const actionKeepingRebuild: (held: HeldActions) => OwnerRebuild;
+export const actionKeepingRebuild: (held: HeldActions) => OwnerRebuild = actionKeepingRebuildImpl;
 
 /** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
  *  number as 1. */
-export declare const ACTION_PAGE_MAX: 200;
+export const ACTION_PAGE_MAX: 200 = PAGE_MAX;
 
 /** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more that
  *  the call may see follows. */
@@ -295,9 +349,10 @@ export type Addressee =
 export type ActionKind = Branded<string, "ActionKind">;
 
 /** A kind a member can start: its key; its risk, as the profile has it, `undetermined` where it is silent or the
- *  profiles disagree; whether it seeks evidence, as the product's two requests do; whether the profile says that it
- *  thanks; its venue, or `null`; and whether a guide is held for it. It is a fact about the place, and recommends
- *  nothing. */
+ *  profiles disagree; whether it seeks evidence, as the product's two requests do, and any kind a profile gives as a
+ *  records request; whether the profile says that it thanks; the name of its venue, whosever body that is for, or
+ *  `null` where none is named; and whether a guide is held for it. It is a fact about the place, and recommends
+ *  nothing. What of it is for one office is `kindForOffice`'s to say. */
 // canon:ws0537 — See what actions are available against an office
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
 // canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
@@ -311,12 +366,15 @@ export type KindShown = {
 };
 
 /** Takes the hold and a kind's key, and returns what the product or the active profiles say of it now: what a member
- *  is shown; the stages a law gives it, and its words for how a request stands, by key, each `null` where the
- *  profile is silent; or `null` for a kind that neither has. An action whose kind is listed no more is read all the
- *  same, with its tier and its stages undetermined. Nothing else compares a kind's word, `records_request` included. */
+ *  is shown; by which of the product's own rules it goes (`own`), or `null`; the stages a law gives it, in the words of
+ *  `SentStage` and `ReceivedStage`, and its words for how a request stands, by key, each `null` where the profile is
+ *  silent; or `null` for a kind that neither has. A kind whose `shape` a profile gives as `records_request`, as a
+ *  request to a federal agency is, goes by the rules of a records request, under its own laws, stages and dates. An
+ *  action whose kind is listed no more is read all the same, with its tier and its stages undetermined. Nothing else
+ *  compares a kind's word, `records_request` included. */
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
-export declare const kindNow: (
+export const kindNow: (
   held: HeldActions,
   kind: string,
 ) =>
@@ -325,12 +383,95 @@ export declare const kindNow: (
       readonly stages: readonly string[] | null;
       readonly statuses: readonly string[] | null;
     })
-  | null;
+  | null = kindNowImpl;
 
-/** The kinds whose rules the product keeps itself. What a package above asks of a kind it asks of `kindNow`: whether it
- *  is one of these (`own`), and whether it seeks evidence. */
+/** The kinds whose rules the product keeps itself. What a package above asks of a kind it asks of `kindNow`: by the
+ *  rules of which of these it goes (`own`), and whether it seeks evidence. */
 // canon:d8jx0s — The product's own kinds of action are only records request, request for comment and other
 export type OwnActionKind = "records_request" | "request_for_comment" | "other";
+
+/** The level of the body that an office is of, as the active profiles name the offices a team deals with. They name no
+ *  federal one. */
+export type OfficeLevel = "state" | "county" | "city" | "district";
+
+/** Whom an action of a kind speaks to, as far as is known: the office it is addressed to, and the action it follows, as
+ *  a petition to a court follows the request it enforces; each `null` for none. */
+export type SpokenTo = { readonly office: EntityId | null; readonly follows: string | null };
+
+/** Why it can't be told whether something that a profile states of a kind is for the body it is judged by
+ *  (`kindForOffice`). `office_level_unknown`: neither the registry nor the profiles say of what level that body is, and
+ *  the thing isn't for every body that the kind's records laws bind. `request_unknown`: whose records were asked for
+ *  isn't known. `bodies_untold`: whose body the thing is for isn't told, as where the profiles disagree on it. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type ForOfficeUntold = "office_level_unknown" | "request_unknown" | "bodies_untold";
+
+/** Takes the hold, the call's context, a kind's key, whom an action of it speaks to, and a rule of the active profiles
+ *  for that kind, by its key; and returns whether the rule is for the body that the kind is judged by, as
+ *  `kindForOffice` has it, or why that can't be told. One that says no bodies, on a kind that no records law governs, is
+ *  for every office. */
+// canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const ruleForOffice: (
+  held: HeldActions,
+  ctx: CallContext,
+  kind: string,
+  to: SpokenTo,
+  rule: string,
+) => "theirs" | "not_theirs" | ForOfficeUntold = ruleForOfficeImpl;
+
+/** Where an action of a kind goes: the venue's name; or, of a venue that the profile can't know, why, in its words, with
+ *  its citation; or why it can't be told whether the kind's venue is the one (`untold`). It is then named only for a
+ *  kind that takes a records request to a court or the like, since that is no office's own: with the levels of the
+ *  bodies whose records it is for, or `null` where that isn't told. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type VenueForOffice =
+  | { readonly name: string }
+  | { readonly undetermined: string; readonly citation: string | null }
+  | {
+      readonly untold: ForOfficeUntold;
+      readonly named: { readonly name: string; readonly bodies: readonly (OfficeLevel | "federal")[] | null } | null;
+    };
+
+/** A records law that a kind goes under, as the profile states it: its name, level and citation; whom it binds, in
+ *  words, or `null`; and `null` where it binds the body that the kind is judged by, else why that can't be told
+ *  (`untold`), when it is not offered as one that does. */
+// canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+export type LawForOffice = {
+  readonly name: string;
+  readonly level: LawLevel;
+  readonly citation: string;
+  readonly binds: string | null;
+  readonly untold: ForOfficeUntold | null;
+};
+
+/** Takes the hold, the call's context, a kind's key and whom an action of it speaks to, and returns what the active
+ *  profiles say of that kind there, judged by one body: that of the office addressed; but where a records law governs a
+ *  kind that is no records request itself, as a petition to a court, the body whose records were asked for, which is
+ *  that of the office that the request it follows is addressed to, as far as the call sees it. Nothing then says that a
+ *  law binds the court.
+ *
+ *  It gives the level of that body, `null` where it isn't known; the kind's venue, `null` where they give none or it is
+ *  for other bodies; and the records laws it goes under, those that don't bind that body left out. No law is given
+ *  where the profiles name none, or name some that bind no body in common. A body whose level isn't known has what is
+ *  for every body that the kind's records laws bind, since it is one of them. `null` for a kind that neither the
+ *  profiles nor the product have.
+ *
+ *  An office's level is that of the profile's entry it was made from (`seededOffice`), read for the office that it was
+ *  corrected to where it was (`officeReadAs`). Its name tells none: another place's office may have the same. */
+// canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+// canon:vrby7r — Reconsideration is a stage on the request; mediation, an ethics complaint and a court petition are new linked actions
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+export const kindForOffice: (
+  held: HeldActions,
+  ctx: CallContext,
+  kind: string,
+  to: SpokenTo,
+) => {
+  readonly level: OfficeLevel | null;
+  readonly venue: VenueForOffice | null;
+  readonly laws: readonly LawForOffice[];
+} | null = kindForOfficeImpl;
 
 /** How much lasting harm a wrong filing could do: what the kind's profile says; what a member stated of this action,
  *  `undetermined` while nobody has; and what governs a filing: `not_without_counsel` where either says so, since
@@ -578,8 +719,10 @@ export type EntryIs = "sent" | "received" | "no_response";
 /** One entry of an action's correspondence as it is read. `saidBy`, `came`, `decided`, `fee`, `pressure`, `claims`
  *  and `notQuotable` are of a reply; `receipt`, `spokenBy` and `by`, the means, of a sending; each `null` where it
  *  does not apply or nothing was stated. Its dates are `slice/action-dates`', which name it. `stands` is `false` for
- *  one taken back, and it is then pressure no more. Once `expunged`, every quoted word and name of it reads `null`,
- *  which then says that it was removed. */
+ *  one taken back, and it is then pressure no more. `expunged` says that some of its words or names were removed for
+ *  good, those of a receipt or a mark stated since among them: each that was reads `null`, and any other as it is.
+ *  `withheld` says that something of it is kept from the call: a claim or what arose from it is then left out, and
+ *  words or a thing read `null`. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:svwcqz — Record correspondence: sent, received, no response, fee quotes
 // canon:8sn115 — A response's outcome is recorded in the fixed vocabulary, with the office's own wording quoted beside it
@@ -624,21 +767,22 @@ export type EntryShown = {
   readonly stands: boolean;
   readonly takenBack: { readonly by: Actor; readonly at: Instant; readonly why: Written } | null;
   readonly expunged: boolean;
+  readonly withheld: boolean;
   readonly recordedBy: Actor;
   readonly recordedAt: Instant;
 };
 
 /** Takes an action, a position (or `null`) and a limit, and answers its correspondence in the order things happened. */
 // canon:svwcqz — Record correspondence: sent, received, no response, fee quotes
-export declare const correspondence: Op<
+export const correspondence: Op<
   { readonly action: string; readonly after: string | null; readonly limit: number },
   ActionPage<EntryShown>,
   ArgumentsMalformed | ActionUnknown | PositionMalformed,
   "look"
->;
+> = correspondenceImpl;
 
 /** One reply as it stands among those of an office: its entry and action, when the team asked and when it came, what it
- *  decided, the fee it quoted, and what arose from it. */
+ *  decided, the fee it quoted, and what arose from it; and whether something of that is withheld. */
 // canon:ypzfpq — Responses to one body are shown as facts, and a pattern is never a verdict
 export type ResponseShown = {
   readonly entry: EntryId;
@@ -648,6 +792,7 @@ export type ResponseShown = {
   readonly decided: DecidedAsked | null;
   readonly fee: FeeQuote | null;
   readonly arisen: EntryShown["arisen"];
+  readonly withheld: boolean;
 };
 
 /** Takes an office, a position (or `null`) and a limit, and answers every reply to the team's actions in that office's
@@ -658,7 +803,7 @@ export type ResponseShown = {
 // canon:ypzfpq — Responses to one body are shown as facts, and a pattern is never a verdict
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 // canon:5we7sp — A fee quote is held as evidence and stays the team's correspondence
-export declare const responsesOf: Op<
+export const responsesOf: Op<
   { readonly office: string; readonly after: string | null; readonly limit: number },
   ActionPage<ResponseShown> & {
     readonly replies: number;
@@ -668,7 +813,7 @@ export declare const responsesOf: Op<
   },
   ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
->;
+> = responsesOfImpl;
 
 // ---- reading an action ----
 
@@ -678,26 +823,28 @@ export declare const responsesOf: Op<
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const sightOf: (held: HeldActions, ctx: CallContext, id: unknown) => "sees" | "opened" | null;
+export const sightOf: (held: HeldActions, ctx: CallContext, id: unknown) => "sees" | "opened" | null = sightOfImpl;
 
 /** Takes the handle, the call's context and an id from outside, and returns the action without its dates and holds,
  *  or refuses. It answers at once, so that it may be asked within a transaction, and sees what that has written. */
-export declare const actionOf: (held: HeldActions, ctx: CallContext, id: unknown) => Outcome<ActionHeld, ActionUnknown>;
+export const actionOf: (held: HeldActions, ctx: CallContext, id: unknown) => Outcome<ActionHeld, ActionUnknown> =
+  actionOfImpl;
 
 /** Takes the hold, the call's context and an entry's id from outside, and returns the entry as `correspondence`
  *  shows it, one taken back too, or refuses. It answers at once. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const entryOf: (held: HeldActions, ctx: CallContext, id: unknown) => Outcome<EntryShown, EntryUnknown>;
+export const entryOf: (held: HeldActions, ctx: CallContext, id: unknown) => Outcome<EntryShown, EntryUnknown> =
+  entryOfImpl;
 
 /** Takes the hold, the call's context and an action, and returns its whole correspondence in the order things
  *  happened, those taken back with it, or refuses. It answers at once, so that one can ask within a transaction that
  *  no reply came; and what was sent and stands is read off it. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const entriesOf: (
+export const entriesOf: (
   held: HeldActions,
   ctx: CallContext,
   action: unknown,
-) => Outcome<readonly EntryShown[], ActionUnknown>;
+) => Outcome<readonly EntryShown[], ActionUnknown> = entriesOfImpl;
 
 /** What actions are listed by, each `null` for any: a project, a kind, a state, whose move it is, an office or
  *  organization they speak to, something they rest on; and whether only those whose basis moved. */
@@ -717,13 +864,13 @@ export type ActionsBy = {
  *  id that names nothing. It answers at once. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:m3nb22 — A count is a disclosure
-export declare const actionsHeld: (
+export const actionsHeld: (
   held: HeldActions,
   ctx: CallContext,
   by: ActionsBy,
   after: string | null,
   limit: number,
-) => Outcome<ActionPage<ActionBrief>, PositionMalformed>;
+) => Outcome<ActionPage<ActionBrief>, PositionMalformed> = actionsHeldImpl;
 
 /** An action as a member who is invited to its project, and has not joined, sees it: its kind; the office, outlet or
  *  organization it speaks to, with no word a member wrote; and how it stands. */
@@ -744,12 +891,12 @@ export type ActionOutline = {
  *  is confidential or a counsel matter's, and nothing prepared, weighed or planned. */
 // canon:9k444v — Skeleton
 // canon:7cvd5p — The skeleton excludes the project's own content and participants
-export declare const projectActions: Op<
+export const projectActions: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
   ActionPage<ActionOutline>,
   ArgumentsMalformed | PositionCode | PositionMalformed,
   "look"
->;
+> = projectActionsImpl;
 
 /** Takes the hold and a document, and returns every action that names it, each with its project or `null`: as what
  *  it rests on; or by its correspondence, a receipt and an entry taken back among it, since they stay readable.
@@ -757,18 +904,18 @@ export declare const projectActions: Op<
  *  the action's documents. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 // canon:6v3f9w — Nothing named in a litigation hold is purged
-export declare const actionsNaming: (
+export const actionsNaming: (
   held: HeldActions,
   document: Id<string>,
-) => readonly { readonly action: ActionId; readonly project: Id<string> | null }[];
+) => readonly { readonly action: ActionId; readonly project: Id<string> | null }[] = actionsNamingImpl;
 
 /** Takes the hold and an action's or an entry's id, and returns its action and that one's project, or `null` for an
  *  id that names neither. Internal: it asks no caller, and what it answers is shown to nobody. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-export declare const placeOf: (
+export const placeOf: (
   held: HeldActions,
   id: Id<string>,
-) => { readonly action: ActionId; readonly project: Id<string> | null } | null;
+) => { readonly action: ActionId; readonly project: Id<string> | null } | null = placeOfImpl;
 
 /** Takes the hold, the call's context and an act's id from outside, a promise's among them, and returns the act and the
  *  action it was done on; or `null`, alike, for an id that names no act kept here, as an act on a date or a hold, and
@@ -776,17 +923,17 @@ export declare const placeOf: (
  *  wrote finds its action: `endPromise` of `slice/action`, and `expungeFromAction` of `slice/action-dates`. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const actionOfAct: (
+export const actionOfAct: (
   held: HeldActions,
   ctx: CallContext,
   act: unknown,
-) => { readonly act: ActionActId; readonly action: ActionId } | null;
+) => { readonly act: ActionActId; readonly action: ActionId } | null = actionOfActImpl;
 
 /** Takes the hold and a project, and returns the projects linked to it by a reply either arose from, itself not
  *  among them. Internal: it applies no sight, and names hidden projects. */
 // canon:dswz3g — Each recorded response sets off a re-examination of every action with the same or a linked project as its focus
 // canon:j4zh0b — A response that may itself be an infraction becomes a new suspected matter, linked both ways
-export declare const linkedTo: (held: HeldActions, project: Id<string>) => readonly Id<string>[];
+export const linkedTo: (held: HeldActions, project: Id<string>) => readonly Id<string>[] = linkedToImpl;
 
 /** Takes the hold and an action, and returns what carries its claim that a norm was broken, the first that fits: a
  *  determination it rests on that stands and finds a breach; the ground of an override; or nothing, `ungrounded`, as
@@ -796,10 +943,10 @@ export declare const linkedTo: (held: HeldActions, project: Id<string>) => reado
 // canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
 // canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
 // canon:xqks2a — Start and send
-export declare const claimStands: (
+export const claimStands: (
   held: HeldActions,
   action: Id<string>,
-) => "determination" | "override" | "ungrounded" | null;
+) => "determination" | "override" | "ungrounded" | null = claimStandsImpl;
 
 /** Takes the hold and an action, and returns whether anything of it may be in what is published, or told to a member
  *  only invited to its project: something sent under it stands, it isn't confidential, and its project is no counsel
@@ -809,26 +956,32 @@ export declare const claimStands: (
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 // canon:mdzrps — A published case's record of actions holds the team's outward acts only
 // canon:7cvd5p — The skeleton excludes the project's own content and participants
-export declare const mayGoOut: (held: HeldActions, action: Id<string>) => boolean;
+export const mayGoOut: (held: HeldActions, action: Id<string>) => boolean = mayGoOutImpl;
 
 /** Takes the hold and an action, and returns who is told of what happens to it by itself: its contact, else whoever
  *  started it, while they are active and may still see it; else its project's active owners; or `all_who_see`, for
  *  one of no project whose contact and starter have left. Internal: it applies no sight. */
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
-export declare const toldOfAction: (held: HeldActions, action: ActionId) => readonly Actor[] | "all_who_see";
+export const toldOfAction: (held: HeldActions, action: ActionId) => readonly Actor[] | "all_who_see" = toldOfActionImpl;
 
 // ---- writing an action ----
 
 /** What an action says, as it is kept: what a member stated, judged already by whoever writes it. A law that keeps
- *  its key is the one that stands under it, and one without is given a key. */
+ *  its key is the one that stands under it, and one without is given a key. A `null` in place of a citation, or of a
+ *  partner's role, leaves what that law or that partner has there as it stands, its words removed for good or not. */
 // canon:343836 — A write over a stale base is never silently applied
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
 export type ActionSays = AsWritten<
-  Pick<ActionHeld, "name" | "asks" | "copied" | "partners" | "contact" | "press" | "confidential" | "stake">
+  Pick<ActionHeld, "name" | "asks" | "copied" | "contact" | "press" | "confidential" | "stake">
 > & {
   readonly to:
     | AsWritten<Exclude<Addressee, { readonly is: "office" }>>
     | { readonly is: "office"; readonly office: EntityId };
-  readonly laws: readonly (AsWritten<Omit<LawShown, "law">> & { readonly law: LawKey | null })[];
+  readonly partners: readonly { readonly role: Wording | null; readonly of: EntityId }[];
+  readonly laws: readonly (AsWritten<Omit<LawShown, "law" | "citation">> & {
+    readonly law: LawKey | null;
+    readonly citation: Wording | null;
+  })[];
   readonly rests: readonly BasisKept[];
   readonly claimsBreach: boolean;
   readonly override: AsWritten<Pick<OverrideShown, "ground" | "reason">> | null;
@@ -849,12 +1002,12 @@ export type ActionOpening = Pick<ActionHeld, "project" | "kind" | "follows" | "s
  *  made, and makes it, `planned`, with its edges, its line in the history and in the feed. It is the one way to make
  *  one, and is undone with the caller's transaction. It waits for nothing. */
 // canon:59z3wa — An action's states
-export declare const openAction: (
+export const openAction: (
   writing: HeldActionsWriter,
   tx: Transaction,
   ctx: CallContext,
   opening: ActionOpening,
-) => ActionHeld;
+) => ActionHeld = openActionImpl;
 
 /** An entry to be recorded, judged already by whoever writes it: every part `null` that is not of its kind. `answers`
  *  is `null` where none was named: which sending it answers then follows from the rule (which entries count). */
@@ -984,7 +1137,7 @@ export type AnsweredAlready = "answered_already";
 // canon:343836 — A write over a stale base is never silently applied
 // canon:c9dcdt — State and its transitions are legal for the type
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-export declare const writeAction: (
+export const writeAction: (
   writing: HeldActionsWriter,
   tx: Transaction,
   ctx: CallContext,
@@ -1002,7 +1155,7 @@ export declare const writeAction: (
   | AnsweredAlready
   | PromiseUnknown,
   OffendingItems
->;
+> = writeActionImpl;
 
 /** Something named never held words here, or the caller may not see it; the two answer alike, and the items name each.
  *  It is no answer for words that were removed already: they are passed over, so that an act stopped midway can be
@@ -1029,20 +1182,22 @@ export type ActionWordsAsked = {
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
-export declare const expungeHeldWords: (
+export const expungeHeldWords: (
   writing: HeldActionsWriter,
   tx: Transaction,
   ctx: CallContext,
   asked: ActionWordsAsked,
   hold: HoldAnswer,
-) => Outcome<true, NothingThere | GroundIncomplete | HoldInPlace | HoldUnknown, OffendingItems>;
+) => Outcome<true, NothingThere | GroundIncomplete | HoldInPlace | HoldUnknown, OffendingItems> = expungeHeldWordsImpl;
 
 // ---- what happened ----
 
 /** One act on an action, as its history keeps it here: its id; what was done; by whom; when; the member's words, or
- *  `null`; the part it changed, or where it moved the action, or `null`; the entry it concerns, or `null`; and the
- *  kind of pressure it marked, `null` for one that said it was none and for any other act. What was done to its
- *  dates and holds is their packages' to tell. */
+ *  `null`, which of an act that recorded an entry are the entry's note; the part it changed, or where it moved the
+ *  action, or `null`; the entry it concerns, or `null`; the kind of pressure it marked, `null` for one that said it was
+ *  none and for any other act; the note of that mark, made with the recording or since, or `null`; and whether any of
+ *  its words are withheld from the call, which else read `null` once they are expunged. What was done to its dates and
+ *  holds is their packages' to tell. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export type ActionDeed = {
   readonly act: ActionActId;
@@ -1065,18 +1220,20 @@ export type ActionDeed = {
   readonly wrote: Written | null;
   readonly entry: EntryId | null;
   readonly pressure: PressureKind | null;
+  readonly marked: Written | null;
+  readonly withheld: boolean;
 };
 
 /** Takes the hold, the call's context, an action, the act to read before, or `null` for the latest, and a limit, and
  *  returns what was done to it, the newest first, or refuses. It answers at once. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-export declare const deedsOf: (
+export const deedsOf: (
   held: HeldActions,
   ctx: CallContext,
   action: unknown,
   before: { readonly at: Instant; readonly act: string } | null,
   limit: number,
-) => Outcome<readonly ActionDeed[], ActionUnknown>;
+) => Outcome<readonly ActionDeed[], ActionUnknown> = deedsOfImpl;
 
 /** A position in the feed of what happened to actions. Positions only increase. */
 export type ActionPosition = Branded<number, "ActionPosition">;
@@ -1100,11 +1257,11 @@ export type ActionChanged = {
  *  sight. */
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
-export declare const actionsChangedAfter: (
+export const actionsChangedAfter: (
   held: HeldActions,
   after: ActionPosition | null,
   limit: number,
-) => { readonly changes: readonly ActionChanged[]; readonly next: ActionPosition | null };
+) => { readonly changes: readonly ActionChanged[]; readonly next: ActionPosition | null } = actionsChangedAfterImpl;
 
 /** A reply recorded, for whoever re-examines what was planned: the entry; its action; its project, or `null`; the
  *  projects linked to it by a reply either arose from; the member whose act recorded it, by whose account the assistant
@@ -1126,11 +1283,11 @@ export type ResponseRecorded = {
  *  one given where nothing followed. Internal: it applies no sight, and names hidden projects. */
 // canon:dswz3g — Each recorded response sets off a re-examination of every action with the same or a linked project as its focus
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare const responsesAfter: (
+export const responsesAfter: (
   held: HeldActions,
   after: ActionPosition | null,
   limit: number,
-) => { readonly responses: readonly ResponseRecorded[]; readonly next: ActionPosition | null };
+) => { readonly responses: readonly ResponseRecorded[]; readonly next: ActionPosition | null } = responsesAfterImpl;
 
 /** Takes the hold, an entry to go on after, or `null` for the start, and a limit, and returns the replies that stand
  *  and are marked as pressure now, as they were recorded or since, each with its action, that one's project or `null`,
@@ -1139,7 +1296,7 @@ export declare const responsesAfter: (
  *  it applies no sight. */
 // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
-export declare const repliesMarked: (
+export const repliesMarked: (
   held: HeldActions,
   after: EntryId | null,
   limit: number,
@@ -1151,13 +1308,13 @@ export declare const repliesMarked: (
     readonly kind: PressureKind;
   }[];
   readonly next: EntryId | null;
-};
+} = repliesMarkedImpl;
 
 /** Takes the hold and an entry, and returns it as `responsesAfter` gives it, with its place in that feed; or `null` for
  *  one that is no reply, or was taken back. It answers at once, so that whoever recorded a reply can hand it on.
  *  Internal: it applies no sight, and names hidden projects. */
 // canon:dswz3g — Each recorded response sets off a re-examination of every action with the same or a linked project as its focus
-export declare const responseOf: (held: HeldActions, entry: EntryId) => ResponseRecorded | null;
+export const responseOf: (held: HeldActions, entry: EntryId) => ResponseRecorded | null = responseOfImpl;
 
 /** Words of an action expunged while a litigation hold covered them, or could not be asked: what the hold was asked
  *  of (`over`), which is the action; the project, or `null`; the ground; by whom and when; and never which words. */
@@ -1176,28 +1333,28 @@ export type ExpungedInAction = {
  *  took, in the shape `registerRemovedUnderHold` of `slice/litigation-holds` takes; and `next`, the position to read
  *  after: the one given where nothing followed. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const actionsExpungedUnderHold: (
+export const actionsExpungedUnderHold: (
   held: HeldActions,
   after: string | null,
   limit: number,
-) => { readonly removed: readonly ExpungedInAction[]; readonly next: string | null };
+) => { readonly removed: readonly ExpungedInAction[]; readonly next: string | null } = actionsExpungedUnderHoldImpl;
 
 // ---- readers the root hands on ----
 
 /** Takes the handle, and returns the reader `slice/projects` asks (`registerNoneExists`): the records requests that
  *  sought a stage of an entity's flow and were answered that no such record exists. */
-export declare const noneExistsReader: (held: HeldActions) => NoneExistsReader;
+export const noneExistsReader: (held: HeldActions) => NoneExistsReader = noneExistsReaderImpl;
 
 /** Takes the handle, and returns the source `slice/aspirations` asks (`registerPursuitSource`, under `action`): the
  *  requests made by projects that pursue an aspiration, those of one instant never parted. */
 // canon:z0917b — Pursuit record
-export declare const requestsPursued: (held: HeldActions) => PursuitSource;
+export const requestsPursued: (held: HeldActions) => PursuitSource = requestsPursuedImpl;
 
 /** Takes the handle, and returns the reader `slice/success-records` asks (`registerOwnActs`): which things of the record
  *  are the team's own act, an action, an entry of what it sent, or the document of one. A reply never is. */
 // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
 // canon:zs5006 — The body's response is evidence, and the team's own act never is
-export declare const ownActsReader: (held: HeldActions) => OwnActsReader;
+export const ownActsReader: (held: HeldActions) => OwnActsReader = ownActsReaderImpl;
 
 /** Takes the handle, and returns the lane of the timeline (`registerTimelineSource`, under `team_acts`): each
  *  sending, reply and recorded silence of an action that concerns something asked for, by its addressee, what it
@@ -1205,25 +1362,28 @@ export declare const ownActsReader: (held: HeldActions) => OwnActsReader;
  *  never sent, a confidential one or a counsel matter's. */
 // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
-export declare const actionTimeline: (held: HeldActions) => TimelineSource;
+export const actionTimeline: (held: HeldActions) => TimelineSource = actionTimelineImpl;
 
 /** Takes the handle, and returns the source obligations asks (`registerTriggerSource`, under `requests_sent`): what
- *  the team sent to an obligation's obligor by an action of a kind its rule applies to, a records request where none
- *  is stated, on the day it was received or served as recorded, and with no day while no receipt is recorded, never
- *  the day it was sent in its place. Asked for one item it answers that one, whatever its day. */
+ *  the team asked of an obligation's obligor by an action of a kind its rule applies to, any that goes by the rules of
+ *  a records request (`kindNow`) where no rule is stated, on the day it was received or served as recorded, and with no
+ *  day while no receipt is recorded, never the day it was sent in its place. What was asked is the first thing sent
+ *  under the action that stands, and each whose stage is `request`: a reminder, or a later request to waive the fee or
+ *  to reconsider, starts no such duty. A duty due by the rule on the decision of an appeal is started by each that asks
+ *  to reconsider, and by nothing else. Asked for one item it answers that one, whatever its day. */
 // canon:yref5t — A body's duty to respond is triggered by the team's own request
 // canon:8ynaf1 — A deadline in a jurisdiction's profile is a generic obligation, and a records request's clock is one occurrence of the addressed office's obligation
 // canon:687gyk — "Received" is defined once: the counterparty's receipt of the team's request
-export declare const requestsSent: (held: HeldActions) => TriggerSource;
+export const requestsSent: (held: HeldActions) => TriggerSource = requestsSentImpl;
 
 /** Takes the handle, and returns the check policies asks (`registerTextOriginCheck`, as `team_sending`): `team_sending`
  *  for the document of something the team sent, else `null`. It answers whatever the call may see, since a narrower
  *  answer would let the team's own letter pass as the body's word; it names no action. */
 // canon:xjcen7 — The team's own confirming letter is not the body's confirmation
-export declare const ownSendingCheck: (held: HeldActions) => TextOriginCheck;
+export const ownSendingCheck: (held: HeldActions) => TextOriginCheck = ownSendingCheckImpl;
 
 /** Takes the hold, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
  *  some projects (`registerRestingReader`): the actions seen by somebody outside those projects that name one of the
  *  documents, as `actionsNaming` has it. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export declare const actionsResting: (held: HeldActions) => RestingReader;
+export const actionsResting: (held: HeldActions) => RestingReader = actionsRestingImpl;

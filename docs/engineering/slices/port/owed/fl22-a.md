@@ -6,25 +6,7 @@
 
 ## Owed by others
 
-- `slice/action`, by whoever lands `claude/w14-action`: the stand-in goes, and `changeIn` can take a change of `seeks`. Lines are of that branch as it stood on 26 December 2026.
-  - `src/changing.ts`, line 9: `call` leaves the import from `@civicsmith/kernel-ops`; nothing else there uses it. Line 18: `progressionOf` in place of `readProgression`.
-  - Lines 82 to 94: `Flows` and `flowsOf` go, with their comments.
-  - `seeksOf`, line 114: the parameter `flows` goes. Lines 120 to 122 become:
-
-    ```ts
-    const flow = progressionOf(state.given.calendar, progression);
-    if (!flow.ok) return refuse("progression_unknown", atField("seeks"));
-    if (!flow.value.stages.some(({ key }) => key === stage)) return refuse("stage_unknown", atField("stage"));
-    ```
-
-    The bound of the list is judged before it, on line 116, so no more flows are read than a change may name.
-  - `changed`, line 146, and `writeChange`, line 250: the parameter `flows` goes, and what is given for it on lines 215 and 254.
-  - `changeActionRun`: line 267 goes, and `flows` on line 268.
-  - Lines 401 to 403: `NO_FLOW` goes, with its comment, and what is given for it on line 426.
-  - `CLAUDE.md`, line 75: the paragraph "A definition of a flow has to be waited for" goes.
-  - Its page `w14-action.md`, line 14: the point on `substrate/calendar` goes, since this meets it.
-  - `test/workers/replies.cases.ts`, the case of a reply "laid out by the claims the action names, by a member or in an act above", is the one that calls `changeIn`: it then shows a change of `seeks` too. That takes a records request (its action is a request for comment, which seeks nothing) and a flow, declared as `changing.cases.ts` declares `port-meeting`.
-- `slice/action-dates`, by whoever lands `claude/w14-action-dates`: the same. `ActionDatesStart` has the calendar already. That branch carries a copy of `slice/action` too, at other lines: the change above holds for whichever copy lands.
+- `slice/action-dates`, by whoever lands `claude/w14-action-dates`: `NO_FLOW`'s like goes there too, as it has in `slice/action`. `ActionDatesStart` has the calendar already. Lines are of that branch as it stood on 26 December 2026.
   - `src/proposals.ts`, line 4: `call` leaves the import. Line 20: `progressionOf` in place of `readProgression`.
   - Lines 34 to 47: `Flows` and `flowsOf` go, with their comments.
   - `judged`, line 62: the parameter `flows` goes. Lines 94 to 96 become:
@@ -44,4 +26,4 @@
 
 ## Must act
 
-- `substrate/calendar` `progressionOf` -> none: new; `slice/action` and `slice/action-dates` call it with their own code, which is not on `main`. They read only the stages' keys. Whoever comes to show the basis asks the record first whether the call may see the document it cites, as the item says.
+- `substrate/calendar` `progressionOf` -> none: new; `slice/action` and `slice/action-dates` call it with their own code. They read only the stages' keys. Whoever comes to show the basis asks the record first whether the call may see the document it cites, as the item says.

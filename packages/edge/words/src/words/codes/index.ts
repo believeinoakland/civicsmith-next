@@ -100,6 +100,7 @@ import { store, storeUnmet } from "./kernel-store.ts";
 import { work } from "./kernel-work.ts";
 import { action } from "./slice-action.ts";
 import { actionDates } from "./slice-action-dates.ts";
+import { actionKeeping } from "./slice-action-keeping.ts";
 import {
   aiAccounts,
   aiAccountsAccountLimitPer,
@@ -200,6 +201,7 @@ import {
 } from "./slice-import-keeping.ts";
 import { importLens } from "./slice-import-lens.ts";
 import { inquiry } from "./slice-inquiry.ts";
+import { litigationHolds } from "./slice-litigation-holds.ts";
 import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
 import { operations, operationsFoundUnreachableFound, operationsLookBecause } from "./slice-operations.ts";
@@ -365,6 +367,8 @@ export const VOCABULARIES = {
   work,
   action,
   "action-dates": actionDates,
+  "action-keeping": actionKeeping,
+  "litigation-holds": litigationHolds,
   "ai-catalog": aiCatalog,
   "ai-catalog.check-answer.met": aiCatalogCheckAnswerMet,
   "ai-catalog.not-offered.by": aiCatalogNotOfferedBy,

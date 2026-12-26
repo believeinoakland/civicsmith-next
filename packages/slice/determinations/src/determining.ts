@@ -11,6 +11,7 @@ import { type ArgsOf, act, type RunOf } from "./declare.ts";
 import { EFFECTS } from "./effects.ts";
 import { allOf, type Pieces } from "./evidence.ts";
 import { actingIn, determinationSeen, type Eyes } from "./eyes.ts";
+import { takeEditions } from "./feed.ts";
 import { figureName, figurePin } from "./figures.ts";
 import { findingNow, judgeFinding, pinAnew } from "./findings.ts";
 import type { FindingJudged } from "./forms.ts";
@@ -25,7 +26,7 @@ import {
   type StatedNow,
   tooMany,
 } from "./judging.ts";
-import { type DeterminationKept, keepRests, keepStood, latestLook, lineOf, restsAt } from "./kept.ts";
+import { type DeterminationKept, keepStood, latestLook, lineOf, restsAt } from "./kept.ts";
 import { actDay, normRefused } from "./norms.ts";
 import { wholeShown } from "./reading.ts";
 import { findingKey, findingNamed, isOurs, sameAct } from "./spelling.ts";
@@ -48,7 +49,7 @@ import {
   text,
   wording,
 } from "./values.ts";
-import { textOf } from "./words.ts";
+import { type Texts, textOf } from "./words.ts";
 
 type Judged<T, K extends string> = Outcome<T, K, OffendingItems>;
 
@@ -149,6 +150,7 @@ export const runSupersede: RunOf<typeof C.supersede> = (state, ctx, { determinat
       const judged = judgeStated(eyes, tx, judgedAct.value, by, prepared, kept);
       if (!judged.ok) return judged;
       judged.value.texts.set("reason", why.value);
+      takeEditions(state, tx, kept);
       const made = recorded(eyes, tx, judged.value, prepared.pieces, kept);
       if (EFFECTS.supersede.ofCured) tellCures(state, tx, kept.line);
       return accept({ determination: made });
@@ -247,8 +249,10 @@ export const runReevaluate: RunOf<typeof C.reevaluate> = async (state, ctx, args
       if (!applied.ok) return applied;
       const harm = harmReadUnder(state, kept).map(({ consequence }) => consequence);
       const { determination } = kept;
-      const look = actOn(state, tx, eyes, "reevaluate", determination, determination, new Map([["reason", why.value]]));
-      keepRests(tx, look, determination, rests.value);
+      takeEditions(state, tx, kept);
+      const texts: Texts = new Map([["reason", why.value]]);
+      const more = { rests: rests.value };
+      const look = actOn(state, tx, eyes, "reevaluate", determination, determination, texts, more);
       keepStood(tx, look, determination, stoodNow(state, tx, kept, rests.value));
       for (const [about, pins] of copiesAtLook(state, kept)) keepStood(tx, look, about, pins);
       for (const part of harm)
