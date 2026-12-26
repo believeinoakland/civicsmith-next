@@ -178,6 +178,9 @@
       "path": "../../slice/action-dates"
     },
     {
+      "path": "../../slice/action-keeping"
+    },
+    {
       "path": "../../slice/ai-accounts"
     },
     {

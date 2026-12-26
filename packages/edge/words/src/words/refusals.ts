@@ -26,6 +26,7 @@ import type * as Instance from "@civicsmith/kernel-instance";
 import type * as Members from "@civicsmith/kernel-members";
 import type * as Ops from "@civicsmith/kernel-ops";
 import type * as Provenance from "@civicsmith/kernel-provenance";
+import type * as ActionKeeping from "@civicsmith/slice-action-keeping";
 import type * as AiAccounts from "@civicsmith/slice-ai-accounts";
 import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as AiUse from "@civicsmith/slice-ai-use";
@@ -133,6 +134,7 @@ type OfOps =
   | RefusedBy<typeof Packets>
   | RefusedBy<typeof Determinations>
   | RefusedBy<typeof SuccessRecords>
+  | RefusedBy<typeof ActionKeeping>
   | RefusedBy<typeof Docket>
   | RefusedBy<typeof Export>
   | RefusedBy<typeof Filings>
