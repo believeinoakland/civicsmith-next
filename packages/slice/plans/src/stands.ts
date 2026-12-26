@@ -68,11 +68,15 @@ const wordless = (due: Due): Due =>
         },
       } as Due)
     : due;
-const LAST = "~";
-const firstDay = (due: Due): string => {
-  const days = daysOfDue(due);
-  return days?.first ?? days?.last ?? LAST;
-};
+/** The earliest first, and those of which no day is known after all others. */
+function byDay(one: { readonly due: Due }, other: { readonly due: Due }): number {
+  const [first, second] = [one, other].map(({ due }) => {
+    const days = daysOfDue(due);
+    return days?.first ?? days?.last ?? null;
+  });
+  if (first === second) return 0;
+  return second === null || (first !== null && String(first) < String(second)) ? -1 : 1;
+}
 /** Every entry of an action's clock that the call sees, `null` where it doesn't see the action. */
 const clockOf = (eyes: Eyes, action: string): readonly ClockHeld[] | null =>
   eyes.once(`clock ${action}`, () => {
@@ -134,7 +138,7 @@ export async function gathered(door: Door): Promise<StoodHeld> {
       .flatMap((action) => clockOf(eyes, action) ?? [])
       .filter(({ stands }) => AWAITED.has(stands))
       .map(({ clock, action, due }) => ({ clock, action, due: wordless(due) }))
-      .toSorted((one, other) => firstDay(one.due).localeCompare(firstDay(other.due))),
+      .toSorted(byDay),
     checkpoints: checkpoints.flat().flatMap(({ scenario, phase: { phase, due, judged, turnedOn, untold } }) => {
       if (untold) withheld.note();
       if (phase.checkpoint === null) return [];

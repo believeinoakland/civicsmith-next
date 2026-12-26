@@ -2362,6 +2362,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   for (const register of filingsReaders(filings, { authority: projects, holds: litigation, journal })) kept(register());
+  // Held by the root itself, for what it reads and gives by name.
+  const ownOps = opsOf(PLANE_PACKAGE);
   const plans = kept(
     startPlans({
       ...holds(PLANS_PACKAGE),
@@ -2373,7 +2375,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       holds: litigation,
       determinations: determining,
       profiles: jurisdiction,
-      short: shortReader({ ops: opsOf(PLANE_PACKAGE), stances, publication, importing }),
+      short: shortReader({ ops: ownOps, stances, publication, importing }),
     }),
   );
   for (const register of plansReaders(plans, { watches })) kept(register());
@@ -2603,7 +2605,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerProjectFacts(bringingIn, factsReader(pursued)));
   kept(registerOpenGaps(aspiring, openGapReader(pursued)));
   kept(registerPursuitSource(aspiring, "projects", measurements(pursued)));
-  kept(registerNoneExists(pursued, noneExistsReader(actions)));
   kept(registerAuthority(looks, "objective", objectiveReader(pursued)));
   kept(registerStakeWatcher(projects, stakeWatcher(pursued)));
   kept(registerStandingQuestions(watches, standingWatches(standing)));
@@ -2719,7 +2720,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   // ---- the feed, last, since it reads the items of every package above ----
 
   const items = itemsOf(FEED_PACKAGE, Object.values(FEED_ITEMS));
-  const reads = { record: own, ops: opsOf(PLANE_PACKAGE), reviewing };
+  const reads = { record: own, ops: ownOps, reviewing };
   const named = nameReader(reads);
   const instanceNamed: InstanceNamer = instanceNamer({
     ...{ ...reads, named, norms, steps, acts },

@@ -512,6 +512,29 @@ export const ITEMS = {
         "The escalation with {office} may move on to its next stage, by what the record holds now. Move it on, or say why not.",
     },
   },
+  plan_day_due: {
+    name: "A day your team set in a plan",
+    says: {
+      checkpoint_due: "A checkpoint of this plan is to be judged. Its day was {day}. Say whether its condition is met.",
+      review_due: "This plan is due to be looked over. Its day was {day}. Record what you decide.",
+      look_again: "This plan is paused until {day}. Look at it again: let it go on, or pause it anew.",
+      preparation_due:
+        "Something an option of this plan needs was to be ready by {day}. Say how it stands, or set another day.",
+    },
+  },
+  option_reminder: {
+    name: "A reminder you asked for",
+    says: { reminder: "You asked to be reminded on {day} of a date that an option of this plan hangs on." },
+  },
+  plan_member_left: {
+    name: "What was with somebody who left",
+    says: {
+      plan_days_of_one_who_left:
+        "{member} was to be told of days set in the plans named here, and takes no part here now. Days still to come: {days}. Take them up, or ask somebody to.",
+      milestones_of_one_who_left:
+        "{member} had asked to be reminded of milestones named here, and takes no part here now. Milestones: {milestones}. Ask to be reminded yourself if somebody should be.",
+    },
+  },
   determination_undetermined: {
     name: "A determination to look at again",
     says: {

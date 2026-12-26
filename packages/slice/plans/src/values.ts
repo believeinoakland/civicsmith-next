@@ -24,9 +24,14 @@ export function must<T>(
 
 /** The ids a refusal concerns, as its items. */
 export const naming = (...ids: readonly string[]) => ({ items: ids as readonly Id<string>[] });
-/** Anything else it tells, each by its name. */
+/** Anything else it tells, each by its name; a field at fault by its name as codes are written. */
 export const telling = (facts: Readonly<Record<string, string | number>>) => ({
-  facts: Object.entries(facts).map(([name, value]): RefusalFact => ({ name, value })),
+  facts: Object.entries(facts).map(
+    ([name, value]): RefusalFact => ({
+      name,
+      value: name === "field" ? String(value).replace(/[A-Z]/gu, (letter) => `_${letter.toLowerCase()}`) : value,
+    }),
+  ),
 });
 
 // ---- arguments ----

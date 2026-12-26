@@ -63,6 +63,7 @@ import type * as LitigationHolds from "@civicsmith/slice-litigation-holds";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
 import type * as Operations from "@civicsmith/slice-operations";
+import type * as Plans from "@civicsmith/slice-plans";
 import type * as ProjectJournal from "@civicsmith/slice-project-journal";
 import type * as ProjectStances from "@civicsmith/slice-project-stances";
 import type * as Projects from "@civicsmith/slice-projects";
@@ -155,6 +156,7 @@ type OfOps =
   | RefusedBy<typeof Packets>
   | RefusedBy<typeof Determinations>
   | RefusedBy<typeof Escalation>
+  | RefusedBy<typeof Plans>
   | RefusedBy<typeof SuccessRecords>
   | RefusedBy<typeof Action>
   | RefusedBy<typeof ActionDates>
@@ -2219,6 +2221,87 @@ export const REFUSALS = {
     "Copy it from the register's page.",
   ],
   link_answered: ["You already answered whether to keep this.", "There is nothing more to do."],
+  // Plans.
+  aside_not_so: ["This scenario is set aside already, or isn't.", "Read the plan again to see how it stands."],
+  checkpoint_not_due: [
+    "This checkpoint can't be judged yet: its phase hasn't started, its day hasn't come, or neither can be told.",
+    "Read the scenario to see what the phase waits for.",
+  ],
+  checkpoint_unknown: ["The scenario has no such phase, or that phase has no checkpoint.", "Read the scenario again."],
+  date_on_clock: [
+    "This date stands among the dates of the action that the option started.",
+    "Ask to be reminded of it there.",
+  ],
+  documenting_not_begun: [
+    "Nobody has begun to document what this option is about.",
+    "Document it first, or say why this goes before it. Any reason is taken.",
+  ],
+  matter_not_live: [
+    "This is no longer something to plan for: the question was set aside or divided, or a later determination took its place.",
+    "Choose what stands in its place.",
+  ],
+  matter_planned: [
+    "Another plan of the same project is about this already.",
+    "Work on that plan, or close it before you take this up here.",
+  ],
+  matters_malformed: [
+    "No matter is named, or one is named twice.",
+    "Name at least one thing the plan is about, each once.",
+  ],
+  not_its_determination: [
+    "This matter can't become that determination, or was never suspected first.",
+    "Choose the determination that took the earlier one's place, or add this as a matter of its own.",
+  ],
+  offer_unknown: ["What this option serves has no such offer.", "Choose one of the offers shown beside the matter."],
+  option_date_unknown: ["The option has no such date.", "Read the option again, and choose one of its dates."],
+  option_not_chosen: ["Your team hasn't chosen this option.", "Choose it first."],
+  option_not_outward: [
+    "This option speaks to nobody outside the team, so it starts no action.",
+    "Prepare it here, and mark it done.",
+  ],
+  option_started: [
+    "This option was started, so what it says stays as it is.",
+    "Change the action it started, or write another option.",
+  ],
+  option_unknown: ["The plan has no such option.", "Read the plan again, and choose one of its options."],
+  outcome_unknown: [
+    "The determination judges no such rule that you can see.",
+    "Read the determination, and choose a rule it judges.",
+  ],
+  outcome_says: [
+    "This matter was determined, and the determination says whether a rule was broken.",
+    "Judge it anew if you see it otherwise.",
+  ],
+  pause_not_so: [
+    "The plan is paused already, or isn't, or no day was set to look at it again.",
+    "Read the plan again to see how it stands.",
+  ],
+  phase_malformed: [
+    "This phase isn't described completely, has the key of another, or could only start after itself.",
+    "Check when it starts, and after which phase.",
+  ],
+  phase_option_not_chosen: [
+    "An option newly put in this phase isn't one your team has chosen.",
+    "Choose the option first, or leave it out of the phase.",
+  ],
+  plan_moved: ["The plan changed since you read it.", "Read it again, then make your change."],
+  reminder_refused: [
+    "A reminder can be asked for only of a date that a chosen option has, while its plan isn't closed.",
+    "Choose the option first, or take one of the dates it has.",
+  ],
+  requirement_missing: [
+    "An option that lobbies has to name the rule already there that it would restore or enforce.",
+    "Name that rule, or say that the option doesn't lobby.",
+  ],
+  rhythm_malformed: [
+    "How often to review the plan can't be read.",
+    "Choose how often, by the week, the month or the year.",
+  ],
+  scenario_unknown: ["The plan has no such scenario.", "Read the plan again, and choose one of its scenarios."],
+  tier_not_for_this: [
+    "How much harm a wrong filing could do is said only of a legal option.",
+    "Leave it out, or make the option a legal one.",
+  ],
   matter_unknown: ["That is not one of this plan's matters.", "Choose one the plan has."],
   not_a_reading: ["You did not bring this document in yourself.", "The member who captured it can add it."],
   not_flagged: ["Nobody has marked this for a second look.", "There is nothing more to do."],
@@ -2235,7 +2318,7 @@ export const REFUSALS = {
     "Choose one of the rules offered.",
   ],
   other_subject: ["This names something other than what is followed here.", "Follow the other thing separately."],
-  plan_closed: ["This plan has been closed.", "Reopen it, or begin another."],
+  plan_closed: ["This plan was closed, and stays closed.", "Begin another plan."],
   policy_stands: [
     "Civicsmith watches every policy your team holds until it is replaced, so nobody stops this.",
     "You can turn off being told about it.",
@@ -3845,6 +3928,14 @@ export const OWNERS_REFUSALS = {
       "Open the determination to see what it finds.",
     ],
   },
+  plans: {
+    plan_unknown: ["There is no such plan that you can see.", "Go back to the list of plans."],
+    preparation_unknown: [
+      "The plan lists nothing of that name to prepare.",
+      "Read the option again to see what it needs.",
+    ],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   "success-records": {
     case_unknown: [
       "There is no published case of this project by that name.",
@@ -4044,6 +4135,7 @@ export const OWNERS_REFUSALS = {
   "contradiction-acts": OwnRefusals<typeof ContradictionActs>;
   determinations: OwnRefusals<typeof Determinations>;
   escalation: OwnRefusals<typeof Escalation>;
+  plans: OwnRefusals<typeof Plans>;
   "success-records": OwnRefusals<typeof SuccessRecords>;
   datasets: OwnRefusals<typeof Datasets>;
   docket: OwnRefusals<typeof Docket>;

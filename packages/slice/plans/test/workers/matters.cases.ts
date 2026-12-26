@@ -173,7 +173,7 @@ export const Cases = casesObject({
       const answerBy = (await w.done("ann", stateClock, { action, entry: null, states: answer })).clock.clock;
       const prepared = async (purpose: TextPurpose) => {
         await deeds.breathe();
-        const states = { words: words("The lease of the pier."), fills: {}, marks: [], language: "en" };
+        const states = { words: words("The lease of the pier."), fills: {}, marks: [], language: "en", given: null };
         const asks = { action, purpose, states: { ...states, namesBallot: false, answerBy } };
         return (await w.done("ann", prepareText, asks)).text.text;
       };

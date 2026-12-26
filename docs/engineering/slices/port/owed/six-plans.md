@@ -1,6 +1,6 @@
 # `six-plans`: the code of `slice/plans`
 
-Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-contracts.md). Parts 1 to 5 of 6 stand: the spine; matters, and a plan opened and changed; options; scenarios; what a reply changes.
+Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-contracts.md). All six stand: the spine; matters, and a plan opened and changed; options; scenarios; what a reply changes; keeping it going, reading it, closing it, what members are told; and the join to `app/plane`, `edge/words` and `ui/find`.
 
 ## Met
 
@@ -17,8 +17,14 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - `slice/plans`: of `n81m164bb`, `OptionOrigin` tells how a proposal was taken up.
 - `slice/plans`: `n2t9pdhcp`: a mark says after which reply the change was found, is given only to who sees that reply and what the change turned on, is settled only by an act of a member who was shown it, and goes with its reply.
 - `slice/plans`: `registerConsumer` for `plan-reexamination`, `takeReminder` as a date comes to stand on the clock, `everyDutyMet` once a day, and `plansRebuild`.
+- `slice/plans`: of `np8r8egk5`, where a plan stood as it closed: each word is kept with what it turned on, and reads `undetermined` to who may not see that, but for a cure.
+- `app/plane`: `startPlans`, `registerPlanReader`, `registerMarkable` for `plan`, `plansExpungedUnderHold`, `mattersOutside` under `MATTER`, `plansResting`, the texts a search finds, the readings and the rebuild; `ShortReader` in `src/planning.ts`. With it `n4tscx3jk` is met whole here.
+- `edge/words`: the acts, items, refusals, facts and codes of `slice/plans`; `ui/find`: a plan can be marked.
+- `slice/plans`, of "Every package that raises items": the values that come with each code are below, under "Decided".
 
 ## Owed by others
+
+- `slice/action-dates`, `outwardActs`: `movedAfter` answers no `expunged`, which `SlotMoved` of `slice/case-checks` asks since, so `src/dates.ts` of `app/plane` doesn't compile. Both are of `claude/w14-action-dates`. Until that is mended there, this branch's `app/plane` fails its type-check on that one line, and on nothing else.
 
 - `slice/escalation`, `escalationHistory`: when an escalation came to a stage or a state is told by this op alone, which admits a member's session and the assistant. So the whole record's own reading, by which a phase that waits on a stage is compared after a reply, can't learn it, and nor can a call made for a member who is away: `firstReached` of `src/done.ts` answers `undetermined` there, and such a phase is never marked as opened. *Recommended:* `EscalationListed` tells it, answered at once: `reached`, each stage and state it came to with when, in order; `movesOf` of `src/done.ts` then reads that. (`89dx9s`, `g9q390`)
 
@@ -26,7 +32,8 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 
 ## Owes
 
-- `slice/plans`: part 6. `recordReview` settles by `settleReviewed` of `src/marks.ts`, where the plan still reads as the member was shown it.
+- `slice/plan-replies`: fills `registerReplyFollower`, and words what is its own in `edge/words`.
+- Whoever draws the screen of a plan says beside its litigation holds, always, that there may be others (`holdsOver`); no screen of plans exists yet, and `edge/words` holds a screen's sentence only with the screen.
 - `slice/plan-replies`: arms the scheduler once an adoption has landed, so that this is done then.
 - `slice/plans`, `repliesThatMarked`: it has no way to refuse a position it never gave, and answers an empty page. *Recommended:* say so in its comment: "a position it did not give has nothing after it". (`m3nb22`)
 - `slice/plans`, the head of its contract, "whose words": it says that a search names the act and holds no words. It can't: a search is given a bundle and no handle (`TeamText` of `slice/find`), so the title, the options and the scenarios' names stand in the plan's document in the record too, each beside the act that wrote it, and go from it, and from its earlier versions, in the commit that expunges them. *Recommended:* "Items, the history and the closing copy name the act and hold no words; what a search finds stands in the plan's document too, and goes with them." (`2tmbhk`, `5besgf`)
@@ -80,6 +87,28 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - A page of the feed of dates that touches no reminder here wakes nobody, and is passed with the next that does, or once fifty lines are unread.
 - A plan is compared again from the start where a member wrote to it meanwhile.
 
+- A day of the rhythm counts only where it is after the day of the last review, of the rhythm's setting or of the plan's going on. So one set today, from today, comes first at its next day; and a review recorded on its day ends it. Of several that came, the item and the page name the first. *Tradeoff:* a week more for a rhythm that begins the day it is set.
+- Whoever took up a day to look again did so for that pause; and a checkpoint, for the phase while it is laid out. The reviews and an item of preparation stay with who took them up.
+- Reviews may be taken up before a rhythm is set. A day of one's own is given for preparation alone, and has to be ahead: any other is `day_malformed`.
+- A day that goes to a project's owners, or to nobody, reads `with: null` on the page; the item says which. Where only some of the owners see what the day hangs on, the item names those.
+- An item about a day is shown to whoever sees the plan in full, and to nobody whom a published case alone let in: it asks for an act, and they may take none.
+- What a checkpoint asks is known by the act that wrote its condition, so that expunging the words tells nobody of the day anew.
+- The items' values: of a day, `day` and `member` (`null` for owners or nobody), and by their ids `scenario`, `phase` and `act` of a checkpoint, `option` and `act` of preparation; of a reminder, `day`, `option`, `date`, `act` and `due`; of who left, `member`, `days` and `milestones`, as counts, what they are standing in the item's instances.
+- Of a member who left the team nothing tells a project's owners when, so the item gives no instant, and its key none: one who comes back and leaves again is told of anew only where they left the project. *Tradeoff:* an owner who had put the first away isn't told again.
+- `whereItStands` lists every checkpoint still to be judged, one whose day has come too, since leaving it out would tell of nothing outstanding; and of the watches those that still run.
+- The copy kept at closing is told by the same function as the present (`standsTold`), of the same facts. A date's words and the passage it was taken from are not in it; how it was counted is shown only while it still falls the same.
+- A watch taken off a closed plan since can't be told from one withheld, so the copy leaves it out and says that something is.
+- Whether anything of a plan is withheld is, for its history and its notes, that of its page, or that an act on it isn't told to the call. What turned on a cure they may not see is never said to be.
+- An act may be listed under a matter that was taken off since, to who sees what that matter was about.
+- A plan listed by a question is about it while the matter is suspected; once determined, it is listed by the determination.
+- `slice/plans` calls `ownProjects`, `projectHistory` and `participants` of `kernel/authority` in the owner's own session, so nobody is told who left while a call is made for them.
+- `ShortReader` reads a finding of another team by `acceptedFindings` of `slice/import`, and not from its document as the contracts' page says: the same strength, answered at once and in every call. A held finding's needs a member's session or the assistant, so to the consumer it is `null` and the matter `undetermined`: such a change of support isn't marked. *Tradeoff:* it shows on the page all the same.
+- `closePlan` is `terminal` and never undone, and asks for no password: it destroys nothing.
+- `slice/restore`'s test starts nothing for this package, as for `slice/filings` and `slice/escalation`: its list of packages not started takes none that has a table made again from others.
+- `tools/world`, `intake-fetch`: a test that starts `slice/follow-readings` leaves out the stand-in for follows, as one that starts sweeps does already.
+- `edge/words`: a closed plan stays closed, so `plan_closed` no longer says to reopen it, for `slice/watches` too.
+- Two dependencies in tests alone come with the real journal and watches: `tools/world-following`, `tools/world-standing-acts`.
+
 ## Must act
 
-- `slice/plans` * -> none: what is bound stands as its contract had it.
+- `slice/plans` * -> none: what is bound stands as its contract had it. `slice/plan-replies` and `slice/assistant`, which use it, are contracts alone.

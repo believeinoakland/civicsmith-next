@@ -341,7 +341,7 @@ export const Cases = casesObject({
       const round = [phase("a", { starts: after("b") }), phase("b", { starts: after("a") })];
       assert.deepEqual(await refusal(round), ["phase_malformed", "a", "starts"]);
       assert.deepEqual(await refusal([{ ...ask, checkpoint: checkpoint(3651) }]), [
-        ...["too_many", "afterDays", 3651, 3650, "ask"],
+        ...["too_many", "after_days", 3651, 3650, "ask"],
       ]);
       const many = Array.from({ length: 51 }, (_, n) => phase(String(n)));
       assert.deepEqual(await refusal(many), ["too_many", "phases", 51, 50]);
