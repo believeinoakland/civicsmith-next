@@ -1,6 +1,6 @@
 # Splitting `slice/filings`
 
-*On paper, 25 December 2026, with its contracts written: [`slice-filings.ts`](contracts/slice-filings.ts) and [`slice-counsel-packets.ts`](contracts/slice-counsel-packets.ts). Measured on them. A blind check has read them, and what it found is mended.*
+*25 December 2026, with its contracts written, which are the two packages' now: [`slice-filings.ts`](../../../../packages/slice/filings/contract.ts) and [`slice-counsel-packets.ts`](../../../../packages/slice/counsel-packets/contract.ts). Measured on them. A blind check has read them, and what it found is mended.*
 
 **In short.** Two packages, since what the design and the rulings ask would bring the one contract to some 108 KB bound to its code.
 - `slice/filings`, **92 KB** bound: the texts the team sends, from the template to the record of the sending, with the team's templates.
