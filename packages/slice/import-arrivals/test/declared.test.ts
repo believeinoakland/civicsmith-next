@@ -33,5 +33,10 @@ test("every act is a member's at the rung its contract states, and the assistant
       .filter(({ nature }) => nature !== "authored")
       .every(({ nature, classes }) => nature === "look" && classes.join() === "interface,assistant"),
   );
-  assert.ok(acts.every(({ weight }) => weight?.rung === "reversible"));
+  // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
+  const forGood = acts.filter(({ weight }) => weight?.rung !== "reversible");
+  assert.deepEqual(
+    forGood.map(({ name, weight }) => [String(name), weight?.rung, weight?.neverUndone]),
+    [["expunge_docket_entry", "terminal", true]],
+  );
 });

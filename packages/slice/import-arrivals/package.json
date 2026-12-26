@@ -9,6 +9,8 @@
     "typecheck": "tsc -b test test/workers",
     "test": "node ../../../tools/build-cache/src/suite.ts",
     "test:bringing": "node ../../../tools/build-cache/src/suite.ts bringing",
+    "test:checking": "node ../../../tools/build-cache/src/suite.ts checking",
+    "test:docket": "node ../../../tools/build-cache/src/suite.ts docket",
     "test:files": "node ../../../tools/build-cache/src/suite.ts files"
   },
   "dependencies": {

@@ -574,7 +574,9 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const { theirs } = await published(w);
     const at = w.editionIn(await w.bring(theirs.casePage()));
+    const { imported } = at;
     const bringing = "BRING-2026-0";
+    const entry = { imported, entry: 1, ground: { ground: "unlawful_to_hold" }, reason: "x" };
     const acts: readonly (readonly [unknown, object])[] = [
       [C.importFromAddress, { address: theirs.casePage(), edition: null, into: "beside", again: false }],
       [C.openBringing, { what: { for: "missing", at }, publisher: null }],
@@ -585,6 +587,10 @@ export const Cases = casesObject({
       [C.takeUpBringing, { bringing }],
       [C.stopBringing, { bringing }],
       [C.checkAgain, { at, publisher: null }],
+      [C.watchDocket, { imported, publisher: null }],
+      [C.stopWatching, { imported }],
+      [C.readDocketNow, { imported }],
+      [C.expungeDocketEntry, entry],
     ];
     const before = await w.shown(at);
     for (const [op, args] of acts)

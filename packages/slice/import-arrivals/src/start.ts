@@ -24,11 +24,21 @@ import {
 import { bringDue, bringOn } from "./bringing.ts";
 import { forgetSaidOf, isAwaited } from "./bringings.ts";
 import * as D from "./declare.ts";
+import { expungeEntryRun } from "./expunge.ts";
 import { producer } from "./items.ts";
 import { actsSeen, mandates } from "./mandates.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { ArrivalsState, handleOf } from "./state.ts";
-import { isWatched } from "./watching.ts";
+import {
+  docketsDue,
+  entriesRun,
+  isWatched,
+  readDockets,
+  readNowRun,
+  stopRun as stopWatchingRun,
+  watchReadRun,
+  watchRun,
+} from "./watching.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
 
@@ -49,7 +59,7 @@ function consumersOf(state: ArrivalsState): readonly ConsumerSpec[] {
     due: () => due(state),
     run: (ctx) => run(state, ctx),
   });
-  return [consumer("import-bring", bringDue, bringOn)];
+  return [consumer("import-bring", bringDue, bringOn), consumer("import-dockets", docketsDue, readDockets)];
 }
 
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -112,6 +122,12 @@ export const startImportArrivals: typeof C.startImportArrivals = (start) => {
     provide(D.takeUpBringing, PARSE.takeUpBringing, takeUpRun),
     provide(D.stopBringing, PARSE.stopBringing, stopBringingRun),
     provide(D.checkAgain, PARSE.checkAgain, checkAgainRun),
+    provide(D.watchDocket, PARSE.watchDocket, watchRun),
+    provide(D.stopWatching, PARSE.stopWatching, stopWatchingRun),
+    provide(D.readDocketNow, PARSE.readDocketNow, readNowRun),
+    provide(D.docketWatch, PARSE.docketWatch, watchReadRun),
+    provide(D.docketSeen, PARSE.docketSeen, entriesRun),
+    provide(D.expungeDocketEntry, PARSE.expungeDocketEntry, expungeEntryRun),
   ];
   for (const provided of provisions) if (!provided.ok) return refuse(provided.code);
   return accept(handleOf(state));

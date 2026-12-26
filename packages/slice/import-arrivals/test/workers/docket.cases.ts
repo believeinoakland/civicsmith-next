@@ -2,6 +2,7 @@
 // it is never told as nothing having changed.
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import * as I from "@civicsmith/slice-import";
 import { publicDataPath } from "@civicsmith/slice-public-read";
 import { pauseFetching } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -19,17 +20,17 @@ import {
   world,
 } from "./support.ts";
 
-async function brought(w: World): Promise<{ theirs: Publisher; first: Packed; at: C.ImportedRef }> {
+async function brought(w: World): Promise<{ theirs: Publisher; first: Packed; at: I.ImportedRef }> {
   const theirs = await Publisher.at(w);
   const first = await pack(caseOf(), theirs.key);
   theirs.publish(first);
   return { theirs, first, at: w.editionIn(await w.bring(theirs.casePage())) };
 }
-const watch = (w: World, at: C.ImportedRef, who: "ann" | "bo" | "cy" = "bo", publisher: string | null = null) =>
+const watch = (w: World, at: I.ImportedRef, who: "ann" | "bo" | "cy" = "bo", publisher: string | null = null) =>
   w.done(who, C.watchDocket, { imported: at.imported, publisher });
-const seen = async (w: World, at: C.ImportedRef) =>
+const seen = async (w: World, at: I.ImportedRef) =>
   w.done("cy", C.docketSeen, { imported: at.imported, after: null, limit: 200 });
-const read = (w: World, at: C.ImportedRef) => w.done("cy", C.readDocketNow, { imported: at.imported });
+const read = (w: World, at: I.ImportedRef) => w.done("cy", C.readDocketNow, { imported: at.imported });
 const WITHDRAWAL = { kind: "withdrawal", reason: "We misread the minutes." };
 const newEdition = (newer: number) => ({ kind: "new_edition", newer, whatChanged: ["We corrected the date."] });
 const response = {
@@ -331,7 +332,7 @@ export const Cases = casesObject({
       second.setBy.map(({ member }) => member),
       ["bo", "cy"],
     );
-    const behind = (member: string) => C.importsStandingBehind(w.importing)(member as never);
+    const behind = (member: string) => C.importsStandingBehind(w.arrivals)(member as never);
     assert.deepEqual(await behind("bo"), []);
     w.here.left.add("bo");
     await w.settle();
@@ -584,7 +585,7 @@ export const Cases = casesObject({
     assert.ok(findings.every(({ acceptance }) => (acceptance?.raised ?? []).length === 0));
     assert.deepEqual(w.changes(), changes);
     assert.deepEqual(
-      C.movesOf(w.importing, edition.id).map(({ happened }) => happened),
+      I.movesOf(w.importing, edition.id).map(({ happened }) => happened),
       ["document_deleted"],
     );
     // Whoever read the edition before is told, before they judge it.

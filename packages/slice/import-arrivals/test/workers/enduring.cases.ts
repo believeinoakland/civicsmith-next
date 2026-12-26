@@ -5,7 +5,20 @@ import { registerMandateReader } from "@civicsmith/intake-fetch";
 import * as I from "@civicsmith/slice-import";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { type CasesEnv, caseOf, HOUR, MINUTE, type Packed, Publisher, pack, type World, world } from "./support.ts";
+import {
+  type CasesEnv,
+  caseOf,
+  DAY,
+  HOUR,
+  LEASED,
+  MINUTE,
+  newKey,
+  type Packed,
+  Publisher,
+  pack,
+  type World,
+  world,
+} from "./support.ts";
 
 /** Every file an edition of a packed case has, and its manifest. */
 const filesOf = ({ files }: Packed): number => new Set([...files.values()].map(String)).size + 1;
@@ -109,5 +122,40 @@ export const Cases = casesObject({
       assert.ok(registerMandateReader(fetching, "import", () => null).ok);
     };
     await assert.rejects(world(state, env, { before }), /registration_refused.*"package":"intake\/fetch"/);
+  },
+
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+  "a copy put back goes on: what was unchecked is checked, and a docket is read from its start": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const theirs = await Publisher.at(w);
+    theirs.publish(await pack(caseOf(), theirs.key));
+    await theirs.place({ kind: "withdrawal", reason: "We misread the minutes." });
+    const at = w.editionIn(await w.bring(theirs.casePage()));
+    await w.done("ann", C.watchDocket, { imported: at.imported, publisher: null });
+    await w.settle();
+    const other = w.editionIn(
+      await w.send((await pack(caseOf({ title: "Another" }), await newKey())).parts, {
+        for: "edition",
+        into: "apart",
+        again: false,
+      }),
+    );
+    await w.accepts(at);
+    const before = { edition: await w.shown(at), findings: await w.findings(at), changes: w.changes() };
+    w.forgets(other);
+    assert.equal((await w.shown(other)).checking, true);
+    await w.pass(DAY);
+    assert.equal((await w.shown(other)).marks.findings, 3);
+    assert.equal((await w.shown(other)).checking, false);
+    const { items, last } = await w.done("ann", C.docketSeen, { imported: at.imported, after: null, limit: 5 });
+    assert.ok(last?.outcome === "read" && last.newEntries === 0 && items.length === 1);
+    assert.deepEqual(w.changes(), before.changes);
+    assert.deepEqual(await w.findings(at), before.findings);
+    const [first] = await w.findings(at);
+    assert.ok(first !== undefined && String(first.ref.finding) === LEASED && w.accepted(first.ref)?.inForce === true);
   },
 });

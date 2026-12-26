@@ -1,6 +1,7 @@
-// What the check of an edition comes to: what differs, whose it is shown to be, what each finding lacks, and that a run
-// stopped at any point is gone on with.
+// What a check of an edition that was asked for comes to: whose it is shown to be by the page that was read for it, and
+// that a run stopped at any point is gone on with; and what is told of an acceptance once a check or an edition raises it.
 import assert from "node:assert/strict";
+import * as I from "@civicsmith/slice-import";
 import { publicDataPath } from "@civicsmith/slice-public-read";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
@@ -8,6 +9,7 @@ import {
   accepting,
   type CasesEnv,
   caseOf,
+  DAY,
   LEASE,
   LEASED,
   newKey,
@@ -20,8 +22,8 @@ import {
 } from "./support.ts";
 
 const lease = pathOf({ is: "original", material: LEASE });
-const gapsOf = async (w: World, at: C.ImportedRef, named: string | null = null) =>
-  (await w.done("ann", C.importedGaps, { at, finding: named, after: null, limit: 200 })).items;
+const gapsOf = async (w: World, at: I.ImportedRef, named: string | null = null) =>
+  (await w.done("ann", I.importedGaps, { at, finding: named, after: null, limit: 200 })).items;
 
 export const Cases = casesObject({
   // canon:bdshj6 — A package from another team proves integrity, not authorship
@@ -118,33 +120,21 @@ export const Cases = casesObject({
     assert.equal((await w.shown(w.editionIn(came ?? assert.fail()))).marks.recreated, 3);
   },
 
-  "an edition is not judged before it is checked, and what is not there is said": async (state, env: CasesEnv) => {
+  "what is not there is said, and the assistant asks for no check": async (state, env: CasesEnv) => {
     const w = await world(state, env);
     const theirs = await Publisher.at(w);
     theirs.publish(await pack(caseOf(), theirs.key));
     const at = w.editionIn(await w.bring(theirs.casePage()));
-    const other = { imported: "IMPT-2026-4k7m2p9qa3xtn6bw" as C.ImportId, edition: 1 };
+    const other = { imported: "IMPT-2026-4k7m2p9qa3xtn6bw", edition: 1 };
     const page = { after: null, limit: 5 };
-    for (const op of [
-      C.importedFindings,
-      C.importedCalculations,
-      C.importedMaterials,
-    ] as unknown as readonly (typeof C.importedFindings)[]) {
-      assert.equal(await w.refused("ann", op, { at: other, ...page }), "import_unknown");
-      assert.equal(await w.refused("ann", op, { at: { ...at, edition: 3 }, ...page }), "edition_not_held");
-      assert.equal(await w.refused("ann", op, { at, ...page, after: "0".repeat(28) }), "position_malformed");
-    }
-    for (const op of [
-      C.importedEditions,
-      C.importHistory,
-      C.docketSeen,
-    ] as unknown as readonly (typeof C.importedEditions)[]) {
-      assert.equal(await w.refused("ann", op, { imported: other.imported, ...page }), "import_unknown");
-      assert.equal(await w.refused("ann", op, { imported: at.imported, ...page, after: "x" }), "position_malformed");
-    }
-    assert.equal(await w.refused("ann", C.importedCases, { after: "x", limit: 1 }), "position_malformed");
+    assert.equal(await w.refused("ann", C.docketSeen, { imported: other.imported, ...page }), "import_unknown");
+    assert.equal(
+      await w.refused("ann", C.docketSeen, { imported: at.imported, ...page, after: "x" }),
+      "position_malformed",
+    );
+    assert.equal(await w.refused("ann", C.docketWatch, { imported: other.imported }), "import_unknown");
+    assert.equal(await w.refused("ann", C.checkAgain, { at: other, publisher: null }), "import_unknown");
     assert.equal(await w.refused("ann", C.bringings, { after: "x", limit: 1 }), "position_malformed");
-    assert.equal(await w.refused("ann", C.importedCase, { imported: "x" }), "import_unknown");
     // The assistant reads what is imported, and does nothing to it.
     assert.equal((await w.shown(at, "run")).edition, 1);
     assert.notEqual(await w.refused("run", C.checkAgain, { at, publisher: null }), "accepted");
@@ -200,7 +190,7 @@ export const Cases = casesObject({
     assert.deepEqual(gaps.map(({ is }) => is.code).sort(), ["file_missing", "publisher_not_shown"]);
     const file = gaps.filter(({ is }) => is.code === "file_missing").map(({ gap }) => gap);
     const accept = (named: readonly string[]) =>
-      w.refused("ann", C.acceptImported, {
+      w.refused("ann", I.acceptImported, {
         ...accepting(at, seen),
         findings: [LEASED],
         gaps: [{ gaps: named, says: "We asked the team, who said that it is theirs." }],
@@ -220,6 +210,68 @@ export const Cases = casesObject({
     const at = w.editionIn(await w.send([...altered.parts, ...packed.parts]));
     assert.equal((await w.shown(at)).marks.recreated, 3);
     const page = { at, list: "otherCopies", after: null, limit: 5 } as const;
-    assert.deepEqual(await w.done("ann", C.importedCheck, page), { items: [], next: null });
+    assert.deepEqual(await w.done("ann", I.importedCheck, page), { items: [], next: null });
+  },
+
+  // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
+  // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+  "a newer edition is told to whoever accepted the older, with how many questions rest on it, until it is kept": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const theirs = await Publisher.at(w);
+    const first = await pack(caseOf(), theirs.key);
+    theirs.publish(first);
+    const at = w.editionIn(await w.bring(theirs.casePage()));
+    await w.accepts(at);
+    const [held] = await w.findings(at);
+    await w.rest(await w.question(), held?.ref ?? assert.fail());
+    theirs.publish(await pack(caseOf({}, first.document), theirs.key));
+    await w.bring(theirs.casePage());
+    const raised = async () => (await w.items()).find(({ kind }) => String(kind.name) === "acceptance_raised");
+    const item = await raised();
+    assert.deepEqual(
+      [item?.summary.code, item?.summary.values.newer, item?.summary.values.questions, item?.addressed],
+      ["newer_edition", 2, 1, [{ to: "member", member: "ann" }]],
+    );
+    w.here.left.add("ann");
+    const told = (await w.items("bo")).find(({ kind }) => String(kind.name) === "acceptance_raised");
+    assert.equal(told?.addressed, "nobody_yet");
+    w.here.left.delete("ann");
+    const { seen } = await w.shown(at);
+    await w.done("ann", I.keepAcceptance, { at, seen, gaps: [], reason: "What changed is not what we rest on." });
+    assert.equal(await raised(), undefined);
+  },
+
+  // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
+  // canon:mx7hf5 — Every item carries a kind, class, subject, case, summary, detail, basis, options, when raised and any deadline
+  "an acceptance that a later check suspends or finds a gap in is told of, as of the first check that did": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const theirs = await Publisher.at(w);
+    theirs.publish(await pack(caseOf(), theirs.key));
+    const at = w.editionIn(await w.bring(theirs.casePage()));
+    await w.pass(5 * DAY);
+    await w.accepts(at);
+    await w.pass(DAY);
+    const check = async () => {
+      theirs.refresh();
+      await w.done("ann", C.checkAgain, { at, publisher: null });
+      await w.settle();
+      return (await w.shown(at)).check?.at;
+    };
+    theirs.keys = [];
+    await check();
+    assert.ok((await w.said()).some(([, code]) => code === "no_longer_recreates"));
+    theirs.keys = [{ key: theirs.key.key, revoked: true }];
+    const found = await check();
+    const raised = async () => (await w.items()).find(({ summary }) => summary.code === "gap_not_stated")?.raised.at;
+    assert.equal(await raised(), found);
+    await w.pass(DAY);
+    assert.notEqual(await check(), found);
+    assert.equal(await raised(), found);
   },
 });

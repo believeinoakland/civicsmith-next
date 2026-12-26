@@ -170,4 +170,164 @@ export const Cases = casesObject({
       ["held_back", "removed"],
     );
   },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "what a publisher said beside its editions goes too, and is not kept again when it is next read": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { theirs, at } = await brought(w);
+    await w.accepts(at);
+    const reason = "The tenant, Jo Park, asked us to.";
+    await theirs.place({ kind: "withdrawal", reason });
+    const readNow = () => w.done("ann", C.readDocketNow, { imported: at.imported });
+    await readNow();
+    const beside = { imported: at.imported, edition: null };
+    const go = (what: I.ExpungedPlace, over: object = {}) =>
+      w.refused("ann", I.expungeImported, expunging(at, what, { at: beside, ...over }));
+    const { ground, reason: why } = expunging(at, { at: "edition" });
+    const goes = (entry: number) =>
+      w.refused("ann", C.expungeDocketEntry, { imported: at.imported, entry, ground, reason: why });
+    assert.equal(await goes(4), "nothing_there");
+    assert.equal(await goes(1), "accepted");
+    assert.equal(await goes(1), "nothing_there");
+    const [entry] = (await w.done("ann", C.docketSeen, { imported: at.imported, after: null, limit: 5 })).items;
+    assert.ok(entry?.is === "expunged" && entry.kind === "withdrawal" && entry.ground === "unlawful_to_hold");
+    const { withdrawn } = (await w.shown(at)).publisher;
+    assert.ok(withdrawn !== null && typeof withdrawn.reason === "object");
+    assert.equal(await go({ at: "publisher_says" }), "accepted");
+    assert.ok(isUnsaid((await w.shown(at)).says));
+    await readNow();
+    assert.ok(isUnsaid((await w.shown(at)).says));
+    const [still] = (await w.done("ann", C.docketSeen, { imported: at.imported, after: null, limit: 5 })).items;
+    assert.equal(still?.is, "expunged");
+    assert.equal(await go({ at: "publisher_says" }), "nothing_there");
+    // What it says otherwise since is kept.
+    theirs.stake = { says: "None of us rents there now", since: "2026-12-01T00:00:00Z" };
+    theirs.refresh();
+    await readNow();
+    assert.deepEqual((await w.shown(at)).says?.matterStake, theirs.stake);
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "words of a publisher's that were expunged stay out by whichever page gives them again, and beside others": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { theirs, at } = await brought(w);
+    theirs.stake = { says: "One of us, Jo Park, rents there", since: "2026-09-03T10:00:00Z" };
+    theirs.refresh();
+    const readNow = () => w.done("ann", C.readDocketNow, { imported: at.imported });
+    await readNow();
+    const go = () =>
+      w.done(
+        "ann",
+        I.expungeImported,
+        expunging(at, { at: "publisher_says" }, { at: { imported: at.imported, edition: null } }),
+      );
+    await go();
+    // The team's own page gives its name and stake, and not its stake in the matter.
+    await w.done("ann", C.checkAgain, { at, publisher: null });
+    await w.settle();
+    assert.ok(isUnsaid((await w.shown(at)).says));
+    theirs.stake = "stake_none";
+    theirs.refresh();
+    await readNow();
+    const says = (await w.shown(at)).says;
+    assert.ok(says !== null && typeof says.identity === "object" && "expungedBy" in says.identity);
+    assert.deepEqual(
+      [says.identity.expungedBy, says.identity.ground, says.matterStake],
+      ["ann", "unlawful_to_hold", "stake_none"],
+    );
+    // A page that says nothing of the matter's stake takes back nothing of what one that does said.
+    await w.done("ann", C.checkAgain, { at, publisher: null });
+    await w.settle();
+    assert.equal((await w.shown(at)).says?.matterStake, "stake_none");
+    await go();
+    await readNow();
+    assert.ok(isUnsaid((await w.shown(at)).says));
+  },
+
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  "what brought an edition that was expunged came to nothing, and brings it back only by a member who knows": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { theirs, first, at } = await brought(w);
+    const { id } = await w.shown(at);
+    await w.done("bo", I.expungeImported, expunging(at, { at: "edition" }));
+    await w.settle();
+    // It begins again where a member takes it up.
+    const { items: ended } = await w.done("ann", C.bringings, { after: null, limit: 5 });
+    const { bringing } = ended.at(-1) ?? assert.fail();
+    assert.deepEqual([ended.length, ended.at(-1)?.state], [1, "failed"]);
+    assert.equal((await w.done("ann", C.takeUpBringing, { bringing })).state, "coming");
+    await w.settle();
+    const failed = await w.bring(theirs.casePage());
+    assert.ok(failed.state === "failed" && failed.why === "edition_expunged");
+    const back = w.editionIn(await w.bring(theirs.casePage(), { again: true }));
+    assert.deepEqual([back.imported, back.edition], [at.imported, 1]);
+    assert.notEqual((await w.shown(back)).id, id);
+    assert.equal((await w.shown(back)).title, first.document.title);
+  },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "the reason a page lists for an entry never read is expunged by its number, under the hold there was": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const theirs = await Publisher.at(w);
+    const reason = "The tenant, Jo Park, asked us to.";
+    await theirs.place({ kind: "withdrawal", reason });
+    const stampedAt = "2026-12-19T10:00:00.000Z" as never;
+    theirs.publish(await pack(caseOf(), theirs.key), {
+      stamps: [{ is: "withdrawn", entry: 1, at: stampedAt, reason }],
+    });
+    const at = w.editionIn(await w.bring(theirs.casePage()));
+    assert.equal((await w.shown(at)).publisher.listed?.reason, reason);
+    const go = (over: object = {}) =>
+      w.refused("ann", C.expungeDocketEntry, {
+        imported: at.imported,
+        entry: 1,
+        ground: UNLAWFUL,
+        reason: REASON,
+        ...over,
+      });
+    w.here.hold = true;
+    assert.equal(await go({ ground: { ground: "confidential" } }), "hold_in_place");
+    w.here.hold = null;
+    assert.equal(await go({ ground: { ground: "confidential" } }), "hold_unknown");
+    assert.equal(await go({ ground: { ground: "court_order", order: " " } }), "ground_incomplete");
+    const demand = { ground: "lawful_demand", demand: "Letter of 3 December", demandKind: "a_neighbor" };
+    assert.equal(await go({ ground: demand }), "demand_kind_unlisted");
+    assert.equal(await go({ reason: "https://news.example.org/lease" }), "text_malformed");
+    assert.equal(await go({ imported: "x" }), "import_unknown");
+    assert.equal(await go({ entry: 2 }), "nothing_there");
+    assert.equal((await w.shown(at)).publisher.listed?.reason, reason);
+    w.here.hold = true;
+    assert.equal(await go(), "accepted");
+    const listed = (await w.shown(at)).publisher.listed?.reason;
+    assert.ok(typeof listed === "object" && listed.expungedBy === "ann");
+    const { expunged, next } = C.entriesExpungedUnderHold(w.arrivals, null, 10);
+    assert.deepEqual(
+      expunged.map((one) => [one.imported, one.entry, one.ground, one.by, one.hold, one.over]),
+      [[at.imported, 1, "unlawful_to_hold", "ann", "in_place", null]],
+    );
+    assert.deepEqual(C.entriesExpungedUnderHold(w.arrivals, next, 10).expunged, []);
+    const [last] = await w.history(at);
+    assert.ok(last?.did === "expunged" && last.what === "docket_entry" && last.by === "ann");
+    // Read after that, it is kept as expunged, and what the publisher did by it stands.
+    await w.done("ann", C.readDocketNow, { imported: at.imported });
+    const [entry] = (await w.done("ann", C.docketSeen, { imported: at.imported, after: null, limit: 5 })).items;
+    assert.ok(entry?.is === "expunged" && entry.kind === "withdrawal");
+    const { withdrawn } = (await w.shown(at)).publisher;
+    assert.ok(withdrawn !== null && typeof withdrawn.reason === "object");
+    w.here.idle.add("ann");
+    assert.equal(await go(), "capability_missing");
+  },
 });

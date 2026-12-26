@@ -89,14 +89,21 @@ import {
   bringings as bringingsImpl,
   checkAgain as checkAgainImpl,
   completeWith as completeWithImpl,
+  docketSeen as docketSeenImpl,
+  docketWatch as docketWatchImpl,
+  expungeDocketEntry as expungeDocketEntryImpl,
   finishFiles as finishFilesImpl,
   IMPORT_ARRIVALS_PACKAGE as IMPORT_ARRIVALS_PACKAGEImpl,
   importFromAddress as importFromAddressImpl,
   openBringing as openBringingImpl,
   putPiece as putPieceImpl,
+  readDocketNow as readDocketNowImpl,
   stopBringing as stopBringingImpl,
+  stopWatching as stopWatchingImpl,
   takeUpBringing as takeUpBringingImpl,
+  watchDocket as watchDocketImpl,
 } from "./src/declare.ts";
+import { entriesExpungedUnderHold as entriesExpungedUnderHoldImpl } from "./src/expunge.ts";
 import { armImports as armImportsImpl, importsStandingBehind as importsStandingBehindImpl } from "./src/handle.ts";
 import { BRINGING_ID as BRINGING_IDImpl, DOCKET_WATCH_ID as DOCKET_WATCH_IDImpl } from "./src/ids.ts";
 import {
@@ -608,50 +615,50 @@ export type PublisherUnknown = "publisher_unknown";
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 // canon:sar4ax — The member watches the publisher's docket; a new edition or a withdrawal reaches everything that relies on it
 // canon:7wqekr — Watch the publisher's docket for new editions and corrections
-export declare const watchDocket: Op<
+export const watchDocket: Op<
   { readonly imported: string; readonly publisher: string | null },
   DocketWatch,
   ArgumentsMalformed | NotASession | CapabilityMissing | ImportUnknown | AddressCode | PublisherUnknown,
   "authored"
->;
+> = watchDocketImpl;
 /** The caller set no watch of the case, and it is watched by others or by nobody. */
 export type NotWatching = "not_watching";
 /** Takes an imported case and ends the caller's own watch of it, whatever they may do otherwise; the docket is read no
  *  longer once nobody watches. What was read stays. */
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
-export declare const stopWatching: Op<
+export const stopWatching: Op<
   { readonly imported: string },
   { readonly watch: DocketWatch | null },
   ArgumentsMalformed | NotASession | ImportUnknown | NotWatching,
   "authored"
->;
+> = stopWatchingImpl;
 /** Takes an imported case, watched or not, and reads its publisher's docket now, as this member's own act, answering
  *  what came of it. A docket never watched is asked at the address the case came from, or its signed text gives. */
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
-export declare const readDocketNow: Op<
+export const readDocketNow: Op<
   { readonly imported: string },
   DocketRead,
   ArgumentsMalformed | NotASession | CapabilityMissing | ImportUnknown | PublisherUnknown,
   "authored"
->;
+> = readDocketNowImpl;
 /** Takes an imported case and answers its watch, or `null` where nobody watches it. */
-export declare const docketWatch: Op<
+export const docketWatch: Op<
   { readonly imported: string },
   { readonly watch: DocketWatch | null },
   ArgumentsMalformed | ImportUnknown,
   "look"
->;
+> = docketWatchImpl;
 /** Takes an imported case, a position (or `null`) and a limit, and answers every entry of its publisher's docket read
  *  here, oldest first, with the last reading, so that none listed is never read as none there. */
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
-export declare const docketSeen: Op<
+export const docketSeen: Op<
   { readonly imported: string; readonly after: string | null; readonly limit: number },
   ImportPage<EntrySeen> & { readonly last: DocketRead | null },
   ArgumentsMalformed | ImportUnknown | PositionMalformed,
   "look"
->;
+> = docketSeenImpl;
 
 // ---- removing what may not be held ----
 
@@ -669,7 +676,7 @@ export declare const docketSeen: Op<
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const expungeDocketEntry: Op<
+export const expungeDocketEntry: Op<
   { readonly imported: string; readonly entry: number; readonly ground: ExpungeGround; readonly reason: string },
   { readonly expunged: true },
   | ArgumentsMalformed
@@ -683,7 +690,7 @@ export declare const expungeDocketEntry: Op<
   | HoldUnknown
   | TextMalformed,
   "authored"
->;
+> = expungeDocketEntryImpl;
 /** A position in the feed below. Positions only increase, and are no count. */
 export type EntryPosition = Branded<number, "EntryPosition">;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the entries expunged so
@@ -691,7 +698,7 @@ export type EntryPosition = Branded<number, "EntryPosition">;
  *  the hold was asked of, by which its placers are found: `null`, any hold in the team. Internal: it applies no
  *  sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const entriesExpungedUnderHold: (
+export const entriesExpungedUnderHold: (
   arrivals: ImportArrivals,
   after: EntryPosition | null,
   limit: number,
@@ -707,7 +714,7 @@ export declare const entriesExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: EntryPosition | null;
-};
+} = entriesExpungedUnderHoldImpl;
 
 // ---- for the packages below and above ----
 

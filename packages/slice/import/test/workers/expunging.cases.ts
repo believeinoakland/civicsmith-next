@@ -145,45 +145,6 @@ export const Cases = casesObject({
     assert.deepEqual([await told("bo"), await told("ann")], [["flag", "acceptance"], ["acceptance"]]);
   },
 
-  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  "what a publisher said beside its editions goes too, and is not kept again when it is next read": async (
-    state,
-    env: CasesEnv,
-  ) => {
-    const w = await world(state, env);
-    const { theirs, at } = await brought(w);
-    await w.accepts(at);
-    const reason = "The tenant, Jo Park, asked us to.";
-    await theirs.place({ kind: "withdrawal", reason });
-    const readNow = () => w.done("ann", C.readDocketNow, { imported: at.imported });
-    await readNow();
-    const beside = { imported: at.imported, edition: null };
-    const go = (what: C.ExpungedPlace, over: object = {}) =>
-      w.refused("ann", C.expungeImported, expunging(at, what, { at: beside, ...over }));
-    const { ground, reason: why } = expunging(at, { at: "edition" });
-    const goes = (entry: number) =>
-      w.refused("ann", C.expungeDocketEntry, { imported: at.imported, entry, ground, reason: why });
-    assert.equal(await goes(4), "nothing_there");
-    assert.equal(await goes(1), "accepted");
-    assert.equal(await goes(1), "nothing_there");
-    const [entry] = (await w.done("ann", C.docketSeen, { imported: at.imported, after: null, limit: 5 })).items;
-    assert.ok(entry?.is === "expunged" && entry.kind === "withdrawal" && entry.ground === "unlawful_to_hold");
-    const { withdrawn } = (await w.shown(at)).publisher;
-    assert.ok(withdrawn !== null && typeof withdrawn.reason === "object");
-    assert.equal(await go({ at: "publisher_says" }), "accepted");
-    assert.ok(isUnsaid((await w.shown(at)).says));
-    await readNow();
-    assert.ok(isUnsaid((await w.shown(at)).says));
-    const [still] = (await w.done("ann", C.docketSeen, { imported: at.imported, after: null, limit: 5 })).items;
-    assert.equal(still?.is, "expunged");
-    assert.equal(await go({ at: "publisher_says" }), "nothing_there");
-    // What it says otherwise since is kept.
-    theirs.stake = { says: "None of us rents there now", since: "2026-12-01T00:00:00Z" };
-    theirs.refresh();
-    await readNow();
-    assert.deepEqual((await w.shown(at)).says?.matterStake, theirs.stake);
-  },
-
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   "under a hold the confidential ground waits, and the others go on and are told": async (state, env: CasesEnv) => {
     const w = await world(state, env);
@@ -225,46 +186,6 @@ export const Cases = casesObject({
       await w.refused("run", C.expungeImported, expunging(at, { at: "edition" })).then((code) => code !== "accepted"),
       true,
     );
-  },
-
-  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  "words of a publisher's that were expunged stay out by whichever page gives them again, and beside others": async (
-    state,
-    env: CasesEnv,
-  ) => {
-    const w = await world(state, env);
-    const { theirs, at } = await brought(w);
-    theirs.stake = { says: "One of us, Jo Park, rents there", since: "2026-09-03T10:00:00Z" };
-    theirs.refresh();
-    const readNow = () => w.done("ann", C.readDocketNow, { imported: at.imported });
-    await readNow();
-    const go = () =>
-      w.done(
-        "ann",
-        C.expungeImported,
-        expunging(at, { at: "publisher_says" }, { at: { imported: at.imported, edition: null } }),
-      );
-    await go();
-    // The team's own page gives its name and stake, and not its stake in the matter.
-    await w.done("ann", C.checkAgain, { at, publisher: null });
-    await w.settle();
-    assert.ok(isUnsaid((await w.shown(at)).says));
-    theirs.stake = "stake_none";
-    theirs.refresh();
-    await readNow();
-    const says = (await w.shown(at)).says;
-    assert.ok(says !== null && typeof says.identity === "object" && "expungedBy" in says.identity);
-    assert.deepEqual(
-      [says.identity.expungedBy, says.identity.ground, says.matterStake],
-      ["ann", "unlawful_to_hold", "stake_none"],
-    );
-    // A page that says nothing of the matter's stake takes back nothing of what one that does said.
-    await w.done("ann", C.checkAgain, { at, publisher: null });
-    await w.settle();
-    assert.equal((await w.shown(at)).says?.matterStake, "stake_none");
-    await go();
-    await readNow();
-    assert.ok(isUnsaid((await w.shown(at)).says));
   },
 
   // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
