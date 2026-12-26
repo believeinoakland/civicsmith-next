@@ -1,7 +1,7 @@
 // The contract's own record: its kinds, recording it, correcting its kind, and reading it with its parties.
 import assert from "node:assert/strict";
-import { canonicalJson } from "@civicsmith/kernel-grammar";
-import { promote } from "@civicsmith/kernel-record";
+import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
+import { focusOf, promote } from "@civicsmith/kernel-record";
 import { append, declareTable, read, run, sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -54,6 +54,7 @@ export const Cases = casesObject({
 
   // canon:zhr87p — A contract's own record is one per contract entity, keyed by that entity, with its kind
   // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
+  // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
   "a contract's record is keyed by its entity, with no terms and its period not stated, and needs no party": async (
     s,
   ) => {
@@ -79,6 +80,7 @@ export const Cases = casesObject({
       ...expected,
       parties: { parties: "unread", refused: null },
     });
+    assert.deepEqual(value(focusOf(w.record, "CTR-2026-0001" as Id<string>)), []);
   },
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration

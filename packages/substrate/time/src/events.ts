@@ -52,6 +52,7 @@ import {
   DATED_FACT,
   EARNED,
   EVENT,
+  GONE,
   PARTICIPANT,
   PASSAGE_ON,
   RELATION,
@@ -347,13 +348,13 @@ export type DatedAttestation = {
 /** The dated attestations of an event in the order in which they govern its when: those a member chose, the latest
  *  choice first, and then all in the order held. The first governs; among those a call may see, the first it sees does,
  *  as though the event held no other. One that a purge took, with its dated fact or with the document its passage is of,
- *  gives none, and a choice of it counts for nothing, since nobody may see it any more; one of a source's row that now states no date leaves the first held to govern. */
+ *  or that rests on a document marked expunged (`GONE`), gives none, and a choice of it counts for nothing, since nobody may see it any more; one of a source's row that now states no date leaves the first held to govern. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export function datedInOrder(state: TimeState, tx: Transaction | null, event: EventId): readonly DatedAttestation[] {
   const rows = rowsIn(
     state,
     tx,
-    sql`SELECT a.id, a.seq, a.form, coalesce(a.value, f.value) AS value, coalesce(a.precision, f.precision) AS precision, coalesce(a.zone, f.zone) AS zone FROM ${ATTESTATION} a LEFT JOIN ${PASSAGE_ON} p ON p.attestation = a.id LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact AND (a.passage IS NULL OR p.attestation IS NOT NULL) WHERE a.event = ${event} ORDER BY a.seq`,
+    sql`SELECT a.id, a.seq, a.form, coalesce(a.value, f.value) AS value, coalesce(a.precision, f.precision) AS precision, coalesce(a.zone, f.zone) AS zone FROM ${ATTESTATION} a LEFT JOIN ${PASSAGE_ON} p ON p.attestation = a.id LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact AND (a.passage IS NULL OR p.attestation IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM ${GONE} g WHERE g.document IN (f.document, p.document)) WHERE a.event = ${event} ORDER BY a.seq`,
   );
   const dated = rows
     .filter((row) => row.value !== null)
@@ -1064,14 +1065,16 @@ export function documentsOf(state: TimeState, id: string, tx: Transaction | null
   return [...new Set([textOrNull(row.fact_document), ...passage])];
 }
 
-/** The documents an attestation rests on, as it was held: those a purge has cleared since too; an attestation's own id for
- *  one cleared before its id was kept. */
-export function documentsOnce(tx: Transaction, id: AttestationId): readonly string[] {
-  const [row] = runIn(
+/** The documents an attestation rests on, as it was held: those a purge or an expunging has cleared since too; an
+ *  attestation's own id for one cleared before its id was kept; and the id itself where no attestation has it. */
+export function documentsOnce(state: TimeState, id: string, tx: Transaction | null = null): readonly string[] {
+  const [row] = rowsIn(
+    state,
     tx,
     sql`SELECT form, fact_from, json_extract(passage, '$.document') AS passage_of FROM ${ATTESTATION} WHERE id = ${id}`,
   );
-  if (row === undefined || row.form !== "dated_fact") return [];
+  if (row === undefined) return [id];
+  if (row.form !== "dated_fact") return [];
   return [...new Set([textOrNull(row.fact_from) ?? id, textOrNull(row.passage_of)])].filter((one) => one !== null);
 }
 
@@ -1088,10 +1091,11 @@ const letsIn = ({ projects, keptAway = [] }: Sight, to: readonly Id<string>[]): 
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function seenOrGoneOf(state: TimeState, ctx: CallContext, id: string, to: LimitedTo): boolean {
   let gone = false;
-  for (const document of documentsOf(state, id)) {
-    if (document !== null && state.sees(ctx, document)) continue;
-    // One still held is unseen only by whoever its projects don't let in; one unseen though they do is gone.
-    const now = document === null ? null : wholeRestriction(state.record, document as Id<string>);
+  for (const document of documentsOnce(state, id)) {
+    if (state.sees(ctx, document)) continue;
+    // One still held is unseen only by whoever its projects don't let in; one unseen though they do is gone. One
+    // expunged stays limited to whom it was limited to as it went, which the record still tells.
+    const now = wholeRestriction(state.record, document as Id<string>);
     if (now !== null && !letsIn(ctx.sight, now)) return false;
     gone = true;
   }

@@ -23,6 +23,11 @@ export type Grammar = {
   readonly demands: ReadonlySet<string>;
   /** Each word that keeps what stands beside it from being said outright, with the kind it is of. */
   readonly turns: ReadonlyMap<string, string>;
+  /** What only says which thing it is, by a word of those that turns nothing there: "the lease he had asked for". */
+  readonly tellsWhich: RegExp;
+  /** A sentence that was done to its first words with a word that leads, which stands last: "the roof was paid for". The
+   *  first group is that word. */
+  readonly ledLast: RegExp;
   /** Words at which one clause ends and another begins. */
   readonly joints: ReadonlySet<string>;
   /** Of those the ones that add a statement of its own, where one of `begins` follows. */
@@ -139,6 +144,20 @@ export type WordLists = {
   readonly less: Less;
   /** The same as a sentence says, put otherwise, none where nothing of it can be. */
   readonly alike: (text: string) => readonly string[];
+  /** What a sentence says of each cause where it sets one apart from another ("caused by rain, not by the vendor"), each
+   *  as a sentence of its own, with the stretch of the given one that tells it; none where it does nothing of the kind. */
+  readonly apart: (text: string) => readonly { readonly text: string; readonly from: number; readonly to: number }[];
+  /** Where a sentence may break off: each stretch of it, to its end or to a comma or a bracket, whose last word is an
+   *  article or leads to another. One that leads may come last where what it leads to stands before it, in a question
+   *  (`isAsked`: "who was it paid to?") or in words that rest on nothing named (`isFree`: "the lease you asked for"),
+   *  and before a colon with something below it (`isFollowed`). */
+  readonly breaksOff: (
+    text: string,
+    how: { readonly isAsked: boolean; readonly isFollowed: boolean; readonly isFree: boolean },
+  ) => readonly { readonly from: number; readonly to: number }[];
+  /** Whether a source's sentence has such a stretch end as this one does, with nothing that it leads to: "the vendor was
+   *  written to on March 3". */
+  readonly endsSo: (stretch: string, source: string) => boolean;
   readonly language: string;
   /** Whether words are written in this language: enough of them are among its common words, and no run of them is in
    *  another. */
@@ -188,6 +207,8 @@ export type WordLists = {
   readonly cause: RegExp;
   /** The word itself, by which a question may ask for a cause and states none. */
   readonly causeNamed: RegExp;
+  /** That something was not the cause, by the word for it: what is denied there is a cause that is told of. */
+  readonly causeDenied: RegExp;
   /** That a cause isn't established, which states none. */
   readonly causeOpen: RegExp;
   readonly absence: RegExp;

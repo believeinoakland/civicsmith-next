@@ -1,0 +1,55 @@
+// One spelling of each thing that is compared: a finding, a norm with its portion, an event, an office. Two things are
+// one here, or nowhere.
+import { canonicalJson } from "@civicsmith/kernel-grammar";
+import type { EntityId } from "@civicsmith/substrate-entities";
+import { officeReadAs } from "@civicsmith/substrate-organisations";
+import { type EventId, eventOf } from "@civicsmith/substrate-time";
+import type * as C from "../contract.ts";
+import type { State } from "./state.ts";
+
+/** The whole norm and a portion of it are two, and a portion is its parsed path. */
+export const normKey = (norm: string, portion: string | null): string => canonicalJson([norm, portion]);
+export const sameNorm = (
+  one: { readonly norm: string; readonly portion: string | null },
+  other: { readonly norm: string; readonly portion: string | null },
+): boolean => normKey(one.norm, one.portion) === normKey(other.norm, other.portion);
+
+/** What names a finding, by its arm: `work`, what holds it (an edition of a case, a prepared case, an edition of
+ *  another team's), and `finding`, its id there. The arm is part of the name, since another team's id may be spelled
+ *  as one of ours. */
+export type FindingNamed = {
+  readonly arm: "published" | "held" | "accepted";
+  readonly work: string;
+  readonly finding: string;
+};
+export function findingNamed(asked: C.FindingAsked): FindingNamed {
+  switch (asked.from) {
+    case "published":
+      return { arm: "published", work: editionNamed(asked.case, asked.edition), finding: asked.finding };
+    case "held":
+      return { arm: "held", work: asked.preparation, finding: asked.finding };
+    case "accepted":
+      return { arm: "accepted", work: asked.imported, finding: asked.finding };
+  }
+}
+export const editionNamed = (published: string, edition: number): string => `${published}@${edition}`;
+export const findingKey = ({ arm, work, finding }: FindingNamed): string => canonicalJson([arm, work, finding]);
+/** Whether a finding is one the team's own cases publish, whose id is a question of the team's. */
+export const isOurs = (named: FindingNamed): boolean => named.arm !== "accepted";
+
+/** An event is the one its owner reads for the id today, since events are merged; an id it doesn't read is itself. It
+ *  is asked for what is so, never for what a call may see. */
+export function eventNow(state: State, event: string): EventId {
+  const read = eventOf(state.given.time, state.given.whole(), event);
+  return read.ok ? read.value.id : (event as EventId);
+}
+/** An office is the one the record reads in a corrected one's place. */
+export const officeNow = (state: State, office: string): EntityId =>
+  officeReadAs(state.given.organisations, office as EntityId);
+export const sameAct = (
+  state: State,
+  one: { readonly event: string; readonly office: string },
+  other: { readonly event: string; readonly office: string },
+): boolean =>
+  eventNow(state, one.event) === eventNow(state, other.event) &&
+  officeNow(state, one.office) === officeNow(state, other.office);
