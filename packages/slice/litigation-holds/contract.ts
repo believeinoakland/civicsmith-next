@@ -149,6 +149,25 @@ import type { Docket, FilingId } from "@civicsmith/slice-docket";
 import type { PersonUnacknowledged, QuestionId } from "@civicsmith/slice-inquiry";
 import type { DemandKindReader, ProjectStances } from "@civicsmith/slice-project-stances";
 import type { CaseUnknown } from "@civicsmith/slice-public-docket";
+import {
+  beforeReleasing as beforeReleasingImpl,
+  HOLD_ID as HOLD_IDImpl,
+  LITIGATION_HOLDS_PACKAGE as LITIGATION_HOLDS_PACKAGEImpl,
+  litigationHolds as litigationHoldsImpl,
+  PRESSURE_ID as PRESSURE_IDImpl,
+  placeHold as placeHoldImpl,
+  recordHoldNotice as recordHoldNoticeImpl,
+  releaseLitigationHold as releaseLitigationHoldImpl,
+  sayNoHoldNeeded as sayNoHoldNeededImpl,
+} from "./src/declare.ts";
+import {
+  holdCheck as holdCheckImpl,
+  publicationHeld as publicationHeldImpl,
+  publishingHeld as publishingHeldImpl,
+  registerBundleAction as registerBundleActionImpl,
+} from "./src/held-asked.ts";
+import { holdsOver as holdsOverImpl, litigationHoldOf as litigationHoldOfImpl } from "./src/reads.ts";
+import { startLitigationHolds as startLitigationHoldsImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -158,7 +177,7 @@ import type { CaseUnknown } from "@civicsmith/slice-public-docket";
  *  read, never do. None asks who gave the team something, so none is a source's. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
-export declare const LITIGATION_HOLDS_PACKAGE: PackageDeclaration<MeaningScope>;
+export const LITIGATION_HOLDS_PACKAGE: PackageDeclaration<MeaningScope> = LITIGATION_HOLDS_PACKAGEImpl;
 
 /** What its rows name, for an export. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -167,14 +186,14 @@ export declare const LITIGATION_HOLDS_READINGS: OwnerReadings;
 /** The id kind of pressure recorded outside any action: prefix `PRSR`, opaque, and a kind of row as an entry is. */
 // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const PRESSURE_ID: IdKind<"PRSR">;
+export const PRESSURE_ID: IdKind<"PRSR"> = PRESSURE_IDImpl;
 
 /** The id of pressure recorded outside any action. */
 export type PressureId = Id<"PRSR">;
 
 /** The id kind of a litigation hold: prefix `LHOLD`, opaque. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const HOLD_ID: IdKind<"LHOLD">;
+export const HOLD_ID: IdKind<"LHOLD"> = HOLD_IDImpl;
 
 /** A litigation hold's id. */
 export type LitigationHoldId = Id<"LHOLD">;
@@ -250,13 +269,13 @@ export type LitigationHoldsConsumer = "action-holds";
  *  in only by a published case to a project's thinking. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 // canon:6yerxn — A member takes every act that commits the team
-export declare const startLitigationHolds: (
+export const startLitigationHolds: (
   start: LitigationHoldsStart,
 ) => Outcome<
   LitigationHolds,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startLitigationHoldsImpl;
 
 /** Takes the handle, and returns what this package does over its own rows once a team's copy is put back: the feed of
  *  each source of removals is read from where it ends then, so that nothing old is told again; and the docket's feed
@@ -435,7 +454,7 @@ export type LitigationHold = {
 // canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
 // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const placeHold: Op<
+export const placeHold: Op<
   { readonly on: HoldOnAsked; readonly why: Wording; readonly from: HoldFromAsked | null },
   { readonly hold: LitigationHold },
   | ArgumentsMalformed
@@ -447,7 +466,7 @@ export declare const placeHold: Op<
   | PressureUnknown
   | TextMalformed,
   "authored"
->;
+> = placeHoldImpl;
 
 /** No such hold is held on anything the call may see. */
 export type LitigationHoldUnknown = "hold_not_found";
@@ -481,7 +500,7 @@ export type KeptByHold =
 // canon:7vkb7r — Litigation hold
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-export declare const beforeReleasing: Op<
+export const beforeReleasing: Op<
   { readonly hold: string },
   {
     readonly hold: LitigationHold;
@@ -490,7 +509,7 @@ export declare const beforeReleasing: Op<
   },
   ArgumentsMalformed | LitigationHoldUnknown | HoldReleased,
   "look"
->;
+> = beforeReleasingImpl;
 
 /** Takes a hold and why, and releases it. Any member who may see what it is on may, but not one let in only to look
  *  (`sightOf`). Whoever placed it and the administrators are told once. Where it was on a project or a case, the
@@ -500,12 +519,12 @@ export declare const beforeReleasing: Op<
  *  to whoever placed it. It asks for the member's password. Rung: terminal, since what it kept may then be removed
  *  for good. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-export declare const releaseLitigationHold: Op<
+export const releaseLitigationHold: Op<
   { readonly hold: string; readonly why: Wording },
   { readonly hold: LitigationHold },
   ArgumentsMalformed | NotASession | LitigationHoldUnknown | HoldReleased | TextMalformed,
   "authored"
->;
+> = releaseLitigationHoldImpl;
 
 /** The pressure is no legal threat, or a hold prompted by it, which the call may see, stands. */
 export type NoHoldToDecline = "no_hold_to_decline";
@@ -513,12 +532,12 @@ export type NoHoldToDecline = "no_hold_to_decline";
 /** Takes a legal threat and why, and records that no hold is needed for it, so that nobody is asked again. A hold
  *  may still be placed later. Where both are done at once the hold stands. Rung: reasoned. */
 // canon:7vkb7r — Litigation hold
-export declare const sayNoHoldNeeded: Op<
+export const sayNoHoldNeeded: Op<
   { readonly from: HoldFromAsked; readonly why: Wording },
   { readonly said: true },
   ArgumentsMalformed | NotASession | PressureUnknown | NoHoldToDecline | TextMalformed,
   "authored"
->;
+> = sayNoHoldNeededImpl;
 
 /** Takes something a hold may be on, for the holds on it, on what it belongs to and on an entry of it, or `null` for
  *  everything, whether released ones are listed too, a position (or `null`) and a limit, and answers the holds on
@@ -527,7 +546,7 @@ export declare const sayNoHoldNeeded: Op<
  *  nothing of what, why or how many holds; to anyone else it is empty. */
 // canon:7vkb7r — Litigation hold
 // canon:6v3f9w — Nothing named in a litigation hold is purged
-export declare const litigationHolds: Op<
+export const litigationHolds: Op<
   {
     readonly on: HoldOnAsked | null;
     readonly released: boolean;
@@ -537,7 +556,7 @@ export declare const litigationHolds: Op<
   ActionPage<LitigationHold> & { readonly unseen: readonly Actor[] },
   ArgumentsMalformed | ActionUnknown | EntryUnknown | CaseUnknown | ProjectAbsent | PositionMalformed,
   "look"
->;
+> = litigationHoldsImpl;
 
 /** Takes a hold that stands, the day, and how what was sent is held, and records that the member sent the team's
  *  members the notice of what to keep outside Civicsmith. The hold covers it from then on, with its document. The
@@ -545,7 +564,7 @@ export declare const litigationHolds: Op<
 // canon:9sq2hv — A notice of what to keep outside Civicsmith is sent by a member's own hand, and nothing records who read it
 // canon:c0p1qh — Hold notice
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-export declare const recordHoldNotice: Op<
+export const recordHoldNotice: Op<
   { readonly hold: string; readonly on: string; readonly held: HeldAsAsked },
   { readonly hold: LitigationHold },
   | ArgumentsMalformed
@@ -556,18 +575,18 @@ export declare const recordHoldNotice: Op<
   | DayMalformed
   | TextMalformed,
   "authored"
->;
+> = recordHoldNoticeImpl;
 
 // ---- for the packages above ----
 
 /** Takes the handle, the call's context and a hold's id from outside, and returns the hold, or refuses. It answers
  *  at once. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const litigationHoldOf: (
+export const litigationHoldOf: (
   holds: LitigationHolds,
   ctx: CallContext,
   id: unknown,
-) => Outcome<LitigationHold, LitigationHoldUnknown>;
+) => Outcome<LitigationHold, LitigationHoldUnknown> = litigationHoldOfImpl;
 
 /** Takes the handle, the call's context, a project or `null`, and actions, and returns the holds that stand and
  *  reach that project or any of those actions, each once, that the call may see, the newest first; or `null` where
@@ -575,11 +594,11 @@ export declare const litigationHoldOf: (
  *  for the pages of `slice/plans` and `slice/action-dates`. It answers at once. */
 // canon:7vkb7r — Litigation hold
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const holdsOver: (
+export const holdsOver: (
   holds: LitigationHolds,
   ctx: CallContext,
   of: { readonly project: Id<string> | null; readonly actions: readonly ActionId[] },
-) => readonly { readonly hold: LitigationHold; readonly actions: readonly ActionId[] }[] | null;
+) => readonly { readonly hold: LitigationHold; readonly actions: readonly ActionId[] }[] | null = holdsOverImpl;
 
 // ---- what asks whether something is held ----
 
@@ -594,7 +613,7 @@ export declare const holdsOver: (
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-export declare const holdCheck: (holds: LitigationHolds) => HoldCheck;
+export const holdCheck: (holds: LitigationHolds) => HoldCheck = holdCheckImpl;
 
 /** A source of that name is registered already, or the call came after startup. */
 export type SourceTaken = "source_taken";
@@ -607,22 +626,19 @@ export type BundleActionSource = (bundle: Id<string>) => ActionId | null;
  *  action keeps the drafts, approved texts and counsel packets made for it from a purge by themselves. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
-export declare const registerBundleAction: (
+export const registerBundleAction: (
   holds: LitigationHolds,
   name: string,
   source: BundleActionSource,
-) => Outcome<true, SourceTaken>;
+) => Outcome<true, SourceTaken> = registerBundleActionImpl;
 
 /** Takes the handle, a project and a case of it, `null` for a draft whose case has no id yet, and returns whether a
  *  hold on either stands, or `null` where that can't be read, which the packages that keep the versions of a draft
  *  and the text of a prepared case take as standing. A hold on another case of the project is not one. Internal: it
  *  applies no sight. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
-export declare const publicationHeld: (
-  holds: LitigationHolds,
-  project: Id<string>,
-  of: Id<"CASE"> | null,
-) => boolean | null;
+export const publicationHeld: (holds: LitigationHolds, project: Id<string>, of: Id<"CASE"> | null) => boolean | null =
+  publicationHeldImpl;
 
 /** Takes the handle, and returns what the package that publishes an edition at a set time asks, at once: whether a hold
  *  covers a project, a case of it, or anything that case carries, each document and observation it publishes and each
@@ -632,13 +648,13 @@ export declare const publicationHeld: (
 // canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-export declare const publishingHeld: (
+export const publishingHeld: (
   holds: LitigationHolds,
 ) => (of: {
   readonly project: Id<string>;
   readonly case: Id<"CASE">;
   readonly carries: readonly Id<string>[];
-}) => boolean | null;
+}) => boolean | null = publishingHeldImpl;
 
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
  *  some projects (`registerRestingReader`): the pressure recorded outside any action, and the holds by a notice
