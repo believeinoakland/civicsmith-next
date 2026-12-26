@@ -143,7 +143,7 @@ export const Cases = casesObject({
   "a number is found and covered with what is joined to it, and is told by itself however another text writes it":
     async (state, env) => {
       const w = await world(state, env);
-      const written = ["1.510.555.0134", "1 510 555 0135", "510 555.0136", "510 555\n0137"];
+      const written = ["1.510.555.0134", "2.510.555.0133", "1 510 555 0135", "510 555.0136", "510 555\n0137"];
       const text = written.map((one) => `Call her at ${one}, she said.\n`).join("\n");
       const document = await w.fetched(
         "ann",
@@ -157,9 +157,9 @@ export const Cases = casesObject({
         written.map((one) => ["phone_number", one.replace("\n", " ")]),
       );
       const copy = value(await cover(w, document, allOf(found)));
-      assert.doesNotMatch(new TextDecoder().decode(await bytes(w, document, copy)), /013[4-7]/);
+      assert.doesNotMatch(new TextDecoder().decode(await bytes(w, document, copy)), /013[3-7]/);
       const stated = [{ document: id(document), copy: copy.digest }];
-      const told = tellsCovered(w.renditions, stated, ["(510) 555-0134", "510.555.0135", "(510) 555-0144"]);
+      const told = tellsCovered(w.renditions, stated, ["(510) 555-0133", "510.555.0135", "(510) 555-0144"]);
       assert.deepEqual(told, [true, true, false]);
     },
 
