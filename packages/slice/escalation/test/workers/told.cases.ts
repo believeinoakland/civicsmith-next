@@ -146,6 +146,10 @@ export const Cases = casesObject({
       ({ escalation: at } = await w.done("ann", readEscalation, { escalation: at.escalation }));
       await ended(w, at, "no_breach");
       assert.deepEqual([told(), isMoved()], [[], true]);
+      // What it ended on is replaced since, and comes out only then.
+      await judgedAnew(w, one, both, "ann", last);
+      await w.settle();
+      assert.deepEqual([told(), isMoved()], [[], false]);
       await cameOut(w, places);
       const end = read(ctx, TIPS)?.at(-1)?.act;
       assert.deepEqual([end?.is, end?.when?.value, isMoved()], ["escalation", "2026-12-24", true]);

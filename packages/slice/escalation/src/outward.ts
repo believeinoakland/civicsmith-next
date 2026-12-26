@@ -200,12 +200,13 @@ function happenedTo({ determination, lookedAgain }: DeterminationHeld, changes: 
 /** Whether a determination could be told of between two things that happened to it: `null` where that can't be told,
  *  since what it rested on before a look is kept nowhere. */
 type Stood = { readonly after: Happened | null; readonly until: Happened | null; readonly open: boolean | null };
-/** Every such while of a determination since it was made. `start` is how it stood at a position, where that is known. */
+/** Every such while of a determination since it was made. `start` is how it stood at a position, where that is known, and
+ *  `replaced` where another took its place: whether it came out before that can't be told of what is told only after. */
 function stoodBetween(
   held: DeterminationHeld,
   happened: readonly Happened[],
   start: { readonly at: number; readonly open: boolean } | null,
-  isLast: boolean,
+  replaced: number | null,
 ): readonly Stood[] {
   const [made, ...changes] = happened;
   const checked = new Set(
@@ -213,6 +214,7 @@ function stoodBetween(
       rest.from === "published" && rest.checkedAt !== null ? [canonicalJson(rest.at)] : [],
     ),
   );
+  const isInTime = ({ position }: Happened) => replaced === null || position < replaced;
   const cameOut = changes.filter(({ what }) => what === "came_out").length;
   const stood: Stood[] = [];
   let isOut = false;
@@ -222,11 +224,11 @@ function stoodBetween(
       start !== null && (after === null || after.position <= start.at) && (until === null || until.position > start.at);
     // What came out stays out until a member looks, though it was told only after it was read so.
     if (isStart || isOut) stood.push({ after, until, open: isOut || (start?.open ?? null) });
-    else if (until !== null) stood.push({ after, until, open: until.what === "came_out" ? false : null });
+    else if (until !== null)
+      stood.push({ after, until, open: until.what === "came_out" && isInTime(until) ? false : null });
     else if (isHeldBack(held) || checked.size <= cameOut) stood.push({ after, until, open: !isHeldBack(held) });
-    // One that reads published and was never told so was held when a member last looked; and of a determination that
-    // another took the place of, nothing tells whether it came out before that.
-    else stood.push({ after, until, open: false }, { after, until, open: isLast ? true : null });
+    // One that reads published and was never told so was held when a member last looked.
+    else stood.push({ after, until, open: false }, { after, until, open: replaced === null ? true : null });
     isOut = until?.what === "came_out" && stood.at(-1)?.open === true;
   }
   return stood;
@@ -250,7 +252,7 @@ function wavered(
     if (one < first) continue;
     const replaced = madeAt(one + 1);
     const start = one === first && openedAt === null ? { at, open: wasOpen } : null;
-    for (const { after, until, open } of stoodBetween(held, happened, start, replaced === null)) {
+    for (const { after, until, open } of stoodBetween(held, happened, start, replaced)) {
       if (until !== null && (until.position <= at || (openedAt !== null && until.at < openedAt))) continue;
       if (replaced !== null && after !== null && after.position > replaced) continue;
       states.add(open);

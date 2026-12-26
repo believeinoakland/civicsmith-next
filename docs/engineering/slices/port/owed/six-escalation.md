@@ -10,6 +10,7 @@ Written to its contract, by [`six-escalation-contracts.md`](six-escalation-contr
 - `slice/escalation`, what is told: `n6gg5r8h0`, `nc47n2mad` (what is only planned, and what rests on a finding not yet published, is told in no case); `nkqygqs1w` (`pwvwan` is retired with this code).
 - `slice/escalation`: `OutwardActSource` of `slice/action-dates` ([`w14-action-dates.md`](w14-action-dates.md), "Must act"): each act with its escalation's id, and `sees`; the contract's comment says so.
 - `slice/escalation`: `nmv8bna9w` (`cyhzyr`): of an ended escalation, which ending it was, and by what, or who judged anew, when and why (`EscalationListed`, `ExitShown`).
+- `slice/determinations`: `npddn0jnw`, mended here: of a determination that another took the place of, too, it is told that its held case was published (`republished`), so that a held check doesn't outlive an ended escalation's coming to be public.
 - `app/plane`: the start, right after the dates; the source of outward acts and the lane of the timeline (`src/escalating.ts`), the feed of removals (`src/holds.ts`), the package and its readings. No rebuild, and no name in `RESTING`: nothing here rests on a document.
 - `app/plane`: the feed of `slice/projects` (`projectWorkExpungedUnderHold`) among those a litigation hold is told of, as [`w14-litigation-holds.md`](w14-litigation-holds.md), "Owes", asks; the two meet here first.
 - `app/plane`: `noneExistsReader` of `slice/action-keeping` to `registerNoneExists` of `slice/projects`, which [`w14-action-keeping.md`](w14-action-keeping.md) asks of whichever lands second.
@@ -20,7 +21,6 @@ Written to its contract, by [`six-escalation-contracts.md`](six-escalation-contr
 
 - `substrate/organisations`: `SeededOffice` doesn't say how `rule.entry` is written, and what the profile says of an office is found by it (`src/offices.ts`): `nrwqxkb0h`. It blocks nothing.
 - `slice/determinations`, `DeterminationsChanged`: nothing tells what a determination rested on before a member looked at it again: `nn54fvwh1`. Until it does, `movedAfter` can't tell of two looks at one determination between two questions, or of one beside its making or replacing.
-- `slice/determinations`, `determinationsChangedAfter`: a superseded determination is told no `republished`, against its promise: `npddn0jnw`. Until it is, an ended escalation whose determination was superseded and only then came out is told as moved at the next change in its project, and not at once.
 
 ## Decided
 
@@ -53,5 +53,6 @@ Written to its contract, by [`six-escalation-contracts.md`](six-escalation-contr
 
 ## Must act
 
+- `slice/determinations` * -> none: what changed is its feed, which now keeps what its contract promised; `slice/success-records` and `slice/escalation`, which read it, need nothing.
 - `slice/escalation` `escalationActs` -> none: the comment says of what id each act is and what `sees` answers, as its type had it already; `app/plane` alone uses it.
 - `slice/escalation` * -> none: what is bound stands as its contract had it. `slice/plans`, which uses it, is a contract alone; `app/plane` and `edge/words` are in step.
