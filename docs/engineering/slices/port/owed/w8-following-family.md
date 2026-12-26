@@ -26,7 +26,7 @@
 
 ## Owed by others
 
-- `slice/plans`, as it is written: fills `registerPlanReader`, and offers its plans to `registerMarkable` as the kind `plan`, by which an item names a plan by its title.
+- `slice/plans`, as it is written: fills `registerPlanReader`, whose reader answers `mattersSeen` too, and by which projects each matter is seen (`seenBy`); and offers its plans to `registerMarkable` as the kind `plan`, by which an item names a plan by its title.
 - `slice/litigation-holds`, as it is written: reads `followWordsExpungedUnderHold` and `notesExpungedUnderHold`. The packages that put a duty's dates before members ask `dutyTold`. The packages that keep standing questions and other kinds of thing fill `registerStandingQuestions` and `registerMarkable`. The package that keeps objectives and aspirations fills `registerFollowOrder`. On `main` none of these has code.
 - `slice/register-imports`, as it is written: its `interestSource` gives `addresses` of each interest; its `read` keeps the instant with the reading it begins and answers alike under one instant; and a turn that comes while a member's own reading is under way is that reading, or the source is asked twice.
 - `intake/file-safety`: a feed that tells that the check of a file ended with the file still held. `useChangesAfter` tells only of files that came into use or went out of it, so a look at a file found to hold a threat is asked of again after as long as it has waited, from a minute to a day. Nothing is blocked.
