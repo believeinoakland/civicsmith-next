@@ -8,6 +8,7 @@ import { type Days, dayAfter, daysOf, toSecond } from "./days.ts";
 import { Eyes } from "./eyes.ts";
 import type { HeldClock } from "./held.ts";
 import { datedActions } from "./held.ts";
+import { startDelayOf } from "./profile.ts";
 import { remindedOf } from "./reminders.ts";
 import { clockHeld } from "./shown.ts";
 import { isSession, type State } from "./state.ts";
@@ -67,15 +68,21 @@ function countedOn(trace: Readonly<Record<string, unknown>>): string | null {
     : "It is counted in business days, on a calendar that no member has confirmed.";
 }
 /** That a date is uncertain, between which days, and why. */
-function uncertain({ first, last }: Days, trace: Readonly<Record<string, unknown>>): string | null {
+function uncertain(
+  { first, last }: Days,
+  trace: Readonly<Record<string, unknown>>,
+  delay: Readonly<Record<string, unknown>> | null,
+): string | null {
   if (first === last) return null;
   const [from, to] = countedFrom(trace) ?? ["", ""];
   const why =
     trace.amended !== undefined
       ? "the rule's text changes while the time runs"
-      : from !== to
-        ? `the day it is counted from lies between ${from} and ${to}`
-        : "the day it goes by isn't known exactly";
+      : delay !== null
+        ? `its time may start later than the receipt it is counted from, by ${delay.days} ${delay.count} days at most, where ${delay.when} (${delay.citation})`
+        : from !== to
+          ? `the day it is counted from lies between ${from} and ${to}`
+          : "the day it goes by isn't known exactly";
   return `It is uncertain: it may fall on any day from ${first} to ${last}, because ${why}.`;
 }
 
@@ -89,7 +96,7 @@ function entryOf(eyes: Eyes, date: HeldClock, asOf: string): readonly string[] |
   const about = [
     dueBy(date.basis, shown, trace),
     countedOn(trace),
-    uncertain(days, trace),
+    uncertain(days, trace, startDelayOf(eyes.state, date.basis)),
     shown.owedBy === "us" ? "The team owes this." : null,
     shown.owedBy === "them" ? "The other side owes this." : null,
   ].filter((one) => one !== null);

@@ -10,6 +10,7 @@ import { paragraph } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
+  beforeStarting,
   type ClockShown,
   type ClockStands,
   clocks,
@@ -28,6 +29,7 @@ import {
   sent,
   shown,
   stated,
+  states,
   takenBack,
   words,
   world,
@@ -175,30 +177,52 @@ export const Cases = casesObject({
   // canon:6yqh7m — Receipt is recorded as a fact where the law counts from it
   "a rule counts from the letter it is about, and from no other": async (state, env) => {
     const w = world(state, env, { jurisdiction: "oakland-alameda" });
-    // Requests go under the federal law here too, which alone has an appeal with a time of its own.
-    const place = w.jurisdiction() as { view: { readonly action_kinds?: unknown } };
-    const kinds = (
-      place.view.action_kinds as readonly { readonly kind: string; readonly laws?: readonly string[] }[]
-    ).map((one) => (one.kind === "records_request" ? { ...one, laws: ["Freedom of Information Act"] } : one));
-    place.view = { ...place.view, action_kinds: kinds };
     const office = await entity(w, "office", "Harbour Master", "ann");
     const counted = async (action: string) =>
       (await w.done("ann", clocksProposed, { action })).dates.flatMap(({ states, due }) => {
         const { rule, anchor } = states.basis as { rule: string; anchor: { at: unknown } | null };
         return "due" in due ? [[rule, anchor?.at]] : [];
       });
-    const action = await opened(w, office);
+    // The federal law alone has an appeal with a time of its own.
+    const action = await opened(w, office, { kind: "federal_records_request" });
     const [first, second] = [day("2026-11-02"), day("2026-12-01")];
     await sent(w, action, first.value, { stage: "request", receipt: receivedOn(first.value) });
-    const answers = ["records_response", "immediate_disclosure", "foia_response"].map((rule) => [rule, first]);
-    assert.deepEqual(await counted(action), answers);
+    assert.deepEqual(await counted(action), [["foia_response", first]]);
     const asksAgain = { stage: "reconsideration", receipt: receivedOn(second.value) } as const;
     await sent(w, action, second.value, asksAgain);
-    assert.deepEqual(await counted(action), [...answers, ["foia_appeal_response", second]]);
+    assert.deepEqual(await counted(action), [
+      ["foia_response", first],
+      ["foia_appeal_response", second],
+    ]);
     // What counts from an act of the body's is on no letter, whenever that was received.
-    const demand = await opened(w, office, { kind: "brown_act_demand" });
+    const council = await entity(w, "office", "City Council", "ann");
+    const demand = await opened(w, council, { kind: "brown_act_demand" });
     await sent(w, demand, second.value, { receipt: receivedOn(second.value) });
     assert.deepEqual(await counted(demand), [["brown_act_cure", second]]);
+  },
+
+  // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a rule's date is proposed for the bodies it is for, and none is told where the office's level isn't known": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env, { jurisdiction: "oakland-alameda" });
+    const at = day("2026-11-02");
+    const proposed = async (name: string) => {
+      const asked = states(await entity(w, "office", name, "ann"));
+      const { dates } = await w.done("ann", beforeStarting, { states: asked, countedFrom: { starts: "received", at } });
+      return dates.map((one) => [
+        (one.states.basis as { rule: string }).rule,
+        "due" in one.due ? "due" : "code" in one.due && one.due.code,
+      ]);
+    };
+    const [state_, city] = ["records_response", "immediate_disclosure"];
+    assert.deepEqual(await proposed("State Controller"), [[state_, "due"]]);
+    assert.deepEqual(await proposed("Harbour Master"), [
+      [state_, "due"],
+      [city, "office_level_unknown"],
+    ]);
   },
 
   // canon:xenz0n — One date gives one reminder

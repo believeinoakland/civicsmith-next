@@ -14,9 +14,11 @@
 - `edge/words`: every act, item, code and fact of `slice/action-dates`; `ActionDeed`, `ActionField` and `NothingThere` of `slice/action-keeping`, which are met by its page; the values that come with each item's code.
 - `ui/find`: `markedKind` takes `action`.
 - `slice/network`, `app/plane`: a week in which a member only recorded a letter, or stated or settled a date, is counted (`mdtadz`). `NetworkStart.worked` takes `actions`, from `actionsChangedAfter`, and `dates`, from `datesChangedAfter` by `byMember`. This closes what [`w14-action-contracts.md`](w14-action-contracts.md) and [`w14-action-keeping.md`](w14-action-keeping.md) owe there.
+- `slice/action-dates`: its share of [`flb2-foia.md`](flb2-foia.md), "Must act". `clocksProposed` and `beforeStarting` give no date of a rule for other bodies than the addressed office's, and say of one of which that can't be told that it can't (`DueUntold`), with no day. The decision of a federal appeal is counted from the appeal, by `federal_records_request`. What `slice/action` offers of a kind for an office (`KindOffered`) is told by `beforeStarting`.
 
 ## Owed by others
 
+- `found/civil-time`: a date that says what it can't know, where a rule has `start_delay`, and a venue's receipt rule and cutoff used for its own bodies alone (`nf5xgbknc`). Until then a federal request's date reads as one day, counted from the receipt, and a request to the County that arrives on a Saturday is counted by the City's rule. It must be on `main` before this lands. Whatever two days it then answers are read here as any uncertain date is: `possibly_overdue` between them, overdue after the later alone; and a member's calendar file says why, from the rule's `start_delay`. No case shows that sentence, since nothing gives such a date yet.
 - `slice/escalation`, with its code: `escalationActs` gives each act with the escalation's id, and answers `sees` ("Must act").
 - `app/plane`: `openRequestsFor` to `registerOpenRequests` once `slice/case-signing` is started, and `registerReplyFollower` with `slice/plan-replies`.
 
@@ -50,13 +52,16 @@
 - `slice/network`: a line for an action or a date is named by its place in the feed, as that of a cure is, so that it names no action, hidden or purged since. *Tradeoff:* several acts on one action in a week are several lines; how many there are is never told. A proposal set aside and a reminder change nothing of the project's, and aren't counted.
 - A law that is to stay on a proposed list and isn't on the action's is `law_missing`, and once one goes the proposal is unknown.
 
+- What the team owes is counted by the venue's hours only where the venue is the office's; else by the office's own calendar.
+- A rule whose bodies can't be told to hold the office stands in the list with that reason, so that a member who knows the office's level may state the date. A date a member stated is never judged by it again: it is their statement.
+
 ## Must act
 
 - `slice/action-dates` `OutwardActSource` -> `slice/escalation`: `read` of `escalationActs` gives each act as `{ action, act }`, `action` being the escalation's id, by which a draft cites it, and it answers `sees`: for a call, whether it sees the escalation; for `null`, whether anything of it is public. On `main` it has no code, and its contract type-checks as it stands; the code is on `claude/six-escalation` (`src/outward.ts`).
-- `slice/action-dates` `beforeStarting` -> none: `countedFrom` says what the day is the start of (`starts`), since one day is not the start of every rule's time. No screen asks it yet, and `slice/plans` names it in a comment alone, which stands.
+- `slice/action-dates` `ClockProposed`, `beforeStarting`, `deadlinesFile` -> none: no screen asks them yet. `due` may be a `DueUntold`, and the kind is a `KindOffered`. `countedFrom` says what the day is the start of (`starts`), since one day is not the start of every rule's time. `slice/plans` names `beforeStarting` in a comment alone, which stands.
 - `slice/action-dates` `takeReminder` -> none: `slice/plans` keeps its own reminder wherever `null` is answered, as before. It has no code yet.
 - `slice/action-dates` `ACTION_DATES_ITEMS` -> none: the item's derivation has codes of its own, `DateWorkedOutCode`, with their words in `edge/words`, met here.
 - `slice/action-dates` `BasisMalformed`, `ReplyFollower`, `registerReplyFollower` -> none: the comments alone.
-- `slice/action-dates` * -> none: what else changed (`ActionDatesStart`, `ActionProposal`, `ClockProposed`, `outwardActs`, and comments, those of `clocksProposed` and `ActionDatesConsumer` among them) is used by `app/plane` and `edge/words` alone, which are met here.
+- `slice/action-dates` * -> none: what else changed (`ActionDatesStart`, `ActionProposal`, `outwardActs`, and comments, those of `clocksProposed` and `ActionDatesConsumer` among them) is used by `app/plane` and `edge/words` alone, which are met here.
 - `slice/network` `NetworkStart`, `startNetwork` -> none: `worked` takes `actions` and `dates` too, which `app/plane` and the worlds of `slice/restore`, `slice/review-copies` and `tools/world-drafts` give here.
 - `slice/network` `WorkCounted` -> none: its type is the same; its comment names what counts since.

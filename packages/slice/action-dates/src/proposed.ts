@@ -1,7 +1,7 @@
 // The dates a place's rules give for a kind of action, proposed and never stated by the machine.
 import type { When } from "@civicsmith/found-civil-time";
 import { canonicalJson, sha256 } from "@civicsmith/kernel-grammar";
-import { type Addressee, type EntryShown, kindNow } from "@civicsmith/slice-action";
+import { type Addressee, type EntryShown, forOffice, kindForOffice, kindNow } from "@civicsmith/slice-action";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import type { EventId } from "@civicsmith/substrate-time";
@@ -67,7 +67,9 @@ const nameOf = ({ rule, office, anchor }: Pick<RuleBasis, "rule" | "office"> & {
 
 const OWED: Readonly<Record<string, C.OwedBy>> = { body: "them", group: "us" };
 /** Each date that the active profiles' rules give for a kind of action to an addressee, counted from each start that
- *  `from` answers for the rule, undetermined where that is `null`; two that are one in all are one. */
+ *  `from` answers for the rule, undetermined where that is `null`; two that are one in all are one. None is given of a
+ *  rule for other bodies than the addressee's, and no day of one of which that can't be told. */
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
 // canon:8mwfn6 — State a deadline with its legal basis
 export function ruleDates(
@@ -76,24 +78,30 @@ export function ruleDates(
   to: Pick<Extract<Addressee, { readonly is: "office" }>, "is" | "office"> | { readonly is: string },
   from: StartsOf,
 ): readonly C.ClockProposed[] {
-  const { view } = eyes.state.given.profiles();
-  const venue = kindNow(eyes.state.given.actions, kind)?.venue ?? null;
+  const { actions, profiles } = eyes.state.given;
+  const { view } = profiles();
+  const spokenTo = "office" in to ? to.office : null;
+  const venue = kindForOffice(actions, kind, spokenTo)?.venue ?? null;
   const dates = listOf(view, "deadlines").flatMap((one) => {
     if (one.applies_to !== kind) return [];
+    const whose = forOffice(actions, kind, spokenTo, one.bodies);
+    if (whose === "not_theirs") return [];
     const [rule, starts] = [String(one.rule), String(one.starts)];
     const owedBy = OWED[String(one.owed_by)] ?? "undetermined";
-    // What the team owes is counted where it files, by that venue's hours; what a body owes, by its own calendar.
-    const office = owedBy === "us" && venue !== null ? { venue: kind } : "office" in to ? to.office : null;
+    // What the team owes is counted where it files, by that venue's hours where it is the office's; what a body owes, by its own calendar.
+    const office = owedBy === "us" && venue !== null && "name" in venue ? { venue: kind } : spokenTo;
     const says = typeof one.label === "string" ? one.label : rule.replaceAll("_", " ");
     return from(view, one).map((start) => {
       const basis = { basis: "rule", rule, anchor: start, office } as Omit<RuleBasis, "anchor"> & {
         anchor: Start | null;
       };
-      const due: DueDate = start === null ? startWanted(starts) : dueOf(eyes.state, eyes.ctx, basis as RuleBasis);
+      const counted = (): DueDate =>
+        start === null ? startWanted(starts) : dueOf(eyes.state, eyes.ctx, basis as RuleBasis);
+      const due = whose === "theirs" ? (counted() as AsJson<DueDate>) : ({ undetermined: true, code: whose } as const);
       return {
         proposed: nameOf(basis),
         states: { says, basis: basis as Proposed, owedBy },
-        due: due as AsJson<DueDate>,
+        due,
       };
     });
   });
