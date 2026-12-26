@@ -6,7 +6,7 @@ As of 26 December 2026, 03:50 UTC, by Port #20 (`session_01RAN5emhh9YZu8pKScEPNy
 
 ## Where the work stands
 
-**Every package whose contract passes 100 KB is split before the first installation** (528, 529), in 14 waves: [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md). Every contract is on `main` or on a branch, on paper or in code. What is left is code. `main` holds every pull request up to 836, but the two held ones, 407 and 410.
+**Every package whose contract passes 100 KB is split before the first installation** (528, 529), in 14 waves: [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md). Every contract is on `main` or on a branch, on paper or in code. What is left is code. `main` holds every pull request up to 837, but the two held ones, 407 and 410.
 
 **Waves 1 to 8 are complete. Of the 38 pieces of waves 8 to 14, 18 are on `main`, 9 are written on branches, 3 are being written, and 8 aren't begun.**
 
@@ -89,7 +89,7 @@ None waits for an answer of Bob's, and his word of 02:14 UTC, to add no workflow
 
 ## With Bob
 
-**No question is open in the viewer.** He answered the last, `q0nrfxk5y`, on 26 December, 03:38 UTC: "As recommended." So a reading guide in a language that its check can't read is kept from the assistant, and members use it as ever (item 837).
+**No question is open in the viewer.** He answered the last, `q0nrfxk5y`, on 26 December, 03:38 UTC: "As recommended." So a reading guide in a language that its check can't read is kept from the assistant, and members use it as ever (item [837](rulings/837.md)).
 
 **On pace,** typed to Port #20 on 26 December 2026:
 
@@ -107,7 +107,7 @@ None waits for an answer of Bob's, and his word of 02:14 UTC, to add no workflow
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. **Next free item: 838** (837 comes with pull request 837), given out by the discussion session, which numbers the decisions in merged pull requests' descriptions. Those of every pull request up to 834 are recorded. To number once the docket lands: which reasons are refused in its expungings where they begin with a web address |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. **Next free item: 838,** given out by the discussion session, which numbers the decisions in merged pull requests' descriptions. Those of every pull request up to 834 are recorded. To number once the docket lands: which reasons are refused in its expungings where they begin with a web address |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md), and the pages in `port/owed/`, which the units still to come read |
 | Flaws | [`faults-now.md`](../engineering/slices/port/faults-now.md), section 8: the job of each of the 80 open at 836; `canon notices` says which are open now |
 | What every slice contract keeps; how a package is built; how units are run | [`RULES.md`](../engineering/slices/contracts/RULES.md); [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
