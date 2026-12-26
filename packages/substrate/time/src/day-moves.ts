@@ -21,9 +21,9 @@ export type Rested = {
 
 /** The documents an attestation rests on, by number, none for one that every member sees; `null` where nobody sees it. */
 type RestsOn = readonly number[] | null;
-type Given = { readonly by: number; readonly day: number | null };
+export type Given = { readonly by: number; readonly day: number | null };
 type PutOffFrom = { readonly days: readonly Given[]; readonly after: readonly number[] };
-type Side = {
+export type Side = {
   readonly days: readonly Given[];
   readonly statuses: readonly ({ readonly by: number; readonly leaves: Leaves } & PutOffFrom)[];
   readonly attested: readonly number[];
