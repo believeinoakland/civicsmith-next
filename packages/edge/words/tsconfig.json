@@ -295,6 +295,9 @@
       "path": "../../slice/review-copies"
     },
     {
+      "path": "../../slice/run-kinds"
+    },
+    {
       "path": "../../slice/seal-format"
     },
     {
