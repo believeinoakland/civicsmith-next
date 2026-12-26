@@ -46,7 +46,7 @@ A document that is expunged leaves its id alone in a norm's passages, and `keptT
 - `slice/determinations` `DeterminationsStart` -> none: `app/plane` gives it the handle of `intake/text` here.
 - `slice/determinations` `Row` -> none: a member is answered as before.
 - `slice/determinations` `ComparisonShown`, `openComparisons` -> none: one part more, `withheld`, which is `false` for a member; no other package reads one.
-- `slice/determinations` `Determinations`, `HeldCases`, `NotAnOffice`, `EvidenceRefused` -> none: their comments are shorter, so that the contract stays at its line.
+- `slice/determinations` `Determinations`, `HeldCases`, `NotAnOffice`, `ActUnshown`, `EvidenceRefused` -> none: their comments are shorter, so that the contract stays at its line.
 - `slice/citing` `narrowerParts` -> none: a member is answered as before.
 - `substrate/datasets` `DatasetsStart`, `KeptReader` -> none: `app/plane`, `tools/world-analysis` and the tests of `substrate/analysis` are brought into step here.
 - `substrate/datasets` `readTable`, `tablesHeld`, `readDraw` -> none: a member is answered as before.
