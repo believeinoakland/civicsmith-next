@@ -292,6 +292,9 @@ import {
   DETERMINATIONS_PACKAGE,
   DETERMINATIONS_TEAM_TEXTS,
   DETERMINATIONS_TYPES,
+  type Determinations,
+  type DeterminationsPosition,
+  determinationsChangedAfter,
   type HeldCases,
   startDeterminations,
 } from "@civicsmith/slice-determinations";
@@ -723,6 +726,23 @@ const aspirationsWorked =
   (after, limit) =>
     aspirationsChangedAfter(aspiring, after as AspirationPosition | null, limit).changes.map(
       ({ at, of, position, project }) => ({ position, row: of, project, at, byMember: true }),
+    );
+
+/** What members did on the cures of a breach, by the project it was determined in: only a member's own act links or ends
+ *  one, and changes no record by it. All else that this feed tells is a change of the record, which tells it itself, or
+ *  nobody's act. A line outlives the determination, so it is named by its place in the feed and not by that. */
+// canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
+const curesWorked =
+  (determinations: Determinations): RowsWorked =>
+  (after, limit) =>
+    determinationsChangedAfter(determinations, after as DeterminationsPosition | null, limit).changes.map(
+      ({ at, did, position, project }) => ({
+        position,
+        row: `${did}/${position}`,
+        project,
+        at,
+        byMember: did === "cured" || did === "cure_ended",
+      }),
     );
 
 /** The fewest characters of the key outside secrets are sealed under. `kernel/credentials` starts with a shorter one and
@@ -1465,6 +1485,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   let casesMade: Parameters<typeof preparationsWorked>[0] | null = null;
   let understandingMade: Understanding | null = null;
   let aspiringMade: Aspiring | null = null;
+  let determiningMade: Determinations | null = null;
   const network = kept(
     startNetwork({
       ...holds(NETWORK_PACKAGE),
@@ -1480,6 +1501,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         },
         understanding: later(() => (understandingMade === null ? undefined : understandingWorked(understandingMade))),
         aspirations: later(() => (aspiringMade === null ? undefined : aspirationsWorked(aspiringMade))),
+        cures: later(() => (determiningMade === null ? undefined : curesWorked(determiningMade))),
       },
       publication,
       projects: everyProject,
@@ -1962,6 +1984,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       held: heldCases,
     }),
   );
+  determiningMade = determining;
   const successes = kept(
     startSuccessRecords({
       ...holds(SUCCESS_RECORDS_PACKAGE),

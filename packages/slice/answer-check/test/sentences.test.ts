@@ -188,6 +188,7 @@ test("a cause is stated only as a source or a concluded finding states it", () =
     ["rests_on_nothing", says("figure", "The mayor left; cause not established.", held("CALC-1"))],
     ["cause_not_sourced", says("quote", "Completion slipped because the mayor flooded the site.", rain)],
     ["cause_not_sourced", says("quote", "The contract was approved, so the price rose.", approved)],
+    ["cause_not_sourced", says("quote", "The delay was not caused by the approval.", approved)],
     ["cause_not_sourced", says("joins", "The delay was due to the approval.")],
     ["cause_not_sourced", says("joins", "What caused the delay was the approval.")],
     ["cause_not_sourced", says("joins", "The delay is explained by the approval.")],
@@ -341,6 +342,9 @@ test("whoever is named was read, or was named by the member", () => {
     ["rests_on_nothing", says("quote", "The mayor signed it in secret.", approved)],
     // What ties others together tells nothing of its own.
     [null, says("joins", "Of the contract, the report gives this.")],
+    // It breaks off.
+    ["rests_on_nothing", says("joins", "The report gives this of the.")],
+    ["rests_on_nothing", says("quote", "The Council approved the paving contract on March 3, 2019, by.", approved)],
     ["rests_on_nothing", says("joins", "The mayor signed it in secret.")],
     ["rests_on_nothing", says("joins", " ")],
   ]);

@@ -32,6 +32,7 @@ import {
   health,
   id,
   LEASE,
+  limit,
   MONDAY,
   mondayAfter,
   remove,
@@ -122,6 +123,9 @@ export const Cases = casesObject({
       // A decision on something noticed has no id of its own.
       w.now.understanding.push({ position: 1, row: "decision/1", project: DREDGING, at: at(), byMember: true });
       w.now.aspirations.push({ position: 1, row: id("GOAL-1"), project: DREDGING, at: at(), byMember: true });
+      // What else its feed tells of a determination is a change of the record, told there.
+      w.now.cures.push({ position: 1, row: "made/1", project: DREDGING, at: at(), byMember: false });
+      w.now.cures.push({ position: 2, row: "cured/2", project: DREDGING, at: at(), byMember: true });
       assert.equal(await armWeeklySeal(w.network), new Date(MONDAY + WEEK).toISOString());
       await mondayAfter(w, 1);
       step(later, LEASE);
@@ -138,6 +142,7 @@ export const Cases = casesObject({
         [W50, DREDGING, "DRAFT-2"],
         [W50, DREDGING, "GOAL-1"],
         [W50, DREDGING, "PREP-1"],
+        [W50, DREDGING, "cured/2"],
         [W50, DREDGING, "decision/1"],
       ];
       const inOrder = (rows: readonly unknown[][]) => [...rows].sort((a, b) => (String(a[2]) < String(b[2]) ? -1 : 1));
@@ -329,6 +334,34 @@ export const Cases = casesObject({
     assert.deepEqual(weeksOf(w, plan.id), ["2026-W53"]);
     assert.deepEqual(weeksOf(w, steady.id), [W50, "2026-W53"], "a comment changes no focus");
     assert.equal(w.now.asked.length, 2);
+  },
+
+  // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
+  "a record made openly and limited to a project after the week ended gives it no line for that week": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const cited = create(w, "paper", { by: "scheduler" });
+    const first = create(w, "paper", { cites: [cited.id] });
+    const kept = create(w, "paper", { restrictedTo: [LEASE], focus: LEASE });
+    // While the first week waits for this one, the feed is read past the limiting before the second week is asked of.
+    const slow = create(w, "question", { focus: "unknown" });
+    w.now.at += WEEK;
+    const second = create(w, "paper", { cites: [cited.id] });
+    w.now.at += WEEK;
+    limit(w, first);
+    limit(w, second);
+    await mondayAfter(w, 3);
+    await run(w);
+    w.now.focus.set(slow.id, LEASE);
+    w.now.at += 2 * DAY;
+    await run(w);
+    assert.deepEqual(weeksOf(w, slow.id), [W50]);
+    assert.deepEqual(weeksOf(w, kept.id), [W50], "limited as it was made, it was the project's then");
+    assert.deepEqual(weeksOf(w, first.id), ["2026-W52"], "the limiting is work of its own week");
+    assert.deepEqual(weeksOf(w, second.id), ["2026-W52"]);
+    assert.deepEqual(weeksOf(w, cited.id), []);
   },
 
   "work deleted in its own week still counts": async (state, env) => {
