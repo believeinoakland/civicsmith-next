@@ -77,7 +77,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { LimitAsked, OutsideReader, RestingReader, StandsOutside } from "@civicsmith/kernel-passages";
+import type { DespiteHold, LimitAsked, OutsideReader, RestingReader, StandsOutside } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -87,6 +87,7 @@ import type {
   OwnerReadings,
   PackageDeclaration,
   PackageStore,
+  Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
 import type {
@@ -98,7 +99,7 @@ import type {
   PositionMalformed,
   Unchecked,
 } from "@civicsmith/substrate-entities";
-import type { BindingResolver, ContactInText, RowWritten } from "@civicsmith/substrate-money";
+import type { BindingResolver, ContactInText, Money, RowWritten } from "@civicsmith/substrate-money";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { RosterSource } from "@civicsmith/substrate-organisations";
 import type { Time } from "@civicsmith/substrate-time";
@@ -122,6 +123,7 @@ import {
   tableValidOn as tableValidOnImpl,
   writeMoneyFromTable as writeMoneyFromTableImpl,
 } from "./src/declare.ts";
+import { datasetsExpungedUnderHold as datasetsExpungedUnderHoldImpl } from "./src/expunged.ts";
 import {
   registerHypothesisTest as registerHypothesisTestImpl,
   rosterSource as rosterSourceImpl,
@@ -137,8 +139,13 @@ import {
   takeUpTable as takeUpTableImpl,
 } from "./src/offered.ts";
 import { DATASETS_READINGS as DATASETS_READINGSImpl } from "./src/readings.ts";
-import { datasetsOutside as datasetsOutsideImpl, datasetsResting as datasetsRestingImpl } from "./src/resting.ts";
+import {
+  countedThrough as countedThroughImpl,
+  datasetsOutside as datasetsOutsideImpl,
+  datasetsResting as datasetsRestingImpl,
+} from "./src/resting.ts";
 import { isTableSaid as isTableSaidImpl } from "./src/said.ts";
+import { tableStandIn as tableStandInImpl } from "./src/stand-in.ts";
 import { startDatasets as startDatasetsImpl } from "./src/start.ts";
 
 // ---- ids ----
@@ -146,17 +153,20 @@ import { startDatasets as startDatasetsImpl } from "./src/start.ts";
 /** A table's key: the SHA-256 of its canonical bytes, in which each row stands with the number its sheet gave it, one
  *  fingerprint whatever delimiter the source used. So every declaration of one key has the same rows under the same
  *  numbers, and cells that stand at other rows of a sheet are another table. It is made of the cells as they are held
- *  (rule: what is left out of a table's cells). A table has no other identity. */
+ *  (rule: what is left out of a table's cells). Where a column is resolved through a crosswalk's table, the bytes name
+ *  that one by its stand-in (`tableStandIn`), so such a key is the same within one team's copies alone. A table has no
+ *  other identity; once it is expunged its stand-in is its key. */
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
 export type TableKey = Sha256Hex;
 
-/** A money binding's key: the SHA-256 of the table's key and the roles adopted together. */
+/** A money binding's key: a digest, under a secret of the team's copy, of the table and the roles adopted together, so
+ *  that nothing of the table can be told by it once that is expunged. */
 export type BindingKey = Sha256Hex;
 
 /** A frozen set's key: the SHA-256 of its sorted ids. */
 export type SetKey = Sha256Hex;
 
-/** A draw's key: a SHA-256 over what was asked of it and an id made at random as it is recorded, so that nobody can
+/** A draw's key: a SHA-256 over what was asked of it, a table by its stand-in, and an id made at random as it is recorded, so that nobody can
  *  work out the key of a draw they don't see, and one made in a project, or with the visits of another recording, is
  *  never answered for the same draw recorded elsewhere. */
 export type DrawKey = Sha256Hex;
@@ -210,8 +220,8 @@ export type CaptureReader = (
 export const DATASETS_PACKAGE: PackageDeclaration<MeaningScope> = DATASETS_PACKAGEImpl;
 
 /** What this package's rows name, for an export, stated for each table: the captured file a declared table was read
- *  from; and no text or history. None holds what a source gave of itself, so every table travels in both kinds of a
- *  team's copy. The composition root registers it with the package that exports the record. */
+ *  from; and no text or history. None holds what a source gave of itself, so every table that travels does so in both
+ *  kinds of a team's copy. The composition root registers it with the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const DATASETS_READINGS: OwnerReadings = DATASETS_READINGSImpl;
@@ -221,16 +231,18 @@ export const DATASETS_READINGS: OwnerReadings = DATASETS_READINGSImpl;
 export type Datasets = Branded<object, "Datasets">;
 
 /** What this package is given at startup: its store handle; its holds on ops, the record and the scheduler; the handles
- *  of time and obligations, which hold the uses of powers; the jurisdiction reader; the reader of a caller's position
+ *  of money, whose facts written from a table go with its document, and of time and obligations, which hold the uses of
+ *  powers; the jurisdiction reader; the reader of a caller's position
  *  in a project, which alone says who has joined one; the fence, which says whether what was made in a project may be
- *  shown to a caller; the capture reader; and the clock. What names a project as its focus is answered, listed, counted
- *  and used only for a caller to whom the fence holds that project open; to any other it is absent. */
+ *  shown to a caller; the capture reader; the randomness that a secret is drawn from (`tableStandIn`); and the clock.
+ *  What names a project as its focus is answered, listed, counted and used only for a caller to whom the fence holds that project open; to any other it is absent. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 export type DatasetsStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
   readonly record: RecordHold;
   readonly scheduler: SchedulerHold;
+  readonly money: Money;
   readonly time: Time;
   readonly obligations: Obligations;
   readonly jurisdiction: JurisdictionReader;
@@ -238,18 +250,22 @@ export type DatasetsStart = {
   readonly fence: ProjectFence;
   readonly captures: CaptureReader;
   readonly keptFrom: KeptReader;
+  readonly randomness: Randomness;
   readonly clock: Clock;
 };
 
 /** A registration with a kernel package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what this package is given; registers one consumer with `kernel/scheduler`, `datasets-money-ingest` (it writes
- *  the rows of members' requested ingests within its budget, each row once); provides every op below; and returns the
+/** Takes what this package is given; registers two consumers with `kernel/scheduler`: `datasets-money-ingest`, which
+ *  writes the rows of members' requested ingests within its budget, each row once, and `datasets-expunged`, by which what
+ *  was read of a document goes once that is expunged, a table's rows and its key with the last document they were read
+ *  from; provides every op below; and returns the
  *  handle, or refuses. Its records are rows, which never pass the record's gate, so the gate's rules are kept at its
  *  own write sites: a table's raw file is never changed, and no set names a hypothesis. Called once, at startup, before
  *  `substrate/analysis`' `startAnalysis`. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+// canon:2fvj3r — Expunging
 export const startDatasets: (
   start: DatasetsStart,
 ) => Outcome<
@@ -257,6 +273,19 @@ export const startDatasets: (
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly kernel?: string; readonly kernelCode?: string }
 > = startDatasetsImpl;
+
+/** A position in what `datasetsExpungedUnderHold` tells. */
+export type DatasetsUnderHold = Branded<number, "DatasetsUnderHold">;
+/** What so went though a hold stood, for the package that keeps the holds: `despiteHold` of `kernel/passages`. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const datasetsExpungedUnderHold: (
+  datasets: Datasets,
+  after: DatasetsUnderHold | null,
+  limit: number,
+) => {
+  readonly expunged: readonly DespiteHold<DatasetsUnderHold>[];
+  readonly next: DatasetsUnderHold | null;
+} = datasetsExpungedUnderHoldImpl;
 
 // ---- the slot this package declares ----
 
@@ -296,13 +325,29 @@ export const registerHypothesisTest: (datasets: Datasets, test: HypothesisTest) 
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 export const bindingResolver: (datasets: Datasets) => BindingResolver = bindingResolverImpl;
 
+/** Takes the handle and the key of a table that is held, and returns the table's stand-in, or `null` where none of that
+ *  key is held. A table's key is a digest of its cells, so no row may keep it once the table is expunged: whoever keeps
+ *  something said of a table names it by its stand-in from the start, and then nothing of theirs has to change as it goes,
+ *  in whatever order the packages hear of it. `tableSources` and `countedThrough` take either, before the expunging and
+ *  after. The columns of a table resolved through it as a crosswalk name it so from the expunging on.
+ *
+ *  A stand-in is a digest of the key under a secret of the team's copy, in the form of a key. It is the same for every
+ *  declaration of a table and in every package; and a table that comes in again after it was expunged, cell for cell the
+ *  same, is another table, under its plain key and with another stand-in, which no read ties to the first. It stands
+ *  beside each table, so in a team's copy put back every one still answers. The secret itself is in no copy, of either
+ *  kind, so nobody who holds one can try what an expunged table may have been; and nothing here tells a caller whether
+ *  a stand-in is a given table's. Internal: it applies no sight. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const tableStandIn: (datasets: Datasets, table: TableKey) => TableKey | null = tableStandInImpl;
+
 /** One declaration of a table, by where it was read from: the passage that `bindingResolver` names of it, and when it was
- *  declared. */
-export type TableSource = { readonly passage: CitedPassage; readonly at: Instant };
+ *  declared; with the table's stand-in (`tableStandIn`), by which whoever keeps something said of the table names it. */
+export type TableSource = { readonly passage: CitedPassage; readonly at: Instant; readonly standIn: TableKey };
 /** Takes a call's context, or `null` where no call asks, and a table's key, and answers where the table was read from, by
  *  every declaration of it, in the order declared; nothing for a frozen table of uses, or for a table not held. A call is
  *  told the declarations it sees and never that there are others (rule: what the call may not see). With `null` it is
- *  internal and applies no sight: it tells every declaration, one whose document is no longer held among them, so that
+ *  internal and applies no sight: it takes the table's stand-in too, and tells every declaration, one whose document is no
+ *  longer held among them, so that
  *  whoever keeps something said of the table can remove it with any document the table was read from; whoever asks so
  *  shows none of it to anybody. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -774,7 +819,8 @@ export const adoptBinding: Op<
   "authored"
 > = adoptBindingImpl;
 
-/** A money ingest's key: the SHA-256 of the binding, the rows asked and the member's request. */
+/** A money ingest's key: a digest, under a secret of the team's copy, of the binding, the rows asked and the member's
+ *  request. */
 export type IngestKey = Sha256Hex;
 
 /** A member's request to write money facts from a table, and what it has done so far: its key and binding; the rows
@@ -1296,3 +1342,21 @@ export type CountedOutside = (asked: LimitAsked) => (counted: CountedRef) => rea
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const datasetsOutside: (datasets: Datasets, hidden: HiddenReader, stands: OutsideReader) => CountedOutside =
   datasetsOutsideImpl;
+
+/** One way by which something counted is seen: the project it was made in, `null` for none, every id it takes to see,
+ *  and, of each further thing told, the statements any one of which tells it, each the ids that one takes. */
+export type SeenThrough = {
+  readonly project: Id<string> | null;
+  readonly ids: readonly Id<string>[];
+  readonly stated: readonly (readonly (readonly Id<string>[])[])[];
+};
+
+/** Takes the handle and a table's, a set's or a draw's key, or a table's stand-in, and answers what it takes to see that: every part, and of
+ *  each any one way. A table has a way for each declaration, a set for each freezing; a draw is what it was drawn from
+ *  and, besides, itself with its visits. One not held has a part without a way. A declaration whose document is expunged
+ *  is among them, so that `substrate/analysis` can tell who could see what went. Internal: it applies no sight. */
+// canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+export const countedThrough: (
+  datasets: Datasets,
+  key: TableKey | SetKey | DrawKey,
+) => readonly (readonly SeenThrough[])[] = countedThroughImpl;

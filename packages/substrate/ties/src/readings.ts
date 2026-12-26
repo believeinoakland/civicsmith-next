@@ -10,6 +10,7 @@ import {
   DERIVATION_MADE,
   FEED,
   FILE_JUDGMENT,
+  GONE,
   LAST_POSITION,
   PLACEMENT,
   RULE,
@@ -34,6 +35,7 @@ export const TIES_READINGS: OwnerReadings = Object.freeze({
     [AWAITING_USE.name]: SAYS_NOTHING,
     [FEED.name]: SAYS_NOTHING,
     [LAST_POSITION.name]: SAYS_NOTHING,
+    [GONE.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

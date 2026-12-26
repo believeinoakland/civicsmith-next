@@ -57,8 +57,8 @@ export const STANDS_ON = table(
   { ...OF_CANDIDATE, bundle: "named" },
 );
 /** The sides of the candidates, by what each is of. `document` is the passage's, the one an amount was read from, or
- *  the one that states a rule; and `data_table` the table a row of which an amount is, which may have been declared from
- *  more documents than that one. */
+ *  the one that states a rule; and `data_table` the table a row of which an amount is, by its stand-in
+ *  (`TableSource` of `substrate/datasets`), which may have been declared from more documents than that one. */
 export const SIDE = table(
   "side",
   (t) => [
@@ -228,7 +228,9 @@ export const LOST = table(
   ],
   { exportClass: "never" },
 );
-/** What each side of these is known by, as digests alone. */
+/** What each side of these is known by, as digests alone, under the secret, since the address of a passage is itself a
+ *  digest of what the document says. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const LOST_SIDE = table(
   "lost_side",
   (t) => [
@@ -268,7 +270,8 @@ export const HAND_BACK = table(
 export const REACHED = table("reached", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   exportClass: "never",
 });
-/** The secret positions are sealed under, which no answer tells. */
+/** The secret positions are sealed under, and what conflicts gone were known by is a digest under; which no answer
+ *  tells. */
 export const SECRET = table("secret", (t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY, secret TEXT NOT NULL)`], {
   exportClass: "never",
 });

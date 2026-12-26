@@ -13,7 +13,7 @@ import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
 import { type AttestationId, type Event, type EventId, eventOf } from "@civicsmith/substrate-time";
 import type { EvidenceAsk, InForceRead, Match, ObligationId, OccurrenceTrigger } from "../contract.ts";
-import { seenHeld } from "./held.ts";
+import { type Gone, goneSeen, seenHeld } from "./held.ts";
 import { isObject, json, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
@@ -137,18 +137,29 @@ function triggerSeen(
 }
 
 /** Whether the call may see every clause a contract's period beside the in-force answer cites: the consumer reads the
- *  period with every project in sight, so a bound whose clause the call may not see withholds the change. */
+ *  period with every project in sight, so a bound whose clause the call may not see withholds the change; but not where
+ *  each document that the change's days were read from is seen, or is the text the obligation was adopted from and went
+ *  from who could see it. */
 // canon:smaexf — An obligation under a contract's clause is read as held under the contract, with the contract's period beside it
-function periodSeen(state: ObligationsState, ctx: CallContext, inForce: InForceRead): boolean {
+// canon:te0cnm — An obligation adopted from the text of a norm or a contract stays once the team's copy of that text is expunged
+function periodSeen(
+  state: ObligationsState,
+  ctx: CallContext,
+  inForce: InForceRead,
+  documents: readonly string[] | null,
+  gone: Gone,
+): boolean {
   if (inForce.source !== "clause" || inForce.period === null) return true;
   const { start, end, longestExtension } = inForce.period;
-  return [start, end, longestExtension].every(
+  const isRead = [start, end, longestExtension].every(
     (bound) => bound.stated !== true || clauseAt(state.contracts, ctx, bound.cites).ok,
   );
+  return isRead || (documents?.every((one) => state.sees(ctx, one) || goneSeen(state, ctx, gone, one)) ?? false);
 }
 
 /** Whether the call may see what a recorded change of state rests on, the obligation aside. */
-function restsSeen(state: ObligationsState, ctx: CallContext, row: Record<string, unknown>): boolean {
+function restsSeen(state: ObligationsState, ctx: CallContext, row: Record<string, unknown>, gone: Gone): boolean {
+  const documents = row.documents === null ? null : json<readonly string[]>(row.documents);
   const rests = json<Rests>(row.rests);
   if (rests.match !== null) {
     if (rests.match.event !== null && !eventOf(state.time, ctx, rests.match.event).ok) return false;
@@ -166,7 +177,7 @@ function restsSeen(state: ObligationsState, ctx: CallContext, row: Record<string
     const seen = id.startsWith("EVT-") ? eventOf(state.time, ctx, id).ok : normOf(state.norms, ctx, id as NormId).ok;
     if (!seen) return false;
   }
-  if (!periodSeen(state, ctx, derivation.sourceInForce)) return false;
+  if (!periodSeen(state, ctx, derivation.sourceInForce, documents, gone)) return false;
   return triggerSeen(state, ctx, text(row.obligation), json<OccurrenceTrigger>(row.trigger), rests);
 }
 
@@ -174,14 +185,14 @@ function restsSeen(state: ObligationsState, ctx: CallContext, row: Record<string
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
 export function transitionSight(state: ObligationsState, ctx: CallContext): (row: Record<string, unknown>) => boolean {
-  const memo = new Map<string, boolean>();
+  const memo = new Map<string, Gone | null>();
   return (row) => {
     const obligation = text(row.obligation);
     let seen = memo.get(obligation);
     if (seen === undefined) {
-      seen = seenHeld(state, ctx, obligation) !== null;
+      seen = seenHeld(state, ctx, obligation)?.gone ?? null;
       memo.set(obligation, seen);
     }
-    return seen && restsSeen(state, ctx, row);
+    return seen !== null && restsSeen(state, ctx, row, seen);
   };
 }

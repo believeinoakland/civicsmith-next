@@ -394,7 +394,7 @@ type Named = {
 };
 
 /** What a fact's row names, the norm it is of first. */
-function namedBy(kind: FactKind, row: Row): Named {
+export function namedBy(kind: FactKind, row: Row): Named {
   const event = (value: unknown): readonly string[] => {
     const read = json<{ readonly event?: string }>(value);
     return read.event === undefined ? [] : [read.event];

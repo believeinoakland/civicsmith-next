@@ -809,7 +809,7 @@ function officeForm({ say }: Teller, { againstOffice: against }: ChainFinding): 
   return [
     paragraph(say("office.office", { office })),
     list([
-      taken("criteria", criteria),
+      criteria === "none_cited" ? say("office.criteria_none_cited") : taken("criteria", criteria),
       taken("condition", condition),
       cause === "not_established" ? say("office.cause_not_established") : taken("cause", cause),
       effect === null ? say("office.effect", { says: say("label.not_stated") }) : taken("effect", effect),

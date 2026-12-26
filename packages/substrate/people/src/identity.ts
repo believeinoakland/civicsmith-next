@@ -1,11 +1,18 @@
 // One person, one record, never merged: identity claims a member decides, graded never above what their basis earns;
 // the cluster derived from them at each read, never stored as a merge; and possible matches explained field by field.
 import { compare, type DateTime, type Validity } from "@civicsmith/found-civil-time";
+import type { IdSpace } from "@civicsmith/found-jurisdictions";
 import { type Grade, gradeRank } from "@civicsmith/kernel-dimension";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, type Row, sql } from "@civicsmith/kernel-store";
-import { type AsJson, type EntityId, entitiesByAlias, entityByIdentifier } from "@civicsmith/substrate-entities";
+import {
+  type AsJson,
+  type EntityId,
+  entitiesByAlias,
+  entityByIdentifier,
+  identifierStatedIn,
+} from "@civicsmith/substrate-entities";
 import {
   type Candidate,
   type CitationRefused,
@@ -31,9 +38,9 @@ import {
 import { aboutField, accept, must, refuse } from "./outcome.ts";
 import { factsOfPerson } from "./people.ts";
 import { isObject, json, keysAre, memberReason, memberText, passage, text } from "./shapes.ts";
-import { entityAt, lineSeen, personOf } from "./sight.ts";
+import { lineSeen, personOf } from "./sight.ts";
 import { type PeopleState, runIn } from "./state.ts";
-import { IDENTITY_CLAIM } from "./tables.ts";
+import { GONE, IDENTITY_CLAIM } from "./tables.ts";
 import { standsAt } from "./validity.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -156,12 +163,7 @@ async function earned(
   a: EntityId,
   b: EntityId,
 ): Promise<"A" | "B" | "C" | "D"> {
-  if ("identifiers" in basis) {
-    const { space, value } = basis.identifiers;
-    const holds = (id: EntityId) =>
-      entityAt(state, ctx, id)?.identifiers.some((one) => one.space === space && one.value === value.trim()) ?? false;
-    return holds(a) && holds(b) ? "A" : "D";
-  }
+  if ("identifiers" in basis) return Object.keys(statedIn(state, basis, [a, b])).length === 2 ? "A" : "D";
   if ("corroborated" in basis) return (await corroborates(state, ctx, basis.corroborated, lines, a, b)) ? "B" : "C";
   if ("name" in basis) return "C";
   return "D";
@@ -210,12 +212,66 @@ export function claimRests(row: Row): { readonly documents: readonly string[]; r
   return { documents: json<string[]>(row.documents), lines: json<string[]>(row.lines) };
 }
 
-/** Whether the call may see a claim: everything it rests on, a line since expunged by what it was seen by. */
+/** What states the identifier that a basis names, of each record that holds it: the documents it was read from, `null`
+ *  for a member's word. Nothing for a basis of another form. */
+type StatedIn = { readonly [record: string]: readonly (string | null)[] };
+
+function statedIn(state: PeopleState, basis: ClaimBasis, records: readonly EntityId[]): StatedIn {
+  if (!("identifiers" in basis)) return {};
+  const { space, value } = basis.identifiers;
+  const stated = records.map(
+    (record) =>
+      [
+        record,
+        identifierStatedIn(state.entities, record, {
+          space: space as IdSpace,
+          value: value.trim(),
+        }),
+      ] as const,
+  );
+  return Object.fromEntries(stated.filter(([, documents]) => documents.length > 0));
+}
+
+/** What states a claim's identifier now, as it is kept with the claim. */
+export const statedNow = (state: PeopleState, row: Row): string =>
+  JSON.stringify(statedIn(state, json<ClaimBasis>(row.basis), [text(row.a) as EntityId, text(row.b) as EntityId]));
+
+/** What states a claim's identifier once the documents marked as expunged are left out, by what stated it when the claim
+ *  was made and what states it now; or `"lost"`, where nothing states it of a record any more: what the claim says was
+ *  then read out of those documents alone. */
+// canon:2fvj3r — Expunging
+export function statedStill(state: PeopleState, row: Row): StatedIn | "lost" {
+  if (row.stated_in === null) return {};
+  const made = json<StatedIn>(row.stated_in);
+  const gone = new Set(
+    state
+      .rows(
+        sql`SELECT document FROM ${GONE} WHERE document IN (SELECT atom FROM json_tree(${text(row.stated_in)}) WHERE atom IS NOT NULL)`,
+      )
+      .map(({ document }) => text(document)),
+  );
+  if (gone.size === 0) return made;
+  const now = statedIn(state, json<ClaimBasis>(row.basis), Object.keys(made) as EntityId[]);
+  const left: Record<string, readonly (string | null)[]> = {};
+  for (const [record, documents] of Object.entries(made)) {
+    const stands = [...new Set([...documents, ...(now[record] ?? [])])].filter((one) => one === null || !gone.has(one));
+    if (stands.length === 0) return "lost";
+    left[record] = stands;
+  }
+  return left;
+}
+
+/** Whether the call may see a claim: everything it rests on, a line since expunged by what it was seen by. One whose
+ *  identifier went with an expunged document is seen by nobody. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function claimSeen(state: PeopleState, ctx: CallContext, row: Row): boolean {
   const { documents, lines } = claimRests(row);
-  return documents.every((one) => state.sees(ctx, one)) && lines.every((one) => lineSeen(state, ctx, one));
+  return (
+    documents.every((one) => state.sees(ctx, one)) &&
+    lines.every((one) => lineSeen(state, ctx, one)) &&
+    statedStill(state, row) !== "lost"
+  );
 }
 
 /** A claim's row by its id from outside, whoever may see it, or `null`. */
@@ -304,13 +360,14 @@ export async function claimIdentityRun(
         : { from: ordered[0], to: ordered[1], precision: "day", zone },
   };
   const kind = args.value.kind;
+  const stating = "identifiers" in basis ? JSON.stringify(statedIn(state, basis, [a.id, b.id])) : null;
   return inTransaction(state, ctx, (tx) => {
     const used = documentsInUse(state.record, ctx, documents);
     if (!used.ok) return used;
     const id = must(allocateId(tx, IDENTITY_CLAIM_ID, state.year(), null), "a claim's id") as IdentityClaimId;
     runIn(
       tx,
-      sql`INSERT INTO ${IDENTITY_CLAIM} (id, a, b, kind, basis, grade, note, valid, documents, lines, author, made_at) VALUES (${id}, ${a.id}, ${b.id}, ${kind}, ${JSON.stringify(basis)}, ${JSON.stringify(grade)}, ${note}, ${JSON.stringify(valid)}, ${JSON.stringify(documents)}, ${JSON.stringify(lines)}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${IDENTITY_CLAIM} (id, a, b, kind, basis, grade, note, valid, documents, lines, author, made_at, stated_in) VALUES (${id}, ${a.id}, ${b.id}, ${kind}, ${JSON.stringify(basis)}, ${JSON.stringify(grade)}, ${note}, ${JSON.stringify(valid)}, ${JSON.stringify(documents)}, ${JSON.stringify(lines)}, ${ctx.caller}, ${state.now()}, ${stating})`,
     );
     return accept(claimOf(runIn(tx, sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE id = ${id}`)[0] as Row));
   });

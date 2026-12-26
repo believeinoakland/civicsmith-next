@@ -79,8 +79,15 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { LimitAsked, RestingReader, StandsOutside } from "@civicsmith/kernel-passages";
+import type { ExpungedDocument, LimitAsked, RestingReader, StandsOutside } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
+import type {
+  ConsumerName,
+  ConsumerNameMalformed,
+  ConsumerNameTaken,
+  RegistryClosed,
+  SchedulerHold,
+} from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
@@ -88,6 +95,7 @@ import type {
   OwnerReadings,
   PackageDeclaration,
   PackageStore,
+  Transaction,
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
@@ -144,6 +152,10 @@ import {
   withdrawFact as withdrawFactImpl,
   writeFactsFromTable as writeFactsFromTableImpl,
 } from "./src/declare.ts";
+import {
+  expungeTableFacts as expungeTableFactsImpl,
+  registerMoneyExpunged as registerMoneyExpungedImpl,
+} from "./src/expunged.ts";
 import { factsChangedAfter as factsChangedAfterImpl } from "./src/feed.ts";
 import { statesOf as statesOfImpl } from "./src/figures.ts";
 import { MONEY_FIND_FIELDS as MONEY_FIND_FIELDSImpl, MONEY_LOOK_MAX as MONEY_LOOK_MAXImpl } from "./src/find.ts";
@@ -266,6 +278,26 @@ export const startMoney: (
   { readonly kernel?: string; readonly kernelCode?: string }
 > = startMoneyImpl;
 
+/** Takes the handle and money's scheduler hold, and registers the consumer `money-expunged` (`whenExpunged`), or
+ *  refuses. A fact that follows an expunged document's sight stays, seen by nobody, without its figure, period, parties
+ *  and words, and what else cites it without the passage. Called at startup. */
+// canon:2fvj3r — Expunging
+export const registerMoneyExpunged: (
+  money: Money,
+  scheduler: SchedulerHold,
+) => Outcome<ConsumerName, ConsumerNameMalformed | ConsumerNameTaken | RegistryClosed> = registerMoneyExpungedImpl;
+
+/** Takes the handle, the caller's open transaction, a table and a binding, and lets go of the facts written through it:
+ *  with `null`, as the table's document is marked, it moves `moneyMoved`; else it takes out what they say, leaving a
+ *  tombstone. For `substrate/datasets`, which knows the document. */
+// canon:2fvj3r — Expunging
+export const expungeTableFacts: (
+  money: Money,
+  tx: Transaction,
+  of: { readonly table: TableKey; readonly binding: BindingKey },
+  expunged: ExpungedDocument | null,
+) => void = expungeTableFactsImpl;
+
 // ---- the slots money declares ----
 
 /** A slot was filled after money served its first call, or filled twice; registration is closed. */
@@ -307,8 +339,8 @@ export type PositionReader = (
  *  opaque here. */
 export type TableKey = Sha256Hex;
 
-/** A binding's key as `substrate/datasets` holds it: the fingerprint of its table and the roles adopted together, its
- *  only identity. Held opaque here. */
+/** A binding's key as `substrate/datasets` holds it: a digest, under a secret of the team's, of its table and the roles
+ *  adopted together, its only identity. Held opaque here. */
 export type BindingKey = Sha256Hex;
 
 /** A binding of a table's columns to money's fields that a member adopted: the binding's key, the table's key, the
@@ -1332,10 +1364,10 @@ export const setsIncluding: (
 ) => readonly { readonly set: MoneySetId; readonly facts: readonly MoneyFactId[] }[] = setsIncludingImpl;
 
 /** Takes the handle and a function that gives the scheduler's own context, by which a body's names are read, and answers
- *  a text that is another once anything here has moved that a pattern over facts may turn on: a fact recorded or
- *  withdrawn, an act on a fact in a set, what was said of facts that may be one figure, or a fiscal year by which a held
- *  fact's period is placed. It says nothing else, and two texts have no order. Read before a run and kept with it, it
- *  tells afterward whether another run is due; what moves during one brings on the next. */
+ *  a text that is another once anything here has moved that a pattern over facts may turn on: a fact recorded, withdrawn
+ *  or gone with an expunged document, an act on a fact in a set, what was said of facts that may be one figure, or a
+ *  fiscal year by which a held fact's period is placed. It says nothing else, and two texts have no order. Read before a
+ *  run and kept with it, it tells afterward whether another is due; what moves during one brings on the next. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const moneyMoved: (money: Money, whole: () => CallContext) => string = moneyMovedImpl;
 

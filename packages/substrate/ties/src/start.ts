@@ -1,5 +1,5 @@
 // Starting ties: its kinds, its reads and what it answers to a search registered with `kernel/dimension`, `links_to`,
-// the theme row kind and the theme-leg check with `kernel/record`, its consumer with `kernel/scheduler`, its ops
+// the theme row kind and the theme-leg check with `kernel/record`, its consumers with `kernel/scheduler`, its ops
 // provided, and its handle made.
 import { registerDimension } from "@civicsmith/kernel-dimension";
 import { type Instant, type Outcome, parseId } from "@civicsmith/kernel-grammar";
@@ -12,7 +12,7 @@ import {
   provideOp,
 } from "@civicsmith/kernel-ops";
 import { type Edge, registerCheck, registerEdgeKind, registerRowKind } from "@civicsmith/kernel-record";
-import { parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
+import { type ConsumerSpec, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
 import { parseAcceptance, parseProposed, parseSettingAside } from "@civicsmith/kernel-work";
 import type { ConnectionKind, RegistrationRefused, ThemeProposal, Ties, TiesStart } from "../contract.ts";
 import { assertedRun, assertRun, connectionsOfRun, withdrawRun } from "./asserting.ts";
@@ -63,6 +63,7 @@ import {
 } from "./declare.ts";
 import { chooseRun, derivationDue, deriveChanged, deriveRun } from "./derive.ts";
 import { attachRun, judgeFileRun, judgeSharedRun, markStaleRun, recordFilesRun } from "./evidenced.ts";
+import { tiesExpunged } from "./expunged.ts";
 import { neighboursOf, rederiveOf } from "./neighbours.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { overlapsRun } from "./overlaps.ts";
@@ -151,15 +152,21 @@ export function startTies(
   });
   if (!check.ok) return refuse("registration_refused", { kernel: "kernel-record", kernelCode: check.code });
   const owed = (now: Instant) => derivationDue(state, now);
-  const consumer = registerConsumer(start.scheduler, {
-    name: "connection-derive",
-    phase: must(parsePhase(DERIVE_PHASE), "the consumer's phase"),
-    wake: owed,
-    due: owed,
-    run: (ctx) => deriveChanged(state, ctx),
-    holdsItself: false,
-  });
-  if (!consumer.ok) return refuse("registration_refused", { kernel: "kernel-scheduler", kernelCode: consumer.code });
+  const consumers: readonly ConsumerSpec[] = [
+    {
+      name: "connection-derive",
+      phase: must(parsePhase(DERIVE_PHASE), "the consumer's phase"),
+      wake: owed,
+      due: owed,
+      run: (ctx) => deriveChanged(state, ctx),
+      holdsItself: false,
+    },
+    tiesExpunged(state),
+  ];
+  for (const one of consumers) {
+    const consumer = registerConsumer(start.scheduler, one);
+    if (!consumer.ok) return refuse("registration_refused", { kernel: "kernel-scheduler", kernelCode: consumer.code });
+  }
 
   const served =
     <A, T, C extends string>(

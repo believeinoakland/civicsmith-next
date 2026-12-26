@@ -28,7 +28,8 @@ import { statusSeen } from "./calculations.ts";
 import { lastDay } from "./compute.ts";
 import { CALCULATION_KINDS } from "./declare.ts";
 import { heldAs, heldOf } from "./held.ts";
-import { calculationRow, countedSeen, factsUnder, gradeSeen, inputsHeld } from "./inputs.ts";
+import { calculationRow, countedSeen, factsUnder, gradeSeen, inputsHeld, refsHeld } from "./inputs.ts";
+import { notedBy } from "./noted.ts";
 import { accept } from "./outcome.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
@@ -118,13 +119,20 @@ function restsOn(
   return [...new Map(keyed).values()] as unknown as readonly FoundPassage[];
 }
 
-/** What a calculation's own inputs name, each once: a recipe's as indexed when it was made; a workbook's standing
+/** What a calculation's own inputs name, each once: a recipe's as indexed when it was made, a table by its key; a workbook's standing
  *  bindings', since the index keeps those withdrawn, which it rests on no longer. */
 // canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
 function basisOf(state: AnalysisState, row: Row): readonly Id<string>[] {
+  const tables = new Map(
+    [...refsHeld(state, row).values()].flatMap((ref) =>
+      "table" in ref ? [[notedBy(state, ref.table), ref.table] as const] : [],
+    ),
+  );
   const refs =
     row.workbook === null
-      ? state.rows(sql`SELECT ref FROM ${CALC_INPUT} WHERE calculation = ${text(row.id)}`).map((one) => text(one.ref))
+      ? state
+          .rows(sql`SELECT ref FROM ${CALC_INPUT} WHERE calculation = ${text(row.id)}`)
+          .map(({ ref }) => tables.get(text(ref)) ?? text(ref))
       : bindingsOf(state, row).map(({ source }) => ("table" in source ? source.table : source.cites.document));
   return [...new Set<string>(refs)].sort() as Id<string>[];
 }
