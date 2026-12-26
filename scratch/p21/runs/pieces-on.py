@@ -5,5 +5,9 @@ run,short,fr,part=sys.argv[1:5]
 d=json.load(open(f'{S}/{run}.json')); L=open(f'{S}/later.md').read(); u=[u for c in d['chains'] for u in c if u['short']==short][0]
 for k in ('make','base'): u.pop(k,None)
 u['notes']=L+u.get('notes','')
+import os
+if os.environ.get('SAY'):
+  s=' The coordinator, later than all said above, and it governs: '+os.environ['SAY']
+  for k in ('notes','land','probes'): u[k]=(u.get(k) or '')+s
 u.update({'from':fr,'part':int(part)}); d['chains']=[[u]]; j=f'{S}/{fr}{part}-{short}.json'; json.dump(d,open(j,'w'),indent=1)
 subprocess.check_call(['python3',f'{R}/mk.py',f'{R}/units.js',j,j[:-4]+'js',f'{fr}{part}-{short}',f'{fr} part {part}: {u["title"]}']); print(j[:-4]+'js')
