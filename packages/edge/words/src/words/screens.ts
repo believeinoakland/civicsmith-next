@@ -6367,9 +6367,12 @@ export const SCREEN_WORDS = {
   "screen.money.others": { en: "Said to be another payment" },
   "screen.money.over": { en: "Choose the period they are added up over" },
   "screen.money.over-help": {
-    en: "A figure that doesn't lie whole within the period is left out, and listed with why. For a fiscal year or an election cycle, give its first and last day. It holds for this answer alone.",
+    en: "A figure that doesn't lie whole within the period is left out, and listed with why. For any other period, such as an election cycle, give its first and last day. It holds for this answer alone.",
   },
   "screen.money.over-needed": { en: "Give both its first and its last day." },
+  "screen.money.over-own": { en: "Your team's own fiscal year" },
+  "screen.money.over-own-needed": { en: "Write which year first, in four digits." },
+  "screen.money.over-own-year": { en: "Which of your team's fiscal years, such as 2025?" },
   "screen.money.over-which": { en: "Added up over which period?" },
   "screen.money.parties-grade": { en: "How surely the two sides are who they are said to be:" },
   "screen.money.parties-ungraded": { en: "Neither side is matched to anybody in your team's record." },

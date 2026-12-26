@@ -1909,6 +1909,18 @@ test("a check that waits counts what the member chooses, for that answer alone, 
   const chosen = { states: { by: "latest" }, facts: [], resolution: null };
   const key = "page/ENT-1/committed_against_paid";
   choosing(view, `over-${key}`)("month");
+  choosing(view, `over-${key}`)("fiscal_year");
+  const naming = { key, unit: "fiscal_year", isMissing: false };
+  const asked = drawn(moneyTrail, {
+    subject: "ENT-1",
+    memory: { naming },
+    readings: { ...contract, "team-year": yes({ fiscalYear: { start: "02-29", namedBy: "end" } }) },
+  });
+  const accept = (button: string, typed: Readonly<Record<string, string>>): void =>
+    pressed(asked.view, `page-committed_against_paid-${button}`)({ typed: (name: string) => typed[name] ?? "" });
+  accept("over", { [`over-body-${key}`]: "City of Oakland" });
+  accept("over", {});
+  accept("over-own", { [`over-year-${key}`]: "2025" });
   const overOnly = (by: string, of: object) => ({
     counts: { [key]: { states: null, facts: [], resolution: { by, over: of } } },
     naming: null,
@@ -1917,6 +1929,12 @@ test("a check that waits counts what the member chooses, for that answer alone, 
     { counts: { [key]: chosen }, naming: null },
     overOnly("accepted", over),
     overOnly("asked", { unit: "month" }),
+    { naming },
+  ]);
+  assert.deepEqual(asked.remembered, [
+    overOnly("asked", { unit: "fiscal_year", body: "City of Oakland" }),
+    overOnly("asked", { unit: "fiscal_year", body: "*" }),
+    overOnly("asked", { unit: "named", start: "2024-02-29", end: "2025-02-27" }),
   ]);
   const asks = JSON.parse(
     JSON.stringify(

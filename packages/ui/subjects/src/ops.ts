@@ -179,7 +179,7 @@ type Owned = Pick<
   > &
   Pick<typeof content, "myObservations" | "recordObservation"> &
   Pick<typeof authority, "ownProjects"> &
-  Pick<typeof instance, "deadlineRules" | "heldPlaces" | "proceedingKinds" | "responseStatuses"> & {
+  Pick<typeof instance, "deadlineRules" | "heldPlaces" | "proceedingKinds" | "responseStatuses" | "teamFiscalYear"> & {
     /** Two owners call an act by one name, so each stands here by its own. */
     readonly withdrawMoneyFact: typeof money.withdrawFact;
     readonly withdrawNormFact: typeof norms.withdrawFact;
@@ -332,6 +332,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   subjectsNamed: opRef("subjects_named"),
   suggestResolution: opRef("suggest_resolution"),
   tablesHeld: opRef("tables_held"),
+  teamFiscalYear: opRef("team_fiscal_year"),
   testify: opRef("testify_resolution"),
   timeline: opRef("timeline"),
   trialEvaluation: opRef("trial_evaluation"),
