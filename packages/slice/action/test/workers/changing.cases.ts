@@ -114,6 +114,17 @@ export const Cases = casesObject({
     const all = ["bylaw_complaint", "recognition_letter", "records_request", "commitment_claim"];
     assert.deepEqual(await kinds(null), [...all, "request_for_comment", "other"]);
     assert.equal((await kinds(clerk))[0], "records_request");
+    // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+    const asked = async (office: string) =>
+      (await w.done("ann", actionKinds, { office })).kinds.find(({ kind }) => String(kind) === "records_request");
+    const [its, harbour] = [await asked(clerk), await asked(await entity(w, "office", "Harbour Master"))];
+    assert.deepEqual([its?.level, its?.venue, its?.laws.length], ["city", { name: "the Town Clerk's office" }, 2]);
+    const untold = "office_level_unknown";
+    assert.deepEqual([harbour?.level, harbour?.venue], [null, { untold }]);
+    assert.deepEqual(
+      harbour?.laws.map((law) => law.untold),
+      [null, untold],
+    );
 
     const body = await entity(w, "body", "The Port Board");
     const { line } = await w.done("ann", recordLine, {
