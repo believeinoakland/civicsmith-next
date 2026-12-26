@@ -17,8 +17,8 @@ export interface Store {
   readonly name: string;
   /** What is kept under a hash, or null. */
   read(hash: string): Promise<Uint8Array<ArrayBuffer> | null>;
-  /** Keeps a pass, unless one is kept under the hash already: the first stands. */
-  keep(hash: string, body: Uint8Array<ArrayBuffer>): Promise<void>;
+  /** Keeps a pass, unless one is kept under the hash already: the first stands. Gives up once `within` is aborted. */
+  keep(hash: string, body: Uint8Array<ArrayBuffer>, within?: AbortSignal): Promise<void>;
 }
 
 /** The passes this machine keeps in `folder`, for every worktree of the repository. */
@@ -76,9 +76,9 @@ function storeAt(
       if (answer.status === 404) return null;
       throw refused(answer);
     },
-    async keep(hash, body) {
+    async keep(hash, body, within) {
       if (body.byteLength > MOST_BYTES) throw new Error(`a pass of ${body.byteLength} bytes is more than it takes`);
-      const signal = AbortSignal.timeout(WRITE_MS);
+      const signal = AbortSignal.any([AbortSignal.timeout(WRITE_MS), ...(within === undefined ? [] : [within])]);
       if (overwrites) {
         const there = await ask(hash, signal);
         await there.body?.cancel();

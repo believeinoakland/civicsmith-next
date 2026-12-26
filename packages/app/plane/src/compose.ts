@@ -264,6 +264,18 @@ import {
   CONTRADICTION_WORK,
   startContradictionActs,
 } from "@civicsmith/slice-contradiction-acts";
+import {
+  COMPARISON_WORK,
+  DETERMINATIONS_ITEMS,
+  DETERMINATIONS_PACKAGE,
+  DETERMINATIONS_TEAM_TEXTS,
+  DETERMINATIONS_TYPES,
+  type Determinations,
+  type DeterminationsPosition,
+  determinationsChangedAfter,
+  type HeldCases,
+  startDeterminations,
+} from "@civicsmith/slice-determinations";
 import { DOCKET_PACKAGE, restingReader as docketResting, startDocket } from "@civicsmith/slice-docket";
 import { DOCKET_INBOX_PACKAGE, DOCKET_ITEMS, RESPONSE_WORK, startDocketInbox } from "@civicsmith/slice-docket-inbox";
 import {
@@ -703,6 +715,23 @@ const aspirationsWorked =
   (after, limit) =>
     aspirationsChangedAfter(aspiring, after as AspirationPosition | null, limit).changes.map(
       ({ at, of, position, project }) => ({ position, row: of, project, at, byMember: true }),
+    );
+
+/** What members did on the cures of a breach, by the project it was determined in: only a member's own act links or ends
+ *  one, and changes no record by it. All else that this feed tells is a change of the record, which tells it itself, or
+ *  nobody's act. A line outlives the determination, so it is named by its place in the feed and not by that. */
+// canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
+const curesWorked =
+  (determinations: Determinations): RowsWorked =>
+  (after, limit) =>
+    determinationsChangedAfter(determinations, after as DeterminationsPosition | null, limit).changes.map(
+      ({ at, did, position, project }) => ({
+        position,
+        row: `${did}/${position}`,
+        project,
+        at,
+        byMember: did === "cured" || did === "cure_ended",
+      }),
     );
 
 /** The fewest characters of the key outside secrets are sealed under. `kernel/credentials` starts with a shorter one and
@@ -1444,6 +1473,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   let draftsMade: CaseDrafts | null = null;
   let understandingMade: Understanding | null = null;
   let aspiringMade: Aspiring | null = null;
+  let determiningMade: Determinations | null = null;
   const network = kept(
     startNetwork({
       ...holds(NETWORK_PACKAGE),
@@ -1454,6 +1484,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         drafts: (project) => later(() => (draftsMade === null ? undefined : draftsWorked(draftsMade, project))),
         understanding: later(() => (understandingMade === null ? undefined : understandingWorked(understandingMade))),
         aspirations: later(() => (aspiringMade === null ? undefined : aspirationsWorked(aspiringMade))),
+        cures: later(() => (determiningMade === null ? undefined : curesWorked(determiningMade))),
       },
       publication,
       projects: everyProject,
@@ -1564,7 +1595,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   // The one package that is given `acting`: no other opens a candidate or keeps an act on one.
-  kept(
+  const contradictionActs = kept(
     startContradictionActs({
       ...holds(CONTRADICTION_ACTS_PACKAGE),
       ...common,
@@ -1905,6 +1936,38 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       defaultBar: teamDefaultBarReader(instance),
     }),
   );
+  // `slice/case-preparation` has no code yet, so no case was ever prepared, and there is none to rest on.
+  const heldCases: HeldCases = {
+    findings: () => ({ held: [], untold: false }),
+    stands: () => null,
+    movedAfter: (_project, after) => ({ moved: [], next: after }),
+  };
+  const determining = kept(
+    startDeterminations({
+      ...holds(DETERMINATIONS_PACKAGE),
+      ...common,
+      record: recordOf(DETERMINATIONS_PACKAGE, DETERMINATIONS_TYPES),
+      work: workOf(DETERMINATIONS_PACKAGE, [COMPARISON_WORK]),
+      items: itemsOf(DETERMINATIONS_PACKAGE, DETERMINATIONS_ITEMS),
+      opener: kept(bindQuestionOpener(citing, DETERMINATIONS_PACKAGE.name)),
+      inquiries,
+      contradictions: contradictionActs,
+      publication,
+      reevaluating,
+      stances,
+      importing,
+      contents,
+      norms,
+      bindings,
+      time,
+      entities,
+      organisations,
+      analysis,
+      money,
+      held: heldCases,
+    }),
+  );
+  determiningMade = determining;
   // Every dimension has registered by now, which a search needs.
   const searched = ["corpus", "meaning", "project"] as const;
   const finding = kept(
@@ -2212,6 +2275,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     biasSetText(bias),
     FOLLOW_TEAM_TEXT,
     ...OPERATIONS_TEAM_TEXTS,
+    ...DETERMINATIONS_TEAM_TEXTS,
     ...PROJECT_JOURNAL_TEAM_TEXTS,
     ...PROJECTS_TEAM_TEXTS,
   ] as readonly TeamText[])
@@ -2295,6 +2359,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     finding,
     reevaluating,
     stances,
+    determining,
     evidencing,
     journal,
     pursued,

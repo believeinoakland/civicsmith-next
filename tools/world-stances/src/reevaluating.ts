@@ -71,7 +71,7 @@ export const stepsOf = starter("slice-steps", (w) => {
   );
 });
 
-export const reevaluatingOf = starter("slice-reevaluation", (w) => {
+const started = starter("slice-reevaluation", (w) => {
   const { gives, own } = givenOf(w);
   const docket = value(
     startDocket({
@@ -102,7 +102,7 @@ export const reevaluatingOf = starter("slice-reevaluation", (w) => {
     }),
   );
   const steps = stepsOf(w);
-  return value(
+  const reevaluating = value(
     startReevaluation({
       ...gives,
       ...own(REEVALUATION_PACKAGE),
@@ -117,4 +117,8 @@ export const reevaluatingOf = starter("slice-reevaluation", (w) => {
       analysis: analysisOf(w),
     }),
   );
+  return { reevaluating, importing: importing.importing };
 });
+export const reevaluatingOf = (w: World) => started(w).reevaluating;
+/** Other teams' cases, and how this team stands to each. */
+export const importingOf = (w: World) => started(w).importing;

@@ -72,6 +72,12 @@ import {
   CONTRADICTION_ACTS_READINGS,
   CONTRADICTION_REBUILD,
 } from "@civicsmith/slice-contradiction-acts";
+import {
+  DETERMINATIONS_PACKAGE,
+  DETERMINATIONS_READINGS,
+  type Determinations,
+  determinationsRebuild,
+} from "@civicsmith/slice-determinations";
 import { DOCKET_PACKAGE, DOCKET_READINGS } from "@civicsmith/slice-docket";
 import { DOCKET_INBOX_PACKAGE, DOCKET_INBOX_READINGS } from "@civicsmith/slice-docket-inbox";
 import { DOCKET_SIGNING_PACKAGE, DOCKET_SIGNING_READINGS } from "@civicsmith/slice-docket-signing";
@@ -300,6 +306,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   DOCKET_SIGNING_PACKAGE,
   REEVALUATION_PACKAGE,
   PROJECT_STANCES_PACKAGE,
+  DETERMINATIONS_PACKAGE,
   PROJECT_JOURNAL_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   PROJECTS_PACKAGE,
@@ -394,6 +401,7 @@ export const READINGS: readonly OwnerReadings[] = [
   DOCKET_SIGNING_READINGS,
   REEVALUATION_READINGS,
   PROJECT_STANCES_READINGS,
+  DETERMINATIONS_READINGS,
   PROJECT_JOURNAL_READINGS,
   PROJECTS_READINGS,
   CASE_DRAFTS_READINGS,
@@ -504,6 +512,7 @@ export const rebuildsOf = (made: {
   readonly finding: Finding;
   readonly reevaluating: Reevaluating;
   readonly stances: ProjectStances;
+  readonly determining: Determinations;
   readonly evidencing: Evidencing;
   readonly journal: ProjectJournal;
   readonly pursued: Projects;
@@ -544,6 +553,7 @@ export const rebuildsOf = (made: {
   findRebuild(made.finding),
   reevaluationRebuild(made.reevaluating),
   projectStancesRebuild(made.stances),
+  determinationsRebuild(made.determining),
   caseEvidenceRebuild(made.evidencing),
   projectJournalRebuild(made.journal),
   projectsRebuild(made.pursued),

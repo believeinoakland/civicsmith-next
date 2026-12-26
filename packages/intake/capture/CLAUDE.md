@@ -49,6 +49,7 @@ Rules for a change:
 - Provenance builds a cut file's chain on the least deep receipt of its archive that the call may see, and a chain once built stays, whatever becomes of an archive or comes to it. So each arrival keeps its `depth`, and `depthOf` goes by those.
 - An archive may hold itself, at any depth, so whatever goes up from a file to its archives keeps which it has passed.
 - Whatever else comes to rest on the document an arrival names in `from_document` must be written to that arrival by `below.ts` too, as it changes and as that document is removed (`comingAgain`, `changing`, `keepForOthers`), or it is lost once that one is expunged or purged.
+- Whose confidential material a document was captured from is a row of `material` for each project, written as it is filed and never after: one that changed later, with no version of the document written, would put its work of an earlier week into a project's seal.
 - A mark of a paid result is told to nobody here as it is made. So `kept` keeps which arrivals it may be made of, and `PaidReader` is asked of them at each reading, after a purge too. An expunging settles them, and leaves no arrival named.
 - What is owed over an arrival is owed over the document's latest receipt, so an arrival goes without a receipt of its own only where that latest one states the same.
 - A new place that keeps an address, an arrival at another address included, is reached by `cutting.ts`, or a mark of a paid result leaves it whole there.
