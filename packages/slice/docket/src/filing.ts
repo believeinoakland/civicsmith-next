@@ -21,6 +21,7 @@ import {
   standing,
 } from "./held.ts";
 import {
+  comesAnew,
   copyRefused,
   documentRefused,
   type Edition,
@@ -37,7 +38,7 @@ import type { Move } from "./stands.ts";
 import { actRefused, add, inSession, State } from "./state.ts";
 import { ACT, FILING, SESSION, STATED, WORDS } from "./tables.ts";
 import { accept, fieldFact, must, refuse } from "./values.ts";
-import { withdrawal } from "./withdrawal.ts";
+import { withdrawalOf } from "./withdrawal.ts";
 
 type Refused = C.NotFiled | "not_a_session" | "capability_missing";
 
@@ -117,18 +118,13 @@ function judged(
       : cameBy(state, ctx, { document, received, named: rests.came, known: sentBefore(on, taken), taken });
   if (!came.ok) return refuse(came.code, { items: [document] });
   const [before] = same;
-  if (before !== undefined) {
-    // What its sender withdrew comes again only by another arrival that nobody took back; of one that isn't told, it
-    // can't be said that it is another.
-    const { bar, known } = withdrawal(state, ctx, { document, came: came.value, received });
-    const anew = bar === null && known !== "not_told";
-    if (!anew) return filedAlready(before.held);
-  }
+  if (before !== undefined && !comesAnew(state, ctx, { document, came: came.value, received }))
+    return filedAlready(before.held);
   return accept({ edition: edition.value, came: came.value });
 }
 
-/** What filing answers of one that is filed. */
-const filedOf = (state: State, ctx: CallContext, held: Held): C.Filed => ({
+/** What filing answers, and every act that moves a filing. */
+export const filedOf = (state: State, ctx: CallContext, held: Held): C.Filed => ({
   filing: held.filing,
   stands: standing(state, ctx, held),
 });
@@ -158,7 +154,7 @@ export type ActDone = {
   readonly entry?: number;
   readonly day?: string;
   readonly because?: C.DeclinedFor;
-  readonly pressure?: C.PressureKind;
+  readonly pressure?: C.PressureKind | null;
   readonly expunged?: C.ExpungedPlace["at"];
   readonly contestEnded?: number | null;
   readonly contestBegun?: number | null;
@@ -312,15 +308,8 @@ export const filingOfItem: typeof C.filingOfItem = (docket, ctx, item) => {
   const held = filedAs(state, item);
   if (held === null) return accept(null);
   if (!seesFiling(state, ctx, held)) return refuse("filing_unknown", { items: [item] });
-  return accept({ ...filedOf(state, ctx, held), withdrawn: withdrawnOn(state, ctx, held) });
+  return accept({ ...filedOf(state, ctx, held), withdrawn: withdrawalOf(state, ctx, held)?.day ?? null });
 };
-/** The day a response's sender withdrew it, `null` where no withdrawal stands, and for any other kind. */
-export function withdrawnOn(state: State, ctx: CallContext, held: Held): string | null {
-  const { kind, came, document, stated } = held;
-  if (kind !== "response" || came === null || document === null || stated.received === null) return null;
-  return withdrawal(state, ctx, { document, came, received: stated.received }).day;
-}
-
 // ---- the ops ----
 
 export async function arrivalsRun(state: State, ctx: CallContext, args: { readonly document: string }) {

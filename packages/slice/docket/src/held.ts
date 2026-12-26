@@ -1,15 +1,17 @@
 // A filing as it is held, and what a call may see and be told of it. Every read of a filing, by whomever, comes here.
 import { INFORMATION_ID, type InformationId } from "@civicsmith/intake-capture";
+import type { Removed } from "@civicsmith/intake-inbox";
 import { type Id, type Instant, parseId, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld, heldAndVisible, purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
-import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql, tombstonesFor } from "@civicsmith/kernel-store";
 import { docketEntryAt } from "@civicsmith/slice-public-docket";
 import type * as C from "../contract.ts";
 import { FILING_ID } from "./declare.ts";
 import { enters, MOVES, type Move } from "./stands.ts";
 import type { State } from "./state.ts";
 import { ACT, FILING, PLACING, STATED, WORDS } from "./tables.ts";
+import { must } from "./values.ts";
 
 // ---- who sees a document ----
 
@@ -160,6 +162,15 @@ export const filingsOn = (state: State, of: string, document: string): readonly 
     )
     .map((row) => heldOf(state, row));
 
+/** The filings on a case, or on every one for `null`, that were filed before a place in their order, the newest first,
+ *  whoever may see them. */
+export const filingsBefore = (state: State, of: string | null, before: number, most: number): readonly Held[] =>
+  state
+    .rows(
+      sql`SELECT *, write_order FROM ${FILING} WHERE write_order < ${before} AND (${of} IS NULL OR case_id = ${of}) ORDER BY write_order DESC LIMIT ${most}`,
+    )
+    .map((row) => heldOf(state, row));
+
 // ---- what a call sees of one ----
 
 /** Whether the call may see a filing: by the document in force, or, where a purge took the copy that was, by the first.
@@ -191,6 +202,11 @@ export function wordsTold(state: State, ctx: CallContext, filing: string, act: n
   const { document } = row;
   return document === null || seesDocument(state, ctx, String(document)) === true ? String(row.words) : null;
 }
+
+/** The document that words given now are said on: the one in force, or the first where a purge took the copy that was,
+ *  since nobody would be told what is said on that. */
+export const saidOn = (state: State, { stated, document }: Held): InformationId | null =>
+  stated.document !== null && purgedBundle(state.given.record, stated.document) ? document : stated.document;
 
 /** The words of what is stated, beside what `stated` keeps: every field of `FilingStated` that an expunging takes. */
 export type StatedWords = {
@@ -256,6 +272,73 @@ export function statedTo(state: State, ctx: CallContext, held: Held): C.FilingSt
   const from = { who, name, ...(who === "holder" ? { grant } : {}) };
   const where = { on: goesOn, ...(goesOn === "both" ? { note } : {}) };
   return { ...head, ...rest, from, received, contests, where } as C.FilingStated;
+}
+
+/** What a filing states as a call is shown it: `statedTo`, a filing in place of which it stands that the call may not see
+ *  being `null`. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export function statedShown(state: State, ctx: CallContext, held: Held): C.FilingStated | null {
+  const states = statedTo(state, ctx, held);
+  if (states?.kind !== "response" || states.inPlaceOf === null) return states;
+  return filingSeen(state, ctx, states.inPlaceOf) === null ? { ...states, inPlaceOf: null } : states;
+}
+/** That what a filing states now was expunged: on what ground, by whom and when; `null` where it wasn't. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export function removedFrom(state: State, { filing, stated: { act } }: Held): Removed | null {
+  const key = { filing, act, part: "states" satisfies Part };
+  const { tombstones } = must(tombstonesFor(state.given.store, WORDS, key, 0, 1), "the tombstones of a statement");
+  const [one] = tombstones;
+  return one === undefined ? null : { ground: one.ground, by: one.by, at: one.at };
+}
+
+/** Where each act's own why is kept: of a filing it is the reason stated, and of a mark its note. */
+const WHY: Readonly<Record<C.FilingAct["did"], Part | null>> = {
+  filed: "states",
+  restated: "reason",
+  marked_pressure: "pressure",
+  unmarked_pressure: "pressure",
+  declined: "reason",
+  taken_back: "reason",
+  placed: null,
+  received: null,
+  withdrawal_listed: null,
+  expunged: "expunged",
+};
+/** Why an act was done, as the call is told it. */
+export function whyOf(
+  state: State,
+  ctx: CallContext,
+  filing: string,
+  act: number,
+  did: C.FilingAct["did"],
+): string | null {
+  const part = WHY[did];
+  const words = part === null ? null : wordsTold(state, ctx, filing, act, part);
+  return words === null || part !== "states" ? words : (JSON.parse(words) as StatedWords).reason;
+}
+
+type Mark = Omit<C.Pressure, "kind"> & { readonly kind: C.PressureKind | null };
+/** Every mark of pressure put on a filing or taken off it, the latest first, so that the first says how it stands. That
+ *  the filing was taken back takes off a mark that stood, and one put on it since stands. */
+// canon:2ch1t7 — Pressure is evidence
+export function marksOn(state: State, ctx: CallContext, filing: C.FilingId): readonly Mark[] {
+  const rows = state.rows(
+    sql`SELECT act, did, by_actor, at, pressure FROM ${ACT} WHERE filing = ${filing} AND (did IN (${"marked_pressure"}, ${"unmarked_pressure"}) OR (did = ${"taken_back"} AND pressure IS NOT NULL)) ORDER BY act DESC`,
+  );
+  return rows.map((row) => {
+    const did = String(row.did) as C.FilingAct["did"];
+    return {
+      kind: did === "marked_pressure" ? (String(row.pressure) as C.PressureKind) : null,
+      note: whyOf(state, ctx, filing, Number(row.act), did),
+      by: String(row.by_actor) as Actor,
+      at: String(row.at) as Instant,
+    };
+  });
+}
+/** The mark of pressure that stands on a filing. */
+export function pressureNow(state: State, ctx: CallContext, filing: C.FilingId): C.Pressure | null {
+  const [one] = marksOn(state, ctx, filing);
+  return one === undefined || one.kind === null ? null : { ...one, kind: one.kind };
 }
 
 /** How a filing stands now (`stands.ts`), its reasons as the call is told them. */

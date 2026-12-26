@@ -278,7 +278,7 @@ export function sameFiled(
   but: C.FilingId | null = null,
 ): readonly { readonly held: Held; readonly withdrawn: boolean }[] {
   return filingsOn(state, of.case, document).flatMap((held) => {
-    const { kind, stated, moved, came, filing } = held;
+    const { kind, stated, moved, came, filing, document: on } = held;
     if (filing === but || kind !== as.kind || stated.edition !== of.edition || moved.did === "taken_back") return [];
     if (!seesFiling(state, ctx, held)) return [];
     if (as.from !== null) {
@@ -290,9 +290,19 @@ export function sameFiled(
       kind === "response" &&
       came !== null &&
       received !== null &&
-      withdrawal(state, ctx, { document, came, received }).known === "stands";
+      on !== null &&
+      withdrawal(state, ctx, { document: on, came, received }).known === "stands";
     return [{ held, withdrawn }];
   });
 }
+/** Whether a response comes anew after one that its sender withdrew: only by another arrival that nobody took back; of one
+ *  that isn't told, it can't be said that it is another. */
+export function comesAnew(state: State, ctx: CallContext, own: Parameters<typeof withdrawal>[2]): boolean {
+  const { bar, known } = withdrawal(state, ctx, own);
+  return bar === null && known !== "not_told";
+}
 export const filedAlready = (held: Held): Refused<C.FiledAlready, OffendingItems> =>
   refuse("filed_already", { items: [held.filing] });
+/** One that isn't there, and one the call may not see, are refused alike. */
+export const unknownFiling = (filing: string): Refused<C.FilingUnknown, OffendingItems> =>
+  refuse("filing_unknown", { items: [filing as C.FilingId] });

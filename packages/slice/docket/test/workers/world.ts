@@ -24,9 +24,12 @@ import {
   DOCKET_PACKAGE,
   type Docket,
   type Filed,
+  type FilingAct,
+  type FilingShown,
   type FilingStated,
   fileToDocket,
   type RestsHeld,
+  readFiling,
   startDocket,
 } from "../../contract.ts";
 
@@ -36,6 +39,7 @@ type Kind = FilingStated["kind"];
 type Of<K extends Kind> = Extract<FilingStated, { readonly kind: K }>;
 
 /** What a test does with the docket, beside what the world beneath it does. */
+export type Shown = FilingShown & { readonly history: readonly FilingAct[] };
 type Own = {
   readonly docket: Docket;
   /** The published case of bo's project that everything is filed on. */
@@ -44,6 +48,8 @@ type Own = {
   readonly states: <K extends Kind>(kind: K, over?: Partial<Of<K>>) => Of<K>;
   readonly on: (document: string | null, came?: NonNullable<RestsHeld>["came"]) => RestsHeld;
   readonly file: (stated: FilingStated, rests: RestsHeld, who?: CallerName) => Promise<Filed>;
+  /** A filing as a member reads it. */
+  readonly shown: (filing: string, who?: CallerName) => Promise<Shown>;
   /** What filing answers: the code it refuses with, or how it stands. */
   readonly filing: (stated: FilingStated, rests: RestsHeld, who?: CallerName) => Promise<string>;
   /** A letter's words, another each time. */
@@ -123,6 +129,8 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
     return answer.ok ? answer.value.stands.is : answer.code;
   }
 
+  const shown = (one: string, who: CallerName = "ann"): Promise<Shown> => w.done(who, readFiling, { filing: one });
+
   // ---- what is brought in ----
 
   let letters = 0;
@@ -177,5 +185,18 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
       evidence: { words: "They wrote to us.", cites: null },
     });
 
-  return Object.assign(w, { docket, edition, states, on, file, filing, letter, redacted, placed, gave, withdrew });
+  return Object.assign(w, {
+    docket,
+    edition,
+    states,
+    on,
+    file,
+    shown,
+    filing,
+    letter,
+    redacted,
+    placed,
+    gave,
+    withdrew,
+  });
 }
