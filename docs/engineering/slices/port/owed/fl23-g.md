@@ -3,13 +3,13 @@
 ## Met
 
 - `intake/withholding`: `nesz30c95`, by `removePassage`: the document that holds a letter as it was sent keeps its id, and its file gives way to a text of its words with a note and the day where the passage stood. `asItCame` says whether the bytes held are those that came, and the digest of those (`xr88q9`, `ej45e4`; item 905).
-- `intake/withholding`: `n66ak3ejb` asks nothing of it: it finds no telephone number, and covers what a member marks.
+- `intake/withholding`, `intake/capture`: `n66ak3ejb` and `njc48gssz` ask nothing of them: neither finds a telephone number.
 
 ## Owed by others
 
-- `kernel/provenance`: the register still names a document as a home of the bytes that gave way, so the audit would find them absent, once somebody runs it, and says so as an error. Its item for a redacted copy names "the member whose act it was"; the receipt of such a copy names `intake/capture`, so that no reader learns by whose act the other document went. A flaw notice says both.
-- `kernel/passages` `whenExpunged`: a package in another scope removes what it read out of a document only once that is expunged. What it read out of a letter's own text before the passage went stays with it. A flaw notice says so.
-- `intake/captured-files`: the row of a finished upload keeps the last bytes of the file, up to 63, in the state of its digest until that row is cleared, days after the file went. So it is with every document expunged. A flaw notice says so.
+- `kernel/provenance`: the register still names a document as a home of the bytes that gave way, so the audit would find them absent, once somebody runs it, and says so as an error. Its item for a redacted copy names "the member whose act it was"; the receipt of such a copy names `intake/capture`, so that no reader learns by whose act the other document went. A flaw notice says both (`nzqt6b68z`).
+- `kernel/passages` `whenExpunged`: a package in another scope removes what it read out of a document only once that is expunged. What it read out of a letter's own text before the passage went stays with it. A flaw notice says so (`nyvvgkc2t`).
+- `intake/captured-files`: the row of a finished upload keeps the last bytes of the file, up to 63, in the state of its digest until that row is cleared, days after the file went. So it is with every document expunged. A flaw notice says so (`nrpkym3q3`).
 
 ## Decided
 
