@@ -133,3 +133,4 @@ FINISHED claude/w9-register-imports 25ce2153d (with claude/w9-registers and clau
 - 831 (slice/answer-check) and 832 (slice/run-kinds) land by auto-merge. FOR PORT #20, before slice/assistant gets its code (six-10): a blind reading of slice/answer-check as it stands on main. Its rewrite da6c98754 and the mends f67fb4767 and 3701d2530 were read by their writers alone; in the lander's trials of some 300 sentences each round but the second let false ones through, the last four of 33; those are mended, and no new round was run. One unit: check 'blind' from 'check' on a new branch from main, slice/answer-check alone; its account is in six-pieces/six-answer-check/. Nothing shows a member its result before then.
 - Port #19 HAS NOTHING LEFT once 832 is in.
 - CORRECTION: 832 has NOT merged (its ci failed); Port #19 mends and lands it.
+- 832 MERGED (checked on GitHub). PORT #19 HAS NOTHING LEFT and stops; its scratch is saved for the last time.
