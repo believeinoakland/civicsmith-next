@@ -80,3 +80,12 @@
 - p1w done 9c22ecefd; judgments mender told to merge it into p1
 - 941 ci failed: slice/escalation 3 cases over storage limit; worker looks for cause + mends; then merged.sh 941 again
 - P1 e3bb409832 done (n36ptdmte met, p1w merged)
+- 946 coarser rule f994e137c; read5 while waiting for sm-23-b1; then merge main, ci, LAND
+- 946 read5: 4 small (rule side, shared unseen leg); last mender; then I read the diff + land after b1
+- Arch 22:40: escalation timeouts stop 957 too: OWN small PR from main first (claude/sm-b3-esc; worker told), then 957, 946, 941 as ready. Tell Arch the cause (I don't write Port 24: Bob's rule)
+- Port 24's hint on breathe() passed to the esc worker
+- BOB 22:45: take NO other work, from Arch either. Only: esc tests mend (blocks 941), 941, 946. Then stop.
+- ARCH IS NOW #17: session_018BhcegGZWFg4AjDEzV1QfH (verified). Order: esc PR, then 946 (main with 957 in), then 941. Write it as each lands
+- 946 READY 6e326a332, read by me; waits for esc PR then 957(b1); then merge main, push, auto-merge, merged.sh 946 (no ids)
+- 959 = esc tests; read by me OK; auto-merge once the worker has ended; Arch #17 told cause + slow reads
+- 959 auto-merge, merged.sh runs; worker ended. Then: y2 (discard its uncommitted esc edits), merge main, line in 941's description
