@@ -371,6 +371,7 @@ export const REFUSED_WORDS = {
   "refusal.fact.status": "The site's answer, by its number",
   "refusal.fact.at": "When",
   "refusal.fact.progression": "Progression",
+  "refusal.fact.stage": "Stage",
   "refusal.fact.entity": "Person, body or place",
   // What a page or a search of the web met.
   "refusal.fact.host": "Site",

@@ -65,6 +65,7 @@ import type * as Network from "@civicsmith/slice-network";
 import type * as Operations from "@civicsmith/slice-operations";
 import type * as ProjectJournal from "@civicsmith/slice-project-journal";
 import type * as ProjectStances from "@civicsmith/slice-project-stances";
+import type * as Projects from "@civicsmith/slice-projects";
 import type * as PublicDocket from "@civicsmith/slice-public-docket";
 import type * as PublicRead from "@civicsmith/slice-public-read";
 import type * as Publication from "@civicsmith/slice-publication";
@@ -178,6 +179,7 @@ type OfOps =
   | RefusedBy<typeof Operations>
   | RefusedBy<typeof ProjectJournal>
   | RefusedBy<typeof ProjectStances>
+  | RefusedBy<typeof Projects>
   | RefusedBy<typeof PublicRead>
   | RefusedBy<typeof QuestionReading>
   | RefusedBy<typeof Reevaluation>
@@ -1694,6 +1696,21 @@ export const REFUSALS = {
     "One of these reasons to look again no longer stands, or you can't see it.",
     "Reload the page to see what stands now, then say what you found.",
   ],
+  cause_withheld: [
+    "Something that changed here is withheld from you, so you can't say that all of it was looked at.",
+    "Ask a member of the project who can see it to look.",
+  ],
+  not_flagged_here: ["Nothing here waits to be looked at.", "Reload the page to see what does."],
+  objective_missing: ["The project has no objective.", "Write the objective first."],
+  condition_missing: ["The project's objective has no condition.", "Write what would decide it first."],
+  need_malformed: [
+    "Part of the condition isn't filled in, or what it says is out of range.",
+    "Look at the part named, and fill it in.",
+  ],
+  need_unknown: ["The condition has no such part now.", "Reload the page to see what it asks."],
+  watch_unchanged: ["The project's sources are watched, or not, just as you ask.", "There is nothing more to do."],
+  project_closed: ["The project is closed, so its work isn't watched.", "Ask an owner to open it again first."],
+  not_empty: ["This project already holds something of its own.", "Create another project, and begin there."],
   nothing_there: [
     "There are no words left at one of these places, or you can't see them.",
     "Reload the page to see what is there.",

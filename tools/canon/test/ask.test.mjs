@@ -61,3 +61,26 @@ test("an answered question, a lapse and a question on no entry block nothing", (
   assert.ok(run("ask", "-", text).ok);
   assert.ok(run("ask", "-", text).ok);
 });
+
+test("a command asked for its help prints it and does nothing", (t) => {
+  const { file, run, open, a } = local(t);
+  const text = file("q.txt", "May a member do this?");
+  for (const help of ["--help", "-h"]) {
+    const r = run("ask", a, text, help);
+    assert.ok(r.ok);
+    assert.match(r.out, /^canon <command>[^\n]*\n {2}ask /);
+    assert.doesNotMatch(r.out, /\n {2}ls /);
+  }
+  assert.deepEqual(open(), []);
+});
+
+test("an option the command doesn't have, or one without its value, is refused before anything is done", (t) => {
+  const { file, run, open, a } = local(t);
+  const text = file("q.txt", "May a member do this?");
+  for (const [given, says] of [[["--alsoo"], /ask has no option --alsoo; it takes --kind, --also,/], [["--dry-run"], /no option --dry-run/], [["--kind"], /--kind needs a value/]]) {
+    const r = run("ask", a, text, ...given);
+    assert.equal(r.ok, false);
+    assert.match(r.err, says);
+  }
+  assert.deepEqual(open(), []);
+});
