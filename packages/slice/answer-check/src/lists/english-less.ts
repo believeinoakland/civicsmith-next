@@ -60,6 +60,12 @@ const UNDOES =
   /(?<![\p{L}\p{N}])(?:it|its|this|that|these|those|them|then|later|since|again|void\p{L}*|waive\p{L}*|revers\p{L}*|overturn\p{L}*|annul\p{L}*|undo\p{L}*|undid|struck|reopen\p{L}*|restor\p{L}*|refund\p{L}*|reconsider\p{L}*|vacat\p{L}*|nullif\p{L}*|terminat\p{L}*|end\p{L}*|expir\p{L}*|lost|lapsed|correct\p{L}*|chang\p{L}*|amend\p{L}*)(?![\p{L}\p{N}])/iu;
 const HEADINGS = `(?:${[...ENGLISH_GRAMMAR.headings].join("|")}|report|record|records)`;
 
+const SHOWN = new RegExp(
+  `^\\W*(?:(?:the|an?|its|their) )?(?:${one(`
+  city county state independent external internal annual final official financial`)} ){0,2}(?:audit|auditor|report|review|inspection|study|minutes) (\\p{L}+) that (?=\\p{L})`,
+  "iu",
+);
+
 /** How long a sentence is taken apart, and into how many. */
 const LONGEST = 1500;
 const MOST = 24;
@@ -93,31 +99,36 @@ function unframed(text: string): string {
     const at = left.indexOf(joint, cleft[0].length);
     left = blank(blank(left, 0, cleft[0].length, " "), at, at + joint.length, " ");
   }
-  // "The audit found that ...": what a paper or an audit shows is told by it.
-  const shown =
-    /^\W*(?:the )?(?:\p{L}+ ){0,2}?(?:audit|auditor|report|review|inspection|study|minutes) (\p{L}+) that (?=\p{L})/iu.exec(
-      left,
-    );
+  // "The audit found that ...": what a paper or an audit shows is told by it. No other word may stand before it: of "no
+  // audit", "a fake audit" and "the retracted study" that is not so.
+  const shown = SHOWN.exec(left);
   if (shown !== null && ENGLISH_GRAMMAR.shows.has(shown[1] ?? "")) left = blank(left, 0, shown[0].length, " ");
   return left;
 }
 
-/** What stands between two commas, or in brackets, and only tells more of the word before it. */
+/** What stands between two commas, or in brackets, and only says who somebody is: "Smith (Jones's lawyer)", "Smith, the
+ *  clerk,", "the mayor, Jane Brown,". Any other may turn the rest or make another of it: "the lease (forged)", "the mayor
+ *  (acting)", "the city, on paper,". */
 function withoutAside(text: string, said: Said): string {
   const m = /^([^,;:()]+?)(, [^,;:()]+,| \([^()]+\))(?= )/u.exec(text);
   if (m === null) return text;
   const [all, before = "", aside = ""] = m;
-  const own = wordsOf(before).map(({ word }) => word);
   const next = wordsOf(text.slice(all.length))[0]?.word ?? "";
-  // "Smith, Jones, and Brown" is a list, "in 2018, the city, ..." begins with when.
-  if (own.some(isFinite) || ENGLISH_GRAMMAR.places.has(own[0] ?? "") || /^(?:and|or|but)$/u.test(next)) return text;
-  const turns = wordsOf(aside).some(
-    ({ word }) => ENGLISH_GRAMMAR.turns.has(word) || /^(?:and|or|but|if|when|once|though|although|as)$/u.test(word),
-  );
-  if (turns || DENIES.test(aside) || ENGLISH_GRAMMAR.conditions.test(aside.toLowerCase()) || said.has(aside))
-    return text;
+  const isWho =
+    (NAMED.test(before) && WHO.test(aside)) || (OFFICE.test(before) && NAMED_ASIDE.test(aside)) || SINCE.test(aside);
+  // "Smith, Jones, and Brown" is a list.
+  if (!isWho || /^(?:and|or|but)$/u.test(next)) return text;
+  const turns = wordsOf(aside).some(({ word }) => ENGLISH_GRAMMAR.turns.has(word));
+  if (turns || DENIES.test(aside) || said.has(aside)) return text;
   return blank(text, before.length, all.length, " ");
 }
+const NAMED = new RegExp(`^\\W*(?!(?:The|An?|No|One|If|When|In|On|At|By|For)(?!\\p{L}))${NAME}$`, "u");
+const WHO = new RegExp(`^(?:, | \\()(?:the|an?|its|their|${NAME}'s) [\\p{L}'-]+(?: [\\p{L}'-]+)?(?:,|\\))$`, "u");
+const OFFICE =
+  /^\W*[Tt]he (?:city |county |town )?(?:mayor|clerk|treasurer|auditor|manager|attorney|director|chair|secretary)$/u;
+const NAMED_ASIDE = new RegExp(`^, ${NAME},$`, "u");
+/** Since when a thing or somebody is there: "the bridge, built in 1935,". */
+const SINCE = /^, (?:built|founded|completed|elected|appointed|hired) (?:in|on) [\p{L}\d ]*\d,$/u;
 
 type Stretch = { readonly from: number; readonly to: number };
 /** The statements of a sentence, each with the rest of it taken out. */
@@ -177,6 +188,9 @@ function acts(text: string): string[] {
   });
 }
 
+const DONE_TO = set(`
+  sued hired fired paid arrested met elected appointed praised criticized charged fined replaced promoted dismissed suspended
+  removed bought sold signed repaired closed opened`);
 /** "The city sued the vendor who hid the invoice": that it sued the vendor, and that the vendor hid it. */
 function related(text: string): string[] {
   const m = /^(.*\p{L} )((?:the|an?) [\p{L}'-]+)( (?:who|which|that)) (?=(\p{L}+))/u.exec(text);
@@ -187,7 +201,11 @@ function related(text: string): string[] {
   if (ENGLISH_GRAMMAR.places.has(last) || last === "of" || /(?<!s)s$/u.test(head) || !tells(before)) return [];
   if (/[,;:]| (?:and|or|but) /u.test(text.slice(m[0].length))) return [];
   const end = before.length + head.length;
-  return [blank(text, end, text.length, " "), blank(blank(text, 0, before.length, " "), end, end + joint.length, " ")];
+  const met = blank(text, end, text.length, " ");
+  // "Smith imagined the clerk who took the money": whether there was one is told only by what is done to somebody.
+  const verb = wordsOf(before).find(({ word }, n) => n > 0 && isFinite(word))?.word ?? "";
+  if (!DONE_TO.has(verb) || DENIES.test(before)) return [met];
+  return [met, blank(blank(text, 0, before.length, " "), end, end + joint.length, " ")];
 }
 
 /** Takes out what only adds when, where, how or to whom, and isn't said. */

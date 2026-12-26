@@ -487,6 +487,12 @@ test("words are taken out of a sentence only where what is left out turns nothin
   ];
   const fall: [string, string][] = [
     ["The city bought the land from Acme for Beta.", "The city bought the land from Beta."],
+    // What may be left out is listed, and nothing else: not what turns a finding, nor what an aside makes of a thing.
+    ["No audit found that the city sold the park.", "The city sold the park."],
+    ["The retracted study found that the clerk took money.", "The clerk took money."],
+    ["The lease (forged) was signed by the clerk.", "The lease was signed by the clerk."],
+    ["The city, on paper, sold the park.", "The city sold the park."],
+    ["Smith imagined the clerk who took the money.", "The clerk took the money."],
     ["The hearing moved from May 1, 2019 to June 1, 2019.", "The hearing moved to May 1, 2019."],
     ["The rent was cut from $900 to $700.", "The rent was cut to $900."],
     ["The clerk mailed the notice to the wrong address.", "The clerk mailed the notice to the address."],
