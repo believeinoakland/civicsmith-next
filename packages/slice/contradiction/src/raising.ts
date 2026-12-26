@@ -40,34 +40,29 @@ export function pairsStanding(
   acting: C.CandidatesHold,
   ctx: CallContext,
   about: C.AboutAsked | null,
-  pairs: Parameters<typeof C.pairsStanding>[3],
+  forAnyone = false,
 ): ReturnType<typeof C.pairsStanding> {
-  within(pairs.length);
-  const state = ContradictionState.holding(acting);
-  const eyes = new Eyes(state, ctx);
+  const eyes = new Eyes(ContradictionState.holding(acting), ctx, forAnyone);
   const read = aboutRead(eyes, about);
   if (!read.ok) return refuse("about_unknown");
-  return accept(
-    pairs.map(({ a: one, b: other, through: joined }): C.PairStanding | null => {
+  return accept((pairs) => {
+    within(pairs.length);
+    return pairs.map(({ a: one, b: other, through: joined }): C.PairStanding | null => {
       const [a, b] = [eyes.named(one), eyes.named(other)];
       if (a === null || b === null || !eyes.isHeld(a) || !eyes.isHeld(b) || eyes.areOne(a, b)) return null;
       const through = joined as Joining["through"] | null;
       if (through !== null && !seesThrough(eyes, through, [a, b])) return null;
       if (!isOf(eyes, read.value, { a, b, through })) return null;
-      const { conflict, none } = candidatesOver(eyes, a, b);
+      const { conflict, none } = candidatesOver(eyes, a, b, through !== null);
       return {
         a,
         b,
         turned: inOrder(a, b).turned,
         candidate: conflict?.id ?? null,
-        noConflict: none === null ? null : noConflictOf(state, none),
-        // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-        ...(through !== null && "entity" in through && !seesThrough(eyes, through, [a, b], "anyone")
-          ? { membersOnly: true as const }
-          : {}),
+        noConflict: none === null ? null : noConflictOf(eyes, none),
       };
-    }),
-  );
+    });
+  });
 }
 
 /** Where words quoted stand in a side, word for word, or `null`. */
@@ -113,7 +108,7 @@ export function raiseCandidate(
   const { a, b, turned } = inOrder(one, other);
   const isMember = ctx.class === "interface";
   const label = judged?.label ?? null;
-  const over = candidatesOver(eyes, a, b);
+  const over = candidatesOver(eyes, a, b, joined !== null);
   // A judgment that there is no conflict, given on text read in part, is given anew once all of it is read.
   // canon:8ghvb1 — Undetermined is a first-class answer
   const none = over.none?.inPart === true && !eyes.areInPart(a, b) ? null : over.none;

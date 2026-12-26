@@ -8,7 +8,15 @@ import { readVersion, versionStanding } from "@civicsmith/slice-citing";
 import { type LegKey } from "@civicsmith/slice-inquiry";
 import { chainOf } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
-import { type Candidate, candidateHeld, candidatesIn, type Standing, seesWhole, standingOf } from "./candidate.ts";
+import {
+  type Candidate,
+  candidateHeld,
+  candidatesIn,
+  type Standing,
+  seesSides,
+  seesWhole,
+  standingOf,
+} from "./candidate.ts";
 import { DISCLOSED_MOST } from "./limits.ts";
 import { amountsOn, type Met, portionsOf, sidedBy } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -139,6 +147,9 @@ export async function conflictsToDisclose(
     if (found.has(one.id) || one.n >= from.value || !eyes.sees(side)) continue;
     // One only a run over a hidden project judged is nobody else's to be told of.
     if (one.hides || !seesWhole(eyes.whole, one)) continue;
+    // One that only a text kept from the call joined isn't there for it, and is no conflict with something hidden.
+    // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+    if (seesSides(eyes, one) && !seesWhole(eyes, one)) continue;
     if (isOwed(standingOf(seesWhole(eyes, one) ? eyes : eyes.whole, one))) found.set(one.id, held);
   }
   const all = [...found.values()].sort((one, other) => other.one.n - one.one.n);

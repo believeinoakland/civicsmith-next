@@ -127,7 +127,7 @@ function recommended({ offers }: TensionView, one: Candidate): View | null {
         together(said("screen.contradiction.recommended-on"), space, moment(at)),
         list(
           respects.map(({ respect, reason }) =>
-            sentences(strong(said(codeWord("contradiction", respect))), written(reason)),
+            sentences(strong(said(codeWord("contradiction", respect))), reason === null ? null : written(reason)),
           ),
         ),
         field({
@@ -494,7 +494,10 @@ function assumptions(view: TensionView, question: string): View {
                     ? layout("small", said("screen.contradiction.nobody-looked"))
                     : null,
                   ...by.map(({ reason }) =>
-                    machineWork(said("screen.contradiction.recommended"), paragraph(written(reason))),
+                    machineWork(
+                      said("screen.contradiction.recommended"),
+                      reason === null ? null : paragraph(written(reason)),
+                    ),
                   ),
                   told === null
                     ? null

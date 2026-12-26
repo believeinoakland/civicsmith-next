@@ -84,6 +84,7 @@ import type {
   JudgmentLabel,
   PairingKey,
   QuoteAbsent,
+  RecommendationOpen,
   Resolution,
   Respect,
   RespectFact,
@@ -359,9 +360,9 @@ export type PairAsked = { readonly key: PairingKey; readonly a: SideAsked; reado
 // canon:y69pab — A candidate is append-only
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
 export type PairUnformed = "pair_unformed";
-/** A pair is one for members alone, since a side's document names the entity that joins the two only in a text kept
- *  inside the team: a request that names it may be handed to the assistant, which would learn of that. A member judges
- *  it by `proposeJudgment`, with no request. */
+/** A pair or a candidate is one for members alone, since a side's document names the entity that joins the two only in a
+ *  text kept inside the team: a request that names it may be handed to the assistant, which would learn of that. A
+ *  member judges it by `proposeJudgment`, or recommends by `recommendRespects`, with no request. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type PairMembersOnly = "pair_members_only";
 /** More pairs than `PAIRS_MAX`, or none. */
@@ -419,7 +420,9 @@ export type JudgeUntested = "judge_untested";
 export const JUDGMENT_WORK: WorkKind<{ readonly pairs: readonly PairAsked[] }, JudgmentProposal> = JUDGMENT_WORKImpl;
 
 /** Takes pairs, and asks for them to be judged: the request goes to the member, who may do it or hand it to the
- *  assistant by starting a run, so that no pair is asked for that is for members alone. Rung: reversible. */
+ *  assistant by starting a run, so that no pair is asked for that is for members alone. Where a text was kept inside
+ *  the team only since, so that one asked for is so now, the assistant is answered of it as of a pair that was never
+ *  formed: `pairsToJudge` gives `null`, and its judgment is refused as `pair_unformed`. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const askForJudgments: Op<
@@ -569,12 +572,21 @@ export type SideNotHeld = "side_not_held";
 export type NotStanding = CandidateClosed | CandidateTakenUp;
 
 /** Takes a candidate, and asks in which respects its sides may differ: the request goes to the member, who may hand
- *  it to the assistant by starting a run. Rung: reversible. */
+ *  it to the assistant by starting a run, so that none is asked for on a candidate that is for members alone; of one
+ *  that is so only since, the assistant is answered `candidate_unknown`. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const askForRespects: Op<
   { readonly candidate: string },
   { readonly request: string },
-  ArgumentsMalformed | NotASession | CapabilityMissing | CandidateUnknown | NotStanding | SideNotHeld | ForeignCode,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | CandidateUnknown
+  | NotStanding
+  | SideNotHeld
+  | PairMembersOnly
+  | ForeignCode,
   "authored"
 > = askForRespectsImpl;
 /** Takes a recommendation, and holds it on its candidate until a member decides, marked as the machine's. The same
@@ -597,11 +609,12 @@ export const recommendRespects: Op<
   "propose"
 > = recommendRespectsImpl;
 /** Answers the recommendations no member has decided on, on candidates the call may see. One leaves when a member
- *  takes a respect from it, sets it aside, or closes or takes up its candidate, by an act the call may see. */
+ *  takes a respect from it, sets it aside, or closes or takes up its candidate, by an act the call may see. To a caller
+ *  that is no member the machine's reasons are left out as `RecommendationShown` says. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const openRecommendations: Op<
   OpenProposalsAsked,
-  readonly OpenProposal<RecommendationProposal>[],
+  readonly OpenProposal<AsData<RecommendationOpen>>[],
   ArgumentsMalformed,
   "look"
 > = openRecommendationsImpl;
@@ -979,13 +992,17 @@ export const concludeCandidate: Op<
 > = concludeCandidateImpl;
 
 /** How far one respect has been looked into, for a question opened of a candidate: that a recommendation names it,
- *  with the machine's reason; that a member said the two differ in it, and whether that is shown; and the questions
+ *  with the machine's reason, left out as `RecommendationShown` says; that a member said the two differ in it, and whether that is shown; and the questions
  *  that explored it, newest first, each with where it stands and its claim. With none of these nobody has looked. */
 // canon:7016j9 — Six forms present a contradiction, one per purpose
 // canon:m71rfn — A candidate a member takes up becomes an inquiry, with every obligation of a conclusion
 export type RespectLookedInto = {
   readonly respect: Respect;
-  readonly recommended: readonly { readonly proposal: WorkProposalId; readonly reason: string }[];
+  readonly recommended: readonly {
+    readonly proposal: WorkProposalId;
+    readonly reason: string | null;
+    readonly membersOnly?: true;
+  }[];
   readonly said: { readonly shown: boolean; readonly by: Actor; readonly at: Instant } | null;
   readonly explored: readonly {
     readonly question: QuestionId;

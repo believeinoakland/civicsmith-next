@@ -217,7 +217,7 @@ export const Cases = casesObject({
     assert.deepEqual(w.keeps(LEAK), []);
     assert.deepEqual((await w.shown(candidate)).recommended, []);
     const pairs = [{ a: one.side, b: other.side, through: null }];
-    const [pair] = value(C.pairsStanding(w.acting, await w.as("ann"), null, pairs));
+    const [pair] = value(C.pairsStanding(w.acting, await w.as("ann"), null))(pairs);
     assert.deepEqual([pair?.noConflict?.judged, pair?.noConflict?.reason], [judged, null]);
   },
 

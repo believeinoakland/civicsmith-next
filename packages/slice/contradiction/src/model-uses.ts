@@ -37,12 +37,12 @@ const about = orNull(
 const USES: Readonly<Record<string, ModelUse>> = {
   read_candidate: {
     purpose:
-      "Reads one candidate contradiction: both sides, where it stands, and what the record holds that bears on it. membersOnly on a fact says that the document holds text only members may read, so that it may name others.",
+      "Reads one candidate contradiction: both sides, where it stands, and what the record holds that bears on it. membersOnly says that a document holds text only members may read: on a fact, that it may name others; elsewhere, that a reason written from it may be left out.",
     args: record("Which.", { candidate }),
   },
   candidates: {
     purpose:
-      "Lists candidate contradictions with both sides, and says why where there are none. Asked by an entity, it never counts what a document names in text that only members may read. Where the document of either of two passages holds such text, what joined the two is never told, and asked by a question or an entity it never counts that.",
+      "Lists candidate contradictions with both sides, and says why where there are none. It never counts what a document names in text that only members may read, nor lists two passages joined by that alone.",
     args: record("Which candidates.", {
       about,
       weights: orNull(
@@ -64,7 +64,8 @@ const USES: Readonly<Record<string, ModelUse>> = {
     }),
   },
   candidate_history: {
-    purpose: "Lists what was done on a candidate, newest first, with who did it and what they wrote.",
+    purpose:
+      "Lists what was done on a candidate, newest first, with who did it and what they wrote; membersOnly says that this is left out, since it may rest on text only members may read.",
     args: record("Which.", { candidate, after, limit }),
   },
   marks_on: {

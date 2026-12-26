@@ -70,6 +70,7 @@ export class DocumentFacts {
   readonly #usable: Known<true>;
   readonly #newer: Known<"held" | "none" | "untold">;
   readonly #observations: Known<ItemHeld>;
+  readonly #references = new Map<string, ReferencesGiven>();
   readonly #owned = new Map<FieldAsked, Owned>();
   readonly #narrowed = new Map<FieldAsked, Map<string, Narrowed>>();
   /** The lanes whose owners had more to go through than was read to say how what is asked stands of a document. */
@@ -290,6 +291,11 @@ export class DocumentFacts {
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   references(document: Id<string>): ReferencesGiven {
+    const read = this.#references.get(document) ?? this.#referencesOf(document);
+    this.#references.set(document, read);
+    return read;
+  }
+  #referencesOf(document: Id<string>): ReferencesGiven {
     const all = referencesIn(this.#call.state.given.entities, this.#call.ctx, document);
     const isKept = this.#call.keptIn(document);
     if (isKept === null) return { given: all, isInPart: false };

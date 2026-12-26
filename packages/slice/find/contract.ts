@@ -1105,8 +1105,8 @@ export type KindCameOut = "found" | "nothing" | "none_so_far";
  *  which it is not known whether they hold any; and every document a match names.
  *
  *  A document that comes into the scope between two pages is looked in, and one that leaves it is not counted. One read
- *  again before all of it was gone through is gone through again from its start, so what it gave may be given twice, by
- *  the same keys. */
+ *  again before all of it was gone through, or of whose matches one last given is kept from the caller since, is gone
+ *  through again from its start, so what it gave may be given twice, by the same keys. */
 // canon:r36beb — "Find in this", and browse
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type FoundInThis = {

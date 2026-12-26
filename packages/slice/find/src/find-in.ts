@@ -65,12 +65,14 @@ type Place = {
   readonly unread: readonly FindKind[];
 };
 /** Where a find is in one document: the batch of units it is at, by the position that is read after, and how many
- *  matches of it were given; what the readings placed among the units before it; and the tables that go on into it,
- *  with where their cells are read ahead from, `null` where that is done. */
+ *  matches of it were given, with the key of the last, by which it is told that a text kept from the call since was
+ *  among them; what the readings placed among the units before it; and the tables that go on into it, with where their
+ *  cells are read ahead from, `null` where that is done. */
 type Begun = {
   readonly document: string;
   readonly units: string | null;
   readonly given: number;
+  readonly last?: string;
   readonly placed: string;
   readonly tables: readonly Table[];
   readonly ahead: string | null;
@@ -206,7 +208,7 @@ class Reading {
   }
 
   /** Where it stands, at the start of a batch of its units. */
-  standing(units: string | null): Omit<Begun, "given"> {
+  standing(units: string | null): Omit<Begun, "given" | "last"> {
     return {
       document: this.#document,
       units,
@@ -630,32 +632,43 @@ function through(finder: Finder, documents: readonly Id<string>[], from: Place, 
       }
     if (!reading.hasText) return null;
     let passed = begun?.given ?? 0;
+    const last = begun?.last === undefined ? {} : { last: begun.last };
+    /** Whether what was given of some matches isn't what stands there now, as where a text was kept from the call since:
+     *  then too the document is gone through again from its start. */
+    // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+    const isMoved = (some: readonly Match[]): boolean => passed > 0 && some[passed - 1]?.key !== begun?.last;
     /** Takes what of some matches the page has room for; answers how many of them it took where that is not all. */
-    const take = (some: readonly Match[]): number | null => {
+    const take = (some: readonly Match[]): Pick<Begun, "given" | "last"> | null => {
       const rest = some.slice(passed);
       const taken = rest.slice(0, limit - matches.length);
       for (const { kind } of taken) found.add(kind);
       matches.push(...taken);
       const given = passed + taken.length;
       passed = 0;
-      return given < some.length ? given : null;
+      if (given === some.length) return null;
+      const key = some[given - 1]?.key;
+      return { given, ...(key === undefined ? {} : { last: key }) };
     };
     let units = begun?.units ?? null;
     for (let batch = first; batch !== null; ) {
-      if (characters > LOOK_CHARS) return { ...reading.standing(units), given: passed };
+      if (characters > LOOK_CHARS) return { ...reading.standing(units), given: passed, ...last };
       characters += lengthOf(batch.units);
       const gathered = reading.gather(batch, LOOK_CHARS - characters);
       characters += gathered.characters;
       const standing = reading.standing(units);
-      if (!gathered.isDone) return { ...standing, given: passed };
-      const given = take(reading.matchesIn(batch.units));
-      if (given !== null) return { ...standing, given };
+      if (!gathered.isDone) return { ...standing, given: passed, ...last };
+      const some = reading.matchesIn(batch.units);
+      if (isMoved(some)) return lookedIn(document, null);
+      const given = take(some);
+      if (given !== null) return { ...standing, ...given };
       units = batch.next;
       batch = units === null ? null : reading.batch(units);
     }
     const standing = reading.standing(AFTER_UNITS);
-    const given = take(reading.left());
-    return given === null ? null : { ...standing, given };
+    const some = reading.left();
+    if (isMoved(some)) return lookedIn(document, null);
+    const given = take(some);
+    return given === null ? null : { ...standing, ...given };
   };
   const ended = (begun: Begun | null, isEnd: boolean, looked: number): Page => ({
     matches,

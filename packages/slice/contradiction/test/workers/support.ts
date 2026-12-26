@@ -332,7 +332,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   ) => {
     judgments += 1;
     const ctx = typeof who === "string" ? await as(who) : who;
-    const [pair] = value(C.pairsStanding(w.acting, ctx, null, [{ a, b, through: null }]));
+    const [pair] = value(C.pairsStanding(w.acting, ctx, null))([{ a, b, through: null }]);
     if (pair == null) assert.fail("no pair");
     const [one, other] = await C.sidesShown(w.acting, ctx, [pair.a, pair.b]);
     const quoted = { a: String(one?.words), b: String(other?.words) };

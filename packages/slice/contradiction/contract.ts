@@ -409,7 +409,7 @@ export type SideRole = "supports" | "cuts_against";
  *  whether more stood at a side's place than was read, or may have (`readInPart`), and then it settles nothing: one
  *  given once all is read stands before it; and the id by which its words may be expunged, which no other op answers
  *  to. It is told here, beside the pair, and never as a conflict. A member who thinks otherwise says so with
- *  `flagCandidate` of `slice/contradiction-acts`. */
+ *  `flagCandidate` of `slice/contradiction-acts`. `membersOnly` is that of `Raised`. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:n6qh7z — A candidate labeled precision or unrelated is never shown as a tension, and is counted
 // canon:xx89t3 — Every authored act is attributed
@@ -419,6 +419,7 @@ export type JudgedNoConflict = {
   readonly label: "precision" | "unrelated";
   readonly by: "machine" | { readonly member: Actor };
   readonly reason: string | null;
+  readonly membersOnly?: true;
   readonly at: Instant;
   readonly readInPart: boolean;
 };
@@ -426,8 +427,8 @@ export type JudgedNoConflict = {
 /** What pairs or candidates are asked for: those with a side that is, or is of, a question, a document, a norm or a
  *  money fact; those with a side that is one passage; those joined through, or concerning, one entity; or those of
  *  what a project draws on. To a caller that is no member a document concerns no entity by a text kept inside the team
- *  (`keptFrom` of `intake/text`), and a candidate over two passages, one in a document that holds such a text, is of no
- *  question or entity by what joined the two (`CandidateShown`); and no answer says that one was left out for it. */
+ *  (`keptFrom` of `intake/text`), nor is a candidate of one by it (`CandidateShown`); and no answer says that one was
+ *  left out for it. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type AboutAsked =
   | { readonly question: string }
@@ -515,13 +516,21 @@ export type CandidateState = "open" | "explained" | "taken_up" | "resolved" | "d
 /** Who raised a candidate. The machine: the label it gave, which is a proposal and is never put to a member as a
  *  verdict; and its reason, which stays the machine's, `null` once it was expunged, as a member's is. The run is told
  *  to nobody here, whatever it was over, since to leave it out for some alone would tell them that a hidden project
- *  looked. A member: who, and why. */
+ *  looked. A member: who, and why. `membersOnly`, told to a caller that is no member alone, says that the machine's
+ *  reason is left out, since a document that a side is in, or that of the passage which joined the two, holds a text
+ *  kept inside the team, from which it may have been written, whether or not it was. */
 // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:m3nb22 — A count is a disclosure
-export type Raised = { readonly at: Instant; readonly reason: string | null; readonly quoted: AsData<Quoted> } & (
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type Raised = {
+  readonly at: Instant;
+  readonly reason: string | null;
+  readonly membersOnly?: true;
+  readonly quoted: AsData<Quoted>;
+} & (
   | { readonly by: "machine"; readonly label: "world" | "record" | "undetermined" }
   | { readonly by: "member"; readonly member: Actor }
 );
@@ -658,12 +667,13 @@ export type DismissedAs = "same_fact" | "not_same_matter" | "real_not_pursued";
 /** A recommendation that no member has decided on: its proposal, and for each respect in which the two may differ the
  *  machine's reason, which is never the member's; and whether taking a respect from it, as nothing else does, opens it
  *  to everybody who sees both sides (`takingOpens`), as of one from a run over a hidden project, answered until then
- *  only to those who see that project. */
+ *  only to those who see that project. `membersOnly` is that of `Raised`, and then no reason of it is given. */
 // canon:74bbh4 — The machine recommends only which coordinates may differ
 // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
 export type RecommendationShown = {
   readonly proposal: WorkProposalId;
-  readonly respects: readonly { readonly respect: Respect; readonly reason: string }[];
+  readonly respects: readonly { readonly respect: Respect; readonly reason: string | null }[];
+  readonly membersOnly?: true;
   readonly takingOpens: boolean;
   readonly at: Instant;
 };
@@ -674,9 +684,7 @@ export type RecommendationShown = {
 export type AskingOf = { readonly project: Id<string> } & ConflictAsking;
 
 /** A candidate as it is shown: its id; what joined the two, `null` where a member put them side by side, or what joined
- *  them is held no longer or is not the caller's to see, which are not told apart, and always, to a caller that is no
- *  member, of two passages one of which is in a document that holds a text kept inside the team, whatever joined them,
- *  as `membersOnly` of its `facts` says; who raised it; the member who said
+ *  them is held no longer or is not the caller's to see, which are not told apart; who raised it; the member who said
  *  of a lead that could not be told that the two do conflict, when and why, or `null`; both sides, and whether each is
  *  held still as it was compared; its weight and state; how a member said the two differ, while that decides; its
  *  resolution; the question it was taken up as, with who did so and when, `null` where nobody has or the caller may not
@@ -688,7 +696,12 @@ export type AskingOf = { readonly project: Id<string> } & ConflictAsking;
  *  One that a run over a hidden project judged is answered only to those who see that project too, until one of these
  *  opens it: any act of a member that `candidateHistory` keeps, an expunging of its words, a recommendation set aside
  *  and its being taken up among them; or `askToResolve`. Reading it opens nothing, nor does a member's judgment or word
- *  that finds it there and writes nothing, a respect recommended, or asking for one. */
+ *  that finds it there and writes nothing, a respect recommended, or asking for one.
+ *
+ *  One over two passages that were joined through an entity which a document names only in a text kept inside the team
+ *  isn't there for a caller that is no member, in any answer or count, a judgment of no conflict alike, whoever raised
+ *  it and whatever was done on it; unless the two are joined openly too, by another entity or as legs of a question:
+ *  then `joined` tells that. It is asked at each telling, so that a text kept later holds back what was made before. */
 // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
@@ -771,7 +784,8 @@ export const candidates: Op<
 > = candidatesImpl;
 
 /** One thing done on a candidate: what; by whom; when; and the member's words, `null` where they gave none or the
- *  words were expunged. What it decided is in the candidate; this is what decided before, and what was undone. */
+ *  words were expunged. What it decided is in the candidate; this is what decided before, and what was undone.
+ *  `membersOnly`, of its raising alone, is that of `Raised`. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:qwvnyq — Resolving is a member's attributed act, never silent, and never deletes or edits either side
 export type CandidateAct = {
@@ -791,6 +805,7 @@ export type CandidateAct = {
   readonly by: Actor;
   readonly at: Instant;
   readonly words: string | null;
+  readonly membersOnly?: true;
 };
 /** Takes a candidate, a position (or `null`) and a limit, and answers what was done on it, newest first. An act
  *  through a question the call may not see is left out, as is one on a recommendation it may not; an expunging of what
@@ -877,30 +892,33 @@ export const sidesShown: (
 ) => Promise<readonly (SideShown | null)[]> = sidesShownImpl;
 
 /** Two sides as they stand now, in the order given; whether a candidate, which keeps any two in one order, has them the
- *  other way round; the conflict over them and the judgment that they are none, each `null` where the call sees none;
- *  and `membersOnly`, told to no caller that isn't a member's or the scheduler's, where the entity they were joined
- *  through is named by a side's document only in a text kept inside the team, so that to any other they are no pair. */
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+ *  other way round; the conflict over them and the judgment that they are none, each `null` where the call sees none. */
 export type PairStanding = {
   readonly a: Side;
   readonly b: Side;
   readonly turned: boolean;
   readonly candidate: CandidateId | null;
   readonly noConflict: JudgedNoConflict | null;
-  readonly membersOnly?: true;
 };
-/** Takes the hold, the call's context, what the pairs must be of (`null` for the whole record) and at most `MARKED_MAX`
- *  pairs, each with what it was joined through, or `null`; and returns how each stands, or `null` for one that is no
- *  pair for the call, without saying why: a side is not held or not the call's to see, or what joined them is not, as
- *  an entity that a passage's document names only in a text kept from the call; the two are one thing (`SidesOne`); or
- *  they are of something else than was asked about. */
+/** Takes the hold, the call's context, what the pairs must be of (`null` for the whole record) and, in `forAnyone`,
+ *  whether they must be pairs for a caller that is no member too; and returns what answers, within this one call, since
+ *  it remembers what it read, how at most `MARKED_MAX` pairs stand, each given with what it was joined through, or
+ *  `null`. Each is `null` that is no pair for the call, without saying why: a side is not held or not the call's to
+ *  see, or what joined them is not, as an entity that a passage's document names only in a text kept from the call; the
+ *  two are one thing (`SidesOne`); or they are of something else than was asked about. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
 export const pairsStanding: (
   acting: CandidatesHold,
   ctx: CallContext,
   about: AboutAsked | null,
-  pairs: readonly { readonly a: SideAsked; readonly b: SideAsked; readonly through: JoinedBy["through"] | null }[],
-) => Outcome<readonly (PairStanding | null)[], AboutUnknown> = pairsStandingImpl;
+  forAnyone?: boolean,
+) => Outcome<
+  (
+    pairs: readonly { readonly a: SideAsked; readonly b: SideAsked; readonly through: JoinedBy["through"] | null }[],
+  ) => readonly (PairStanding | null)[],
+  AboutUnknown
+> = pairsStandingImpl;
 
 /** The words quoted are not in that side, word for word. A fact names each `side`. */
 // canon:vpkf33 — The judgment returns one of five labels, both sides quoted, and one sentence of reason
@@ -975,11 +993,15 @@ export type CandidateToActOn = {
 };
 /** Takes the hold, the call's context and a candidate, by its id, by any question it was taken up as, which `takenUp`
  *  then is, or by a recommendation open on it; and returns it as it stands, after the writes before in an open
- *  transaction, or `null` where the call doesn't see it whole, with what it was named by. */
+ *  transaction, or `null` where the call doesn't see it whole, with what it was named by; or, with `forAnyone`, where
+ *  it isn't there for a caller that is no member. */
 export const candidateToActOn: (
   acting: CandidatesHold,
   ctx: CallContext,
-  of: { readonly candidate: string } | { readonly question: string } | { readonly recommendation: string },
+  of:
+    | { readonly candidate: string; readonly forAnyone?: true }
+    | { readonly question: string }
+    | { readonly recommendation: string },
 ) => CandidateToActOn | null = candidateToActOnImpl;
 /** Takes the hold, the call's context, a position (or `null`) and a limit, and returns the conflicts the call sees
  *  whole, newest first, for the items and the counts made of them. */
@@ -1059,20 +1081,22 @@ export const holdRecommendation: (
     readonly proposal: WorkProposalId;
     readonly request: WorkRequestId | null;
     readonly candidate: CandidateId;
-    readonly respects: RecommendationShown["respects"];
+    readonly respects: readonly { readonly respect: Respect; readonly reason: string }[];
   },
 ) => Outcome<{ readonly proposal: WorkProposalId }, CandidateUnknown | TextMalformed, OffendingItems> =
   holdRecommendationImpl;
+/** What is proposed by a recommendation that is open, as `RecommendationShown` has it. */
+export type RecommendationOpen = { readonly candidate: CandidateId } & Pick<
+  RecommendationShown,
+  "respects" | "membersOnly"
+>;
 /** Takes the hold, the call's context and what is asked of open proposals, and returns the recommendations no member
  *  has decided on, in the order made, on candidates the call may see that are neither closed nor taken up. */
 export const recommendationsOpen: (
   acting: CandidatesHold,
   ctx: CallContext,
   asked: OpenProposalsAsked,
-) => readonly OpenProposal<{
-  readonly candidate: CandidateId;
-  readonly respects: RecommendationShown["respects"];
-}>[] = recommendationsOpenImpl;
+) => readonly OpenProposal<RecommendationOpen>[] = recommendationsOpenImpl;
 
 /** Takes the hold and a limit, and returns the questions to be handed back by `handBack` of `slice/citing`, since a
  *  side of the candidate each was taken up as was expunged or purged, so that nobody is answered it again: listed from

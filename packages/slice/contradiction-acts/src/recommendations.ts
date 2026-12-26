@@ -1,5 +1,6 @@
 // The respects recommended for a candidate: asked for, held apart until a member decides, never saying which side is
 // wrong; and how often members took them, and the machine's leads.
+import type { AsData } from "@civicsmith/intake-file-safety";
 import type { ArgumentsMalformed, CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import {
@@ -22,6 +23,7 @@ import {
   holdRecommendation,
   keepAct,
   type PairingKey,
+  type RecommendationOpen,
   type Respect,
   recommendationsOpen,
   type TextMalformed,
@@ -77,7 +79,6 @@ function keysOf({ a, b, joined }: CandidateToActOn): readonly (PairingKey | null
   if (joined !== null) return [joined.key];
   const sides = [a.side, b.side];
   if (sides.every((side) => "claim" in side)) return [null, "same_passage"];
-  if (sides.every((side) => "passage" in side)) return [null, "opposite_roles", "same_entity"];
   return sides.every((side) => "passage" in side || "rule" in side) ? [null, "opposite_roles"] : [null];
 }
 
@@ -97,11 +98,18 @@ export async function askRun(
   state: ActsState,
   ctx: CallContext,
   { candidate }: { readonly candidate: string },
-): Answer<{ readonly request: string }, ArgumentsMalformed | NotASession | CapabilityMissing | NotOpen | ForeignCode> {
+): Answer<
+  { readonly request: string },
+  ArgumentsMalformed | NotASession | CapabilityMissing | NotOpen | C.PairMembersOnly | ForeignCode
+> {
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
   const one = standingFor(state, ctx, candidate);
   if (!one.ok) return one;
+  // The request may be handed to the assistant, for which one that only a text kept from it joined isn't there.
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  if (candidateToActOn(state.given.acting, ctx, { candidate, forAnyone: true }) === null)
+    return refuse("pair_members_only");
   const asked = await askForWork(state.given.work, ctx, RECOMMENDATION_WORK, { candidate: one.value.candidate }, null);
   return asked.ok ? accept({ request: asked.value.request }) : refuse(asked.code as ForeignCode);
 }
@@ -139,7 +147,7 @@ export const openRun = async (
   state: ActsState,
   ctx: CallContext,
   asked: OpenProposalsAsked,
-): Answer<readonly OpenProposal<C.RecommendationProposal>[], never> =>
+): Answer<readonly OpenProposal<AsData<RecommendationOpen>>[], never> =>
   accept(recommendationsOpen(state.given.acting, ctx, asked));
 
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up

@@ -82,7 +82,8 @@ const USES: Readonly<Record<string, ModelUse>> = {
     args: proposedShape(recommendation),
   },
   open_recommendations: {
-    purpose: "Lists the recommended respects no member has decided on yet, oldest first.",
+    purpose:
+      "Lists the recommended respects no member has decided on yet, oldest first; membersOnly says that the reasons are left out, since they may rest on text only members may read.",
     args: openProposalsShape,
   },
   how_judgments_fared: {

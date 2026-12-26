@@ -20,6 +20,7 @@ import {
   seesWhole,
   standingOf,
   textsOf,
+  whyRaised,
 } from "./candidate.ts";
 import { factsOn } from "./facts.ts";
 import { holdersOfBoth } from "./holders.ts";
@@ -97,7 +98,8 @@ function raisedOf(eyes: Eyes, one: Candidate): C.Raised {
       ? [null, null]
       : [quotedIn(eyes.words(one.a).words, quoted.a), quotedIn(eyes.words(one.b).words, quoted.b)];
   const words = a === null || b === null ? null : { a, b };
-  const raised = { at: one.at, reason: textsOf(eyes.state, one.id).words, quoted: words };
+  const { words: reason, ...left } = whyRaised(eyes, one);
+  const raised = { at: one.at, reason, ...left, quoted: words };
   if (!one.machine) return { ...raised, by: "member", member: one.by };
   const label = one.label === "world" || one.label === "record" ? one.label : "undetermined";
   return { ...raised, by: "machine", label };
@@ -243,7 +245,8 @@ export async function listRun(
   for (const row of newestFirst(state, Number.MAX_SAFE_INTEGER)) {
     const one = candidateRead(row);
     if (!seesWhole(eyes, one)) continue;
-    if (!isOf(eyes, about.value, { ...one, through: joiningSeen(eyes, one)?.through ?? null })) continue;
+    if (about.value !== null && !isOf(eyes, about.value, { ...one, through: joiningSeen(eyes, one)?.through ?? null }))
+      continue;
     judged += 1;
     if (isNoConflict(one)) {
       const pair = pairKey(one.a, one.b);
@@ -292,7 +295,7 @@ export async function historyRun(
   const raised = { n: 0, act: rawAct(one), did: "raised", by: one.by, at: one.at } as const;
   const all = [
     ...acts.map(({ n, act, did, by, at }) => ({ n, act, did, by, at, words: textsOf(state, act).words })),
-    ...(from.value > 0 ? [{ ...raised, words: textsOf(state, one.id).words }] : []),
+    ...(from.value > 0 ? [{ ...raised, ...whyRaised(eyes, one) }] : []),
   ];
   const page = all.slice(0, most);
   const last = page.at(-1);

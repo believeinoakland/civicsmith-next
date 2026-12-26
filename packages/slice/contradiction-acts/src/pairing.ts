@@ -12,7 +12,6 @@ import {
   type JoinedBy,
   type PairingKey,
   type PairStanding,
-  pairsStanding,
   type Side,
   type SideAsked,
   type SideShown,
@@ -228,15 +227,12 @@ async function judge(reads: Reads, found: Found, standing: PairStanding): Promis
   return formedThrough(through);
 }
 
-/** How pairs stand for the call, each `null` for one that is none; or that it may not see what they are asked of. */
-const standingsOf = (reads: Reads, about: AboutAsked | null, found: readonly Pick<Found, "a" | "b" | "through">[]) =>
-  pairsStanding(reads.state.given.acting, reads.ctx, about, found);
-
 /** The pair a key forms for the call now of two sides as they were asked for, in the order they were given; `null`
  *  where it forms none, or, `forAnyone`, none but by what a text kept inside the team names. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export async function formedBy(reads: Reads, { key, a, b }: C.PairAsked, forAnyone = false): Promise<Formed | null> {
-  const [as] = must(standingsOf(reads, null, [{ a, b, through: null }]), "the whole record");
+  const standingsOf = must(reads.standings(null, forAnyone), "the whole record");
+  const [as] = standingsOf([{ a, b, through: null }]);
   if (as == null) return null;
   const wanted = pairName(as.a, as.b);
   const question = questionIn(as.a);
@@ -247,11 +243,9 @@ export async function formedBy(reads: Reads, { key, a, b }: C.PairAsked, forAnyo
     fact: "amount" in as.a ? as.a.amount : null,
   };
   for (const batch of foundBy(reads.state, key, narrow)) {
-    const standings = must(standingsOf(reads, null, batch), "the whole record");
-    for (const [i, standing] of standings.entries()) {
+    for (const [i, standing] of standingsOf(batch).entries()) {
       const found = batch[i];
       if (standing == null || found === undefined || pairName(standing.a, standing.b) !== wanted) continue;
-      if (forAnyone && standing.membersOnly) continue;
       const judged = await judge(reads, found, standing);
       if (judged === null || !("formed" in judged)) continue;
       const { formed } = judged;
@@ -287,9 +281,9 @@ async function* pairsOf(reads: Reads, key: PairingKey, about: AboutAsked | null)
   const seen = new Set<string>();
   const narrow = narrowTo(about);
   if (!canBeOf(key, narrow)) return;
+  const standingsOf = must(reads.standings(about), "what was asked about");
   for (const batch of foundBy(reads.state, key, narrow)) {
-    const standings = must(standingsOf(reads, about, batch), "what was asked about");
-    for (const [i, standing] of standings.entries()) {
+    for (const [i, standing] of standingsOf(batch).entries()) {
       const found = batch[i];
       if (standing == null || found === undefined) continue;
       const name = pairName(standing.a, standing.b);
@@ -353,7 +347,7 @@ export async function pairsRun(
   ArgumentsMalformed | AboutUnknown
 > {
   const reads = new Reads(state, ctx);
-  if (!standingsOf(reads, about, []).ok) return refuse("about_unknown");
+  if (!reads.standings(about).ok) return refuse("about_unknown");
   const pairs: C.Pair[] = [];
   const reports: C.KeyReport[] = [];
   for (const key of PAIRING_KEYS) {

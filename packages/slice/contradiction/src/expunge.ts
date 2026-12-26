@@ -290,7 +290,7 @@ function sameWords(state: ContradictionState, candidate: string, going: readonly
       return state.rows(sql`SELECT words FROM ${WORDS} WHERE act = ${key.act ?? null}`).map((row) => String(row.words));
     if (table !== REASONS) return [];
     const row = state.row(sql`SELECT reasons FROM ${REASONS} WHERE proposal = ${key.proposal ?? null}`);
-    return json<C.RecommendationShown["respects"]>(row?.reasons ?? "[]").map(({ reason }) => reason);
+    return json<readonly { readonly reason: string }[]>(row?.reasons ?? "[]").map(({ reason }) => reason);
   });
   const named = new Set(going.map(({ key }) => key.act));
   return state

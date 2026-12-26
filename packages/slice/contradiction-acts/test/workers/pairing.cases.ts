@@ -318,9 +318,16 @@ export const Cases = casesObject({
       const read = await ask(w, null, "run");
       assert.deepEqual([read.pairs, read.report("same_entity").none], [[], "nothing_to_join"]);
       assert.deepEqual(await w.done("run", C.pairsToJudge, { pairs: [named] }), [null]);
-      const quoted = { a: "It paid", b: "It paid" };
+      const quoted = { a: "paid", b: "paid" };
       const proposal = { pair: named, label: "unrelated", quoted, reason: "They are of two years." } as const;
       assert.equal(await w.refused("run", C.proposeJudgment, { request: null, proposal }), "pair_unformed");
+      // Nor is it asked in which respects a candidate of the two may differ.
+      const { candidate } = await w.done("ann", C.proposeJudgment, {
+        request: null,
+        proposal: { ...proposal, label: "world" },
+      });
+      assert.equal(await w.refused("ann", C.askForRespects, { candidate }), "pair_members_only");
+      assert.deepEqual(w.requests, []);
     },
 
   // canon:8qveea — Six rules bring two assertions together to be compared
