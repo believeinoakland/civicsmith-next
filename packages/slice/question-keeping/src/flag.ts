@@ -82,13 +82,6 @@ export function tellOwed(state: State, tx: Transaction, question: C.QuestionId):
 
 // ---- moves of editions ----
 
-/** What a move of an edition is to what rests on its case. An order says something of the edition, which stands. */
-const CAUSE: Readonly<Record<Became, CascadeEvent["cause"]>> = {
-  superseded: "upstream_retraction",
-  withdrawn: "upstream_retraction",
-  deleted: "upstream_retraction",
-  withheld: "source_status",
-};
 /** Flags all that rests on an edition's case, and keeps which edition moved and how, since the event names the case
  *  alone; or does nothing for a move that was set off before, which a copy put back reads again from the first. It
  *  answers what was flagged. */
@@ -104,7 +97,7 @@ export function setOffMove(
     sql`SELECT 1 FROM ${EDITION_MOVED} WHERE published_case = ${at.case} AND edition = ${at.edition} AND became = ${became} AND moved = ${moved}`,
   );
   if (done !== undefined) return [];
-  const event: CascadeEvent = { cause: CAUSE[became], source: at.case };
+  const event: CascadeEvent = { cause: "upstream_retraction", source: at.case };
   const { flagged } = must(cascade(state.given.record, tx, ctx, event), "a cascade of an edition");
   // The record gives an event its instant, which is read from what it flagged; nobody asks after one that flagged none.
   const [first] = flagged;

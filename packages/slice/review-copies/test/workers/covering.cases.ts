@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "./both.ts";
 import { DIGEST } from "./composer.ts";
-import { publish, seal } from "./editions.ts";
+import { publish } from "./editions.ts";
 import { id, LEAVES, leftOut, onFinding, says, TIPS, type World, world } from "./support.ts";
 
 const MARK = C.COVER_MARK;
@@ -19,7 +19,7 @@ const texts = (sentences: readonly C.CopySentence[] | null | undefined) => sente
 const PAPER = id("INFO-2026-aaaaaaaaaaaaaaaa");
 
 export const Cases = casesObject({
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   "a telephone number or a street address in a draft's words is covered outside, unless a member wrote it down as an office's":
     async (state, env) => {
       const w = await world(state, env);
@@ -84,52 +84,40 @@ export const Cases = casesObject({
       assert.equal(after.statement?.exclusions[0]?.what, "The clerk's line, 555-010-0143");
     },
 
-  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-  "words a court order withholds are covered whole outside from then on, with whatever cites them, and nobody says they read them":
-    async (state, env) => {
-      const w = await world(state, env);
-      const question = await w.question("Was it put to a vote?");
-      const { case: of } = await publish(w, { project: TIPS, question, papers: [PAPER] }, undefined, {
-        title: "What Vera Holt left out",
-      });
-      const draft = await w.start({ title: "What Vera Holt left out" });
-      await w.write(draft, { left_out: leftOut("All of it is here but this.", "What Vera Holt left out", "The tape") });
-      const { exclusions } = (await w.shown(draft)).parts.left_out.words ?? { exclusions: [] };
-      const citing = exclusions.map(({ key, what }) => says(`See: ${what}`, { cites: [{ to: "exclusion", key }] }));
-      const named = says("What Vera Holt left out", { cites: [onFinding(question)] });
-      await w.write(draft, { findings: [{ role: "relied_on", question }], account: [...citing, named] });
-      const link = await w.link(draft);
-      const before = (await both(w, draft, link)).outside;
-      assert.deepEqual([before.covered, before.words.title], [[], "What Vera Holt left out"]);
-      assert.deepEqual(before.words.account?.[2]?.cites, [{ to: "finding", finding: "f0" }]);
+  // canon:n55d14 — Who may acknowledge the statement
+  "a statement of which a sentence is covered whole outside is acknowledged by nobody there": async (state, env) => {
+    const w = await world(state, env);
+    const question = await w.question("Was it put to a vote?");
+    const draft = await w.start();
+    const cites = [onFinding(question)];
+    await w.write(draft, {
+      findings: [{ role: "relied_on", question }],
+      left_out: { ...leftOut("All of it is here.", "The tape"), sentences: [says("We left out the vote.", { cites })] },
+    });
+    const { exclusions } = (await w.shown(draft)).parts.left_out.words ?? { exclusions: [] };
+    const citing = exclusions.map(({ key, what }) => says(`See: ${what}`, { cites: [{ to: "exclusion", key }] }));
+    await w.write(draft, { account: citing });
+    const link = await w.link(draft);
+    assert.deepEqual((await both(w, draft, link)).outside.covered, []);
 
-      await seal(w, of, [{ part: "field", edition: 1, at: "title" }]);
-      w.composing.barred = new Set([question]);
-      const { inside, outside } = await both(w, draft, link);
-      assert.equal(outside.words.title, MARK);
-      assert.deepEqual(
-        outside.statement?.exclusions.map(({ what }) => what),
-        [MARK, "The tape"],
-      );
-      assert.deepEqual(texts(outside.words.account), [MARK, "See: The tape", MARK]);
-      // Nor is it told that it cites what may not be shown, though an order covers its words.
-      assert.deepEqual(outside.words.account?.[2]?.cites, [null]);
-      const covered = [
-        { part: "left_out", place: { entry: 0, field: "what" }, why: "by_order" },
-        { part: "title", place: null, why: "by_order" },
-        { part: "account", place: { sentence: 0 }, why: "not_shown" },
-        { part: "account", place: { sentence: 2 }, why: "by_order" },
-      ];
-      assert.deepEqual([outside.covered, inside.covered], [covered, covered]);
-      assert.equal(inside.words.title, "What Vera Holt left out");
-      const statement = outside.statement?.stamp ?? "";
-      const sent = { is: "acknowledgment", statement, words: "I read it." } as const;
-      assert.equal(await w.refused("stranger", C.sendReading, { ...link, sent }), "statement_covered");
-      assert.equal(
-        await w.refused("stranger", C.sendReading, { ...link, sent: { is: "comment", on: null, text: "Why?" } }),
-        "accepted",
-      );
-    },
+    w.composing.barred = new Set([question]);
+    const { inside, outside } = await both(w, draft, link);
+    assert.deepEqual(texts(outside.statement?.sentences), [MARK]);
+    assert.deepEqual(
+      outside.statement?.exclusions.map(({ what }) => what),
+      ["The tape"],
+    );
+    assert.deepEqual(texts(outside.words.account), ["See: The tape"]);
+    const covered = [{ part: "left_out", place: { sentence: 0 }, why: "not_shown" }];
+    assert.deepEqual([outside.covered, inside.covered], [covered, covered]);
+    const statement = outside.statement?.stamp ?? "";
+    const sent = { is: "acknowledgment", statement, words: "I read it." } as const;
+    assert.equal(await w.refused("stranger", C.sendReading, { ...link, sent }), "statement_covered");
+    assert.equal(
+      await w.refused("stranger", C.sendReading, { ...link, sent: { is: "comment", on: null, text: "Why?" } }),
+      "accepted",
+    );
+  },
 
   // canon:fef1ad — The outside reviewer
   // canon:8ghvb1 — Undetermined is a first-class answer
@@ -166,11 +154,7 @@ export const Cases = casesObject({
   },
 
   // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
-  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-  "a sentence that cites the edition before is shown outside, until that edition is withheld whole": async (
-    state,
-    env,
-  ) => {
+  "a sentence that cites the edition before is shown outside": async (state, env) => {
     const w = await world(state, env);
     const question = await w.question("Was it put to a vote?");
     const { case: of } = await publish(w, { project: TIPS, question, papers: [PAPER] });
@@ -178,10 +162,8 @@ export const Cases = casesObject({
     const cites = [{ to: "previous_edition" }];
     await w.write(draft, { what_changed: [says("The first edition missed one lease.", { cites })] });
     const link = await w.link(draft);
-    const said = async () => texts((await both(w, draft, link)).outside.words.statements.what_changed);
-    assert.deepEqual(await said(), ["The first edition missed one lease."]);
-    await seal(w, of, [{ part: "edition" }]);
-    assert.deepEqual(await said(), [MARK]);
+    const { what_changed: said } = (await both(w, draft, link)).outside.words.statements;
+    assert.deepEqual(texts(said), ["The first edition missed one lease."]);
   },
 
   // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing

@@ -1,10 +1,7 @@
-// What of a draft's own words a reader outside the team is not shown, judged as the copy is read: a text that a court
-// order withholds, a sentence that cites what may not be shown now, and a telephone number or a street address that no
-// member said is an office's.
+// What of a draft's own words a reader outside the team is not shown, judged as the copy is read: a sentence that
+// cites what may not be shown now, and a telephone number or a street address that no member said is an office's.
 import { contactFinder } from "@civicsmith/found-jurisdictions";
 import type { DraftCite, DraftHeld, DraftPart } from "@civicsmith/slice-case-drafts";
-import { barsOver } from "@civicsmith/slice-public-docket";
-import { publishedEdition } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { cited, PARTS, SPOKEN, sentencesIn } from "./parts.ts";
 import type { CopiesState } from "./state.ts";
@@ -45,20 +42,6 @@ function fieldsIn({ parts }: DraftHeld): readonly Field[] {
   return fields.sort((a, b) => PARTS.indexOf(a.part) - PARTS.indexOf(b.part));
 }
 
-/** Which of the texts a court order that stands withholds. The docket names the first field alone, so all are asked of
- *  at once, and each by itself only where that finds one. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-function orderedOf(state: CopiesState, texts: readonly string[]): ReadonlySet<string> {
-  const isBarred = (words: readonly string[]): boolean =>
-    barsOver(state.given.docket, {
-      documents: [],
-      files: [],
-      words: words.map((says, at) => ({ at: String(at), says })),
-    }).length > 0;
-  const all = [...new Set(texts)];
-  return new Set(all.length > 0 && isBarred(all) ? all.filter((one) => isBarred([one])) : []);
-}
-
 /** Which of the cites, none of them judged here, name what may be shown now; none where that can't be told. */
 // canon:fef1ad — The outside reviewer
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -74,14 +57,6 @@ function shownOf(state: CopiesState, project: DraftHeld["project"], cites: reado
   } catch {
     return new Set();
   }
-}
-
-/** Whether the edition before the one a draft is for may be shown now: neither deleted nor withheld whole. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-function isBeforeShown(state: CopiesState, stands: DraftHeld["stands"]): boolean {
-  if (stands.as === "new_case") return false;
-  const before = publishedEdition(state.given.publication, { case: stands.case, edition: stands.edition - 1 });
-  return before.ok && (before.value.document.shown === "whole" || before.value.document.shown === "in_part");
 }
 
 /** The stretches of a text that a member wrote down among the draft's offices, each wherever it stands there. */
@@ -102,31 +77,25 @@ export type Cover = {
   readonly says: (part: DraftPart, place: Place, text: string) => string;
   /** A text of the draft's that the evidence states, as a reader outside is shown it. */
   readonly states: (text: string) => string;
-  /** Whether what a sentence cites may be told: not where any of it may not be shown, whatever its text is covered for. */
+  /** Whether what a sentence cites may be told: not where any of it may not be shown. */
   readonly areCitesTold: (part: DraftPart, sentence: number) => boolean;
 };
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export function coverOf(state: CopiesState, held: DraftHeld): Cover {
   const fields = fieldsIn(held);
-  const ordered = orderedOf(
-    state,
-    fields.map(({ text }) => text),
-  );
   const may = shownOf(
     state,
     held.project,
     fields.flatMap(({ cites }) => cites.filter(({ to }) => to !== "exclusion" && to !== "previous_edition")),
   );
   const { left_out, offices } = held.parts;
-  const exclusions = new Map(
-    left_out.words?.exclusions.map(({ key, what, why }) => [String(key), !ordered.has(what) && !ordered.has(why)]),
-  );
-  const isBefore = isBeforeShown(state, held.stands);
+  const exclusions = new Set(left_out.words?.exclusions.map(({ key }) => String(key)));
+  // Only a draft of a next edition has an edition before, which is published for good.
+  const hasBefore = held.stands.as !== "new_case" && held.stands.edition > 1;
   const isShown = (cite: DraftCite): boolean => {
-    if (cite.to === "exclusion") return exclusions.get(cite.key) === true;
-    return cite.to === "previous_edition" ? isBefore : may.has(keyOf(cite));
+    if (cite.to === "exclusion") return exclusions.has(cite.key);
+    return cite.to === "previous_edition" ? hasBefore : may.has(keyOf(cite));
   };
   const finder = contactFinder(state.given.jurisdiction().view);
   const contactsIn = (text: string): readonly Stretch[] => {
@@ -136,7 +105,6 @@ export function coverOf(state: CopiesState, held: DraftHeld): Cover {
     return finder.in(text).filter((found) => !known.some((one) => one.from <= found.from && endOf(found) <= one.to));
   };
   const states = (text: string): string => {
-    if (ordered.has(text)) return COVER_MARK;
     let [shown, at] = ["", 0];
     for (const { from, to } of contactsIn(text)) {
       shown += text.slice(at, from) + COVER_MARK;
@@ -144,27 +112,17 @@ export function coverOf(state: CopiesState, held: DraftHeld): Cover {
     }
     return shown + text.slice(at);
   };
-  const whole = new Map<string, "by_order" | "not_shown">();
-  const untold = new Set<string>();
+  const whole = new Set<string>();
   const covered = fields.flatMap(({ part, place, text, cites }): C.WordsCovered[] => {
-    const areShown = cites.every(isShown);
-    if (!areShown) untold.add(keyOf([part, place]));
-    const why = ordered.has(text)
-      ? "by_order"
-      : !areShown
-        ? "not_shown"
-        : contactsIn(text).length > 0
-          ? "contact"
-          : null;
-    if (why === null) return [];
-    if (why !== "contact") whole.set(keyOf([part, place]), why);
-    return [{ part, place, why }];
+    if (cites.every(isShown)) return contactsIn(text).length > 0 ? [{ part, place, why: "contact" }] : [];
+    whole.add(keyOf([part, place]));
+    return [{ part, place, why: "not_shown" }];
   });
-  const wholeAt = (part: DraftPart, place: Place) => whole.get(keyOf([part, place])) ?? null;
+  const isWhole = (part: DraftPart, place: Place): boolean => whole.has(keyOf([part, place]));
   return {
     covered,
-    says: (part, place, text) => (wholeAt(part, place) === null ? states(text) : COVER_MARK),
+    says: (part, place, text) => (isWhole(part, place) ? COVER_MARK : states(text)),
     states,
-    areCitesTold: (part, sentence) => !untold.has(keyOf([part, { sentence }])),
+    areCitesTold: (part, sentence) => !isWhole(part, { sentence }),
   };
 }
