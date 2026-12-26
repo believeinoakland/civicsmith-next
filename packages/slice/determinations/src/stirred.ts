@@ -6,20 +6,18 @@ import { flagOn } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import { causesOn } from "@civicsmith/slice-reevaluation";
 import type * as C from "../contract.ts";
+import { type EventPin, eventMovedSeen, eventToldNow, readDay } from "./event.ts";
 import { pieceKey } from "./evidence.ts";
 import type { Eyes, Showing } from "./eyes.ts";
 import { figureNow, figurePin } from "./figures.ts";
 import { findingNow } from "./findings.ts";
 import type { SeenHolds, SeenOf, StirredShown } from "./forms.ts";
 import { type ConsequenceKept, copiesKnown, type DeterminationKept, latestLook, restsAt, stoodOf } from "./kept.ts";
-import { since } from "./moves.ts";
+import { daysTaken, since } from "./moves.ts";
 import { actDay, idsIn, normTold } from "./norms.ts";
 import { eventNow, findingKey, normKey } from "./spelling.ts";
 import {
   conclusionNow,
-  type EventPin,
-  eventMovedSeen,
-  eventToldNow,
   harmReadUnder,
   type NormPin,
   normMovedSince,
@@ -27,7 +25,6 @@ import {
   pinIn,
   pinOf,
   type QuestionPin,
-  readDay,
   standingOf,
 } from "./standing.ts";
 import { idOf, type State } from "./state.ts";
@@ -160,7 +157,10 @@ export const stirredShown: StirredShown = async (showing, kept) => {
       else if (readThen && now.isSo[which] && seesNamed(showing.eyes, then?.[which])) told.add("norm_reads_otherwise");
     }
   }
-  const moved = eventThen === null ? null : eventMovedSeen(state, ctx, kept.event, eventThen);
+  // One look pins the event and every norm, so what is marked with a norm is the event's mark too.
+  const pinnedNorm = pins.find(({ what }) => what === "norm");
+  const taken = pinnedNorm === undefined ? [] : daysTaken(state, kept.event, pinIn<NormPin>(pinnedNorm.pin).mark);
+  const moved = eventThen === null ? null : eventMovedSeen(state, ctx, kept.event, eventThen, taken);
   if (!seesEvent) showing.leaveOut();
   else if (moved === "moved") told.add("event_moved");
   const isUnseen = (source: string) => moved === null && eventNow(state, source) === eventNow(state, kept.event);

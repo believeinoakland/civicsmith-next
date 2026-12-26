@@ -5,7 +5,7 @@ import { RECORD_PACKAGE, readBundle } from "@civicsmith/kernel-record";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { holdPortion, recordKnownThrough } from "@civicsmith/substrate-norms";
-import { attest, chooseGoverning, holdEventFound } from "@civicsmith/substrate-time";
+import { attest, chooseGoverning, holdEventFound, readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, DUES, MINE, SCHEDULER, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { placed as entered } from "@civicsmith/world/editions";
@@ -366,9 +366,67 @@ export const Cases = casesObject({
     await govern(spoken);
     assert.deepEqual(await stirs("ann"), ["norm_reads_otherwise", "event_moved", "flagged"]);
     assert.deepEqual(await shown("bo", onDay), was);
-    // Nor once it is as it was: only who saw it go and come is told that something was flagged.
+    // Nor once it is as it was: only who could read the day between is told that something was flagged.
+    await w.settle();
     await govern(papers);
     assert.deepEqual([await stirs("ann"), await stirs("bo")], [["flagged"], []]);
+    // Nor does one who sees two other statements of the day, though the third was purged since. Where the day between is
+    // one they could read, they are told it, though another is stated since that they may not see. Of a day that was gone
+    // before it was taken in, nobody is told.
+    const recalled = { testimony: { basis: "The clerk told me.", date: day("2024-06-02") } };
+    const added = async (attestation: unknown) => {
+      const known = (await w.done("ann", readEvent, { event: signed })).attestations.map(({ id }) => id);
+      const now = await w.done("ann", attest, { event: signed, attestation } as never);
+      return now.attestations.find(({ id }) => !known.includes(id));
+    };
+    const told = await added(recalled);
+    await govern(spoken);
+    const back = async (by: typeof papers, isTaken: boolean) => {
+      const id = await determined(w, { ...of, event: signed, norms: [{ ...later, outcome: "compliant" }] });
+      await govern(by);
+      if (isTaken) await w.settle();
+      await govern(spoken);
+      return async () => {
+        const reads = [await seenBy(w, id), await seenBy(w, id, "bo")];
+        return reads.map(({ stirred, withheld }) => [stirred, withheld]);
+      };
+    };
+    const [flagged, none] = [
+      [["flagged"], false],
+      [[], false],
+    ];
+    const folded = await back(told, false);
+    assert.deepEqual(await folded(), [none, none]);
+    const byWord = await back(told, true);
+    assert.deepEqual(await byWord(), [flagged, flagged]);
+    const { document: letter } = await bring(w, "The lease was signed on 7 June 2024.");
+    const said7 = { document: letter, extent: paragraph(0) };
+    const other = await w.done("ann", holdEventFound, {
+      kind: "award",
+      status: "scheduled",
+      passage: said7,
+      date: { passage: said7, kind: "meeting", value: day("2024-06-07"), method: "read" },
+      directness: "direct",
+      where: null,
+      concerns: [],
+      within: null,
+    } as never);
+    const by = other.attestations[0]?.by as { readonly datedFact?: string } | undefined;
+    await limit(w, letter, [DUES]);
+    await added({ datedFact: by?.datedFact, passage: null });
+    assert.deepEqual(await byWord(), [flagged, flagged]);
+    const byPaper = await back(papers, true);
+    await w.settle();
+    assert.deepEqual(await byPaper(), [flagged, none]);
+    const unlawful = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", expungeDocument, { document: paper, ground: unlawful, reason: "It names a child." });
+    assert.deepEqual(
+      [await byPaper(), await byWord()],
+      [
+        [flagged, none],
+        [flagged, flagged],
+      ],
+    );
 
     // Whom it binds is one answer of the whole and of a portion that is held no more.
     const { document } = await bring(w, "The harbour code, in its second part.");
