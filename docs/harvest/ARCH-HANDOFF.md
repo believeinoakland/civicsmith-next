@@ -6,6 +6,7 @@ As of 26 December 2026, 15:30 UTC, `main` at pull request 877 (876 is open), by 
 
 - **Port #22** (`session_018Bhceer4LJ92To82zpmQx6`): the port, in the order of `HANDOFF.md`. The units A, C, D and F are on `main`; B is on its branch. **Units I to M** mend one fault in 14 packages: each keeps what it read of a document that is expunged (item [870](rulings/870.md)). Unit I has `substrate/calendar`, and `naaxp5a7b` with it.
 - **Port B #1** (`session_018BhcegKj1EgVTmKtMV5wac`), begun on Bob's "Start Port B" (typed 26 December). Asked whether it may take unit N and later small repairs that Arch assigns, he typed the same day: "Let Port B take repairs". *Done:* H (874), g1 (869), the build cache (877). *Its list now:* E with N, in 876, open; g2, a kind of standard whose text is kept, in `tools/world`; `n41ymbjzx`; `net9gvh81`.
+- **The order of merges is Arch's.** Bob typed on 26 December: "You make the decisions about what to merge first". The order given: what is ready goes, and one that failed `ci` holds nobody up; of two that are ready, first the main chain, then a repair that something waits for, then one that exposes something, then the rest; a change of the kernel when no piece of the chain is ready.
 - **Arch #15 alone watches both, and the two don't write to each other.** Bob, typed the same day: "Arch will be the sole session watching both".
 
 ## What isn't in the repository
