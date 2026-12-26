@@ -1,8 +1,7 @@
-// The one starter of what members follow, for every test's world: `slice/following`, over the holds the world gives it
-// and over what `tools/world-capture`, `tools/world-acquisition` and `tools/world-standing-acts` answered. A world says
-// what is true in it, and takes the handles; which package starts, and with what, stands here alone, so that a world
-// need not change as `slice/follow-readings` and `slice/watches` take their code. It stands apart from `tools/world`,
-// which starts none of them.
+// The one starter of what members follow, for every test's world: `slice/follow-readings`, `slice/following` and
+// `slice/watches`, each over the holds the world gives it and over what `tools/world-capture`, `tools/world-acquisition`
+// and `tools/world-standing-acts` answered. A world says what is true in it, and takes the handles; which package
+// starts, and with what, stands here alone. It stands apart from `tools/world`, which starts none of them.
 import type { Fetching } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
 import type { ViewReader } from "@civicsmith/intake-interpretation";
@@ -11,12 +10,14 @@ import type {
   ActiveProjectReader,
   ContributeReader,
   CustodyReader,
+  EveryProjectReader,
+  HiddenReader,
   JoinedReader,
   PositionReader,
   ProjectReader,
 } from "@civicsmith/kernel-authority";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
-import type { PackageOps } from "@civicsmith/kernel-ops";
+import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import type { Provenance } from "@civicsmith/kernel-provenance";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
@@ -31,7 +32,13 @@ import type {
   Randomness,
 } from "@civicsmith/kernel-store";
 import type { WorkHold } from "@civicsmith/kernel-work";
-import type { FollowReadings } from "@civicsmith/slice-follow-readings";
+import {
+  FOLLOW_READINGS_PACKAGE,
+  FOLLOW_READINGS_READINGS,
+  type FollowReadings,
+  followReadingsRebuild,
+  startFollowReadings,
+} from "@civicsmith/slice-follow-readings";
 import {
   FOLLOW_BUNDLE,
   FOLLOW_WORK,
@@ -43,7 +50,14 @@ import {
   startFollowing,
 } from "@civicsmith/slice-following";
 import type { KnownDemand, Looks } from "@civicsmith/slice-looks";
-import type { Watches } from "@civicsmith/slice-watches";
+import {
+  startWatches,
+  WATCHES_ITEMS,
+  WATCHES_PACKAGE,
+  WATCHES_READINGS,
+  type Watches,
+  watchesRebuild,
+} from "@civicsmith/slice-watches";
 import type { Calendar } from "@civicsmith/substrate-calendar";
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { Norms } from "@civicsmith/substrate-norms";
@@ -73,8 +87,7 @@ export type FollowingFamilyGiven = {
   readonly itemsOf: (of: OfTheFamily, kinds: ItemKinds) => ItemHold;
   /** What `startCaptureFamily` answered, or these four of it. */
   readonly capture: Pick<CaptureFamily, "capturing" | "gathering" | "reviewing" | "withholding">;
-  /** What `startAcquisitionFamily` answered, or these two of it. Nothing takes `acquiring` yet: the contract to be of
-   *  `slice/follow-readings` does. */
+  /** What `startAcquisitionFamily` answered, or these two of it. */
   readonly acquisition: Pick<AcquisitionFamily, "text" | "acquiring">;
   /** What `startStandingActsFamily` answered, or these two of it. */
   readonly standingActs: Pick<StandingActsFamily, "acts" | "operating">;
@@ -98,73 +111,162 @@ export type FollowingFamilyGiven = {
   readonly custody: CustodyReader;
   readonly activeMember: ActiveMemberReader;
   readonly demandKnown: KnownDemand;
+  /** The next three serve `slice/watches` alone, to judge which member is asked whether to keep a watch. A world that
+   *  links none to a plan leaves them out: asked for then, each throws and says so. */
+  readonly hidden?: HiddenReader;
+  readonly everyProject?: EveryProjectReader;
+  readonly whole?: () => CallContext;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
 
-/** The three handles, one thrice for now. The slots stay the world's to fill, each with the handle of the package whose
- *  item it is, and so do the readers it gives others. */
+/** The three handles. The slots stay the world's to fill, each with the handle of the package whose item it is, and so
+ *  do the readers it gives others. */
 export type FollowingFamily = {
   readonly readings: FollowReadings;
   readonly following: Following;
   readonly watches: Watches;
 };
 
-const FOLLOWING = {
+type Member = { readonly of: OfTheFamily; readonly bundles: Bundles; readonly kinds: Kinds; readonly items: ItemKinds };
+const READINGS: Member = { of: FOLLOW_READINGS_PACKAGE, bundles: [], kinds: [], items: [] };
+const FOLLOWING: Member = {
   of: FOLLOWING_PACKAGE,
   bundles: [FOLLOW_BUNDLE],
   kinds: [FOLLOW_WORK],
   items: FOLLOWING_ITEMS,
 };
+const WATCHES: Member = { of: WATCHES_PACKAGE, bundles: [], kinds: [], items: WATCHES_ITEMS };
+
+function valueOf<T>(of: OfTheFamily, outcome: { readonly ok: true; readonly value: T } | { readonly ok: false }): T {
+  if (!outcome.ok) throw new Error(`${of.name} was refused: ${JSON.stringify(outcome)}`);
+  return outcome.value;
+}
+
+const notGiven = (what: string) => (): never => {
+  throw new Error(`this world gives no \`${what}\`, which slice/watches asks for once a watch is linked to a plan`);
+};
 
 /** Starts the family over what a world gives. A refusal ends the test and shows itself whole. */
 export function startFollowingFamily(given: FollowingFamilyGiven): FollowingFamily {
-  const { holds, recordOf, workOf, itemsOf, capture, acquisition, standingActs, ...rest } = given;
-  const { capturing, gathering, reviewing, withholding } = capture;
-  const { acts, operating } = standingActs;
-  const started = startFollowing({
-    ...rest,
-    ...holds(FOLLOWING.of),
-    record: recordOf(FOLLOWING.of, FOLLOWING.bundles),
-    work: workOf(FOLLOWING.of, FOLLOWING.kinds),
-    items: itemsOf(FOLLOWING.of, FOLLOWING.items),
-    capturing,
-    gathering,
-    reviewing,
-    withholding,
-    text: acquisition.text,
-    acts,
-    operating,
-  });
-  if (!started.ok) throw new Error(`the family of following was refused: ${JSON.stringify(started)}`);
-  return { readings: started.value, following: started.value, watches: started.value };
+  const { capturing, gathering, reviewing, withholding } = given.capture;
+  const { text, acquiring } = given.acquisition;
+  const { acts, operating } = given.standingActs;
+  const { fetching, safety, provenance, looks, entities, time, calendar, norms, obligations } = given;
+  const { contribute, position, joined, owners, activeProject, custody, activeMember, demandKnown } = given;
+  const { view, zone, clock, randomness } = given;
+  const heldBy = ({ of, bundles }: Member) => ({ ...given.holds(of), record: given.recordOf(of, bundles) });
+
+  const readings = valueOf(
+    READINGS.of,
+    startFollowReadings({
+      ...heldBy(READINGS),
+      fetching,
+      capturing,
+      gathering,
+      reviewing,
+      withholding,
+      safety,
+      text,
+      acquiring,
+      provenance,
+      looks,
+      acts,
+      operating,
+      entities,
+      time,
+      view,
+      zone,
+      contribute,
+      position,
+      activeProject,
+      clock,
+      randomness,
+    }),
+  );
+  const following = valueOf(
+    FOLLOWING.of,
+    startFollowing({
+      ...heldBy(FOLLOWING),
+      work: given.workOf(FOLLOWING.of, FOLLOWING.kinds),
+      items: given.itemsOf(FOLLOWING.of, FOLLOWING.items),
+      readings,
+      fetching,
+      capturing,
+      acts,
+      entities,
+      time,
+      norms,
+      zone,
+      contribute,
+      position,
+      owners,
+      activeMember,
+      demandKnown,
+      clock,
+      randomness,
+    }),
+  );
+  const watches = valueOf(
+    WATCHES.of,
+    startWatches({
+      ...heldBy(WATCHES),
+      items: given.itemsOf(WATCHES.of, WATCHES.items),
+      following,
+      capturing,
+      reviewing,
+      withholding,
+      acts,
+      operating,
+      entities,
+      time,
+      calendar,
+      obligations,
+      view,
+      zone,
+      contribute,
+      position,
+      joined,
+      owners,
+      custody,
+      hidden: given.hidden ?? notGiven("hidden"),
+      everyProject: given.everyProject ?? notGiven("everyProject"),
+      whole: given.whole ?? notGiven("whole"),
+      activeMember,
+      demandKnown,
+      clock,
+      randomness,
+    }),
+  );
+  return { readings, following, watches };
 }
+
+/** Each package of the family with the bundles, the kinds of work and the kinds of items that its holds are made with,
+ *  for a world that makes its holds from lists of its own. */
+export const FOLLOWING_FAMILY_HOLDS: readonly Member[] = [READINGS, FOLLOWING, WATCHES];
 
 /** The declarations of the family, for the lists a world keeps: what it binds, what a package above depends on, and
  *  whose items it reads. */
-export const FOLLOWING_FAMILY: readonly OfTheFamily[] = [FOLLOWING.of];
-
-/** Each with the bundles, the kinds of work and the kinds of items that its holds are made with, for a world that makes
- *  its holds from lists of its own. */
-export const FOLLOWING_FAMILY_HOLDS: readonly {
-  readonly of: OfTheFamily;
-  readonly bundles: Bundles;
-  readonly kinds: Kinds;
-  readonly items: ItemKinds;
-}[] = [FOLLOWING];
+export const FOLLOWING_FAMILY: readonly OfTheFamily[] = FOLLOWING_FAMILY_HOLDS.map(({ of }) => of);
 
 /** The packages of the family that say how they forget a document, for the `forgetters` a world gives
  *  `startCaptureFamily`: one named there that never says it would let no document be expunged. */
-export const FOLLOWING_FAMILY_FORGETTERS: readonly PackageName[] = [FOLLOWING.of.name];
+export const FOLLOWING_FAMILY_FORGETTERS: readonly PackageName[] = [READINGS.of.name, WATCHES.of.name];
 
 /** The packages of the family whose rows rest on documents, for the `resting` a world gives `startCaptureFamily`. Under
  *  each name it then registers `followsResting(readings)`. */
-export const FOLLOWING_FAMILY_RESTING: readonly PackageName[] = [FOLLOWING.of.name];
+export const FOLLOWING_FAMILY_RESTING: readonly PackageName[] = [READINGS.of.name];
 
 /** What the family's exported rows name, for a world that makes an export or puts one back. */
-export const FOLLOWING_FAMILY_READINGS: readonly OwnerReadings[] = [FOLLOWING_READINGS];
+export const FOLLOWING_FAMILY_READINGS: readonly OwnerReadings[] = [
+  FOLLOW_READINGS_READINGS,
+  FOLLOWING_READINGS,
+  WATCHES_READINGS,
+];
 
 /** What the family does over its own tables once a team's copy is put back, in the order it is done. */
-export const followingFamilyRebuilds = ({ following }: FollowingFamily): readonly OwnerRebuild[] => [
+export const followingFamilyRebuilds = ({ readings, following, watches }: FollowingFamily): readonly OwnerRebuild[] => [
   followingRebuild(following),
+  followReadingsRebuild(readings),
+  watchesRebuild(watches),
 ];

@@ -4,10 +4,100 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": ["contract.ts"],
+  "include": ["contract.ts", "src"],
   "references": [
     {
-      "path": "../following"
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/formats-container"
+    },
+    {
+      "path": "../../found/html-capture"
+    },
+    {
+      "path": "../../found/jurisdictions"
+    },
+    {
+      "path": "../../found/readers-civic"
+    },
+    {
+      "path": "../../found/recognisers"
+    },
+    {
+      "path": "../../found/row-changes"
+    },
+    {
+      "path": "../../intake/acquisition"
+    },
+    {
+      "path": "../../intake/capture"
+    },
+    {
+      "path": "../../intake/fetch"
+    },
+    {
+      "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/gathering"
+    },
+    {
+      "path": "../../intake/interpretation"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
+      "path": "../../intake/text"
+    },
+    {
+      "path": "../../intake/withholding"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/notice"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/provenance"
+    },
+    {
+      "path": "../../kernel/record"
+    },
+    {
+      "path": "../../kernel/scheduler"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../looks"
+    },
+    {
+      "path": "../operations"
+    },
+    {
+      "path": "../standing-acts"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/organisations"
+    },
+    {
+      "path": "../../substrate/time"
     }
   ]
 }

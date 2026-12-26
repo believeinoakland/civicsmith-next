@@ -138,6 +138,15 @@ export const isSameDay = (a: DateTime, b: DateTime, zone: string | null): boolea
     return day !== null && day === dayOf(b, one);
   });
 
+/** Whether an old day and the date beside it are one day to a reader that counts days in the zones named besides: one local
+ *  day (`isSameDay`), and in no zone named does the old one lie on a day that the other isn't settled to lie on. */
+export const isSameDayIn = (old: DateTime, other: DateTime, zone: string | null, named: readonly string[]): boolean =>
+  isSameDay(old, other, zone) &&
+  named.every((one) => {
+    const day = dayOf(old, one);
+    return day === null || day === dayOf(other, one);
+  });
+
 /** Dates by the earliest instant each covers, one with an open or unknown start before them all. */
 export const inOrder = (dates: readonly DateTime[]): readonly DateTime[] =>
   dates

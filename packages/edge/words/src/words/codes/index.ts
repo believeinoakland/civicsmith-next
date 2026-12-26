@@ -23,6 +23,7 @@ import { query } from "./found-query.ts";
 import { reading } from "./found-reading.ts";
 import { recognisers, recognisersTrailNote } from "./found-recognisers.ts";
 import { redaction } from "./found-redaction.ts";
+import { rowChanges } from "./found-row-changes.ts";
 import { runtimeLimits } from "./found-runtime-limits.ts";
 import { textChain, textChainConfidence } from "./found-text-chain.ts";
 import { acquisition } from "./intake-acquisition.ts";
@@ -152,13 +153,8 @@ import {
   findNotReadFor,
   findUnmet,
 } from "./slice-find.ts";
-import {
-  following,
-  followingFollowEntryWhy,
-  followingFollowWrote,
-  followingPolicyWatchesNone,
-  followingRowChangedBecame,
-} from "./slice-following.ts";
+import { followReadings, followReadingsFollowWrote, followReadingsWhyNothingRead } from "./slice-follow-readings.ts";
+import { following, followingFollowEntryWhy, followingPolicyWatchesNone } from "./slice-following.ts";
 import { guides, guidesGuideActDid, guidesSharedFor } from "./slice-guides.ts";
 import {
   imported,
@@ -201,6 +197,7 @@ import { standing } from "./slice-standing.ts";
 import { standingActs, standingActsActEntryDid } from "./slice-standing-acts.ts";
 import { steps, stepsStepProposalPropose } from "./slice-steps.ts";
 import { sweeps } from "./slice-sweeps.ts";
+import { watches, watchesUnmet } from "./slice-watches.ts";
 import { webSearch } from "./slice-web-search.ts";
 import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./substrate-analysis.ts";
 import { calendar, calendarStageReadingState } from "./substrate-calendar.ts";
@@ -253,6 +250,7 @@ export const VOCABULARIES = {
   recognisers,
   "recognisers.trail-note": recognisersTrailNote,
   redaction,
+  "row-changes": rowChanges,
   "runtime-limits": runtimeLimits,
   "text-chain": textChain,
   "text-chain.confidence": textChainConfidence,
@@ -367,10 +365,11 @@ export const VOCABULARIES = {
   "find.found-here.says": findFoundHereSays,
   "find.found-as.as": findFoundAsAs,
   "find.listed-by": findListedBy,
+  "follow-readings": followReadings,
+  "follow-readings.follow-wrote": followReadingsFollowWrote,
+  "follow-readings.why-nothing-read": followReadingsWhyNothingRead,
   following,
-  "following.row-changed.became": followingRowChangedBecame,
   "following.follow-entry.why": followingFollowEntryWhy,
-  "following.follow-wrote": followingFollowWrote,
   "following.policy-watches.none": followingPolicyWatchesNone,
   guides,
   "guides.shared-for": guidesSharedFor,
@@ -420,6 +419,7 @@ export const VOCABULARIES = {
   steps,
   "steps.step-proposal.propose": stepsStepProposalPropose,
   sweeps,
+  watches,
   "web-search": webSearch,
   analysis,
   "analysis.lint-kind": analysisLintKind,
@@ -483,5 +483,6 @@ export const UNMET: Readonly<Record<string, Readonly<Record<string, UnmetWhy>>>>
   "slice/review-copies": reviewCopiesUnmet,
   "slice/registers": registersUnmet,
   "slice/seal-format": sealFormatUnmet,
+  "slice/watches": watchesUnmet,
   "tool/case-checker": caseCheckerUnmet,
 };

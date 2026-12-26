@@ -534,7 +534,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "found/row-changes": {
-    between_packages: ["NoRows", "RowChanged", "RowOver", "RowPlaceMalformed"],
+    between_packages: ["NoRows", "RowOver", "RowPlaceMalformed"],
     shape: ["RowForm"],
   },
   "found/redaction": {
@@ -1220,10 +1220,14 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["ContentPart", "DocumentField", "FindConsumer", "PassagePart", "TeamField"],
     between_packages: ["NotForAMember", "TeamFieldMalformed", "TeamValue"],
   },
+  "slice/follow-readings": {
+    starting: ["RegistrationRefused", "SlotFilled"],
+    names: ["FollowOrder", "FollowingConsumer", "InterestRead"],
+    between_packages: ["DueAsked", "FollowMove", "Followed", "PolicyFollowed", "ReadingFound", "StatedInterest"],
+  },
   "slice/following": {
-    starting: ["MarkableKindTaken", "RegistrationRefused", "SlotFilled"],
-    names: ["FollowOrder", "FollowingConsumer", "InterestRead", "MarksRead"],
-    between_packages: ["StatedInterest"],
+    names: ["FollowUpkeepConsumer"],
+    between_packages: ["FollowState"],
   },
   "slice/guides": {
     starting: ["RulesCheckRegistered"],
@@ -1272,6 +1276,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/sweeps": {
     starting: ["RegistrationRefused"],
     names: ["SweepsConsumer"],
+  },
+  "slice/watches": {
+    starting: ["MarkableKindTaken"],
+    names: ["WatchesConsumer"],
+    between_packages: ["MarksRead"],
   },
   "slice/standing-acts": {
     starting: ["RegistrationRefused", "SlotFilled"],

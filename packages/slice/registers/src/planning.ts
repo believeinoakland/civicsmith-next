@@ -71,7 +71,7 @@ const ASKED_MOST = 20;
  *  time, those answers. */
 function filesFor(
   described: Described,
-  { parts, filter, from }: Asked,
+  { parts, filter, from }: Pick<Asked, "parts" | "filter" | "from">,
 ): Beginning["files"] | { readonly unknown: string } {
   const named =
     parts === null ? described.files : parts.map((part) => described.files.find((one) => one.part === part));
@@ -95,6 +95,12 @@ function filesFor(
     answers: false,
     asks: null,
   }));
+}
+
+/** The addresses at which an import is read; none where the register no longer has a part it asks for. */
+export function addressesOf(described: Described, asked: Pick<Asked, "parts" | "filter">): readonly string[] {
+  const files = filesFor(described, { ...asked, from: { at: "source" } });
+  return "unknown" in files ? [] : files.flatMap(({ address }) => (address === null ? [] : [address]));
 }
 
 /** The addresses that answer to a filter's numbers, each with the filter its answer is read by, since it tells nothing of

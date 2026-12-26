@@ -1,39 +1,52 @@
-// Addresses: the form two are compared in, and what lies under a prefix.
-import { normalizeAddress } from "@civicsmith/found-html-capture";
-import { readPublicAddress } from "@civicsmith/intake-fetch";
-import { addressClosed } from "@civicsmith/slice-standing-acts";
-import type { FollowingState } from "./state.ts";
+// What an address is made of: its host, the parts of its path, and the values and the fields of its query. Pure.
 
-/** The form two addresses are compared in: normalized, and the same whether it is given in http or in https. */
-// canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it
-export function keyOf(address: string): string {
-  const read = readPublicAddress(address);
-  return normalizeAddress((read.ok ? read.value : address).replace(/^http:/i, "https:"));
+/** The platform's own reader of addresses, the part of it used here. */
+declare const URL: {
+  new (address: string): { readonly host: string; readonly pathname: string; readonly search: string };
+  canParse(address: string): boolean;
+};
+const parsedAs = (address: string) => (URL.canParse(address) ? new URL(address) : null);
+export const isAddress = (text: string): boolean => parsedAs(text) !== null;
+/** An address's host; of a text that is none, the text itself. */
+export const hostOf = (address: string): string => parsedAs(address)?.host ?? address;
+
+/** Undoes what an address escapes, a value escaped twice too; what is no escape stays as it stands. */
+export function unescaped(part: string): string {
+  let now = part;
+  for (let i = 0; i < 2; i += 1)
+    now = now.replace(/(?:%[0-9a-f]{2})+/gi, (escaped) => {
+      try {
+        return decodeURIComponent(escaped);
+      } catch {
+        return escaped;
+      }
+    });
+  return now;
 }
 
-export const hostOf = (address: string): string => /^[a-z]+:\/\/([^/?#]*)/i.exec(keyOf(address))?.[1] ?? "";
-
-/** Whether an address equals one of the prefixes, or goes on from it at a `/`. */
-export function isUnder(address: string, prefixes: readonly string[]): boolean {
-  const key = keyOf(address);
-  return prefixes.some((prefix) => {
-    const from = keyOf(prefix);
-    return key === from || (key.startsWith(from) && (from.endsWith("/") || key[from.length] === "/"));
-  });
-}
-
-/** Whether a document that the whole team could see was expunged at an address, and nothing a member asked for since has
- *  brought one in. */
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export const isClosed = (state: FollowingState, address: string): boolean => addressClosed(state.given.acts, address);
-
-/** An address decoded for reading what it asks, its escapes and plus signs undone; as written where they don't
- *  decode. */
-export function decoded(part: string): string {
-  const spaced = part.replace(/\+/g, " ");
-  try {
-    return decodeURIComponent(spaced);
-  } catch {
-    return spaced;
-  }
+/** What an address asks: the parts of its path; the values of its query, one with no name counted as a value; and the
+ *  names of the query's fields. */
+export function askedBy(address: string): {
+  readonly path: readonly string[];
+  readonly query: readonly string[];
+  readonly fields: readonly string[];
+} {
+  const parsed = parsedAs(address);
+  if (parsed === null) return { path: [], query: [], fields: [] };
+  const { pathname, search } = parsed;
+  const pairs = search
+    .slice(1)
+    .split("&")
+    .filter((pair) => pair !== "")
+    .map((pair) => pair.replaceAll("+", " "));
+  const values = pairs.map((pair) => pair.slice(pair.indexOf("=") + 1));
+  const fields = pairs.filter((pair) => pair.includes("=")).map((pair) => pair.slice(0, pair.indexOf("=")));
+  return {
+    path: pathname
+      .split("/")
+      .filter((part) => part !== "")
+      .map(unescaped),
+    query: values.map(unescaped),
+    fields: fields.map(unescaped),
+  };
 }

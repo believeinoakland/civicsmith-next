@@ -7200,10 +7200,6 @@ export const SCREEN_WORDS = {
   "screen.subject.ends-matched": { en: "Names matched:" },
   "screen.subject.event-undated": { en: "because the day of the event that sets its dates isn't known" },
   "screen.subject.follow-from-here": { en: "Follow from here" },
-  "screen.subject.follow-why-further": {
-    en: "because its latest looks don't say why, and those before them are not shown here",
-  },
-  "screen.subject.follow-why-untold": { en: "because its last looks can't be read, or don't say why" },
   "screen.subject.from": { en: "from" },
   "screen.subject.from-places": { en: "from the public offices of your team's places" },
   "screen.subject.from-system": { en: "from the records of {system}" },
