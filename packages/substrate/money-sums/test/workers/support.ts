@@ -120,23 +120,29 @@ export function refusedWith<T, C extends string, D extends object>(
   assert.deepEqual(outcome.ok ? { ok: true } : { ok: false, code: outcome.code }, { ok: false, code }, label);
 }
 
-/** A clock that stands still until a case moves it, or moves on by `tick` milliseconds at each reading. */
+/** A clock that stands still until a case moves it, or moves on by `tick` milliseconds at each reading that the package
+ *  under test makes of it (`slowed`). What the packages beneath it read moves nothing, so that how many consumers they
+ *  have never spends the scheduler's budget before the detectors run. */
 export type TestClock = Clock & { advance(milliseconds: number): void; tick: number };
 
 function testClock(start = Date.UTC(2026, 11, 21, 17, 30, 0, 250)): TestClock {
   let now = start;
   const clock: TestClock = {
     tick: 0,
-    now() {
-      now += clock.tick;
-      return now;
-    },
+    now: () => now,
     advance(milliseconds) {
       now += milliseconds;
     },
   };
   return clock;
 }
+
+const slowed = (clock: TestClock): Clock => ({
+  now() {
+    clock.advance(clock.tick);
+    return clock.now();
+  },
+});
 
 const T = "TEST";
 export const PROJECT_A = "PRJ-2026-0001" as Id<string>;
@@ -397,6 +403,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       scheduler: value(bindSchedulerPackage(scheduler, MONEY_SUMS_PACKAGE)),
       money,
       ...common,
+      clock: slowed(clock),
       fiscalYear,
       contribute: (ctx) => contributors.has(ctx.caller) || fromMembers(ctx),
       whole: () => whole ?? assert.fail("the scheduler's context was asked for before everything had started"),
