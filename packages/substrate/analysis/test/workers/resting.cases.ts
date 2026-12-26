@@ -534,7 +534,7 @@ export const Cases = casesObject({
     assert.deepEqual(behind(w, seven), [["n0", [away.document, open.document].toSorted()]]);
     assert.deepEqual(
       behind(w, seven, w.ctx.bo),
-      [["n0", [open.document], "word_alone"]],
+      [["n0", [open.document], "untold"]],
       "no document is named to who may not see it",
     );
   },
