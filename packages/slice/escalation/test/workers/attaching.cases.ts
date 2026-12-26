@@ -161,6 +161,16 @@ export const Cases = casesObject({
       assert.deepEqual(await standing(toCouncil, "oversight_request"), unsaid);
       assert.deepEqual(await standing(toOther, "official_request"), unsaid);
       assert.equal(await standing(toBoard, "testimony"), null);
+      // What another place's profile says of an office with the same name is not this one's.
+      const here = w.jurisdiction();
+      const theirs_ = (here.view.counterparties as readonly { readonly elected?: boolean }[]).map((entry) => ({
+        ...{ ...entry, elected: entry.elected !== true },
+        bases: [{ profile: "elsewhere" }],
+      }));
+      const counterparties = [...(here.view.counterparties as readonly object[]), ...theirs_];
+      Object.assign(w, { jurisdiction: () => ({ ...here, view: { ...here.view, counterparties } }) });
+      assert.deepEqual(await standing(toBoard, "official_request"), { is: true, by: "profile" });
+      Object.assign(w, { jurisdiction: () => here });
 
       // A line held on the day governs over the profile; one that doesn't say until when can't be placed on it.
       const placed = await oversees(w, council, one.office, "2030-01-01");

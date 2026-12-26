@@ -2373,7 +2373,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       checking,
       preparing,
       journal,
-      pursued,
     },
     ...{ guides, actions, dates, escalations },
   });
@@ -2533,7 +2532,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerTextOriginCheck(policies, "member_account", memberAccounts(contents)),
     () => registerTextOriginCheck(policies, "team_sending", ownSendingCheck(actions)),
     () => registerPursuitSource(aspiring, "action", requestsPursued(actions)),
-    () => registerNoneExists(pursued, noneExistsReader(actions)),
     () => registerTeamDescription(bias, teamDescriptionReader(instance)),
     () => registerMeasure(bias, LATE_STAGE, lateStage(calendar)),
     () => inquiryOrder(inquiries, (question) => workServes(aspiring, question, null)),

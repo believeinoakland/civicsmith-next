@@ -58,7 +58,8 @@ function overseeing(state: State, ctx: CallContext, actor: EntityId): readonly O
   return found;
 }
 
-/** What the profile that an office was seeded from says of it; `null` where it is silent, its profiles disagree, or no
+/** What the profile that an office was seeded from says of it, and never what another place's says of an office with the
+ *  same name; `null` where it is silent, its profiles disagree, or no
  *  profile gave the office. */
 function profileSays(state: State, ctx: CallContext, office: EntityId, what: "elected" | "oversight"): boolean | null {
   const seeded = seededOffice(state.given.organisations, ctx, office);
@@ -67,7 +68,12 @@ function profileSays(state: State, ctx: CallContext, office: EntityId, what: "el
   const given = (Array.isArray(counterparties) ? counterparties : []) as readonly Readonly<Record<string, unknown>>[];
   const says = new Set(
     given
-      .filter(({ role, body }) => seeded.rule.entry === `counterparties/${role}/${body}`)
+      .filter(
+        ({ role, body, bases }) =>
+          seeded.rule.entry === `counterparties/${role}/${body}` &&
+          Array.isArray(bases) &&
+          bases.some(({ profile }) => profile === seeded.rule.profile),
+      )
       .map((one) => one[what] ?? null),
   );
   const [only] = says;

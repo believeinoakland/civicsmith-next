@@ -10,17 +10,18 @@ Written to its contract, by [`six-escalation-contracts.md`](six-escalation-contr
 - `slice/escalation`, what is told: `n6gg5r8h0`, `nc47n2mad` (what is only planned, and what rests on a finding not yet published, is told in no case); `nkqygqs1w` (`pwvwan` is retired with this code).
 - `slice/escalation`: `OutwardActSource` of `slice/action-dates` ([`w14-action-dates.md`](w14-action-dates.md), "Must act"): each act with its escalation's id, and `sees`; the contract's comment says so.
 - `slice/escalation`: `nmv8bna9w` (`cyhzyr`): of an ended escalation, which ending it was, and by what, or who judged anew, when and why (`EscalationListed`, `ExitShown`).
-- `slice/determinations`: `npddn0jnw`, mended here: of a determination that another took the place of, too, it is told that its held case was published (`republished`), so that a held check doesn't outlive an ended escalation's coming to be public.
+- `slice/determinations`: `npddn0jnw`, met on `main`, and shown by a case here: of a determination that another took the place of, too, it is told that its held case was published (`republished`), so that a held check doesn't outlive an ended escalation's coming to be public.
 - `app/plane`: the start, right after the dates; the source of outward acts and the lane of the timeline (`src/escalating.ts`), the feed of removals (`src/holds.ts`), the package and its readings. No rebuild, and no name in `RESTING`: nothing here rests on a document.
-- `app/plane`: the feed of `slice/projects` (`projectWorkExpungedUnderHold`) among those a litigation hold is told of, as [`w14-litigation-holds.md`](w14-litigation-holds.md), "Owes", asks; the two meet here first.
-- `app/plane`: `noneExistsReader` of `slice/action-keeping` to `registerNoneExists` of `slice/projects`, which [`w14-action-keeping.md`](w14-action-keeping.md) asks of whichever lands second.
+- `slice/escalation`: `namfe72f7`, of [`flb2-h5.md`](flb2-h5.md): whether an escalation was public for a while is read off `restsOnUnpublished` of the feed of `slice/determinations`, and off what the position kept for how it stood there.
+- `slice/escalation`: `nhm11a234`: `movedAfter` answers `expunged`, always no: each sentence told in a case is this package's own, with an office's label that no act changes.
+- `slice/escalation`: `nv3rc4ezc`: `reached` of `EscalationListed`, every stage and state an escalation came to, with when.
+- `slice/escalation`: what a profile says of an office is read off the entry of the profile that seeded it alone, as `substrate/calendar` and `slice/action-keeping` do.
 - `edge/words`: every act, item, refusal, code and fact of `slice/escalation`: the facts `stage`, `lacks` and `consequences` are new.
 - `slice/restore`'s test starts nothing for this package, which rebuilds nothing: every row comes back as it was, and the number of the last act with it.
 
 ## Owed by others
 
-- `substrate/organisations`: `SeededOffice` doesn't say how `rule.entry` is written, and what the profile says of an office is found by it (`src/offices.ts`): `nrwqxkb0h`. It blocks nothing.
-- `slice/determinations`, `DeterminationsChanged`: nothing tells what a determination rested on before a member looked at it again: `nn54fvwh1`. Until it does, `movedAfter` can't tell of two looks at one determination between two questions, or of one beside its making or replacing.
+Nothing.
 
 ## Decided
 
@@ -44,7 +45,7 @@ Written to its contract, by [`six-escalation-contracts.md`](six-escalation-contr
 - Of a decline of which the call sees no fact that still meets the edge, the page shows nothing; the history has it.
 - With no zone told by the profiles, an edge has no `since` and a line can't be placed on the day.
 - In a case's record of actions each act is one fixed sentence with the office's label, written here and not in `edge/words`, since it stands in the document as it is signed. An action attached is said to be made part of the escalation on the day it was attached. *Tradeoff:* where it was sent only later, the record gives the earlier day for the attaching and the later one for the letter.
-- Whether an escalation was public for a while between two questions is read off everything told of each determination of its line, and of one opened since, from its opening on. What came back by itself is no look (the instants tell them apart), and of several held findings nothing is public until the last is out. Where that can't be told, `movedAfter` answers `null`, as `OutwardActSource` has it, and never a move; asked from the start, where nothing was read before, it says moved. What it can't tell is the notice on `DeterminationsChanged`, above.
+- Whether an escalation was public for a while between two questions is read off what was told since of each determination it stood by, and of one opened since, from its opening on; what happened at the very instant of an opening counts as later. Where that can't be told, as of a change told before the feed said what it rests on, or of a copy put back, which holds no feed, `movedAfter` answers `null`, as `OutwardActSource` has it, and never a move; asked from the start, where nothing was read before, it says moved.
 - `escalation_over` reads "This escalation has already ended or been stopped.", and stopping one adds "So it can't be stopped. Nothing was written.": the sentence of `414594`, parted as `bectt8` has every refusal, the condition and then the act's own.
 - A project asked about while it is being answered can't be told of (`null`), and nothing goes by that inner answer. Otherwise a held case and this would ask each other without end.
 - A To-do names the office and not the stages by name, since a value of an item is said as it is: the screen has the stages as codes. *Tradeoff:* until a screen shows them, the member opens the escalation to see which stage it is.
@@ -53,6 +54,6 @@ Written to its contract, by [`six-escalation-contracts.md`](six-escalation-contr
 
 ## Must act
 
-- `slice/determinations` * -> none: what changed is its feed, which now keeps what its contract promised; `slice/success-records` and `slice/escalation`, which read it, need nothing.
-- `slice/escalation` `escalationActs` -> none: the comment says of what id each act is and what `sees` answers, as its type had it already; `app/plane` alone uses it.
+- `slice/escalation` `EscalationListed` -> `slice/plans`: `movesOf` of `src/done.ts` reads `reached` in place of `escalationHistory`: each `is` and `at`, in order, `open` and `documentation` first, `open` again after a wait or a reopening. It tells whoever sees the escalation what its history told a member already. `slice/plans` has no code on `main`; it is on `claude/six-plans`.
+- `slice/escalation` `escalationActs` -> none: the comment says of what id each act is, what `sees` answers and that no words are ever removed (`expunged`), as its type had it already; `app/plane` alone uses it.
 - `slice/escalation` * -> none: what is bound stands as its contract had it. `slice/plans`, which uses it, is a contract alone; `app/plane` and `edge/words` are in step.

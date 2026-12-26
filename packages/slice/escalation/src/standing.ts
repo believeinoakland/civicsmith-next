@@ -3,7 +3,14 @@
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type { DeterminationId } from "@civicsmith/slice-determinations";
-import type { EscalationActId, EscalationEnding, EscalationSeen, EscalationState, Stage } from "../contract.ts";
+import type {
+  EscalationActId,
+  EscalationEnding,
+  EscalationListed,
+  EscalationSeen,
+  EscalationState,
+  Stage,
+} from "../contract.ts";
 import { type Did, moves, PURSUIT } from "./effects.ts";
 import type { State } from "./state.ts";
 import { ACT, ANSWERED, ENDED } from "./tables.ts";
@@ -25,6 +32,8 @@ export type Stands = {
   readonly since: Instant;
   readonly entered: EscalationActId;
   readonly enteredAs: number;
+  /** Every stage and state it came to, in order. */
+  readonly reached: EscalationListed["reached"];
   /** The evaluation in force (rule: the evaluation in force). */
   readonly inForce: EscalationActId | null;
   readonly ended: {
@@ -41,16 +50,28 @@ export function standsOf(state: State, escalation: string): Stands {
   );
   for (const row of acts) {
     const did = String(row.did) as Did;
+    const at = String(row.at) as Instant;
     const by = String(row.act) as EscalationActId;
-    const entering = { since: String(row.at) as Instant, entered: by, enteredAs: Number(row.n) };
-    if (did === "opened") stands = { state: "open", stage: "documentation", ...entering, inForce: null };
+    const entering = { since: at, entered: by, enteredAs: Number(row.n) };
+    if (did === "opened") {
+      const reached = [
+        { is: "open", at },
+        { is: "documentation", at },
+      ] as const;
+      stands = { state: "open", stage: "documentation", ...entering, reached, inForce: null };
+      continue;
+    }
     if (stands === null) continue;
-    if (moves(did)) stands = { ...stands, state: PURSUIT[did].to };
+    const { reached }: Pick<Stands, "reached"> = stands;
+    if (moves(did)) {
+      const { to } = PURSUIT[did];
+      stands = { ...stands, state: to, reached: [...reached, { is: to, at }] };
+    }
     if (did === "evaluated") stands = { ...stands, inForce: by };
     if (did === "advanced") {
       const stage = String(row.to_stage) as Stage;
       const inForce: Stands["inForce"] = stage === "response_evaluation" ? null : stands.inForce;
-      stands = { ...stands, stage, ...entering, inForce };
+      stands = { ...stands, stage, ...entering, reached: [...reached, { is: stage, at }], inForce };
     }
   }
   if (stands === null) throw new TypeError("escalation: one is held that no act opened");
