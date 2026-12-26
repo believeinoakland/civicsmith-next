@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { recordGiver, sourcesOf } from "@civicsmith/intake-sources";
 import type { Id } from "@civicsmith/kernel-grammar";
-import type { HomeDetailsPrinted } from "@civicsmith/slice-docket";
+import { fileToDocket, type HomeDetailsPrinted } from "@civicsmith/slice-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bytesOf, DUES } from "@civicsmith/world-docket";
 import { fileOf, MINUTES, published } from "@civicsmith/world-docket/cases";
@@ -81,6 +81,22 @@ export const Cases = casesObject({
     });
     assert.equal(receipt.told.copy, null);
     await placedAlone(w, receipt);
+  },
+
+  // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
+  "an owner is told of a person whom a member's words in a filing name": async (state, env) => {
+    const w = await world(state, env);
+    const { case: of } = await published(w);
+    const person = await w.entity("person", "Pat Quillfeather");
+    const says = "The case leaves out that Pat Quillfeather was paid.";
+    const files = { kind: "disclosure", case: of, edition: 1, reason: "It bears on the lease.", says } as const;
+    const states = { ...files, drafted: null, origin: null, printed: null };
+    const { filing } = await w.done("ann", fileToDocket, { states, rests: null });
+    const { told } = await prepared(w, { place: "filing", filing });
+    assert.deepEqual(
+      told.persons.map((one) => JSON.stringify(one).includes(person)),
+      [true],
+    );
   },
 
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published

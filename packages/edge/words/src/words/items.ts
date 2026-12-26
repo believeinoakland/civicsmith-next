@@ -495,6 +495,8 @@ export const ITEMS = {
       disclosure_owed: "Something the case would have had to disclose waits to be listed.",
       contradiction_found:
         "The record holds something that contradicts a finding of edition {edition}, and neither the case nor its docket says so.",
+      contradiction_unsure:
+        "The record holds something that contradicts a finding of edition {edition}. The case states a contradiction of that finding, and it can't be told whether it is this one.",
       late_disclosure: "Edition {edition} would have to disclose something it doesn't. The docket has to say so.",
       listing_chosen: "A member chose this for the public docket. An owner lists it or declines.",
       not_looked_for:

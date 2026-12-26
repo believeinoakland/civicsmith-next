@@ -24,7 +24,8 @@
 - `edge/words`, `ui/published`, from OWED.md: "The advice of the refusals `numbers_unsure` and `material_unlawful`", and "On the public form for a response to a published case".
 - `slice/docket`, `slice/docket-inbox`, `slice/docket-signing`, what crosses them, each by one case (`family.cases.ts` of the last): a response sent at the door, filed, listed over a stop between the placing's two commits, and taken back; a document of the edition it answers destroyed for cause while two placings carry it; a filing expunged under a hold, with its suggestion and its entry; and a copy of the team put back that was taken between the two commits.
 - `slice/docket-signing`, flaw met and mended by the last of these: of a copy taken between the two commits the entry was public and nothing told of its placing, so that the response stood as owed though it was listed, and could be listed twice. A signed entry whose placing isn't done travels now, for administrators only; put back, it is followed where the public docket has it, and dropped where it has not. The filing of each entry that the copy says was placed is seen to say so too, since the tables of `slice/docket` may have been read before that was kept.
-- `slice/docket-signing`, by `njjmwtr9r` of `slice/contradiction` ([`ct-1.md`](ct-1.md)): `undisclosedOf` answers for every finding, and `docketOwes` tells no owner that a conflict is owed which the edition states with both its sides, one who may not see the other among them. A conflict that was settled since can be read for nobody, so which one a disclosure of both sides stated is told by counting: each such disclosure that is of no conflict still owed accounts for one of those. Both answers go by that alone, whoever asks.
+- `slice/docket-signing`, by `njjmwtr9r` of `slice/contradiction` ([`ct-1.md`](ct-1.md)): `undisclosedOf` answers for every finding, and `docketOwes` tells no owner that a conflict is owed which the edition states with both its sides, one who may not see the other among them. A conflict that was settled since can be read for nobody, so which one a disclosure stated is told by what the edition pins, where it cites each side, when it was acknowledged and the words; where one may be of several, each that isn't settled is told, and `mayBeDisclosed` says that it can't be told apart ([`dk-1.md`](dk-1.md)). Both answers go by that, and `docketOwes` tells its owner no more than they may be told of it.
+- `slice/docket-signing`, `EntryTold.persons`: it covers the team's own words in an entry, whoever of the team wrote them, those of a filing among them ([`dk-1.md`](dk-1.md)).
 - `slice/docket-signing`, `docket-late`: what came in is looked for in ten removals and ten deletions a firing, and not in all of them.
 - `slice/docket-signing`, `citationsMoved`: where a copy put back lacks the newest edition, it answers nothing in its place and says so (`laterLost`), and no item is raised on an older one.
 - `slice/docket-inbox`, from `qvby4n`: a member who files a response for somebody is told how its sender takes it back.
@@ -32,7 +33,7 @@
 
 ## Owed by others
 
-- `slice/case-checks`: a side that a case states of a conflict (`CarriedSide.says`) holds the words of that side exactly as `slice/contradiction` gives them (`SideShown.words`). By them alone it is known afterwards which conflict an edition disclosed.
+- `slice/case-checks`: a side that a case states of a conflict (`CarriedSide.says`) holds the words of that side exactly as `slice/contradiction` gives them (`SideShown.words`), and it cites a claim that a side is at the finding, or the leg, whose claim it is, and any other side at the leg that names it or the document it is in (`CarriedSide.at`). By these it is known afterwards which conflict an edition disclosed.
 - `slice/case-preparation`: its start takes `docketSigning: DocketSigning` in place of `docket`, and it fills `registerLateDisclosures`. Until then `docketOwes` says that late disclosures were not looked for.
 - `slice/reevaluation`: it takes `signing: DocketSigning` for `undisclosedOf`, and `docket` for `docketMovedAfter`.
 - `slice/litigation-holds`: it takes `docket` for `docketMovedAfter` and `pressureOf`; `app/plane` hands it `docketExpungedUnderHold`, `docketInboxExpungedUnderHold` and `signingExpungedUnderHold`, with `over` as each gives it, and `publishedRemovedUnderHold` of `slice/publication` with `over` as `null`, since that feed is asked of no one thing. All stay unfilled until then.
@@ -43,17 +44,13 @@
 - `slice/export`: a copy holds each table as it stood at a moment of its own, so one act over several tables may be in it in part (a flaw notice on `takePage`). Where an entry became public after the tables of `slice/docket-signing` were read and before the public docket's were, nothing in the copy says whose it was or of which filing.
 - `slice/case-signing` (`contract.ts:441`, "destroyed with an edition deleted": it is a document deleted from an edition; a flaw notice on `PUBLISHING_TRIED_HOURS`), `slice/determinations` (`contract.ts:599`) and `slice/case-preparation`: contracts of the old form, whose papers have it right.
 
-## Owes
-
-- `slice/docket-signing`, `EntryTold.persons`: it covers what the owner wrote, as its comment says. The words of a filing that a member of the team wrote, such as the summary of a reaction, may name a person too, and nobody is told of that as its entry is prepared. Recommended: the comment says "the team's own words", and they are looked through as well (`q7x94s`).
-
 ## For the canon
 
 Both folds are applied (26 December 2026): `czzvkewcp`, which gives `slice/docket-signing` its entry `g9kezm` and retires `71d1gb` and `0yrydr`, and `cy6wyrq05`, which retires the six rules court orders went by. `kernel/store`, `kernel/record` and `kernel/record-forms` cite `mtb4xp` until their contracts are next opened.
 
 ## Must act
 
-- `slice/case-document` `CarriedSide` -> `slice/case-checks`: whatever composes a case states each side of a conflict in `says` by `SideShown.words` of `slice/contradiction`, neither cut nor worded anew.
+- `slice/case-document` `CarriedSide` -> `slice/case-checks`: whatever composes a case states each side of a conflict in `says` by `SideShown.words` of `slice/contradiction`, neither cut nor worded anew, and cites a claim that a side is at the finding or the leg whose claim it is, and any other side at the leg that names it or the document it is in (`at`).
 - `slice/case-document` * -> none: whoever used what went is brought into step here.
 - `slice/case-facts` * -> none: the same; `slice/case-evidence` reads nothing of what went of `Material`.
 - `slice/case-judging` * -> none: the same.
