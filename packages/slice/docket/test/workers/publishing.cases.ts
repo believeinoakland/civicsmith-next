@@ -1,0 +1,327 @@
+// Whether something may be published now: by what is known of its sender's withdrawal, by its document and what became of
+// it since it was weighed, and what an entry then states of it.
+import assert from "node:assert/strict";
+import { DAY } from "@civicsmith/clock";
+import { inbox, knock, pullItem } from "@civicsmith/intake-inbox";
+import { beginOwnBrowserFetch } from "@civicsmith/intake-member-sign-ins";
+import {
+  answerAsSource,
+  recordAnswer,
+  recordConsent,
+  recordDisclosure,
+  recordWithdrawal,
+} from "@civicsmith/intake-sources";
+import { expungeDocument } from "@civicsmith/intake-withholding";
+import { sha256 } from "@civicsmith/kernel-grammar";
+import { letInAgain } from "@civicsmith/slice-public-docket";
+import { markPhoto, originalShown } from "@civicsmith/slice-renditions";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { actor, bytesOf, type CallerName, TIPS, value } from "@civicsmith/world-docket";
+import { held } from "@civicsmith/world-published/publishers";
+import {
+  arrivalsToName,
+  type MayPublish,
+  mayPublish,
+  restateFiling,
+  type ToPublish,
+  type WeighedToPublish,
+  weigh,
+} from "../../contract.ts";
+import { type World, world } from "./world.ts";
+
+const none = { is: "none" } as const;
+const SECRET = "the harbor bell rings at noon";
+type As = "whole" | "receipt" | "withdrawn";
+
+const weighing = async (w: World, what: ToPublish, who: CallerName = "bo"): Promise<WeighedToPublish> =>
+  value(await weigh(w.docket, await w.as(who), what));
+const judging = async (w: World, weighed: WeighedToPublish, who: CallerName = "bo"): Promise<MayPublish> =>
+  mayPublish(w.docket, await w.as(who), weighed);
+const judge = async (w: World, what: ToPublish): Promise<MayPublish> => judging(w, await weighing(w, what));
+/** What stands in the way, each by its code; none where it may go. */
+const whyNot = (answer: MayPublish): readonly string[] =>
+  answer.may
+    ? []
+    : answer.why.map((one) => ("bar" in one ? one.bar : "unlawful" in one ? "unlawful" : "weigh_again")).sort();
+type Goes = Extract<MayPublish, { readonly may: true }>;
+const goes = (answer: MayPublish): Goes => (answer.may ? answer : assert.fail(JSON.stringify(answer.why)));
+
+export const Cases = casesObject({
+  // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+  // canon:jp8djv — A withdrawal waiting in the inbox holds publication
+  // canon:eft97f — A response whose sender nobody recorded may be published, and the owner is told first that a withdrawal couldn't be seen
+  "what is known of a withdrawal says what may go of a response: itself, its receipt, or that it was withdrawn": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    /** What goes of it as each, and whether it is said that a withdrawal couldn't be seen. */
+    async function told(
+      filing: string,
+    ): Promise<Readonly<Record<As, readonly string[]>> & { readonly untold: boolean }> {
+      const [whole, receipt, withdrawn] = await Promise.all(
+        (["whole", "receipt", "withdrawn"] as const).map((as) => judge(w, { filing, as })),
+      );
+      assert.ok(whole !== undefined && receipt !== undefined && withdrawn !== undefined);
+      if (whole.may && receipt.may) assert.equal(whole.senderUntold, receipt.senderUntold);
+      if (withdrawn.may) {
+        const day = (await w.shown(filing)).withdrawn;
+        assert.notEqual(day, null);
+        const nothing = { brings: null, captured: null, file: null, senderUntold: false };
+        assert.deepEqual(withdrawn, { may: true, ...nothing, withdrawn: day });
+      }
+      const untold = receipt.may && receipt.senderUntold;
+      return { whole: whyNot(whole), receipt: whyNot(receipt), withdrawn: whyNot(withdrawn), untold };
+    }
+    const LISTED = { whole: [], receipt: [], withdrawn: ["not_withdrawn"], untold: false };
+    const barred = (bar: string) => ({ ...LISTED, whole: [bar], receipt: [bar] });
+    const WITHDRAWN = { ...barred("sender_withdrew"), withdrawn: [] };
+
+    // Fetched, no person gave it.
+    const page = await w.fetched("reply", w.letter());
+    assert.deepEqual(await told((await w.file(w.states("response"), w.on(page))).filing), LISTED);
+
+    // Which of two sendings it is, nobody can tell.
+    const text = w.letter();
+    const twice = await w.read(text);
+    await w.pass(1000);
+    await w.read(text);
+    const { filing: either } = await w.file(w.states("response"), w.on(twice, "not_told"));
+    assert.deepEqual(await told(either), { ...LISTED, untold: true });
+
+    // Nobody has said who gave it; then somebody did, takes it back, and agrees anew.
+    const letter = await w.read(w.letter());
+    const { filing } = await w.file(w.states("response"), w.on(letter));
+    assert.deepEqual(await told(filing), { ...LISTED, untold: true });
+    const { arrivals } = await w.done("ann", arrivalsToName, { document: letter });
+    const source = await w.gave(letter, arrivals[0]?.at ?? "");
+    assert.deepEqual(await told(filing), LISTED);
+    await w.pass(2 * DAY);
+    await w.withdrew(source);
+    assert.deepEqual(await told(filing), WITHDRAWN);
+    await w.pass(DAY);
+    const evidence = { words: "They told me to go on.", cites: null };
+    const given = new Date(w.clock.now()).toISOString();
+    const { entry } = await w.done("ann", recordDisclosure, {
+      source,
+      revealed: { kind: "name", value: null },
+      revealing: { how: "source" },
+      knownTo: "team",
+      publicAt: null,
+      evidence,
+      readers: ["ann"],
+      supersedes: null,
+      confirms: null,
+    });
+    await w.done("ann", recordConsent, { source, to: { detail: { entry }, audience: "public" }, given, evidence });
+    assert.deepEqual(await told(filing), LISTED);
+    await w.pass(DAY);
+    await w.withdrew(source);
+    assert.deepEqual(await told(filing), WITHDRAWN);
+    // A withdrawal of an earlier day comes to light, and it is weighed again.
+    const before = await weighing(w, { filing, as: "withdrawn" });
+    assert.equal((await judging(w, before)).may, true);
+    const earlier = new Date(w.clock.now() - 3 * DAY).toISOString();
+    await w.done("ann", recordWithdrawal, { source, of: "everything", given: earlier, evidence });
+    assert.deepEqual(whyNot(await judging(w, before)), ["weigh_again"]);
+    assert.deepEqual(await told(filing), WITHDRAWN);
+
+    // Of one that the docket doesn't owe nothing says that it came.
+    const from = { who: "other", name: "Kim Lee" } as const;
+    const other = await w.read(w.letter());
+    const { filing: unowed } = await w.file(w.states("response", { from }), w.on(other));
+    const { arrivals: its } = await w.done("ann", arrivalsToName, { document: other });
+    const giver = await w.gave(other, its[0]?.at ?? "");
+    await w.pass(1000);
+    await w.withdrew(giver);
+    assert.deepEqual(await told(unowed), barred("sender_withdrew"));
+
+    // Taken back by its sender's secret, it is held until a member records that.
+    const sent = { material: { text: w.letter() }, note: null, contact: null, secret: { own: SECRET } } as const;
+    const { receipt: item } = await w.done("guest-1", knock, sent);
+    const stated = {
+      evidence: "document",
+      letter: "B",
+      weighing: { classification: "fact", criticality: "supporting" },
+      purpose: { question: null, project: null },
+      limitedTo: null,
+    } as const;
+    const pulled = await w.done("ann", pullItem, { item, stated, reason: "It answers the case." } as never);
+    await w.settle();
+    const { document } = pulled.filed;
+    const { filing: secret } = await w.file(w.states("response", { origin: "The docket's inbox" }), w.on(document));
+    assert.deepEqual(await told(secret), LISTED);
+    await w.pass(1000);
+    await w.done("guest-1", answerAsSource, { secret: SECRET, ask: null, answer: "withdraw" });
+    assert.deepEqual(await told(secret), barred("source_protected"));
+    const waits = { kind: null, status: "new", order: "received", descending: true, after: null, limit: 1 } as const;
+    const { items } = await w.done("ann", inbox, waits);
+    await w.done("ann", recordAnswer, { item: items[0]?.item ?? "", reason: "They took it back." });
+    assert.deepEqual(await told(secret), WITHDRAWN);
+  },
+
+  // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+  // canon:yq4kcs — Only the submitter redacts its own material
+  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+  // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
+  // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
+  "an entry states of a document what goes: as it was sent, the copy a case would carry, or its fingerprint alone":
+    async (state, env) => {
+      const w = await world(state, env);
+      const document = async (text: string, by: "read" | "fetched", saved = false) => {
+        const its = by === "read" ? await w.read(text) : await w.fetched(`page-${sha256(bytesOf(text))}`, text, saved);
+        return { document: its, sha256: sha256(bytesOf(text)), bytes: bytesOf(text).length };
+      };
+      const sent = await document(w.letter(), "read");
+      const { filing: response } = await w.file(w.states("response", { origin: "A letter" }), w.on(sent.document));
+      const whole = goes(await judge(w, { filing: response, as: "whole" }));
+      const { sha256: digest, bytes } = sent;
+      assert.deepEqual(whole, {
+        may: true,
+        brings: sent.document,
+        captured: {
+          sha256: digest,
+          sealed: false,
+          copy: null,
+          origin: "A letter",
+          grade: (await w.shown(response)).grade,
+          archived: null,
+          carried: true,
+        },
+        file: { sha256: digest, bytes, signedIn: false, supplied: true },
+        senderUntold: true,
+        withdrawn: null,
+      });
+      const receipt = goes(await judge(w, { filing: response, as: "receipt" }));
+      assert.deepEqual([receipt.brings, receipt.captured, receipt.file], [null, null, null]);
+
+      // What the team fetched goes whole, with the address it was captured at.
+      const page = await document(w.letter(), "fetched");
+      const { filing: statement } = await w.file(w.states("statement"), w.on(page.document));
+      const said = goes(await judge(w, { filing: statement, as: "whole" }));
+      assert.equal(said.captured?.origin, `https://city.example.org/page-${page.sha256}`);
+      assert.deepEqual(said.file, { sha256: page.sha256, bytes: page.bytes, signedIn: false, supplied: false });
+
+      // Of a photo its copy goes, under a fingerprint by which the photo can't be found.
+      const PHOTO = Uint8Array.from(
+        atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="),
+        (one) => one.charCodeAt(0),
+      );
+      w.pages.set("https://city.example.org/sign.png", { type: "image/png", body: PHOTO });
+      const photo = await w.fetchedAt("https://city.example.org/sign.png");
+      const owners = { document: photo, origin: null, printed: none };
+      assert.deepEqual(whyNot(await judge(w, owners)), ["photo_unchecked"]);
+      await w.done("ann", markPhoto, { document: photo, areas: [] });
+      await w.pass(1000);
+      const pictured = goes(await judge(w, owners));
+      const shows = await w.done("ann", originalShown, { document: photo });
+      const { captured, file } = pictured;
+      assert.ok(captured?.copy?.as === "photo_copy" && file !== null);
+      assert.deepEqual([captured.sealed, captured.sha256, captured.carried], [true, shows.fingerprint, true]);
+      assert.deepEqual([file.sha256, file.sha256 === sha256(PHOTO)], [captured.copy.copy, false]);
+
+      // Of a reaction nothing goes; one that tells of a person, or may, is named by a sealed fingerprint alone.
+      const words = { words: "A neighbor writes of the lease.", drafted: null };
+      const reaction = async (text: string) => {
+        const { document: on, sha256: its } = await document(text, "fetched", true);
+        const { filing } = await w.file(w.states("reaction", { summary: words }), w.on(on));
+        const answer = goes(await judge(w, { filing, as: "whole" }));
+        assert.equal(answer.file, null);
+        assert.deepEqual([answer.captured?.carried, answer.captured?.copy], [false, null]);
+        assert.match(answer.captured?.archived ?? "", /^https:\/\/web\.archive\.org\//);
+        assert.equal(answer.captured?.sealed, answer.captured?.sha256 !== its);
+        return answer.captured?.sealed;
+      };
+      assert.equal(await reaction("The lease was never put to a vote, a neighbor writes.\n"), false);
+      assert.equal(await reaction("Call Kim Lee at home, (510) 555-0143, she says.\n"), true);
+
+      // Read in a member's own browser, signed in, it may hold a key to that session, and so may its copy.
+      const { ticket } = await w.done("ann", beginOwnBrowserFetch, {
+        address: "https://city.example.org/members-only" as never,
+        costsShown: ["source_sees_your_address", "source_sees_your_sign_in", "record_names_you"],
+      });
+      const arrival = { came: "own_browser", ticket, means: "saved_file", signedInAs: "member" } as const;
+      const inside = await w.read(w.letter(), { arrival });
+      const { filing: own } = await w.file(w.states("response"), w.on(inside, "not_told"));
+      const signed = goes(await judge(w, { filing: own, as: "whole" }));
+      assert.deepEqual([signed.file?.signedIn, signed.file?.supplied], [true, true]);
+      const copy = await w.redacted(inside, "security", "Dear team, no key here.\n");
+      await w.settle();
+      const keyless = await w.file(w.states("statement", { origin: "Their page" }), w.on(copy));
+      const its = goes(await judge(w, { filing: keyless.filing, as: "whole" }));
+      assert.deepEqual([its.file?.signedIn, its.file?.supplied], [true, true]);
+    },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  // canon:yz1ber — There are no confidential docket entries
+  // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
+  "what was weighed is judged as things stand now, and everything that stands in the way is told": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const text = w.letter();
+    const document = await w.fetched("notice", text);
+    held(text);
+    const { filing } = await w.file(w.states("statement", { namesPrivatePerson: true }), w.on(document));
+    const what = { filing, as: "whole" } as const;
+    assert.deepEqual(whyNot(await judge(w, what)), ["names_private_person"]);
+    assert.deepEqual(whyNot(await judge(w, { filing, as: "receipt" })), []);
+    // Restated since, it is weighed again, as a receipt too.
+    const weighed = [await weighing(w, what), await weighing(w, { filing, as: "receipt" })] as const;
+    const { seen } = await w.shown(filing);
+    const states = w.states("statement") as never;
+    await w.done("ann", restateFiling, { filing, seen, states, why: "It names nobody.", copy: null });
+    for (const one of weighed) assert.deepEqual(whyNot(await judging(w, one)), ["weigh_again"]);
+    // Another copy of a photo would go once an area is marked.
+    const PHOTO = "https://city.example.org/sign.png";
+    const png = atob(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    );
+    w.pages.set(PHOTO, { type: "image/png", body: Uint8Array.from(png, (one) => one.charCodeAt(0)) });
+    const photo = await w.fetchedAt(PHOTO);
+    await w.done("ann", markPhoto, { document: photo, areas: [] });
+    await w.pass(1000);
+    const pictured = await weighing(w, { document: photo, origin: null, printed: none });
+    assert.deepEqual(whyNot(await judging(w, pictured)), []);
+    await w.pass(1000);
+    const area = { box: [0, 0, 1, 1], shows: "person", reason: null } as const;
+    await w.done("ann", markPhoto, { document: photo, areas: [area] });
+    assert.deepEqual(whyNot(await judging(w, pictured)), ["weigh_again"]);
+
+    // Published under an entry and deleted there as unlawful to hold, it is refused until an owner lets it in again.
+    const { captured } = goes(await judge(w, what));
+    assert.ok(captured !== null);
+    const from = { who: "subject", name: w.states("statement").from.name } as const;
+    const entry = await w.placed(
+      { kind: "statement", shelf: "listed", from, received: w.today() as never, captured: captured as never },
+      document,
+    );
+    const ground = { is: "unlawful_to_hold" } as const;
+    const by = await w.placed({ kind: "copy_deletion", shelf: "listed", entry, ground, reason: "It may not be held." });
+    const now = await judge(w, what);
+    assert.deepEqual(now, { may: false, why: [{ unlawful: { case: w.edition.case, entry: by } }] });
+    assert.deepEqual(whyNot(await judge(w, { document, origin: null, printed: none })), ["unlawful"]);
+    assert.deepEqual(whyNot(await judge(w, { filing, as: "receipt" })), []);
+    value(letInAgain(w.gives.publicDocket, { case: w.edition.case, entry: by }, actor("bo")));
+    const again = await weighing(w, what);
+    assert.deepEqual(whyNot(await judging(w, again)), []);
+
+    // Out of use and limited meanwhile, and then removed; to whoever may not see it, it is as one not held.
+    await w.limit(document, [TIPS]);
+    await w.hold(text);
+    assert.deepEqual(whyNot(await judging(w, again)), ["document_limited", "document_not_in_use"]);
+    assert.deepEqual(whyNot(await judging(w, again, "dee")), ["document_gone"]);
+    assert.equal((await weigh(w.docket, await w.as("dee"), what)).ok, false);
+    const unlawful = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", expungeDocument, { document, ground: unlawful, reason: "it may not be held" } as never);
+    assert.deepEqual(whyNot(await judging(w, again)), ["document_gone"]);
+    assert.deepEqual(whyNot(await judge(w, { filing, as: "receipt" })), ["document_gone"]);
+    const owners = { document, origin: null, printed: none };
+    assert.deepEqual(await weigh(w.docket, await w.as("bo"), owners), {
+      ok: false,
+      code: "document_unknown",
+      items: [document],
+    });
+  },
+});

@@ -4,6 +4,7 @@ import { type CallContext, type Nature, type OffendingItems, type Op, provideOp 
 import type * as C from "../contract.ts";
 import { declineRun, markRun, restateRun, takeBackRun } from "./acts.ts";
 import * as D from "./declare.ts";
+import { expungeRun } from "./expunging.ts";
 import { arrivalsRun, fileRun } from "./filing.ts";
 import { filingsRun, readRun } from "./reads.ts";
 import { State } from "./state.ts";
@@ -38,6 +39,7 @@ export const startDocket: typeof C.startDocket = (start) => {
     provide(D.takeBackFiling, PARSE.takeBackFiling, takeBackRun),
     provide(D.declineFiling, PARSE.declineFiling, declineRun),
     provide(D.markPressure, PARSE.markPressure, markRun),
+    provide(D.expungeFromDocket, PARSE.expungeFromDocket, expungeRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   const held: object = state;

@@ -1,8 +1,9 @@
 // Makers of the shared result shapes, readers of values from outside, and the judging of a text. Pure.
 import type { Accepted, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
+import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import type * as C from "../contract.ts";
-import { DOCKET_TEXT_MAX } from "./bounds.ts";
+import { DOCKET_PAGE_MAX, DOCKET_TEXT_MAX } from "./bounds.ts";
 
 export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
 export function refuse<K extends string>(code: K): Refused<K>;
@@ -70,6 +71,12 @@ export function textRefused(field: TextField, given: string): Refused<C.TextMalf
   return shows && kept && !(oneLine && breaks) ? null : refuse("text_malformed", { facts: [fieldFact(field)] });
 }
 
+/** Refuses a reason that nothing could cut later, as `textRefused` does, and where it begins with a web address. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const lastingRefused = (given: string): ReturnType<typeof textRefused> =>
+  textRefused("reason", given) ??
+  (beginsWithAddress(given) ? refuse("text_malformed", { facts: [fieldFact("reason")] }) : null);
+
 /** A name as two are compared: the same letters, however they were typed or spaced. */
 export const nameOf = (name: string): string => name.normalize("NFC").trim().replace(/\s+/gu, " ");
 
@@ -100,6 +107,14 @@ export const record =
     isObject(value) &&
     Object.keys(value).every((key) => Object.hasOwn(fields, key)) &&
     Object.entries(fields).every(([key, check]) => Object.hasOwn(value, key) && check(value[key]));
+/** A list of one or more, each as its check asks. */
+export const listOf =
+  (check: Check): Check =>
+  (value) =>
+    Array.isArray(value) && value.length > 0 && value.every(check);
+/** How many of a list are answered: at most a page, and one at the least. */
+export const limitOf = (limit: number): number =>
+  Number.isInteger(limit) && limit > 0 ? Math.min(limit, DOCKET_PAGE_MAX) : 1;
 /** A parser of arguments that hold exactly the fields named. It checks what each is; the act judges what it holds. */
 export const parser = <A>(fields: Readonly<Record<string, Check>>) => {
   const fits = record(fields);

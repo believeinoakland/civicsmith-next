@@ -171,6 +171,14 @@ export const filingsBefore = (state: State, of: string | null, before: number, m
     )
     .map((row) => heldOf(state, row));
 
+/** The filings on a case that were filed after a place in their order, the first first, whoever may see them. */
+export const filingsAfter = (state: State, of: string, after: number, most: number): readonly Held[] =>
+  state
+    .rows(
+      sql`SELECT *, write_order FROM ${FILING} WHERE case_id = ${of} AND write_order > ${after} ORDER BY write_order LIMIT ${most}`,
+    )
+    .map((row) => heldOf(state, row));
+
 // ---- what a call sees of one ----
 
 /** Whether the call may see a filing: by the document in force, or, where a purge took the copy that was, by the first.
@@ -341,21 +349,21 @@ export function pressureNow(state: State, ctx: CallContext, filing: C.FilingId):
   return one === undefined || one.kind === null ? null : { ...one, kind: one.kind };
 }
 
-/** How a filing stands now (`stands.ts`), its reasons as the call is told them. */
+/** How a filing stands now (`stands.ts`), its reasons as the call is told them; for `null`, where no call asks, as told
+ *  to nobody. */
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
-export function standing(state: State, ctx: CallContext, held: Held): C.FilingStands {
+export function standing(state: State, ctx: CallContext | null, held: Held): C.FilingStands {
   if (held.placing !== null) return { is: "placing", placing: held.placing };
   const { did, act, by, at, entry, day, because } = held.moved;
+  const reason = () => (ctx === null ? null : wordsTold(state, ctx, held.filing, act, "reason"));
   switch (did) {
     case "filed":
     case "restated":
       return { is: enters(held.stated.goesOn) };
-    case "declined": {
-      const reason = wordsTold(state, ctx, held.filing, act, "reason");
-      return { is: "declined", because: because as C.DeclinedFor, reason, by, at };
-    }
+    case "declined":
+      return { is: "declined", because: because as C.DeclinedFor, reason: reason(), by, at };
     case "taken_back":
-      return { is: "taken_back", reason: wordsTold(state, ctx, held.filing, act, "reason"), by, at };
+      return { is: "taken_back", reason: reason(), by, at };
     default: {
       const placed = docketEntryAt(state.given.docket, held.case, entry as number);
       const its = { entry: entry as number, takenBackBy: placed.ok ? (placed.value.takenBack?.by ?? null) : null };

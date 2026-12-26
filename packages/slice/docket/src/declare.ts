@@ -16,7 +16,7 @@ import type * as C from "../contract.ts";
 import { DOCKET_PAGE_MAX } from "./bounds.ts";
 import { STANDS_AS } from "./stands.ts";
 import { TABLES } from "./tables.ts";
-import { anyOf, type Check, must, number, oneOf, orNull, parser, record, text, truth } from "./values.ts";
+import { anyOf, type Check, listOf, must, number, oneOf, orNull, parser, record, text, truth } from "./values.ts";
 
 const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("slice-docket");
@@ -131,6 +131,13 @@ export const states = anyOf(
 );
 const came = orNull(anyOf(oneOf("not_told"), record({ of: text, at: text })));
 
+const place = record({ at: oneOf("filing", "pressure"), filing: text });
+const ground = anyOf(
+  record({ ground: oneOf("unlawful_to_hold", "confidential") }),
+  record({ ground: oneOf("court_order"), order: text }),
+  record({ ground: oneOf("lawful_demand"), demandKind: text, demand: text }),
+);
+
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 const moving = { filing: text, seen: text };
 export const PARSE = {
@@ -155,6 +162,7 @@ export const PARSE = {
     pressure: orNull(oneOf("legal", "retaliation", "discrediting", "other")),
     note: text,
   }),
+  expungeFromDocket: parser<ArgsOf<typeof C.expungeFromDocket>>({ places: listOf(place), ground, reason: text }),
 };
 export const arrivalsToName: typeof C.arrivalsToName = look("arrivals_to_name", PARSE.arrivalsToName, null);
 export const fileToDocket: typeof C.fileToDocket = act("file_to_docket", PARSE.fileToDocket, "reasoned");
@@ -177,3 +185,9 @@ export const restateFiling: typeof C.restateFiling = act("restate_filing", PARSE
 export const takeBackFiling: typeof C.takeBackFiling = act("take_back_filing", PARSE.takeBackFiling, "reasoned");
 export const declineFiling: typeof C.declineFiling = act("decline_filing", PARSE.declineFiling, "reasoned");
 export const markPressure: typeof C.markPressure = act("mark_pressure", PARSE.markPressure, "reasoned");
+export const expungeFromDocket: typeof C.expungeFromDocket = act(
+  "expunge_from_docket",
+  PARSE.expungeFromDocket,
+  "terminal",
+  { asksPassword: true },
+);

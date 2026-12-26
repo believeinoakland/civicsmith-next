@@ -140,6 +140,7 @@ import {
   arrivalsToName as arrivalsToNameImpl,
   DOCKET_PACKAGE as DOCKET_PACKAGEImpl,
   declineFiling as declineFilingImpl,
+  expungeFromDocket as expungeFromDocketImpl,
   FILING_ID as FILING_IDImpl,
   fileToDocket as fileToDocketImpl,
   filings as filingsImpl,
@@ -148,6 +149,13 @@ import {
   restateFiling as restateFilingImpl,
   takeBackFiling as takeBackFilingImpl,
 } from "./src/declare.ts";
+import { registerFilingExpunged as registerFilingExpungedImpl } from "./src/expunging.ts";
+import {
+  docketExpungedUnderHold as docketExpungedUnderHoldImpl,
+  docketMovedAfter as docketMovedAfterImpl,
+  pressureOf as pressureOfImpl,
+  restingReader as restingReaderImpl,
+} from "./src/feeds.ts";
 import {
   fileFor as fileForImpl,
   filingOfItem as filingOfItemImpl,
@@ -155,7 +163,13 @@ import {
   judgeOutline as judgeOutlineImpl,
   subjectsNamed as subjectsNamedImpl,
 } from "./src/filing.ts";
-import { later } from "./src/later.ts";
+import {
+  entryMoved as entryMovedImpl,
+  filingFor as filingForImpl,
+  filingsOwed as filingsOwedImpl,
+  registerPlacings as registerPlacingsImpl,
+} from "./src/placing.ts";
+import { mayPublish as mayPublishImpl, weigh as weighImpl } from "./src/publishing.ts";
 import { DOCKET_READINGS as DOCKET_READINGSImpl } from "./src/readings.ts";
 import { startDocket as startDocketImpl } from "./src/start.ts";
 
@@ -1003,7 +1017,7 @@ export const weigh: (
   docket: Docket,
   ctx: CallContext,
   what: ToPublish,
-) => Promise<Outcome<WeighedToPublish, FilingUnknown | DocumentUnknown>> = later("weigh");
+) => Promise<Outcome<WeighedToPublish, FilingUnknown | DocumentUnknown>> = weighImpl;
 
 /** One thing that keeps something from being published now:
  *  - `bar`: what of the filing or of its document does. Of a document an owner brings of their own, the bars that are
@@ -1069,8 +1083,7 @@ export type MayPublish =
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
-export const mayPublish: (docket: Docket, ctx: CallContext, weighed: WeighedToPublish) => MayPublish =
-  later("mayPublish");
+export const mayPublish: (docket: Docket, ctx: CallContext, weighed: WeighedToPublish) => MayPublish = mayPublishImpl;
 
 /** A filing as it stands now, for the package that writes its entry: what it states, `null` where that was expunged or
  *  the call isn't told it (rule: who sees a filing), the id of a filing it stands in place of that the call may not see
@@ -1096,7 +1109,7 @@ export type FilingNow = {
  *  for nothing. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export const filingFor: (docket: Docket, ctx: CallContext, filing: string) => Outcome<FilingNow, FilingUnknown> =
-  later("filingFor");
+  filingForImpl;
 
 /** A filing that waits for an owner: its place in the order they were filed, which is shown to nobody; the filing, its
  *  kind and the edition; who it is from, by name, `null` where that was expunged or isn't told, and for a kind that has
@@ -1128,7 +1141,7 @@ export const filingsOwed: (
   of: Id<"CASE">,
   after: DocketPosition | null,
   limit: number,
-) => Promise<{ readonly items: readonly FilingDue[]; readonly next: DocketPosition | null }> = later("filingsOwed");
+) => Promise<{ readonly items: readonly FilingDue[]; readonly next: DocketPosition | null }> = filingsOwedImpl;
 
 /** What became of a filing's entry, by the placing's id: an owner signed it, over the filing as `seen` says it stood,
  *  and it goes on; it stopped, so that the filing stands as it did before; or the public docket took it, whole, as a
@@ -1167,7 +1180,7 @@ export const entryMoved: (
   tx: Transaction,
   filing: FilingId,
   did: EntryDid,
-) => Outcome<true, FilingUnknown | FilingMoved | FilingSettled> = later("entryMoved");
+) => Outcome<true, FilingUnknown | FilingMoved | FilingSettled> = entryMovedImpl;
 
 /** Stops the entry being placed of a filing whose words are expunged, in the open transaction of that expunging, which
  *  it joins: it takes every word of the filing from what it holds, and every plain digest over any of them, by which
@@ -1186,7 +1199,7 @@ export type PlacingsRegistered = "placings_registered";
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const registerPlacings: (docket: Docket, stop: StopsPlacing) => Outcome<true, PlacingsRegistered> =
-  later("registerPlacings");
+  registerPlacingsImpl;
 
 // ---- removing what may not be held ----
 
@@ -1233,7 +1246,7 @@ export type FilingExpungedRegistered = "filing_expunged_registered";
 export const registerFilingExpunged: (
   docket: Docket,
   expunged: FilingExpunged,
-) => Outcome<true, FilingExpungedRegistered> = later("registerFilingExpunged");
+) => Outcome<true, FilingExpungedRegistered> = registerFilingExpungedImpl;
 
 /** Takes what is to go, the ground and why, and removes it for good, leaving that it was done, on what ground, by whom
  *  and when, and of a filing why, which stays and is told to whoever may read the filing: so the reason repeats nothing
@@ -1277,7 +1290,7 @@ export const expungeFromDocket: Op<
   | HoldUnknown
   | TextMalformed,
   "authored"
-> = later("expungeFromDocket");
+> = expungeFromDocketImpl;
 
 // ---- for the packages above ----
 
@@ -1311,7 +1324,7 @@ export const docketMovedAfter: (
   docket: Docket,
   after: DocketPosition | null,
   limit: number,
-) => { readonly moved: readonly DocketMoved[]; readonly next: DocketPosition | null } = later("docketMovedAfter");
+) => { readonly moved: readonly DocketMoved[]; readonly next: DocketPosition | null } = docketMovedAfterImpl;
 
 /** Takes the handle, a call's context and a filing, and returns every mark of pressure put on it or taken off it, the
  *  latest first, with the case and its project; or refuses one the call may not see. The first says how it stands: a
@@ -1329,7 +1342,7 @@ export const pressureOf: (
     readonly marks: readonly (Omit<Pressure, "kind"> & { readonly kind: PressureKind | null })[];
   },
   FilingUnknown
-> = later("pressureOf");
+> = pressureOfImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what was expunged here
  *  while a litigation hold covered it or could not be asked, in order, for the package that keeps the holds: `over` is
@@ -1352,7 +1365,7 @@ export const docketExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: DocketPosition | null;
-} = later("docketExpungedUnderHold");
+} = docketExpungedUnderHoldImpl;
 
 /** Takes the handle, and returns the reader the composition root gives `intake/withholding` (`registerRestingReader`)
  *  of what rests here on documents about to be limited to some projects: each filing on one, or that was on one before
@@ -1360,4 +1373,4 @@ export const docketExpungedUnderHold: (
  *  sight of everybody else, the subject's own response among them. What the published record carries is
  *  `slice/publication`'s to say. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const restingReader: (docket: Docket) => RestingReader = later("restingReader");
+export const restingReader: (docket: Docket) => RestingReader = restingReaderImpl;

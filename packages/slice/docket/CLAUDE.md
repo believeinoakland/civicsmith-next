@@ -45,13 +45,16 @@ The rest:
 - `src/reads.ts` and `src/acts.ts`: the two reads, and the acts on a filing. An act judges all in its own transaction. Its row says what of it others act on: which edition is contested from then on or no longer, and a mark of pressure put on or taken off, by a taking back too. A feed reads that row and nothing else.
 - Words given now are said on the document in force, or on the first where a purge took the copy that was (`saidOn` of `src/held.ts`); only what is stated anew needs another copy then.
 
-`src/later.ts` stands for every item not written yet, and throws when one is called. Each is bound in the place of its `later`, and the file goes with the last.
+- `src/publishing.ts`: `weigh` waits, for which copy would go and for what reads as somebody's address or number in a document of which nothing goes; `mayPublish` waits for nothing, and judges by `bars.ts`, so that a filing's `bars` and it can't differ. A weighing keeps what the filing stated by the act that stated it, and what isn't so any more is `weighAgain`. The secret of a sealed fingerprint is drawn as it is weighed, so that judging writes nothing.
+- `src/placing.ts`: how a filing stands for the package that places entries, what waits for an owner, and `entryMoved`, the one writer of `placing` and of the acts by which the public docket has a filing.
+- `src/expunging.ts`: what each place takes is one table of parts of `words`. The litigation hold is asked of the whole store, since a filing's words were said on several documents or on none, and the store covers rows of several by that answer alone; so while any hold stands in the team, the confidential ground waits.
+- `src/feeds.ts`: a position of `docketMovedAfter` is twice the act's place, and one more for the second thing it did, so that a page may end between the two.
 
 ## Dependencies
 
 - `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/authority`, `kernel/grammar`, `kernel/work`: its tables, ops, who saw what was removed, who the caller is, the shared shapes and the mark of a machine's draft. `kernel/provenance`: whether a reason begins with a web address.
-- `intake/sources`, `intake/capture`, `intake/inbox`: by which arrival a response came and whether it was withdrawn. `intake/withholding`, `intake/attestations`, `intake/file-safety`: what was taken out of a copy, an archive copy, and whether a document is in use.
-- `slice/renditions`: the copy in which a document travels. `slice/public-docket`, `slice/publication`: the published case, its entries and what was deleted as unlawful to hold.
+- `intake/sources`, `intake/capture`, `intake/inbox`: by which arrival a response came and whether it was withdrawn. `intake/withholding`, `intake/attestations`, `intake/file-safety`: what was taken out of a copy, and who is asked before a document is limited; an archive copy; and whether a document is in use.
+- `slice/renditions`: the copy in which a document travels, what reads as a person's address or number in one, and its sealed fingerprint. `slice/public-docket`, `slice/publication`: the published case, its entries and what was deleted as unlawful to hold.
 - `found/civil-time`, `found/jurisdictions`: the team's day, in the zone its profiles govern.
 
 No third-party dependency.
