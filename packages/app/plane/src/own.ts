@@ -114,6 +114,12 @@ import { IMPORT_ARRIVALS_PACKAGE, IMPORT_ARRIVALS_READINGS } from "@civicsmith/s
 import { IMPORT_KEEPING_PACKAGE, IMPORT_KEEPING_READINGS } from "@civicsmith/slice-import-keeping";
 import { IMPORT_LENS_PACKAGE, IMPORT_LENS_READINGS } from "@civicsmith/slice-import-lens";
 import { INQUIRY_PACKAGE, INQUIRY_READINGS, type Inquiries, inquiryRebuild } from "@civicsmith/slice-inquiry";
+import {
+  LITIGATION_HOLDS_PACKAGE,
+  LITIGATION_HOLDS_READINGS,
+  type LitigationHolds,
+  litigationHoldsRebuild,
+} from "@civicsmith/slice-litigation-holds";
 import { LOOKS_PACKAGE, LOOKS_READINGS, type Looks, looksRebuild } from "@civicsmith/slice-looks";
 import { NETWORK_PACKAGE, NETWORK_READINGS, NETWORK_REBUILD } from "@civicsmith/slice-network";
 import {
@@ -341,6 +347,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   CASE_EVIDENCE_PACKAGE,
   CASE_CHECKS_PACKAGE,
   CASE_PREPARATION_PACKAGE,
+  LITIGATION_HOLDS_PACKAGE,
   GUIDES_PACKAGE,
   RUN_WEB_PACKAGE,
   EXPORT_PACKAGE,
@@ -441,6 +448,7 @@ export const READINGS: readonly OwnerReadings[] = [
   CASE_EVIDENCE_READINGS,
   CASE_CHECKS_READINGS,
   CASE_PREPARATION_READINGS,
+  LITIGATION_HOLDS_READINGS,
   GUIDES_READINGS,
   RUN_WEB_READINGS,
   EXPORT_READINGS,
@@ -480,6 +488,7 @@ export const RESTING: readonly Declared[] = [
   REVIEW_COPIES_PACKAGE,
   ACTION_KEEPING_PACKAGE,
   CASE_PREPARATION_PACKAGE,
+  LITIGATION_HOLDS_PACKAGE,
 ];
 
 /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
@@ -555,6 +564,7 @@ export const rebuildsOf = (made: {
   readonly checking: Checking;
   readonly journal: ProjectJournal;
   readonly preparing: Preparing;
+  readonly litigation: LitigationHolds;
   readonly pursued: Projects;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
@@ -601,6 +611,7 @@ export const rebuildsOf = (made: {
   caseChecksRebuild(made.checking),
   projectJournalRebuild(made.journal),
   casePreparationRebuild(made.preparing),
+  litigationHoldsRebuild(made.litigation),
   projectsRebuild(made.pursued),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,

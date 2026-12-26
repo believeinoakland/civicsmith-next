@@ -543,9 +543,9 @@ export const secondLooks: Op<
  *
  *  Any member who contributes and may see the item may, their own words or another's. While a litigation hold on the
  *  item stands, or it cannot be told, the confidential ground is refused; so it is, while any hold stands in the team,
- *  for an item that belongs to no project, an entity among them. The other grounds proceed, the tombstone saying that a
- *  hold stood; a lawful demand only of a kind an active profile lists. Admitted to a member's session. Rung: terminal;
- *  it can never be undone. */
+ *  for an item that is no document and belongs to no project, an entity among them. The other grounds proceed, the
+ *  tombstone saying that a hold stood; a lawful demand only of a kind an active profile lists. Admitted to a member's
+ *  session. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
