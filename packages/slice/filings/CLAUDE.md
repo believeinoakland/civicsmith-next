@@ -1,6 +1,6 @@
 # `slice/filings`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. `src/phrasings.ts` holds the phrasings of English, which that code reads. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/six-filings-contracts.md`, with `six-names-2.md` beside it, and why `slice/counsel-packets` is a package of its own in `docs/engineering/slices/splits/filings.md`.
+The contract is `contract.ts`; it is this package's only export. An item that is still declared there, and not bound, has no code yet. Why each choice was made is in `docs/engineering/slices/port/owed/six-filings-contracts.md` and `six-filings.md` beside it, and why `slice/counsel-packets` is a package of its own in `docs/engineering/slices/splits/filings.md`.
 
 **It stands past the size at which a package is cut again** (90,000 bytes, bound to its code; some 1,900 over, which was let stand). Nothing is added to `contract.ts` without as much taken out, or a cut first.
 
@@ -50,6 +50,42 @@ The rules a change must keep stand at the head of `contract.ts`, each under its 
 
 Export classes: texts, approvals, templates, reviews and signatories are exported, each of a project marked with it; proposals, the positions of the feed and the secret behind `TextSeen`, never.
 
+## How it is built
+
+**One place answers each fact.** Whoever needs one asks there.
+
+| Fact | Answered by |
+|---|---|
+| Whether a call sees a text, and whether a member may act on it | `textSeen`, `actOnText`, `actOnAction` (`src/sight.ts`), over `actionOf`, `sightOf` and `gate` |
+| What a call is shown of what was written, and whether anything was withheld | `Eyes` (`src/sight.ts`), one for an action and a call |
+| Whether everybody who sees a text may see a thing: what its bundle names by an edge, what the record fills a blank from | `openToReaders` (`src/sight.ts`) |
+| Who did something, and when | the row of its act (`ACT`), which every other row names |
+| Whose words a text is, and whether they are gone | its slot (`said`, `src/held.ts`): `said` keeps that they were given, `words` the words while they are held |
+| A version's words with its blanks filled | `wordsFilled` (`src/held.ts`), put together at each read |
+| How each thing stands, and what moves it | `src/stands.ts`, each table once |
+| Whether a text is sent | its last sending (`sendingsHeld`), while `slice/action` says that its entry stands |
+| Whether a template's version is offered | `versionState`; whether a template is retired, its row |
+| How the words, a title or a sentence are spelled and compared | `src/values.ts`, "one spelling" |
+| What a finding cited is now | its pin, by `findingStands`: no copy of the finding is kept |
+| What each slot was drawn from: words of an action, a publisher, a document | `drawn`, written by `derive` alone (`src/derive.ts`) |
+| What a removal takes, and under what hold | `removeAll` (`src/expunge.ts`), for a member's act here and for another package's alike |
+| What is kept, and how | `src/write.ts`, the one way each row is written |
+
+**What goes through states.** A text, a member's approval, a sentence and a blank: the head of the contract. The rest:
+
+| Thing | States | Moved by |
+|---|---|---|
+| a team's template | in use; retired, for good | `retireTemplate` |
+| a version of one | in use; out; expunged, for good | `useTemplate`, either way; an expunging |
+| a proposal of sentences | open; settled, and open again; expunged | its sentences resolved or rewritten, its text sent or its action ended, and any of that undone; an expunging |
+| words | held; expunged, for good | an expunging, here or in the package whose words they are |
+
+**The tables** (`src/tables.ts`). What members did is only added to; words are taken from `words` alone, and a proposal's from `proposed`. `drawn` and `feed` follow from the rest, and are made again by the rebuild. A removal is of no bundle, so that no purge takes what somebody is still to be told of.
+
+A version keeps its own copy of what filled its blanks, a value the record gave with the acts of the action whose words it holds, so what one version says goes with that version's act and leaves the next one's. A text's bundle holds the latest version's words as filled, since a search reads the bundle alone; so whoever expunges any of them writes it anew and has the versions before it removed.
+
+A write goes in this order, in the transaction that judged: its act (`Writing`), the words it gives, its rows, `derive`, then the bundle. The bundle comes first where a text or a template is made, since the record gives the id.
+
 ## Dependencies
 
-`slice/action`, `slice/action-dates`, `slice/case-facts`, `slice/case-judging`, `slice/content`, `slice/determinations`, `slice/find`, `slice/guides`, `slice/import`, `slice/inquiry`, `slice/litigation-holds`, `slice/project-journal`, `slice/project-stances`, `slice/projects`, `slice/public-read`, `slice/publication`, `slice/question-reading`, `slice/review-copies`; `substrate/calendar`, `substrate/entities`, `substrate/norms`, `substrate/organisations`, `substrate/time`; `found/civil-time`, `found/jurisdictions`; `intake/capture`, `intake/file-safety`, `intake/text`, `intake/withholding`; `kernel/authority`, `kernel/dimension`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/record`, `kernel/store`, `kernel/work`. No third-party dependency.
+`slice/action`, `slice/action-dates`, `slice/case-facts`, `slice/case-judging`, `slice/content`, `slice/determinations`, `slice/find`, `slice/guides`, `slice/import`, `slice/inquiry`, `slice/litigation-holds`, `slice/project-journal`, `slice/project-stances`, `slice/projects`, `slice/public-read`, `slice/publication`, `slice/question-reading`, `slice/review-copies`; `substrate/calendar`, `substrate/entities`, `substrate/norms`, `substrate/organisations`, `substrate/time`; `found/civil-time`, `found/jurisdictions`; `intake/capture`, `intake/file-safety`, `intake/text`, `intake/withholding`; `kernel/authority`, `kernel/dimension`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/passages` (what rests on a document), `kernel/provenance` (what begins with a web address), `kernel/record`, `kernel/store`, `kernel/work`. No third-party dependency.

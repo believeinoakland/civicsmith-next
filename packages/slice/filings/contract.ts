@@ -228,6 +228,26 @@ import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/subs
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Time } from "@civicsmith/substrate-time";
+import { FILINGS_TEAM_TEXTS as FILINGS_TEAM_TEXTS_IMPL } from "./src/bundle.ts";
+import {
+  expungeFromFilings as expungeFromFilingsImpl,
+  FILINGS_MAX as FILINGS_MAX_IMPL,
+  FILINGS_PACKAGE as FILINGS_PACKAGE_IMPL,
+  FILINGS_PAGE_MAX as FILINGS_PAGE_MAX_IMPL,
+  FILINGS_TYPES as FILINGS_TYPES_IMPL,
+  TEMPLATE_ID as TEMPLATE_ID_IMPL,
+  TEXT_ID as TEXT_ID_IMPL,
+} from "./src/declare.ts";
+import {
+  filingsExpungedUnderHold as filingsExpungedUnderHoldImpl,
+  stakeCopies as stakeCopiesImpl,
+} from "./src/expunge.ts";
+import {
+  FILINGS_READINGS as FILINGS_READINGS_IMPL,
+  filingsRebuild as filingsRebuildImpl,
+  textsResting as textsRestingImpl,
+} from "./src/readings.ts";
+import { actionOfFiling as actionOfFilingImpl, startFilings as startFilingsImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -238,27 +258,27 @@ import type { Time } from "@civicsmith/substrate-time";
  *  template clears what belongs to it. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
-export declare const FILINGS_PACKAGE: PackageDeclaration<MeaningScope>;
+export const FILINGS_PACKAGE: PackageDeclaration<MeaningScope> = FILINGS_PACKAGE_IMPL;
 /** What its rows name, for an export. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const FILINGS_READINGS: OwnerReadings;
+export const FILINGS_READINGS: OwnerReadings = FILINGS_READINGS_IMPL;
 
 /** The id kind of a text prepared to be sent: prefix `OUTG`, opaque. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const TEXT_ID: IdKind<"OUTG">;
+export const TEXT_ID: IdKind<"OUTG"> = TEXT_ID_IMPL;
 /** The id of a text prepared to be sent. */
 export type TextId = Id<"OUTG">;
 /** A team's template's id kind: prefix `TMPL`, opaque. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const TEMPLATE_ID: IdKind<"TMPL">;
+export const TEMPLATE_ID: IdKind<"TMPL"> = TEMPLATE_ID_IMPL;
 /** The id of a team's template. */
 export type TemplateId = Id<"TMPL">;
 /** The types of its bundles, each with one state but a template's, which is in use or retired. */
-export declare const FILINGS_TYPES: readonly BundleType[];
+export const FILINGS_TYPES: readonly BundleType[] = FILINGS_TYPES_IMPL;
 /** What of these a search of the team's texts may find (`registerTeamText`): a text's latest words, and a template's
  *  name, words and notes. */
 // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
-export declare const FILINGS_TEAM_TEXTS: readonly TeamText[];
+export const FILINGS_TEAM_TEXTS: readonly TeamText[] = FILINGS_TEAM_TEXTS_IMPL;
 
 /** Filings' handle, given by the composition root to the packages that depend on it. */
 export type Filings = Branded<object, "Filings">;
@@ -322,30 +342,30 @@ export type FilingsStart = {
 // canon:6yerxn — A member takes every act that commits the team
 // canon:rdgm2h — The machine may find, compare, compute, propose and draft, labeled, and never files or sends
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-export declare const startFilings: (
+export const startFilings: (
   start: FilingsStart,
 ) => Outcome<
   Filings,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startFilingsImpl;
 /** Takes the handle, and returns what filings does over its own tables once a team's copy is put back: its feed goes on
  *  past the last position given, and what a blank or an exhibit was read from is indexed again. All else is as it was.
  *  What was proposed is gone, but for the reason a resolved mark keeps; and each page is read once more before an act,
  *  since `TextSeen` begins anew. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const filingsRebuild: (filings: Filings) => OwnerRebuild;
+export const filingsRebuild: (filings: Filings) => OwnerRebuild = filingsRebuildImpl;
 
 /** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
  *  number as 1. */
-export declare const FILINGS_PAGE_MAX: 200;
+export const FILINGS_PAGE_MAX: 200 = FILINGS_PAGE_MAX_IMPL;
 /** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more that
  *  the call may see follows. */
 // canon:m3nb22 — A count is a disclosure
 export type FilingsPage<T> = { readonly items: readonly T[]; readonly next: string | null };
 /** The most a text or a template holds, in bytes of UTF-8; and the most of each: cites of one sentence, those kept
  *  unseen not counted, and joint signatories. A reason, a note or a review is held to `ACTION_TEXT_MAX`. */
-export declare const FILINGS_MAX: { readonly words: 65_536; readonly cites: 20; readonly signatories: 20 };
+export const FILINGS_MAX: { readonly words: 65_536; readonly cites: 20; readonly signatories: 20 } = FILINGS_MAX_IMPL;
 
 /** The id of one act here, opaque. Everything a member wrote was written by an act, and is named by it. */
 export type FilingsActId = Branded<string, "FilingsActId">;
@@ -1294,7 +1314,7 @@ export declare const openFilingsProposals: Op<
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
-export declare const expungeFromFilings: Op<
+export const expungeFromFilings: Op<
   {
     readonly what: readonly ({ readonly act: string } | { readonly proposal: string })[];
     readonly ground: AsData<ExpungeGround>;
@@ -1303,7 +1323,7 @@ export declare const expungeFromFilings: Op<
   { readonly expunged: true },
   ActRefused | NothingThere | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown,
   "authored"
->;
+> = expungeFromFilingsImpl;
 
 // ---- what members are told ----
 
@@ -1340,24 +1360,24 @@ export declare const textsOfAction: (filings: Filings, ctx: CallContext, action:
  *  applies no sight. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
-export declare const actionOfFiling: (filings: Filings, bundle: Id<string>) => ActionId | null;
+export const actionOfFiling: (filings: Filings, bundle: Id<string>) => ActionId | null = actionOfFilingImpl;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns this package's own
  *  expungings that went on under a hold, or while none could be asked, in order, those of an act of
  *  `slice/action-dates` that emptied a file here among them, for `slice/litigation-holds` (`registerRemovedUnderHold`):
  *  `over` is the text or the template that the hold was asked of, by which whoever placed it is found. Internal: it
  *  applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const filingsExpungedUnderHold: (
+export const filingsExpungedUnderHold: (
   filings: Filings,
   after: string | null,
   limit: number,
-) => ReturnType<RemovedUnderHoldSource>;
+) => ReturnType<RemovedUnderHoldSource> = filingsExpungedUnderHoldImpl;
 
 /** Takes the handle, and returns what empties, for good, a stake that a project declared at an instant from the stamp
  *  of every approval here, for `kernel/authority` (`registerStakeCopied`), whose `expungeWords` asks it: on the same
  *  member's act, each text's own hold asked before anything of it goes. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-export declare const stakeCopies: (
+export const stakeCopies: (
   filings: Filings,
 ) => (
   ctx: CallContext,
@@ -1365,14 +1385,14 @@ export declare const stakeCopies: (
   since: Instant,
   ground: ExpungeGround,
   reason: string,
-) => Promise<Outcome<true, HoldInPlace | HoldUnknown, OffendingItems>>;
+) => Promise<Outcome<true, HoldInPlace | HoldUnknown, OffendingItems>> = stakeCopiesImpl;
 
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
  *  some projects (`registerRestingReader`): the texts seen by somebody outside those projects of which an approved file
  *  names one of the documents among its exhibits, a blank of which was filled from one, or a partner's signature to
  *  which is held by one. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export declare const textsResting: (filings: Filings) => RestingReader;
+export const textsResting: (filings: Filings) => RestingReader = textsRestingImpl;
 
 /** Takes the handle, the call's context, a kind of action or `null`, and pieces, and returns each as an exhibit beside
  *  the standard of that kind's venue, `null` where there is none; and whether any was left out because it is withheld

@@ -1,0 +1,417 @@
+// What is held, read from the tables as this package's own values, and written there: the one place that knows the
+// columns. It applies no sight (`sight.ts` does) and judges nothing: an act judges, then keeps.
+import type { InformationId } from "@civicsmith/intake-capture";
+import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { DraftMark, WorkProposalId } from "@civicsmith/kernel-work";
+import type { ActionActId, ActionId, ActionKind, EntryId } from "@civicsmith/slice-action";
+import type { ClockId } from "@civicsmith/slice-action-dates";
+import type { DeterminationId, FindingPin } from "@civicsmith/slice-determinations";
+import type { InBandStamp } from "@civicsmith/slice-public-read";
+import type { EntityId } from "@civicsmith/substrate-entities";
+import type * as C from "../contract.ts";
+import { type ApprovalState, approvalStates, type TemplateState } from "./stands.ts";
+import { add, runIn, type State } from "./state.ts";
+import {
+  ACT,
+  APPROVAL,
+  CITE,
+  COVERED,
+  FILL,
+  MARK,
+  OUTGOING,
+  OUTGOING_VERSION,
+  PROPOSAL,
+  PROPOSED,
+  REVIEW,
+  SAID,
+  SENDING,
+  SIGNATURE,
+  TEMPLATE,
+  TEMPLATE_VERSION,
+  WORDS,
+} from "./tables.ts";
+import { filled, jsonOf, jsonOrNull, textOf } from "./values.ts";
+
+// ---- acts and their words ----
+
+/** What an act did, and the slots in which each gives words: a version of a text also `fill.<blank>`,
+ *  `mark.<mark>.why` and `mark.<mark>.reason.<reason>`. */
+export type Did =
+  | "template_written"
+  | "template_used"
+  | "template_retired"
+  | "reviewed"
+  | "text_written"
+  | "approved"
+  | "approval_taken_back"
+  | "sent"
+  | "signed_by_partner";
+export const SLOTS = Object.freeze({
+  template_written: ["title", "words", "notes"],
+  template_used: [],
+  template_retired: ["why"],
+  reviewed: ["named", "of", "credential", "looked", "says"],
+  text_written: ["words"],
+  approved: ["file", "stake"],
+  approval_taken_back: ["why"],
+  sent: [],
+  signed_by_partner: ["account"],
+} as const satisfies Readonly<Record<Did, readonly string[]>>);
+export const fillSlot = (blank: string): string => `fill.${blank}`;
+export const whySlot = (mark: number): string => `mark.${mark}.why`;
+export const reasonSlot = (mark: number, reason: number): string => `mark.${mark}.reason.${reason}`;
+
+export type ActHeld = {
+  readonly act: C.FilingsActId;
+  /** The text or team's template it was on, `null` for a review of a starter one. */
+  readonly bundle: Id<string> | null;
+  readonly did: Did;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+export function actHeld(state: State, act: string): ActHeld | null {
+  const [row] = state.rows(sql`SELECT * FROM ${ACT} WHERE act = ${act}`);
+  if (row === undefined) return null;
+  const { bundle, did, by_actor, at } = row;
+  return { act, bundle: textOf(bundle), did, by: by_actor, at } as unknown as ActHeld;
+}
+/** What an act gave in a slot: `null` where it gave nothing there; else its words, `null` once they are expunged. */
+export function said(
+  state: State,
+  act: string,
+  slot: string,
+): { readonly words: string | null; readonly drafted: DraftMark | null } | null {
+  const [row] = state.rows(
+    sql`SELECT s.drafted, w.words FROM ${SAID} s LEFT JOIN ${WORDS} w ON w.act = s.act AND w.slot = s.slot WHERE s.act = ${act} AND s.slot = ${slot}`,
+  );
+  return row === undefined ? null : { words: textOf(row.words), drafted: jsonOrNull<DraftMark>(row.drafted) };
+}
+
+/** What one act writes, in the open transaction: the act itself, then each slot of words it gives. */
+export class Writing {
+  readonly act: C.FilingsActId;
+  readonly at: Instant;
+  private readonly tx: Transaction;
+  private readonly bundle: string | null;
+  constructor(state: State, tx: Transaction, ctx: CallContext, did: Did, bundle: string | null) {
+    this.act = state.drawn() as C.FilingsActId;
+    this.at = state.instant();
+    this.tx = tx;
+    this.bundle = bundle;
+    add(tx, ACT, { act: this.act, bundle, did, by_actor: ctx.caller, at: this.at });
+  }
+  gives(slot: string, words: string, drafted: DraftMark | null = null): void {
+    const { act, bundle, tx } = this;
+    const mark = drafted === null ? null : JSON.stringify(drafted);
+    add(tx, SAID, { act, slot, bundle, drafted: mark });
+    runIn(tx, sql`INSERT INTO ${WORDS} (act, slot, bundle, words) VALUES (${act}, ${slot}, ${bundle}, ${words})`);
+  }
+}
+
+// ---- texts ----
+
+export type TextHeld = {
+  readonly text: C.TextId;
+  /** Its place among the texts, for a list. */
+  readonly order: number;
+  readonly action: ActionId;
+  readonly project: Id<string> | null;
+  readonly purpose: C.TextPurpose;
+};
+const textRead = (row: Row): TextHeld =>
+  ({
+    ...{ text: row.outgoing, order: Number(row.write_order), action: row.action, project: textOf(row.project) },
+    purpose: jsonOf(row.purpose),
+  }) as unknown as TextHeld;
+export function textHeld(state: State, text: string): TextHeld | null {
+  const [row] = state.rows(sql`SELECT * FROM ${OUTGOING} WHERE outgoing = ${text}`);
+  return row === undefined ? null : textRead(row);
+}
+/** The texts of an action, the first prepared first. */
+export const textsHeld = (state: State, action: string): readonly TextHeld[] =>
+  state.rows(sql`SELECT * FROM ${OUTGOING} WHERE action = ${action} ORDER BY write_order`).map(textRead);
+
+/** A version of a template that words were taken from: a team's by its id, or a starter one by the name its profile
+ *  gives it, and then by the digest of its words too (rule: one spelling). */
+export type TemplateNamed = {
+  readonly template: string;
+  readonly version: number;
+  readonly digest: Sha256Hex | null;
+};
+export type VersionHeld = {
+  readonly text: C.TextId;
+  readonly version: number;
+  readonly act: C.FilingsActId;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly language: string;
+  readonly namesBallot: boolean;
+  readonly answerBy: ClockId | null;
+  /** What this version took its words from, `null` where the member wrote their own. */
+  readonly template: TemplateNamed | null;
+  readonly starterBorn: boolean;
+  /** How all it rests on stood as it was written (`given.ts`). */
+  readonly basis: string;
+};
+const versionRead = (row: Row): VersionHeld =>
+  ({
+    ...{ text: row.outgoing, version: Number(row.version), act: row.act, by: row.by_actor, at: row.at },
+    ...{ language: row.language, namesBallot: row.names_ballot === 1, answerBy: textOf(row.answer_by) },
+    ...{ template: jsonOrNull(row.template), starterBorn: row.starter_born === 1, basis: row.basis },
+  }) as unknown as VersionHeld;
+/** The versions of a text, the first first. There is always one. */
+export const versionsHeld = (state: State, text: string): readonly VersionHeld[] =>
+  state
+    .rows(
+      sql`SELECT v.*, a.by_actor, a.at FROM ${OUTGOING_VERSION} v JOIN ${ACT} a ON a.act = v.act WHERE v.outgoing = ${text} ORDER BY v.version`,
+    )
+    .map(versionRead);
+
+export type FillHeld = {
+  readonly blank: C.BlankName;
+  readonly from: Extract<C.BlankFilled, { readonly value: string }>["from"];
+  /** The acts of its action whose words it holds, so that it goes with them. */
+  readonly acts: readonly ActionActId[];
+  /** `null` once it is expunged. */
+  readonly value: string | null;
+};
+/** The blanks of a version that were filled. */
+export const fillsHeld = (state: State, of: Pick<VersionHeld, "text" | "version" | "act">): readonly FillHeld[] =>
+  state
+    .rows(
+      sql`SELECT f.*, w.words FROM ${FILL} f LEFT JOIN ${WORDS} w ON w.act = ${of.act} AND w.slot = ${fillSlot("")} || f.blank WHERE f.outgoing = ${of.text} AND f.version = ${of.version} ORDER BY f.blank`,
+    )
+    .map((row) => ({
+      ...{ blank: row.blank as C.BlankName, from: jsonOf(row.source), acts: jsonOf(row.acts) },
+      value: textOf(row.words),
+    }));
+/** A version's words with its blanks filled, those without a value standing; `null` once the words are expunged. Whose
+ *  they are is `said`'s to say. */
+export function wordsFilled(state: State, of: VersionHeld): string | null {
+  const words = said(state, of.act, "words")?.words ?? null;
+  if (words === null) return null;
+  return filled(words, new Map(fillsHeld(state, of).map(({ blank, value }) => [blank, value])));
+}
+
+/** What a sentence cites, as it is kept: a finding by its pin, from which alone what it is now is told. */
+export type CiteHeld =
+  { readonly finding: FindingPin } | { readonly determination: DeterminationId } | { readonly entry: EntryId };
+/** Why a sentence was pointed out, by a list, by the record, or by a proposal. */
+export type ReasonHeld = {
+  readonly for: C.PointedOut["for"];
+  readonly by: C.PointedOut["by"];
+  /** `null` once it is expunged, by the version's act or with its proposal. */
+  readonly phrase: string | null;
+};
+export type MarkHeld = {
+  readonly mark: number;
+  readonly sentence: string;
+  readonly as: C.StatedAs;
+  readonly cites: readonly { readonly on: CiteHeld; readonly thing: Id<string> }[];
+  /** Why it stands is the slot `whySlot(mark)` of the version's act. */
+  readonly resolved: "stands" | "claims_breach" | null;
+  /** The reasons that stood as it was resolved. */
+  readonly covered: readonly ReasonHeld[];
+};
+export function marksHeld(state: State, of: Pick<VersionHeld, "text" | "version" | "act">): readonly MarkHeld[] {
+  const { text, version, act } = of;
+  const cites = state.rows(sql`SELECT * FROM ${CITE} WHERE outgoing = ${text} AND version = ${version} ORDER BY cite`);
+  const covered = state.rows(
+    sql`SELECT * FROM ${COVERED} WHERE outgoing = ${text} AND version = ${version} ORDER BY reason`,
+  );
+  return state
+    .rows(sql`SELECT * FROM ${MARK} WHERE outgoing = ${text} AND version = ${version} ORDER BY mark`)
+    .map((row) => {
+      const mark = Number(row.mark);
+      const mine = (one: Row) => Number(one.mark) === mark;
+      return {
+        ...{ mark, sentence: String(row.sentence), as: row.stated as C.StatedAs },
+        cites: cites.filter(mine).map((one) => ({
+          on: { [String(one.form)]: one.named } as unknown as CiteHeld,
+          thing: one.thing as Id<string>,
+        })),
+        resolved: textOf(row.resolved) as MarkHeld["resolved"],
+        covered: covered.filter(mine).map((one) => ({
+          for: one.pointed_for as ReasonHeld["for"],
+          by:
+            one.pointed_by === "proposal"
+              ? { proposal: one.proposal as unknown as WorkProposalId }
+              : (one.pointed_by as "list" | "record"),
+          phrase: said(state, act, reasonSlot(mark, Number(one.reason)))?.words ?? null,
+        })),
+      };
+    });
+}
+
+export type ApprovalHeld = {
+  readonly approval: C.FilingsActId;
+  readonly version: number;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly fingerprint: Sha256Hex;
+  readonly stamp: Omit<InBandStamp, "matterStake">;
+  readonly basis: string;
+  readonly takenBack: C.FilingsActId | null;
+  readonly state: ApprovalState;
+};
+/** The approvals of a text, of every version, the first given first. */
+export function approvalsHeld(state: State, text: string): readonly ApprovalHeld[] {
+  const rows = state.rows(
+    sql`SELECT p.*, a.by_actor, a.at FROM ${APPROVAL} p JOIN ${ACT} a ON a.act = p.act WHERE p.outgoing = ${text} ORDER BY a.write_order`,
+  );
+  const read = rows.map((row) => ({
+    ...{ approval: row.act as unknown as C.FilingsActId, version: Number(row.version) },
+    ...{ by: row.by_actor as unknown as Actor, at: row.at as unknown as Instant },
+    ...{ fingerprint: row.fingerprint as unknown as Sha256Hex, stamp: jsonOf<ApprovalHeld["stamp"]>(row.stamp) },
+    ...{ basis: String(row.basis), takenBack: textOf(row.taken_back) as C.FilingsActId | null },
+  }));
+  const states = approvalStates(read.map((one) => ({ ...one, takenBack: one.takenBack !== null })));
+  return read.map((one, at) => ({ ...one, state: states[at] ?? "standing" }));
+}
+
+export type SendingHeld = {
+  readonly act: C.FilingsActId;
+  readonly version: number;
+  readonly entry: EntryId;
+  readonly at: Instant;
+};
+/** The times a text was recorded as sent, the first first; whether an entry stands is its action's to say. */
+export const sendingsHeld = (state: State, text: string): readonly SendingHeld[] =>
+  state
+    .rows(
+      sql`SELECT s.*, a.at FROM ${SENDING} s JOIN ${ACT} a ON a.act = s.act WHERE s.outgoing = ${text} ORDER BY s.write_order`,
+    )
+    .map(({ act, version, entry, at }) => ({ act, version, entry, at }) as unknown as SendingHeld);
+
+export type SignatureHeld = {
+  readonly act: C.FilingsActId;
+  readonly of: EntityId;
+  readonly fingerprint: Sha256Hex;
+  /** `null` for one held by a member's account, a slot of its act. */
+  readonly document: InformationId | null;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+export const signaturesHeld = (state: State, text: string): readonly SignatureHeld[] =>
+  state
+    .rows(
+      sql`SELECT s.*, a.by_actor, a.at FROM ${SIGNATURE} s JOIN ${ACT} a ON a.act = s.act WHERE s.outgoing = ${text} ORDER BY s.write_order`,
+    )
+    .map(
+      (row) =>
+        ({
+          ...{ act: row.act, of: row.signed_by, fingerprint: row.fingerprint, document: textOf(row.document) },
+          ...{ by: row.by_actor, at: row.at },
+        }) as unknown as SignatureHeld,
+    );
+
+// ---- templates ----
+
+export type TemplateHeld = {
+  readonly template: C.TemplateId;
+  readonly kind: ActionKind;
+  readonly use: C.TemplateUse;
+  readonly purpose: C.TextPurpose["for"] | null;
+  readonly profiles: readonly string[] | null;
+  /** The act that first wrote it and gave its title. */
+  readonly act: C.FilingsActId;
+  readonly retired: C.FilingsActId | null;
+  readonly state: TemplateState;
+};
+const templateRead = (row: Row): TemplateHeld =>
+  ({
+    ...{ template: row.template, kind: row.kind, use: row.use, purpose: textOf(row.purpose) },
+    ...{ profiles: jsonOrNull(row.profiles), act: row.act, retired: textOf(row.retired) },
+    state: row.retired === null ? "in_use" : "retired",
+  }) as unknown as TemplateHeld;
+export function templateHeld(state: State, template: string): TemplateHeld | null {
+  const [row] = state.rows(sql`SELECT * FROM ${TEMPLATE} WHERE template = ${template}`);
+  return row === undefined ? null : templateRead(row);
+}
+export const templatesHeld = (state: State): readonly TemplateHeld[] =>
+  state.rows(sql`SELECT * FROM ${TEMPLATE} ORDER BY template`).map(templateRead);
+
+export type TemplateVersionHeld = {
+  readonly template: C.TemplateId;
+  readonly version: number;
+  readonly act: C.FilingsActId;
+  readonly by: Actor;
+  readonly at: Instant;
+  /** What it was made from, whoever may see that. */
+  readonly from: TemplateNamed | { readonly text: C.TextId; readonly version: number } | null;
+  readonly starterBorn: boolean;
+  /** Whether a member has it in use; whether it is offered `versionState` says. */
+  readonly inUse: boolean;
+};
+export const templateVersionsHeld = (state: State, template: string): readonly TemplateVersionHeld[] =>
+  state
+    .rows(
+      sql`SELECT v.*, a.by_actor, a.at FROM ${TEMPLATE_VERSION} v JOIN ${ACT} a ON a.act = v.act WHERE v.template = ${template} ORDER BY v.version`,
+    )
+    .map(
+      (row) =>
+        ({
+          ...{ template: row.template, version: Number(row.version), act: row.act, by: row.by_actor, at: row.at },
+          ...{ from: jsonOrNull(row.made_from), starterBorn: row.starter_born === 1, inUse: row.in_use === 1 },
+        }) as unknown as TemplateVersionHeld,
+    );
+
+export type ReviewHeld = {
+  readonly act: C.FilingsActId;
+  readonly version: number;
+  readonly digest: Sha256Hex | null;
+  /** The recording member's own; else a professional's, whose name and what they state are slots of the act. */
+  readonly own: boolean;
+  readonly asLawyer: boolean;
+  readonly found: C.TemplateReview["found"];
+  readonly whole: boolean;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+/** The reviews a member recorded of a template, a starter one too by its profile's name, the first first. */
+export const reviewsHeld = (state: State, template: string): readonly ReviewHeld[] =>
+  state
+    .rows(
+      sql`SELECT r.*, a.by_actor, a.at FROM ${REVIEW} r JOIN ${ACT} a ON a.act = r.act WHERE r.template = ${template} ORDER BY r.write_order`,
+    )
+    .map(
+      (row) =>
+        ({
+          ...{ act: row.act, version: Number(row.version), digest: textOf(row.digest), own: row.own === 1 },
+          ...{ asLawyer: row.as_lawyer === 1, found: row.found, whole: row.whole === 1 },
+          ...{ by: row.by_actor, at: row.at },
+        }) as unknown as ReviewHeld,
+    );
+
+// ---- proposals ----
+
+export type ProposalKept = {
+  readonly proposal: WorkProposalId;
+  readonly text: C.TextId;
+  readonly version: number;
+  readonly request: string | null;
+  readonly machine: boolean;
+  readonly by: Actor;
+  readonly at: Instant;
+  /** What it proposes as it was sent, `null` once expunged. */
+  readonly says: C.FilingsProposal | null;
+};
+const proposalRead = (row: Row): ProposalKept =>
+  ({
+    ...{ proposal: row.proposal, text: row.outgoing, version: Number(row.version), request: textOf(row.request) },
+    ...{ machine: row.machine === 1, by: row.by_actor, at: row.at, says: jsonOrNull(row.says) },
+  }) as unknown as ProposalKept;
+export const proposalsHeld = (state: State, text: string): readonly ProposalKept[] =>
+  state
+    .rows(
+      sql`SELECT p.*, s.says FROM ${PROPOSAL} p LEFT JOIN ${PROPOSED} s ON s.proposal = p.proposal WHERE p.outgoing = ${text} ORDER BY p.write_order`,
+    )
+    .map(proposalRead);
+export function proposalHeld(state: State, proposal: string): ProposalKept | null {
+  const [row] = state.rows(
+    sql`SELECT p.*, s.says FROM ${PROPOSAL} p LEFT JOIN ${PROPOSED} s ON s.proposal = p.proposal WHERE p.proposal = ${proposal}`,
+  );
+  return row === undefined ? null : proposalRead(row);
+}

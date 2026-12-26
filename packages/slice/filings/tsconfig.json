@@ -40,6 +40,12 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/passages"
+    },
+    {
+      "path": "../../kernel/provenance"
+    },
+    {
       "path": "../../kernel/record"
     },
     {

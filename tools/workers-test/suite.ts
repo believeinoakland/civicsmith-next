@@ -19,8 +19,13 @@ type CasesStub = {
 };
 
 /** How a cases module is run: `data`, the file extensions (such as `.traineddata`) whose imports give the file's bytes,
- *  an `ArrayBuffer`, as a Worker's Data module does. An import of a `.wasm` file always gives the compiled module. */
-export type SuiteOptions = { readonly data?: readonly string[] };
+ *  an `ArrayBuffer`, as a Worker's Data module does; and `instead`, by the name of a package whose contract still
+ *  declares what it has no code for, the module that stands in for it until it has. An import of a `.wasm` file always
+ *  gives the compiled module. */
+export type SuiteOptions = {
+  readonly data?: readonly string[];
+  readonly instead?: Readonly<Record<string, URL>>;
+};
 
 /** One file uploaded beside the script, as Miniflare takes it. */
 type Part = { readonly type: "CompiledWasm" | "Data"; readonly path: string; readonly contents: Uint8Array };
@@ -47,7 +52,8 @@ function partsPlugin(data: readonly string[], parts: Map<string, Part>): Plugin 
 }
 
 /** Bundles the cases at `path` into one script, with the files uploaded beside it. */
-function bundled(path: string, data: readonly string[], parts: Map<string, Part>, more: BuildOptions = {}) {
+function bundled(path: string, options: SuiteOptions, parts: Map<string, Part>, more: BuildOptions = {}) {
+  const { data = [], instead = {} } = options;
   return build({
     stdin: {
       contents: [
@@ -65,6 +71,7 @@ function bundled(path: string, data: readonly string[], parts: Map<string, Part>
     external: ["cloudflare:*", "node:*"],
     // What a starter of `tools/world` imports is found among the packages that the tested package itself declares.
     nodePaths: [join(dirname(findPackageJSON(pathToFileURL(path)) ?? path), "node_modules")],
+    alias: Object.fromEntries(Object.entries(instead).map(([name, module]) => [name, fileURLToPath(module)])),
     plugins: [partsPlugin(data, parts)],
     outfile: join(dirname(path), "script.js"),
     ...more,
@@ -73,8 +80,8 @@ function bundled(path: string, data: readonly string[], parts: Map<string, Part>
 }
 
 /** Returns what turns a frame of the bundled script into the file and line it was written at. */
-async function placesOf(path: string, data: readonly string[]): Promise<(stack: string) => string> {
-  const { outputFiles } = await bundled(path, data, new Map(), { sourcemap: "external" });
+async function placesOf(path: string, options: SuiteOptions): Promise<(stack: string) => string> {
+  const { outputFiles } = await bundled(path, options, new Map(), { sourcemap: "external" });
   const map = new SourceMap(JSON.parse(outputFiles.find((file) => file.path.endsWith(".map"))?.text ?? "{}"));
   return (stack) =>
     stack
@@ -99,7 +106,7 @@ export function workersSuite(casesModule: URL, options: SuiteOptions = {}): void
   const path = fileURLToPath(casesModule);
   test(path.slice(path.lastIndexOf("/") + 1), async (t) => {
     const parts = new Map<string, Part>();
-    const { outputFiles } = await bundled(path, options.data ?? [], parts);
+    const { outputFiles } = await bundled(path, options, parts);
     const script = outputFiles[0]?.text;
     if (script === undefined) throw new Error("the cases module bundled to nothing");
     const started = (): Miniflare =>
@@ -133,7 +140,7 @@ export function workersSuite(casesModule: URL, options: SuiteOptions = {}): void
               runtime = started();
               throw error;
             }
-            places ??= await placesOf(path, options.data ?? []);
+            places ??= await placesOf(path, options);
             error.stack = `${error.name}: ${error.message}\n${places(String(error.thrownAt))}`;
             delete error.thrownAt;
             throw error;
