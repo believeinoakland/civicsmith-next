@@ -449,6 +449,9 @@
       "path": "packages/slice/action/test"
     },
     {
+      "path": "packages/slice/answer-check/test"
+    },
+    {
       "path": "packages/slice/litigation-holds/test"
     },
     {

@@ -158,6 +158,9 @@
       "path": "../../slice/ai-use"
     },
     {
+      "path": "../../slice/answer-check"
+    },
+    {
       "path": "../../slice/bias"
     },
     {
