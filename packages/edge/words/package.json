@@ -177,6 +177,7 @@
     "@civicsmith/slice-docket-inbox": "workspace:*",
     "@civicsmith/slice-escalation": "workspace:*",
     "@civicsmith/slice-litigation-holds": "workspace:*",
+    "@civicsmith/slice-plan-replies": "workspace:*",
     "@civicsmith/slice-plans": "workspace:*",
     "@civicsmith/slice-project-journal": "workspace:*",
     "@civicsmith/slice-projects": "workspace:*",

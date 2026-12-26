@@ -1,6 +1,6 @@
 // The record's flag on a question: what stands under it, what of a published edition's move the record can't say, and its
 // clearing.
-import { type Id, parseId } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type CascadeEvent,
@@ -17,7 +17,7 @@ import { CASE_KIND } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { INQUIRY_ID } from "./declare.ts";
 import { tell } from "./effects.ts";
-import { joined, runIn, State, viewOf } from "./state.ts";
+import { joined, keep, runIn, State, viewOf } from "./state.ts";
 import { CHANGE, EDITION_MOVED } from "./tables.ts";
 import { must } from "./values.ts";
 
@@ -38,12 +38,38 @@ export const CASCADES = 50;
 export type Feed = "corpus" | "meaning";
 /** By which name the place in a feed is kept, up to which the consumer has come. */
 export const placeOf = (feed: Feed) => `cascades of ${feed}`;
-const keptPlace = (state: State, feed: Feed): CascadePosition | null => {
-  const kept = state.kept(placeOf(feed));
+const placeKept = (state: State, name: string): CascadePosition | null => {
+  const kept = state.kept(name);
   return kept === null ? null : (Number(kept) as CascadePosition);
 };
-export const cascadesOf = (state: State, ctx: CallContext, feed: Feed, after = keptPlace(state, feed)) =>
+export const cascadesOf = (state: State, ctx: CallContext, feed: Feed, after = placeKept(state, placeOf(feed))) =>
   must(cascadesSetOff(state.given.record, ctx, feed, after, CASCADES), "the feed of cascades").cascades;
+/** Every cascade of this scope after a place, which is the consumer's own where none is given. */
+export function* cascadesSince(state: State, from = placeKept(state, placeOf("meaning"))): Generator<CascadeSetOff> {
+  const ctx = state.given.whole();
+  for (let page = cascadesOf(state, ctx, "meaning", from); page.length > 0; ) {
+    yield* page;
+    page = page.length < CASCADES ? [] : cascadesOf(state, ctx, "meaning", page.at(-1)?.position ?? null);
+  }
+}
+const OWN = "own cascades";
+/** The place in the feed of this scope that every cascade of an act about to be written comes after: where the last act
+ *  that set one off left it; or, where none has yet, as in a copy put back, the feed's end. */
+export const placeBefore = (state: State): CascadePosition | null =>
+  placeKept(state, OWN) ?? [...cascadesSince(state)].at(-1)?.position ?? placeKept(state, placeOf("meaning"));
+/** Each instant at which an act on a question set a cascade off, once it has: the record gives it, and tells it by the
+ *  feed alone where nothing of this scope was flagged. */
+export function setOffAfter(
+  state: State,
+  tx: Transaction,
+  from: CascadePosition | null,
+  question: C.QuestionId,
+): readonly Instant[] {
+  const since = [...cascadesSince(state, from)];
+  const last = since.at(-1);
+  if (last !== undefined) keep(tx, OWN, String(last.position));
+  return [...new Set(since.filter(({ event }) => event.source === question).map(({ at }) => at))];
+}
 /** Whether this package set a cascade off itself, and told then of what it flagged. */
 export const isOwn = ({ event: { cause, source } }: CascadeSetOff): boolean =>
   (cause === "source_status" && parseId(INQUIRY_ID, source).ok) || parseId(CASE_KIND, source).ok;
@@ -72,12 +98,8 @@ export function tellSetOff(
  *  cleared, or the question names the thing no more. */
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 export function tellOwed(state: State, tx: Transaction, question: C.QuestionId): void {
-  const ctx = state.given.whole();
-  if (eventsOn(state, ctx, question).length === 0) return;
-  for (let page = cascadesOf(state, ctx, "meaning"); page.length > 0; ) {
-    for (const one of page) tellSetOff(state, tx, one, [question]);
-    page = page.length < CASCADES ? [] : cascadesOf(state, ctx, "meaning", page.at(-1)?.position ?? null);
-  }
+  if (eventsOn(state, state.given.whole(), question).length === 0) return;
+  for (const one of cascadesSince(state)) tellSetOff(state, tx, one, [question]);
 }
 
 // ---- moves of editions ----

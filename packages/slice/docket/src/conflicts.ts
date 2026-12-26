@@ -21,7 +21,8 @@ export const CONFLICTS = "conflicts";
 /** A finding of an edition that a conflict may bear on, and when that conflict last changed. */
 export type Marked = EditionRef & { readonly finding: Id<"INQ">; readonly candidate: string; readonly at: Instant };
 
-/** The things a side names, by which a finding is known to hold it. */
+/** The things a side names, by which a finding is known to hold it: none of an amount, which is held by what it was read
+ *  from. */
 function namedBy(side: Side): readonly string[] {
   if ("claim" in side) return [side.claim.question];
   if ("conclusion" in side) return [side.conclusion.question];
@@ -62,8 +63,8 @@ function standingFindings(state: DocketState): readonly Standing[] {
 export function markedBy(state: DocketState, changes: readonly ContradictionChanged[]): readonly Marked[] {
   if (changes.length === 0) return [];
   const standing = standingFindings(state);
-  return changes.flatMap(({ candidate, a, b, at }) => {
-    const named = [...namedBy(a), ...namedBy(b)];
+  return changes.flatMap(({ candidate, a, b, readFrom, at }) => {
+    const named: readonly string[] = [...namedBy(a), ...namedBy(b), ...readFrom.a, ...readFrom.b];
     return standing
       .filter(({ publishedAt }) => at > publishedAt)
       .flatMap(({ case: of, edition, findings }) =>
