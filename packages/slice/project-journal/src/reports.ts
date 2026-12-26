@@ -122,7 +122,7 @@ export async function keepReportRun(
     const question = args.question as QuestionId | null;
     const body = { did: "reported", question, text: text.value, rests, corrects } as const;
     const written = writeAct(state, tx, ctx, eyes.project, { holds: "project_account", bundle: null, body });
-    if (!written.ok) return refuse("too_many", { facts: [{ name: "bound", value: RESTS_MAX }] });
+    if (!written.ok) return written;
     const act = written.value.act as ActOf<"reported">;
     const kept = reportsKept(state, eyes.project);
     const { report } = reportShown(eyes, kept, { report: written.value.bundle as C.AccountId, n: act.n, question });

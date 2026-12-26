@@ -22,7 +22,9 @@ The package whole, its start in `app/plane` and its words in `edge/words`. It re
 - What a milestone waited for already, and is shown to the member, stays when they give it back, though the project has left the question or the step is gone since. So a day is moved without taking a stuck thing off.
 - Something that was taken off a milestone and is waited for again is no longer said to be off it.
 - A selection has an edge to what is in it, and none to what was taken out: what a member took out bears on the work no longer, and its history says that it was there. *Tradeoff:* when such a thing is removed, the project isn't told.
-- The bound of a selection counts what is withheld from the caller too, since it is of what is held. *Tradeoff:* whoever is refused at it, and sees less than 5,000 things, learns that the rest are there. They are told already that something is.
+- The bound of a selection counts what whoever adds to it may see (`m3nb22`), so that no refusal at it tells how much is withheld; `bringJournal` likewise. What the record itself holds, of one document and of one project (12,000 citations), stands far above it; a refusal there is `too_many` without a figure.
+- What no edge may be drawn to from the project is refused as `thing_unknown`: an account that another project keeps, or a question that was dismissed. `writeAct` answers it, and only then asks the record's gate of each thing the act names, in a transaction that is undone. An undoing and `bringJournal` leave such things out; what the other project's members told is not brought by `startFrom` either.
+- An expunging of an account looks again, in the transaction that takes its words, for claims quoted from it since they were asked for, and those go first.
 - A change of the selection of which the caller may see nothing is left out whole, with its reason, which may name what is withheld.
 - Taking out names what the caller doesn't see as unknown, whether it is there or not.
 - A passage in a set that find holds, which can't be cited any more, makes the set another than the member saw (`set_moved`); it is left out where they said to go on. One named by its address is refused as unknown.
@@ -38,14 +40,16 @@ The package whole, its start in `app/plane` and its words in `edge/words`. It re
 - An author who left and is back may withdraw what they gave: the act asks that they take part now, and that they gave it.
 - A note is read again in the transaction that copies it. Where its author changed it meanwhile, the warning begins again for the new words.
 - The answers to an interview are kept in the order of its questions. One given twice, blank or too long is refused with the question as the field; none given at all, as `answers`.
-- `personsNamedIn` may say that there were more names than it looked for: the act is not refused for it, there being no code that would say so. *Tradeoff:* a very long text may name somebody unwarned.
+- `personsNamedIn` may say that there were more names than it looked for. The text is then parted, the parts sharing 11 words, until each is looked through whole, so that nobody is named unwarned however long it is.
+- A milestone whose name was expunged is told by codes of their own (`overdue_unnamed`, `overdue_and_stuck_unnamed`, `reminder_unnamed`), since a sentence can't be said without a value that it asks for.
 - A member's own words: the position of `ownWords` counts the caller's own alone, since the record gives none in a project where nothing else was written. The words are checked as they are kept, without the space around them.
 - A text on something withheld is kept from `journalWords` and named by nobody who isn't told of it. For what was purged, a milestone's name is still told, so its act is not among those answered by the thing's id, and is named by itself.
+- `journalWords` leaves out why a milestone was taken off whole where all that it waited for is withheld, as `milestones` does.
 - `journalWords`: a report or an interview that another corrects stands no more; a change undone neither.
 - The reason of an expunging is kept with the act, as the tombstone's, and is no text of the project's. For a member's own words it is kept nowhere, since the tombstone holds none.
 - A position of `journalExpungedUnderHold` is the instant of the act, or one past the last. Those of a member's own words don't come back with a copy, so a count would give one twice there.
 - **`bringJournal`:** a milestone brought keeps its name (`MilestoneKey`), so that it is known when the act is given again; the name is drawn at random and tells nobody anything. A thing ever named by the selection here isn't brought again, so nothing taken out comes back. One that the record holds no longer is passed over, and so is a milestone that would wait for nothing: neither is `withheld` nor `noRoom`. *Tradeoff:* the owner isn't told of it, there being no word for it in `NotBrought`.
-- **The projects' lane:** a milestone is about an entity where a question that the reader is shown it waits for is. Its kinds are `project_concluded`, `project_conclusion_over` (taken back or replaced since) and `project_milestone`, under the source's name `projects`, by which `ui/subjects` finds their words. An item names its project, which the gate let the call read.
+- **The projects' lane:** a milestone is about an entity where a question that the reader is shown it waits for is. Its kinds are `project_concluded`, `project_conclusion_over` (taken back or replaced since) and `project_milestone`, under the source's name `projects`, by which `ui/subjects` finds their words. An item names its project, which the gate let the call read. A milestone's id there has the project in it, since one brought keeps its key.
 - An item is addressed to whoever reads it, as in `slice/project-stances`. A milestone overdue is raised from the end of its day, or from when it was set, if later.
 - `behind` counts what stands or is in force; a sweep that nobody has ratified presents as nobody yet.
 - A position that `journalFlags`, `journalWords` or `selectedNow` never gave is read as the end, there being no code to refuse it by.
@@ -53,12 +57,14 @@ The package whole, its start in `app/plane` and its words in `edge/words`. It re
 ## Owed by others
 
 - `kernel/authority`, `JoinedSinceReader` (its flaw notice, raised here): it tells when a member who is back joined, and nothing of one who left twice. Any act in the project removes the reminders of whoever left and is back. Where nobody did anything here before they left again, `remindersLeft` tells of the same ones a second time. *Recommended:* it answers too since when one who is out had last been in. It blocks nothing.
-- `substrate/entities`, `startEntities` (its flaw notice, raised here): it registers no kind of row with the record, so an entity can be neither selected (`emc1p6`) nor the target of an edge. *Recommended:* it registers one. `slice/project-journal` then needs no change for the selection.
+- `substrate/entities`, `startEntities` (its flaw notice, raised here): it registers no kind of row with the record, so an entity can be neither selected (`emc1p6`) nor the target of an edge. *Recommended:* it registers one. `slice/project-journal` then needs no change for the selection. Until then `changeSelection`, `keepReport` and `tieToClaim` refuse an entity as unknown.
+- `slice/question-keeping`, with `slice/inquiry` `setQuestionAside` (its flaw notice, raised here): a question that anything but another question cites, as a project's selection does, can't be dismissed, and the act throws where it is to refuse. *Recommended:* it asks the record who cites it, and refuses by a code. It blocks nothing.
 - `ui/subjects`, `src/timeline-lanes.ts`: a name for the source `projects`, beside `steps` and `published`. Until then an item of that lane says rightly what it is, and that it comes "from elsewhere".
 
 ## Must act
 
 - `slice/project-journal` `ProjectJournalStart`, `startProjectJournal` -> none: `app/plane`, which starts it, is brought into step here.
-- `slice/project-journal` `MilestoneCode` -> none: it says which values come with each code; `edge/words` has them.
+- `slice/project-journal` `MilestoneCode`, `ReminderCode`, `PROJECT_JOURNAL_ITEMS` -> none: it says which values come with each code, and has three for a milestone whose name was expunged; `edge/words` has them.
+- `slice/project-journal` `SELECTION_MAX`, `Selected` -> none: what the bound counts, and what can't be named; `slice/projects`, which will use both, has no code yet.
 - `slice/project-journal` `Milestone` -> none: `slice/projects`, which will draft a report from it, has no code yet.
 - `slice/project-journal` * -> none: bound to their code, with their words as they were.

@@ -14,24 +14,24 @@ import { accept, limitOf, must } from "./values.ts";
 
 const common = { owner: PACKAGE_NAME, aboutBody: false, machineWork: false } as const;
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
-const milestoneOverdue: ItemKind<Exclude<C.MilestoneCode, "reminder">> = must(
+const milestoneOverdue: ItemKind<Exclude<C.MilestoneCode, C.ReminderCode>> = must(
   declareItemKind({
     ...common,
     name: "milestone_overdue",
     id: "project-journal-1",
     class: "status",
-    says: ["overdue", "overdue_and_stuck"],
+    says: ["overdue", "overdue_and_stuck", "overdue_unnamed", "overdue_and_stuck_unnamed"],
   }),
   "the kind of a milestone overdue",
 );
-const milestoneReminder: ItemKind<Extract<C.MilestoneCode, "reminder">> = must(
+const milestoneReminder: ItemKind<C.ReminderCode> = must(
   declareItemKind({
     ...common,
     name: "milestone_reminder",
     id: "project-journal-2",
     class: "to_do",
     resolves: [remindMeOfMilestone],
-    says: ["reminder"],
+    says: ["reminder", "reminder_unnamed"],
   }),
   "the kind of a reminder of a milestone",
 );
@@ -39,6 +39,12 @@ export const PROJECT_JOURNAL_ITEMS: typeof C.PROJECT_JOURNAL_ITEMS = Object.free
   milestoneOverdue,
   milestoneReminder,
 ] as const);
+
+/** What is said of one overdue, and of one whose name was expunged. */
+const OVERDUE = {
+  open: ["overdue", "overdue_unnamed"],
+  stuck: ["overdue_and_stuck", "overdue_and_stuck_unnamed"],
+} as const;
 
 /** The later of two instants, the first being the first of a day. */
 const later = <T extends string>(first: T, then: T): T => (Date.parse(then) > Date.parse(first) ? then : first);
@@ -53,17 +59,20 @@ function toldOf(state: State, ctx: CallContext, project: Id<string>): readonly I
   const isOpen = lifeOf(state.given.stances, project) === "open";
   const item = <Code extends C.MilestoneCode>(
     kind: ItemKind<Code>,
-    code: Code,
+    [named, unnamed]: readonly [Code, Code],
     one: C.Milestone,
     rest: Pick<Item<Code>, "door" | "options" | "raised"> & { readonly of: string },
   ): Item<Code> => {
     const { of, ...told } = rest;
-    const says = { code, values: { milestone: one.name.words, day: one.day } };
+    const { words } = one.name;
+    const { day } = one;
+    const says =
+      words === null ? { code: unnamed, values: { day } } : { code: named, values: { milestone: words, day } };
     return {
       kind,
       // A milestone brought from another project has its name there too, so the project is part of the key.
       key: `${project} ${one.milestone} ${of}`,
-      subject: { kind: "milestone", id: one.milestone, title: one.name.words },
+      subject: { kind: "milestone", id: one.milestone, title: words },
       instances: [],
       case: { kind: "project", id: project },
       summary: says,
@@ -81,7 +90,7 @@ function toldOf(state: State, ctx: CallContext, project: Id<string>): readonly I
     // canon:m9b3rh — An overdue date notifies once, a nearing date changes display only, and nothing repeats unless asked
     if (isOpen && milestone.looks === "overdue")
       items.push(
-        item(milestoneOverdue, milestone.stands === "stuck" ? "overdue_and_stuck" : "overdue", milestone, {
+        item(milestoneOverdue, OVERDUE[milestone.stands === "stuck" ? "stuck" : "open"], milestone, {
           of: milestone.day,
           door: [{ op: setMilestone, on }],
           options: [{ op: takeOffMilestone, on }],
@@ -91,7 +100,7 @@ function toldOf(state: State, ctx: CallContext, project: Id<string>): readonly I
     const reminder = read.reminder(milestone.milestone);
     if (reminder !== null && reminder.on <= today)
       items.push(
-        item(milestoneReminder, "reminder", milestone, {
+        item(milestoneReminder, ["reminder", "reminder_unnamed"], milestone, {
           of: `reminder ${reminder.on}`,
           door: null,
           options: [],

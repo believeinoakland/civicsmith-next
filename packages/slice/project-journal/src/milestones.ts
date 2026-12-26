@@ -232,7 +232,9 @@ export async function setMilestoneRun(
       takenOff: dropped.filter((item) => !withheld.includes(item)),
       reason: reason.value,
     });
-    return written.ok ? accept({ milestone: answered(eyes, milestone) }) : tooMany(MILESTONES_MAX.items);
+    if (written.ok) return accept({ milestone: answered(eyes, milestone) });
+    if (written.code === "too_many") return written;
+    throw new TypeError("project-journal: what a milestone waits for can't be named, though it was judged");
   });
 }
 
@@ -298,7 +300,7 @@ export async function remindMeOfMilestoneRun(
     const eyes = again.value;
     const { project } = eyes;
     const one = milestonesFrom(actsOf(state, project, "project_milestones")).get(args.milestone as C.MilestoneKey);
-    // One taken off is reminded of no more, and a reminder set before is still let go of.
+    // Of one taken off no reminder is set; one set before stands until it is let go of.
     if (one === undefined || (one.off && on !== null))
       return refuse("milestone_unknown", { facts: [{ name: "milestone", value: args.milestone }] });
     const { milestone } = one;

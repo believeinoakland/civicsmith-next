@@ -164,7 +164,12 @@ export const projectsTimeline: typeof C.projectsTimeline = (journal) => {
         const entities = questions.flatMap(about);
         if (entities.length > 0) {
           const those = questions.filter((question) => about(question).length > 0);
-          add(milestone.milestone, "project_milestone", milestone.day, [...entities, ...those, project]);
+          // One brought from another project has its name there too, so the project is part of the id.
+          add(`${project} ${milestone.milestone}`, "project_milestone", milestone.day, [
+            ...entities,
+            ...those,
+            project,
+          ]);
         }
       }
     }

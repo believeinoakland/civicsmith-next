@@ -126,6 +126,26 @@ type Keeping = Extract<ActBody, { readonly did: "interviewed" | "shared" | "clai
 const keep = (state: State, tx: Transaction, eyes: Eyes, body: Keeping) =>
   writeAct(state, tx, eyes.ctx, eyes.project, { holds: "project_account", bundle: null, body });
 
+/** The most words a name is looked for in across the place where a long text is parted. */
+const NAME_WORDS = 12;
+/** The persons in no public role that a text may name, each once. Of a long text not every run of words is looked for at
+ *  once, so it is parted, the parts sharing enough words that no name is cut, until each is looked through whole. */
+async function personsIn(
+  state: State,
+  ctx: CallContext,
+  text: string,
+  subjects: readonly { readonly entity: string }[],
+): Promise<Awaited<ReturnType<typeof personsNamedIn>>["persons"]> {
+  const { persons, truncated } = await personsNamedIn(state.given.inquiries, ctx, text, subjects);
+  // The marks that part words for whoever looks for names part them here.
+  const words = text.match(/[^\s/\u2013\u2014]+/gu) ?? [];
+  if (!truncated || words.length <= 2 * NAME_WORDS) return persons;
+  const half = Math.ceil(words.length / 2);
+  const parts = [words.slice(0, half + NAME_WORDS - 1), words.slice(half)];
+  const found = [...persons];
+  for (const part of parts) found.push(...(await personsIn(state, ctx, part.join(" "), [])));
+  return [...new Map(found.map((one) => [one.person, one])).values()];
+}
 /** Refuses words that name a person in no public role whom the member has not said that they mean to name. */
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 // canon:11mkkm — The record says a private note was shared and withdrawn, and a note naming a person in no public role brings a warning
@@ -136,7 +156,7 @@ async function unacknowledged(
   subjects: readonly { readonly entity: string }[],
   acknowledged: readonly string[],
 ) {
-  const { persons } = await personsNamedIn(state.given.inquiries, ctx, words, subjects);
+  const persons = await personsIn(state, ctx, words, subjects);
   const unsaid = persons.filter(({ person }) => !acknowledged.includes(person)).map(({ person }) => person);
   return unsaid.length === 0 ? null : refuse("person_unacknowledged", { items: unsaid });
 }
@@ -314,7 +334,10 @@ export async function tieToClaimRun(
     }
     const { account: bundle } = claim;
     const written = writeAct(state, tx, ctx, eyes.project, { holds: "project_account", bundle, body });
-    if (!written.ok) throw new TypeError("project-journal: a tie made a claim's document too long");
+    if (!written.ok) {
+      if (written.code === "too_many") throw new TypeError("project-journal: a tie made a claim's document too long");
+      return written;
+    }
     return answer();
   });
 }
