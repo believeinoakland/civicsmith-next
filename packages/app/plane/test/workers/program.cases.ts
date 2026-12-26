@@ -625,9 +625,10 @@ export const Cases = casesObject({
       // A yes that names no rule is asked about again where a leg is on a duty that the office owes, or on a law of which
       // nobody has recorded whether it binds the office.
       // canon:nh6ewp — The published form of an obligation-against-act finding
-      const unnamed = async (question: string, version: string, office: string) => {
+      const unnamed = async (question: string, version: string, office: string, isNamed = false) => {
         const { seen, legs } = await legKeys(question);
-        const against = { against: true, office, duty: [], did: legs.slice(0, 1), cause: null, effect: null };
+        const duty = isNamed ? legs.slice(0, 1) : [];
+        const against = { against: true, office, duty, did: legs.slice(0, 1), cause: null, effect: null };
         const args = {
           ...{ question, seen, version, falsifier: { none: true }, drafted: null },
           againstOffice: { ...against, action: "Put it to a vote." },
@@ -660,6 +661,9 @@ export const Cases = casesObject({
       await asked(own, "first");
       await does("correct_office", { office: former, to: board });
       for (const id of [former, board]) assert.equal(await unnamed(own, "first", id), "office_duty_unnamed");
+      // For another office it is a benchmark, which is never what that office had to do.
+      // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+      assert.equal(await unnamed(own, "first", attorney, true), "office_duty_benchmark");
     },
 
   // canon:yjtmcf — Watch mark
