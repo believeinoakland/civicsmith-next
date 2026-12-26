@@ -126,7 +126,7 @@ import type { MeasuredReader } from "@civicsmith/slice-contradiction-acts";
 import type { Guides, RulesCheck } from "@civicsmith/slice-guides";
 import type { Inquiries, QuestionId } from "@civicsmith/slice-inquiry";
 import type { FrontierSource, Look, LookId, Looks, LooksPage, PositionMalformed } from "@civicsmith/slice-looks";
-import type { ReplyRuns } from "@civicsmith/slice-plans";
+import type { ReplyRuns } from "@civicsmith/slice-plan-replies";
 import type { InterviewQuestion, Projects } from "@civicsmith/slice-projects";
 import type { Translator } from "@civicsmith/slice-renditions";
 import type { StandingNewsId, StandingReader } from "@civicsmith/slice-standing";
@@ -1449,10 +1449,10 @@ export declare const assistantGate: (assistant: Assistant) => AssistantGate<Gate
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export declare const assistantRoute: (assistant: Assistant) => Extract<Route, { readonly route: "assistant" }>;
 
-/** Takes the handle, and returns what starts a run for options on a plan within a member's act of recording a reply, for
- *  `slice/plans` (`registerReplyRuns`), as `ReplyRuns` has it. Each is asked in that member's own call, and refused in
- *  any other. The run is that member's as any other is: it moves to no other owner's account without their agreement
- *  (`RunWait`'s `payer`), and what it proposes changes nothing of the plan. */
+/** Takes the handle, and returns what starts a run for options on a plan within a member's act of recording a reply,
+ *  for `slice/plan-replies` (`registerReplyRuns`), as `ReplyRuns` has it. Each is asked in that member's own call, and
+ *  refused in any other. The run is that member's as any other is: it moves to no other owner's account without their
+ *  agreement (`RunWait`'s `payer`), and what it proposes changes nothing of the plan. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
 // canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
@@ -1475,7 +1475,7 @@ export declare const runSeen: (assistant: Assistant) => ActReader;
 /** Takes the handle, and returns whose a run is, for `intake/capture`. */
 export declare const runMember: (assistant: Assistant) => RunReader;
 /** Takes the handle, and returns the versions of the instructions a run was told, in turn, as `RunConditions` holds
- *  them, or `null` for no such run, for `slice/plans`, which keeps them with what the run proposed. Internal: it
+ *  them, or `null` for no such run, for `slice/plan-replies`, which keeps them with what the run proposed. Internal: it
  *  applies no sight. */
 // canon:n2q6py — A run is a recorded object that keeps the conditions it was formed under
 export declare const runInstructions: (assistant: Assistant) => (run: RunId) => readonly string[] | null;
@@ -1506,7 +1506,7 @@ export declare const measuredAtJudging: (assistant: Assistant) => MeasuredReader
  *  `slice/understanding`. */
 // canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
 export declare const measuredFalseAlarms: (assistant: Assistant) => FalseAlarmReader;
-/** Takes the handle, and returns the translator for `slice/content`. It is asked in a member's call, chooses the
+/** Takes the handle, and returns the translator for `slice/renditions`. It is asked in a member's call, chooses the
  *  account as the part `draft`, asks one thing of one AI and opens no run. It is refused unless every project the
  *  document is limited to lets an AI have it, as `intake/capture`'s `documentFacts` tells them whatever the caller may
  *  see. */
