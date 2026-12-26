@@ -630,8 +630,10 @@ export type EntryIs = "sent" | "received" | "no_response";
 /** One entry of an action's correspondence as it is read. `saidBy`, `came`, `decided`, `fee`, `pressure`, `claims`
  *  and `notQuotable` are of a reply; `receipt`, `spokenBy` and `by`, the means, of a sending; each `null` where it
  *  does not apply or nothing was stated. Its dates are `slice/action-dates`', which name it. `stands` is `false` for
- *  one taken back, and it is then pressure no more. Once `expunged`, every quoted word and name of it reads `null`,
- *  which then says that it was removed. */
+ *  one taken back, and it is then pressure no more. `expunged` says that some of its words or names were removed for
+ *  good, those of a receipt or a mark stated since among them: each that was reads `null`, and any other as it is.
+ *  `withheld` says that something of it is kept from the call: a claim or what arose from it is then left out, and
+ *  words or a thing read `null`. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:svwcqz — Record correspondence: sent, received, no response, fee quotes
 // canon:8sn115 — A response's outcome is recorded in the fixed vocabulary, with the office's own wording quoted beside it
@@ -676,6 +678,7 @@ export type EntryShown = {
   readonly stands: boolean;
   readonly takenBack: { readonly by: Actor; readonly at: Instant; readonly why: Written } | null;
   readonly expunged: boolean;
+  readonly withheld: boolean;
   readonly recordedBy: Actor;
   readonly recordedAt: Instant;
 };
@@ -690,7 +693,7 @@ export const correspondence: Op<
 > = correspondenceImpl;
 
 /** One reply as it stands among those of an office: its entry and action, when the team asked and when it came, what it
- *  decided, the fee it quoted, and what arose from it. */
+ *  decided, the fee it quoted, and what arose from it; and whether something of that is withheld. */
 // canon:ypzfpq — Responses to one body are shown as facts, and a pattern is never a verdict
 export type ResponseShown = {
   readonly entry: EntryId;
@@ -700,6 +703,7 @@ export type ResponseShown = {
   readonly decided: DecidedAsked | null;
   readonly fee: FeeQuote | null;
   readonly arisen: EntryShown["arisen"];
+  readonly withheld: boolean;
 };
 
 /** Takes an office, a position (or `null`) and a limit, and answers every reply to the team's actions in that office's
@@ -1095,8 +1099,9 @@ export const expungeHeldWords: (
 
 /** One act on an action, as its history keeps it here: its id; what was done; by whom; when; the member's words, or
  *  `null`; the part it changed, or where it moved the action, or `null`; the entry it concerns, or `null`; and the
- *  kind of pressure it marked, `null` for one that said it was none and for any other act. What was done to its
- *  dates and holds is their packages' to tell. */
+ *  kind of pressure it marked, `null` for one that said it was none and for any other act; and whether its words are
+ *  withheld from the call, which else read `null` once they are expunged. What was done to its dates and holds is
+ *  their packages' to tell. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export type ActionDeed = {
   readonly act: ActionActId;
@@ -1119,6 +1124,7 @@ export type ActionDeed = {
   readonly wrote: Written | null;
   readonly entry: EntryId | null;
   readonly pressure: PressureKind | null;
+  readonly withheld: boolean;
 };
 
 /** Takes the hold, the call's context, an action, the act to read before, or `null` for the latest, and a limit, and

@@ -11,7 +11,7 @@ import { ended } from "./fold.ts";
 import { type HeldAction, standingOf } from "./held.ts";
 import { breachOf, restedOn } from "./judged.ts";
 import { kindNow, tierShown } from "./kinds.ts";
-import { sightInto } from "./state.ts";
+import type { ActionParts } from "./parts.ts";
 import { ACTION } from "./tables.ts";
 
 /** Whose move it is, by the state alone. */
@@ -34,7 +34,12 @@ function basisShown(eyes: Eyes, { on, as }: C.BasisKept): C.BasisShown | null {
   if ("determination" in on) {
     const determination = eyes.determination(on.determination);
     const breach = determination === null ? null : breachOf(eyes.state, determination);
-    return breach === null ? null : { on: { determination: on.determination, breach }, as };
+    if (breach === null) return null;
+    const seen =
+      breach.is === "live"
+        ? { ...breach, norms: breach.norms.filter(({ norm }) => eyes.thing(norm) !== null) }
+        : breach;
+    return { on: { determination: on.determination, breach: seen }, as };
   }
   if ("success" in on) return eyes.success(on.success) === null ? null : { on, as };
   return eyes.thing("question" in on ? on.question : on.document) === null ? null : { on, as };
@@ -83,26 +88,27 @@ function disclosed(
  *  success, or only what was promised; `null` too where that turns on what is withheld from the call. */
 // canon:kcwkwe — Recognition is an action, resting on a compliant determination or a success record
 function thanksFor(
-  held: HeldAction,
+  { state, held }: Eyes,
   rests: readonly C.BasisShown[],
   determinations: readonly DeterminationHeld[],
 ): C.ActionHeld["thanksFor"] {
-  const complies = ({ norms }: DeterminationHeld) =>
-    norms.some((one) => one.outcome === "compliant") && !norms.some((one) => one.outcome === "noncompliant");
-  if (determinations.some((one) => one.standing.is === "live" && complies(one))) return "compliant";
+  // A norm it found broken counts where the call may not see it too, so none is thanked for as if there were none.
+  const complies = ({ determination, norms }: DeterminationHeld) =>
+    norms.some((one) => one.outcome === "compliant") && breachOf(state, determination)?.is === "no_breach";
+  if (determinations.some(complies)) return "compliant";
   if (rests.some(({ on, as }) => as === "rests_on" && "success" in on)) return "success";
   const shown = rests.filter(({ as }) => as === "rests_on").length;
   return shown < restedOn(held).length ? null : "promise_only";
 }
 
-/** The actions that follow one, of those the call may see: of any other nothing is said, since this one doesn't name
- *  it. */
+/** The actions that follow one, of those the call may be told of: of any other nothing is said, since this one doesn't
+ *  name it. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-const followedBy = ({ state, ctx, held }: Eyes): readonly C.ActionId[] =>
-  state
-    .rows(sql`SELECT action, project FROM ${ACTION} WHERE follows_action = ${held.action} ORDER BY write_order`)
-    .filter((row) => sightInto(state, ctx, row.project as C.ActionBrief["project"]) !== null)
-    .map((row) => row.action as C.ActionId);
+const followedBy = (eyes: Eyes): readonly C.ActionId[] =>
+  eyes.state
+    .rows(sql`SELECT action FROM ${ACTION} WHERE follows_action = ${eyes.held.action} ORDER BY write_order`)
+    .map((row) => row.action as C.ActionId)
+    .filter((action) => eyes.mayTell(action));
 
 /** An action whole, as far as the call may see it. */
 export function actionShown(eyes: Eyes): C.ActionHeld {
@@ -120,20 +126,24 @@ export function actionShown(eyes: Eyes): C.ActionHeld {
   const determinations = determinationsSeen(eyes, rests);
   const claim = held.part("claims_breach");
   const claimsBreach = claim?.value.claims ?? false;
+  const given = held.statedFirst("claims_breach", ({ override }: ActionParts["claims_breach"]) => override);
   const override: C.OverrideShown | null =
-    claim === null || !claimsBreach || claim.value.override === null
+    claim === null || given === null || !claimsBreach || claim.value.override === null
       ? null
       : {
           ground: words(claim.value.override.ground),
           reason: words(claim.value.override.reason),
-          by: claim.by,
-          at: claim.at,
+          // Whoever gave the ground, though another stated the claim again since.
+          ...{ by: given.by, at: given.at },
           carriedSince: rests.some(
             ({ on, as }) => as === "rests_on" && "determination" in on && on.breach.is === "live",
           ),
         };
   const { follows, from } = held;
-  const followed = follows === null || eyes.action(follows.action) === null ? null : follows;
+  const followed =
+    follows === null || eyes.action(follows.action) === null
+      ? null
+      : { action: follows.action, entry: follows.entry === null ? null : eyes.entry(follows.entry) };
   const whole: Omit<C.ActionHeld, "withheld"> = {
     action: held.action,
     project: held.project,
@@ -163,7 +173,7 @@ export function actionShown(eyes: Eyes): C.ActionHeld {
     claimsBreach,
     override,
     discloses: disclosed(override, determinations),
-    thanksFor: kind?.recognition === true ? thanksFor(held, rests, determinations) : null,
+    thanksFor: kind?.recognition === true ? thanksFor(eyes, rests, determinations) : null,
     seeks: seenOf(said("seeks") ?? [], (one) => (eyes.entity(one.of) === null ? null : one)),
     replyOwed: said("reply_owed"),
     stake: words(said("stake")),

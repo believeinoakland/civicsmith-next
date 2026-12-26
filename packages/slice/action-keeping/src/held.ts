@@ -1,11 +1,19 @@
 // An action as it is held, read whole from the tables that members' acts are in, whoever asks. What a call may see of it
 // is `eyes.ts`' to say, and everything that reads or writes an action begins here.
 import { bounds, type When } from "@civicsmith/found-civil-time";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type Done, type Letter, standingAfter } from "./fold.ts";
-import type { ActionParts, Arisen, EntryParts, EntrySays, Slot } from "./parts.ts";
+import {
+  type ActionParts,
+  type Arisen,
+  type EntryParts,
+  type EntrySays,
+  type Quoted,
+  type Slot,
+  wordsIn,
+} from "./parts.ts";
 import type { State } from "./state.ts";
 import { ACTION, DEED, ENTRY, SAID, STANDING, WORDS } from "./tables.ts";
 import { jsonOf } from "./values.ts";
@@ -37,7 +45,7 @@ export type HeldEntry = By & {
   readonly pressure: Stated<Exclude<EntryParts["pressure"], null>> | null;
   readonly arisen: readonly Stated<Arisen>[];
   readonly takenBack: Stated<EntryParts["taken_back"]> | null;
-  /** Whether its words were removed for good. */
+  /** Whether any words or name that are read of it were removed for good. */
   readonly expunged: boolean;
 };
 export type HeldAction = By & {
@@ -50,6 +58,8 @@ export type HeldAction = By & {
   readonly deeds: readonly Deed[];
   /** The latest statement of a part, `null` where none was made. */
   readonly part: <P extends keyof ActionParts>(part: P) => Stated<ActionParts[P]> | null;
+  /** The act that first stated a part as it stands since, however often the same was stated again. */
+  readonly statedFirst: (part: keyof ActionParts, as: (value: never) => unknown) => By | null;
   readonly promises: readonly {
     readonly made: Stated<ActionParts["promise"]>;
     readonly ended: Stated<ActionParts["promise_ended"]> | null;
@@ -61,7 +71,7 @@ export type HeldAction = By & {
 };
 
 const moment = (at: string | null): number | null => (at === null ? null : Date.parse(at));
-/** The first and last moments an entry may have happened. */
+/** The first moment an entry may have happened, and the first one after it. */
 export function spanOf(at: When): Pick<Letter, "earliest" | "latest"> {
   const covers = bounds(at);
   if ("refused" in covers) return { earliest: null, latest: null };
@@ -104,6 +114,7 @@ export function heldAction(state: State, action: string): HeldAction | null {
       .rows(sql`SELECT act, slot, words FROM ${WORDS} WHERE action = ${action}`)
       .map((one) => [`${one.act}\n${one.slot}`, String(one.words)]),
   );
+  const wordsHeld = (of: Slot | Quoted) => words.get(`${of.act}\n${"slot" in of ? of.slot : of.quoted}`) ?? null;
   const entryOf = (one: Row): HeldEntry => {
     const entry = one.entry as C.EntryId;
     const says = jsonOf<EntrySays>(one.says);
@@ -114,18 +125,27 @@ export function heldAction(state: State, action: string): HeldAction | null {
       ...spanOf(says.at as When),
     };
     const marked = latest<EntryParts["pressure"]>(entry, "pressure") ?? { ...recorded, value: says.pressure };
-    return {
-      ...recorded,
-      ...{ entry, n, says, letter },
+    const since = {
       receipt:
         latest<EntryParts["receipt"]>(entry, "receipt") ??
         (says.receipt === null ? null : { ...recorded, value: says.receipt }),
-      layout: latest(entry, "layout"),
-      notQuotable: latest(entry, "not_quotable"),
+      layout: latest<EntryParts["layout"]>(entry, "layout"),
+      notQuotable: latest<EntryParts["not_quotable"]>(entry, "not_quotable"),
       pressure: marked.value === null ? null : { ...marked, value: marked.value },
+      takenBack: latest<EntryParts["taken_back"]>(entry, "taken_back"),
+    };
+    // A receipt or a mark is read as it was stated last, and a mark no more once the entry is taken back.
+    const { receipt: _receipt, pressure: _pressure, ...asRecorded } = says;
+    const { pressure, ...others } = since;
+    const read = [asRecorded, since.takenBack === null ? pressure?.value : null].concat(
+      Object.values(others).map((one) => one?.value ?? null) as never,
+    );
+    return {
+      ...recorded,
+      ...{ entry, n, says, letter },
+      ...since,
       arisen: all(entry, "arisen"),
-      takenBack: latest(entry, "taken_back"),
-      expunged: latest<EntryParts["expunged"]>(entry, "expunged") !== null,
+      expunged: read.flatMap(wordsIn).some((one) => wordsHeld(one) === null),
     };
   };
   const ends = all<ActionParts["promise_ended"]>("", "promise_ended");
@@ -142,6 +162,13 @@ export function heldAction(state: State, action: string): HeldAction | null {
     from: row.plan === null ? null : { plan: row.plan as Id<string>, option: String(row.option) },
     deeds,
     part: (part) => latest("", part),
+    statedFirst: (part, as) => {
+      const stated = all<never>("", part);
+      const says = (one: (typeof stated)[number]) => canonicalJson(as(one.value) as JsonValue);
+      const now = stated.at(-1);
+      if (now === undefined) return null;
+      return stated[stated.findLastIndex((one) => says(one) !== says(now)) + 1] ?? now;
+    },
     promises: all<ActionParts["promise"]>("", "promise").map((made) => ({
       made,
       ended: ends.find((one) => one.value.promise === made.act) ?? null,

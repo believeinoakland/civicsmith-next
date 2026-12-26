@@ -1,8 +1,12 @@
 // Who sees an action, and what each call sees of what it names.
 import assert from "node:assert/strict";
+import { planStep } from "@civicsmith/slice-steps";
+import { declareRelation } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, id, MINE, STRANGER, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
+import { opened as asked } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { aboveOf } from "@civicsmith/world-actions";
 import {
@@ -106,6 +110,60 @@ export const Cases = casesObject({
     mine.counsel = true;
     assert.equal(sightOf(held, ctx, action), null);
   },
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  // canon:37bgcp — A reply to a request for comment is laid out claim by claim by a member, and nothing rates it
+  "each thing named that tells of a source is withheld from whom a published case lets in, and said to be": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const office = await entity(w, "office", "Harbour Master");
+    const claim = await asked(w, "Was the lease published?");
+    const { step } = await w.done("ann", planStep, {
+      ...{ work: "Ask the clerk for the lease.", place: { on: "team" }, project: null, day: null },
+      ...{ apart: [], start: false },
+    });
+    const before = await opened(w, office, { project: null });
+    const follows = { action: before, entry: await recorded(w, before, "received", "2026-04-20") };
+    const action = await opened(w, office, { project: MINE, follows, step: step.step });
+    const later = await opened(w, office, { project: null, follows: { action, entry: null } });
+    const entry = await recorded(w, action, "received", "2026-05-20");
+    const claims = [{ claim: claim as never, bearing: "not_addressed", note: null }] as const;
+    const { seen } = await shown(w, action);
+    value(await wrote(w, action, { write: "layout", entry, claims, seen }));
+    value(await wrote(w, action, { write: "arisen", entry, arisen: { project: TIPS } }));
+    const { opened: open, tells } = aboveOf(w);
+    open.set(MINE, "team");
+    const read = async () => {
+      const it = await shown(w, action, "dee");
+      const of = value(entryOf(heldOf(w), await w.as("dee"), entry));
+      const { items } = await w.done("dee", responsesOf, { office, after: null, limit: 5 });
+      const reply = items.find((one) => one.entry === entry);
+      return [
+        [it.follows, it.followedBy, it.step, it.withheld],
+        [of.claims?.length, of.arisen.length, of.withheld],
+        [reply?.arisen.length, reply?.withheld],
+      ];
+    };
+    assert.deepEqual(await read(), [
+      [follows, [later], step.step, false],
+      [1, 1, false],
+      [1, false],
+    ]);
+    for (const one of [follows.entry, later, step.step, claim, TIPS]) tells.add(one);
+    assert.deepEqual(await read(), [
+      [{ action: before, entry: null }, [], null, true],
+      [0, 0, true],
+      [0, true],
+    ]);
+    tells.add(before);
+    assert.equal((await shown(w, action, "dee")).follows, null);
+    const deeds = async () => value(deedsOf(heldOf(w), await w.as("dee"), action, null, 9));
+    const made = value(await wrote(w, action, { write: "promise", kind: "embargo", says: words("Nothing yet.") }));
+    assert.deepEqual([(await deeds())[0]?.wrote?.words, (await deeds())[0]?.withheld], ["Nothing yet.", false]);
+    tells.add(made.act);
+    assert.deepEqual([(await deeds())[0]?.wrote?.words, (await deeds())[0]?.withheld], [null, true]);
+  },
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   "of what an action names and a reader may not see, only that something is withheld is told": async (state, env) => {
     const w = world(state, env);
@@ -197,6 +255,32 @@ export const Cases = casesObject({
     assert.deepEqual([second.items.map((one) => one.action), second.next], [[a], null]);
     const other = actionsHeld(held, ctx, { ...EVERY, project: TIPS }, first.next, 1);
     assert.equal(other.ok ? "accepted" : other.code, "position_malformed");
+  },
+  // canon:nfxtgf — Addressees and names
+  "a list may be read in anybody's open transaction, and by an office that only hidden documents name": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const office = await entity(w, "office", "Harbour Master");
+    const { document } = await bring(w, "The harbour master stands in for the clerk.");
+    await w.done("ann", declareRelation, {
+      ...{ from: office, to: await entity(w, "office", "Town Clerk"), kind: "proxy_for" },
+      ...{ justification: "The letter says so.", cites: { document, extent: paragraph(0) } },
+    });
+    await limit(w, document, [TIPS]);
+    const [first, second] = [await opened(w, office, { project: null }), await opened(w, office, { project: null })];
+    const cy = await w.as("cy");
+    const page = (after: string | null) => value(actionsHeld(heldOf(w), cy, { ...EVERY, to: office }, after, 1));
+    const pages: ReturnType<typeof page>[] = [];
+    // The first page there ever is, read while somebody's own transaction is open.
+    acting(w, cy, () => ({ ok: true, value: pages.push(page(null)) }));
+    pages.push(page(pages[0]?.next ?? null));
+    assert.deepEqual(
+      pages.map(({ items }) => items.map((it) => it.action)),
+      [[second], [first]],
+    );
+    assert.deepEqual(await listed(w, "cy", { to: "ENT-none" }), []);
   },
   // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
   "who is told of an action: its contact, else who started it, else the owners": async (state, env) => {
