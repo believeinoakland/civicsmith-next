@@ -408,6 +408,25 @@ export const ITEMS = {
       worked_out_from: "Worked out from the record as it stands now, by what the project's conclusion rests on.",
     },
   },
+  action_date_passed: {
+    name: "A date has passed",
+    says: {
+      no_reply_by: "What is named here was due from them by {day}, and no reply is recorded. Did one come?",
+      ours_not_done: "What is named here was due from your team by {day}, and isn't recorded as done. Was it done?",
+      date_passed: "What is named here was due by {day}, and nothing says how that ended. What became of it?",
+    },
+  },
+  action_date_reminder: {
+    name: "A reminder you asked for",
+    says: { reminder: "You asked to be reminded of this." },
+  },
+  action_dates_left: {
+    name: "Dates that nobody is told of",
+    says: {
+      dates_of_one_who_left:
+        "{member} was to be told of the dates named here, and takes no part here now. Dates still to come: {dates}. Name somebody else to answer for these actions.",
+    },
+  },
   action_basis_moved: {
     name: "What an action rests on has changed",
     says: {

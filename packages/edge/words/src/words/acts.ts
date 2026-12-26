@@ -598,6 +598,29 @@ export const ACTS = {
   ],
   record_promise: ["Record a promise", "Everybody who sees the action sees it. It is never published."],
   end_promise: ["End this promise", "It stays readable, with your reason."],
+  state_clock: [
+    "State this date",
+    "It stands in the action in your name, with why it is due. Nobody outside the team is told.",
+  ],
+  settle_clock: [
+    "Say how this date ended",
+    "It reads as met or as no longer due, and every reminder of it ends. It can be opened again.",
+  ],
+  remind_me: ["Remind me", "Only you see the reminder. It comes on the day you name, and once."],
+  record_sent: [
+    "Record what was sent",
+    "Civicsmith sends nothing: this says that you did. The date of what comes next is kept with it.",
+  ],
+  record_received: [
+    "Record what came back",
+    "It is kept as evidence, with the date of what comes next. It may start a look at your plan's options.",
+  ],
+  ask_about_action: [
+    "Ask for a look at this",
+    "It goes to the members' work. A member does it, or hands it to the assistant.",
+  ],
+  propose_for_action: ["Propose this", "It is held apart, and changes nothing until a member takes it up."],
+  accept_for_action: ["Take this up", "It becomes yours, and the record keeps that it was proposed."],
   determine: [
     "Record a determination",
     "It says, in your name, whether the act kept each rule. It stays in the record, and a later one can take its place.",
@@ -1145,6 +1168,14 @@ export const ACTS = {
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
 // canon:a7gkpc — What an act does is protected where the act is signed, terminal, irreversible or outward, since it is the warning before the act
 export const WARNED_ACTS = {
+  set_action_proposal_aside: [
+    "Set this proposal aside",
+    "It is kept, and can't be taken up any more. The same can be proposed again.",
+  ],
+  expunge_from_action: [
+    "Remove these words for good",
+    "They are destroyed wherever they show, in an approved text that prints them too. That something was sent or came, and when, stays. A document is removed by itself. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+  ],
   release_litigation_hold: [
     "Release the hold",
     "Unless another hold covers it, what this one kept can be removed again, and earlier versions of a case's draft that were kept for it alone are destroyed at once. A new hold can be placed, and doesn't bring them back.",

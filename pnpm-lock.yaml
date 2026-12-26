@@ -172,6 +172,9 @@ importers:
       '@civicsmith/slice-action':
         specifier: workspace:*
         version: link:../../slice/action
+      '@civicsmith/slice-action-dates':
+        specifier: workspace:*
+        version: link:../../slice/action-dates
       '@civicsmith/slice-action-keeping':
         specifier: workspace:*
         version: link:../../slice/action-keeping
@@ -193,6 +196,9 @@ importers:
       '@civicsmith/slice-bias':
         specifier: workspace:*
         version: link:../../slice/bias
+      '@civicsmith/slice-case-checks':
+        specifier: workspace:*
+        version: link:../../slice/case-checks
       '@civicsmith/slice-case-drafts':
         specifier: workspace:*
         version: link:../../slice/case-drafts

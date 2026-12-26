@@ -26,7 +26,7 @@ import { Eyes } from "./eyes.ts";
 import { actionWhole } from "./page.ts";
 import { actRefused, isSession, runIn, type State } from "./state.ts";
 import { PROPOSAL, PROPOSED, TAKEN } from "./tables.ts";
-import { accept, asJson, inField, jsonOf, limitOf, must, refuse, textOf } from "./values.ts";
+import { accept, asJson, type Field, inField, jsonOf, limitOf, must, refuse, textOf } from "./values.ts";
 import { judgeStating, stateIn, wordsRefused } from "./write.ts";
 
 // ---- whether what is proposed could be done ----
@@ -49,7 +49,7 @@ async function flowsOf(state: State, ctx: CallContext, proposals: readonly C.Act
 type ProposedRefused = Exclude<CodesOf<typeof C.proposeForAction>, "arguments_malformed">;
 type Judged = Outcome<true, ProposedRefused, OffendingItems>;
 /** Why a list can't be kept, or `null`: it holds more than its bound, or one thing twice. */
-function listRefused(field: string, spelled: readonly JsonValue[], bound: number) {
+function listRefused(field: Field, spelled: readonly JsonValue[], bound: number) {
   const size = spelled.length;
   if (size > bound) return refuse("too_many", inField(field, { size, bound }));
   return new Set(spelled.map((one) => canonicalJson(one))).size < size ? refuse("too_many", inField(field)) : null;

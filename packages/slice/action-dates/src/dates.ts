@@ -57,7 +57,7 @@ export async function settleClockRun(state: State, ctx: CallContext, { clock, as
     const wrong = why === null ? null : wordsRefused("why", why, ACTION_TEXT_MAX.long);
     if (wrong !== null) return wrong;
     const day = "met" in as ? as.met : null;
-    if (day !== null && (!isDay(day) || day > state.today())) return refuse("day_malformed", inField("met"));
+    if (day !== null && (!isDay(day) || day > state.today())) return refuse("day_malformed", inField("met_on"));
     settleIn(state, tx, ctx, date, to, day, why);
     if (to !== "open") endReminders(tx, date.clock);
     return accept(date.clock);

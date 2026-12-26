@@ -40,8 +40,16 @@ Which one place answers each fact is the table at the head of `src/state.ts`. Ho
 
 What members did is only added to (`src/tables.ts`): `clock`, `deed`, `taken`, `under_hold`; and `words`, from which alone rows are taken. A date is open, met or waived by the last settling in `deed`, and that its passing was told is a line there too, so that both travel. A dependency's reason, which is a member's words in a basis, is a slot of `words`, and reads blank in the basis once it is expunged.
 
-An act that writes in two packages opens the transaction here, and `slice/action` joins it (`src/letters.ts`, `src/write.ts`).
+An act that writes in two packages opens the transaction here, and `slice/action` joins it (`src/letters.ts`, `src/write.ts`, `src/proposals.ts`, `src/expunging.ts`).
+
+**What is proposed** (`src/proposals.ts`) is judged by one function, `judged`, as it is sent, whenever it is listed and as it is decided on: what no longer passes names a thing that is gone or kept from the call, and is unknown to it. Its row says how it stands; its content is a row of its own, which an expunging takes. A flow that records are sought for is read before the transaction, since its definition has to be waited for.
+
+**The consumer** (`src/consumer.ts`) keeps no position: the line `date_passed`, with the latest day the date had, is the mark. It wakes for the first date to pass, and each day while an open date goes by an event, since whoever moves an event tells nobody here. Its cost is a read of the open dates at each look.
+
+**The record of actions** (`src/outward.ts`) is told in fixed sentences, which stand in the signed case and are no screen's words: with the label of whom an action spoke to, as it was addressed, and no member's words. It is read as whoever sees everything, once the caller may read the project. Whether it moved: another answer has; the same one has where two acts since, each of a kind that could change it, might have undone each other.
+
+Each item's sentence holds nobody's words; the date is named beside it as an instance (`src/items.ts`).
 
 ## Dependencies
 
-`slice/action`, `case-drafts`, `case-facts`, `determinations`, `guides`, `inquiry`, `litigation-holds`, `project-stances`, `steps`, `watches`; `substrate/calendar`, `entities`, `norms`, `obligations`, `time`; `intake/file-safety`, `withholding`; `found/civil-time`, `passages`; `kernel/authority`, `grammar`, `notice`, `ops`, `record`, `scheduler`, `store`, `work`. No third-party dependency.
+`slice/action`, `case-drafts`, `case-facts`, `determinations`, `guides`, `inquiry`, `litigation-holds`, `project-stances`, `steps`, `watches`; `substrate/calendar`, `entities`, `norms`, `obligations`, `time`; `intake/file-safety`, `withholding`; `found/civil-time`, `jurisdictions`, `passages`; `kernel/authority`, `grammar`, `notice`, `ops`, `passages`, `provenance`, `record`, `scheduler`, `store`, `work`. No third-party dependency.

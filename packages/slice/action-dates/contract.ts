@@ -944,13 +944,15 @@ export const datesExpungedUnderHold: (
 // ---- what members are told ----
 
 /** What an item about a date that passed says: that no reply is recorded by it; that something the team owed is not
- *  recorded as done; or that it passed, its owner not being stated. */
+ *  recorded as done; or that it passed, its owner not being stated. Each comes with `day`, the latest day it might have
+ *  fallen on. */
 export type DatePassedCode = "no_reply_by" | "ours_not_done" | "date_passed";
 
-/** What an item about a reminder says: that it is the one the member asked for. */
+/** What an item about a reminder says: that it is the one the member asked for. It comes with no value. */
 export type ActionReminderCode = "reminder";
 
-/** What an item about a member who left says: that dated entries were theirs to be told of. */
+/** What an item about a member who left says: that dated entries were theirs to be told of. It comes with `member`, who
+ *  that is, and `dates`, how many of theirs are still to come. */
 export type MemberLeftCode = "dates_of_one_who_left";
 
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each is seen
