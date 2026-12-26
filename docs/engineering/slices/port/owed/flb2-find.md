@@ -18,7 +18,7 @@ What `flb2-x` leaves to the three users of `referencesIn` (`5cajqx`), and the ap
 
 - `slice/contradiction` `RespectFact` -> none: one part more, which may be left out and is never given to a member; `ui/document` asks as one.
 - `slice/contradiction` `AboutAsked`, `SideShown` -> none: a member is answered as before.
-- `slice/contradiction` `pairsStanding` and `PairStanding` -> none: `slice/contradiction-acts` is in step here.
+- `slice/contradiction` `pairsStanding`, `PairStanding` -> none: `slice/contradiction-acts` is in step here.
 - `slice/contradiction` `CandidateShown` -> none: a member is answered as before, and `joined` was `null` for some already.
 - `slice/contradiction-acts` `askForJudgments`, `PairMembersOnly` -> none: `edge/words` has its words here, and no screen asks for judgments yet.
 - `slice/contradiction-acts` `pairsToCompare`, `KeyReport`, `JudgeUntested` -> none: a member is answered as before.
