@@ -62,7 +62,7 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - An option that isn't of the plan is refused as one not chosen (`phase_option_not_chosen`), since the act has no code of its own for it; and a phase of another shape as `phase_malformed`, with the field.
 - An occurrence that can't be confirmed as the duty's, because what starts them can't be read, is refused as `occurrence_unknown`. *Tradeoff:* the member tries again once it can be read.
 - A start given back as it was read is judged for nothing, though its matter was taken off since.
-- The checks leave out options declined or done, scenarios set aside and a closed plan: nothing of these can still go wrong as laid out. A date's day is certain or it is `undetermined`; one for which nothing is owed is none. A last checkpoint with nothing after it is pointed out too, since a judgment there leads nowhere.
+- The checks leave out options declined or done, scenarios set aside and a closed plan: nothing of these can still go wrong as laid out. A date that may fall on either side of the day reads `undetermined`; one for which nothing is owed is none. A last checkpoint with nothing after it is pointed out too, since a judgment there leads nowhere.
 - `date_before_phase` counts from the first day a phase still may start: a checkpoint before it, and the day after a duty falls due where the phase waits for it to be overdue.
 - `slice/plans` marks as opened, at the next reply, a phase that a member's own judgment or decision started since it was laid out: the contract compares with how it stood when written or last compared.
 
