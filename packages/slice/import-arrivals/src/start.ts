@@ -22,7 +22,7 @@ import {
   takeUpRun,
 } from "./acting.ts";
 import { bringDue, bringOn } from "./bringing.ts";
-import { forgetSaidOf, isAwaited } from "./bringings.ts";
+import { forgetSaidOf, isAwaited, keepChecked } from "./bringings.ts";
 import * as D from "./declare.ts";
 import { expungeEntryRun } from "./expunge.ts";
 import { producer } from "./items.ts";
@@ -74,6 +74,7 @@ export const startImportArrivals: typeof C.startImportArrivals = (start) => {
         registerArrivals(start.within, {
           watched: (imported) => isWatched(state, imported),
           awaited: (edition) => isAwaited(state, edition),
+          checked: (its, edition) => keepChecked(state, joinTransaction(its, start.store), edition),
           forgets: (its, imported) => forgetSaidOf(state, joinTransaction(its, start.store), imported),
         }),
     ],

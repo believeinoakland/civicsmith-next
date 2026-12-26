@@ -36,18 +36,7 @@ import type { OpenCaseFile, OpenRefused } from "@civicsmith/tool-case-checker";
 import type { BringingFailure, BringingWaits } from "../contract.ts";
 import { copyOf, fileAddress } from "./addresses.ts";
 import { type Asking, arriving, ask, askPage, BrokenOff, type Nothing, nextTry } from "./asking.ts";
-import {
-  bringingHeld,
-  dropBrought,
-  fail,
-  goOn,
-  type Held,
-  heldRead,
-  isAnyChecked,
-  keepChecked,
-  type PageFacts,
-  type Step,
-} from "./bringings.ts";
+import { bringingHeld, dropBrought, fail, goOn, type Held, heldRead, type PageFacts, type Step } from "./bringings.ts";
 import { joined } from "./bytes.ts";
 import {
   digestOf,
@@ -1056,7 +1045,6 @@ export async function bringOn(state: ArrivalsState, ctx: CallContext): Promise<{
   const until = state.now() + RUN_MS;
   let pieces = 0;
   while (endUnsent(state, ctx)) pieces += 1;
-  if (isAnyChecked(state)) state.write(ctx, (tx) => keepChecked(state, tx));
   for (let i = 0; i < RUN_PIECES && state.now() < until; i += 1) {
     const due = dueNext(state);
     if (due === null) break;
@@ -1080,11 +1068,9 @@ export async function bringOn(state: ArrivalsState, ctx: CallContext): Promise<{
   if (pieces > 0) await armImportsHeld(state.given.writing);
   return { endedRows: pieces > 0 };
 }
-/** When there is next something to bring in: now for one that goes on or whose member is back, and for one whose check
- *  has ended, which is kept then. */
+/** When there is next something to bring in: now for one that goes on or whose member is back. */
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 export function bringDue(state: ArrivalsState): Instant | null {
-  if (isAnyChecked(state)) return state.instant();
   const rows = state
     .rows(
       sql`SELECT * FROM ${BRINGING} WHERE state IN ('coming', 'taking_files') AND due IS NOT NULL ORDER BY due LIMIT 50`,

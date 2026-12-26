@@ -1,6 +1,6 @@
 // What follows here of a change to what is held, in the commit that makes it: the case's history and the feed say so; an
-// act that judges an edition reached has it read again; and an
-// acceptance a check no longer supports is suspended.
+// act that judges an edition reached has it read again; an acceptance a check no longer supports is suspended; and
+// `slice/import-arrivals` is told that a check ended.
 
 import { joinTransaction, type Transaction } from "@civicsmith/kernel-store";
 import {
@@ -69,6 +69,7 @@ function happened(
       keepDone(tx, of, { did: "checked", by: null, at, said: marks });
       if (otherwise === null || otherwise.length > 0) tell(state, tx, of, "result_moved", otherwise);
       settleAcceptances(state, tx, edition, findingsInHand(state.given.held, edition.id));
+      state.arrivals?.checked(tx, edition.id);
       break;
     }
     case "document_gone": {

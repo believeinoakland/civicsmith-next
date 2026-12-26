@@ -1,4 +1,5 @@
-// This package's state, which its handle is: what the composition root gave it. It holds nothing read from storage, so nothing outlives a request.
+// This package's state, which its handle is: what the composition root gave it. It holds nothing read from storage, so
+// nothing outlives a request.
 import { type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {

@@ -1,6 +1,7 @@
 // What a check of an edition that was asked for comes to: whose it is shown to be by the page that was read for it, and
 // that a run stopped at any point is gone on with; and what is told of an acceptance once a check or an edition raises it.
 import assert from "node:assert/strict";
+import { itemReader, readItemsAfter } from "@civicsmith/kernel-notice";
 import * as I from "@civicsmith/slice-import";
 import { publicDataPath } from "@civicsmith/slice-public-read";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -242,6 +243,17 @@ export const Cases = casesObject({
     const { seen } = await w.shown(at);
     await w.done("ann", I.keepAcceptance, { at, seen, gaps: [], reason: "What changed is not what we rest on." });
     assert.equal(await raised(), undefined);
+  },
+
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  "a position that the items never gave is refused, whichever of them it names": async (state, env: CasesEnv) => {
+    const w = await world(state, env);
+    const reader = itemReader(w.catalog);
+    for (const shelf of [0, 1, 2, 3]) {
+      const after = `${shelf}.${"0".repeat(28)}`;
+      const read = await readItemsAfter(reader, await w.as("ann"), "import", after, 5, new Promise(() => {}));
+      assert.ok(read.ok && !read.value.answered && read.value.failure === "position_malformed", after);
+    }
   },
 
   // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate

@@ -31,7 +31,6 @@
     "@civicsmith/tool-case-checker": "workspace:*"
   },
   "devDependencies": {
-    "@civicsmith/clock": "workspace:*",
     "@civicsmith/slice-citing": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
     "@civicsmith/world-imported": "workspace:*",

@@ -6259,9 +6259,6 @@ importers:
         specifier: workspace:*
         version: link:../../tool/case-checker
     devDependencies:
-      '@civicsmith/clock':
-        specifier: workspace:*
-        version: link:../../../tools/clock
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../citing

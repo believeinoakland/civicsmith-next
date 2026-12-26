@@ -129,35 +129,27 @@ function comeOf(state: ArrivalsState, { id, row }: Held): Bringing["come"] {
   return { bytes: of === null ? bytes : Math.min(bytes, of), of };
 }
 
-/** When the check that a bringing in was handed to ended, `null` while none has that answers it. */
-function checkedAt(state: ArrivalsState, { row }: Held): number | null {
-  const outcome = checkOutcome(state.given.held, String(row.edition) as ImportedEditionId);
+/** Has the bringings in that were handed to a check of an edition done, as one that answers them ends, with when it did:
+ *  a later check of the edition is none of theirs. */
+export function keepChecked(state: ArrivalsState, tx: Transaction, edition: ImportedEditionId): void {
+  const outcome = checkOutcome(state.given.held, edition);
   const ended = outcome.ok ? outcome.value.ended : null;
-  return ended !== null && ended.turn >= Number(row.turn) ? Date.parse(ended.at) : null;
-}
-const CHECKING = sql`SELECT * FROM ${BRINGING} WHERE state = 'checking' ORDER BY n`;
-/** Whether a check has ended that a bringing in waited for. */
-export const isAnyChecked = (state: ArrivalsState): boolean =>
-  state.rows(CHECKING).some((row) => checkedAt(state, heldRead(row)) !== null);
-/** Keeps of the bringings in whose check has ended when it did: a later check of the edition is none of theirs. */
-export function keepChecked(state: ArrivalsState, tx: Transaction): void {
-  for (const held of state.rows(CHECKING).map(heldRead)) {
-    const at = checkedAt(state, held);
-    if (at !== null) runIn(tx, sql`UPDATE ${BRINGING} SET state = 'done', touched = ${at} WHERE bringing = ${held.id}`);
-  }
+  if (ended === null) return;
+  runIn(
+    tx,
+    sql`UPDATE ${BRINGING} SET state = 'done', touched = ${Date.parse(ended.at)} WHERE state = 'checking' AND edition = ${edition} AND turn <= ${ended.turn}`,
+  );
 }
 
 /** Where a bringing in stands now, and since when. One whose edition was expunged since came to nothing, which took what
- *  it brought; and one that was handed to a check is done once that has ended. */
+ *  it brought. */
 export function standsNow(
   state: ArrivalsState,
   held: Held,
 ): { readonly at: Bringing["state"]; readonly since: number } {
   const { state: at, touched: since, row } = held;
-  if (at !== "checking" && at !== "done") return { at, since };
-  if (editionOf(state, String(row.edition ?? "")) === null) return { at: "failed", since };
-  const checked = at === "checking" ? checkedAt(state, held) : null;
-  return checked === null ? { at, since } : { at: "done", since: checked };
+  const isHeld = (at !== "checking" && at !== "done") || editionOf(state, String(row.edition ?? "")) !== null;
+  return { at: isHeld ? at : "failed", since };
 }
 /** When a bringing in ended; one under way ends later than any time. */
 export function endedAt(state: ArrivalsState, held: Held): number {
@@ -200,7 +192,7 @@ export function bringingShown(state: ArrivalsState, held: Held, waitMs: number):
       const edition = editionOf(state, String(row.edition ?? ""));
       if (edition === null)
         return { ...base, state: "failed", why: "edition_expunged", opening: null, held: null, given: null, fits: [] };
-      return standsNow(state, held).at === "checking"
+      return held.state === "checking"
         ? { ...base, state: "checking", edition: refOf(edition) }
         : {
             ...base,

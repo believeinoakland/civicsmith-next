@@ -23,6 +23,9 @@
       "path": "../../../../intake/fetch"
     },
     {
+      "path": "../../../../intake/file-safety"
+    },
+    {
       "path": "../../../../intake/withholding"
     },
     {

@@ -5,8 +5,9 @@
 //
 // The editions themselves, their files, their check and what their publisher did are kept by `slice/import-keeping`,
 // beneath; what everybody else uses of it is passed on here. How a case is brought in, the watch of a publisher's
-// docket and what members are told of either are `slice/import-arrivals`'s, above. An edition set against this team's own bar and lens, and a project's own redoing of the work, are `slice/import-lens`'s,
-// above; what a finding accepted is worth to a question is `slice/question-reading`'s.
+// docket and what members are told of either are `slice/import-arrivals`'s, above. An edition set against this team's
+// own bar and lens, and a project's own redoing of the work, are `slice/import-lens`'s, above; what a finding accepted
+// is worth to a question is `slice/question-reading`'s.
 //
 // Recreating shows a case intact and consistent, never true. Nothing here gives a case a strength or a mark of trust,
 // and nothing is ever sent to the team that published.
@@ -277,19 +278,21 @@ export const registerWrittenOn: (hold: ImportHold, removes: WrittenOnEdition) =>
   registerWrittenOnImpl;
 /** What `slice/import-arrivals` answers and does here. `watched` answers whether an imported case's docket is watched by
  *  any member, and `awaited` whether a new check of an edition was asked for and waits until its publisher's keys are
- *  read, when it reads as being checked: every member may know either, so neither takes a context. `forgets` removes, in
- *  the transaction in which what a publisher says of itself is expunged, those words from whatever is being brought in of
- *  that case. */
+ *  read, when it reads as being checked: every member may know either, so neither takes a context. `checked` is told, in
+ *  the transaction in which a check of an edition ends, that it ended, as `checkOutcome` then has it. `forgets` removes,
+ *  in the transaction in which what a publisher says of itself is expunged, those words from whatever is being brought in
+ *  of that case. */
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export type ArrivalsAbove = {
   readonly watched: (imported: ImportId) => boolean;
   readonly awaited: (edition: ImportedEditionId) => boolean;
+  readonly checked: (tx: Transaction, edition: ImportedEditionId) => void;
   readonly forgets: (tx: Transaction, imported: ImportId) => void;
 };
-/** Takes the hold and those three, and registers them; there is one set. Until it is, no case reads as watched and no
+/** Takes the hold and those four, and registers them; there is one set. Until it is, no case reads as watched and no
  *  check as asked for, and what a publisher says of itself is not expunged: that act is then a defect and throws, since
- *  words would be left. Where one of them throws, so does what asked, and an expunging is undone. */
+ *  words would be left. Where one of them throws, so does what asked, and a check's end or an expunging is undone. */
 export const registerArrivals: (hold: ImportHold, above: ArrivalsAbove) => Outcome<true, ImportSlotFilled> =
   registerArrivalsImpl;
 
@@ -665,8 +668,9 @@ export const keepAcceptance: Op<
 
 /** What stands raised on the acceptances of one edition, for the item that tells of it: the edition; how many findings
  *  stand accepted, and how many of these are suspended; what the publisher did since, oldest first; whether a gap is
- *  unstated; who accepted, the first first; since when the earliest of it stands; and a mark that is another whenever
- *  more is raised. */
+ *  unstated; who accepted, the first first; since when the earliest of it stands; and a mark of the last thing raised of
+ *  what weighs most: a suspension, else a move of the publisher's, else a gap. So the mark is another once more of that
+ *  is raised, and the same while only something that weighs less comes or goes. */
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
 export type AcceptancesRaised = {
   readonly edition: EditionInHand;
@@ -679,12 +683,12 @@ export type AcceptancesRaised = {
   readonly mark: string;
 };
 /** Takes the hold, a position (or `null`) and a limit, and returns the editions with something raised on an acceptance,
- *  in the order they were brought in. Nothing of a flag is in it. */
+ *  in the order they were brought in, or refuses a text that is no position of this list. Nothing of a flag is in it. */
 export const acceptancesRaised: (
   hold: ImportHold,
   after: string | null,
   limit: number,
-) => ImportPage<AcceptancesRaised> = acceptancesRaisedImpl;
+) => Outcome<ImportPage<AcceptancesRaised>, PositionMalformed> = acceptancesRaisedImpl;
 
 // ---- flagging an issue, and the history ----
 

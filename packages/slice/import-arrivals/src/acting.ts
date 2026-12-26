@@ -349,11 +349,13 @@ export async function finishRun(
 
 // ---- a document the team holds ----
 
-/** The digest of a document that everybody on the team may see. Whether it is released is told as it is read. */
+/** The digest of a document in use that everybody on the team may see. It is asked again in the commit that adds the
+ *  bytes, since a document may go out of use while they are being read. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
+// canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 function teamsFile(state: ArrivalsState, ctx: CallContext, document: string): Sha256Hex | null {
   const [held = null] = heldDocuments(state.given.reviewing, ctx, [document as Id<string>]);
-  return held === null || held.limitedTo !== null ? null : held.capture;
+  return held === null || held.limitedTo !== null || held.heldFrom !== null ? null : held.capture;
 }
 /** What an edition lacks that a digest is of: a file it lists, or the original of what it does not carry. */
 const wantedFor = (state: ArrivalsState, edition: Edition, sha: string): readonly FileWanted[] =>

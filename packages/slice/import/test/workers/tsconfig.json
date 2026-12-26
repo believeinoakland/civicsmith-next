@@ -11,9 +11,6 @@
       "path": "../.."
     },
     {
-      "path": "../../../../../tools/clock"
-    },
-    {
       "path": "../../../../../tools/workers-test/test/workers"
     },
     {

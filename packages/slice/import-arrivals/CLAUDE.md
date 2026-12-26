@@ -27,7 +27,7 @@ The edition, its check and its publisher's moves are `slice/import-keeping`'s, w
 
 Seven rules a change must keep.
 
-1. Nothing is decided here of an edition, and no copy is kept of how a check came out: `keepEdition` places it, and `checkOutcome` is read each time by the turn the bringing in was given.
+1. Nothing is decided here of an edition, and no copy is kept of how a check came out: `keepEdition` places it, and its marks are read of the edition each time. A bringing in keeps only that the check it was handed to ended, and when, written in the commit that ends it by the turn it was given (`checkOutcome`): that call tells the last check alone, so a later one would else tell an old bringing in as ended anew.
 2. Only the publisher's own copy is asked, at the address a member gave or the one the case gives, and only as the act of a member. Every other address in a case is left alone.
 3. A docket that could not be read is never told as one where nothing changed, and one that lacks an entry read before is not read whole.
 4. Only a verified entry or signed text moves anything. A key that is not listed is said, and hides nothing.
@@ -43,7 +43,7 @@ Export classes: the watches, the entries and what was removed of them, exported;
 - **Its files** (`files.ts`, `opening.ts`): each is put under the bringing in's mark and kept in the commit that names it. What an archive or a file sent carries is told as soon as it is opened, before anything is taken out; one that held what was expunged since is left out; and what a member sent is taken out of its archives before any page is waited for. All is let go as the bringing in ends.
 - **Dockets** (`docket.ts`, `watching.ts`): each reading starts from the first entry, and judges again what was refused. How a key stands is worked out as it is told. A kind of entry not in `ENTRY_KINDS` is refused as one not read here.
 - **Expunging an entry** (`expunge.ts`) goes by its number, read or not: its words here, the moves drawn from it beneath, and whatever a page said that is being brought in. `gone_entry` then keeps an entry read later from bringing its words.
-- **What `slice/import` asks** (`registerArrivals`, in `start.ts`): whether a docket is watched, whether a new check waits for keys to be read, and that a publisher's words expunged there go from what is being brought in here too.
+- **What `slice/import` asks** (`registerArrivals`, in `start.ts`): whether a docket is watched, and whether a new check waits for keys to be read; it tells that a check has ended; and it has a publisher's words expunged there taken from what is being brought in here too.
 - **Two schedulers:** this package's hold wakes its own two consumers alone, so an act that leaves work for `slice/import-keeping` calls `armImportsHeld` as well (`armBoth`).
 - `outcome.ts`, `values.ts`, `shapes.ts`, `positions.ts` and `texts.ts` are the plumbing that `slice/import` has too, each its own.
 

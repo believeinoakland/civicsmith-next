@@ -312,8 +312,9 @@ export type FileGiven = {
  *  | being checked | the check it asked for ends (`CheckOutcome` of `slice/import-keeping`) | done |
  *  | being checked, done | the edition is expunged | failed, `edition_expunged` |
  *
- *  How the check stands is read each time, so nothing is said to be done, or to have recreated, that was not checked;
- *  and one that ended so keeps when it did, whatever later check there is. */
+ *  One being checked is done in the commit in which that check ends, and keeps when it did, whatever later check there
+ *  is. How the findings came out is read of the edition each time, so nothing is said to have recreated that was not
+ *  checked. */
 export type Bringing = {
   readonly bringing: BringingId;
   readonly by: Actor;

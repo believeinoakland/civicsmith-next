@@ -1,6 +1,6 @@
 # `w9-import-arrivals`: `slice/import-arrivals`, cut out above `slice/import`
 
-The last of the three pull requests of the family of `slice/import` ([`w9-import-contracts.md`](w9-import-contracts.md), "In what order"). How a case is brought in, the publisher's docket, and every item members are told have their own package, with their tables, tests and words. The code is moved. Contracts in bytes: `slice/import-arrivals` 47,651; `slice/import` 57,898, which was 96,410 (127,565 before the family was cut). None of the four is over 90,000, and no paper of the family is left in `splits/contracts/`.
+The last of the three pull requests of the family of `slice/import` ([`w9-import-contracts.md`](w9-import-contracts.md), "In what order"). How a case is brought in, the publisher's docket, and every item members are told have their own package, with their tables, tests and words. The code is moved. Contracts in bytes: `slice/import-arrivals` 47,707; `slice/import` 58,382, which was 96,410 (127,565 before the family was cut). None of the four is over 90,000, and no paper of the family is left in `splits/contracts/`.
 
 ## Met
 
@@ -15,15 +15,15 @@ The last of the three pull requests of the family of `slice/import` ([`w9-import
 
 ## Changed against the papers
 
-- `slice/import`: `registerCaseWatched` and `CaseWatched` are `registerArrivals` and `ArrivalsAbove`, one slot of three answers. `watched` is as on the paper. `awaited` says that a new check waits for a publisher's keys to be read, by which `importedEdition` tells it as being checked, and `acceptImported` and `fileMaterials` answer `not_yet_checked`, as before the cut. `forgets` drops what a publisher says of itself from what is being brought in, in the commit that expunges it. By the paper's slot alone the last two would have been lost.
-- `slice/import-arrivals`, `Bringing`: how a check stands is read each time, and one that ended keeps when it did. `checkOutcome` tells the last check alone, so a later one would otherwise tell an old bringing in as ended anew. `startImportArrivals` names `ArrivalsAbove`.
+- `slice/import`: `registerCaseWatched` and `CaseWatched` are `registerArrivals` and `ArrivalsAbove`, one slot of four. `watched` is as on the paper. `awaited` says that a new check waits for a publisher's keys to be read, by which `importedEdition` tells it as being checked, and `acceptImported` and `fileMaterials` answer `not_yet_checked`, as before the cut. `forgets` drops what a publisher says of itself from what is being brought in, in the commit that expunges it. `checked` tells, in the commit in which a check ends, that it ended. By the paper's slot alone `awaited` and `forgets` would have been lost, and a bringing in could not have kept when its check ended.
+- `slice/import`, `acceptancesRaised` refuses a text that is no position of its list (`position_malformed`), as the feed's producer did before the cut; the paper had it answer a page always, so such a position threw. Its `mark` is of the last thing raised of what weighs most.
+- `slice/import-arrivals`, `Bringing`: one being checked is done in the commit in which that check ends, and keeps when it did; on the paper this is written nowhere. `checkOutcome` tells the last check alone, so a later one would otherwise tell an old bringing in as ended anew, and `bringings` would list it again past its thirty days. How the findings came out is still read of the edition each time. `startImportArrivals` names `ArrivalsAbove`.
 
 ## Decided
 
-- `slice/import-arrivals`: `checkOutcome` answers a bringing in at once; `import-bring` then writes that it ended, with the check's time, and wants a wake for it. *Tradeoff:* one short run after each such check.
-- `slice/import-arrivals`: it has no hold on the record, so whether a document given by `completeWith` is released is told by file safety as it is read. One that goes out of use between the reading and the commit is still taken: its bytes are the case's own, by their digest.
+- `slice/import-arrivals`: it has no hold on the record, so whether a document given by `completeWith` is in use is asked of `intake/review` (`heldFrom`), before its bytes are read and again in the commit that adds them. One that went out of use in between is refused.
 - `slice/import-arrivals`: the reason of an entry's expunging is kept beside the entry (`gone_entry`), and the case's history tells the act, by whom and on what ground, as `ActAbove` has it.
-- `slice/import`: `mark` of `AcceptancesRaised` is made of the last move, the latest time that anything of it stands since, and whether one is suspended, so that a second finding suspended later is told anew.
+- `slice/import`: `mark` of `AcceptancesRaised` is made of the last suspension, else the last move, else the latest gap, by what weighs most, as the item's code is chosen. So a second finding suspended later is told anew, and a gap that comes and goes beside a newer edition leaves its item the same.
 - `slice/import`: its tests keep editions through `slice/import-keeping`, as `slice/import-lens`'s do, since `slice/import-arrivals` rests on it. What needs a publisher or a bringing in is proved in `slice/import-arrivals`.
 - `edge/words`: the vocabularies of what moved are named `import-arrivals`, with those under it. No screen asks for one yet.
 

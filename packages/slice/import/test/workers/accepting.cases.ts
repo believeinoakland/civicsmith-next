@@ -213,6 +213,28 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
+  "a gap that comes and goes beside a newer edition leaves what is raised of that edition the same thing": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { key, first, at } = await brought(w);
+    await w.accepts(at);
+    await w.kept(await pack(caseOf({}, first.document), key), key);
+    const raised = () => {
+      const [one] = w.raised();
+      return [one?.moves.length, one?.unstated, one?.mark];
+    };
+    const [, , mark] = raised();
+    await w.pass(DAY);
+    await w.checks(at, key, [{ key: key.key, revoked: true }]);
+    assert.deepEqual(raised(), [1, true, mark]);
+    await w.pass(DAY);
+    await w.checks(at, key, [{ key: key.key, revoked: false }]);
+    assert.deepEqual(raised(), [1, false, mark]);
+  },
+
   // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "an acceptance is suspended while a later check says its finding did not recreate, and a new gap is raised": async (

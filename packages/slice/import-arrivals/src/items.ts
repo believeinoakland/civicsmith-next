@@ -29,7 +29,7 @@ import { ENTRY_KINDS, entryRead, lastRead } from "./docket.ts";
 import { type Edition, editionOf, importedOf } from "./held.ts";
 import { DAY_MS, DOCKET_UNREAD_MS, ENDED_SHOWN_MS } from "./limits.ts";
 import { PACKAGE_NAME } from "./names.ts";
-import { accept, must, refuse } from "./outcome.ts";
+import { accept, type Judged, must, refuse } from "./outcome.ts";
 import { batches, orderAfter, positionAt } from "./positions.ts";
 import { type ArrivalsState, isSession } from "./state.ts";
 import { BRINGING, DOCKET, ENTRY, WATCH } from "./tables.ts";
@@ -388,28 +388,41 @@ async function raisedItem(state: ArrivalsState, ctx: CallContext, raised: Accept
 /** Each kind of thing that is told of, in the order they are told: what comes after a position, each with the position
  *  after it, `null` for the last, and what it tells the caller. */
 type Told = { readonly at: string | null; readonly item: Item | null };
-type Shelf = (state: ArrivalsState, ctx: CallContext, after: string | null) => AsyncGenerator<Told>;
+type Shelf = (
+  state: ArrivalsState,
+  ctx: CallContext,
+  after: string | null,
+) => Judged<AsyncGenerator<Told>, K.PositionMalformed>;
 /** A shelf of this package's own rows, by their column `n`. */
-const rowsOf = (
-  index: number,
-  rows: (state: ArrivalsState, after: number) => readonly Row[],
-  item: (state: ArrivalsState, ctx: CallContext, row: Row) => Item | null,
-): Shelf =>
-  async function* (state, ctx, after) {
+const rowsOf =
+  (
+    index: number,
+    rows: (state: ArrivalsState, after: number) => readonly Row[],
+    item: (state: ArrivalsState, ctx: CallContext, row: Row) => Item | null,
+  ): Shelf =>
+  (state, ctx, after) => {
     const list = ["items", index, ctx.caller];
-    const from = must(orderAfter(state, list, after, 0), "a position of the items");
-    for (const row of batches(from, (last) => rows(state, last)))
-      yield { at: positionAt(state, list, Number(row.n)), item: item(state, ctx, row) };
+    const from = orderAfter(state, list, after, 0);
+    if (!from.ok) return from;
+    async function* told(start: number): AsyncGenerator<Told> {
+      for (const row of batches(start, (last) => rows(state, last)))
+        yield { at: positionAt(state, list, Number(row.n)), item: item(state, ctx, row) };
+    }
+    return accept(told(from.value));
   };
 /** What `slice/import` says is raised, at that package's own positions. */
-const raisedOnes: Shelf = async function* (state, ctx, after) {
-  const { within } = state.given;
-  for (let at = after; ; ) {
-    const { items, next } = acceptancesRaised(within, at, 1);
-    for (const raised of items) yield { at: next, item: await raisedItem(state, ctx, raised) };
-    if (next === null) return;
-    at = next;
+const raisedOnes: Shelf = (state, ctx, after) => {
+  const pageAfter = (at: string | null) => acceptancesRaised(state.given.within, at, 1);
+  const first = pageAfter(after);
+  if (!first.ok) return first;
+  async function* told(page: K.ImportPage<AcceptancesRaised>): AsyncGenerator<Told> {
+    for (let { items, next } = page; ; ) {
+      for (const raised of items) yield { at: next, item: await raisedItem(state, ctx, raised) };
+      if (next === null) return;
+      ({ items, next } = must(pageAfter(next), "a position just answered"));
+    }
   }
+  return accept(told(first.value));
 };
 const SHELVES: readonly Shelf[] = [
   rowsOf(
@@ -445,7 +458,9 @@ export const producer = (state: ArrivalsState): ItemProducerSpec => ({
     const items: Item[] = [];
     let from = position ?? null;
     for (const [index, read] of [...SHELVES.entries()].slice(Number(shelf))) {
-      for await (const { at, item } of read(state, ctx, from)) {
+      const told = read(state, ctx, from);
+      if (!told.ok) return refuse(told.code as string as ForeignCode);
+      for await (const { at, item } of told.value) {
         if (item !== null) items.push(item);
         if (items.length < limit) continue;
         if (at !== null) return accept({ items, next: `${index}.${at}` });

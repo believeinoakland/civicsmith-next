@@ -1,5 +1,6 @@
 // Bringing a case in from files a member holds, whole or in part, and completing one that lacks something.
 import assert from "node:assert/strict";
+import { releaseHold, standingHolds, takeBackRelease } from "@civicsmith/intake-file-safety";
 import { limitToProjects } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import * as I from "@civicsmith/slice-import";
@@ -183,6 +184,32 @@ export const Cases = casesObject({
       did.filter((one) => one !== "checked"),
       ["document_added", "files_added", "brought_in"],
     );
+  },
+
+  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
+  // canon:343836 — A write over a stale base is never silently applied
+  "a document that goes out of use while its bytes are read completes nothing": async (state, env: CasesEnv) => {
+    const w = await world(state, env);
+    const packed = await pack(caseOf(), await newKey());
+    const altered = await tampered(packed, { [lease]: null });
+    const at = w.editionIn(await w.send(altered.parts));
+    const bytes = packed.files.get(lease) ?? assert.fail();
+    w.verdicts.set(sha256(bytes), ["Win.Test"]);
+    const document = await w.upload(bytes);
+    const complete = () => w.refused("ann", C.completeWith, { at, document });
+    assert.equal(await complete(), "document_not_wanted");
+    const { items } = await w.done("ann", standingHolds, { after: null, limit: 5 });
+    const hold = { hold: items[0]?.hold ?? assert.fail(), reason: "It is a false find." };
+    for (const who of ["ann", "bo"] as const) await w.done(who, releaseHold, hold);
+    let isBack: Promise<unknown> | null = null;
+    w.here.bucketDown = () => {
+      isBack ??= w.done("bo", takeBackRelease, hold);
+      return false;
+    };
+    assert.equal(await complete(), "document_not_wanted");
+    assert.notEqual(isBack, null);
+    await isBack;
+    assert.ok((await w.history(at)).every(({ did }) => did !== "document_added"));
   },
 
   // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included

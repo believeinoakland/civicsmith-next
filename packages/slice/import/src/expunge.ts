@@ -1,6 +1,5 @@
-// Removing for good what may not be held of an imported case: an edition whole; what a member wrote on one; or what its
-// publisher said of itself; or one document. That it was done stays, by whom, when
-// and on what ground.
+// Removing for good what may not be held of an imported case: an edition whole; what a member wrote on one; what its
+// publisher said of itself; or one document. That it was done stays, by whom, when and on what ground.
 
 import { documentFacts, type InformationId } from "@civicsmith/intake-capture";
 import type { DemandKindUnlisted } from "@civicsmith/intake-withholding";

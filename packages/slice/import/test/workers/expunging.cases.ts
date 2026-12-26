@@ -233,6 +233,7 @@ export const Cases = casesObject({
     const above: C.ArrivalsAbove = {
       watched: () => true,
       awaited: (edition) => isAwaited && edition === id,
+      checked: () => {},
       forgets: (_tx, imported) => {
         forgotten.push(imported);
         if (forgotten.length === 1) throw new Error("it could not");

@@ -77,8 +77,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   });
   const { held, writing } = value(startImportKeeping({ ...w.gives, ...w.holdsOf(IMPORT_KEEPING_PACKAGE) }));
   const { importing, within } = value(C.startImport({ ...w.gives, ...w.holdsOf(C.IMPORT_PACKAGE), held, writing }));
-  const { writtenOn = () => null, arrivals = { watched: () => false, awaited: () => false, forgets: () => {} } } =
-    options;
+  const {
+    writtenOn = () => null,
+    arrivals = { watched: () => false, awaited: () => false, checked: () => {}, forgets: () => {} },
+  } = options;
   if (writtenOn !== null) value(C.registerWrittenOn(within, writtenOn));
   if (arrivals !== null) value(C.registerArrivals(within, arrivals));
   value(registerRestingReader(w.withholding, IMPORT_KEEPING_PACKAGE.name, importsResting(held)));
@@ -188,7 +190,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     (await done(who, C.importHistory, { imported: at.imported, after: null, limit: 200 })).items;
   const changes = () => C.importChangesAfter(importing, null, 500).items;
   /** What is raised on the acceptances here, for the package that tells of it. */
-  const raised = () => C.acceptancesRaised(within, null, 200).items;
+  const raised = () => value(C.acceptancesRaised(within, null, 200)).items;
 
   // ---- the acts ----
 

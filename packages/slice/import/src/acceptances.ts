@@ -10,7 +10,7 @@ import type * as C from "../contract.ts";
 import { editionAddress } from "./addresses.ts";
 import { Eyes, flagsNow } from "./flags.ts";
 import { type Edition, editionOf, findingHeld, gapsHeld, isCaveat, raisedSince, saysOf } from "./held.ts";
-import { accept, must, refuse } from "./outcome.ts";
+import { accept, refuse } from "./outcome.ts";
 import { batches, orderAfter, positionAt } from "./positions.ts";
 import { ImportState, runIn, withinOf } from "./state.ts";
 import { ACCEPTED, DONE, KEPT, STATED } from "./tables.ts";
@@ -41,11 +41,20 @@ function raisedOn(state: ImportState, edition: Edition): C.AcceptancesRaised | n
   const unstated = rows.filter((one) => one.suspended === null && unstatedOf(state, one).length > 0);
   if (suspended.length === 0 && moves.size === 0 && unstated.length === 0) return null;
   const numbers = [...moves.keys()].sort((a, b) => a - b);
+  const suspensions = suspended.map((one) => String(one.suspended)).sort();
   const sinces = [
-    ...suspended.map((one) => String(one.suspended)),
+    ...suspensions,
     ...[...moves.values()].map(({ seenAt }) => seenAt as string),
     ...unstated.map((one) => unstatedSince(state, one)),
   ].sort();
+  const gapsSince = unstated.flatMap((one) => unstatedOf(state, one).map(({ since }) => since as string)).sort();
+  // A suspension and a gap may be of one instant, so each is marked as what it is.
+  const last =
+    suspensions.length > 0
+      ? `suspended ${suspensions.at(-1)}`
+      : numbers.length > 0
+        ? `move ${numbers.at(-1)}`
+        : `gap ${gapsSince.at(-1)}`;
   return {
     edition,
     accepted: rows.length,
@@ -54,14 +63,15 @@ function raisedOn(state: ImportState, edition: Edition): C.AcceptancesRaised | n
     unstated: unstated.length > 0,
     acceptedBy: acceptedBy(rows),
     since: sinces[0] as Instant,
-    mark: sha256(`${numbers.at(-1) ?? 0} ${sinces.at(-1)} ${suspended.length > 0}`).slice(0, 16),
+    mark: sha256(last).slice(0, 16),
   };
 }
 export const acceptancesRaised: typeof C.acceptancesRaised = (hold, after, limit) => {
   const state = withinOf(hold);
-  const from = must(orderAfter(state, "raised", after, 0), "a position of what is raised");
+  const from = orderAfter(state, "raised", after, 0);
+  if (!from.ok) return from;
   const most = limitOf(limit);
-  const rows = batches(from, (last) =>
+  const rows = batches(from.value, (last) =>
     state.rows(
       sql`SELECT n, edition FROM ${DONE} WHERE n > ${last} AND did = 'brought_in' AND edition IN (SELECT edition FROM ${ACCEPTED} WHERE withdrawn IS NULL) ORDER BY n LIMIT 100`,
     ),
@@ -72,11 +82,11 @@ export const acceptancesRaised: typeof C.acceptancesRaised = (hold, after, limit
     const edition = editionOf(state, String(row.edition));
     const raised = edition === null ? null : raisedOn(state, edition);
     if (raised === null) continue;
-    if (items.length === most) return { items, next: positionAt(state, "raised", last) };
+    if (items.length === most) return accept({ items, next: positionAt(state, "raised", last) });
     items.push(raised);
     last = Number(row.n);
   }
-  return { items, next: null };
+  return accept({ items, next: null });
 };
 
 /** The gaps of what a row accepted that no act on it stated. */
