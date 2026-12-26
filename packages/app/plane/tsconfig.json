@@ -149,6 +149,9 @@
       "path": "../../kernel/work"
     },
     {
+      "path": "../../slice/action-keeping"
+    },
+    {
       "path": "../../slice/ai-accounts"
     },
     {
