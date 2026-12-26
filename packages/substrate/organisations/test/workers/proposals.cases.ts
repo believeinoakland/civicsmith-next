@@ -136,7 +136,7 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   "a proposed person whose name holds a telephone number or a street address is refused, and the proposal stays open":
     async (s) => {
       const w = await world(s);

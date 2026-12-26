@@ -151,6 +151,7 @@ import {
   holderOf as holderOfImpl,
   lineKinds as lineKindsImpl,
   lineReader as lineReaderImpl,
+  officeActsMark as officeActsMarkImpl,
   officeReadAs as officeReadAsImpl,
   overlapKinds as overlapKindsImpl,
   partiesForOf as partiesForImpl,
@@ -934,6 +935,16 @@ export const correctOffice: Op<
  *  itself (rule: an office). It answers at once. Internal: it applies no sight. */
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export const officeReadAs: (organisations: Organisations, office: EntityId) => EntityId = officeReadAsImpl;
+
+/** Takes the handle and an office, and answers at once a mark of the acts by which `officeReadAs` reads it, opaque:
+ *  another once an act was kept on it or on an office its corrections lead to, and the same while none was; one that
+ *  leaves an office as it was is not kept. It is never again one it was before, so an office corrected and confirmed
+ *  again between two looks is told too. For an id with no act it is a mark like any other, and in a team's copy put
+ *  back it is the same. By it a package above that rests on how an office is read knows that this may have changed.
+ *  Internal: it applies no sight, and is told to nobody. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+export const officeActsMark: (organisations: Organisations, office: EntityId) => string = officeActsMarkImpl;
 
 // ---- reads of lines and structure ----
 
