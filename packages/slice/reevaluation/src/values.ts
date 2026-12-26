@@ -8,6 +8,7 @@ import {
   type Refused,
   sha256,
 } from "@civicsmith/kernel-grammar";
+import { parseDraftMark } from "@civicsmith/kernel-work";
 import type { UNDERSTANDING_PAGE_MAX, TEXT_MAX as UNDERSTANDING_TEXT_MAX } from "@civicsmith/slice-understanding";
 
 // The bounds of `slice/understanding`, held here by its types, so that the compiler keeps the two in step.
@@ -48,6 +49,19 @@ export const parser =
     Object.entries(fields).every(([key, check]) => Object.hasOwn(input, key) && check(input[key]))
       ? accept(input as A)
       : refuse("arguments_malformed");
+
+/** One or more texts. */
+export const someTexts: Check = (value) => Array.isArray(value) && value.length > 0 && value.every(text);
+export const ground: Check = (value) =>
+  isObject(value) &&
+  (value.ground === "unlawful_to_hold" ||
+    value.ground === "confidential" ||
+    (value.ground === "court_order" && text(value.order)) ||
+    (value.ground === "lawful_demand" && text(value.demandKind) && text(value.demand)));
+export const wording: Check = (value) => isObject(value) && text(value.words) && parseDraftMark(value.drafted).ok;
+/** What to expunge from: the acts named, or something purged. */
+export const what: Check = (value) =>
+  isObject(value) && Object.keys(value).length === 1 && ("acts" in value ? someTexts(value.acts) : text(value.purged));
 
 /** A text as it was written, the space around it dropped; `null` for one that is blank, too long or can't be kept. */
 export function lineOf(value: string, most: number): string | null {

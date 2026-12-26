@@ -1,9 +1,14 @@
 // Starting: what is registered with other packages, every op provided, and the handle made.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
+import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
+import { expungeRun, recordRun } from "./acts.ts";
+import { movesConsumer } from "./consumer.ts";
 import * as D from "./declare.ts";
-import { reevaluationOfRun } from "./reads.ts";
+import { producer } from "./items.ts";
+import { reachedFromRun, reevaluationOfRun, reevaluationsRun, reevaluationWordsRun } from "./reads.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -12,7 +17,10 @@ type Registered = { readonly ok: true } | { readonly ok: false; readonly code: s
 export const startReevaluation: typeof C.startReevaluation = (start) => {
   const state = new State(start);
   const held: object = state;
-  const registrations: readonly (readonly [string, () => Registered])[] = [];
+  const registrations: readonly (readonly [string, () => Registered])[] = [
+    ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
+    ["kernel/scheduler", () => registerConsumer(start.scheduler, movesConsumer(state))],
+  ];
   for (const [name, register] of registrations) {
     const done = register();
     if (!done.ok) return refuse("registration_refused", { package: name, packageCode: done.code });
@@ -33,7 +41,15 @@ export const startReevaluation: typeof C.startReevaluation = (start) => {
       null,
       null,
     );
-  const provided = [provide(D.reevaluationOf, D.PARSE.reevaluationOf, reevaluationOfRun)];
+  const { PARSE } = D;
+  const provided = [
+    provide(D.reevaluationOf, PARSE.reevaluationOf, reevaluationOfRun),
+    provide(D.reevaluations, PARSE.reevaluations, reevaluationsRun),
+    provide(D.reachedFrom, PARSE.reachedFrom, reachedFromRun),
+    provide(D.reevaluationWords, PARSE.reevaluationWords, reevaluationWordsRun),
+    provide(D.recordReevaluation, PARSE.recordReevaluation, recordRun),
+    provide(D.expungeFromReevaluations, PARSE.expungeFromReevaluations, expungeRun),
+  ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.Reevaluating);
 };

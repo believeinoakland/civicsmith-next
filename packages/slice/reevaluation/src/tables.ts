@@ -6,18 +6,22 @@
 //   note          the words of that act
 //   closed        a cause that an act closed, whole but for the words of others that it told of
 //   closed_thing  what a closed cause was reached through, by id, so that something purged or expunged finds its notes;
-//                 `stood` says that it was a document or an account the record held as the note was written
+//                 `stood` is 1 where the record held it as a thing that can be purged as the note was written, 2 where
+//                 that was a document or an account, whose words a note may repeat, and else 0
 //   answered      an event under the record's flag that an act answered
 //   met           when the consumer first met a cause
 //   fall          how many times a strength fell, and at what letter it was last seen
 //   rests         which question rests on what, and in which published cases it is a finding; made from what the
 //                 packages beneath answer, and made again wherever one of them moves
-//   looked        when a question was last looked at whole
+//   looked        when a question was last looked at whole, and whether anything stood on it then; since when it waits
+//                 to be looked at again, and how often it was asked to, so that a look never answers for a later move
 //   contesting    the filings that contest an edition, as the docket's feed has told
-//   edition       which case and number an imported edition's own id stands for, as import's feed has told
+//   edition       which case and number an imported edition's own id stands for, and how many flags are open on it, as
+//                 import's feed has told
 //   told          both feeds of this package's own changes
+//   removal       that a member had notes expunged, and why; only ever added to
 //   under_hold    what was expunged while a hold stood
-//   leaving       a document expunged whose notes wait for the release of a hold
+//   leaving       a document or an account expunged whose notes are still to go, and when that was last tried
 //   kept          how far each feed was read, and the secret positions are sealed under
 import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./values.ts";
@@ -107,7 +111,7 @@ export const RESTS = table(
 export const LOOKED = table(
   "looked",
   (t) => [
-    sql`CREATE TABLE ${t} (question TEXT PRIMARY KEY, at TEXT, owed TEXT, held_back INTEGER NOT NULL DEFAULT 0)`,
+    sql`CREATE TABLE ${t} (question TEXT PRIMARY KEY, at TEXT, owed TEXT, asked INTEGER NOT NULL DEFAULT 0, stands INTEGER NOT NULL DEFAULT 0, held_back INTEGER NOT NULL DEFAULT 0)`,
     sql`CREATE INDEX ${t}_in_turn ON ${t} (at)`,
   ],
   { ...OF_A_QUESTION, ...STAYS },
@@ -123,7 +127,7 @@ export const CONTESTING = table(
 export const EDITION = table(
   "edition",
   (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT PRIMARY KEY, imported TEXT NOT NULL, number INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (edition TEXT PRIMARY KEY, imported TEXT NOT NULL, number INTEGER NOT NULL, flags INTEGER NOT NULL DEFAULT 0)`,
     sql`CREATE INDEX ${t}_by_case ON ${t} (imported)`,
   ],
   STAYS,
@@ -135,6 +139,13 @@ export const TOLD = table(
   ],
   { ...OF_A_QUESTION, ...STAYS },
 );
+export const REMOVAL = table(
+  "removal",
+  (t) => [
+    sql`CREATE TABLE ${t} (removal TEXT PRIMARY KEY, by_actor TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, reason TEXT NOT NULL)`,
+  ],
+  { mode: "append-only", key: ["removal"] },
+);
 export const UNDER_HOLD = table(
   "under_hold",
   (t) => [
@@ -144,7 +155,7 @@ export const UNDER_HOLD = table(
 );
 export const LEAVING = table(
   "leaving",
-  (t) => [sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, ground TEXT NOT NULL, by_actor TEXT NOT NULL)`],
+  (t) => [sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, ground TEXT NOT NULL, by_actor TEXT NOT NULL, tried TEXT)`],
   STAYS,
 );
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], STAYS);
@@ -162,6 +173,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CONTESTING,
   EDITION,
   TOLD,
+  REMOVAL,
   UNDER_HOLD,
   LEAVING,
   KEPT,

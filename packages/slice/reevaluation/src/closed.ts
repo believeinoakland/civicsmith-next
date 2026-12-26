@@ -1,10 +1,12 @@
 // The causes members closed: what is kept of each as it is closed, whether one is closed, and which a call may be told
-// of. It alone reads and writes `closed`, `closed_thing`, `answered` and `reevaluation`.
+// of. It alone reads and writes `closed`, `closed_thing`, `answered` and
+// `reevaluation`, and writes `note`.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { bundleHeld, heldAndVisible } from "@civicsmith/kernel-record";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { LegTarget } from "@civicsmith/slice-basis";
+import { materialHeld } from "@civicsmith/slice-content";
 import { type CandidateAct, type CandidateId, candidateHistory } from "@civicsmith/slice-contradiction";
 import { readFiling } from "@civicsmith/slice-docket";
 import type { Written } from "@civicsmith/slice-understanding";
@@ -24,6 +26,45 @@ const idsIn = ({ legs, code, says, thing }: HeldCause): readonly string[] => {
   const event = code === "record_flagged" ? [(says.event as { source: string }).source] : [];
   return [...new Set([...own, ...event, ...legs.flatMap(({ target }) => idsOf(target))])];
 };
+/** Whether the record holds a thing that can be purged or expunged by itself: a bundle, or a member's account. */
+const stillHeld = (state: State, id: string): boolean =>
+  bundleHeld(state.given.record, id as Id<string>) ||
+  materialHeld(state.given.contents, id as Id<string>)?.is === "observation";
+/** The acts whose notes may repeat a document or an account that was expunged. */
+export const notesOn = (state: State, id: string): readonly string[] =>
+  state
+    .rows(sql`SELECT t.act FROM ${CLOSED_THING} t JOIN ${NOTE} n ON n.act = t.act WHERE t.id = ${id} AND t.stood = 2`)
+    .map(({ act }) => String(act));
+/** The acts whose notes are withheld from everybody since something that one of their causes was reached through was
+ *  purged; none for a thing still held, and none for one that was never held by itself. */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export const notesOnPurged = (state: State, id: string): readonly string[] =>
+  stillHeld(state, id)
+    ? []
+    : state
+        .rows(
+          sql`SELECT t.act FROM ${CLOSED_THING} t JOIN ${NOTE} n ON n.act = t.act WHERE t.id = ${id} AND t.stood > 0`,
+        )
+        .map(({ act }) => String(act));
+/** Whether an act's note is still held, and on which question. */
+export function noteHeld(state: State, act: string): string | null {
+  const [row] = state.rows(sql`SELECT question FROM ${NOTE} WHERE act = ${act}`);
+  return row === undefined ? null : String(row.question);
+}
+/** Keeps that a member looked again, and what they noted, in the transaction of the act. */
+export function keepAct(
+  tx: Transaction,
+  made: { readonly act: string; readonly question: string; readonly by: Actor; readonly at: Instant },
+  note: { readonly words: string; readonly drafted: unknown },
+): void {
+  const { act, question, by, at } = made;
+  const drafted = note.drafted === null ? null : written(note.drafted);
+  runIn(
+    tx,
+    sql`INSERT INTO ${REEVALUATION} (act, question, by_actor, at, drafted) VALUES (${act}, ${question}, ${by}, ${at}, ${drafted})`,
+  );
+  runIn(tx, sql`INSERT INTO ${NOTE} (act, question, words) VALUES (${act}, ${question}, ${note.words})`);
+}
 /** Keeps that an act closed these causes and answered these events, in the transaction of the act. What another member
  *  wrote is never kept with a cause: it is read where it stands. */
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
@@ -41,12 +82,14 @@ export function keepClosed(
       tx,
       sql`INSERT INTO ${CLOSED} (question, cause, act, code, thing, since, held) VALUES (${question}, ${one.cause}, ${act}, ${one.code}, ${one.thing}, ${one.since}, ${written(held)})`,
     );
-    const documents = new Set(one.legs.flatMap(({ target }) => (target.kind === "content" ? [target.document] : [])));
+    const documents = new Set<string>(
+      one.legs.flatMap(({ target }) => (target.kind === "content" ? [target.document] : [])),
+    );
     for (const id of idsIn(one)) {
-      const stood = documents.has(id as Id<string>) && bundleHeld(state.given.record, id as Id<string>);
+      const stood = !stillHeld(state, id) ? 0 : documents.has(id) ? 2 : 1;
       runIn(
         tx,
-        sql`INSERT INTO ${CLOSED_THING} (id, act, question, stood) VALUES (${id}, ${act}, ${question}, ${stood ? 1 : 0}) ON CONFLICT DO NOTHING`,
+        sql`INSERT INTO ${CLOSED_THING} (id, act, question, stood) VALUES (${id}, ${act}, ${question}, ${stood}) ON CONFLICT (id, act) DO UPDATE SET stood = max(stood, excluded.stood)`,
       );
     }
   }
@@ -186,8 +229,8 @@ export async function actRead(
     if (told === null) return null;
     causes.push(told);
   }
-  const stood = state.rows(sql`SELECT id FROM ${CLOSED_THING} WHERE act = ${act} AND stood = 1`);
-  const gone = stood.some(({ id }) => !bundleHeld(state.given.record, String(id) as Id<string>));
+  const stood = state.rows(sql`SELECT id FROM ${CLOSED_THING} WHERE act = ${act} AND stood = 2`);
+  const gone = stood.some(({ id }) => !stillHeld(state, String(id)));
   const words = row.words === null || gone ? null : String(row.words);
   const drafted = row.drafted === null ? null : readBack<Written["drafted"]>(row.drafted);
   return {
@@ -197,6 +240,19 @@ export async function actRead(
     note: { act: act as Written["act"], words, drafted },
     causes,
   };
+}
+/** The acts recorded on a question, newest first, those before one of them where one is given. */
+export const actsOn = (state: State, question: string, before: string | null = null): readonly string[] => {
+  const from = before === null ? [] : state.rows(sql`SELECT n FROM ${REEVALUATION} WHERE act = ${before}`);
+  const n = before === null ? Number.MAX_SAFE_INTEGER : Number(from[0]?.n ?? 0);
+  return state
+    .rows(sql`SELECT act FROM ${REEVALUATION} WHERE question = ${question} AND n < ${n} ORDER BY n DESC`)
+    .map(({ act }) => String(act));
+};
+/** The question an act was recorded on. */
+export function questionOfAct(state: State, act: string): string | null {
+  const [row] = state.rows(sql`SELECT question FROM ${REEVALUATION} WHERE act = ${act}`);
+  return row === undefined ? null : String(row.question);
 }
 /** Whether the call sees what each leg of a question names, by the target, for `actRead`. */
 export const seenNow = (legs: readonly LegHeld[]): ReadonlyMap<string, boolean> =>
@@ -211,9 +267,8 @@ export async function closedShown(
 ): Promise<readonly C.CauseClosed[]> {
   const now = seenNow(legs);
   const all: C.CauseClosed[] = [];
-  const acts = state.rows(sql`SELECT act FROM ${REEVALUATION} WHERE question = ${question} ORDER BY n DESC`);
-  for (const { act } of acts) {
-    const read = await actRead(state, ctx, String(act), now);
+  for (const act of actsOn(state, question)) {
+    const read = await actRead(state, ctx, act, now);
     if (read === null) continue;
     all.push(...read.causes.map((cause) => ({ cause, by: read.by, at: read.at, note: read.note })));
     if (all.length >= CLOSED_SHOWN) break;

@@ -450,6 +450,7 @@ async function contested({ state, ctx }: Reading, question: string, editions: re
           since,
           says: { edition: { case: at.case, edition: at.edition }, filing: filing as FilingId },
           told: isSystem(ctx) || (await call(state.given.ops, ctx, readFiling, { filing })).ok,
+          about: signedAt(state, at)?.chain.get(question) ?? null,
         }),
       );
   return causes;
@@ -489,6 +490,30 @@ async function weakened({ state, ctx }: Reading, question: string, editions: rea
     if (isUnread) unread.push({ of: "edition", edition, about });
   }
   return { causes, unread, strengths };
+}
+
+/** Of a look, what comes through some of the legs alone, and what is about the finding itself where it is asked for. */
+export function narrowed(
+  look: Look,
+  comes: {
+    readonly through: (leg: LegHeld) => boolean;
+    /** Of a cause about the finding itself, and of an edition that couldn't be read. */
+    readonly itself: (about: string | null, edition: EditionRef | null) => boolean;
+  },
+): Look {
+  const editionOf = ({ says }: HeldCause) => (says.edition ?? null) as EditionRef | null;
+  return {
+    ...look,
+    causes: look.causes.flatMap((one) => {
+      if (one.code === "record_flagged") return [];
+      if (one.legs.length === 0) return comes.itself(one.about, editionOf(one)) ? [one] : [];
+      const legs = one.legs.filter(comes.through);
+      return legs.length === 0 ? [] : [{ ...one, legs }];
+    }),
+    unread: look.unread.filter((one) =>
+      one.of === "leg" ? comes.through(one.leg) : comes.itself(one.about, one.edition),
+    ),
+  };
 }
 
 /** Looks at a question whole, as the call may see it. */

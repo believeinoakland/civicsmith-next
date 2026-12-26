@@ -1,0 +1,122 @@
+// A member looks again: what closes, for whom, until when, and what becomes of the record's own flag.
+import assert from "node:assert/strict";
+import { MINUTE } from "@civicsmith/clock";
+import { withdrawLeg } from "@civicsmith/slice-citing";
+import { reopenQuestion, setQuestionAside } from "@civicsmith/slice-inquiry";
+import { readQuestion } from "@civicsmith/slice-question-reading";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { recordReevaluation, reevaluationWords } from "../../contract.ts";
+import { asked, looksAgain, onDocument, onQuestion, one, rest, seenOf, told } from "./support.ts";
+import { MINE, type World, world } from "./world.ts";
+
+/** What a member could close now, by its ids. */
+const ids = async (w: World, question: string, who: "ann" | "bo" = "ann") =>
+  (await told(w, question, who)).causes.map(({ cause }) => cause);
+const note = (words: string) => ({ words, drafted: null });
+
+export const Cases = casesObject({
+  // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
+  // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+  // canon:m3nb22 — A count is a disclosure
+  "a cause closed stays closed until its thing moves again, and the flag goes with its last event": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const kept = await w.read("No vote was held.\n");
+    const beneath = await asked(w, "Was it signed?");
+    await rest(w, beneath, onDocument(await w.read("It was signed.\n")), { letter: "D" });
+    const above = await asked(w, "Did the Board keep its own rules?");
+    await rest(w, above, onQuestion(beneath));
+    await w.limit(kept, [MINE]);
+    await rest(w, above, onDocument(kept), { letter: "D", limited: true });
+    const setAside = async () => {
+      w.clock.advance(MINUTE);
+      const reason = "Nobody has them.";
+      const seen = await seenOf(w, beneath);
+      await w.done("ann", setQuestionAside, { question: beneath, seen, to: "deferred", reason });
+      await w.settle();
+    };
+
+    await setAside();
+    const first = await ids(w, above);
+    assert.equal(first.length, 1);
+    const empty = { question: above, causes: first, note: note(" ") };
+    assert.equal(await w.refused("ann", recordReevaluation, empty), "text_malformed");
+    const { closed } = await w.done("ann", recordReevaluation, { ...empty, note: note("I looked: it stands.") });
+    assert.deepEqual(closed, first);
+    // Of two members who close one cause the second is refused.
+    assert.equal(await w.refused("bo", recordReevaluation, { ...empty, note: note("So did I.") }), "cause_unknown");
+    const after = await told(w, above, "bo");
+    assert.deepEqual([after.codes, after.closed.map((its) => [its.cause.why, its.by, its.note.words])], [
+      [],
+      [["set_aside", "ann", "I looked: it stands."]],
+    ]);
+
+    // It moves again, twice: each move is a cause of its own.
+    w.clock.advance(MINUTE);
+    const again = { reason: "Found.", acknowledged: [] };
+    await w.done("ann", reopenQuestion, { question: beneath, seen: await seenOf(w, beneath), ...again });
+    await w.settle();
+    await setAside();
+    const second = await told(w, above, "bo");
+    assert.ok(second.codes.includes("set_aside"));
+    assert.ok(!second.causes.some(({ cause }) => first.includes(cause)));
+
+    // Bo doesn't see the document out of use. He closes what he sees, and the flag stands for whoever sees that.
+    await w.hold("No vote was held.\n");
+    assert.ok(!(await told(w, above, "bo")).codes.includes("out_of_use"));
+    const its = await ids(w, above, "bo");
+    await w.done("bo", recordReevaluation, { question: above, causes: its, note: note("Nothing changes.") });
+    assert.deepEqual((await told(w, above, "bo")).codes, []);
+    assert.deepEqual((await told(w, above)).codes, ["out_of_use"]);
+    await looksAgain(w, above, "It was a copy.");
+    assert.deepEqual((await told(w, above)).codes, []);
+    // What ann closed bo isn't told of, nor of her note.
+    const words = async (who: "ann" | "bo") =>
+      (await w.done(who, reevaluationWords, { question: above, after: null, limit: 10 })).items.map(
+        ({ written }) => written.words,
+      );
+    assert.deepEqual(await words("ann"), ["It was a copy.", "Nothing changes.", "I looked: it stands."]);
+    assert.deepEqual(await words("bo"), ["Nothing changes.", "I looked: it stands."]);
+    const page = { question: above, limit: 1 };
+    const newest = await w.done("bo", reevaluationWords, { ...page, after: null });
+    const last = await w.done("bo", reevaluationWords, { ...page, after: newest.next });
+    assert.deepEqual([last.items[0]?.written.words, last.next], ["I looked: it stands.", null]);
+    assert.equal(await w.refused("ann", reevaluationWords, { ...page, after: "2" }), "position_malformed");
+  },
+
+  "a fall that was closed is told again once the strength has recovered and falls anew": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read("No vote was held.\n");
+    const beneath = await asked(w, "Was it put to a vote?");
+    await rest(w, beneath, onDocument(document), { letter: "D" });
+    const above = await asked(w, "Did the Board keep its own rules?");
+    await rest(w, above, onQuestion(beneath));
+    const top = await asked(w, "Is the lease sound?");
+    await rest(w, top, onQuestion(above));
+    const falls = async () => {
+      w.clock.advance(MINUTE);
+      const legs = (await w.done("ann", readQuestion, { question: beneath })).basis.legs;
+      const reason = "It is another lease.";
+      for (const { leg } of legs) await w.done("ann", withdrawLeg, { question: beneath, leg, reason });
+      await w.settle();
+    };
+    await falls();
+    const first = one((await told(w, above)).causes, "rests_on_weaker");
+    assert.deepEqual((await told(w, top)).codes, []);
+    await looksAgain(w, above, "It doesn't matter.");
+    assert.deepEqual((await told(w, above)).codes, []);
+    // Once somebody looked at it there, it is told one step further up.
+    assert.deepEqual((await told(w, top)).codes, ["rests_on_weaker"]);
+    await w.settle();
+    assert.deepEqual((await told(w, above)).codes, []);
+
+    await rest(w, beneath, onDocument(document), { letter: "D" });
+    await w.settle();
+    assert.deepEqual((await told(w, top)).codes, []);
+    await falls();
+    const second = one((await told(w, above)).causes, "rests_on_weaker");
+    assert.notEqual(second.cause, first.cause);
+  },
+});

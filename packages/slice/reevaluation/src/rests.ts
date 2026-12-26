@@ -34,3 +34,16 @@ export function questionsOn(state: State, ids: readonly string[], how: How | nul
       if (how === null || row.how === how) found.add(String(row.question));
   return [...found].sort();
 }
+
+/** The questions such a move reaches, with every question that rests on one of those: each may read weaker by it, however
+ *  far up it stands. What is told of the higher ones is `lookAt`'s to judge. */
+export function questionsAbove(state: State, ids: readonly string[]): readonly string[] {
+  const all = new Set<string>();
+  for (
+    let next = questionsOn(state, ids);
+    next.length > 0;
+    next = questionsOn(state, next).filter((one) => !all.has(one))
+  )
+    for (const one of next) all.add(one);
+  return [...all].sort();
+}
