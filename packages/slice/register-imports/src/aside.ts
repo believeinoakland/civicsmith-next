@@ -17,8 +17,13 @@ export type AsideEntry = {
   readonly came?: RowArrived;
   readonly covered?: RowCovered["row"];
 };
-type Block = { readonly first: RowKnown; readonly last: RowKnown; readonly offset: number; readonly length: number };
-type Piece = { readonly digest: Sha256Hex; readonly blocks: readonly Block[] };
+export type Block = {
+  readonly first: RowKnown;
+  readonly last: RowKnown;
+  readonly offset: number;
+  readonly length: number;
+};
+export type Piece = { readonly digest: Sha256Hex; readonly blocks: readonly Block[] };
 
 /** About how many bytes a block holds; one ends only where the next row is told otherwise, so rows of one `RowKnown` in
  *  a piece are never parted. */
@@ -73,7 +78,7 @@ export const notePiece = (tx: Transaction, run: string, what: PieceOf, made: Pie
   if (made === null) return;
   runIn(
     tx,
-    sql`INSERT INTO ${PIECE} (digest, run, what, n, blocks, gone) VALUES (${made.digest}, ${run}, ${what}, ${made.n}, ${JSON.stringify(made.blocks)}, 0) ON CONFLICT (digest) DO UPDATE SET gone = 0`,
+    sql`INSERT INTO ${PIECE} (digest, run, what, n, blocks, gone) VALUES (${made.digest}, ${run}, ${what}, ${made.n}, ${JSON.stringify(made.blocks)}, 0) ON CONFLICT (digest) DO UPDATE SET gone = 0, blocks = excluded.blocks`,
   );
 };
 /** Lets go of what a run set aside, of one kind or of all, in the commit in which it is done with: its rows are read by
@@ -98,6 +103,19 @@ export async function clearPieces(state: State, most: number): Promise<number> {
   return cleared;
 }
 
+/** The entries of one block of a piece. */
+export async function blockOf(state: State, piece: Piece, block: Block): Promise<readonly AsideEntry[]> {
+  const got = await readFile(state.given.derived, piece.digest, block);
+  if (!got.ok) {
+    if (got.code === "files_unavailable") throw new FilesAway(got.code);
+    must(got, "a piece set aside");
+    return [];
+  }
+  return textIn(got.value.bytes)
+    .split("\n")
+    .filter((line) => line !== "")
+    .map((line) => JSON.parse(line) as AsideEntry);
+}
 /** The pieces of a run, read block by block. It keeps in memory the last block read of each, and nothing longer. */
 export class Aside {
   private readonly read = new Map<string, readonly AsideEntry[]>();
@@ -116,16 +134,7 @@ export class Aside {
     const held = this.read.get(name);
     if (held !== undefined) return held;
     for (const other of this.read.keys()) if (other.startsWith(piece.digest)) this.read.delete(other);
-    const got = await readFile(this.state.given.derived, piece.digest, block);
-    if (!got.ok) {
-      if (got.code === "files_unavailable") throw new FilesAway(got.code);
-      must(got, "a piece set aside");
-      return [];
-    }
-    const entries = textIn(got.value.bytes)
-      .split("\n")
-      .filter((line) => line !== "")
-      .map((line) => JSON.parse(line) as AsideEntry);
+    const entries = await blockOf(this.state, piece, block);
     this.read.set(name, entries);
     return entries;
   }

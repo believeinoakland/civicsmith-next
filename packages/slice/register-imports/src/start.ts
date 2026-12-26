@@ -14,11 +14,14 @@ import type * as C from "../contract.ts";
 import { importsConsumer, upkeepConsumer } from "./consumers.ts";
 import * as D from "./declare.ts";
 import { forgetter } from "./forgetting.ts";
+import { againRun, importRun, setEndRun, setWatchedRun, stopRun, takeOverRun } from "./imports.ts";
 import { planRun, prefillRun, readPlanRun, stopCountingRun } from "./plans.ts";
 import { fileInHand, isUnderWay, lastRunOf, runOf, workOf } from "./runs.ts";
 import { importSeen, isMaker, State, sees, standingFrom } from "./state.ts";
 import { ALERT, ASKED, IMPORT, READING } from "./tables.ts";
-import { accept, orNothing, parsed, refuse, textOrNull } from "./values.ts";
+import { importsRun, readingRowsRun, readingsRun } from "./told.ts";
+import { accept, orNothing, refuse, textOrNull } from "./values.ts";
+import { expungeWordsRun } from "./words.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
 
@@ -60,8 +63,8 @@ const importsSeen =
       );
       return [
         {
-          parts: orNothing<readonly string[]>(row.parts),
-          filter: parsed(row.filter),
+          parts: held.parts,
+          filter: held.filter,
           last:
             last === undefined ? null : { reading: String(last.run) as ReadingId, at: String(last.ended) as Instant },
           has: (reading: ReadingId) =>
@@ -139,6 +142,16 @@ export const startRegisterImports: typeof C.startRegisterImports = (start) => {
     provide(D.planImport, PARSE.planImport, planRun),
     provide(D.readPlan, PARSE.readPlan, readPlanRun),
     provide(D.stopCounting, PARSE.stopCounting, stopCountingRun),
+    provide(D.importRegister, PARSE.importRegister, importRun),
+    provide(D.imports, PARSE.imports, importsRun),
+    provide(D.importReadings, PARSE.importReadings, readingsRun),
+    provide(D.readImportAgain, PARSE.readImportAgain, againRun),
+    provide(D.stopReading, PARSE.stopReading, stopRun),
+    provide(D.setWatched, PARSE.setWatched, setWatchedRun),
+    provide(D.setStandingEnd, PARSE.setStandingEnd, setEndRun),
+    provide(D.takeOverStanding, PARSE.takeOverStanding, takeOverRun),
+    provide(D.readingRows, PARSE.readingRows, readingRowsRun),
+    provide(D.expungeRegisterWords, PARSE.expungeRegisterWords, expungeWordsRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.RegisterImports);

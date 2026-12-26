@@ -23,14 +23,24 @@ import {
 } from "@civicsmith/slice-registers";
 import { entityOf, identifiersHeld } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { filesFor, notWatched } from "./asking.ts";
+import { alikeKey, filesFor } from "./asking.ts";
 import { cameFrom, documentRefused, headingsOf, saidOf, takeRows } from "./reading.ts";
 import { beginRun, endedIn, type FileToRead, isUnderWay, lastRunOf, lookedIn, type Run, summed } from "./runs.ts";
-import { betterOf, coversOf, datedBy, filesHeld, type Stated, settledRefused, standingBy } from "./settled.ts";
+import {
+  betterOf,
+  coversOf,
+  datedBy,
+  filesHeld,
+  placeRefused,
+  type Stated,
+  settledRefused,
+  standingBy,
+} from "./settled.ts";
 import { DocumentBytes, type FileBytes, SAFETY, SourceBytes, Stopped, WHOLE_BYTES_MOST } from "./source.ts";
-import { inSession, isMaker, mayAct, runIn, type State, sees } from "./state.ts";
-import { COUNT, COUNT_FILE, PLAN, PLAN_MAKER, READING, READING_FILE } from "./tables.ts";
+import { inSession, isMaker, mayAct, runIn, type State, sees, standingFrom } from "./state.ts";
+import { COUNT, COUNT_FILE, IMPORT, PLAN, PLAN_MAKER, READING, READING_FILE } from "./tables.ts";
 import { accept, orNothing, parsed, refuse, refuseWith, textOrNull, written } from "./values.ts";
+import { forbids, watchedNow } from "./watching.ts";
 
 type Answered<T, K extends string> = Promise<Outcome<T, K, OffendingItems>>;
 
@@ -192,6 +202,10 @@ export function askedFor(
     const refused = documentRefused(state, ctx, asked.from.document);
     if (refused !== null) return refuse(refused);
   }
+  // A document that isn't an archive is the file of one part, which has to be named.
+  const chosen = read.value.files.filter(({ part }) => parts === null || parts.includes(part));
+  if (asked.from.at === "document" && chosen.length > 1 && chosen.some(({ inside }) => inside === null))
+    return refuseWith("part_unknown", [{ name: "part", value: null }]);
   const filter = filterFor(state.given.registers, read.value, asked.filter);
   if (!filter.ok) return filter;
   for (const one of asked.stated) {
@@ -221,6 +235,8 @@ export async function planRun(
   if (!may.ok) return may;
   const wanted = askedFor(state, ctx, { ...asked, project });
   if (!wanted.ok) return wanted;
+  const misplaced = await placeRefused(state, ctx, asked.stated);
+  if (misplaced !== null) return misplaced;
   const { read, parts, filter, from, stated } = wanted.value;
   // What goes on without the member presents as them all the same, so their browser is kept while they are here.
   // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
@@ -569,16 +585,18 @@ export async function planAs(state: State, ctx: CallContext, plan: PlanHeld): Pr
           holds: worked.holds,
         };
   const read = registerRead(state.given.list, plan.register);
-  const why = read.ok
-    ? notWatched(state, ctx, {
-        read: read.value,
-        parts: plan.parts,
-        filter: plan.filter,
-        from: plan.from,
-        project,
-        isWholeAndLarge: worked.isWholeAndLarge,
-      })
-    : "no_longer_listed";
+  // An import that stands already is told as it is.
+  const [row] = state.rows(sql`SELECT * FROM ${IMPORT} WHERE alike = ${alikeKey(plan)}`);
+  const why =
+    row !== undefined
+      ? watchedNow(state, ctx, standingFrom(row))
+      : forbids(state, ctx, {
+          read: read.ok ? read.value : null,
+          filter: plan.filter,
+          project,
+          isFromDocument: plan.from.at === "document",
+          isWholeAndLarge: worked.isWholeAndLarge,
+        });
   return {
     plan: plan.plan as C.PlanId,
     register: plan.register as C.ImportPlan["register"],

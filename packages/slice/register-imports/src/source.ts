@@ -7,6 +7,7 @@ import {
   type PublicAddress,
   readPublicAddress,
   type Served,
+  type Validators,
 } from "@civicsmith/intake-fetch";
 import { readForUse } from "@civicsmith/intake-file-safety";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
@@ -55,6 +56,9 @@ export type Given = {
   /** Whether it serves the file from a byte on: only by a strong entity tag is what comes later known to be the same. */
   readonly inStretches: boolean | null;
   readonly servedFrom: string;
+  readonly servedBy: string;
+  /** How it was had, as a receipt of what is kept of it tells it. */
+  readonly fetch: Served["made"];
   /** Every address its bytes came by. */
   readonly addresses: readonly string[];
   readonly at: Instant;
@@ -72,6 +76,8 @@ const givenBy = (served: Served): Given => {
     size: observed.statedBytes,
     inStretches: !isStrong || ranges === "none" ? false : ranges === "bytes" ? true : null,
     servedFrom: observed.servedFrom,
+    servedBy: observed.servedBy,
+    fetch: served.made,
     addresses: [observed.requested, ...observed.redirects.map((one) => one.to), observed.servedFrom],
     at: observed.at,
   };
@@ -93,6 +99,15 @@ export interface FileBytes {
   readonly given: Given | null;
   from(offset: number): AsyncIterable<Uint8Array>;
   end(): Promise<void>;
+}
+
+/** The source said that what it holds is what it was asked by. */
+export class Unchanged extends Error {
+  readonly at: Instant;
+  constructor(at: Instant) {
+    super("unchanged");
+    this.at = at;
+  }
 }
 
 type Directed = Parameters<typeof fetchAddress>[2]["directedBy"];
@@ -118,8 +133,9 @@ export class SourceBytes implements FileBytes {
   get size(): number | null {
     return this.given?.size ?? null;
   }
-  /** Asks the source for the file from a byte on, before anything of it is read. */
-  async open(offset: number): Promise<void> {
+  /** Asks the source for the file from a byte on, before anything of it is read; `unless` it is still the one it gave
+   *  these validators with, when it throws `Unchanged`. */
+  async open(offset: number, unless: Validators | null = null): Promise<void> {
     await this.end();
     const before = this.given;
     // One that is served only whole is asked for whole again, and what came before is passed over.
@@ -135,13 +151,13 @@ export class SourceBytes implements FileBytes {
         routes: "publisher",
         mostBytes: FILE_BYTES_MOST,
         answerWithinMs: 60_000,
-        unlessChanged: null,
+        unlessChanged: unless,
         from: offset > 0 && etag !== null ? { offset, etag } : null,
       },
     );
     if (!answer.ok) throw stoppedBy(answer, answer.source.asked !== "no");
     const served = answer.value;
-    if (served.answer !== "served") throw new TypeError("register imports: unchanged, though nobody asked by it");
+    if (served.answer !== "served") throw new Unchanged(served.observed.at);
     this.body = served.body;
     const now = givenBy(served);
     const isOther =

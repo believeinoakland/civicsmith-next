@@ -6,6 +6,7 @@ import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsm
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
+  joinTransaction,
   parseActor,
   type Row,
   read,
@@ -15,11 +16,14 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
+import type { InterestTurns } from "@civicsmith/slice-follow-readings";
+import type { WatchEnd } from "@civicsmith/slice-operations";
+import type { RowFilter } from "@civicsmith/slice-registers";
 import { fetchingPause, type ProjectUnknown } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { IMPORT, KEPT, PLAN_MAKER } from "./tables.ts";
-import { accept, must, refuse, textOrNull } from "./values.ts";
+import { accept, must, orNothing, parsed, refuse, textOrNull } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
 const ITSELF = must(parseActor("register-imports"), "the package's own name as an actor");
@@ -27,6 +31,7 @@ const ITSELF = must(parseActor("register-imports"), "the package's own name as a
 export class State {
   readonly given: C.RegisterImportsStart;
   facts: C.ProjectFactsReader | null = null;
+  turns: InterestTurns | null = null;
   constructor(given: C.RegisterImportsStart) {
     this.given = given;
   }
@@ -47,6 +52,10 @@ export class State {
   transact<R extends Outcome<unknown, string, object>>(ctx: CallContext | null, work: (tx: Transaction) => R): R {
     return transact(this.given.store, { producedBy: PRODUCED_BY, actor: ctx?.caller ?? ITSELF }, work) as R;
   }
+  /** This package's own hand in a transaction that another's has open. */
+  joined(open: Transaction): Transaction {
+    return joinTransaction(open, this.given.store);
+  }
   /** Something nobody can guess, in as many hexadecimal digits as asked, 64 at most. */
   drawn(digits: number): string {
     const bytes = new Uint8Array(32);
@@ -59,6 +68,11 @@ export class State {
   }
 }
 
+export const keepIn = (tx: Transaction, name: string, value: string): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${KEPT} (name, value) VALUES (${name}, ${value}) ON CONFLICT (name) DO UPDATE SET value = excluded.value`,
+  );
 /** Runs a statement in a transaction. */
 export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => must(run(tx, statement), "a statement");
 
@@ -70,27 +84,39 @@ export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => 
 export const sees = (ctx: CallContext, project: string | null): boolean =>
   project === null || ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);
 
+/** An import as it is held. */
 export type Standing = {
   readonly import: C.ImportId;
   readonly register: C.RegisterImport["register"];
+  readonly parts: readonly string[] | null;
+  readonly filter: RowFilter;
   readonly project: string | null;
   readonly behind: Actor;
+  readonly since: Instant;
   readonly watched: boolean;
-  readonly whyNot: "member_chose" | "ended" | "source_whole" | null;
+  readonly whyNot: C.NotWatched | null;
+  readonly until: WatchEnd | null;
 };
 export const standingFrom = (row: Row): Standing => ({
   import: String(row.import) as C.ImportId,
   register: String(row.register) as Standing["register"],
+  parts: orNothing(row.parts),
+  filter: parsed(row.filter),
   project: textOrNull(row.project),
   behind: String(row.behind) as Actor,
+  since: String(row.since) as Instant,
   watched: Number(row.watched) === 1,
   whyNot: textOrNull(row.why_not) as Standing["whyNot"],
+  until: orNothing(row.until),
 });
+export function importHeld(state: State, asked: string): Standing | null {
+  const [row] = state.rows(sql`SELECT * FROM ${IMPORT} WHERE import = ${asked}`);
+  return row === undefined ? null : standingFrom(row);
+}
 /** The only way to an import for a call: one it may not see is not there for it. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export function importSeen(state: State, ctx: CallContext, asked: string): Standing | null {
-  const [row] = state.rows(sql`SELECT * FROM ${IMPORT} WHERE import = ${asked}`);
-  const held = row === undefined ? null : standingFrom(row);
+  const held = importHeld(state, asked);
   return held !== null && sees(ctx, held.project) ? held : null;
 }
 /** Whose act a plan was, `null` for no plan there ever was. */

@@ -4,17 +4,21 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import { appendLook } from "@civicsmith/slice-looks";
-import type {
-  ColumnLeftOut,
-  DataOf,
-  FileCovers,
-  FileDate,
-  FileReadFrom,
-  FileSaid,
-  FileStanding,
-  RegisterRead,
-  RowFilter,
-  RowKnown,
+import {
+  type ColumnLeftOut,
+  type DataOf,
+  type FileCovers,
+  type FileDate,
+  type FileReadFrom,
+  type FileSaid,
+  type FileStanding,
+  noteRead,
+  type ReadingId,
+  type RegisterId,
+  type RegisterRead,
+  type RowFilter,
+  type RowKnown,
+  type SourceFileId,
 } from "@civicsmith/slice-registers";
 import type * as C from "../contract.ts";
 import { letGo } from "./aside.ts";
@@ -28,10 +32,10 @@ import {
   UNDER_WAY,
   WAITS_AFTER_FAILURE,
 } from "./moves.ts";
-import type { Confirmed, Stated } from "./settled.ts";
+import type { Confirmed, FileBeside, Stated } from "./settled.ts";
 import type { Given } from "./source.ts";
 import { runIn, type State } from "./state.ts";
-import { COUNT, COUNT_FILE, IMPORT, READING, READING_FILE, WORK } from "./tables.ts";
+import { COUNT, COUNT_FILE, READING, READING_FILE, WORK } from "./tables.ts";
 import { must, orNothing, parsed, textOrNull, written } from "./values.ts";
 
 export type RunKind = "reading" | "count";
@@ -53,6 +57,17 @@ export type Figures = {
   readonly passedOver: number;
 };
 export type NumberAsked = NonNullable<RowFilter["identifiers"]>[number];
+/** How the source gave a file: the fetch, as a receipt of the rows kept from it tells it, the host, and what is asked
+ *  by whether it has changed since. */
+export type ServedBy = Pick<Given, "etag" | "lastModified" | "fetch" | "servedBy">;
+/** Why a member brings in a file beside a better one; and, until the file is given and tells which it is, the files of its
+ *  part that they saw then. */
+export type ReasonGiven = {
+  readonly reason: string;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly beside?: readonly FileBeside[];
+};
 export type RunFile = {
   readonly n: number;
   readonly part: string;
@@ -60,13 +75,16 @@ export type RunFile = {
   readonly number: NumberAsked | null;
   readonly confirmed: Confirmed | null;
   readonly stated: Stated | null;
-  readonly reason: { readonly reason: string; readonly by: Actor; readonly at: Instant } | null;
+  readonly reason: ReasonGiven | null;
   readonly said: FileSaid | null;
   /** What it is taken to hold, once it was opened; its covers are `null` where nobody says them, as only a count goes on. */
   readonly data: { readonly covers: FileCovers | null; readonly isConfirmed: boolean } | null;
   readonly dated: FileDate | null;
   readonly standing: FileStanding | null;
   readonly got: FileReadFrom | null;
+  readonly served: ServedBy | null;
+  /** The file held that its source said it still is, `null` where it came. */
+  readonly unchanged: SourceFileId | null;
   /** When the rows it is to look for were all listed. */
   readonly listed: Instant | null;
   readonly wasCut: boolean;
@@ -90,6 +108,8 @@ export type Run = {
   readonly ended: Instant | null;
   readonly state: RunState;
   readonly file: number;
+  /** How many files of rows it has kept. */
+  readonly kept: number;
   readonly cut: EndedWhy | null;
   readonly files: readonly RunFile[];
 };
@@ -100,7 +120,11 @@ export type Working = {
   readonly place: string | null;
   readonly failures: number;
   readonly due: Instant;
+  readonly waits: Awaited | null;
+  readonly claimedUntil: Instant | null;
 };
+/** What would have a run that waits taken up before it is due. */
+export type Awaited = "runs" | "browser" | "verdict";
 
 const RUNS = { reading: READING, count: COUNT } as const;
 const RUN_FILES = { reading: READING_FILE, count: COUNT_FILE } as const;
@@ -122,6 +146,8 @@ const fileFrom = (row: Row): RunFile => {
     dated: orNothing(row.dated),
     standing: orNothing(row.standing),
     got: orNothing(row.got),
+    served: orNothing(row.served),
+    unchanged: textOrNull(row.unchanged) as SourceFileId | null,
     listed: textOrNull(row.listed) as Instant | null,
     wasCut: n("was_cut") === 1,
     emptied: parsed(row.emptied),
@@ -161,6 +187,7 @@ function runFrom(state: State, kind: RunKind, row: Row): Run {
     ended: textOrNull(row.ended) as Instant | null,
     state: String(row.state) as RunState,
     file: Number(row.file),
+    kept: Number(row.kept),
     cut: orNothing(row.cut),
     files: state.rows(sql`SELECT * FROM ${RUN_FILES[kind]} WHERE run = ${run} ORDER BY n`).map(fileFrom),
   };
@@ -192,6 +219,8 @@ export function workOf(state: State, run: string): Working | null {
     place: textOrNull(row.place),
     failures: Number(row.failures),
     due: String(row.due) as Instant,
+    waits: textOrNull(row.waits) as Awaited | null,
+    claimedUntil: textOrNull(row.claimed_until) as Instant | null,
   };
 }
 export const isUnderWay = (run: Run): boolean => run.ended === null;
@@ -259,6 +288,9 @@ export type Change = {
   readonly cut?: EndedWhy;
   /** From when it is to be taken up again; now, where left out. */
   readonly due?: Instant;
+  readonly waits?: Awaited;
+  /** A file of rows was kept. */
+  readonly keeps?: true;
   readonly given?: Given | null;
   readonly place?: string | null;
   readonly file?: Partial<Omit<RunFile, "n" | "part" | "figures">> & { readonly add?: Partial<Figures> };
@@ -266,7 +298,7 @@ export type Change = {
   readonly also?: (tx: Transaction) => void;
 };
 /** The run is no longer in the turn or the state the write was made for: nothing is written. */
-class Outdated extends Error {}
+export class Outdated extends Error {}
 
 /** Moves a run on by an event, in the caller's transaction; throws `Outdated` where a later turn or a stop came between.
  *  `mark` is the claim of the turn that writes, `null` for an act that ends or begins anew whatever is under way. */
@@ -281,22 +313,28 @@ export function movedIn(
   const { kind } = run;
   const [held] = runIn(
     tx,
-    sql`SELECT r.state, r.file, w.claim, w.failures FROM ${RUNS[kind]} r JOIN ${WORK} w ON w.run = r.run WHERE r.run = ${run.run}`,
+    sql`SELECT r.state, r.file, r.kept, w.claim, w.failures FROM ${RUNS[kind]} r JOIN ${WORK} w ON w.run = r.run WHERE r.run = ${run.run}`,
   );
   if (held === undefined || held.state !== run.state || Number(held.file) !== run.file) throw new Outdated();
   if (mark !== null && held.claim !== mark) throw new Outdated();
-  const move = moveOf(
-    { kind, state: run.state, isLast: run.file === run.files.length - 1, hasKept: hasKept(run) },
-    event,
-  );
+  const kept = Number(held.kept) + (change.keeps === true ? 1 : 0);
+  const move = moveOf({ kind, state: run.state, isLast: run.file === run.files.length - 1, hasKept: kept > 0 }, event);
   if (move === null) throw new TypeError(`register imports: ${event} doesn't fit a ${kind} that is ${run.state}`);
   const now = state.instant();
   writeFile(tx, run, change.file ?? {});
   if (move.anew) beginFileAnew(tx, run);
+  else if (event === "stale" && run.state === "keeping") {
+    // Rows of it were compared to the end, and are all compared again: what was made of them is counted from nothing.
+    letGo(tx, run.run, "keep");
+    runIn(
+      tx,
+      sql`UPDATE ${RUN_FILES[kind]} SET added = 0, changed = 0, behind = 0, gone = 0, not_found = 0, held = 0, passed_over = 0, compared_to = NULL WHERE run = ${run.run} AND n = ${run.file}`,
+    );
+  }
   const file = move.nextFile ? run.file + 1 : run.file;
   runIn(
     tx,
-    sql`UPDATE ${RUNS[kind]} SET state = ${move.to}, file = ${file}, cut = ${written(change.cut ?? null)}, ended = ${move.ends ? now : null} WHERE run = ${run.run}`,
+    sql`UPDATE ${RUNS[kind]} SET state = ${move.to}, file = ${file}, kept = ${kept}, cut = ${written(change.cut ?? null)}, ended = ${move.ends ? now : null} WHERE run = ${run.run}`,
   );
   if (move.ends) {
     // What it set aside goes with it, the piece of the file's own text among it.
@@ -309,7 +347,10 @@ export function movedIn(
     const failures =
       move.failures === "add" ? Number(held.failures) + 1 : move.failures === "clear" ? 0 : Number(held.failures);
     const isOver = move.to !== "arriving" && move.to !== "to_do";
-    runIn(tx, sql`UPDATE ${WORK} SET failures = ${failures}, due = ${change.due ?? now} WHERE run = ${run.run}`);
+    runIn(
+      tx,
+      sql`UPDATE ${WORK} SET failures = ${failures}, due = ${change.due ?? now}, waits = ${change.waits ?? null} WHERE run = ${run.run}`,
+    );
     if (isFresh || isOver) runIn(tx, sql`UPDATE ${WORK} SET given = NULL, place = NULL WHERE run = ${run.run}`);
     else {
       if (change.given !== undefined)
@@ -318,6 +359,7 @@ export function movedIn(
     }
   }
   change.also?.(tx);
+  if (kind === "reading" && move.to === "done") notesRead(state, tx, run.run, now);
   return move.to;
 }
 /** Moves a run on in a transaction of its own, and answers it as it then stands; `null` where the write came too late. */
@@ -341,9 +383,28 @@ export function moved(
   }
   return runOf(state, run.kind, run.run);
 }
-/** Whether any file of a reading had rows to keep. */
-const hasKept = (run: Run): boolean =>
-  run.files.some(({ figures }) => figures.added + figures.changed + figures.behind > 0);
+/** Notes with the register that a reading ended whole: how big each part it read whole proved, and what its source said
+ *  is as it was. */
+function notesRead(state: State, tx: Transaction, reading: string, at: Instant): void {
+  const run = runOf(state, "reading", reading);
+  if (run === null) throw new TypeError(`register imports: ${reading} ended and isn't held`);
+  const whole = run.files.filter(({ unchanged, number }) => unchanged === null && number === null);
+  noteRead(state.given.registers, tx, {
+    reading: reading as ReadingId,
+    register: run.register as RegisterId,
+    at,
+    parts: whole.map(({ part, figures }) => ({ part, bytes: figures.bytes, rows: figures.rows })),
+    unchanged: run.files.flatMap(({ unchanged }) => (unchanged === null ? [] : [unchanged])),
+  });
+  // Such a file counts as given again now, so by that instant it is known the next time.
+  for (const { n, got, unchanged } of run.files) {
+    if (unchanged === null || got === null) continue;
+    runIn(
+      tx,
+      sql`UPDATE ${READING_FILE} SET got = ${JSON.stringify({ ...got, at })} WHERE run = ${reading} AND n = ${n}`,
+    );
+  }
+}
 
 function writeFile(tx: Transaction, run: Run, file: NonNullable<Change["file"]>): void {
   const table = RUN_FILES[run.kind];
@@ -355,12 +416,18 @@ function writeFile(tx: Transaction, run: Run, file: NonNullable<Change["file"]>)
     set(sql`UPDATE ${table} SET covers = ${written(file.data)} WHERE run = ${run.run} AND n = ${n}`);
   if (file.confirmed !== undefined)
     set(sql`UPDATE ${table} SET confirmed = ${written(file.confirmed)} WHERE run = ${run.run} AND n = ${n}`);
+  if (file.reason !== undefined)
+    set(sql`UPDATE ${table} SET reason = ${written(file.reason)} WHERE run = ${run.run} AND n = ${n}`);
   if (file.dated !== undefined)
     set(sql`UPDATE ${table} SET dated = ${written(file.dated)} WHERE run = ${run.run} AND n = ${n}`);
   if (file.standing !== undefined)
     set(sql`UPDATE ${table} SET standing = ${written(file.standing)} WHERE run = ${run.run} AND n = ${n}`);
   if (file.got !== undefined)
     set(sql`UPDATE ${table} SET got = ${written(file.got)} WHERE run = ${run.run} AND n = ${n}`);
+  if (file.served !== undefined)
+    set(sql`UPDATE ${table} SET served = ${written(file.served)} WHERE run = ${run.run} AND n = ${n}`);
+  if (file.unchanged !== undefined)
+    set(sql`UPDATE ${table} SET unchanged = ${file.unchanged} WHERE run = ${run.run} AND n = ${n}`);
   if (file.listed !== undefined)
     set(sql`UPDATE ${table} SET listed = ${file.listed} WHERE run = ${run.run} AND n = ${n}`);
   if (file.wasCut === true) set(sql`UPDATE ${table} SET was_cut = 1 WHERE run = ${run.run} AND n = ${n}`);
@@ -396,7 +463,7 @@ export const NONE: Figures = {
 const beginFileAnew = (tx: Transaction, run: Run): void =>
   void runIn(
     tx,
-    sql`UPDATE ${RUN_FILES[run.kind]} SET said = NULL, covers = NULL, dated = NULL, standing = NULL, got = NULL, listed = NULL, bytes = 0, rows = 0, wanted = 0, wanted_bytes = 0, undetermined = 0, unread = 0, was_cut = 0, emptied = '{}', left_out = '[]', added = 0, changed = 0, behind = 0, gone = 0, not_found = 0, held = 0, passed_over = 0, compared_to = NULL WHERE run = ${run.run} AND n = ${run.file}`,
+    sql`UPDATE ${RUN_FILES[run.kind]} SET said = NULL, covers = NULL, dated = NULL, standing = NULL, got = NULL, served = NULL, unchanged = NULL, listed = NULL, bytes = 0, rows = 0, wanted = 0, wanted_bytes = 0, undetermined = 0, unread = 0, was_cut = 0, emptied = '{}', left_out = '[]', added = 0, changed = 0, behind = 0, gone = 0, not_found = 0, held = 0, passed_over = 0, compared_to = NULL WHERE run = ${run.run} AND n = ${run.file}`,
   );
 export const summed = (run: Run): Figures =>
   run.files.reduce<Figures>(
@@ -442,7 +509,7 @@ export function dueAfterFailure(state: State, failures: number): Instant | null 
 // ---- the log of looks ----
 
 /** What asking one file of its source came to, as the log of looks has it, under the import or the plan: whole, in part,
- *  or that the source gave nothing. A document read is no look. */
+ *  that it was the one looked at before, or that the source gave nothing. A document read is no look. */
 // canon:sygewt — Every look is recorded, including one that found nothing
 export function lookedIn(
   state: State,
@@ -450,7 +517,7 @@ export function lookedIn(
   ctx: CallContext,
   run: Run,
   address: string,
-  came: { readonly got: "whole" | "part" } | { readonly got: "nothing"; readonly code: ForeignCode },
+  came: { readonly got: "whole" | "part" | "unchanged" } | { readonly got: "nothing"; readonly code: ForeignCode },
 ): void {
   must(
     appendLook(state.given.looks, tx, ctx, {
@@ -458,12 +525,12 @@ export function lookedIn(
       level: "internet",
       authority: { kind: "register", act: run.owner as Id<string> },
       subject: { kind: "address", address },
-      state: came.got === "whole" ? "present" : came.got === "part" ? "partial" : "looked_indeterminate",
+      state: came.got === "nothing" ? "looked_indeterminate" : came.got === "part" ? "partial" : "present",
       governed: false,
       condition: came.got === "nothing" ? came.code : null,
       bound: null,
       result: came.got === "nothing" ? null : { kind: "address", address },
-      change: null,
+      change: came.got === "unchanged" ? "unchanged" : null,
       detail: null,
     }),
     "a look",
@@ -476,5 +543,3 @@ export const dataOf = (file: RunFile): DataOf | null =>
 /** The filter a file is asked by: narrowed to the number, where it is an answer for one. */
 export const filterOf = (run: Run, file: RunFile): RowFilter =>
   file.number === null ? run.filter : { ...run.filter, identifiers: [file.number] };
-export const openedBy = (state: State, register: string): readonly Row[] =>
-  state.rows(sql`SELECT import, parts, filter, project FROM ${IMPORT} WHERE register = ${register}`);

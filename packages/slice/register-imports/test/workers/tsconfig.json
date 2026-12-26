@@ -208,6 +208,9 @@
     },
     {
       "path": "../../../../slice/registers"
+    },
+    {
+      "path": "../../../../../tools/world-standing-acts"
     }
   ]
 }

@@ -8,8 +8,9 @@
 // | how many bytes and rows a file came to | `run_file`, its line; every sum is made as it is read |
 // | which rows a reading added, changed or put behind | `slice/registers` (`keptOf`), never here |
 // | what a call may see, who may act, why a thing doesn't run | `sees`, `mayAct` and `running` (`state.ts`) |
-// | whether an import is watched | `import`, its `watched` and `why_not` |
+// | whether an import is watched | `watchedNow` (`watching.ts`), over `import`, its `watched` and `why_not` |
 // | what a member confirmed that a part's files cover, and what they had been shown then | `import_covers`; of a reading, `run_file`, taken from it as it began |
+// | what a part's files are taken to cover now, a member's later word on a file with it | `confirmedFor` (`imports.ts`) |
 // | by what filter a file was asked | `asked`, written with the first rows marked of it |
 // | whose act a plan was | `plan_maker`, which outlives the plan |
 //
@@ -40,8 +41,9 @@ const table = (
   );
 const NEVER = { exportClass: "never" } as const;
 
-/** An import: `alike` tells two of one register, parts, filter and project to be one. `why_not` is what no other row
- *  tells of why it isn't watched: `member_chose`, `ended` or `source_whole`; the rest of `NotWatched` is judged afresh. */
+/** An import: `alike` tells two of one register, parts, filter and project to be one. `why_not` is why it isn't watched,
+ *  as it was when it began or its watching ended. One that is watched is judged afresh each time it is told or read, and
+ *  the upkeep writes here what then ended it, so that nothing but a member's act has it watched again. */
 export const IMPORT = table(
   "import",
   (t) => [
@@ -59,12 +61,12 @@ export const IMPORT_COVERS = table(
 );
 
 /** One reading or count: `owner` is the import or the plan, `source` an `ImportFrom`, `file` which of its files is in
- *  hand, counted from 0. */
+ *  hand, counted from 0, and `kept` how many files of rows it has kept, by which each is told from the others. */
 const runTable = (name: string, more: Partial<Spec>) =>
   table(
     name,
     (t) => [
-      sql`CREATE TABLE ${t} (run TEXT PRIMARY KEY, owner TEXT NOT NULL, register TEXT NOT NULL, stamp TEXT NOT NULL, filter TEXT NOT NULL, source TEXT NOT NULL, document TEXT, project TEXT, by_actor TEXT NOT NULL, because TEXT NOT NULL, began TEXT NOT NULL, ended TEXT, state TEXT NOT NULL, file INTEGER NOT NULL, cut TEXT)`,
+      sql`CREATE TABLE ${t} (run TEXT PRIMARY KEY, owner TEXT NOT NULL, register TEXT NOT NULL, stamp TEXT NOT NULL, filter TEXT NOT NULL, source TEXT NOT NULL, document TEXT, project TEXT, by_actor TEXT NOT NULL, because TEXT NOT NULL, began TEXT NOT NULL, ended TEXT, state TEXT NOT NULL, file INTEGER NOT NULL, kept INTEGER NOT NULL DEFAULT 0, cut TEXT)`,
       sql`CREATE INDEX ${t}_by_owner ON ${t} (owner, began)`,
       sql`CREATE INDEX ${t}_by_state ON ${t} (state, register)`,
     ],
@@ -73,12 +75,15 @@ const runTable = (name: string, more: Partial<Spec>) =>
 /** One file of a run. `number` narrows the filter where the file is an answer for one; `covers`, `shown` and
  *  `confirmed` are what a member confirmed of its part and what they had been shown then; `stated` what they said of its
  *  date and standing besides; `said` what the file says of itself, once it was opened; `data`, `dated` and `standing`
- *  what it is taken to be. The figures are counted anew where it begins anew. */
+ *  what it is taken to be; `served` how its source gave it and the validators it gave it with; `unchanged` the file held
+ *  that its source said it still is, whose words, date and data it then has; `reason` why a member
+ *  brings it in beside a better one, with the files they saw then until it is known which is the better. The figures are
+ *  counted anew where it begins anew. */
 const fileTable = (name: string, more: Partial<Spec>) =>
   table(
     name,
     (t) => [
-      sql`CREATE TABLE ${t} (run TEXT NOT NULL, n INTEGER NOT NULL, part TEXT NOT NULL, address TEXT, number TEXT, covers TEXT, shown TEXT, confirmed TEXT, stated TEXT, reason TEXT, said TEXT, dated TEXT, standing TEXT, got TEXT, listed TEXT, bytes INTEGER NOT NULL DEFAULT 0, rows INTEGER NOT NULL DEFAULT 0, wanted INTEGER NOT NULL DEFAULT 0, wanted_bytes INTEGER NOT NULL DEFAULT 0, undetermined INTEGER NOT NULL DEFAULT 0, unread INTEGER NOT NULL DEFAULT 0, was_cut INTEGER NOT NULL DEFAULT 0, emptied TEXT NOT NULL DEFAULT '{}', left_out TEXT NOT NULL DEFAULT '[]', added INTEGER NOT NULL DEFAULT 0, changed INTEGER NOT NULL DEFAULT 0, behind INTEGER NOT NULL DEFAULT 0, gone INTEGER NOT NULL DEFAULT 0, not_found INTEGER NOT NULL DEFAULT 0, held INTEGER NOT NULL DEFAULT 0, passed_over INTEGER NOT NULL DEFAULT 0, compared_to TEXT, PRIMARY KEY (run, n))`,
+      sql`CREATE TABLE ${t} (run TEXT NOT NULL, n INTEGER NOT NULL, part TEXT NOT NULL, address TEXT, number TEXT, covers TEXT, shown TEXT, confirmed TEXT, stated TEXT, reason TEXT, said TEXT, dated TEXT, standing TEXT, got TEXT, served TEXT, unchanged TEXT, listed TEXT, bytes INTEGER NOT NULL DEFAULT 0, rows INTEGER NOT NULL DEFAULT 0, wanted INTEGER NOT NULL DEFAULT 0, wanted_bytes INTEGER NOT NULL DEFAULT 0, undetermined INTEGER NOT NULL DEFAULT 0, unread INTEGER NOT NULL DEFAULT 0, was_cut INTEGER NOT NULL DEFAULT 0, emptied TEXT NOT NULL DEFAULT '{}', left_out TEXT NOT NULL DEFAULT '[]', added INTEGER NOT NULL DEFAULT 0, changed INTEGER NOT NULL DEFAULT 0, behind INTEGER NOT NULL DEFAULT 0, gone INTEGER NOT NULL DEFAULT 0, not_found INTEGER NOT NULL DEFAULT 0, held INTEGER NOT NULL DEFAULT 0, passed_over INTEGER NOT NULL DEFAULT 0, compared_to TEXT, PRIMARY KEY (run, n))`,
     ],
     { key: ["run", "n"], ...more },
   );
@@ -99,14 +104,15 @@ export const ASKED = table(
 
 /** What a run under way works with: the register as it was when it began; what the source told it of the file in hand;
  *  where to read on from, which may hold up to 32 KB of the file's text as its source wrote it; failures in a row; when
- *  it is to be taken up again; and the claim on it. Nothing lists, searches or exports it, and its row goes as the run
+ *  it is to be taken up again at the latest, and `waits`, what would have it taken up before: that it `runs` again, that
+ *  its member's `browser` was read, or that a `verdict` came; and the claim on it. Nothing lists, searches or exports it, and its row goes as the run
  *  ends, however it does. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:amzw46 — A claim carries its time and expires by itself
 export const WORK = table(
   "work",
   (t) => [
-    sql`CREATE TABLE ${t} (run TEXT PRIMARY KEY, register TEXT NOT NULL, read TEXT NOT NULL, given TEXT, place TEXT, failures INTEGER NOT NULL DEFAULT 0, due TEXT NOT NULL, claim TEXT, claimed_until TEXT)`,
+    sql`CREATE TABLE ${t} (run TEXT PRIMARY KEY, register TEXT NOT NULL, read TEXT NOT NULL, given TEXT, place TEXT, failures INTEGER NOT NULL DEFAULT 0, due TEXT NOT NULL, waits TEXT, claim TEXT, claimed_until TEXT)`,
   ],
   { key: ["run"], ...NEVER },
 );
@@ -186,15 +192,23 @@ export const PROPOSAL = table(
   { key: ["proposal"], ...NEVER },
 );
 
-/** The acts that removed words of a register while a litigation hold stood, or could not be asked. */
+/** Every act that removed what members had said of a register: the mark it leaves, with its reason. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const WORDS_EXPUNGED = table(
+  "words_expunged",
+  (t) => [
+    sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, register TEXT NOT NULL, ground TEXT NOT NULL, reason TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
+  ],
+  { key: ["act"] },
+);
+/** Which of those acts were made while a litigation hold stood, or could not be asked. */
 export const UNDER_HOLD = table(
   "under_hold",
-  (t) => [
-    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
-  ],
+  (t) => [sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, act TEXT NOT NULL, hold TEXT NOT NULL)`],
   NEVER,
 );
-/** The secret that positions are sealed under, and how far each feed was read. */
+/** The secret that positions are sealed under, how far each feed was read, and when the upkeep last looked at what is
+ *  watched. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], NEVER);
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
@@ -215,6 +229,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   SERVICE_KEY,
   WORK_ASKED,
   PROPOSAL,
+  WORDS_EXPUNGED,
   UNDER_HOLD,
   KEPT,
 ]);

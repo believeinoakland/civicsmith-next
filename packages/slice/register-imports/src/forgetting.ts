@@ -3,13 +3,14 @@
 import type { DocumentForgetter } from "@civicsmith/intake-withholding";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
-import type { FileSaid } from "@civicsmith/slice-registers";
-import { keptFileOf } from "@civicsmith/slice-registers";
+import { type FileDate, type FileSaid, type FileStanding, keptFileOf } from "@civicsmith/slice-registers";
+import type { PlanHeld } from "./plans.ts";
 import { lookAtLeaving } from "./reading.ts";
-import { begunAnewIn, endedIn, fileInHand, underWay, workOf } from "./runs.ts";
+import { begunAnewIn, type EndedWhy, endedIn, fileInHand, KINDS, type RunKind, underWay, workOf } from "./runs.ts";
+import type { Stated } from "./settled.ts";
 import { runIn, type State } from "./state.ts";
-import { COUNT, COUNT_FILE, PLAN } from "./tables.ts";
-import { parsed } from "./values.ts";
+import { COUNT, COUNT_FILE, PLAN, READING, READING_FILE } from "./tables.ts";
+import { orNothing, parsed, written } from "./values.ts";
 
 const EXPUNGED = "document_unknown" as unknown as ForeignCode;
 /** A file says nothing any more once its document is gone: its words were that document's. */
@@ -18,23 +19,66 @@ const wordless = (said: FileSaid): FileSaid => ({
   dated: { dated: "undetermined" },
   standing: { ...said.standing, words: null, passage: null },
 });
+/** Of a standing whose words a member found in the document, the words and the place in it go. */
+const isOf = (passage: FileStanding["passage"], document: string): boolean =>
+  passage !== null && passage.in === "document" && passage.document === document;
+function statedWithout<S extends Pick<Stated, "date" | "standing">>(stated: S | null, document: string): S | null {
+  const standing = stated?.standing ?? null;
+  if (stated === null || standing === null || standing === "withdrawn" || standing.standing === "undetermined") {
+    return stated;
+  }
+  // Left with no words, it would be a standing that no source said.
+  return isOf(standing.passage as FileStanding["passage"], document) ? { ...stated, standing: null } : stated;
+}
+/** Takes the words of a document out of every reading or count that took rows from it, or whose file's standing rests on
+ *  it; what each came to stays. */
+function wordsGone(state: State, tx: Transaction, kind: RunKind, document: string): void {
+  const [RUN, FILE] = kind === "reading" ? [READING, READING_FILE] : [COUNT, COUNT_FILE];
+  const like = `%${document}%`;
+  const rows = state.rows(
+    sql`SELECT f.*, r.document AS taken_from, r.cut FROM ${FILE} f JOIN ${RUN} r ON r.run = f.run WHERE r.document = ${document} OR f.stated LIKE ${like} OR f.standing LIKE ${like}`,
+  );
+  for (const row of rows) {
+    const isFrom = row.taken_from === document;
+    const said = orNothing<FileSaid>(row.said);
+    const dated = orNothing<FileDate>(row.dated);
+    const standing = orNothing<FileStanding>(row.standing);
+    const stated = statedWithout(orNothing<Stated>(row.stated), document);
+    const isWordless = isOf(standing?.passage ?? null, document) || (isFrom && standing?.by === null);
+    const left = {
+      said: isFrom && said !== null ? wordless(said) : said,
+      dated: isFrom && dated?.dated === "stated" ? { ...dated, words: null } : dated,
+      standing: standing !== null && isWordless ? { ...standing, words: null, passage: null } : standing,
+    };
+    runIn(
+      tx,
+      sql`UPDATE ${FILE} SET said = ${written(left.said)}, dated = ${written(left.dated)}, standing = ${written(left.standing)}, stated = ${written(stated)} WHERE run = ${String(row.run)} AND n = ${Number(row.n)}`,
+    );
+    const cut = orNothing<EndedWhy>(row.cut);
+    if (isFrom && cut?.why === "period_unconfirmed") {
+      const told = { ...cut, said: wordless(cut.said) };
+      runIn(tx, sql`UPDATE ${RUN} SET cut = ${JSON.stringify(told)} WHERE run = ${String(row.run)}`);
+    }
+  }
+}
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const forgetter =
   (state: State): DocumentForgetter =>
-  (tx, document) => {
+  (open, document) => {
+    const tx = state.joined(open);
     for (const run of underWay(state, (row) => row.document === document)) {
       endedIn(state, tx, run, { why: "source", code: EXPUNGED });
     }
-    for (const row of state.rows(sql`SELECT plan, files FROM ${PLAN} WHERE document = ${document}`)) {
-      const files = parsed<readonly { said: FileSaid }[]>(row.files).map((file) => ({
+    for (const row of state.rows(sql`SELECT plan, files, document FROM ${PLAN}`)) {
+      if (row.document !== document && !String(row.files).includes(document)) continue;
+      const files = parsed<readonly PlanHeld["files"][number][]>(row.files).map((file) => ({
         ...file,
-        said: wordless(file.said),
+        said: row.document === document ? wordless(file.said) : file.said,
+        stated: statedWithout(file.stated, document),
       }));
       runIn(tx, sql`UPDATE ${PLAN} SET files = ${JSON.stringify(files)} WHERE plan = ${String(row.plan)}`);
     }
-    for (const { run } of state.rows(sql`SELECT run FROM ${COUNT} WHERE document = ${document}`)) {
-      runIn(tx, sql`UPDATE ${COUNT_FILE} SET said = NULL, dated = NULL, standing = NULL WHERE run = ${String(run)}`);
-    }
+    for (const kind of KINDS) wordsGone(state, tx, kind, document);
     const kept = keptFileOf(state.given.registers, document)?.kept ?? null;
     if (kept !== null) partBegunAnew(state, tx, kept.register, kept.part);
   };

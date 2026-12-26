@@ -34,17 +34,23 @@ Rules a change must keep:
 
 ## How it is built
 
-Of the contract, "binding" (but the rebuild), "a filter begun from a project" and "what an import would add" are written. Every other item is bound to `later` of `src/later.ts`, which throws once it is called: whoever writes an item binds it to its code, and the last takes `src/later.ts` away.
+Written: "binding" (but the rebuild) down to "removing what members wrote". Every item after that is bound to `later` of `src/later.ts`, which throws once it is called: whoever writes an item binds it to its code, and the last takes `src/later.ts` away.
 
 - `src/tables.ts`: the tables of the whole package, and the one place that answers each fact. `src/moves.ts`: the table at `ImportReading` as data, for readings and counts alike.
-- `src/state.ts`: `sees`, `mayAct` and `running`, once each. `src/asking.ts`: whether a filter asks by a person's name, whether an import is watched, which files are read. `src/settled.ts`: what a file is taken to cover, its date and standing, and which of two is the better.
-- `src/source.ts`: a file's bytes, from its source or a document. `src/aside.ts`: rows set aside, in the order they are compared in. `src/runs.ts`: how a run is held, claimed, moved and ended, and its looks. `src/reading.ts`: each step of one. `src/plans.ts`: plans and the project's filter.
-- `src/consumers.ts`, `src/forgetting.ts`, `src/start.ts`.
+- `src/state.ts`: `sees`, `mayAct` and `running`, once each. `src/asking.ts`: whether a filter asks by a person's name, by what two imports are one, and which files are read. `src/settled.ts`: what a file is taken to cover, its date and standing, and which of two is the better.
+- `src/source.ts`: a file's bytes, from its source or a document. `src/aside.ts`: rows set aside, in the order they are compared in. `src/runs.ts`: how a run is held, claimed, moved and ended, and its looks. `src/reading.ts`: each step of one until its rows are compared, and when a source may say that its file is unchanged (`before`). `src/keeping.ts`: rows kept, and the verdict on them.
+- `src/plans.ts`: plans and the project's filter. `src/imports.ts`: every act on an import, and how a reading begins (`readingIn`), whoever begins it. `src/told.ts`: an import and its readings as a call is told them.
+- `src/watching.ts`: whether an import is watched, why not, and the upkeep that ends it. An import that is watched is judged afresh each time; one whose watching ended says why, and only a member's act puts it on again. `src/bundles.ts`: the bundle of each thing that stands.
+- `src/words.ts`: older words of a register removed. `src/consumers.ts`, `src/forgetting.ts`, `src/start.ts`.
+
+A run that waits for something is due a day later at the latest, and at once when what it awaits (`WORK.waits`) has come: that is asked afresh at every firing, so nothing wakes the program to look.
+
+Another package's open transaction is joined (`State.joined`) before this package writes in it.
 
 ## Dependencies
 
 - `slice/registers`: the rows, compared, marked and kept. `slice/register-list`: a register as it is read, its files opened, and what each was met by. `found/register-files`: why a file can't be read, and the place to go on from. `found/civil-time`: days in the team's zone.
 - `slice/follow-readings`: the turns of what is watched. `slice/following`: a number followed. `slice/standing-acts`: the pause, and the shapes standing acts share. `slice/operations`: a last day, and its refusal. `slice/looks`: each file asked for, and the kinds of lawful demand.
 - `intake/fetch`: a source asked. `intake/capture`, `intake/review`: a document rows are taken from. `intake/file-safety`: its bytes, and a kept file's verdict. `intake/withholding`: a document that goes or is limited. `intake/interpretation`: the active profiles' view.
-- `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/scheduler`, `kernel/work`, `kernel/notice`, `kernel/credentials`: the tables, the ops, the two bundles, the consumers, the proposals, the items and a service's key. `kernel/authority`: who may act. `kernel/provenance`: who may see the act behind a receipt. `kernel/grammar` for ids and outcomes. `substrate/entities`: whom a filter or a number is about.
-- For a type alone: `kernel/passages`. No third-party dependency.
+- `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/scheduler`, `kernel/work`, `kernel/notice`, `kernel/credentials`: the tables, the ops, the two bundles, the consumers, the proposals, the items and a service's key. `kernel/authority`: who may act. `kernel/provenance`: who may see the act behind a receipt, and whether a reason begins with an address. `kernel/grammar` for ids and outcomes. `substrate/entities`: whom a filter or a number is about.
+- `kernel/passages`: whether a document has the place a member names. No third-party dependency.

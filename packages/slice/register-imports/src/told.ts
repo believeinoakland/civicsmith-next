@@ -1,0 +1,185 @@
+// Imports and their readings as a call is told them, and the rows of one reading.
+import type { InformationId } from "@civicsmith/intake-capture";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { sql } from "@civicsmith/kernel-store";
+import { registerOf } from "@civicsmith/slice-register-list";
+import {
+  keptOf,
+  type ReadingId,
+  type RegisterRow,
+  type RegistersPage,
+  type RowVersion,
+  rowsOfReading,
+  type SourceFile,
+  sourceFileOf,
+} from "@civicsmith/slice-registers";
+import { fetchingPause, OPERATIONS_PAGE_MAX, type OperationsPage } from "@civicsmith/slice-standing-acts";
+import type * as C from "../contract.ts";
+import { confirmedFor } from "./imports.ts";
+import { DOING } from "./moves.ts";
+import { toPlace } from "./reading.ts";
+import { lastRunOf, type Run, runOf, summed } from "./runs.ts";
+import { importSeen, type Standing, type State, sees, standingFrom } from "./state.ts";
+import { IMPORT, READING } from "./tables.ts";
+import { accept, limitOf, refuse } from "./values.ts";
+import { turnOf, watchedNow } from "./watching.ts";
+
+type Answered<T, K extends string> = Promise<Outcome<T, K, OffendingItems>>;
+
+/** A reading as it is told. Of the files, those that came whole; what `slice/registers` kept, it alone says. */
+export function readingAs(state: State, ctx: CallContext, run: Run): C.ImportReading {
+  const { registers } = state.given;
+  const kept = keptOf(registers, run.run as ReadingId);
+  const sum = summed(run);
+  const files = run.files.flatMap((file): readonly SourceFile[] => {
+    // While it arrives neither its size nor its fingerprint is known, and one that stopped has none.
+    if (file.unchanged !== null || file.got === null || file.got.bytes === 0) return [];
+    const place = toPlace(file);
+    return place === null ? [] : [sourceFileOf(registers, ctx, run.register as never, place)];
+  });
+  const leftOut = new Map(run.files.flatMap((file) => file.leftOut.map((one) => [one.heading, one] as const)));
+  const emptied = new Map<string, number>();
+  for (const file of run.files) {
+    for (const [heading, cells] of Object.entries(file.emptied))
+      emptied.set(heading, (emptied.get(heading) ?? 0) + cells);
+  }
+  return {
+    reading: run.run as ReadingId,
+    began: run.began,
+    ended: run.ended,
+    as: run.by,
+    because: run.because,
+    doing: DOING[run.state],
+    cut: run.cut as C.ReadingCut | null,
+    files,
+    documents: kept.files.flatMap(({ document }): readonly InformationId[] => (document === null ? [] : [document])),
+    bytesRead: sum.bytes,
+    rowsRead: sum.rows,
+    rows: {
+      added: kept.added,
+      changed: kept.changed,
+      behind: kept.behind,
+      gone: sum.gone,
+      notFound: sum.notFound,
+      held: sum.held,
+      undetermined: sum.undetermined,
+      passedOver: sum.passedOver,
+    },
+    leftOut: [...leftOut.values()],
+    emptied: [...emptied].map(([heading, cells]) => ({ heading, cells })),
+  };
+}
+/** An import as it is told to a call that sees it. */
+export function importAs(state: State, ctx: CallContext, held: Standing): C.RegisterImport {
+  const last = lastRunOf(state, "reading", held.import);
+  if (last === null) throw new TypeError("register imports: an import was never read");
+  const why = watchedNow(state, ctx, held);
+  return {
+    import: held.import,
+    register: held.register,
+    parts: held.parts,
+    filter: held.filter,
+    covers: [...confirmedFor(state, ctx, held)].map(([part, { covers }]) => ({ part, covers })),
+    for: held.project === null ? "team" : { project: held.project },
+    behind: { member: held.behind, since: held.since, active: state.given.activeMember(held.behind) },
+    watched: why === null ? { watched: true, turn: turnOf(state, held) } : { watched: false, why },
+    until: held.until,
+    last: readingAs(state, ctx, last),
+  };
+}
+
+/** A page's place is that of the last thing it told, which the caller has seen: one that names what the call may not see
+ *  is none. */
+export async function importsRun(
+  state: State,
+  ctx: CallContext,
+  asked: {
+    readonly register: string | null;
+    readonly project: string | null;
+    readonly watched: boolean;
+    readonly after: string | null;
+    readonly limit: number;
+  },
+): Answered<
+  OperationsPage<C.RegisterImport>,
+  "arguments_malformed" | "register_unknown" | "project_unknown" | "position_malformed"
+> {
+  if (asked.register !== null && registerOf(state.given.list, ctx, asked.register) === null)
+    return refuse("register_unknown");
+  if (asked.project !== null && state.given.position(ctx, asked.project as Id<string>) === null)
+    return refuse("project_unknown");
+  const all = state
+    .rows(
+      sql`SELECT i.*, (SELECT MAX(r.began) FROM ${READING} r WHERE r.owner = i.import) AS last FROM ${IMPORT} i ORDER BY last DESC, i.import DESC`,
+    )
+    .map((row) => ({ held: standingFrom(row), place: `${String(row.last)} ${String(row.import)}` }))
+    .filter(({ held }) => sees(ctx, held.project));
+  const { after } = asked;
+  // Its import may have been read again since, and then stands elsewhere: the page goes on from where it stood.
+  if (after !== null && (!PLACE.test(after) || !all.some(({ held }) => held.import === after.split(" ")[1])))
+    return refuse("position_malformed");
+  const limit = limitOf(asked.limit, OPERATIONS_PAGE_MAX);
+  const found: typeof all = [];
+  for (const one of all) {
+    if (found.length > limit) break;
+    const { held, place } = one;
+    if (after !== null && place >= after) continue;
+    if (asked.register !== null && held.register !== asked.register) continue;
+    if (asked.project !== null && held.project !== asked.project) continue;
+    if (asked.watched && watchedNow(state, ctx, held) !== null) continue;
+    found.push(one);
+  }
+  const pause = fetchingPause(state.given.acts);
+  return accept({
+    items: found.slice(0, limit).map(({ held }) => importAs(state, ctx, held)),
+    next: found.length > limit ? (found[limit - 1]?.place ?? null) : null,
+    paused: pause.ok ? pause.value : pause.code,
+  });
+}
+const PLACE = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z RIMP-[\w-]+$/;
+
+export async function readingsRun(
+  state: State,
+  ctx: CallContext,
+  asked: { readonly import: string; readonly after: string | null; readonly limit: number },
+): Answered<RegistersPage<C.ImportReading>, "arguments_malformed" | "import_unknown" | "position_malformed"> {
+  const held = importSeen(state, ctx, asked.import);
+  if (held === null) return refuse("import_unknown");
+  const from = asked.after === null ? null : runOf(state, "reading", asked.after);
+  if (asked.after !== null && from?.owner !== held.import) return refuse("position_malformed");
+  const limit = limitOf(asked.limit, OPERATIONS_PAGE_MAX);
+  const rows = state.rows(
+    from === null
+      ? sql`SELECT run FROM ${READING} WHERE owner = ${held.import} ORDER BY began DESC, run DESC LIMIT ${limit + 1}`
+      : sql`SELECT run FROM ${READING} WHERE owner = ${held.import} AND (began < ${from.began} OR (began = ${from.began} AND run < ${from.run})) ORDER BY began DESC, run DESC LIMIT ${limit + 1}`,
+  );
+  const found = rows.flatMap(({ run }) => runOf(state, "reading", String(run)) ?? []);
+  return accept({
+    items: found.slice(0, limit).map((run) => readingAs(state, ctx, run)),
+    next: found.length > limit ? (found[limit - 1]?.run ?? null) : null,
+  });
+}
+
+/** The rows of a reading are the evidence's; that it was read, and for which import, is told only to who sees that. */
+// canon:k96jgc — Following watches and captures, and never says what a change means
+export async function readingRowsRun(
+  state: State,
+  ctx: CallContext,
+  asked: {
+    readonly import: string;
+    readonly reading: string;
+    readonly which: "added" | "changed" | "behind" | "gone" | "not_found";
+    readonly after: string | null;
+    readonly limit: number;
+  },
+): Answered<
+  RegistersPage<{ readonly row: RegisterRow; readonly before: RowVersion | null; readonly behind: RowVersion | null }>,
+  "arguments_malformed" | "import_unknown" | "reading_unknown" | "position_malformed" | "assisted_waits"
+> {
+  if (ctx.class !== "interface") return refuse("assisted_waits");
+  const held = importSeen(state, ctx, asked.import);
+  if (held === null) return refuse("import_unknown");
+  if (runOf(state, "reading", asked.reading)?.owner !== held.import) return refuse("reading_unknown");
+  return rowsOfReading(state.given.registers, ctx, asked.reading as ReadingId, asked.which, asked.after, asked.limit);
+}

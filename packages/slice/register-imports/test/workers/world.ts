@@ -1,11 +1,13 @@
 // The world of this package's tests: capture's family, file safety, acquisition's family and content started here, so that
 // this package and `slice/registers` are among those that forget a document, over the shared starters of all beneath
 // them; then `slice/register-list`, `slice/registers` and this package. A source is one of `sources`, which counts what
-// it was asked. Standing acts and following aren't started: what asks them throws and says so.
+// it was asked. Following isn't started: what asks it throws and says so.
 import assert from "node:assert/strict";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import type { RegisterBytes } from "@civicsmith/found-register-files";
+import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { arrivalsOf, documentFacts, type InformationId } from "@civicsmith/intake-capture";
+import { FETCH_PACKAGE, startFetch } from "@civicsmith/intake-fetch";
 import {
   FILE_SAFETY_ITEMS,
   FILE_SAFETY_PACKAGE,
@@ -14,6 +16,7 @@ import {
   useReader,
 } from "@civicsmith/intake-file-safety";
 import { beginUpload, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
+import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import { registerRegisterFiles, registerTextIndex, textReader } from "@civicsmith/intake-text";
 import { bindSecretsPackage } from "@civicsmith/kernel-credentials";
 import { type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
@@ -62,9 +65,6 @@ import {
 import { linksTo, registerTextReader } from "@civicsmith/substrate-ties";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { at, world as begin, bytesOf, packageName, SCHEDULER, starter, value, type World } from "@civicsmith/world";
-import { attestingOf } from "@civicsmith/world/intake-attestations";
-import { browserOf, fetchingOf } from "@civicsmith/world/intake-fetch";
-import { signInsOf } from "@civicsmith/world/intake-member-sign-ins";
 import { credentialsOf } from "@civicsmith/world/kernel-credentials";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { looksOf } from "@civicsmith/world/slice-looks";
@@ -73,6 +73,7 @@ import { tiesOf } from "@civicsmith/world/substrate-ties";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { ACQUISITION_FAMILY_FORGETTERS, startAcquisitionFamily } from "@civicsmith/world-acquisition";
 import { startCaptureFamily } from "@civicsmith/world-capture";
+import { STANDING_ACTS_FAMILY_FORGETTERS, startStandingActsFamily } from "@civicsmith/world-standing-acts";
 
 import {
   ALERT_KEY,
@@ -82,6 +83,67 @@ import {
   startRegisterImports,
 } from "../../contract.ts";
 
+// Fetch, sign-ins and attestations are started here too, since standing acts give fetch its gate.
+const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
+const fetches = starter("fetch", (w) => {
+  const own = w.holds(FETCH_PACKAGE);
+  const sources: Sources = { at: new Map(), asked: [] };
+  const browser = new Proxy({ send: sending(w, sources) } as Record<string, unknown>, {
+    get: (target, name) => Reflect.get(target, name) ?? unreachable,
+  }) as never;
+  const fetching = value(
+    startFetch({
+      store: own.store,
+      ops: own.ops,
+      contribute: w.authority.contribute,
+      activeMember: w.authority.activeMember,
+      memberContributes: w.authority.memberContributes,
+      ownHosts: () => ["team.example.org"],
+      locale: () => null,
+      ownNetwork: unreachable,
+      browser,
+      settings: { appetitePerMinute: 60 },
+      clock: w.clock,
+      randomness: w.randomness,
+    }),
+  );
+  return { fetching, browser, sources };
+});
+const fetchingOf = (w: World) => fetches(w).fetching;
+const signInsOf = starter("sign-ins", (w) => {
+  const own = w.holds(MEMBER_SIGN_INS_PACKAGE);
+  return value(
+    startMemberSignIns({
+      store: own.store,
+      ops: own.ops,
+      scheduler: own.scheduler,
+      fetching: fetchingOf(w),
+      contribute: w.authority.contribute,
+      activeMember: w.authority.activeMember,
+      lastDeparture: () => null,
+      browser: fetches(w).browser,
+      clock: w.clock,
+      randomness: w.randomness,
+    }),
+  );
+});
+const attestingOf = starter("attestations", (w) => {
+  const own = w.holds(ATTESTATIONS_PACKAGE);
+  return value(
+    startAttestations({
+      store: own.store,
+      ops: own.ops,
+      scheduler: own.scheduler,
+      provenance: provenanceOf(w),
+      fetching: fetchingOf(w),
+      signIns: signInsOf(w),
+      activeMember: w.authority.activeMember,
+      signingKey: undefined,
+      clock: w.clock,
+      randomness: w.randomness,
+    }),
+  );
+});
 const capture = starter("the capture family", (w) =>
   startCaptureFamily({
     holds: (of) => w.holds(of),
@@ -108,6 +170,7 @@ const capture = starter("the capture family", (w) =>
     forgetters: [
       FILE_SAFETY_PACKAGE.name,
       ...ACQUISITION_FAMILY_FORGETTERS,
+      ...STANDING_ACTS_FAMILY_FORGETTERS,
       CONTENT_PACKAGE.name,
       REGISTER_IMPORTS_PACKAGE.name,
       REGISTERS_PACKAGE.name,
@@ -182,7 +245,7 @@ const safe = starter("file safety", (w) => {
 const contents = starter("content", (w) => {
   const { reviewing, withholding } = capture(w);
   const { safety } = safe(w);
-  const { text, acquiring } = startAcquisitionFamily({
+  const acquisition = startAcquisitionFamily({
     holds: (of) => w.holds(of),
     recordOf: (of, types) => w.holds(of).record(types),
     workOf: (of, kinds) => w.holds(of).work(kinds),
@@ -199,6 +262,7 @@ const contents = starter("content", (w) => {
     clock: w.clock,
     randomness: w.randomness,
   });
+  const { text, acquiring } = acquisition;
   value(registerTextReader(tiesOf(w), textReader(text)));
   const nothing = (): void => undefined;
   value(registerTextIndex(text, { take: nothing, drop: nothing, current: nothing }));
@@ -226,8 +290,30 @@ const contents = starter("content", (w) => {
     }),
   );
   value(registerPassageReader(w.recordKernel, passageReader(started)));
-  return { contents: started, text };
+  return { contents: started, text, acquisition };
 });
+const standing = starter("standing acts", (w) =>
+  startStandingActsFamily({
+    holds: (of) => w.holds(of),
+    recordOf: (of, types) => w.holds(of).record(types),
+    workOf: (of, kinds) => w.holds(of).work(kinds),
+    itemsOf: (of, kinds) => w.holds(of).items(kinds),
+    capture: capture(w),
+    acquisition: contents(w).acquisition,
+    fetching: fetchingOf(w),
+    safety: safe(w).safety,
+    provenance: provenanceOf(w),
+    looks: looksOf(w),
+    contribute: w.authority.contribute,
+    position: w.authority.position,
+    owners: w.authority.owners,
+    custody: (() => false) as never,
+    activeMember: w.authority.activeMember,
+    demandKnown: w.demandKnown,
+    zone: () => null,
+    clock: w.clock,
+  }),
+);
 const lists = starter("the list of registers", (w) => {
   const own = w.holds(REGISTER_LIST_PACKAGE);
   const profiles = {
@@ -262,25 +348,30 @@ const viewOf = (w: World) => {
   return lists(w).profiles.isPlaceless ? { ...view, localities: undefined } : view;
 };
 /** What each address serves, or that it fails: its bytes, and the entity tag by which it is asked for the rest. */
-type Source = { body: string; etag?: string; name?: string; fails?: boolean };
+type Source = { body: string; etag?: string; name?: string; fails?: boolean; size?: number };
 export type Sources = { readonly at: Map<string, Source>; readonly asked: { address: string; from: number }[] };
-function sourcesOver(w: World): Sources {
-  const sources: Sources = { at: new Map(), asked: [] };
-  type Asked = {
-    readonly address: string;
-    readonly headers?: readonly { readonly name: string; readonly value: string }[];
-  };
-  (browserOf(w) as unknown as { send: unknown }).send = async ({ address, headers = [] }: Asked) => {
+type Asked = {
+  readonly address: string;
+  readonly headers?: readonly { readonly name: string; readonly value: string }[];
+};
+const sending =
+  (w: World, sources: Sources) =>
+  async ({ address, headers = [] }: Asked) => {
     const source = sources.at.get(address);
     const range = headers.find(({ name }) => name.toLowerCase() === "range")?.value;
     const from = range === undefined ? 0 : Number(/bytes=(\d+)-/.exec(range)?.[1] ?? 0);
     sources.asked.push({ address, from });
     if (source === undefined || source.fails === true) return { ok: false, code: "unreachable" };
+    const unless = headers.find(({ name }) => name.toLowerCase() === "if-none-match")?.value;
+    if (unless !== undefined && unless === source.etag) {
+      const headers = [{ name: "etag", value: unless }];
+      return { ok: true, status: 304, headers, body: null, at: at(w.clock.now()) };
+    }
     const body = bytesOf(source.body);
     const told = [
       { name: "content-type", value: "text/csv" },
       { name: "accept-ranges", value: "bytes" },
-      { name: "content-length", value: String(body.length - from) },
+      { name: "content-length", value: String((source.size ?? body.length) - from) },
       ...(source.etag === undefined ? [] : [{ name: "etag", value: source.etag }]),
       ...(from === 0 ? [] : [{ name: "content-range", value: `bytes ${from}-${body.length - 1}/${body.length}` }]),
     ];
@@ -293,8 +384,6 @@ function sourcesOver(w: World): Sources {
     });
     return { ok: true, status: from === 0 ? 200 : 206, headers: told, body: pieces, at: at(w.clock.now()) };
   };
-  return sources;
-}
 const started = starter("slice-registers", (w) => {
   const own = w.holds(REGISTERS_PACKAGE);
   const { capturing, gathering, reviewing, withholding } = capture(w);
@@ -349,7 +438,7 @@ const started = starter("slice-registers", (w) => {
       safety: safe(w).safety,
       provenance: provenanceOf(w),
       looks: looksOf(w),
-      acts: notStarted,
+      acts: standing(w).acts,
       following: notStarted,
       entities: entitiesOf(w),
       view: () => viewOf(w),
@@ -358,14 +447,14 @@ const started = starter("slice-registers", (w) => {
       position: w.authority.position,
       joined: w.authority.joined,
       owners: w.authority.owners,
-      activeProject: () => true,
+      activeProject: w.authority.activeProject,
       activeMember: w.authority.activeMember,
       demandKnown: w.demandKnown,
       clock: w.clock,
       randomness: w.randomness,
     }),
   );
-  return { registers, importing, sources: sourcesOver(w) };
+  return { registers, importing, sources: fetches(w).sources };
 });
 
 export const registersOf = (w: World): Registers => started(w).registers;
@@ -592,12 +681,13 @@ export async function brought(
   w: World,
   text: string,
   limitedTo: readonly string[] | null = null,
+  name = "contributions.csv",
 ): Promise<InformationId> {
   const bytes = bytesOf(text);
   const { upload } = await w.done("ann", beginUpload, {
     sha256: sha256(bytes),
     bytes: bytes.length,
-    name: "contributions.csv",
+    name,
     mediaType: null,
     arrival: { came: "given", from: "a clerk at the counter", where: null },
     evidence: "document",

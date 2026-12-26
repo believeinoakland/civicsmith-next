@@ -140,13 +140,23 @@ import type { Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-en
 import {
   ALERT_ID as ALERT_IDImpl,
   ALERT_KEY as ALERT_KEYImpl,
+  expungeRegisterWords as expungeRegisterWordsImpl,
   IMPORT_ID as IMPORT_IDImpl,
+  importReadings as importReadingsImpl,
+  importRegister as importRegisterImpl,
+  imports as importsImpl,
   planImport as planImportImpl,
   prefillFilter as prefillFilterImpl,
   REGISTER_IMPORTS_BUNDLES as REGISTER_IMPORTS_BUNDLESImpl,
   REGISTER_IMPORTS_PACKAGE as REGISTER_IMPORTS_PACKAGEImpl,
+  readImportAgain as readImportAgainImpl,
+  readingRows as readingRowsImpl,
   readPlan as readPlanImpl,
+  setStandingEnd as setStandingEndImpl,
+  setWatched as setWatchedImpl,
   stopCounting as stopCountingImpl,
+  stopReading as stopReadingImpl,
+  takeOverStanding as takeOverStandingImpl,
 } from "./src/declare.ts";
 import { later } from "./src/later.ts";
 import { REGISTER_IMPORTS_READINGS as REGISTER_IMPORTS_READINGSImpl } from "./src/readings.ts";
@@ -154,6 +164,7 @@ import {
   registerProjectFacts as registerProjectFactsImpl,
   startRegisterImports as startRegisterImportsImpl,
 } from "./src/start.ts";
+import { registerWordsExpungedUnderHold as registerWordsExpungedUnderHoldImpl } from "./src/words.ts";
 
 // ---- binding ----
 
@@ -770,7 +781,7 @@ export const importRegister: Op<
   | PeriodUnconfirmed
   | ImportRefused,
   "authored"
-> = later("importRegister");
+> = importRegisterImpl;
 
 /** No import of that id is held, or the call may not see it; the two answer alike. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -791,7 +802,7 @@ export const imports: Op<
   OperationsPage<RegisterImport>,
   ArgumentsMalformed | RegisterUnknown | ProjectUnknown | PositionMalformed,
   "look"
-> = later("imports");
+> = importsImpl;
 
 /** Takes an import, a position (or `null`) and a limit, and answers its readings, newest first. Admitted to a member's
  *  session and to the assistant. */
@@ -800,7 +811,7 @@ export const importReadings: Op<
   RegistersPage<ImportReading>,
   ArgumentsMalformed | ImportUnknown | PositionMalformed,
   "look"
-> = later("importReadings");
+> = importReadingsImpl;
 
 /** A reading of the import is under way. */
 export type ReadingUnderWay = "reading_under_way";
@@ -829,7 +840,7 @@ export const readImportAgain: Op<
   | ReadingUnderWay
   | Exclude<ImportRefused, RegisterUnknown | ProjectUnknown | FilterMalformed>,
   "authored"
-> = later("readImportAgain");
+> = readImportAgainImpl;
 
 /** Takes an import, and stops its reading under way: what came in stays, and the reading says it was cut. A file being
  *  kept comes in all the same. Admitted to any session of a member who may see the import. */
@@ -838,7 +849,7 @@ export const stopReading: Op<
   RegisterImport,
   ArgumentsMalformed | NotASession | ImportUnknown | NothingUnderWay,
   "authored"
-> = later("stopReading");
+> = stopReadingImpl;
 
 /** The import cannot be watched; told as the fact `reason`, a code of `NotWatched`. */
 export type Unwatchable = "unwatchable";
@@ -853,7 +864,7 @@ export const setWatched: Op<
   RegisterImport,
   ArgumentsMalformed | NotASession | CapabilityMissing | ImportUnknown | NotJoined | Unwatchable,
   "authored"
-> = later("setWatched");
+> = setWatchedImpl;
 
 /** What is standing here: a watched import, or an alert. */
 export type StandingId = ImportId | AlertId;
@@ -869,7 +880,7 @@ export const setStandingEnd: Op<
   { readonly standing: StandingId; readonly until: WatchEnd | null },
   ArgumentsMalformed | NotASession | CapabilityMissing | StandingUnknown | NotJoined | ActStanding | DayRefused,
   "authored"
-> = later("setStandingEnd");
+> = setStandingEndImpl;
 
 /** Takes something standing, or a reading under way, that paused because the member behind it left the team or their
  *  browser was never read, and puts the caller behind it: it goes on, and presents as them. Who stands behind a watched
@@ -882,7 +893,7 @@ export const takeOverStanding: Op<
   { readonly standing: StandingId; readonly behind: Behind },
   ArgumentsMalformed | NotASession | CapabilityMissing | StandingUnknown | NotJoined | ActStanding,
   "authored"
-> = later("takeOverStanding");
+> = takeOverStandingImpl;
 
 // ---- the rows of a reading ----
 
@@ -912,7 +923,7 @@ export const readingRows: Op<
   }>,
   ArgumentsMalformed | ImportUnknown | ReadingUnknown | PositionMalformed | AssistedWaits,
   "look"
-> = later("readingRows");
+> = readingRowsImpl;
 
 // ---- removing what members wrote ----
 
@@ -953,7 +964,7 @@ export const expungeRegisterWords: Op<
   | HoldInPlace
   | HoldUnknown,
   "authored"
-> = later("expungeRegisterWords");
+> = expungeRegisterWordsImpl;
 
 /** A place in the feed `registerWordsExpungedUnderHold` answers: opaque. */
 export type RegisterWordsPosition = Branded<number, "RegisterWordsPosition">;
@@ -978,7 +989,7 @@ export const registerWordsExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: RegisterWordsPosition | null;
-} = later("registerWordsExpungedUnderHold");
+} = registerWordsExpungedUnderHoldImpl;
 
 // ---- watching a filer, a license or a docket by its number ----
 

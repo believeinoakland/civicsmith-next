@@ -17,22 +17,28 @@ import {
 } from "@civicsmith/slice-register-list";
 import {
   arrivingRow,
+  type FileCovers,
   type FileReadFrom,
   type FileToPlace,
   markRows,
   partStands,
   type ReadingId,
+  type RegisterId,
   type RegisterRead,
   type RowArrived,
   type RowKnown,
   rowsMeeting,
+  type SourceFileId,
   STRETCH_ROWS_MAX,
   type StretchCompared,
   setAgainstHeld,
+  sourceFileOf,
 } from "@civicsmith/slice-registers";
 import { Aside, type AsideEntry, FilesAway, inOrder, notePiece, setAside } from "./aside.ts";
+import { judged, keeps } from "./keeping.ts";
 import { FAILURES_MOST } from "./moves.ts";
 import {
+  type Awaited as Awaiting,
   claim,
   dataOf,
   dueAfterFailure,
@@ -49,34 +55,42 @@ import {
   type Working,
   workOf,
 } from "./runs.ts";
-import { coversOf, datedBy, sameCovers, standingBy } from "./settled.ts";
-import { DocumentBytes, type FileBytes, type Given, SourceBytes, Stopped } from "./source.ts";
+import { betterOf, coversOf, datedBy, sameCovers, standingBy } from "./settled.ts";
+import {
+  DocumentBytes,
+  type FileBytes,
+  type Given,
+  SourceBytes,
+  Stopped,
+  Unchanged,
+  WHOLE_BYTES_MOST,
+} from "./source.ts";
 import { runIn, running, type State } from "./state.ts";
-import { ASKED, LOOK_OWED, PIECE, WORK } from "./tables.ts";
-import { written } from "./values.ts";
+import { ASKED, LOOK_OWED, PIECE, READING, READING_FILE, WORK } from "./tables.ts";
+import { spelled, written } from "./values.ts";
 
 /** About how much of a file is read and set aside at a time, and in one turn of the scheduler's. */
 const STRETCH_BYTES = 4 * 1024 * 1024;
 const TURN_BYTES = 8 * 1024 * 1024;
 /** How many pages of rows held go into one piece, as those a file is to look for are listed. */
 const LISTED_PAGES = 10;
-/** How long a run that waits for another's part, or for the files of the team, sits out. */
+/** How long a run sits out that waits for another's part, or for the files of the team; and at most, one that waits for
+ *  what is asked afresh whenever anything is due. */
 const WAITS_MS = 60_000;
+const WAITS_LONG_MS = 24 * 60 * 60_000;
 
 /** How a turn's step went: on to the next, or it waits until it is due, or it ended or was taken from this turn. */
-type Went = { readonly run: Run; readonly waits: boolean } | null;
+export type Went = { readonly run: Run; readonly waits: boolean } | null;
 export type Budget = { bytes: number };
 export const budgetOf = (): Budget => ({ bytes: TURN_BYTES });
 
-/** Has a run go on for one turn, until it waits, ends or has used what the turn may read. `keepOn` does what a reading
- *  does with its rows once they were compared. */
+/** Has a run go on for one turn, until it waits, ends or has used what the turn may read. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export async function advance(
   state: State,
   ctx: CallContext,
   asked: Pick<Run, "kind" | "run">,
   budget: Budget,
-  keepOn: (run: Run, mark: string) => Promise<Went> = async () => null,
 ): Promise<void> {
   const mark = claim(state, asked.run);
   if (mark === null) return;
@@ -84,7 +98,7 @@ export async function advance(
   try {
     let run = runOf(state, asked.kind, asked.run);
     while (run !== null && run.ended === null) {
-      const went: Went = await turn.step(run, keepOn);
+      const went: Went = await turn.step(run);
       if (went === null || went.waits) break;
       run = went.run;
       // A file that its source serves only whole comes in one go: a later turn would ask for all of it again.
@@ -99,12 +113,13 @@ export async function advance(
 /** The bytes and the opened file of the stretch before, so that a turn that reads several asks the source once. */
 type Open = { readonly name: string; readonly bytes: FileBytes; opened: RegisterFileOpened | null };
 
-class Turn {
-  private readonly state: State;
-  private readonly ctx: CallContext;
-  private readonly mark: string;
-  private readonly budget: Budget;
+export class Turn {
+  readonly state: State;
+  readonly ctx: CallContext;
+  readonly mark: string;
+  readonly budget: Budget;
   private open: Open | null = null;
+  private headings: Awaited<ReturnType<typeof headingsOf>> | null = null;
   constructor(state: State, ctx: CallContext, mark: string, budget: Budget) {
     this.state = state;
     this.ctx = ctx;
@@ -119,26 +134,27 @@ class Turn {
     this.open = null;
     await open?.bytes.end();
   }
-  private moves(
+  moves(
     run: Run,
     ...more: Parameters<typeof moved> extends [unknown, unknown, unknown, unknown, ...infer R] ? R : never
   ): Went {
     const next = moved(this.state, this.ctx, run, this.mark, ...more);
     return next === null ? null : { run: next, waits: false };
   }
-  /** It is asked again after a while, and nothing of it is counted as a failure. */
-  private waits(run: Run): Went {
+  /** It is asked again after a while, or once what it awaits has come, and nothing of it is counted as a failure. */
+  waits(run: Run, awaited: Awaiting | null = null): Went {
+    const due = this.state.instant(awaited === null ? WAITS_MS : WAITS_LONG_MS);
     this.state.transact(null, (tx) => ({
       ok: true as const,
       value: runIn(
         tx,
-        sql`UPDATE ${WORK} SET due = ${this.state.instant(WAITS_MS)} WHERE run = ${run.run} AND claim = ${this.mark}`,
+        sql`UPDATE ${WORK} SET due = ${due}, waits = ${awaited} WHERE run = ${run.run} AND claim = ${this.mark}`,
       ),
     }));
     return { run, waits: true };
   }
 
-  async step(run: Run, keepOn: (run: Run, mark: string) => Promise<Went>): Promise<Went> {
+  async step(run: Run): Promise<Went> {
     const work = workOf(this.state, run.run);
     if (work === null) return null;
     const gone = this.mustEnd(run);
@@ -146,7 +162,7 @@ class Turn {
     const why = running(this.state, { by: run.by, project: run.project, unattended: run.because === "watched" });
     // A count whose maker left has nobody to tell it to; a reading waits for whoever takes it over.
     if (run.kind === "count" && why.includes("member_gone")) return this.ends(run, work, { why: "member_gone" });
-    if (run.kind === "reading" && why.length > 0) return this.waits(run);
+    if (run.kind === "reading" && why.length > 0) return this.waits(run, "runs");
     try {
       switch (run.state) {
         case "to_do":
@@ -156,11 +172,14 @@ class Turn {
           return this.toCompare(run, work);
         case "comparing":
           return await this.compares(run, work);
+        case "keeping":
+          return await keeps(this, run, work);
         default:
-          return await keepOn(run, this.mark);
+          return judged(this, run);
       }
     } catch (thrown) {
       if (thrown instanceof FilesAway) return this.waits(run);
+      if (thrown instanceof Unchanged) return this.isAsBefore(run, thrown);
       if (thrown instanceof Stopped) return this.stopped(run, work, thrown);
       throw thrown;
     }
@@ -193,7 +212,9 @@ class Turn {
       lookedIn(this.state, tx, this.ctx, run, address, { got: "nothing", code: codeOf(why.cut) });
     };
     if (why.event === "held_off") {
-      const went = this.moves(run, "held_off", { due: why.until ?? this.state.instant(5 * WAITS_MS), also: looks });
+      const isUnread = codeOf(why.cut) === ("browser_unread" as unknown as ForeignCode);
+      const due = why.until ?? this.state.instant(isUnread ? WAITS_LONG_MS : 5 * WAITS_MS);
+      const went = this.moves(run, "held_off", { due, also: looks, ...(isUnread ? { waits: "browser" } : {}) });
       return went === null ? null : { ...went, waits: true };
     }
     if (why.event === "failed") {
@@ -225,18 +246,38 @@ class Turn {
     } else {
       const directedBy = { directed: "act", kind: "register", act: run.owner as never } as const;
       const source = new SourceBytes(this.state, this.ctx, file.address ?? "", directedBy, given);
-      if (given === null) await source.open(0);
+      if (given === null) await source.open(0, before(this.state, this.ctx, run, file)?.served ?? null);
+      const { inStretches, size } = source.given ?? {};
+      if (inStretches === false && (size ?? 0) > WHOLE_BYTES_MOST) {
+        await source.end();
+        throw new Stopped("file_refused", { why: "source_whole" }, { wasAsked: true });
+      }
       bytes = source;
     }
     this.open = { name, bytes, opened: null };
     return this.open;
+  }
+  /** The source holds the file that this import read last: that is noted on the look before, and nothing is compared. */
+  private isAsBefore(run: Run, told: Unchanged): Went {
+    const file = fileInHand(run);
+    const last = before(this.state, this.ctx, run, file);
+    // Something came in between the asking and the answer: it is asked for the whole.
+    if (last === null || last.got === null) return this.waits(run);
+    const { said, data, dated, standing, got, served, listed, unchanged } = last;
+    return this.moves(run, "unchanged", {
+      file: { said, data, dated, standing, got: { ...got, at: told.at }, served, listed, unchanged },
+      also: (tx) =>
+        file.address === null ? undefined : lookedIn(this.state, tx, this.ctx, run, file.address, { got: "unchanged" }),
+    });
   }
   private async arrives(run: Run, work: Working): Promise<Went> {
     const { read } = work;
     const file = fileInHand(run);
     if (run.state === "to_do" && partStands(this.state.given.registers, read, file.part, null) === null)
       return this.waits(run);
-    const headings = await headingsOf(this.state, this.ctx, run, read);
+    // Asked of its source once a turn, however many stretches the turn reads.
+    this.headings ??= await headingsOf(this.state, this.ctx, run, read);
+    const { headings } = this;
     const open = await this.bytesOf(run, file, work.given);
     if (open.opened === null) {
       const opened = await openRegisterFile(
@@ -310,7 +351,10 @@ class Turn {
           : [{ heading, why: column.why }];
     });
     const noted = (tx: Transaction): void => this.notesMet(tx, run, read, file, bytes.given, headingAddresses, told);
-    if (covers.another && run.because === "member_asked") {
+    // No row comes in at a member's asking of a part whose period no member confirmed, nor any of one that nobody says.
+    const isUnconfirmed =
+      run.kind === "reading" && (covers.covers === null || (file.confirmed === null && run.because === "member_asked"));
+    if (isUnconfirmed || (covers.another && run.because === "member_asked")) {
       return this.moves(run, "file_refused", {
         cut: { why: "period_unconfirmed", part: file.part, said },
         file: { said },
@@ -320,14 +364,23 @@ class Turn {
         },
       });
     }
+    const { given } = bytes;
+    const dated = datedBy(said.dated, file.stated);
+    const standing = standingBy(said.standing, file.stated);
+    const servedAt = run.from.at === "source" ? from.at : null;
     return this.moves(run, "given", {
-      given: bytes.given,
+      given,
       file: {
         said,
         data: { covers: covers.covers, isConfirmed: covers.isConfirmed },
-        dated: datedBy(said.dated, file.stated),
-        standing: standingBy(said.standing, file.stated),
+        dated,
+        standing,
+        reason: reasonHere(file, { covers: covers.covers, dated, standing, servedAt }),
         got: from,
+        served:
+          given === null
+            ? null
+            : { etag: given.etag, lastModified: given.lastModified, fetch: given.fetch, servedBy: given.servedBy },
         wasCut: leftOut.length > 0,
         leftOut,
         // Of a file nobody says the period of, no row held is looked for.
@@ -508,6 +561,58 @@ class Turn {
     }
   }
 }
+/** The reason a member gave stays with a file that proves the lesser beside one they saw then, and with no other. */
+// canon:9pvqmf — A document less final than one already held is brought in with a reason, and never refused
+function reasonHere(
+  file: Pick<RunFile, "part" | "reason">,
+  coming: Pick<FileToPlace, "dated" | "standing"> & {
+    readonly covers: FileCovers | null;
+    readonly servedAt: Instant | null;
+  },
+): RunFile["reason"] {
+  if (file.reason === null) return null;
+  const { beside, ...given } = file.reason;
+  // Begun anew, it was judged already.
+  if (beside === undefined) return given;
+  const { covers, servedAt, ...said } = coming;
+  return betterOf(beside, { part: file.part, covers, said, servedAt }) === null ? null : given;
+}
+/** The file as this import read it last, where its source may be asked whether it is that one still, `null` where it may
+ *  not: it wasn't read whole or by the same description, or something of the part came in or moved since. */
+export function before(
+  state: State,
+  ctx: CallContext,
+  run: Run,
+  file: RunFile,
+): (RunFile & { readonly unchanged: SourceFileId }) | null {
+  const { form } = workOf(state, run.run)?.read ?? {};
+  if (run.kind !== "reading" || file.address === null || file.stated !== null || file.reason !== null) return null;
+  if (form?.as === "delimited" && form.headings.stand === "at_address") return null;
+  const [row] = state.rows(
+    sql`SELECT r.run, f.n FROM ${READING} r JOIN ${READING_FILE} f ON f.run = r.run WHERE r.owner = ${run.owner} AND r.state = 'done' AND r.stamp = ${run.stamp} AND f.part = ${file.part} AND f.address = ${file.address} ORDER BY r.began DESC, r.run DESC LIMIT 1`,
+  );
+  if (row === undefined) return null;
+  const read = runOf(state, "reading", String(row.run));
+  const last = read?.files.find(({ n }) => n === Number(row.n)) ?? null;
+  const place = last === null ? null : toPlace(last);
+  if (read === null || last === null || place === null || last.served === null || last.data === null) return null;
+  if (last.served.etag === null && last.served.lastModified === null) return null;
+  const [a, b] = [file.confirmed?.covers ?? null, last.confirmed?.covers ?? null];
+  if (a === null || b === null ? a !== b : !sameCovers(a, b)) return null;
+  if (run.because === "member_asked" && !last.data.isConfirmed) return null;
+  // What another reading brought in or moved was never set against this file.
+  const [other] = state.rows(
+    sql`SELECT 1 FROM ${READING} r JOIN ${READING_FILE} f ON f.run = r.run WHERE r.register = ${run.register} AND f.part = ${file.part} AND r.run NOT IN (${run.run}, ${read.run}) AND (r.ended IS NULL OR r.ended > ${read.began}) AND f.added + f.changed + f.behind + f.gone + f.not_found > 0 LIMIT 1`,
+  );
+  if (other !== undefined) return null;
+  // Nor may a member have said something else of it since.
+  const now = sourceFileOf(state.given.registers, ctx, run.register as RegisterId, place);
+  const isSaidAnew =
+    spelled([now.data, now.standing] as never) !== spelled([place.data, place.standing] as never) ||
+    (now.dated.dated === "member") !== (place.dated.dated === "member");
+  if (isSaidAnew) return null;
+  return { ...last, unchanged: now.file };
+}
 /** What was compared is no longer what is held: all that was written with it is undone. */
 class Stale extends Error {}
 
@@ -537,7 +642,7 @@ export function toPlace(file: RunFile): FileToPlace | null {
         : null,
     dated,
     standing,
-    reason: file.reason,
+    reason: file.reason === null ? null : { reason: file.reason.reason, by: file.reason.by, at: file.reason.at },
     speaks: file.number !== null ? "answer" : file.figures.unread > 0 ? "lines_unread" : "whole",
     listed,
   };
@@ -710,9 +815,10 @@ export function documentRefused(
   const use = useOf(state.given.safety, ctx, document as InformationId, null);
   return use.ok && use.value.use === "released" ? null : "document_not_in_use";
 }
+/** Which the next piece of a run is: one let go counts until its file is gone, so that no other is ever filed as it. */
 const pieces = (state: State, run: string, what: string): number =>
   Number(
-    (state.rows(sql`SELECT COUNT(*) AS n FROM ${PIECE} WHERE run = ${run} AND what = ${what} AND gone = 0`)[0] as Row)
+    (state.rows(sql`SELECT COALESCE(MAX(n) + 1, 0) AS n FROM ${PIECE} WHERE run = ${run} AND what = ${what}`)[0] as Row)
       .n,
   );
 const codeOf = (cut: Stopped["cut"]): ForeignCode =>

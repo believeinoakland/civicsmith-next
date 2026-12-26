@@ -90,3 +90,14 @@ declare const TextEncoder: new () => { encode(text: string): Uint8Array };
 declare const TextDecoder: new () => { decode(bytes: Uint8Array): string };
 export const utf8 = (value: string): Uint8Array => new TextEncoder().encode(value);
 export const textIn = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
+export const number: Check = (value) => typeof value === "number" && Number.isFinite(value);
+export const yesOrNo: Check = (value) => typeof value === "boolean";
+/** A limit of a page, from 1 to the most one holds. */
+export const limitOf = (value: number, most: number): number =>
+  Number.isSafeInteger(value) && value >= 1 ? Math.min(value, most) : 1;
+/** One of the grounds something may be expunged on, with the order or the demand it names. */
+export const ground: Check = either(
+  fields({ ground: oneOf("unlawful_to_hold", "confidential") }),
+  fields({ ground: oneOf("court_order"), order: text }),
+  fields({ ground: oneOf("lawful_demand"), demandKind: text, demand: text }),
+);

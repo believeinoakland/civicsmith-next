@@ -256,6 +256,20 @@ export const Cases = casesObject({
     );
     const date = { on: "2025-01-05T00:00:00Z", reason: "https://records.example.gov/paid?q=ada" };
     assert.deepEqual(await refused({ stated: [{ ...yearIs(2024), date }] }), ["reason_malformed"]);
+    // A document that is no archive is the file of one part, and says of none which.
+    const files = ["contributions", "loans"].map((name) => ({ name, address: `${AT}?${name}`, inside: null }));
+    const two = await named(w, { files: files as never }, "two");
+    const document = await brought(w, csv(ADA));
+    const both = await w.ask("ann", planImport, argsOf(two, { document, stated: [] }));
+    assert.equal(!both.ok && both.code, "part_unknown");
+    // The place that a standing's words stand at is one that the document has.
+    const stands = (place: unknown): Asked => {
+      const passage = { in: "document", document: document as string, place } as never;
+      return { stated: [{ ...yearIs(2024), standing: { standing: "final", words: "final", passage } }] };
+    };
+    assert.equal(await refused(stands({ kind: "document", ref: "The page" })), "taken");
+    const nowhere = { kind: "sheet-cell", ref: "A1", sheet: "No such sheet", cell: "A1" };
+    assert.deepEqual(await refused(stands(nowhere)), ["file_misstated", "standing"]);
     sourcesOf(w).at.clear();
     assert.deepEqual(await refused({}), ["source_unread", "source_failed"]);
   },

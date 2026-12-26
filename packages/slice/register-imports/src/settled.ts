@@ -1,8 +1,10 @@
 // What a file is taken to cover, its date and its standing: from what it says of itself, and what a member said of it.
 import { type CivilPeriod, compare, comparePeriods, namedPeriod, type When } from "@civicsmith/found-civil-time";
+import { documentFacts, type InformationId } from "@civicsmith/intake-capture";
 import { heldDocuments } from "@civicsmith/intake-review";
-import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type RefusalFact } from "@civicsmith/kernel-ops";
+import { readPassage } from "@civicsmith/kernel-passages";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import type { Actor } from "@civicsmith/kernel-store";
 import {
@@ -17,7 +19,7 @@ import {
 import { REASON_MAX } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
-import { lineOf, refuseWith } from "./values.ts";
+import { lineOf, refuse, refuseWith } from "./values.ts";
 
 /** Whether two coverings are one, whatever each is called. */
 // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
@@ -109,6 +111,25 @@ export function settledRefused(state: State, ctx: CallContext, settled: C.PartSe
   }
   return null;
 }
+/** Why the place in a document that a member names for a standing can't stand: every member is to read it there. Where it
+ *  can't be told yet whether the document has the place, it is taken. */
+export async function placeRefused(state: State, ctx: CallContext, stated: readonly C.PartSettled[]) {
+  for (const { standing } of stated) {
+    if (standing === null || standing === "withdrawn" || standing.standing === "undetermined") continue;
+    const { passage } = standing;
+    if (passage.in !== "document") continue;
+    const document = passage.document as Id<string>;
+    if (documentFacts(state.given.capturing, [document as InformationId])[0]?.limitedTo !== null)
+      return refuse("document_limited");
+    const place = { document, extent: passage.place as unknown as JsonValue };
+    const read = await readPassage(state.given.record, ctx, place, null);
+    if (read.ok ? read.value.holds === false : read.code === "passage_unknown")
+      return refuseWith("file_misstated", [field("standing")]);
+    if (!read.ok && read.code === "document_not_in_use" && read.heldFor !== "not_citable_yet")
+      return refuse("document_not_in_use");
+  }
+  return null;
+}
 /** Why a reason a member gives isn't taken: it is blank or too long, or begins with a web address, since nothing cuts it
  *  later. */
 export function reasonRefused(reason: string) {
@@ -174,16 +195,26 @@ export async function filesHeld(
   } while (after !== null);
   return files;
 }
+/** As much of a file held as tells whether it is the better beside another, without any words of it. */
+export type FileBeside = Pick<SourceFile, "data" | "dated" | "standing" | "document" | "origin">;
+export const besideOf = ({ data, dated, standing, document, origin }: SourceFile): FileBeside => ({
+  data,
+  dated:
+    dated.dated === "stated" ? { ...dated, words: null } : dated.dated === "member" ? { ...dated, reason: "" } : dated,
+  standing: { ...standing, words: null, passage: null },
+  document,
+  origin,
+});
 /** The better file of the same data among those held, the latest of them; `null` for none the call may see. */
-export function betterOf(
-  held: readonly SourceFile[],
+export function betterOf<F extends FileBeside>(
+  held: readonly F[],
   coming: {
     readonly part: string;
     readonly covers: FileCovers | null;
     readonly said: Pick<FileSaid, "dated" | "standing">;
     readonly servedAt: Instant | null;
   },
-): SourceFile | null {
+): F | null {
   const { covers } = coming;
   if (covers === null) return null;
   const place = placeOf({ dated: coming.said.dated, servedAt: coming.servedAt });
