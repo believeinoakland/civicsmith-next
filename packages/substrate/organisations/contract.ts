@@ -588,7 +588,7 @@ export type TextMalformed = "text_malformed";
 /** What is said of a person, or a line's title, holds what `found/jurisdictions`' `contactFinder` reads as a telephone
  *  number or a street address. Neither is taken into the record, whoever's it is; the document cited keeps it. A street
  *  is told only by the words of the active profiles' language. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type ContactInText = "phone_in_text" | "street_address_in_text";
 
 /** A kind, capacity, role, sector, attribution, claim kind, fact kind or selector is not one of its list; the detail
