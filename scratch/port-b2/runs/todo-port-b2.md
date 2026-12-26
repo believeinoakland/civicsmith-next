@@ -19,3 +19,6 @@
 - 17:33 Arch: yes to all. Y1 = small-y1 started 17:50; notice on norms normsChangedAfter raised (mine, second unit).
 - 900 pushed at 357b831a1, auto-merge on, merged.sh runs
 - 902 (N) auto-merge on, merged.sh runs. Next with a free place: nrsw9aafg.
+- 904 (foia) auto-merge on, merged.sh runs. Asked Arch 18:0x whether I take nf5xgbknc (found/civil-time evaluateRule).
+- nf5xgbknc: small-d, claude/sm-b2-d on sm-b2-foia, started 18:0x (Arch: yes)
+- n6zrg9fhd is V's: small-x keeps nmsnp2n9k alone
