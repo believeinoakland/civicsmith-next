@@ -27,7 +27,12 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env);
     const { case: of, finding } = await published(w);
-    const second = { key: "after", question: finding.question.replace(/.$/, "x"), claim: "It was so", papers: [] };
+    const second = {
+      key: "after",
+      question: finding.question.replace(/.$/, (last) => (last === "x" ? "y" : "x")),
+      claim: "It was so",
+      papers: [],
+    };
     await publish(w, { project: TIPS, findings: [finding, { ...second, on: [finding.key] }], members: ["after"] }, of);
     const other = await publish(w, { project: DUES, findings: [finding] }, undefined, "cy");
     await w.settle();
