@@ -1,12 +1,14 @@
 // A member looks again: what closes, for whom, until when, and what becomes of the record's own flag.
 import assert from "node:assert/strict";
 import { MINUTE } from "@civicsmith/clock";
+import { purge } from "@civicsmith/kernel-store";
 import { withdrawLeg } from "@civicsmith/slice-citing";
 import { recordObservation, withdrawObservation } from "@civicsmith/slice-content";
 import { reopenQuestion, setQuestionAside } from "@civicsmith/slice-inquiry";
-import { readQuestion } from "@civicsmith/slice-question-reading";
+import { flagOf, readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { recordReevaluation, reevaluationWords } from "../../contract.ts";
+import { value } from "./callers.ts";
 import { asked, looksAgain, onDocument, one, onQuestion, rest, seenOf, told } from "./support.ts";
 import { MINE, type World, world } from "./world.ts";
 
@@ -85,6 +87,45 @@ export const Cases = casesObject({
     const last = await w.done("bo", reevaluationWords, { ...page, after: newest.next });
     assert.deepEqual([last.items[0]?.written.words, last.next], ["I looked: it stands.", null]);
     assert.equal(await w.refused("ann", reevaluationWords, { ...page, after: "2" }), "position_malformed");
+  },
+
+  // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+  "what was withheld from a member holds the flag back no more once it was purged": async (state, env) => {
+    const w = await world(state, env);
+    const seenText = "It was signed.\n";
+    const seen = await w.read(seenText);
+    const isFlagged = async (question: string) =>
+      value(flagOf(w.more.reading, await w.as("bo"), question as never)) !== null;
+    /** A question flagged for something bo sees, and for something he doesn't, on it or on what it rests on. */
+    const flagged = async (words: string, isBeneath: boolean) => {
+      const kept = await w.read(`${words}\n`);
+      await w.limit(kept, [MINE]);
+      const beneath = await asked(w, `${words} Beneath?`);
+      const above = await asked(w, `${words} Above?`);
+      await rest(w, above, onQuestion(beneath));
+      await rest(w, above, onDocument(seen), { letter: "D" });
+      if (!isBeneath) await rest(w, above, onDocument(kept), { letter: "D", limited: true });
+      await w.settle();
+      w.clock.advance(MINUTE);
+      if (isBeneath) await rest(w, beneath, onDocument(kept), { letter: "D", limited: true });
+      else await w.hold(`${words}\n`);
+      await w.settle();
+      assert.ok(await isFlagged(above));
+      return { kept, above };
+    };
+    const itself = await flagged("No vote was held.", false);
+    const beneath = await flagged("A vote was held.", true);
+    await w.hold(seenText);
+    await w.settle();
+    // What an event itself happened to is known to be purged at once; what an act on a question was on, by the look
+    // that the purge brings about.
+    value(await purge(w.store, w.named, { form: "bundle", bundle: itself.kept as never }));
+    await looksAgain(w, itself.above, "It was a copy.", "bo");
+    assert.equal(await isFlagged(itself.above), false);
+    value(await purge(w.store, w.named, { form: "bundle", bundle: beneath.kept as never }));
+    await w.settle();
+    await looksAgain(w, beneath.above, "It was a copy.", "bo");
+    assert.equal(await isFlagged(beneath.above), false);
   },
 
   // canon:byg757 — A cascade goes one hop

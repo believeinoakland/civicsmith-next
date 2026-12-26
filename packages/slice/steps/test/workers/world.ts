@@ -82,7 +82,13 @@ import { receiveDrawings } from "@civicsmith/slice-inquiry";
 import { LOOKS_PACKAGE, registerAuthority, registerEntityReader, startLooks } from "@civicsmith/slice-looks";
 import { CALENDAR_PACKAGE, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
-import { ENTITIES_PACKAGE, entitySeen, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
+import {
+  ENTITIES_PACKAGE,
+  entitySeen,
+  registerEntityRows,
+  registerPassageJudge,
+  startEntities,
+} from "@civicsmith/substrate-entities";
 import {
   MONEY_PACKAGE,
   MONEY_WORK_KINDS,
@@ -450,6 +456,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   );
   const meaning = (declaration: PackageDeclaration<"meaning">, types: Parameters<typeof bindRecordPackage>[3] = []) =>
     value(bindRecordPackage(record, scopes.meaning, declaration, types));
+  value(registerEntityRows(entities, meaning(ENTITIES_PACKAGE)));
   const workOf = (declaration: PackageDeclaration, kinds: readonly unknown[]) =>
     value(bindWorkPackage(work, declaration.name, kinds as never));
   const ties = value(

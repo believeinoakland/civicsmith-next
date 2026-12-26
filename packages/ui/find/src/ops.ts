@@ -11,6 +11,7 @@ import type * as inquiry from "@civicsmith/slice-inquiry";
 import type * as looks from "@civicsmith/slice-looks";
 import type * as questionReading from "@civicsmith/slice-question-reading";
 import type * as registerImports from "@civicsmith/slice-register-imports";
+import type * as registerList from "@civicsmith/slice-register-list";
 import type * as registering from "@civicsmith/slice-registers";
 import type * as standing from "@civicsmith/slice-standing";
 import type * as watches from "@civicsmith/slice-watches";
@@ -58,6 +59,7 @@ type Owned = Pick<
     | "askForAlert"
     | "connectAlerts"
     | "disconnectAlerts"
+    | "expungeRegisterWords"
     | "identifierSubject"
     | "importRegister"
     | "imports"
@@ -69,17 +71,20 @@ type Owned = Pick<
     | "stopAlert"
     | "stopCounting"
     | "stopReading"
+    | "takeOverStanding"
   > &
+  Pick<typeof registerList, "correctRegister" | "lookAtRegister" | "measureRegister" | "nameRegister" | "registers"> &
   Pick<
     typeof registering,
+    | "citeDifference"
     | "citeRow"
-    | "correctRegister"
-    | "lookAtRegister"
+    | "filesOfRegister"
     | "matchRow"
-    | "measureRegister"
-    | "nameRegister"
-    | "registers"
+    | "readRow"
+    | "removeRow"
+    | "rowsBetween"
     | "searchRegisters"
+    | "settleFile"
   > &
   Pick<typeof datasets, "declareTable"> &
   Pick<typeof entities, "labelsOf"> &
@@ -93,39 +98,42 @@ type Owned = Pick<
 /** Every op of these screens, by the name its contract exports it under. */
 export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   alerts: opRef("register_alerts"),
-  alertServices: opRef("alert_services"),
-  askForAlert: opRef("ask_for_alert"),
+  alertServices: opRef("register_alert_services"),
+  askForAlert: opRef("ask_for_register_alert"),
   askStanding: opRef("ask_standing"),
   attachStepSource: opRef("attach_step_source"),
   browse: opRef("browse"),
   cellsIn: opRef("cells_in"),
   changeStanding: opRef("change_standing"),
+  citeDifference: opRef("cite_difference"),
   citeLeg: opRef("cite_leg"),
-  citeRow: opRef("cite_register_row"),
+  citeRow: opRef("cite_row"),
   clearSecondLook: opRef("clear_second_look"),
   clearStanding: opRef("clear_standing"),
-  connectAlerts: opRef("connect_alerts"),
+  connectAlerts: opRef("connect_register_alerts"),
   correctRegister: opRef("correct_register"),
   countMatches: opRef("count_matches"),
   countValues: opRef("count_values"),
   declareNorm: opRef("declare_norm"),
   declareTable: opRef("declare_table"),
-  disconnectAlerts: opRef("disconnect_alerts"),
+  disconnectAlerts: opRef("disconnect_register_alerts"),
   explore: opRef("explore"),
+  expungeRegisterWords: opRef("expunge_register_words"),
+  filesOfRegister: opRef("files_of_register"),
   findInThis: opRef("find_in_this"),
   flagSecondLook: opRef("flag_second_look"),
   follows: opRef("follows"),
   followSubject: opRef("follow_subject"),
   heldDocument: opRef("held_document"),
   holdSelection: opRef("hold_selection"),
-  identifierSubject: opRef("register_identifier_subject"),
+  identifierSubject: opRef("register_number_subject"),
   importRegister: opRef("import_register"),
   imports: opRef("register_imports"),
   interpretPart: opRef("interpret_part"),
   labelsOf: opRef("labels_of"),
   lookAtRegister: opRef("look_at_register"),
   markWatched: opRef("mark_watched"),
-  matchRow: opRef("match_register_row"),
+  matchRow: opRef("match_row"),
   measureRegister: opRef("measure_register"),
   mySelections: opRef("my_selections"),
   nameRegister: opRef("name_register"),
@@ -138,6 +146,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readFrontier: opRef("read_frontier"),
   readImportAgain: opRef("read_register_import_again"),
   readPlan: opRef("read_register_plan"),
+  readRow: opRef("read_row"),
   readSelection: opRef("read_selection"),
   readTheme: opRef("read_theme"),
   recordDatedFacts: opRef("record_dated_facts"),
@@ -145,16 +154,20 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   recordPersonFact: opRef("record_person_fact"),
   registers: opRef("registers"),
   releaseSelection: opRef("release_selection"),
+  removeRow: opRef("remove_row"),
+  rowsBetween: opRef("rows_between"),
   search: opRef("search"),
   searchRegisters: opRef("search_registers"),
-  setWatched: opRef("set_register_watched"),
+  settleFile: opRef("settle_file"),
+  setWatched: opRef("set_register_import_watched"),
   standingNews: opRef("standing_news"),
   standingQuestions: opRef("standing_questions"),
-  stopAlert: opRef("stop_alert"),
+  stopAlert: opRef("stop_register_alert"),
   stopCounting: opRef("stop_register_count"),
   stopFollow: opRef("stop_follow"),
   stopReading: opRef("stop_register_reading"),
   stopStanding: opRef("stop_standing"),
+  takeOverStanding: opRef("take_over_register_standing"),
   teamZone: opRef("team_zone"),
   themes: opRef("themes"),
   verifyChain: opRef("verify_chain"),

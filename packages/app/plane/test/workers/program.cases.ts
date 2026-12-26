@@ -253,6 +253,9 @@ export const Cases = casesObject({
       const { ask, post } = await started(state, env);
       const call = async (op: string, args: object = {}) => {
         const answered = await told(await post({ op, args }, operator));
+        // Each is a request of its own, so what it wrote is stored before the next: all of a copy's pages written in the
+        // one call that a test is would be one transaction, longer than the storage gives.
+        await state.storage.sync();
         assert.ok(answered.ok, `${op}: ${JSON.stringify(answered)}`);
         const { value } = answered as unknown as { readonly value: Partial<Written<never>> };
         return (value.written ?? value) as never;

@@ -11,7 +11,9 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   declareNorm,
   forcesOf,
+  inForce,
   isMeasure,
+  knownThroughOf,
   NORM_BUNDLE,
   NORMS_PACKAGE,
   type NormId,
@@ -21,7 +23,9 @@ import {
   normsIn,
   normsOfKinds,
   portionOf,
+  portionsOf,
   recordForce,
+  recordKnownThrough,
   relationsOf,
   roleKinds,
   versionInForce,
@@ -449,6 +453,32 @@ export const Cases = casesObject({
       assert.deepEqual(told(cited.id, w.ctx.assistant), [doc]);
       const fenced = await norm(w, { kind: "policy", citation: "Policy 9", restrictedTo: [PROJECT_A] }, hidden);
       refusedWith(normDocuments(w.norms, w.ctx.bo, fenced.id), "norm_unknown");
+    },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a portion of a text kept inside the team, and what is held on it, is read in the scheduler's call as in a member's":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const period = { start: on("2026-01-01", page(doc, 0)), end: UNSTATED };
+      const kept = { kind: "standard", citation: "MHS 101", detail: { access: "reading_room" }, period };
+      const room = await norm(w, kept, doc);
+      await portion(w, room, "2");
+      const date = "2026-03-01";
+      const source = page(doc, 0);
+      await wrote(w, recordKnownThrough, { norm: room.id, through: date, source, reason: "So its cover says." });
+      const read = (ctx: CallContext) => [
+        portionOf(w.norms, ctx, room.id, "2" as never),
+        value(portionsOf(w.norms, ctx, room.id)),
+        value(knownThroughOf(w.norms, ctx, room.id)),
+        inForce(w.norms, ctx, { norm: room.id, path: "2" as never, date }),
+      ];
+      const held = read(w.ctx.ann);
+      assert.equal(value(inForce(w.norms, w.ctx.ann, { norm: room.id, path: "2" as never, date })).answer, "in_force");
+      assert.deepEqual(read(w.ctx.scheduler), held);
+      refusedWith(portionOf(w.norms, w.ctx.assistant, room.id, "2" as never), "portion_unknown");
+      refusedWith(inForce(w.norms, w.ctx.assistant, { norm: room.id, path: "2" as never, date }), "portion_unknown");
+      assert.deepEqual(read(w.ctx.assistant).slice(1, 3), [[], []]);
     },
 
   // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date

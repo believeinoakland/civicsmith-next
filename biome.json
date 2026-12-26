@@ -15,6 +15,7 @@
       "tools/world-capture/**",
       "tools/world-contradiction/**",
       "tools/world-docket/**",
+      "tools/world-drafts/**",
       "tools/world-following/**",
       "tools/world-imported/**",
       "tools/world-norms/**",

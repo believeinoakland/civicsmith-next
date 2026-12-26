@@ -174,7 +174,6 @@ const material = (sha: Sha256Hex, id: string, title: string, text: Sha256Hex | n
     captureGrade: "B",
     releases: [],
     sealed: false,
-    leftVisible: [],
   }) as unknown as Material;
 
 // ---- the case ----

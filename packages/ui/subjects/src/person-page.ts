@@ -4,7 +4,7 @@ import type { HeldDocument } from "@civicsmith/intake-review";
 import type { HeldPlace } from "@civicsmith/kernel-instance";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { Follow } from "@civicsmith/slice-following";
-import type { Register } from "@civicsmith/slice-registers";
+import type { Register } from "@civicsmith/slice-register-list";
 import type {
   ConcernedDocument,
   DeclaredRelation,

@@ -54,7 +54,7 @@ const lineOf = (name: string, label: Phrase, help?: Phrase): View =>
 
 /** A date as a source gives it: a whole day, a month, a year, or a span of them. */
 const WHOLE_DAY = /^\d{4}-\d{2}-\d{2}$/;
-const dated = (value: string, zone: string) => ({
+export const dated = (value: string, zone: string) => ({
   value,
   precision: WHOLE_DAY.test(value) ? ("day" as const) : ("edtf" as const),
   zone,

@@ -39,6 +39,7 @@ import {
   declareBundleType,
   deleteBundle,
   heldAndVisible,
+  onProject,
   promote,
   RECORD_PACKAGE,
   readBundle,
@@ -65,6 +66,7 @@ import {
   type PackageDeclaration,
   parsePackageName,
   parseStoreName,
+  projectStore,
   purge,
   registerHoldCheck,
   type Transaction,
@@ -129,9 +131,32 @@ const declared = <S extends "corpus" | "meaning">(
  *  `rows`, whose owner gives the lines of the registry too. */
 const BENEATH = declared("world-beneath", "corpus", [DOCUMENT_ID]);
 const LINES = declared("substrate-organisations", "meaning", [EVENT_ID]);
+/** What stands for the packages of a project, whose documents may cite a question from the project's own scope. */
+const SELECTION_ID = value(declareIdKind("SELN", "opaque", null, false));
+const SELECTION = value(parseObjectTypeName("test_selection"));
+const SELECTING = { ...declared("world-project", "meaning", [SELECTION_ID]), scope: "project" } as const;
 /** The names organisations gives its lines in the registry, of a post held and of a schooling. */
 const HOLDS = "line_holds_elected";
 const EDUCATED = "line_educated_at";
+
+/** The front matter of a new document of a type, whose ids begin with the letters given. */
+const fieldsOf = (type: string, prefix: string, at: Instant) => ({
+  id: `${prefix}-2026-0000000000000000`,
+  object_type: type,
+  schema: `${type}@1`,
+  title: "A document",
+  current_state: "held",
+  prior_state: null,
+  created: at,
+  last_updated: at,
+  produced_by: "world-beneath@0.1.0",
+  group: "oakland-team",
+  references: [],
+  state_history: [],
+  annotations_open: 0,
+  reeval_pending: false,
+  visuals: [],
+});
 
 export async function world(state: DurableObjectState, env: CasesEnv) {
   const clock = keepTime(START);
@@ -183,13 +208,16 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   value(registerEveryProjectReader(record, () => Object.keys(PROJECTS).map(id)));
 
   const beneath = value(bindPackage(store, BENEATH));
-  const documents = value(
-    declareBundleType(DOCUMENT, DOCUMENT_ID, [
-      {
-        version: 1,
-        headings: [],
-        machine: { states: ["held"], legacyStates: [], transitions: [], retired: [], lowest: "held" },
-      },
+  const heldSchema = {
+    version: 1,
+    headings: [],
+    machine: { states: ["held"], legacyStates: [], transitions: [], retired: [], lowest: "held" },
+  } as const;
+  const documents = value(declareBundleType(DOCUMENT, DOCUMENT_ID, [heldSchema]));
+  const selecting = value(bindPackage(store, SELECTING));
+  const selections = value(
+    bindRecordPackage(record, scopes.project, SELECTING, [
+      value(declareBundleType(SELECTION, SELECTION_ID, [heldSchema])),
     ]),
   );
   const hold = value(bindRecordPackage(record, scopes.corpus, BENEATH, [documents]));
@@ -371,26 +399,27 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       ...publishedFamilyRebuilds(family),
       questionKeepingRebuild(held),
     ],
+    /** Keeps in a project, by one of its members, something that cites a question, as a project's selection does. */
+    async select(project: Id<string>, question: Id<string>, by: string): Promise<Id<string>> {
+      const member = await as(by);
+      const references = [{ kind: "cites", target: question, status: "confirmed", note: "" }];
+      const fields = { ...fieldsOf("test_selection", "SELN", at()), references };
+      const landed = value(
+        transact(projectStore(selecting, project), attributed, (tx) =>
+          promote(onProject(selections, project), tx, member, {
+            target: { create: SELECTION, year: 2026, slug: null },
+            writer: { writer: "authored" },
+            files: [{ held: "inline", path: "bundle.md", text: writeDocument(fields, ""), sha256: null }],
+            resolves: [],
+          }),
+        ),
+      );
+      return landed.bundle;
+    },
     /** Keeps a document that the members of some projects alone may see, whoever brings it in among them, or everybody. */
     async document(limited: readonly Id<string>[] | null, by = "ann"): Promise<Id<string>> {
       const member = await as(by);
-      const fields = {
-        id: "INFO-2026-0000000000000000",
-        object_type: "information",
-        schema: "information@1",
-        title: "A document",
-        current_state: "held",
-        prior_state: null,
-        created: at(),
-        last_updated: at(),
-        produced_by: "world-beneath@0.1.0",
-        group: "oakland-team",
-        references: [],
-        state_history: [],
-        annotations_open: 0,
-        reeval_pending: false,
-        visuals: [],
-      };
+      const fields = fieldsOf("information", "INFO", at());
       const landed = value(
         transact(beneath, attributed, (tx) =>
           promote(hold, tx, member, {

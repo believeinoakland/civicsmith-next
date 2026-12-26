@@ -7,12 +7,12 @@ import { fileKindOf } from "@civicsmith/kernel-store";
 import { registerEditions } from "@civicsmith/slice-public-docket";
 import type { Publication, PublicationStart, RegistrationRefused } from "../contract.ts";
 import { caseFiles } from "./case-files.ts";
-import { deletedEditions } from "./deletion.ts";
+import { deletedDocuments } from "./deletion.ts";
 import { takeUpRemovals } from "./dropping.ts";
 import { type CasePart, Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { CASE_PART } from "./publish.ts";
-import { editionsAsked, lateArchives } from "./slot.ts";
+import { editionsAsked } from "./slot.ts";
 import { newestOf } from "./standing.ts";
 import { CASE_KIND } from "./tables.ts";
 
@@ -31,7 +31,7 @@ export function startWith(start: PublicationStart, part: CasePart): Started {
   // canon:t5sg25 — A citation names an edition, and is never silently redirected
   const rows = registerRowKind(start.record, CASE_KIND, (id) => newestOf(kernel, id as Id<"CASE">) !== null);
   if (!rows.ok) return refuse("registration_refused", { kernel: "kernel-record", kernelCode: rows.code });
-  for (const consumer of [lateArchives(kernel), deletedEditions(kernel), caseFiles(kernel)]) {
+  for (const consumer of [deletedDocuments(kernel), caseFiles(kernel)]) {
     const registered = registerConsumer(start.scheduler, consumer);
     if (!registered.ok)
       return refuse("registration_refused", { kernel: "kernel-scheduler", kernelCode: registered.code });

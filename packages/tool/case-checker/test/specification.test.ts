@@ -183,8 +183,21 @@ test("it names every publication check, every departure of a manifest, and every
       }
   };
   const unnamed = unnamedMinutes([{ by: "project", day: day("2024-03-05") }]);
-  const deletedBy = { entry: 3, on: "2026-09-04", ground: "court_order" } as const;
-  const second = caseOf({ edition: 2, previous: { edition: 1, document: digest("the first"), deletedBy } });
+  const strength = caseOf().findings[0]?.strength ?? assert.fail("the case has no finding");
+  const first = {
+    inquiry: "INQ-2026-0071-asked-before" as Id<"INQ">,
+    claim: "It was asked",
+    role: "supporting",
+    strength,
+  } as const;
+  const previous = {
+    edition: 1,
+    document: digest("the first"),
+    preparedAt: instant(),
+    title: "Rent",
+    findings: [first],
+  };
+  const second = caseOf({ edition: 2, previous });
   const side = { at: { to: "leg", finding: "lease", leg: 0 }, says: "Approved" } as const;
   const disclosed = {
     findings: ["lease"],

@@ -1,117 +1,140 @@
-// The words of `slice/docket`'s codes.
+// The words of `slice/docket`'s codes, and of the fields its refusals tell.
 
 import type * as Docket from "@civicsmith/slice-docket";
-import { type AnswerOf, type At, type Codes, vocabulary } from "../../bind.ts";
+import { type At, type Codes, vocabulary } from "../../bind.ts";
+
+/** What a refusal tells as a fact of its own: which field it is about. The contract has no type of them. */
+type Told =
+  | "because"
+  | "case"
+  | "copy"
+  | "document"
+  | "edition"
+  | "from"
+  | "in_place_of"
+  | "note"
+  | "on"
+  | "origin"
+  | "reason"
+  | "received"
+  | "says"
+  | "summary"
+  | "where"
+  | "why";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
-  | Docket.SenderClaims
-  | Docket.SenderTold
-  | Docket.ClaimSetAsideFor
+  | Told
   | Docket.FilingKind
   | At<Docket.FiledWhere, "on">
   | At<Docket.FilingStated, "kind">
+  | Docket.CameNamed
+  | At<Docket.ArrivalShown, "gave">
   | Docket.PlacingBar
   | Docket.DeclinedFor
-  | At<Docket.FilingStands, "is">
   | Docket.FoundBy
-  | At<Docket.FilingAct, "did">
-  | At<Docket.ResponseSuggestion, "kind">
-  | At<Docket.Owed, "owes">
-  | At<AnswerOf<typeof Docket.docketOwes>, "untold">
-  | At<Docket.ListingAsked, "place">
-  | At<Docket.WithdrawalAsked, "place">
-  | At<Docket.OrderAsked, "place">
-  | At<Docket.DeletionAsked, "place">
-  | At<Docket.Placed, "state">
-  | At<Docket.PlacingShown, "stands.is">
   | At<Docket.ExpungedPlace, "at">
 >;
 
 export const docket = vocabulary<Met>()({
-  subject: "Somebody the case is about",
-  holder: "Somebody the team gave the right to have their responses listed",
-  other: "Somebody else",
-  listed_whole: "Your response is published whole, as you send it and under the name you give, or not at all.",
-  subject_is_listed:
-    "A response from somebody the case is about, or from somebody given the same right, is always listed.",
-  team_decides: "Any other response is listed only if the team chooses to.",
-  only_you_redact:
-    "Only you can leave something out of your response. The team may decline one that comes with parts blacked out.",
-  private_person:
-    "If your response names a private person, it is listed as received, with its date, your name and the reason, and without its text. You can send it again without that name.",
-  home_details:
-    "If your own home address is in your response, everyone can read it. If somebody else's home address is in it, or anybody's personal phone number, yours too, it is listed as received, without its text. An office's number is fine. You can send it again without that.",
-  contact_stays: "How to reach you is seen by the team's members and never published.",
-  not_evidence: "A response changes no finding by itself.",
-  not_from_them: "It is not from the person it says it is from.",
-  no_response: "It is no response to this case.",
-  sent_before: "The same was sent and filed before.",
+  because: "Why it is declined",
+  case: "The case",
+  copy: "The redacted copy",
+  document: "The document",
+  edition: "The edition",
+  from: "Whom it is from",
+  in_place_of: "What it was sent in place of",
+  note: "The note",
+  on: "The day it came about",
+  origin: "Where it came from",
+  reason: "The reason",
+  received: "The day it came",
+  says: "What it says",
+  summary: "The summary",
+  where: "Where it goes",
+  why: "Why it is changed",
   response: "A response sent to your team",
   statement: "Something the subject said in public elsewhere",
   reaction: "Something somebody else said elsewhere",
   outcome: "What came of the matter",
   disclosure: "Something the case would have had to disclose",
-  court_order: "A court order",
   record_only: "Your team's record alone",
   public: "The public docket",
   both: "The public docket, with a note in your team's record",
+  not_told: "It is none of these, or you can't tell.",
+  person: "Somebody gave it.",
+  no_one: "Nobody gave it, as when it was fetched.",
+  unstated: "Nobody has said yet whether somebody gave it.",
   document_not_in_use: "Its document is held back, or waits for its safety check.",
   document_limited: "Its document is limited to certain projects.",
   document_gone: "Its document is no longer in the record.",
-  source_protected: "Its document came from somebody who has not agreed to be shown.",
+  source_protected:
+    "Whoever gave its document has not agreed to be shown, nobody has said who gave it, or a message by which they take it back waits in the inbox.",
+  sender_withdrew: "Whoever sent this took it back.",
   names_private_person: "It names a private person, so it can only be listed as received, without its text.",
   tells_home_details:
-    "It gives a home address or a phone number that is not to be public, so it can only be listed as received, without its text.",
-  sender_not_asked:
-    "It gives its sender's own home address, and they were not told that it would be public. Ask them first, then change what is said of it.",
+    "It gives a person's home address or phone number, so it can only be listed as received, without its text.",
+  home_not_looked_for: "Nobody has checked this document for a person's home address or phone number.",
+  home_to_cover: "A person's home address or phone number in this document still has to be covered.",
+  photo_unchecked: "Nobody has checked this photo for areas to cover.",
+  copy_being_made: "The copy that will be published is still being made.",
+  copy_impossible: "No copy of this file can be published. Bring another file of the same thing.",
   archive_copy_missing: "No public archive holds a copy of it yet.",
   summary_missing: "Nobody has written its summary yet.",
   origin_missing: "Nothing says where it came from.",
-  expunged: "Words were removed for good.",
+  expunged: "What was said of it was removed for good.",
+  not_withdrawn:
+    "No withdrawal of this response stands, or the docket didn't owe it, so there is nothing to say of one.",
   redacted: "It came with parts taken out.",
   nothing_to_disclose: "The case would not have had to disclose it.",
   not_listed: "Your team chose not to list it.",
-  to_place: "Waits for an owner to list it",
-  placing: "Being published",
-  placed: "On the public docket",
-  received: "Listed as received, without its text",
-  declined: "Your team declined to list it",
-  taken_back: "Taken back",
   sent: "Somebody sent it to the case's docket.",
   member: "A member found it.",
   watch: "Something your team watches brought it in.",
   assistant: "The assistant suggested it.",
+  filing: "Something filed",
+  pressure: "The notes on marks of pressure",
+});
+
+export const docketFilingStandsIs = vocabulary<Codes<At<Docket.FilingStands, "is">>>()({
+  to_place: "Waits for an owner to list it",
+  record_only: "In your team's record alone",
+  placing: "Being published",
+  placed: "On the public docket",
+  received: "Listed as received, without its text",
+  withdrawal_listed: "The docket says that this response was withdrawn.",
+  declined: "Your team declined to list it",
+  taken_back: "Taken back",
+});
+
+export const docketFilingActDid = vocabulary<Codes<At<Docket.FilingAct, "did">>>()({
   filed: "Filed",
   restated: "What is said of it was changed",
   marked_pressure: "Marked as pressure on your team",
   unmarked_pressure: "The mark of pressure was taken off",
-  filing: "Something filed",
-  new_edition: "A newer edition",
-  contradiction: "A contradiction found since the case was signed",
-  late: "Something else the case would have to disclose today",
-  contradictions: "Contradictions could not be looked for, so there may be more.",
-  other_disclosures: "Whether anything else has to be disclosed could not be looked for, so there may be more.",
-  receipt: "That a response came, without its text",
-  standing_granted: "The right to have responses listed, given to somebody",
-  standing_withdrawn: "The end of somebody's right to have responses listed",
-  take_back: "An earlier entry taken back",
-  withdrawal: "A withdrawal",
-  deletion: "A deletion",
-  going_on: "Its document is still being copied. It is published when all of it is there.",
-  stopped: "It was not published, and has to be signed again.",
-  pressure: "The note on a mark of pressure",
-  suggestion: "A suggestion",
-  claim: "Why something sent was not taken as a response",
+  declined: "Your team declined to list it",
+  taken_back: "Taken back",
+  placed: "Listed on the public docket",
+  received: "Listed as received, without its text",
+  withdrawal_listed: "Said on the public docket to have been withdrawn",
+  expunged: "Words were removed for good.",
 });
 
 export const docketHomeDetails = vocabulary<Codes<Docket.HomeDetails>>()({
-  none: "Nobody's home address or personal phone number (an office's number is fine)",
-  own_agreed: "The sender's own home address, and they know that it will be public",
-  own_unasked: "The sender's own home address, and nobody has asked them yet",
-  not_to_show:
-    "Somebody else's home address, anybody's personal phone number, or an address its sender does not want public",
+  none: "Nobody's home address or personal phone number (an office's is fine)",
+  not_to_show: "A person's home address or personal phone number, the sender's own too",
 });
+
+/** What a document that the team itself adds to a docket prints. A file cut from a redacted archive, in which nothing is
+ *  left to cover, is one with none, and not one with parts covered. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const docketHomeDetailsPrinted = vocabulary<Codes<At<Docket.HomeDetailsPrinted, "is">>>()({
+  none: "Nobody's home address or personal phone number stands in it (an office's is fine). Choose this too for a file taken from a redacted archive, if none is left in it.",
+  covered:
+    "It is itself a redacted copy, or a photo with areas marked, and every person's home address and phone number in it is covered.",
+  to_cover: "A person's home address or phone number in it still has to be covered.",
+});
+
 export const docketPressureKind = vocabulary<Codes<Docket.PressureKind>>()({
   legal: "A legal threat",
   retaliation: "Retaliation",

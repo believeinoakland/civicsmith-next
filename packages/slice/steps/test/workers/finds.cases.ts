@@ -6,7 +6,7 @@ import type { RunId } from "@civicsmith/kernel-ops";
 import { bindPackage, declareTable, openStore, parseStoreName, run, sql, transact } from "@civicsmith/kernel-store";
 import { markCitable } from "@civicsmith/slice-content";
 import { LOOK_DEPTH_MAX, recordLead } from "@civicsmith/slice-looks";
-import { createEntity } from "@civicsmith/substrate-entities";
+import { createEntity, resolve } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { actor, DAY, DUES, id, looking, MINE, MINUTE, PAGE, START, TIPS, value, type World, world } from "./support.ts";
@@ -99,6 +99,28 @@ export const Cases = casesObject({
         await w.refused("bo", C.recordStepLook, { ...looking(step), subject: wrong } as never),
         "subject_refused",
       );
+  },
+
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  "that a step found an entity which only a hidden document names is told to those who see the document": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { step } = await asked(w);
+    const document = await w.read("Pat Lee told us of the lease.");
+    const { entity } = await w.done("ann", createEntity, { kind: "person", label: "Pat Lee", aliases: [] } as never);
+    const passage = { document, extent: { kind: "document", ref: "document" } };
+    await w.done("ann", resolve, { document, references: [{ passage, text: "Pat Lee", key: null, name: "Pat Lee" }] });
+    await w.limit(document, [TIPS]);
+    const product = { record: entity };
+    await w.look(step, { state: "present", result: { kind: "record", id: entity } } as never);
+    await w.done("bo", C.tieProduct, { step, product });
+    const told = async () => [(await w.finds(step, "bo")).length, (await w.finds(step, "dee")).length];
+    assert.deepEqual(await told(), [2, 0]);
+    await w.settle();
+    assert.deepEqual(await told(), [2, 0]);
+    assert.equal(await w.refused("dee", C.tieProduct, { step, product }), "product_unknown");
   },
 
   // canon:7mz2pk — An absence with no authority behind it is not recordable

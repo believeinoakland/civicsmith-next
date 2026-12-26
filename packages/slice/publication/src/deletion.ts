@@ -1,7 +1,7 @@
-// What an entry of the docket deleted for cause, an edition whole, a document of some or the copy another entry carried:
-// that it is owed to be destroyed, written as the entry is placed, and the consumer `deleted-editions`, which destroys
-// what nothing standing carries. The commit that deletes already hides all of it, since every read asks the docket first; the bytes go after,
-// since a bucket has to be waited for.
+// What an entry of the docket deleted for cause, a document of some editions or the copy another entry carried: that it
+// is owed to be destroyed, written as the entry is placed, and the consumer `deleted-documents`, which destroys what
+// nothing published carries. The commit that deletes already hides all of it, since every read asks what was taken
+// first; the bytes go after, since a bucket has to be waited for.
 import type { Id, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type ConsumerRun, type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import {
@@ -10,7 +10,6 @@ import {
   askHold,
   type Claim,
   deletePublishedFile,
-  expunge,
   type HoldAnswer,
   parseFileUpload,
   type Row,
@@ -20,53 +19,28 @@ import {
 } from "@civicsmith/kernel-store";
 import type { DeletionPlaced, EditionRef, EntryRef } from "@civicsmith/slice-public-docket";
 import { groundOf, isCarried, remove } from "./dropping.ts";
-import { add, change, editionRef, type Kernel, keyAsActor, text, textOrNull, whole } from "./kernel.ts";
+import { add, change, type Kernel, keyAsActor, text, textOrNull, whole } from "./kernel.ts";
 import { accept, must } from "./outcome.ts";
-import {
-  ARCHIVES,
-  ARCHIVING,
-  DELETIONS,
-  EDITIONS,
-  FILES,
-  NAMINGS,
-  REMOVED_UNDER_HOLD,
-  RESTS,
-  SYSTEM,
-  TAKEN,
-  TEXTS,
-  WORDS,
-} from "./tables.ts";
+import { ARCHIVING, DELETIONS, REMOVED_UNDER_HOLD, SYSTEM, TAKEN } from "./tables.ts";
 import { take, takenIn } from "./taken.ts";
 
 // ---- in the commit that deletes ----
 
-/** Forgets what an edition's text gives again. */
-export function forgetText(tx: Transaction, { case: of, edition }: EditionRef): void {
-  for (const table of [NAMINGS, RESTS, WORDS])
-    change(tx, sql`DELETE FROM ${table} WHERE case_id = ${of} AND edition = ${edition}`);
-}
-
-/** Writes that what an entry deleted is owed to be destroyed; keeps what a document's deletion takes, and forgets the words
- *  of an edition deleted. */
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+/** Writes that what an entry deleted is owed to be destroyed, and keeps what a document's deletion takes. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 export function owe(kernel: Kernel, tx: Transaction, deletion: DeletionPlaced): void {
   const { by, ground, key } = deletion;
-  if (deletion.deletes === "edition") forgetText(tx, deletion.at);
   if (deletion.deletes === "document") take(kernel, tx, by, deletion.from);
-  const edition = deletion.deletes === "edition" ? deletion.at.edition : null;
   const [entry, file] = deletion.deletes === "copy" ? [deletion.entry.entry, deletion.file] : [null, null];
-  const order = ground.is === "court_order" ? ground.order : null;
   const at = kernel.now();
   change(
     tx,
-    sql`INSERT INTO ${DELETIONS} (by_case, by_entry, case_id, edition, entry, file, ground, order_case, order_entry, signing_key, at, state, due, failures, after, destroyed_at) VALUES (${by.case}, ${by.entry}, ${by.case}, ${edition}, ${entry}, ${file}, ${ground.is}, ${order?.case ?? null}, ${order?.entry ?? null}, ${key}, ${at}, 'owed', ${at}, 0, '', NULL)`,
+    sql`INSERT INTO ${DELETIONS} (by_case, by_entry, entry, file, ground, signing_key, at, state, due, failures, after, destroyed_at) VALUES (${by.case}, ${by.entry}, ${entry}, ${file}, ${ground.is}, ${key}, ${at}, 'owed', ${at}, 0, '', NULL)`,
   );
 }
 
 // ---- destroying it ----
 
-const TEXTS_AT_ONCE = 200;
 /** What one run does before it leaves the rest to the next. */
 const FILES_A_RUN = 400;
 const RUN_MILLISECONDS = 20_000;
@@ -81,10 +55,7 @@ export const claimOf = ({ case: of, edition }: EditionRef): string => `case-file
 /** Something deleted and not yet destroyed. */
 type Owed = {
   readonly by: EntryRef;
-  readonly what:
-    | { readonly edition: EditionRef }
-    | { readonly file: Sha256Hex }
-    | { readonly document: ReturnType<typeof takenIn> };
+  readonly what: { readonly file: Sha256Hex } | { readonly document: ReturnType<typeof takenIn> };
   readonly ground: ReturnType<typeof groundOf>;
   readonly key: string;
   readonly failures: number;
@@ -96,12 +67,7 @@ const owedOf = (kernel: Kernel, row: Row): Owed => {
   const by = { case: text(row, "by_case") as Id<"CASE">, entry: whole(row, "by_entry") };
   return {
     by,
-    what:
-      file !== null
-        ? { file }
-        : row["edition"] !== null
-          ? { edition: editionRef(row) }
-          : { document: takenIn(kernel, by) },
+    what: file !== null ? { file } : { document: takenIn(kernel, by) },
     ground: groundOf(row),
     key: text(row, "signing_key"),
     failures: whole(row, "failures"),
@@ -141,7 +107,6 @@ function keep(kernel: Kernel, { by }: Owed, due: Instant, failures: number, afte
 
 /** The editions whose archives a deletion touches, each once. */
 function editionsIn({ what }: Owed): readonly EditionRef[] {
-  if ("edition" in what) return [what.edition];
   if ("file" in what) return [];
   return [...new Map(what.document.map(({ at }) => [at.edition, at])).values()];
 }
@@ -156,7 +121,7 @@ function end(kernel: Kernel, owed: Owed): void {
         tx,
         sql`UPDATE ${DELETIONS} SET state = 'destroyed', destroyed_at = ${kernel.now()} WHERE by_case = ${by.case} AND by_entry = ${by.entry} AND state <> 'destroyed'`,
       );
-      // What was under way of an edition that stands is begun again, without what was taken.
+      // An archive that was under way is begun again, without what was taken.
       for (const { case: of, edition } of editionsIn(owed))
         change(tx, sql`DELETE FROM ${ARCHIVING} WHERE case_id = ${of} AND edition = ${edition}`);
       return accept(true);
@@ -165,23 +130,12 @@ function end(kernel: Kernel, owed: Owed): void {
   );
 }
 
-/** Texts of a deleted edition that are still held and that no standing one carries. */
-const textsLeft = (kernel: Kernel, { case: of, edition }: EditionRef): readonly string[] =>
-  kernel
-    .rows(
-      sql`SELECT DISTINCT t.sha256 FROM (SELECT sha256 FROM ${FILES} WHERE case_id = ${of} AND edition = ${edition} AND held = 'text' UNION SELECT manifest FROM ${EDITIONS} WHERE case_id = ${of} AND edition = ${edition}) o JOIN ${TEXTS} t ON t.sha256 = o.sha256 WHERE NOT EXISTS (SELECT 1 FROM ${FILES} f WHERE f.sha256 = t.sha256 AND NOT EXISTS (SELECT 1 FROM ${DELETIONS} d WHERE d.case_id = f.case_id AND d.edition = f.edition)) AND NOT EXISTS (SELECT 1 FROM ${EDITIONS} e WHERE e.manifest = t.sha256 AND NOT EXISTS (SELECT 1 FROM ${DELETIONS} d WHERE d.case_id = e.case_id AND d.edition = e.edition)) LIMIT ${TEXTS_AT_ONCE}`,
-    )
-    .map((row) => text(row, "sha256"));
-
-/** Files after a digest that a deletion takes: of an edition all it had, and of a document what was taken with it, an
- *  archive under way among both. */
+/** Files after a digest that a deletion takes: of a document what was taken with it, an archive under way among
+ *  them. */
 function filesLeft(kernel: Kernel, { by, what, after }: Owed): readonly Sha256Hex[] {
   if ("file" in what) return [what.file];
-  const { case: of, edition } = "edition" in what ? what.edition : { case: by.case, edition: null };
   const rows = kernel.rows(
-    edition === null
-      ? sql`SELECT DISTINCT o.sha256 FROM (SELECT sha256 FROM ${TAKEN} WHERE case_id = ${of} AND by_entry = ${by.entry} UNION SELECT json_extract(a.step, '$.sha256') FROM ${ARCHIVING} a WHERE a.case_id = ${of} AND a.edition IN (SELECT edition FROM ${TAKEN} WHERE case_id = ${of} AND by_entry = ${by.entry})) o WHERE o.sha256 > ${after} ORDER BY o.sha256 LIMIT ${FILES_A_RUN}`
-      : sql`SELECT DISTINCT o.sha256 FROM (SELECT sha256 FROM ${FILES} WHERE case_id = ${of} AND edition = ${edition} AND held = 'file' UNION SELECT sha256 FROM ${ARCHIVES} WHERE case_id = ${of} AND edition = ${edition} UNION SELECT json_extract(step, '$.sha256') FROM ${ARCHIVING} WHERE case_id = ${of} AND edition = ${edition}) o WHERE o.sha256 > ${after} ORDER BY o.sha256 LIMIT ${FILES_A_RUN}`,
+    sql`SELECT DISTINCT o.sha256 FROM (SELECT sha256 FROM ${TAKEN} WHERE case_id = ${by.case} AND by_entry = ${by.entry} UNION SELECT json_extract(a.step, '$.sha256') FROM ${ARCHIVING} a WHERE a.case_id = ${by.case} AND a.edition IN (SELECT edition FROM ${TAKEN} WHERE case_id = ${by.case} AND by_entry = ${by.entry})) o WHERE o.sha256 > ${after} ORDER BY o.sha256 LIMIT ${FILES_A_RUN}`,
   );
   return rows.map((row) => text(row, "sha256") as Sha256Hex);
 }
@@ -213,22 +167,20 @@ function noteHold(kernel: Kernel, tx: Transaction, { by, what }: Owed, { stands 
   for (const one of from) add(tx, REMOVED_UNDER_HOLD, { by_case: by.case, by_entry: by.entry, ...one, hold, at });
 }
 
-/** Asks the hold and, in one commit under the key that signed the deletion, records one that stands and does the work
- *  given. */
-const underHold = (kernel: Kernel, owed: Owed, work: (tx: Transaction, hold: HoldAnswer) => void): Promise<void> =>
+/** Asks the hold, and records one that stands under the key that signed the deletion. */
+const underHold = (kernel: Kernel, owed: Owed): Promise<void> =>
   askHold(kernel.start.store, { form: "whole" }, (hold) => {
     must(
       kernel.write(keyAsActor(owed.key), (tx): Outcome<true, never> => {
         noteHold(kernel, tx, owed, hold);
-        work(tx, hold);
         return accept(true);
       }),
-      "what is destroyed of something deleted",
+      "that something deleted goes under a hold",
     );
   });
 
-/** Removes some files that something deleted carried, but for what something standing carries, and returns the last
- *  removed, with whether the store failed. The store of files asks no hold of its own. */
+/** Removes some files that something deleted carried, but for what something published carries still, and returns the
+ *  last removed, with whether the store failed. The store of files asks no hold of its own. */
 async function removeFiles(
   kernel: Kernel,
   owed: Owed,
@@ -236,7 +188,7 @@ async function removeFiles(
   spent: () => boolean,
 ): Promise<{ readonly failed: boolean; readonly after: string; readonly isAll: boolean }> {
   let after = owed.after;
-  if (files.some((file) => !isCarried(kernel, file))) await underHold(kernel, owed, () => undefined);
+  if (files.some((file) => !isCarried(kernel, file))) await underHold(kernel, owed);
   for (const file of files) {
     if (spent()) return { failed: false, after, isAll: false };
     if (isCarried(kernel, file)) {
@@ -258,21 +210,11 @@ async function removeFiles(
 /** What came of one run at something: whether all of it is gone, whether the store failed, and the last file removed. */
 type Came = { readonly done: boolean; readonly failed: boolean; readonly after: string };
 
-/** Destroys what something deleted held, as far as the run's share goes: the texts, which only an edition has; then the
- *  uploads of archives under way; then the files. */
+/** Destroys what something deleted held, as far as the run's share goes: the uploads of archives under way, then the
+ *  files. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 async function destroy(kernel: Kernel, owed: Owed, spent: () => boolean): Promise<Came> {
-  const { what, ground, key, after } = owed;
-  const actor = keyAsActor(key);
-  const at = "edition" in what ? what.edition : null;
-  while (at !== null && textsLeft(kernel, at).length > 0) {
-    if (spent()) return { done: false, failed: false, after };
-    await underHold(kernel, owed, (tx, hold) => {
-      // Asking may have taken a while, so what is left is read again.
-      for (const sha256 of textsLeft(kernel, at))
-        must(expunge(tx, TEXTS, { sha256 }, ground, actor, hold), "a text of a deleted edition");
-    });
-  }
+  const { after } = owed;
   for (const one of editionsIn(owed)) if (!(await dropUpload(kernel, one))) return { done: false, failed: true, after };
   const files = filesLeft(kernel, owed);
   const came = await removeFiles(kernel, owed, files, spent);
@@ -325,8 +267,8 @@ async function runOnce(kernel: Kernel): Promise<ConsumerRun> {
   return { endedRows };
 }
 
-export const deletedEditions = (kernel: Kernel): ConsumerSpec => ({
-  name: "deleted-editions",
+export const deletedDocuments = (kernel: Kernel): ConsumerSpec => ({
+  name: "deleted-documents",
   phase: must(parsePhase(PHASE), "the consumer's phase"),
   wake: () => nextDue(kernel),
   due: () => nextDue(kernel),

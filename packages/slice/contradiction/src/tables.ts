@@ -217,6 +217,25 @@ export const CHANGED = table(
   ],
   { ...OF_CANDIDATE, exportClass: "never" },
 );
+/** Of each conflict that a case may have had to disclose and that went since a side was purged or expunged: every change
+ *  put in `changed` of it, as its position and when; whether it was to be disclosed from the last of these on (`owed`,
+ *  `null` where that can't be told); when it was raised, and when it went. `candidate` names it only until its rows are
+ *  removed. */
+export const LOST = table(
+  "lost",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, candidate TEXT UNIQUE, changes TEXT NOT NULL, owed INTEGER, raised TEXT NOT NULL, went TEXT NOT NULL)`,
+  ],
+  { exportClass: "never" },
+);
+/** What each side of these is known by, as digests alone. */
+export const LOST_SIDE = table(
+  "lost_side",
+  (t) => [
+    sql`CREATE TABLE ${t} (named TEXT NOT NULL, lost INTEGER NOT NULL, side TEXT NOT NULL, PRIMARY KEY (named, lost, side))`,
+  ],
+  { exportClass: "never" },
+);
 /** What was expunged while a litigation hold stood or could not be asked. `over` is the project the hold was asked of,
  *  `null` where any in the team covers the words. */
 export const UNDER_HOLD = table(
@@ -261,6 +280,8 @@ export const OF_ONE: readonly TableDeclaration[] = Object.freeze([
 ]);
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ...OF_ONE,
+  LOST,
+  LOST_SIDE,
   UNDER_HOLD,
   GONE,
   HAND_BACK,

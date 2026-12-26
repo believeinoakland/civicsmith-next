@@ -133,6 +133,7 @@ function layOut(query: Query, manifest: ExportManifest, own: ReturnType<RestoreS
   };
   for (const { scope, owner, table } of manifest.unsettled ?? [])
     addRemark(query, "table_unsettled", { scope, owner, table });
+  for (const { scope, owner, table } of manifest.apart ?? []) addRemark(query, "table_apart", { scope, owner, table });
   for (const { scope, owner, table, carried } of manifest.tables) {
     const here = own.find((one) => one.scope === scope && one.owner === owner && one.table === table);
     if (carried === "rows") add(scope, owner, table, here !== undefined && here.derivedFrom.length > 0);

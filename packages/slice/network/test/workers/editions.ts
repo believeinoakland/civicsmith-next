@@ -1,19 +1,10 @@
 // A sound case over records the cases hold, signed by an owner's throwaway key and taken through the published record's
-// own steps; and an order that withholds something of it.
+// own steps.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
-import type { EditionRef, OrderedPart } from "@civicsmith/slice-public-docket";
+import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { drawCaseId } from "@civicsmith/slice-publication";
-import {
-  nextEntry,
-  type Publishing,
-  paperOf,
-  placeEntry,
-  publishCase,
-  type Signer,
-  sealing,
-  soundCase,
-} from "@civicsmith/world-published/publishers";
+import { type Publishing, paperOf, publishCase, type Signer, soundCase } from "@civicsmith/world-published/publishers";
 import { actor, TEAM, value, type World } from "./support.ts";
 
 /** What a case is about: its project, its one question, and the papers its finding rests on. */
@@ -39,10 +30,4 @@ export async function publish(w: World, about: About, of: Id<"CASE"> = value(dra
   const doc = soundCase(publishing(w), of, { ...about, papers });
   await publishCase(publishing(w), ana(w), doc);
   return { case: of, edition: doc.edition } satisfies EditionRef;
-}
-
-/** Places an order that seals parts of a case. */
-export async function seal(w: World, of: Id<"CASE">, parts: readonly [OrderedPart, ...OrderedPart[]]): Promise<void> {
-  const { body, facts } = sealing(parts);
-  await placeEntry(publishing(w), ana(w), nextEntry(publishing(w), of, body), facts);
 }

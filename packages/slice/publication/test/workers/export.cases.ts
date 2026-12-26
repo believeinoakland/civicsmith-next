@@ -12,7 +12,7 @@ import {
 import { PUBLIC_DOCKET_READINGS } from "@civicsmith/slice-public-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { PUBLICATION_PACKAGE, PUBLICATION_READINGS } from "../../contract.ts";
-import { caseOf, newCase, order, own, place, publish, response, runCaseFiles, value, world } from "./support.ts";
+import { caseOf, newCase, own, place, publish, response, runCaseFiles, value, world } from "./support.ts";
 
 export const Cases = casesObject({
   // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -26,7 +26,6 @@ export const Cases = casesObject({
     const doc = caseOf(of, { statements: { ...caseOf(of).statements, scope: [long] } });
     const receipt = await publish(w, doc);
     await place(w, of, response());
-    await place(w, of, order("seal", [{ part: "field", edition: 1, at: "title" }]));
     await place(w, of, { kind: "disclosure", shelf: "listed", says: "We learned more", captured: null });
     await runCaseFiles(w);
     const exporter = value(nameExporter(w.store, PUBLICATION_PACKAGE.name));

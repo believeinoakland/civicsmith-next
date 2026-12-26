@@ -1,12 +1,12 @@
-// What a document's deletion took from an edition that stands: which of its files, and each archive that held one. It is
+// What a document's deletion took from an edition: which of its files, and each archive that held one. It is
 // written as the entry is placed, so that every read and every check asks one table what of an edition is gone.
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DeletionPlaced, EditionRef, EntryRef } from "@civicsmith/slice-public-docket";
 import { givenFrom } from "./contents.ts";
 import { add, inJson, type Kernel, text, whole } from "./kernel.ts";
-import { documentFiles } from "./reach.ts";
 import { documentAt } from "./standing.ts";
+import { documentFiles } from "./stated.ts";
 import { ARCHIVES, DELETIONS, FILES, TAKEN } from "./tables.ts";
 
 /** Keeps every file that a document's deletion takes, what was made from it for a calculation among them, and every
@@ -40,7 +40,7 @@ export function take(
   }
 }
 
-/** The entry by which a file, or an archive, was first taken from an edition that stands, or `null`. */
+/** The entry by which a file, or an archive, was first taken from an edition, or `null`. */
 export function takenBy(kernel: Kernel, { case: of, edition }: EditionRef, sha256: Sha256Hex): EntryRef | null {
   const row = kernel.one(
     sql`SELECT by_entry FROM ${TAKEN} WHERE case_id = ${of} AND edition = ${edition} AND sha256 = ${sha256} ORDER BY write_order LIMIT 1`,

@@ -53,6 +53,7 @@ import {
   EARNED,
   EVENT,
   PARTICIPANT,
+  PASSAGE_ON,
   RELATION,
   STALE,
   STATED,
@@ -277,8 +278,10 @@ export function holdAttestation(
   const id = must(allocateId(tx, ATTESTATION_ID, state.year(), null), "an attestation's id") as string as AttestationId;
   runIn(
     tx,
-    sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, dated_fact, passage, system, source_key, testifier, basis, value, precision, zone, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${id}, ${event}, ${given.form}, ${given.datedFact}, ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)}, ${given.system}, ${given.key}, ${given.testifier}, ${given.basis}, ${given.date?.value ?? null}, ${given.date?.precision ?? null}, ${given.date?.zone ?? null}, ${given.directness}, ${canonicalJson(given.grade as unknown as JsonValue)}, ${heldBound(unchecked)}, ${ctx.caller}, ${state.now()})`,
+    sql`INSERT INTO ${ATTESTATION} (seq, id, event, form, dated_fact, fact_from, passage, system, source_key, testifier, basis, value, precision, zone, directness, grade, unchecked, author, made_at) VALUES (${seq}, ${id}, ${event}, ${given.form}, ${given.datedFact}, (SELECT document FROM ${DATED_FACT} WHERE id = ${given.datedFact}), ${given.passage === null ? null : canonicalJson(given.passage as unknown as JsonValue)}, ${given.system}, ${given.key}, ${given.testifier}, ${given.basis}, ${given.date?.value ?? null}, ${given.date?.precision ?? null}, ${given.date?.zone ?? null}, ${given.directness}, ${canonicalJson(given.grade as unknown as JsonValue)}, ${heldBound(unchecked)}, ${ctx.caller}, ${state.now()})`,
   );
+  if (event !== null && given.passage !== null)
+    runIn(tx, sql`INSERT INTO ${PASSAGE_ON} (attestation, document) VALUES (${id}, ${given.passage.document})`);
   if (event !== null)
     runIn(
       tx,
@@ -343,14 +346,14 @@ export type DatedAttestation = {
 
 /** The dated attestations of an event in the order in which they govern its when: those a member chose, the latest
  *  choice first, and then all in the order held. The first governs; among those a call may see, the first it sees does,
- *  as though the event held no other. A choice of one whose dated fact was purged counts for nothing, since nobody may
- *  see it any more; one of a source's row that now states no date leaves the first held to govern. */
+ *  as though the event held no other. One that a purge took, with its dated fact or with the document its passage is of,
+ *  gives none, and a choice of it counts for nothing, since nobody may see it any more; one of a source's row that now states no date leaves the first held to govern. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
 export function datedInOrder(state: TimeState, tx: Transaction | null, event: EventId): readonly DatedAttestation[] {
   const rows = rowsIn(
     state,
     tx,
-    sql`SELECT a.id, a.seq, a.form, coalesce(a.value, f.value) AS value, coalesce(a.precision, f.precision) AS precision, coalesce(a.zone, f.zone) AS zone FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.event = ${event} ORDER BY a.seq`,
+    sql`SELECT a.id, a.seq, a.form, coalesce(a.value, f.value) AS value, coalesce(a.precision, f.precision) AS precision, coalesce(a.zone, f.zone) AS zone FROM ${ATTESTATION} a LEFT JOIN ${PASSAGE_ON} p ON p.attestation = a.id LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact AND (a.passage IS NULL OR p.attestation IS NOT NULL) WHERE a.event = ${event} ORDER BY a.seq`,
   );
   const dated = rows
     .filter((row) => row.value !== null)
@@ -391,7 +394,7 @@ export function deriveWhen(
 }
 
 /** A day an attestation gave an event, as its held when keeps it. */
-type DayHeld = { readonly by: AttestationId; readonly when: DateTime };
+export type DayHeld = { readonly by: AttestationId; readonly when: DateTime };
 
 const daysJson = (dated: readonly DatedAttestation[]): string =>
   canonicalJson(dated.map(({ id, when }) => ({ by: id, when: plain(when) })) as unknown as JsonValue);
@@ -402,35 +405,9 @@ export function daysHeld(tx: Transaction, event: EventId): readonly DayHeld[] {
   return row === undefined ? [] : json<readonly DayHeld[]>(row.days);
 }
 
-/** Whether what somebody reads as an event's date is another than it was: each call reads the first day given by an
- *  attestation it may see, so all are compared down to the first that every member sees. A day given where there was none
- *  is no move. */
-// canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
-// canon:p80hn5 — A fact from a public document follows that document's visibility
-export function daysMoved(
-  state: TimeState,
-  tx: Transaction,
-  was: readonly DayHeld[],
-  now: readonly DayHeld[],
-): boolean {
-  const read = (days: readonly DayHeld[]): readonly string[] => {
-    const out: string[] = [];
-    for (const { by, when } of days) {
-      const day = canonicalJson(plain(when) as unknown as JsonValue);
-      if (out.at(-1) !== day) out.push(day);
-      if (limitedToOf(state, by, tx).length === 0) break;
-    }
-    return out;
-  };
-  const after = read(now);
-  return read(was).some((day, at) => day !== after[at]);
-}
-
-/** Rebuilds the event's held when in the transaction, and answers whether its date moved, for whoever sees all of its
- *  attestations or for whoever sees fewer (`daysMoved`). */
+/** Rebuilds the event's held when in the transaction. Whether its date moved by it is `movedSince`'s. */
 // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
-export function rebuildWhen(state: TimeState, tx: Transaction, event: EventId): { readonly moved: boolean } {
-  const was = daysHeld(tx, event);
+export function rebuildWhen(state: TimeState, tx: Transaction, event: EventId): void {
   const dated = datedInOrder(state, tx, event);
   const { governing, when } = deriveWhen(dated);
   const value = canonicalJson(when === null ? null : (plain(when) as unknown as JsonValue));
@@ -445,7 +422,6 @@ export function rebuildWhen(state: TimeState, tx: Transaction, event: EventId): 
     tx,
     sql`INSERT INTO ${WHEN} (event, governing, value, days, first_day, last_day) VALUES (${event}, ${governing}, ${value}, ${daysJson(dated)}, ${first}, ${last}) ON CONFLICT (event) DO UPDATE SET governing = excluded.governing, value = excluded.value, days = excluded.days, first_day = excluded.first_day, last_day = excluded.last_day`,
   );
-  return { moved: daysMoved(state, tx, was, daysHeld(tx, event)) };
 }
 
 /** The event's dated attestations, in the order in which they govern, or `when_stale` where what is held differs from what
@@ -572,30 +548,30 @@ export function putOffInZone(kept: string, row: string, was: string, zone: strin
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 function dayPutOffFrom(state: TimeState, ctx: Asker, kept: string | null): DateTime | null {
-  const given = daysThen(state, ctx, kept).held[0];
+  const given = daysThen((by) => attestationIdSeen(state, ctx, by), kept).held[0];
   return given === undefined ? null : dayGiven(state, given);
 }
 
 const dayGiven = (state: TimeState, { by, row }: DayGiven): DateTime | null => row ?? datedBy(state, by);
 
-/** What gave the event a day as a status that kept this put it off, as far as the call may see it, in the order in which
- *  they governed; and whether an earlier status had put it off already, so that these are what gave its day by then. */
+/** What gave the event a day as a status that kept this put it off, by the attestations that whoever reads it sees, in the
+ *  order in which they governed; and whether an earlier status had put it off already, so that these are what gave its
+ *  day by then. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function daysThen(
-  state: TimeState,
-  ctx: Asker,
+export function daysThen(
+  sees: (by: AttestationId) => boolean,
   kept: string | null,
 ): { readonly held: readonly DayGiven[]; readonly wasOff: boolean } {
   const { days, after, said } = putOffOf(kept);
   const lastSeen = (before: readonly number[]): StatusBefore | undefined =>
-    before.flatMap((seq) => said[seq] ?? []).find(({ by }) => attestationIdSeen(state, ctx, by));
+    before.flatMap((seq) => said[seq] ?? []).find(({ by }) => sees(by));
   let held = days;
   let wasOff = false;
   for (let last = lastSeen(after); last !== undefined && last.days !== null; last = lastSeen(last.after)) {
     held = last.days;
     wasOff = true;
   }
-  return { held: held.filter(({ by }) => attestationIdSeen(state, ctx, by)), wasOff };
+  return { held: held.filter(({ by }) => sees(by)), wasOff };
 }
 
 /** What a status that put the event off keeps, as `EventOffs` holds it: each day that whoever asks sees given, judged, and
@@ -633,7 +609,7 @@ function putOffRead(
  *  off from. A status says that there is a new day, and never which. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:8ghvb1 — Undetermined is a first-class answer
-function isPutOff(status: EventStatus, from: () => DateTime | null, when: DateTime | null): boolean {
+export function isPutOff(status: EventStatus, from: () => DateTime | null, when: DateTime | null): boolean {
   if (status !== "rescheduled") return status === "postponed";
   if (when === null) return true;
   const held = from();
@@ -642,8 +618,10 @@ function isPutOff(status: EventStatus, from: () => DateTime | null, when: DateTi
 
 /** The date an attestation states, its dated fact's where it rests on one; `null` where it states none, or its document
  *  was purged. */
-function datedBy(state: TimeState, attestation: AttestationId): DateTime | null {
-  const [row] = state.rows(
+export function datedBy(state: TimeState, attestation: AttestationId, tx: Transaction | null = null): DateTime | null {
+  const [row] = rowsIn(
+    state,
+    tx,
     sql`SELECT coalesce(a.value, f.value) AS value, coalesce(a.precision, f.precision) AS precision, coalesce(a.zone, f.zone) AS zone FROM ${ATTESTATION} a LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.id = ${attestation}`,
   );
   if (row === undefined || row.value === null) return null;
@@ -995,7 +973,7 @@ function daysBefore(
   zone: string | null,
   zones: readonly string[],
 ): readonly DateTime[] {
-  const { held, wasOff } = daysThen(state, ctx, stated.from);
+  const { held, wasOff } = daysThen((by) => attestationIdSeen(state, ctx, by), stated.from);
   const [first, ...rest] = held;
   if (wasOff || first === undefined || rest.length === 0 || datedBy(state, stated.by) !== null) return [];
   const day = dayGiven(state, first);
@@ -1074,7 +1052,7 @@ export function offReadBy(
 
 /** The documents an attestation rests on, each `null` where its dated fact was purged; none for a testimony or a
  *  source's row; and the id itself where no attestation has it. */
-function documentsOf(state: TimeState, id: string, tx: Transaction | null = null): readonly (string | null)[] {
+export function documentsOf(state: TimeState, id: string, tx: Transaction | null = null): readonly (string | null)[] {
   const [row] = rowsIn(
     state,
     tx,
@@ -1084,6 +1062,17 @@ function documentsOf(state: TimeState, id: string, tx: Transaction | null = null
   if (row.form !== "dated_fact") return [];
   const passage = row.passage === null ? [] : [json<CitedPassage>(row.passage).document as string];
   return [...new Set([textOrNull(row.fact_document), ...passage])];
+}
+
+/** The documents an attestation rests on, as it was held: those a purge has cleared since too; an attestation's own id for
+ *  one cleared before its id was kept. */
+export function documentsOnce(tx: Transaction, id: AttestationId): readonly string[] {
+  const [row] = runIn(
+    tx,
+    sql`SELECT form, fact_from, json_extract(passage, '$.document') AS passage_of FROM ${ATTESTATION} WHERE id = ${id}`,
+  );
+  if (row === undefined || row.form !== "dated_fact") return [];
+  return [...new Set([textOrNull(row.fact_from) ?? id, textOrNull(row.passage_of)])].filter((one) => one !== null);
 }
 
 export const limitedToOf = (state: TimeState, id: string, tx: Transaction | null = null): LimitedTo =>

@@ -32,7 +32,11 @@ import { SEARCH_GATEWAY as SEARCH_GATEWAYImpl } from "./src/engines/exa.ts";
 import { ownBrowserSearch as ownBrowserSearchImpl } from "./src/engines/own-browser.ts";
 import { SEARCH_ENGINES as SEARCH_ENGINESImpl, USUAL_ENGINE as USUAL_ENGINEImpl } from "./src/engines.ts";
 import { WEB_SEARCH_READINGS as WEB_SEARCH_READINGSImpl } from "./src/readings.ts";
-import { searchFor as searchForImpl, searchServing as searchServingImpl } from "./src/search.ts";
+import {
+  enginesReady as enginesReadyImpl,
+  searchFor as searchForImpl,
+  searchServing as searchServingImpl,
+} from "./src/search.ts";
 import { startWebSearch as startWebSearchImpl } from "./src/start.ts";
 import { SEARCH_WORDS as SEARCH_WORDSImpl, searchWords as searchWordsImpl } from "./src/words.ts";
 
@@ -307,3 +311,9 @@ export const searchServing: (
   search: WebSearch,
   member: Actor | null,
 ) => { readonly engine: EngineId; readonly chosenAt: Instant | null } = searchServingImpl;
+/** Takes the handle, and answers every engine that stands `ready` now (`EngineStanding`), the usual one first: those a
+ *  member may choose where an AI's own search was refused or failed, which no engine of these was asked for. It waits
+ *  for the keyholder alone, and asks no engine. Internal: it judges no caller. */
+// canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
+// canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
+export const enginesReady: (search: WebSearch) => Promise<readonly EngineId[]> = enginesReadyImpl;

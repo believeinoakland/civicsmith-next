@@ -12,6 +12,7 @@ import {
   type Given,
   look,
   type Missing,
+  moment,
   type Phrase,
   type Reading,
   refreshed,
@@ -25,12 +26,16 @@ import {
 import { type Chosen, type Looking, lookedFor } from "./choosing.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asText, isProject, joined, pageAt, space, type Turned } from "./parts.ts";
+import type { Covering, Stated } from "./registers-files.ts";
 
 export type Register = Answer<"registers">["items"][number];
 export type Import = Answer<"imports">["items"][number];
 export type Plan = Answer<"readPlan">;
 export type Filter = Plan["filter"];
+export type Cut = NonNullable<Import["last"]["cut"]>;
 export type Row = Answer<"searchRegisters">["items"][number];
+export type HeldFile = Answer<"filesOfRegister">["items"][number];
+export type Between = Answer<"rowsBetween">;
 export type Figure = Register["bytes"];
 export type Column = Register["columns"][number];
 export type Role = Extract<Column, { readonly keeps: true }>["role"];
@@ -43,6 +48,8 @@ export type Labeled = readonly { readonly id: string; readonly label: string | n
 
 export type Reads = {
   readonly project: Answer<"projectStanding">;
+  /** The team's own time zone, in which a day that a member dates a file by is placed. */
+  readonly zone: Answer<"teamZone">;
   readonly all: Answer<"registers">;
   /** With where the member stands in the projects they were brought in for, which gives their names. */
   readonly imports: {
@@ -53,6 +60,10 @@ export type Reads = {
   readonly plan: Plan;
   readonly found: { readonly given: Answer<"searchRegisters">; readonly each: readonly Reading<Labeled>[] };
   readonly questions: Answer<"questions">;
+  readonly files: Answer<"filesOfRegister">;
+  readonly between: Between;
+  /** One row with its versions, and the rows of the same entry. */
+  readonly opened: { readonly given: Answer<"readRow">; readonly each: readonly Reading<Answer<"readRow">>[] };
   readonly looked: Answer<"search">;
   readonly followed: Answer<"follows">;
   readonly services: Answer<"alertServices">;
@@ -66,6 +77,10 @@ export type Memory = {
   /** The register that is brought in, `null` until one is chosen here, when the one the address names stands. */
   readonly register: string | null;
   readonly plan: Plan | null;
+  /** What the member said of the files of the plan as it was last worked out; and what is chosen now of what each file
+   *  asked about covers, by its fields' name. */
+  readonly stated: readonly Stated[];
+  readonly covering: Readonly<Record<string, Covering>>;
   readonly begun: { readonly stood: boolean } | null;
   readonly document: Chosen | null;
   readonly looking: Looking;
@@ -77,11 +92,32 @@ export type Memory = {
   readonly within: string | null;
   readonly sought: Sought | null;
   readonly on: Turned;
-  /** What was made of rows: how each cited one is cited; and what stands open under one. */
-  readonly cited: Readonly<Record<string, { readonly document: string; readonly address: string }>>;
+  /** The passages chosen for where a file's source says how final it is, by its fields' name. */
+  readonly passages: Readonly<Record<string, Chosen | null>>;
+  /** The register whose files are shown, and the page; the file a member is saying something of (`settlingAt`), which
+   *  may stand in the list of files and under an import; the one chosen to be set
+   *  beside another; the two that stand side by side, which of their rows, and the page. */
+  readonly filesOf: string | null;
+  readonly filesOn: Turned;
+  readonly settling: string | null;
+  readonly first: HeldFile | null;
+  readonly pair: { readonly first: string; readonly second: string } | null;
+  readonly did: Between["items"][number]["did"];
+  readonly pairOn: Turned;
+  /** The differences made something to cite, by the two files and the row. */
+  readonly differs: readonly string[];
+  /** The row whose versions are shown, and the page. */
+  readonly opened: string | null;
+  readonly openedOn: Turned;
+  /** The rows, or versions of one, made something to cite, and those cited in a question, each by its key; and what
+   *  stands open under a row. */
+  readonly cited: readonly string[];
   readonly legs: readonly string[];
   readonly matching: { readonly row: string; readonly heading: string } | null;
   readonly entity: Chosen | null;
+  /** What came of removing a row, or a register's older words, for good. */
+  readonly removed: Answer<"removeRow"> | null;
+  readonly expunged: Answer<"expungeRegisterWords"> | null;
   /** Watching by number: in which register. */
   readonly watching: string | null;
   /** What the member last asked to be watched and was watched already, so that what they gave with it was not taken. */
@@ -100,6 +136,9 @@ export const BEGINS: Memory = {
   alertsOn: [],
   register: null,
   plan: null,
+  stated: [],
+  covering: {},
+  passages: {},
   begun: null,
   document: null,
   looking: null,
@@ -109,10 +148,22 @@ export const BEGINS: Memory = {
   within: null,
   sought: null,
   on: [],
-  cited: {},
+  filesOf: null,
+  filesOn: [],
+  settling: null,
+  first: null,
+  pair: null,
+  did: "added",
+  pairOn: [],
+  differs: [],
+  opened: null,
+  openedOn: [],
+  cited: [],
   legs: [],
   matching: null,
   entity: null,
+  removed: null,
+  expunged: null,
   watching: null,
   stood: null,
   naming: null,
@@ -129,14 +180,23 @@ export const projectOf = ({ subject, within }: Address): string | null =>
 export const registerOf = ({ subject }: Address, { register }: Memory): string | null =>
   register ?? (subject !== null && !isProject(subject) ? subject : null);
 
+/** The name by which the passage is looked for that says how final a file is, by the file's fields' name. */
+export const passageFor = (name: string): string => `standing-${name}`;
+const isPassage = (name: string): boolean => name.startsWith("standing-");
+/** Where a file's form stands: in the list of a register's files, or under an import. */
+export const settlingAt = (file: string, under: string | null): string => (under === null ? file : `${under}/${file}`);
+
 const MANY = 200;
 const PAGE = 25;
 export function asks(address: Address, memory: Memory): { readonly [K in keyof Reads]?: Ask<Reads[K]> } {
   const project = projectOf(address);
   const register = registerOf(address, memory);
-  const looked = lookedFor(memory.looking, [memory.looking?.for === "entity" ? "subjects" : "documents"]);
+  const { looking } = memory;
+  const among = looking?.for === "entity" ? "subjects" : isPassage(looking?.for ?? "") ? "passages" : "documents";
+  const looked = lookedFor(looking, [among]);
   return {
     ...(project !== null && { project: look(OPS.projectStanding, { project }) }),
+    zone: look(OPS.teamZone, {}),
     all: look(OPS.registers, { which: "all", after: pageAt(memory.listedOn), limit: MANY }),
     imports: each(
       refreshed(
@@ -163,7 +223,27 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
           return ids.length === 0 ? [] : [taken(look(OPS.labelsOf, { ids }), (all): Labeled => all)];
         },
       ),
+    }),
+    ...((memory.sought !== null || memory.pair !== null) && {
       questions: look(OPS.questions, { states: ["open"], about: null, project: null, after: null, limit: MANY }),
+    }),
+    ...(memory.filesOf !== null && {
+      files: look(OPS.filesOfRegister, {
+        register: memory.filesOf,
+        part: null,
+        after: pageAt(memory.filesOn),
+        limit: PAGE,
+      }),
+    }),
+    ...(memory.pair !== null && {
+      between: look(OPS.rowsBetween, { ...memory.pair, which: memory.did, after: pageAt(memory.pairOn), limit: PAGE }),
+    }),
+    ...(memory.opened !== null && {
+      opened: each(look(OPS.readRow, { row: memory.opened, after: pageAt(memory.openedOn), limit: PAGE }), ({ row }) =>
+        amendingOf(row)
+          .slice(0, AMENDING_SHOWN)
+          .map((other) => look(OPS.readRow, { row: other, after: null, limit: 1 })),
+      ),
     }),
     ...(looked !== null && { looked }),
     followed: look(OPS.follows, {
@@ -179,16 +259,29 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
   };
 }
 
+/** The rows held of the same entry as a row: the one it amends and those that amend it. */
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+export const amendingOf = ({ amendment: { of, by } }: Row): readonly string[] =>
+  [...(of === null || of === "not_held" ? [] : [of]), ...by].map(asText);
+/** The most of them that are shown with a row. */
+export const AMENDING_SHOWN = 20;
+
 /** A register among those listed. */
 export const registerIn = ({ all }: RegistersView["readings"], id: string | null): Register | null =>
   all.is === "read" ? (all.value.items.find(({ register }) => register === id) ?? null) : null;
+
+/** When a register held was last read; or that nothing read of it has come to its end yet. */
+export const lastReadSaid = (at: { readonly charAt: unknown } | null): View =>
+  at === null
+    ? said("screen.registers.read-not-ended")
+    : together(said("screen.registers.read-on"), space, moment(asText(at)));
 
 /** A figure, with how it was come by; or that it can't be told, and why. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const figureSaid = (given: Figure, of: Phrase): View =>
   given.figure === null
-    ? together(said(of), called(": "), undetermined(said(codeWord("registers", given.why))))
-    : together(said(of), called(": "), figure(given.figure), called(", "), said(codeWord("registers", given.how)));
+    ? together(said(of), called(": "), undetermined(said(codeWord("register-list", given.why))))
+    : together(said(of), called(": "), figure(given.figure), called(", "), said(codeWord("register-list", given.how)));
 
 // ---- which rows ----
 

@@ -45,15 +45,13 @@ function takeEditions(kernel: Kernel): boolean {
   }
 }
 
-/** Whether the edition's signed text names the record where no court order now withholds that. */
+/** Whether the edition's signed text names the record. */
 // canon:eehfxf — A reference to evidence not yet published is held privately, and becomes a link once that evidence is published
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 function names(kernel: Kernel, ref: EditionRef, record: Id<string>): boolean {
   let after: PublishedPosition | null = null;
   do {
     const { items, next } = editionsNaming(kernel.start.publication, { id: record }, after, PAGE);
-    if (items.some((one) => one.at.case === ref.case && one.at.edition === ref.edition && one.withheld === null))
-      return true;
+    if (items.some((one) => one.at.case === ref.case && one.at.edition === ref.edition)) return true;
     after = next;
   } while (after !== null);
   return false;

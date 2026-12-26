@@ -21,6 +21,7 @@ import {
   portionRow,
   portionSeen,
   successorOf,
+  textKnown,
   textReadable,
   withNewer,
 } from "./norms.ts";
@@ -64,8 +65,7 @@ export const normDocuments = (
     if (held.state === "not_found") return [];
     if (held.state === "cited")
       return held.citedBy !== null && state.sees(ctx, held.citedBy.document) ? [held.citedBy.document] : [];
-    const told = ctx.class === "scheduler" || textReadable(state, ctx, text(row.kind), json(row.detail));
-    return told ? [...documentsOf(state, ctx, held.text)].sort() : [];
+    return textKnown(state, ctx, row) ? [...documentsOf(state, ctx, held.text)].sort() : [];
   });
 
 export function normHeld(norms: C.Norms, norm: unknown, date: string): C.NormHeld | null {

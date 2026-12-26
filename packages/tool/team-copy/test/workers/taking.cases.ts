@@ -126,13 +126,15 @@ export const Cases = casesObject({
     await fill(w);
     const folder = new MemoryFolder();
     let isTorn = false;
-    const working = watched(w.at("operator"), (op) => {
+    const finishing = watched(w.at("operator"), (op) => {
       if (op !== "make_export_manifest" || isTorn) return;
       isTorn = true;
       write(w, text("Draft two."), version("ITEM-3", 1, null, "Draft two."), version("ITEM-3", 2));
     });
-    const added = await take(w, folder, working);
+    const added = await take(w, folder, finishing);
     assert.deepEqual([added.status, added.keys.includes("program.taking_again")], [0, false], "nothing is torn by it");
+    const apart = added.lines.filter((line) => line.startsWith("remark.table_apart "));
+    assert.equal(apart.length, 2, "the two tables written in as the copy was finished are named");
     const torn = new MemoryFolder();
     let taken = 0;
     // The versions are read before the texts, so a text gone between the two is one the copy names and lacks.
@@ -140,10 +142,29 @@ export const Cases = casesObject({
       if (op !== "take_export_page" || args.table !== "body" || taken++ > 0) return;
       write(w, sql`UPDATE ${VERSION} SET body = NULL`, sql`DELETE FROM ${BODY}`);
     });
-    const mended = await take(w, torn, tearing);
+    // A Civicsmith of the release before doesn't tell that a table was written in since it was taken.
+    const untelling: Civicsmith = async (op, args) => {
+      const answer = await tearing(op, args);
+      if (op !== "export_progress" || !answer.ok) return answer;
+      const { tables, ...told } = answer.value as { readonly tables: readonly object[] };
+      return { ok: true, value: { ...told, tables: tables.map((one) => ({ ...one, written: undefined })) } as never };
+    };
+    const mended = await take(w, torn, untelling);
     assert.deepEqual([mended.status, mended.keys.includes("program.taking_again")], [0, true]);
     assert.equal(taken, 2);
     assert.equal((await check(w, torn)).status, 0);
+    // One that tells has the tables stand together before any check.
+    const together = new MemoryFolder();
+    let isDone = false;
+    const working = watched(w.at("operator"), (op, args) => {
+      if (op !== "take_export_page" || args.table !== "body" || isDone) return;
+      isDone = true;
+      write(w, text("Draft three."), version("ITEM-4", 1, null, "Draft three."));
+    });
+    const whole = await take(w, together, working);
+    assert.deepEqual([whole.status, whole.keys.includes("program.taking_again")], [0, true]);
+    assert.ok(whole.keys.includes("verdict.verified"));
+    assert.ok(together.text(VERSIONS).includes("ITEM-4"));
   },
 
   // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place

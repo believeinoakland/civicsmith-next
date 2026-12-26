@@ -150,10 +150,6 @@ export type UnnamedSource = RelayedSource & {
 /** A docket entry as anyone is pointed to it: the case, and the entry's number on its docket. */
 export type EntryRef = { readonly case: Id<"CASE">; readonly entry: number };
 
-/** A court order as anyone is pointed to it: the case and the docket entry that names it. */
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-export type OrderRef = EntryRef;
-
 // ---- the findings and what they rest on ----
 
 /** A passage a leg relies on, as anyone finds it again: the capture it is in, by the fingerprint its material states
@@ -178,8 +174,7 @@ export type CitedVersion = { readonly capture: Sha256Hex } | "undetermined";
 
 /** A published edition a leg rests on, so that a stranger can check what the leg takes from it: its case file's
  *  manifest digest, the address it is read at, and the strength it froze for the finding relied on, which the leg is
- *  never stronger than. The chain stops there. That edition may since have been deleted for cause, as its team's docket
- *  then says; what was published of it stands here as it was. */
+ *  never stronger than. The chain stops there. */
 // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
 // canon:qmqx5v — Anybody can review, and even recreate, a published case without a Civicsmith copy
 export type CitedEdition = {
@@ -523,17 +518,11 @@ export type RegisterExtract = {
 
 /** What a document may tell of a person that a case doesn't publish: the house number and street of their home, with the
  *  unit; or their telephone number. A town, a postal code and a neighborhood are not such, nor is the address or the
- *  number of an office or an organization. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+ *  number of an office or an organization, or the address of a place that is nobody's home. No member leaves either
+ *  visible in what a case carries. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 export type HomeDetail = "home_address" | "phone_number";
-
-/** One thing of a person that a member left visible in a document, and why, in their words: the address of their home, and
- *  never their telephone number, which no case publishes. The reader is told that and the reason, not where it stands,
- *  which would lead them to it, and not who decided it: the case is the publisher's. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-export type LeftVisible = { readonly what: "home_address"; readonly reason: string };
 
 /** What a copy in which something is covered leaves out besides, that nobody marked, since it could hold what is covered
  *  out of a reader's sight; as `found/redaction` tells it. */
@@ -703,8 +692,7 @@ export type ReleasedFromHold = {
  *  travels with the copy, so whoever checks the case finds the passages quoted there. It is not stated where a passage
  *  quoted stands in a part left out, which is then neither confirmed nor denied.
  *
- *  `leftVisible` is what of a person a member left visible in a document that travels, with why; empty for none. A
- *  document in which nobody looked is not carried (`home_details_unchecked`).
+ *  A document in which nobody looked for what may tell of a person is not carried (`home_details_unchecked`).
  *
  *  Material from an unnamed source stands under an opaque id, since the number of an older one tells its place among
  *  what came in, and its words may name somebody; what is held under an older id is captured again to be published. A
@@ -739,7 +727,6 @@ export type Material = {
       readonly selfAttested: SelfAttested | null;
       readonly releases: readonly ReleasedFromHold[];
       readonly sealed: boolean;
-      readonly leftVisible: readonly LeftVisible[];
     }
   | {
       readonly is: "photo" | "member_document";
@@ -753,7 +740,6 @@ export type Material = {
       readonly selfAttested: ByDay<SelfAttested> | null;
       readonly releases: readonly ReleasedFromHold[];
       readonly sealed: boolean;
-      readonly leftVisible: readonly LeftVisible[];
       readonly earlierTimestamp: EarlierTimestamp;
     }
   | {

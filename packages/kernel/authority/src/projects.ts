@@ -55,6 +55,8 @@ export function recordHistory(
     readonly deciders?: readonly string[];
     readonly reason?: string | null;
     readonly sight?: ProjectSight;
+    /** Since when a member who leaves by it had been joined. */
+    readonly joinedAt?: Instant | null;
   },
 ): void {
   add(tx, HISTORY, {
@@ -66,6 +68,7 @@ export function recordHistory(
     deciders: entry.deciders === undefined ? null : JSON.stringify(entry.deciders),
     reason: entry.reason ?? null,
     sight: entry.sight ?? null,
+    joined_at: entry.joinedAt ?? null,
     at: auth.now(),
   });
 }

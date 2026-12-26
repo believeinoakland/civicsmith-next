@@ -7,9 +7,9 @@ import type { DocketEntry, PublishedEntry } from "../contract.ts";
 import { entriesBringing, entryRef, sameAs } from "./documents.ts";
 import { Kernel, text, textOrNull, whole } from "./kernel.ts";
 import { goesOnFrom } from "./numbers.ts";
-import { copyDeletedBy, entryWithheldBy } from "./orders.ts";
 import { accept, refuse } from "./outcome.ts";
 import { page } from "./positions.ts";
+import { copyDeletedBy } from "./standing.ts";
 import { ENTRIES, KEYS } from "./tables.ts";
 import { textOf } from "./texts.ts";
 
@@ -23,7 +23,6 @@ export const nextDocketEntry: typeof Contract.nextDocketEntry = (docket, of) => 
 };
 
 /** An entry as anyone may see it. */
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 function shown(kernel: Kernel, of: Id<"CASE">, row: Row): PublishedEntry {
   const entry = whole(row, "entry");
@@ -31,8 +30,7 @@ function shown(kernel: Kernel, of: Id<"CASE">, row: Row): PublishedEntry {
   const taken = kernel.one(
     sql`SELECT entry, date FROM ${ENTRIES} WHERE case_id = ${of} AND kind = 'take_back' AND target = ${entry} LIMIT 1`,
   );
-  const withheld = entryWithheldBy(kernel, of, entry);
-  const signed = withheld === null ? textOf(kernel, digest) : "";
+  const signed = textOf(kernel, digest);
   return {
     entry,
     date: text(row, "date"),
@@ -43,10 +41,7 @@ function shown(kernel: Kernel, of: Id<"CASE">, row: Row): PublishedEntry {
     delivered: text(row, "delivered") as Contract.Delivered,
     takenBack: taken === null ? null : { by: whole(taken, "entry"), date: text(taken, "date") },
     copyDeleted: copyDeletedBy(kernel, of, entry),
-    says:
-      withheld === null
-        ? { text: signed, entry: JSON.parse(signed) as DocketEntry, signature: textOf(kernel, text(row, "signature")) }
-        : { withheld },
+    says: { text: signed, entry: JSON.parse(signed) as DocketEntry, signature: textOf(kernel, text(row, "signature")) },
   };
 }
 
@@ -98,7 +93,6 @@ export const entriesCarrying: typeof Contract.entriesCarrying = (docket, sha256)
         docket: at,
         as: isText ? "entry" : "captured_copy",
         bytes: whole(row, isText ? "text_bytes" : "captured_bytes"),
-        withheld: entryWithheldBy(kernel, at.case, at.entry),
         deletedBy: deletion === null ? null : { case: at.case, entry: deletion.by },
       };
     });

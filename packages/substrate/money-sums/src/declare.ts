@@ -2,7 +2,14 @@
 // its ops with the parsers their arguments enter by from outside. A parser checks only each argument's type; what each
 // holds is judged by the op.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
-import { type AuthoredNature, declareOp, type LookNature, type Op, type Weight } from "@civicsmith/kernel-ops";
+import {
+  type AuthoredNature,
+  type CallerClass,
+  declareOp,
+  type LookNature,
+  type Op,
+  type Weight,
+} from "@civicsmith/kernel-ops";
 import {
   type MeaningScope,
   type PackageDeclaration,
@@ -128,16 +135,20 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
   );
 }
 
-/** Declares a look, which members in their session and the assistant reach. */
+/** The classes of a look that a package's housekeeping makes too, with no member behind it. */
+const HOUSEKEEPING: readonly CallerClass[] = ["interface", "assistant", "scheduler"];
+
+/** Declares a look, which members in their session and the assistant reach, and no other unless the classes say so. */
 function lookOp<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, Codes>,
+  classes: readonly CallerClass[] = ["interface", "assistant"],
 ): Op<A, T, Codes, LookNature> {
   return must(
     declareOp<A, "one", T, Codes, LookNature>({
       owner: PACKAGE_NAME,
       name,
-      classes: ["interface", "assistant"],
+      classes,
       applies: "one",
       target: null,
       dryRun: false,
@@ -154,10 +165,10 @@ type Args<O> = O extends Op<infer A, JsonValue, string, "look" | "authored" | "p
 // ---- totals and reconciling ----
 
 export const parseSummable = parser<Args<typeof C.summable>>({ facts: "texts", chosen: "any" });
-export const summable: typeof C.summable = lookOp("money_summable", parseSummable);
+export const summable: typeof C.summable = lookOp("money_summable", parseSummable, HOUSEKEEPING);
 
 export const parseReconcile = parser<Args<typeof C.reconcile>>({ a: "text", b: "text" });
-export const reconcile: typeof C.reconcile = lookOp("money_reconcile", parseReconcile);
+export const reconcile: typeof C.reconcile = lookOp("money_reconcile", parseReconcile, HOUSEKEEPING);
 
 // ---- amount checks ----
 
