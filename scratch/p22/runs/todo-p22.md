@@ -52,3 +52,13 @@
 - MAIN HAS A FAILING TEST since 873/880: slice/restore whole copy (tables of time, calendar that read deletions). Mend on claude/sm-22-p (cherry-pick a41c2b0c5, and the calendar's), to land at once; result in p18/restore.txt.
 - Port B: claude/sm-22-s before K; say-k-land.txt is K's landing SAY (K lands alone).
 - STARTED build2-six-case-signing, build3-six-escalation. NEXT when a place is free: filings: join 5 (SAY as escalation; analysis and obligations into FilingsStart).
+- 16:24 canon's citation index sent whole from main again (a worker had run sync-cites on an unmerged branch).
+- 887 = slice/projects, auto-merge OFF, a reader over 6767ee8ce and a84d03b13; it takes a41c2b0c5 (slice/restore's test) with it: sm-22-p is not needed. Then merged.sh 887 with: n7frxafb7,nwzv1bjhs,n2xjgvr41,nbp0kcj25,nyj7mze7j,najj84ra6,nx4d5j91g,nxwawgvxg,njcqem18t,nmy3fmpgq,ne8490zra,nvm6dcc9k,nn956x4st,np0pkbn1t,naxd8gcr2,neq4s5kca,nz0kstk0h,nvmkc26c1,n8h18r1bq,ncy91n66e,nds5cd6yc,nkdx0yz21,nnvjhraev,npf1yjmjx,npmcvxdwk,nqpje641a,nr3qv5asf,nrh2fjn0w,nt0kjwbmh,ny34jjad7,nz7h51e02
+- case-checks (37101bb12) checked, mended (39); lands once 883 is on main: SAY="$(cat say-checks-land.txt)" python3 land.py wave13-pieces-4-join w13-case-checks land. DECIDED: past n8k331wqm (slice/case-document; offered to Port B, before case-signing).
+- STARTED build5-six-filings.
+- Arch: case-checks lands after 887, NOT waiting for 883 (say-checks-land.txt says so).
+- litigation-holds joined, checked (10), mended, pushed; lands after case-preparation and action (left.md, pr.md). It does NOT land past nqfe2g4ne and nhycx3q0h, so:
+  - unit Q, on K's branch once K returns, before K lands (one kernel landing): nqfe2g4ne (focusOf of kernel/record looks in every project) and ng4zddcz1 (then M doesn't do it). check blind.
+  - unit R, on claude/six-success-records once O returns: merge claude/sm-22-b, claude/w13-case-checks (final 37101bb12) or main with it, then nhycx3q0h by its way (a) with src/for-cases.ts of claude/w14-litigation-holds; check blind; then success-records lands (after case-checks).
+- O done (7dba5165a). STARTED small-p22-r on claude/six-success-records (merges sm-22-b, case-checks; nhycx3q0h; blind check also reads 2c6a943b5; lands after case-checks). n3bnaecag closes with it.
+- STARTED small-p22-l (main with claude/sm-22-b).

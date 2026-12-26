@@ -1,3 +1,5 @@
+(Port #22:) `canon <command> --help` RUNS the command: read `canon help` instead. `canon sync-cites` is for ci alone.
+
 (Port #22:) Whoever lands: a known flaw of what this branch changes never stands under "left open" in the description (item 525): mend it before the pull request, or show there why it is none. A flaw that lies in another package gets its notice.
 
 (Port #22, 26 December 2026, 15:30 UTC:) merge origin/main into your branch before its first ci run: 877 mended the record of passed tests, without which ci repeats tests that have passed. Another session changes tools/build-cache, slice/answer-check, slice/content, intake/text, slice/find, slice/docket-signing, slice/public-docket and found/jurisdictions: leave them alone.
