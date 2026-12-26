@@ -491,12 +491,13 @@ export function repeated(state: DatasetsState, ctx: CallContext, key: string, sa
 export const tableSeen = (state: DatasetsState, ctx: CallContext, row: Row): boolean =>
   state.open(ctx, row.focus) && isReadSeen(state, ctx, row);
 
-/** Whether the call sees what a held table was read from, whichever project it was made in. */
+/** Whether the call sees what a held table was read from, as it was read then, whichever project it was made in. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function isReadSeen(state: DatasetsState, ctx: CallContext, row: Row): boolean {
-  if (row.document !== null) return state.sees(ctx, text(row.document));
+  const at = text(row.made_at) as Instant;
+  if (row.document !== null) return state.sees(ctx, text(row.document)) && state.standsIn(text(row.document), at);
   const { events, rests } = usesOf(state, row);
-  return restsSeen(state, ctx, rests) && events.every((event) => restSeen(state, ctx, event));
+  return restsSeen(state, ctx, rests, at) && events.every((event) => restSeen(state, ctx, event, at));
 }
 
 /** A declaration by its number. */
@@ -542,7 +543,7 @@ const vintagesOf = (state: DatasetsState, key: string): readonly Row[] =>
 function datasetOf(state: DatasetsState, ctx: CallContext, vintage: Row, asked: (row: Row) => boolean): Dataset {
   const rows = state
     .rows(
-      sql`SELECT seq, key, capture, extent, document, focus FROM ${DATA_TABLE} WHERE vintage_key = ${text(vintage.vintage_key)} AND vintage = ${text(vintage.vintage)} ORDER BY seq`,
+      sql`SELECT seq, key, capture, extent, document, focus, made_at FROM ${DATA_TABLE} WHERE vintage_key = ${text(vintage.vintage_key)} AND vintage = ${text(vintage.vintage)} ORDER BY seq`,
     )
     .filter(asked);
   const tables = new Map<string, Row[]>();
@@ -886,7 +887,9 @@ function judged(state: DatasetsState, ctx: CallContext, given: Given) {
 /** Declares a table, as the member's act, and answers its declaration, the same one where it is held already. A
  *  proposal taken up is `open` before anything is judged and after each wait, and is marked in the transaction that
  *  declares; nothing stands where the mark refuses. Since a wait lets another act in, what the call may see and name,
- *  and whether the table is held, are judged again after the last, in the turn that writes. */
+ *  and whether the table is held, are judged again after the last, in the turn that writes. So is whether the capture
+ *  read is still its document's file; and where the file gave way in which the passage that says how settled the data is
+ *  was judged, all is begun again. */
 // canon:sma7zs — A table is declared by a member from a captured source, never by a machine
 // canon:skqqds — The raw file of a table is never changed
 // canon:h1yv81 — A table over its size bound is refused, naming its size and the bound
@@ -907,6 +910,7 @@ async function declaring<C extends string, G extends string>(
   const first = judged(state, ctx, given);
   if (!first.ok) return first;
   const { names, cols, vintage } = first.value;
+  const isMoved = state.fileMoved(citedIn(first.value.said));
   const cited = await saidCited(state, ctx, first.value.said);
   const decidedAsCited = closed();
   if (decidedAsCited !== null) return decidedAsCited;
@@ -965,10 +969,11 @@ async function declaring<C extends string, G extends string>(
   if ("ok" in again) return again;
   const still = judged(state, ctx, given);
   if (!still.ok) return still;
-  if (!state.sees(ctx, document)) return refuse("capture_unknown");
+  if (!state.sees(ctx, document) || !state.isFile(document, given.capture)) return refuse("capture_unknown");
   if (says !== null && !state.sees(ctx, says)) return passageUnseen(says);
   const waiting = heldOutOfUse(state, ctx, says === null ? [document] : [document, says]);
   if (waiting !== null) return waiting;
+  if (isMoved()) return declaring(state, ctx, asks, { open, mark });
   // A crosswalk that was expunged and came in again meanwhile is another table.
   const throughNow = throughStandIns(state, cols);
   const isSame = JSON.stringify(throughNow) === JSON.stringify(through);
@@ -989,7 +994,7 @@ async function declaring<C extends string, G extends string>(
   const told = toldByCells(cols, built, state.jurisdiction());
   // Another reading of the same place in a capture is of the same data, so what was said of that goes with it.
   const carried = again.rereads === null ? [] : carriedFrom(state, ctx, again.rereads);
-  const at = state.now();
+  const at = state.nowOf(says === null ? [document] : [document, says]);
   const declare = (tx: Transaction): number => {
     const [made] = runIn(
       tx,
@@ -1038,7 +1043,8 @@ export async function declareTableRun(
 }
 
 /** Holds what a member says of a table's data after it was declared: of every declaration of it from the capture named,
- *  in the project named, that the call sees. Since judging a passage lets another act in, all is judged again after. */
+ *  in the project named, that the call sees. Since judging a passage lets another act in, all is judged again after, and
+ *  the passage too where its document's file gave way meanwhile. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 export async function stateTableDataRun(
   state: DatasetsState,
@@ -1075,6 +1081,7 @@ export async function stateTableDataRun(
   };
   const before = described();
   if (!before.ok) return before;
+  const isMoved = state.fileMoved(citedIn(judgedSaid.value));
   const said = await saidCited(state, ctx, judgedSaid.value);
   if (!said.ok) return said;
   const says = citedIn(said.value);
@@ -1083,7 +1090,8 @@ export async function stateTableDataRun(
   if (waiting !== null) return waiting;
   const rows = described();
   if (!rows.ok) return rows;
-  const by = { by: ctx.caller, at: state.now() };
+  if (isMoved()) return stateTableDataRun(state, ctx, given);
+  const by = { by: ctx.caller, at: state.nowOf(says === null ? [] : [says]) };
   state.write(ctx, (tx) => {
     for (const row of rows.value) saidAfter(state, ctx, tx, Number(row.seq), said.value, by);
   });

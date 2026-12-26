@@ -424,8 +424,10 @@ async function ingestPage(state: DatasetsState, ctx: CallContext, ingest: Row): 
   );
   const next = Number(ingest.next);
   const total = Number(ingest.total);
-  // A purge of the document takes the adoption, and with it all that could still be written.
-  if (binding === undefined) {
+  // A purge of the document takes the adoption, and with it all that could still be written; and nothing is read from a
+  // table that is shown no more.
+  const from = [ingest.adopted, ingest.declaration].map(Number);
+  if (binding === undefined || !from.every((one) => declarationSeen(state, ctx, one))) {
     state.write(ctx, (tx) => runIn(tx, sql`UPDATE ${INGEST} SET done = 1 WHERE key = ${key}`));
     return;
   }

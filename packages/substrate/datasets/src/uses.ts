@@ -171,7 +171,7 @@ export async function freezeUsesRun(
       : state.write(ctx, (tx) => {
           const [inserted] = runIn(
             tx,
-            sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, focus, author, made_at) VALUES (${key}, ${key}, ${canonicalJson({ whole: "export" })}, ${null}, ${JSON.stringify(grade)}, ${JSON.stringify(USES_COLUMNS)}, ${JSON.stringify(header)}, ${rows.length}, ${bytes.byteLength}, ${undetermined.length}, ${listed}, ${null}, ${null}, ${focus}, ${ctx.caller}, ${state.now()}) RETURNING seq`,
+            sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, vintage_key, vintage, focus, author, made_at) VALUES (${key}, ${key}, ${canonicalJson({ whole: "export" })}, ${null}, ${JSON.stringify(grade)}, ${JSON.stringify(USES_COLUMNS)}, ${JSON.stringify(header)}, ${rows.length}, ${bytes.byteLength}, ${undetermined.length}, ${listed}, ${null}, ${null}, ${focus}, ${ctx.caller}, ${state.nowOf([...new Set(read.rests.flat(2))])}) RETURNING seq`,
           );
           const declaration = Number(inserted?.seq);
           holdStandIn(state, tx, key);

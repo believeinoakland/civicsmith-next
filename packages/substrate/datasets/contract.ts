@@ -15,7 +15,10 @@
 // which rests on what the caller sees: a table's document, or what `TableUnknown` says of a frozen table of uses; every
 // id of a set. A draw is seen with what it was drawn from, by its own project, and with every visit's testimony and
 // exhibits. What the call does not see so is answered as one not held, and is neither listed nor counted, nor told of
-// by a position.
+// by a position. The same holds for everybody of a declaration read in a document since deleted, or in a file of it that
+// has given way since to a copy without a passage (`readBefore` of `kernel/passages`), and of a standing read there, from
+// the commit in which it was: what is declared or said from the copy counts as any other, and a table whose cells the
+// copy has too is seen by that declaration.
 //
 // Rule: which of two tables is the later. Two tables with one vintage key and period are states of the same data, and
 // one supersedes the other only where the dates that their documents state of themselves put it after
@@ -259,8 +262,8 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes what this package is given; registers two consumers with `kernel/scheduler`: `datasets-money-ingest`, which
  *  writes the rows of members' requested ingests within its budget, each row once, and `datasets-expunged`, by which what
- *  was read of a document goes once that is expunged, a table's rows and its key with the last document they were read
- *  from; provides every op below; and returns the
+ *  was read of a document goes once that is expunged, or in a file of it once that gave way, a table's rows and its key
+ *  with the last declaration of it that was read elsewhere, or in the copy; provides every op below; and returns the
  *  handle, or refuses. Its records are rows, which never pass the record's gate, so the gate's rules are kept at its
  *  own write sites: a table's raw file is never changed, and no set names a hypothesis. Called once, at startup, before
  *  `substrate/analysis`' `startAnalysis`. */
@@ -347,9 +350,9 @@ export type TableSource = { readonly passage: CitedPassage; readonly at: Instant
  *  every declaration of it, in the order declared; nothing for a frozen table of uses, or for a table not held. A call is
  *  told the declarations it sees and never that there are others (rule: what the call may not see). With `null` it is
  *  internal and applies no sight: it takes the table's stand-in too, and tells every declaration, one whose document is no
- *  longer held among them, so that
- *  whoever keeps something said of the table can remove it with any document the table was read from; whoever asks so
- *  shows none of it to anybody. */
+ *  longer held among them, and one read in a file of it that gave way, which `at` tells (`readBefore` of
+ *  `kernel/passages`), so that whoever keeps something said of the table can remove it with any document the table was
+ *  read from; whoever asks so shows none of it to anybody. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export type TableSourcesReader = (ctx: CallContext | null, table: TableKey) => readonly TableSource[];
 /** Takes the handle, and answers that reader, which the composition root gives to `slice/contradiction`. */
@@ -1353,8 +1356,9 @@ export type SeenThrough = {
 
 /** Takes the handle and a table's, a set's or a draw's key, or a table's stand-in, and answers what it takes to see that: every part, and of
  *  each any one way. A table has a way for each declaration, a set for each freezing; a draw is what it was drawn from
- *  and, besides, itself with its visits. One not held has a part without a way. A declaration whose document is expunged
- *  is among them, so that `substrate/analysis` can tell who could see what went. Internal: it applies no sight. */
+ *  and, besides, itself with its visits. One not held has a part without a way. A declaration whose document is expunged,
+ *  or whose file gave way, is among them, so that `substrate/analysis` can tell who could see what went. Internal: it
+ *  applies no sight. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const countedThrough: (
   datasets: Datasets,

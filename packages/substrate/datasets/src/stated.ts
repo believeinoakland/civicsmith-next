@@ -1,7 +1,9 @@
 // What a frozen table of uses tells of the record rests on, where it tells more than the ids it names: who decided an act
 // and when, as whoever froze it could read them. It is seen only by who may see a document, or a record, that states
 // each.
+import { type Instant, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { OBLIGATION_ID } from "@civicsmith/substrate-obligations";
 import {
   type Attestation,
   type AttestationId,
@@ -16,15 +18,22 @@ import type { DatasetsState } from "./state.ts";
  *  statement. */
 export type Rests = readonly (readonly (readonly string[])[])[];
 
-/** Whether the call may see an id that something kept here rests on: an event through time, anything else through the
- *  record. */
-export const restSeen = (state: DatasetsState, ctx: CallContext, id: string): boolean =>
-  id.startsWith("EVT-") ? eventOf(state.time, ctx, id).ok : state.sees(ctx, id);
+const isEvent = (id: string): boolean => id.startsWith("EVT-");
 
-/** Whether the call may see every value told stated by something. */
+/** Whether what was read at an instant of an id that something kept here rests on still stands, whoever may see it: of a
+ *  document; an event and an obligation are asked of themselves. */
+export const restStands = (state: DatasetsState, id: string, at: Instant): boolean =>
+  isEvent(id) || parseId(OBLIGATION_ID, id).ok || state.standsIn(id, at);
+
+/** Whether the call may see an id that something kept here rests on, as it was read at that instant: an event through
+ *  time, anything else through the record. */
+export const restSeen = (state: DatasetsState, ctx: CallContext, id: string, at: Instant): boolean =>
+  isEvent(id) ? eventOf(state.time, ctx, id).ok : state.sees(ctx, id) && restStands(state, id, at);
+
+/** Whether the call may see every value told, as it was read at that instant, stated by something. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export const restsSeen = (state: DatasetsState, ctx: CallContext, rests: Rests): boolean =>
-  rests.every((statements) => statements.some((ids) => ids.every((id) => restSeen(state, ctx, id))));
+export const restsSeen = (state: DatasetsState, ctx: CallContext, rests: Rests, at: Instant): boolean =>
+  rests.every((statements) => statements.some((ids) => ids.every((id) => restSeen(state, ctx, id, at))));
 
 /** The attestation an event's grade and day are taken from: its governing one, else its first. */
 export const governingOf = (event: Event): Attestation | undefined =>
