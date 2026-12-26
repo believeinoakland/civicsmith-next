@@ -1,0 +1,15 @@
+# The docket of a copy put back, and a response withdrawn once (`nf4ymd91k`)
+
+In a team's copy put back, an entry that became public after the tables of `slice/docket-signing` were read into it is looked for among the filings of its case, by what it carries. One filing alone that fits it, and no other such entry, then says that it is listed, with nobody named as its signer. Where that can't be told, `docketOwes`, the To-do and `prepareEntry` name the entries that may list it. A disclosure that such an entry may have made is told as one that may be disclosed. And wherever an owner or a member is told that a withdrawal couldn't be seen, they are told beside it that the same document was sent as a response to the same case and withdrawn once.
+
+## Met
+
+- `slice/docket`: "A response that its sender withdrew can be filed again from another arrival".
+- `slice/docket-signing`: "After a copy of the team is put back, a response that was listed can stand as owed", and flaw `nf4ymd91k`.
+
+## Must act
+
+- `slice/docket` `FilingShown`, `FilingAct`, `MayPublish`, `EntryDid`, `entryMoved`, `readFiling`, `filings`, `mayPublish` -> none: `withdrawnOnce` is added beside what was there, and who did an act may be `null`, which no package reads; `slice/docket-signing` is brought into step here.
+- `slice/docket` * -> none: `FilingFits` and `filingsFitting` are new, for `slice/docket-signing` alone.
+- `slice/docket-signing` `Owed`, `docketOwes`, `EntryTold`, `prepareEntry`, `DocketOwesCode`, `DOCKET_SIGNING_ITEMS`, `undisclosedOf` -> none: fields and two codes are added; `edge/words` has their words here. `mayBeDisclosed` means what it did, and is `true` of more in a copy put back.
+- `slice/docket-signing` * -> none: comments alone.
