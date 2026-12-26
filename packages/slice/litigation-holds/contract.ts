@@ -685,14 +685,14 @@ export declare const registerRemovedUnderHold: (
 
 // ---- removing what may not be held ----
 
-/** Takes pressure recorded, which goes whole, or a hold, of which its reason, why it was released, and how its
- *  notices were held go, or that no hold was needed, whose reason goes; the ground and why; and removes those words
- *  for good wherever they show, leaving a tombstone. That pressure was recorded, a hold placed, released or declined
- *  and a notice sent, by whom and when, stays, and the hold holds as before. A document goes by its own package's
- *  act. While a hold reaches what is to go (rule: what a hold reaches), or that can't be told, the confidential
- *  ground waits, and the other three go on. The words of a hold are never removed as confidential while it stands.
- *  What is gone already is passed over, so the act is repeated after an interruption. It asks for the member's
- *  password. Rung: terminal, and never undone. */
+/** Takes pressure recorded, which goes whole, or a hold, of which its reason, why it was released, and how its notices
+ *  were held go, or that no hold was needed, whose reason goes; the ground and why; and removes those words for good
+ *  wherever they show, leaving a tombstone. That pressure was recorded, a hold placed, released or declined and a
+ *  notice sent, by whom and when, stays, and the hold holds as before. A document goes by its own package's act. While
+ *  a hold reaches what is to go (rule: what a hold reaches), or that can't be told, the confidential ground waits, and
+ *  the other three go on. The words of a hold are never removed as confidential while it stands. What is gone already
+ *  is passed over, so the act is repeated after an interruption. The act's own reason can't be cut later, so one that
+ *  begins with a web address is `text_malformed`. It asks for the member's password. Rung: terminal, and never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

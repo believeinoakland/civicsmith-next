@@ -325,7 +325,7 @@ export const VOCABULARIES = {
   store,
   work,
   action,
-  actionDates,
+  "action-dates": actionDates,
   "ai-catalog": aiCatalog,
   "ai-catalog.check-answer.met": aiCatalogCheckAnswerMet,
   "ai-catalog.not-offered.by": aiCatalogNotOfferedBy,

@@ -838,17 +838,17 @@ export declare const setActionProposalAside: Op<
 
 // ---- removing what may not be held ----
 
-/** Takes the acts that wrote what is to go, on an action, its entries or its dates, a proposal held apart, or an
- *  entry, whose quoted words and names go with it; the ground and why; and removes those words for good wherever
- *  they show, leaving a tombstone, in an approved text's file that prints them too (`registerWordsCopied` of
- *  `slice/action`), which goes first. That something was sent or came, and when, stays. A document goes by its own
- *  package's act, and pressure recorded outside any action, or a hold's words, by `expungeFromHolds` of
- *  `slice/litigation-holds`.
+/** Takes the acts that wrote what is to go, on an action, its entries or its dates, a proposal held apart, or an entry,
+ *  whose quoted words and names go with it; the ground and why; and removes those words for good wherever they show,
+ *  leaving a tombstone, in an approved text's file that prints them too (`registerWordsCopied` of `slice/action`),
+ *  which goes first. That something was sent or came, and when, stays. A document goes by its own package's act, and
+ *  pressure recorded outside any action, or a hold's words, by `expungeFromHolds` of `slice/litigation-holds`.
  *
  *  While a litigation hold reaches the action, or that can't be told, the confidential ground waits, and the other
  *  three go on. What is named of several actions goes action by action, each in one commit, and every hold is asked
- *  before anything goes; one placed after that stops what is left. What is gone already is passed over, so the act
- *  is repeated after an interruption. It asks for the member's password. Rung: terminal, and never undone. */
+ *  before anything goes; one placed after that stops what is left. What is gone already is passed over, so the act is
+ *  repeated after an interruption. The act's own reason can't be cut later, so one that begins with a web address is
+ *  `text_malformed`. It asks for the member's password. Rung: terminal, and never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
