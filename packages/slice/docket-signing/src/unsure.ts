@@ -1,18 +1,28 @@
 // What a team's copy put back can't tell of a case's docket, worked out here alone, and at each reading. An entry may
 // have become public after a table was read into the copy. Then it is held here and nothing says of what it is
-// (unnamed), or the copy lacks the entry itself (lacking; `entriesLacking` of `slice/public-docket`), and a row here may
-// name it all the same. This is the contract's table (rule: what a copy put back can't tell), and each kind is one
+// (unnamed), or the copy lacks the entry itself (lacking; `entriesLacking` of `slice/public-docket`), and a row here, or the
+// filing that stands by it, may name it all the same. This is the contract's table (rule: what a copy put back can't tell), and each kind is one
 // method of `Unsure`: `listing`, `quoting`, `disclosing` and `takingBack`.
 //
 // What is asked about may be what an entry is of only where it was there by the time the entry was public, and where
 // nothing is known of it from a later entry: `after` is the number of the last by which something is.
 //
-// In a team that never put a copy back there is no `Unsure`, and nothing more is read.
+// In a team that never put a copy back there is no `Unsure`, and nothing more is read: whoever asks what an entry was
+// asks `putBackAt` first.
 // canon:8ghvb1 — Undetermined is a first-class answer
 import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { type FilingFits, type FilingId, filingsFitting, readFiling } from "@civicsmith/slice-docket";
+import {
+  DOCKET_PAGE_MAX,
+  type DocketPageOf,
+  type FilingFits,
+  type FilingId,
+  type FilingShown,
+  filings,
+  filingsFitting,
+  readFiling,
+} from "@civicsmith/slice-docket";
 import {
   type EntriesLacking,
   type EntryBody,
@@ -24,6 +34,7 @@ import type * as C from "../contract.ts";
 import { entriesOf, takenBackIn } from "./entries.ts";
 import type { State } from "./state.ts";
 import { ANSWERED, PLACED } from "./tables.ts";
+import { must } from "./values.ts";
 
 /** The kinds of entry that list a filing, a disclosure among them, which an owner may have written instead. */
 const LISTS: ReadonlySet<EntryBody["kind"]> = new Set([
@@ -48,8 +59,8 @@ type Fit = { readonly filing: FilingId; readonly fits: FilingFits };
 type Unnamed = { readonly entry: PublishedEntry; readonly fit: readonly Fit[] };
 const mayBe = ({ fits }: Fit): boolean => fits !== "stated_otherwise";
 
-/** An entry that the copy lacks and that a row here names all the same: as what it was signed, and when it was public,
- *  `null` where only what it answered is kept. */
+/** An entry that the copy lacks and that something here names all the same: as what it was signed, and when it was
+ *  public, `null` where only what it answered is kept, or the filing that stands by it. */
 type Named = {
   readonly place: C.EntryAsked["place"];
   readonly filing: FilingId | null;
@@ -67,12 +78,39 @@ const MOST_NAMED = 100;
 export const mayAnswer = (untold: Instant | null, came: Instant | null): boolean =>
   untold !== null && (came === null || compareInstants(came, untold) <= 0);
 
+type Standing = ReadonlyMap<number, Named>;
+const NOTHING_STANDS: Standing = new Map();
+/** What a filing's entry was signed as, by how the filing stands. */
+const SIGNED_AS = { placed: "filing", received: "receipt", withdrawal_listed: "response_withdrawn" } as const;
+/** The entries by which filings of a case stand listed, by number, of those filings that the call may see. */
+export async function filingsStanding(state: State, ctx: CallContext, of: Id<"CASE">): Promise<Standing> {
+  const standing = new Map<number, Named>();
+  for (let after: string | null = null; ; ) {
+    const asked = { case: of, stands: null, after, limit: DOCKET_PAGE_MAX };
+    const page: DocketPageOf<FilingShown> = must(await call(state.given.ops, ctx, filings, asked), "a case's filings");
+    for (const { filing, stands } of page.items)
+      if ("entry" in stands) standing.set(stands.entry, { place: SIGNED_AS[stands.is], filing, at: null });
+    if (page.next === null) return standing;
+    after = page.next;
+  }
+}
+/** The last entry of a case that is known here to have been public, though a copy put back may lack it: a row names it,
+ *  or a filing that the call may see stands by it; 0 for none. */
+export async function lastNamed(state: State, ctx: CallContext, of: Id<"CASE">): Promise<number> {
+  if (putBackAt(state.given.publicDocket) === null) return 0;
+  const rows = state.rows(
+    sql`SELECT entry FROM ${PLACED} WHERE case_id = ${of} UNION SELECT entry FROM ${ANSWERED} WHERE case_id = ${of}`,
+  );
+  const standing = await filingsStanding(state, ctx, of);
+  return [...rows.map((row) => Number(row.entry)), ...standing.keys()].reduce((a, b) => Math.max(a, b), 0);
+}
+
 export class Unsure {
   readonly #state: State;
   readonly #putBack: Instant;
   readonly #entries: readonly PublishedEntry[];
   readonly #lacking: EntriesLacking;
-  /** The entries that the copy lacks and a row here names, by number, but for those taken back. */
+  /** The entries that the copy lacks and something here names, by number, but for those taken back. */
   readonly #named: ReadonlyMap<number, Named>;
   /** Each entry taken back, with that which takes it back, by their numbers. */
   readonly #takenBack: ReadonlyMap<number, number>;
@@ -84,16 +122,27 @@ export class Unsure {
   /** The entries held that nothing here names, each with the filings it may list. */
   readonly #unnamed: readonly Unnamed[];
 
-  /** What can't be told of a case's docket, `null` where no copy of the team was ever put back. */
+  /** What can't be told of a case's docket, `null` where no copy of the team was ever put back. It goes by the rows here
+   *  alone; `seenBy` goes by how the filings stand too. */
   static of(state: State, of: Id<"CASE">): Unsure | null {
     const at = putBackAt(state.given.publicDocket);
-    return at === null ? null : new Unsure(state, of, at);
+    if (at === null) return null;
+    return new Unsure(state, of, at, entriesLacking(state.given.publicDocket, of), NOTHING_STANDS);
   }
-  private constructor(state: State, of: Id<"CASE">, putBack: Instant) {
+  /** What can't be told of it for a call, which knows an entry by the filing that stands by it too, where it may see
+   *  that. The filings are read only where the copy may lack an entry. */
+  static async seenBy(state: State, ctx: CallContext, of: Id<"CASE">): Promise<Unsure | null> {
+    const at = putBackAt(state.given.publicDocket);
+    if (at === null) return null;
+    const lacking = entriesLacking(state.given.publicDocket, of);
+    const isWhole = lacking.runs.length === 0 && lacking.later === null;
+    return new Unsure(state, of, at, lacking, isWhole ? NOTHING_STANDS : await filingsStanding(state, ctx, of));
+  }
+  private constructor(state: State, of: Id<"CASE">, putBack: Instant, lacking: EntriesLacking, standing: Standing) {
     this.#state = state;
     this.#putBack = putBack;
     this.#entries = [...entriesOf(state, of)];
-    this.#lacking = entriesLacking(state.given.publicDocket, of);
+    this.#lacking = lacking;
     this.#takenBack = new Map([...takenBackIn(this.#entries)].map(([entry, by]) => [entry, by.entry]));
     const placed = state.rows(sql`SELECT entry, place, filing, placed_at FROM ${PLACED} WHERE case_id = ${of}`);
     const answered = new Set(
@@ -110,6 +159,7 @@ export class Unsure {
       [...known].flatMap(([entry, { place }]) => (place === "disclosure" && !answered.has(entry) ? [entry] : [])),
     );
     this.#unnamed = this.#unnamedOf(of, known);
+    for (const [entry, one] of standing) if (!known.has(entry)) known.set(entry, one);
     for (const { entry } of this.#entries) known.delete(entry);
     const once = new Map<FilingId, number>();
     for (const [entry, by] of this.#takenBack) {

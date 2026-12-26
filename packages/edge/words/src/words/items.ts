@@ -565,8 +565,13 @@ export const ITEMS = {
         "This may be on the docket already. Your team's Civicsmith was put back from a copy, and not every entry that may list it can be named. Compare it with everything that was published before you sign anything.",
       not_looked_for:
         "Not everything that edition {edition} may have to disclose could be looked for, so there may be more.",
+    },
+  },
+  docket_entry_missing: {
+    name: "An entry of a case's docket may have been taken back",
+    says: {
       taken_back_unsure:
-        "This copy of your team's Civicsmith doesn't have every entry of this docket. One that is missing may have taken an earlier entry back, and what that one listed then has to be listed again. Compare the docket with everything that was published. If an entry was taken back, take it back here too.",
+        "This copy of your team's Civicsmith doesn't have every entry of this docket. One that is missing may have taken an earlier entry back, and what that one listed then has to be listed again. Compare the docket with everything that was published. If an entry that this copy shows was taken back, take it back here too.",
     },
   },
   docket_placing_stopped: {

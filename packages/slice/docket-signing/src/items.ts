@@ -20,7 +20,7 @@ import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import { declineFiling, readFiling } from "@civicsmith/slice-docket";
-import { putBackAt } from "@civicsmith/slice-public-docket";
+import { numbersOf, putBackAt } from "@civicsmith/slice-public-docket";
 import { CASE_KIND, type PublishedCase } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { citationNow, passageKey, passagesOf } from "./citations.ts";
@@ -76,7 +76,6 @@ const OWES = kind<C.DocketOwesCode>(1, {
     "listing_unsure",
     "listing_unsure_more",
     "not_looked_for",
-    "taken_back_unsure",
   ],
 });
 const STOPPED = kind<C.PlacingStoppedCode>(2, {
@@ -108,12 +107,21 @@ const HELD = kind<C.StillHeldCode>(5, {
   resolves: "general_resolve",
   says: ["unlawful_still_held"],
 });
+// canon:8ghvb1 — Undetermined is a first-class answer
+const MISSING = kind<C.EntryMissingCode>(6, {
+  name: "docket_entry_missing",
+  class: "to_do",
+  aboutBody: false,
+  resolves: "general_resolve",
+  says: ["taken_back_unsure"],
+});
 export const DOCKET_SIGNING_ITEMS: typeof C.DOCKET_SIGNING_ITEMS = Object.freeze([
   OWES,
   STOPPED,
   CITED,
   PUBLISHED,
   HELD,
+  MISSING,
 ] as const);
 
 // ---- an item made ----
@@ -227,13 +235,21 @@ async function owedItems(state: State, ctx: CallContext, of: PublishedCase): Pro
     const door = act(placeEntry, { kind: "case", id: of.case });
     items.push(ofCase(of, { ...base, key: `${of.case}:not-looked`, words, at: of.publishedAt, door: [door] }));
   }
-  // While the numbers are to be compared, that To-do comes first.
+  // While the numbers are to be compared, that To-do comes first. Its key says what was found, so that one put away is
+  // raised again once more is, or another copy is put back.
   const putBack = putBackAt(state.given.publicDocket);
-  if (putBack !== null && beside.untold.has("taken_back") && !beside.owed.some((one) => one.owes === "numbers")) {
-    const door = act(placeEntry, { kind: "case", id: of.case });
-    const words = { code: "taken_back_unsure", values: {} } as const;
-    items.push(ofCase(of, { ...base, key: `${of.case}:taken-back`, words, at: putBack, door: [door] }));
-  }
+  const stand = numbersOf(state.given.publicDocket, of.case);
+  if (putBack !== null && stand.numbers === "later_lost" && beside.untold.has("taken_back"))
+    items.push(
+      ofCase(of, {
+        kind: MISSING,
+        key: `${of.case}:${putBack}:${stand.entry}`,
+        words: { code: "taken_back_unsure", values: {} },
+        at: putBack,
+        addressed: base.addressed,
+        options: [act(placeEntry, { kind: "case", id: of.case })],
+      }),
+    );
   return items;
 }
 

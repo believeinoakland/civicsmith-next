@@ -52,27 +52,34 @@
 //
 // Rule: what a copy put back can't tell. In a team's copy put back an entry may be public of which it doesn't tell what
 // it is: one held here that nothing here says who placed (unnamed), or one that it lacks (`entriesLacking` of
-// `slice/public-docket`), which a row here may name all the same. Each may have done what it could have by the time it
-// was public, to what is known of from no later entry. Of that it is told as follows, never that it surely was, or
-// surely wasn't, done; and in a team that never put a copy back there is none of it.
+// `slice/public-docket`), which a row here may name all the same, or a filing that the caller may see and that stands
+// listed by it (`undisclosedOf`, which no member calls, goes by the rows alone). Each may have done what it could have by
+// the time it was public, to what is known of from no later entry. Of that it is told as follows, never that it surely
+// was, or surely wasn't, done; and in a team that never put a copy back there is none of it.
 //
 // | What it may have done | Told by | Unnamed | Lacking, named here | Lacking, else | Until |
 // |---|---|---|---|---|---|
 // | listed a filing | `docketOwes`, the To-do, `prepareEntry` | where one filing alone fits it and it is no disclosure, that it did; else `mayBeListedAs` | that it did: nothing is owed | `mayBeListedAs`, for one filed by then | it is listed or declined |
 // | quoted an edition | the same | its text says | `mayBeListedAs`, as no row says which | the same, for one published by then | it is quoted |
 // | disclosed a conflict, or what is `late` | `docketOwes`, `undisclosedOf`, the To-do | `mayBeDisclosed`, of a disclosure | that it did, or `mayBeDisclosed` where what it answered isn't kept | `mayBeDisclosed`, for a conflict raised by then and all that is `late` | it is disclosed |
-// | taken an earlier entry back, so that what that did is owed again | `docketOwes`, the To-do | its text says | `untold` has `taken_back` | the same | none before it stands here that would owe something again |
+// | taken an earlier entry back, so that what that did is owed again | `docketOwes`, a To-do of its own | its text says | `untold` has `taken_back` | the same | none before it stands here that would owe something again; the To-do goes by the general "resolve" too |
 //
-// Each ends too once the entry is taken back by one held here, or an owner has said that nothing is lacking
-// (`settleCaseNumbers`). Until one has said, any number may be lacking that were public before the copy was put back:
-// each is told so, and `notAllNamed` is `true`. It is so too where more than a hundred that the copy lacks may have done
-// it, of which the last hundred are named: a last number that is mistyped is said again rightly before any other entry
-// is placed.
+// Each ends too once the entry is taken back by one held here. Of an entry that is lacking it ends once an owner has
+// said that nothing is (`settleCaseNumbers`), which can't be said while something here names one; an unnamed one is
+// held all the same, and nothing said of the numbers tells what it did. Until one has said, any number may be lacking
+// that were public before the copy was put back: each is told so, and `notAllNamed` is `true`. It is so too where more
+// than a hundred that the copy lacks may have done it, of which the last hundred are named: a last number that is
+// mistyped is said again rightly before any other entry is placed.
 //
-// An owner who knows by the public docket that an entry which the copy lacks did it takes that back by its number
-// (`take_back`), and signs it anew. One can't be taken back that is known here to be final (`entry_final`), nor one by
-// which a filing stands listed that a row here names or the owner may see (`entry_unknown`): that filing would not be
-// owed again, and stays listed.
+// What an owner does goes by what the public docket shows. An entry that the copy lacks and that listed, quoted or
+// disclosed something they take back by its number (`take_back`), and sign that anew. One that took an earlier entry
+// back is final and stays: they take that earlier one back here too, or, where none that stands here was taken back, put
+// the To-do away. Nothing here tells what most of the lacking are, so that whoever takes one back is told first that this
+// can't be told (`lacksTarget` of `EntryTold`). One can't be taken back that is known here to be final (`entry_final`),
+// nor one by which a filing stands listed that a row here names or the owner may see (`entry_unknown`), since
+// `slice/docket` reads that an entry was taken back from the entry itself: that filing would not be owed again. Where
+// that entry was taken back in public all the same, a member files the same once more, on another edition of the case,
+// and that is owed.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { ContactFinder, ContactPlace } from "@civicsmith/found-jurisdictions";
@@ -414,8 +421,8 @@ export type Owed = { readonly case: Id<"CASE">; readonly since: Instant } & (
 /** Takes a case or `null` for every one, a position (or `null`) and a limit, and answers what the public docket still
  *  owes, for the cases the caller owns the project of and no other, with `untold`: what could not be looked for, never
  *  read as nothing owed; `taken_back` is that an entry which a copy put back lacks may have taken back an earlier one
- *  (rule: what a copy put back can't tell). A project that is a counsel matter owes all the same, and its entries wait (`CounselMatter`).
- *  Admitted to a member's session. */
+ *  (rule: what a copy put back can't tell). A project that is a counsel matter owes all the same, and its entries wait
+ *  (`CounselMatter`). Admitted to a member's session. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const docketOwes: Op<
@@ -656,6 +663,9 @@ export type ContactTold = {
  *    its stamps that the two fingerprints are of one document;
  *  - `final`: whether it can never be taken back, as a listing can and a withdrawal, a deletion and standing given
  *    cannot;
+ *  - `lacksTarget`: whether it takes back an entry that a copy put back lacks, so that nothing here can tell that this
+ *    one may be taken back, as none that is `final` may: the owner looks at it on the public docket first. A filing that
+ *    stands listed by it and that they may not see stays so, and isn't owed again;
  *  - `otherLimited`: whether it answers a conflict whose other side not every member may see, so that nothing of that
  *    side belongs in its words, which nothing here can judge;
  *  - `senderUntold`: whether it lists a response, or that one was received, of which it can't be told whether its
@@ -695,6 +705,7 @@ export type ContactTold = {
 export type EntryTold = {
   readonly stamps: readonly EditionRef[];
   readonly final: boolean;
+  readonly lacksTarget: boolean;
   readonly otherLimited: boolean;
   readonly senderUntold: boolean;
   readonly withdrawnOnce: boolean;
@@ -992,8 +1003,10 @@ export type NotRefused = "not_refused";
  *  team's copy put back (`settleNumbers` of `slice/public-docket`), answering that. It is the owner's word, from what
  *  the team's old public address, another team's copy or a reader's shows, and no check here can tell. It is kept
  *  first, where every member reads it (`numbersSaid`): after a stop between, the same again goes on. It may be said
- *  again as something later comes to light. A withdrawal or a deletion that the copy lacks is then placed again, by an
- *  entry of its own. Admitted to an owner of the project. Rung: reasoned. */
+ *  again as something later comes to light. It can't be less than what is known here: an entry that a row here names,
+ *  or by which a filing the owner may see stands listed, was public, and a last one before it is refused, naming it. A
+ *  withdrawal or a deletion that the copy lacks is then placed again, by an entry of its own. Admitted to an owner of
+ *  the project. Rung: reasoned. */
 // canon:krb8v7 — A published case is revised only as a new edition
 // canon:xx89t3 — Every authored act is attributed
 export const settleCaseNumbers: Op<
@@ -1113,7 +1126,7 @@ export const citationsMoved: Op<
  *  newer edition that may be listed already (`mayBeListedAs` of `Owed`), compare it with those entries first
  *  (`listing_unsure`, `edition_unsure`), or, where not all are named, with all that was published
  *  (`listing_unsure_more`). `not_looked_for` says that not all could be looked for, so that more may have to be
- *  disclosed, and `taken_back_unsure` that an entry may have been taken back by one that a copy put back lacks. */
+ *  disclosed. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
@@ -1132,8 +1145,11 @@ export type DocketOwesCode =
   | "listing_chosen"
   | "listing_unsure"
   | "listing_unsure_more"
-  | "not_looked_for"
-  | "taken_back_unsure";
+  | "not_looked_for";
+
+/** What an item about an entry that a copy put back lacks says: that it may have taken back an earlier one. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type EntryMissingCode = "taken_back_unsure";
 
 /** What an item about a placing that stopped says: that the entry is to be prepared and signed again. */
 export type PlacingStoppedCode = "sign_again";
@@ -1178,8 +1194,12 @@ export type StillHeldCode = "unlawful_still_held";
  *  standing edition may have to disclose: which, as `docketOwes` names it in `untold`; raised as of when that edition
  *  was published. While no reader of late disclosures is registered, which no owner can mend, `docketOwes` alone says
  *  that they were not looked for. It leads to `placeEntry`, for a disclosure an owner knows of all the same, and leaves
- *  by itself alone, once all is looked for. One more, while `untold` has `taken_back` and the case's numbers were
- *  compared: it leads to `placeEntry`, to take back again what was.
+ *  by itself alone, once all is looked for.
+ *
+ *  A To-do for each case, to the owners, while `untold` has `taken_back` and the case's numbers were compared (rule: what
+ *  a copy put back can't tell). It offers `placeEntry`, to take back here too what was taken back, and leaves by the
+ *  general "resolve", once an owner has looked, or by itself, once `untold` no longer has it. It is raised again where
+ *  another copy is put back, or the last entry said to be public is another.
  *
  *  A To-do for each placing that stopped, to who signed it and the owners; it leaves by an act that places the same, or
  *  by the general "resolve". Of a response that its sender withdrew there is none, since another entry is then owed.
@@ -1226,6 +1246,7 @@ export const DOCKET_SIGNING_ITEMS: readonly [
   ItemKind<PublishedCitationCode>,
   ItemKind<StillPublishedCode>,
   ItemKind<StillHeldCode>,
+  ItemKind<EntryMissingCode>,
 ] = DOCKET_SIGNING_ITEMSImpl;
 
 // ---- removing what may not be held ----

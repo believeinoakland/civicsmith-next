@@ -390,18 +390,21 @@ export const Cases = casesObject({
         return { ...Object.fromEntries(each), untold };
       };
       const codes = async () => new Set((await told(w, "bo")).map((one) => one.summary.code));
-      const compared = async (last: { readonly number: number; readonly sha256: string }) => {
-        const { text } = value(editionAsSigned(w.publication, { case: of, edition: 2 }));
-        const { stand } = await w.done("bo", settleCaseNumbers, {
-          case: of,
-          project: TIPS,
-          edition: { number: 2, sha256: sha256(text) },
-          entry: last,
-          why: "Our old address shows it.",
-        });
-        return stand;
+      type Last = { readonly number: number; readonly sha256: string } | null;
+      const saying = (its: Id<"CASE">, edition: number, entry: Last) => {
+        const { text } = value(editionAsSigned(w.publication, { case: its, edition }));
+        const why = "Our old address shows it.";
+        return { case: its, project: TIPS, edition: { number: edition, sha256: sha256(text) }, entry, why };
       };
+      const compared = async (last: Last) => (await w.done("bo", settleCaseNumbers, saying(of, 2, last))).stand;
       const lastOf = (number: number) => ({ number, sha256: value(docketEntryAt(w.publicDocket, of, number)).sha256 });
+
+      // Of another case, a listing and its taking back, of which only the filing says anything.
+      const { case: second } = await published(w);
+      const again = (await letterFiled(w, second)).filing;
+      await placed(w, listing(again));
+      await placed(w, { ...back(1), case: second });
+      const lastOfSecond = { number: 2, sha256: value(docketEntryAt(w.publicDocket, second, 2)).sha256 };
 
       // Two letters of one day, each to go as a receipt, and no receipt says which it is of; and a member's disclosure
       // in the words an owner uses for something else.
@@ -475,9 +478,11 @@ export const Cases = casesObject({
       await placed(w, listing(named));
       await placed(w, listing(stands));
       const last = lastOf(8);
+      for (const table of [entries, signing("placed")]) lacks(state, table, "case_id = ?", second);
       const lost = [3, 4, 5, 6];
       lacks(state, entries, "entry > 2");
-      for (const table of ["placed", "answered"]) lacks(state, signing(table), "entry IN (3, 4, 5, 6, 8)");
+      for (const table of ["placed", "answered"])
+        lacks(state, signing(table), "case_id = ? AND entry IN (3, 4, 5, 6, 8)", of);
       for (const one of [listed, named]) unfollowed(state, one);
       await w.pass(MINUTE);
       putBack(state, w);
@@ -486,20 +491,36 @@ export const Cases = casesObject({
       const newer = (await inConflict(w, finding.question, "The lease was never signed")).candidate;
       names.set(newer, "newer").set(await letter(4), "since");
       assert.equal((await unprepared(w, back(4))).code, "numbers_unsure");
-      const theirs = { ada: [1, ...lost, 8], reyes: [1, ...lost, 8], "member's": [2, ...lost, 8], late: true };
+      // The last is known by the filing that stands by it, and so is none of these.
+      const theirs = { ada: [1, ...lost], reyes: [1, ...lost], "member's": [2, ...lost], late: true };
       const lacking = {
         ...theirs,
-        ...{ listed: [...lost, 8], edition: [...lost, 8], since: [] },
+        ...{ listed: lost, edition: lost, since: [] },
         ...{ before: true, after: true, newer: false, untold: ["taken_back"] },
       };
       const stand = { numbers: "later_lost", edition: 2, entry: 8 };
+      // No fewer can be said to be public than something here names.
+      assert.deepEqual(await w.ask("bo", settleCaseNumbers, saying(of, 2, lastOf(2))), {
+        ok: false,
+        code: "numbers_unsure",
+        facts: [{ name: "entry", value: 8 }],
+      });
       assert.deepEqual(await compared(last), stand);
       assert.deepEqual(await now(), lacking);
-      assert.deepEqual((await prepared(w, listing(named))).told.mayBeListedAs, [7, 8]);
-      assert.deepEqual((await prepared(w, quoting)).told.mayBeListedAs, [...lost, 8]);
+      await w.done("bo", settleCaseNumbers, saying(second, 1, lastOfSecond));
+      const ofSecond = await w.done("bo", docketOwes, { case: second, after: null, limit: 50 });
+      assert.deepEqual(ofSecond.untold, ["taken_back"]);
+      assert.deepEqual((await prepared(w, listing(named))).told.mayBeListedAs, [7]);
+      assert.deepEqual((await prepared(w, quoting)).told.mayBeListedAs, lost);
       const saidNow = await codes();
       for (const code of ["listing_unsure", "edition_unsure", "contradiction_unsure", "taken_back_unsure"])
         assert.ok(saidNow.has(code), code);
+      // An owner who has looked can put it away.
+      const missing = (await told(w, "bo")).filter((one) => one.summary.code === "taken_back_unsure");
+      assert.deepEqual(
+        missing.map((one) => one.kind.resolves),
+        ["general_resolve", "general_resolve"],
+      );
 
       // Another copy that lacks no more brings no new doubt, and a last number mistyped is said again.
       putBack(state, w);
@@ -518,11 +539,15 @@ export const Cases = casesObject({
         const restated = { ...states, where: { on } } as never;
         await w.done("bo", restateFiling, { filing: chosen, seen, states: restated, why: "It is so.", copy: null });
       }
-      assert.deepEqual((await prepared(w, listing(chosen))).told.mayBeListedAs, [...lost, 8]);
+      assert.deepEqual((await prepared(w, listing(chosen))).told.mayBeListedAs, lost);
 
       // An entry that the copy lacks is taken back by its number, within what was found.
       assert.deepEqual(await unprepared(w, back(9)), { code: "entry_unknown", tells: [["entry", 9]] });
       assert.equal((await unprepared(w, back(8))).code, "entry_unknown", "a filing stands listed by it");
+      assert.deepEqual(
+        [(await prepared(w, back(4))).told.lacksTarget, (await prepared(w, back(1))).told.lacksTarget],
+        [true, false],
+      );
       await placed(w, back(4));
       assert.deepEqual(await unprepared(w, back(4)), {
         code: "entry_final",
@@ -532,7 +557,7 @@ export const Cases = casesObject({
         ],
       });
       await placed(w, back(7));
-      const left = [3, 5, 6, 8];
+      const left = [3, 5, 6];
       const then = await now();
       assert.deepEqual(then, {
         ...lacking,

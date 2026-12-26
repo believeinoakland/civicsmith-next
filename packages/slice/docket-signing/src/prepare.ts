@@ -7,18 +7,14 @@ import { contactFinder } from "@civicsmith/found-jurisdictions";
 import { docketStatement } from "@civicsmith/found-signatures";
 import type { NotAnOwner, NotASession } from "@civicsmith/kernel-authority";
 import { type Id, parseId, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import { type CallContext, call, type RefusalFact } from "@civicsmith/kernel-ops";
+import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import {
   DOCKET_PACKAGE,
-  DOCKET_PAGE_MAX,
   DOCKET_TEXT_MAX,
-  type DocketPageOf,
   type FilingNow,
-  type FilingShown,
   filingFor,
-  filings,
   type HomeDetailsPrinted,
   type MayPublish,
   mayPublish,
@@ -44,6 +40,7 @@ import {
   foreseeEntry,
   nextDocketEntry,
   type PublishedEntry,
+  putBackAt,
   type RefusalDetail,
   type TeamDiffers,
   WITHDRAWN_RESPONSE,
@@ -57,7 +54,7 @@ import { type Answered, answersOwed, editionsUnquoted } from "./owed.ts";
 import { fromUtf8, utf8 } from "./platform.ts";
 import { isSession, owns, type State } from "./state.ts";
 import { PLACED, UNDER_WAY } from "./tables.ts";
-import { type MayBe, NONE, Unsure } from "./unsure.ts";
+import { filingsStanding, type MayBe, NONE, Unsure } from "./unsure.ts";
 import { accept, digestOf, fact, fieldFact, lengthOf, must, refuse, refuseWith, shows, type Told } from "./values.ts";
 
 /** Why an entry isn't prepared, or, of one signed already, isn't placed. */
@@ -173,26 +170,22 @@ export async function gather(
 }
 
 /** Whether an entry of a docket was public and a copy put back lacks it. */
-const isLacking = (state: State, of: Id<"CASE">, entry: number): boolean =>
-  entriesLacking(state.given.publicDocket, of).runs.some(({ first, last }) => first <= entry && entry <= last);
+function isLacking(state: State, of: Id<"CASE">, entry: number): boolean {
+  const { publicDocket } = state.given;
+  if (docketEntryAt(publicDocket, of, entry).ok || putBackAt(publicDocket) === null) return false;
+  return entriesLacking(publicDocket, of).runs.some(({ first, last }) => first <= entry && entry <= last);
+}
 /** Whether a copy put back lacks an entry, and a filing stands listed by it all the same: one that a row here names, or
  *  one that the call may see. Taken back, that filing wouldn't be owed again: the docket reads that from the entry
  *  itself. */
 async function isListedHere(state: State, ctx: CallContext, of: Id<"CASE">, entry: number): Promise<boolean> {
   if (!isLacking(state, of, entry)) return false;
-  const isBy = ({ stands }: Pick<FilingNow, "stands">): boolean => "entry" in stands && stands.entry === entry;
   const [placed] = state.rows(sql`SELECT filing FROM ${PLACED} WHERE case_id = ${of} AND entry = ${entry}`);
   if (placed?.filing != null) {
     const named = filingFor(state.given.docket, state.given.whole(), String(placed.filing));
-    if (named.ok && isBy(named.value)) return true;
+    if (named.ok && "entry" in named.value.stands && named.value.stands.entry === entry) return true;
   }
-  for (let after: string | null = null; ; ) {
-    const asked = { case: of, stands: null, after, limit: DOCKET_PAGE_MAX };
-    const page: DocketPageOf<FilingShown> = must(await call(state.given.ops, ctx, filings, asked), "a case's filings");
-    if (page.items.some(isBy)) return true;
-    if (page.next === null) return false;
-    after = page.next;
-  }
+  return (await filingsStanding(state, ctx, of)).has(entry);
 }
 
 // ---- the entry composed ----
@@ -213,7 +206,7 @@ export type Composed = {
   readonly answers: Answered | null;
   readonly told: Pick<
     C.EntryTold,
-    "stamps" | "otherForms" | "final" | "otherLimited" | "senderUntold" | "withdrawnOnce"
+    "stamps" | "otherForms" | "final" | "lacksTarget" | "otherLimited" | "senderUntold" | "withdrawnOnce"
   >;
 };
 /** What was weighed is no more as it was: it is gathered again. */
@@ -591,6 +584,7 @@ export function compose(
       stamps: foreseen.value.stamps,
       otherForms: foreseen.value.otherForms,
       final,
+      lacksTarget: asked.place === "take_back" && isLacking(state, of, asked.entry),
       otherLimited: answers?.otherLimited ?? false,
       senderUntold: shown?.senderUntold ?? false,
       withdrawnOnce: shown?.withdrawnOnce ?? false,
@@ -648,7 +642,7 @@ function pointsBack(state: State, ctx: CallContext, { brings, carries, entry: { 
 /** By which entries what an entry lists, or the edition it quotes, may be listed already. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 async function listedAlready(state: State, ctx: CallContext, { filing, entry }: Composed): Promise<MayBe> {
-  const unsure = Unsure.of(state, entry.case);
+  const unsure = await Unsure.seenBy(state, ctx, entry.case);
   if (unsure === null) return NONE;
   if (filing !== null) return unsure.listing(ctx, filing.filing);
   const { body } = entry;

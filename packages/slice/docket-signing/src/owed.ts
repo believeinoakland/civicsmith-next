@@ -146,7 +146,7 @@ async function lateOf(state: State, ctx: CallContext, ref: EditionRef) {
   if (others === null) untold.add("other_disclosures");
   // Its giver may give a key a later `since` than it first had, and nothing keeps that one: whichever it is, any
   // disclosure of which it isn't known what it answered may be of it, but for one before what did was taken back.
-  const untoldBy = Unsure.of(state, ref.case)?.disclosing() ?? null;
+  const untoldBy = (await Unsure.seenBy(state, ctx, ref.case))?.disclosing() ?? null;
   for (const { late, answered } of others ?? []) {
     const { since } = late;
     const mayBeDisclosed = mayAnswer(untoldBy, answered);
@@ -206,7 +206,7 @@ export async function filingsDue(state: State, ctx: CallContext, of: Id<"CASE">)
     due.push(...page.items);
     after = page.next;
   } while (after !== null);
-  const unsure = due.length === 0 ? null : Unsure.of(state, of);
+  const unsure = due.length === 0 ? null : await Unsure.seenBy(state, ctx, of);
   if (unsure === null) return due.map((one) => ({ ...one, ...NONE }));
   const waiting: Due[] = [];
   for (const one of due) {
@@ -253,7 +253,7 @@ export async function owedBeside(state: State, ctx: CallContext, of: Id<"CASE">)
     for (const one of entriesOf(state, of)) entry = one.entry;
     owed.push({ owes: "numbers", case: of, edition, entry, since: stand.since });
   }
-  const unsure = Unsure.of(state, of);
+  const unsure = await Unsure.seenBy(state, ctx, of);
   owed.push(...editionsUnquoted(state, of, unsure));
   const untold: readonly Untold[] = unsure?.takingBack() ? ["taken_back"] : [];
   const ref = newestHeld(state, of);
