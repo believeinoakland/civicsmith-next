@@ -3,7 +3,13 @@
 import { bounds, localDay } from "@civicsmith/found-civil-time";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Binding, type BindingTurnsOn, bindingTurnsOn, binds } from "@civicsmith/substrate-norm-binding";
+import {
+  type Binding,
+  type BindingTurnsOn,
+  bindingTurnsOn,
+  binds,
+  bindsWithout,
+} from "@civicsmith/substrate-norm-binding";
 import {
   type InForceAnswer,
   inForce,
@@ -14,7 +20,7 @@ import {
   portionOf,
   relationsAt,
 } from "@civicsmith/substrate-norms";
-import { dateGiven, type EventId, eventDateHeld, eventOf, eventOffs, offReadBy } from "@civicsmith/substrate-time";
+import { dateGiven, type EventId, eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { ActDay, ActDayOf, NormFallsBy, NormThen, NormThenOf } from "./forms.ts";
 import { eventNow, isOffice, officeNow } from "./spelling.ts";
@@ -150,8 +156,8 @@ function eventsOf(state: State, norm: string, events: Set<string>): void {
   if (relations.ok) idsIn(relations.value, "EVT", events);
 }
 /** What it turns on whether a norm binds an office, whatever was found, though the answer names nothing of it, as where
- *  nothing binds: `by` each norm that leads to that, the laws that impose it on the office and the events of its
- *  adoptions by the office; and every event by which one of these norms, laws or adoptions begins or ends. */
+ *  nothing binds: `by` each norm that leads to that, the facts, the laws and the events by which it is put in force for
+ *  the office; and every event by which one of these norms, laws or adoptions begins or ends. */
 export type Bound = { readonly by: readonly BindingTurnsOn[]; readonly events: readonly string[] };
 export function boundBy(
   state: State,
@@ -159,44 +165,66 @@ export function boundBy(
   { office }: { readonly office: string },
 ): Bound {
   const turns = bindingTurnsOn(state.given.bindings, state.given.whole(), norm, isOffice(state, office));
-  const by = turns.ok ? turns.value : [{ norm, laws: [], events: [] }];
+  const by = turns.ok ? turns.value : [{ norm, facts: [], laws: [], events: [] }];
   const events = new Set<string>(by.flatMap((one) => one.events));
   for (const one of new Set(by.flatMap((lead) => [lead.norm, ...lead.laws]))) eventsOf(state, one, events);
-  return { by, events: [...new Set([...events].map((one) => eventNow(state, one)))].sort() };
+  return { by, events: [...events].sort() };
+}
+/** Whether something that stood at a look, and that nothing moved since, bound the office by itself all the while, on
+ *  each of the days given: then nothing that was done meanwhile changed whether the norm binds it. What was done to the
+ *  norm's own force is not asked. */
+// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+export function boundThroughout(
+  state: State,
+  { norm }: { readonly norm: NormId },
+  { office }: { readonly office: string },
+  days: readonly ActDay[],
+  stood: Bound,
+  now: Bound,
+  isMoved: { readonly norm: (norm: string) => boolean; readonly event: (event: string) => boolean },
+): boolean {
+  const { bindings, whole } = state.given;
+  const were = new Set<string>(stood.by.flatMap(({ facts }) => facts));
+  const isForceMoved = (one: string): boolean => {
+    const events = new Set<string>();
+    eventsOf(state, one, events);
+    return isMoved.norm(one) || [...events].some(isMoved.event);
+  };
+  const without = new Set<string>([
+    ...now.by.flatMap(({ facts }) => facts).filter((fact) => !were.has(fact)),
+    ...now.by.flatMap(({ events }) => events).filter(isMoved.event),
+    ...now.by.flatMap((lead) => [lead.norm, ...lead.laws]).filter((one) => one !== norm && isForceMoved(one)),
+  ]);
+  const body = officeNow(state, office);
+  return days.every((day) => {
+    if (day === "undated") return false;
+    return [...new Set([day.first, day.last])].every((date) => {
+      const answer = bindsWithout(bindings, whole(), { norm, body, date }, without);
+      return answer.ok && answer.value.answer === "binds";
+    });
+  });
 }
 /** What a refusal with an outcome turns on: `norms`, the norm with each that its answers name, and each law that imposes
- *  one of these on the office; every event by which one of them begins, ends or comes to bind; and `bound`, those by
- *  whose binding it does. Nothing else that leads to the norm put it in force for the office, or the answers would name
- *  it. Whom a norm binds is no reason to refuse any outcome but a breach. */
+ *  one of these on the office; every event by which one of them begins, ends or comes to bind, by the id that names it
+ *  there: a move is told by each id that an event ever had, so another event merged into it adds nothing. And `bound`,
+ *  those by whose binding it does. Nothing else that leads to the norm put it in force for the office, or the answers
+ *  would name it. Whom a norm binds counts where `bounds` are given alone: it is no reason to refuse any outcome but a
+ *  breach. */
 export function turnsOn(
   state: State,
-  { norm, outcome }: { readonly norm: NormId; readonly outcome: C.NormOutcome },
+  norm: NormId,
   answers: readonly NormThen[],
-  bounds: readonly Bound[],
+  bounds: readonly Bound[] | null,
 ): {
   readonly norms: ReadonlySet<string>;
   readonly events: ReadonlySet<string>;
   readonly bound: ReadonlySet<string>;
 } {
-  const isBreach = outcome === "noncompliant";
-  const said = answers.map(({ inForce, binds }) => (isBreach ? [inForce, binds] : [inForce]));
+  const said = answers.map(({ inForce, binds }) => (bounds === null ? [inForce] : [inForce, binds]));
   const named = new Set<string>([norm, ...idsIn(said, "STD")]);
-  const leads = isBreach ? bounds.flatMap(({ by }) => by).filter((one) => named.has(one.norm)) : [];
+  const leads = (bounds ?? []).flatMap(({ by }) => by).filter((one) => named.has(one.norm));
   const norms = new Set<string>([...named, ...leads.flatMap(({ laws }) => laws)]);
   const events = new Set<string>([...idsIn(said, "EVT"), ...leads.flatMap((one) => one.events)]);
   for (const one of norms) eventsOf(state, one, events);
-  return {
-    norms,
-    events: new Set([...events].map((event) => eventNow(state, event))),
-    bound: isBreach ? named : new Set(),
-  };
-}
-/** How often an event came to give no date, being put off or canceled, or to give it again: once for each time, however
- *  many statuses were stated of it. */
-export function offsOf(state: State, event: string): number {
-  const offs = eventOffs(state.given.time, state.given.whole(), eventNow(state, event), true);
-  if (offs === null) return 0;
-  // The latest stated stands first, so what follows one is how the event stood when that one was stated.
-  const was = offs.stated.map((_one, at) => offReadBy({ ...offs, stated: offs.stated.slice(at) }, () => true));
-  return was.filter((isOff, at) => isOff !== (was[at + 1] ?? false)).length;
+  return { norms, events, bound: bounds === null ? new Set() : named };
 }

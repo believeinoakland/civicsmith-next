@@ -16,7 +16,7 @@ import { findingNow } from "./findings.ts";
 import type { HeldShown, NormThen, WholeShown } from "./forms.ts";
 import { type DeterminationKept, latestLook, looksAt, type NormKept, type RowKept, restsAt, stoodOf } from "./kept.ts";
 import { since, workThing } from "./moves.ts";
-import { actDaySeen, boundBy, normThen, offsOf, untold } from "./norms.ts";
+import { actDaySeen, boundBy, normThen, untold } from "./norms.ts";
 import { eventNow, isOffice, normKey, officeNow } from "./spelling.ts";
 import { type NormPin, pinIn, pinOf, standingOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
@@ -223,24 +223,22 @@ export const wholeShown: WholeShown = async (eyes, kept) => {
 
 // ---- as a mark ----
 
-/** Whom a norm binds, put back since the last look: the places at which something it turns on was undone, and how often
- *  each event it turns on came to give no date or to give it again. One move by itself can't have been put back, and one
+/** Whom a norm binds, put back since the last look: the places at which something it turns on moved. One move by itself can't have been put back, and one
  *  that only records an adoption, an imposition or a benchmark puts nothing back, since each has a name of its own that
  *  an answer resting on it gives. */
 function boundSince(state: State, kept: DeterminationKept, one: NormKept, stood: NormPin): readonly unknown[] {
   const both = [stood.bound, boundBy(state, one, kept)];
   const leads = both.flatMap(({ by }) => by);
   const bound = new Set<string>(leads.map(({ norm }) => norm));
-  const events = new Set<string>(both.flatMap((at) => at.events).map((event) => eventNow(state, event)));
+  const events = new Set<string>(both.flatMap((at) => at.events));
   const isOurs = isOffice(state, kept.office);
   const moved = since(state, "norms", stood.mark).of(new Set([...bound, ...leads.flatMap(({ laws }) => laws)]));
   const dated = since(state, "dates", stood.mark).of(events);
-  const isPutBack = moved.length + dated.length + since(state, "bindings", stood.mark).of(bound, isOurs).length > 1;
-  const offs = [...events].sort().flatMap((event) => {
-    const n = offsOf(state, event);
-    return n === 0 ? [] : [[event, n]];
-  });
-  return [offs, isPutBack ? [moved, dated, since(state, "unbound", stood.mark).of(bound, isOurs)] : []];
+  const ofFacts = (["bindings", "benchmarks"] as const).flatMap((feed) =>
+    since(state, feed, stood.mark).of(bound, isOurs),
+  );
+  const isPutBack = moved.length + dated.length + ofFacts.length > 1;
+  return isPutBack ? [moved, dated, since(state, "unbound", stood.mark).of(bound, isOurs)] : [];
 }
 /** Where, since the last look, things moved by which a determination that stands read otherwise for a while, though they
  *  were put back: the words of its questions; whom its norms bind; and what is said of another team's work it rests on.
@@ -270,8 +268,8 @@ const worksOf = (state: State, kept: DeterminationKept) =>
   });
 /** The mark of how determinations read, together. Each is read as a call is shown it, so that nothing told is lacking
  *  here, with what it names by an id alone and tells no more of: the day and the kind of its event, and the words of
- *  the questions it leaves open; with the stake that another team whose work it rests on declared; and with the acts by
- *  which its office is read. A person and a norm keep their names. It asks nothing of a prepared case only where none of
+ *  the questions it leaves open; with the stake that another team whose work it rests on declared, and what it took from
+ *  that; and with the acts by which its office is read. A person and a norm keep their names. It asks nothing of a prepared case only where none of
  *  them rests on a held finding, which whoever asks makes sure of. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
@@ -292,7 +290,10 @@ export function markOf(state: State, all: readonly DeterminationKept[]): C.Deter
       words,
       officeActsMark(state.given.organisations, kept.office),
       // When it was read is left out: read anew with the same words, it changes nothing.
-      worksOf(state, kept).map((ref) => workNamed(importing, ref)?.says?.matterStake ?? null),
+      worksOf(state, kept).map((ref) => {
+        const work = workNamed(importing, ref);
+        return work === null ? null : [work.says?.matterStake ?? null, work.taken];
+      }),
       putBackSince(state, kept),
     ];
   });

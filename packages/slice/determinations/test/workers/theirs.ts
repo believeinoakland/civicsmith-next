@@ -83,9 +83,34 @@ export async function theirs(w: World) {
   } as never);
   const { items } = await w.done("ann", importedFindings, { at: its, ...PAGE });
   const ref = items.find(({ ref: { finding } }) => String(finding) === LEASED)?.ref ?? assert.fail("no such finding");
-  const pageSays = (matterStake: PageSaid["matterStake"]) =>
-    writes((tx) => keepSaid(writing, tx, edition.imported, { ...said, matterStake, readAt: at(w.clock.now()) }));
+  const page = (over: Partial<PageSaid>) =>
+    writes((tx) => keepSaid(writing, tx, edition.imported, { ...said, ...over, readAt: at(w.clock.now()) }));
+  const pageSays = (matterStake: PageSaid["matterStake"]) => page({ matterStake });
+  /** Has the page list every document of the edition as deleted, or none. */
+  const pageLists = (isDeleted: boolean) => {
+    const why = { ground: "unlawful_to_hold", reason: "It named a child." } as const;
+    const materials = [...new Set(all.map(({ sha256: sha }) => sha))];
+    const stamps = isDeleted
+      ? materials.map((material, n) => ({
+          at: readAt,
+          is: "document_deleted" as const,
+          entry: n + 2,
+          material,
+          ...why,
+        }))
+      : [];
+    return page({
+      editions: [
+        {
+          edition: its.edition,
+          document: manifest.document,
+          publishedAt: readAt,
+          standing: { newest: null, withdrawn: false, stamps },
+        },
+      ],
+    });
+  };
   const { imported, finding } = ref;
   const asked: FindingAsked = { from: "accepted", imported, edition: its.edition, finding };
-  return { finding: asked, pageSays };
+  return { finding: asked, pageSays, pageLists };
 }

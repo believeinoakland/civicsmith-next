@@ -37,7 +37,7 @@ import {
   supersededBy,
 } from "./kept.ts";
 import { type Mark, mark, since } from "./moves.ts";
-import { actDay, type Bound, boundBy, normRefused, normThen, offsOf, turnsOn } from "./norms.ts";
+import { actDay, type Bound, boundBy, boundThroughout, normRefused, normThen, turnsOn } from "./norms.ts";
 import { eventNow, isOffice, isOurs, normKey, officeNow, sameNorm } from "./spelling.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { NORM_FELL } from "./tables.ts";
@@ -46,13 +46,12 @@ import { accept, refuse } from "./values.ts";
 // ---- what stood at a look ----
 
 /** What is pinned of a norm: its owners' answers, `null` where they couldn't be asked; how far the feeds went that tell
- *  what these turn on; how often each event that a refusal turns on had come to give no date or to give it again
- *  (`offsOf`); what it turned on whether it bound the office; and how the office was read, with the mark of the acts by
- *  which it was. */
+ *  what these turn on; the day of the act; what it turned on whether it bound the office; and how the office was read,
+ *  with the mark of the acts by which it was. */
 export type NormPin = {
   readonly then: NormThen | null;
   readonly mark: Mark;
-  readonly offs: Readonly<Record<string, number>>;
+  readonly day: ActDay;
   readonly bound: Bound;
   readonly office: OfficeRead;
 };
@@ -109,14 +108,10 @@ export const stoodNow: StoodNow = (state, tx, stated, rests) => {
     ...stated.norms.map((one) => {
       const then = normThenWhole(state, stated, one, day);
       const bound = boundBy(state, one, stated);
-      const { events } = turnsOn(state, one, then === null ? [] : [then], [bound]);
-      const offs = Object.fromEntries(
-        [...events, eventNow(state, stated.event)].map((event) => [event, offsOf(state, event)]),
-      );
       return {
         what: "norm" as const,
         name: normKey(one.norm, one.portion),
-        pin: jsonOf({ then, mark: marked, offs, bound, office }),
+        pin: jsonOf({ then, mark: marked, day, bound, office }),
       };
     }),
     { what: "event" as const, name: stated.event, pin: jsonOf(eventPinNow(state, stated.event)) },
@@ -135,11 +130,10 @@ export const pinOf = (pins: readonly Pinned[], what: StoodWhat, name: string): s
 
 // ---- the fall of a norm ----
 
-/** Everything that was done since a look to what a refusal of a norm would turn on, by its place in the feeds that tell it.
- *  That an event was put off or canceled, or set back, is counted from the event itself, but for as many as the feed of
- *  dates tells of that event: a move that it told would count twice. No feed tells that an office was corrected: where
- *  acts were kept and it reads as it did, it read otherwise meanwhile. Most of the time nothing was done anywhere, and
- *  then nothing further is asked. */
+/** Everything that was done since a look to what a refusal of a norm would turn on, by its place in the feeds that tell
+ *  it. What was done to whom it binds counts only where nothing bound the office all the while (`boundThroughout`). No
+ *  feed tells that an office was corrected: where acts were kept and it reads as it did, it read otherwise meanwhile.
+ *  Most of the time nothing was done anywhere, and then nothing further is asked. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 export function normMovedSince(
   state: State,
@@ -153,27 +147,23 @@ export function normMovedSince(
     bindings: since(state, "bindings", stood.mark),
     dates: since(state, "dates", stood.mark),
   };
-  const offs = Object.entries(stood.offs).flatMap(([event, before]) => {
-    const more = Math.abs(offsOf(state, event) - before);
-    const told = more === 0 ? 0 : feeds.dates.of(new Set([event, eventNow(state, event)])).length;
-    return Array.from({ length: Math.max(0, more - told) }, (_one, n) => `off ${event} ${n}`);
-  });
   const office = officeRead(state, act.office);
   const read = !isBreach(norm) || office.acts === stood.office.acts ? [] : ["office corrected"];
   if (read.length > 0 && office.as === stood.office.as) read.push("office put back");
-  if (!feeds.norms.any && !feeds.bindings.any && !feeds.dates.any) return [...offs, ...read];
-  const turns = turnsOn(
-    state,
-    norm,
-    [stood.then, now].filter((one) => one !== null),
-    [stood.bound, boundBy(state, norm, act)],
-  );
-  const events = new Set([...turns.events, act.event, eventNow(state, act.event)]);
+  if (!feeds.norms.any && !feeds.bindings.any && !feeds.dates.any) return read;
+  const answers = [stood.then, now].filter((one) => one !== null);
+  const boundNow = boundBy(state, norm, act);
+  const isMoved = {
+    norm: (one: string) => feeds.norms.of(new Set([one])).length > 0,
+    event: (one: string) => feeds.dates.of(new Set([one])).length > 0,
+  };
+  const days = [stood.day, actDay(state, act.event)];
+  const isBinding = isBreach(norm) && !boundThroughout(state, norm, act, days, stood.bound, boundNow, isMoved);
+  const turns = turnsOn(state, norm.norm, answers, isBinding ? [stood.bound, boundNow] : null);
   return [
     ...feeds.norms.of(turns.norms).map((at) => `norms ${at}`),
     ...feeds.bindings.of(turns.bound, isOffice(state, act.office)).map((at) => `bindings ${at}`),
-    ...feeds.dates.of(events).map((at) => `dates ${at}`),
-    ...offs,
+    ...feeds.dates.of(new Set([...turns.events, act.event])).map((at) => `dates ${at}`),
     ...read,
   ];
 }

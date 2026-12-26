@@ -3,9 +3,9 @@
 import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { MatterStake, TeamIdentity } from "@civicsmith/slice-public-read";
-import type { ImportId, PageSaid, PublisherSays, WordsExpunged } from "../contract.ts";
+import type { ImportedEditionId, ImportId, PageSaid, PublisherSays, WordsExpunged } from "../contract.ts";
 import { editionsOf } from "./editions.ts";
-import { entryUnsaid, WITHDRAWAL } from "./moves.ts";
+import { deletedFrom, entryUnsaid, publisherStanding, WITHDRAWAL } from "./moves.ts";
 import { type HeldState, runIn } from "./state.ts";
 import { LISTED, LISTED_REASON, LISTED_STAMP, PAGES, SAYS, UNSAID } from "./tables.ts";
 import { goneAs } from "./texts.ts";
@@ -23,6 +23,7 @@ export function keepPage(state: HeldState, tx: Transaction, imported: ImportId, 
   const { readAt, editions, laterMissing } = said;
   runIn(tx, sql`INSERT OR IGNORE INTO ${PAGES} (imported) VALUES (${imported})`);
   const pages = state.row(sql`SELECT * FROM ${PAGES} WHERE imported = ${imported}`) ?? {};
+  const taken = takenBy(state, imported);
   if (said.docketWhole && isLater(readAt, textOrNull(pages.last_whole)))
     runIn(tx, sql`UPDATE ${PAGES} SET last_whole = ${readAt} WHERE imported = ${imported}`);
   if (laterMissing !== undefined && isLater(readAt, textOrNull(pages.missing_at))) {
@@ -33,6 +34,11 @@ export function keepPage(state: HeldState, tx: Transaction, imported: ImportId, 
     runIn(tx, sql`UPDATE ${PAGES} SET listed_at = ${readAt} WHERE imported = ${imported}`);
     keepListed(state, tx, imported, editions);
   }
+  // The first page to list them says nothing otherwise.
+  const isListedAnew = textOrNull(pages.listed_at) !== null;
+  const retaken = [...takenBy(state, imported)]
+    .filter(([id, now]) => isListedAnew && taken.get(id) !== now)
+    .map(([id]) => id);
   const held = state.row(sql`SELECT * FROM ${SAYS} WHERE imported = ${imported}`);
   const before = held === null ? null : saysRead(held);
   const { identity, address } =
@@ -50,26 +56,26 @@ export function keepPage(state: HeldState, tx: Transaction, imported: ImportId, 
     stakeAt: isStakes ? readAt : stakeAt,
   };
   writeSays(tx, imported, now);
-  if (before !== null) tellSaid(state, tx, imported, null, before, now);
+  const reached = before !== null && isOtherwise(before, now) ? [...taken.keys()] : retaken;
+  if (reached.length > 0) state.tell(tx, { imported, by: null, happened: "publisher_said", reached });
 }
 type Stated = Pick<PublisherSays, "identity" | "matterStake">;
-/** Tells of each edition held that its publisher's word on itself or its stake is held in other words than before. */
-// canon:4v8k5m — A held check is void as soon as anything it covered changes
-function tellSaid(
-  state: HeldState,
-  tx: Transaction,
-  imported: ImportId,
-  by: Actor | null,
-  before: Stated,
-  now: Stated,
-): void {
+/** Whether what its publisher says of itself or its stake is held in other words. */
+function isOtherwise(before: Stated, now: Stated): boolean {
   // Words expunged are none, whichever act took them.
   const wordsOf = ({ identity, matterStake }: Stated) =>
     written([identity, matterStake].map((said) => (isUnsaid(said) ? null : said)));
-  const reached = editionsOf(state, imported).map(({ id }) => id);
-  if (reached.length > 0 && wordsOf(before) !== wordsOf(now))
-    state.tell(tx, { imported, by, happened: "publisher_said", reached });
+  return wordsOf(before) !== wordsOf(now);
 }
+/** What its publisher took from each edition held, as what rests on it says it (`MaterialTaken`). */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+const takenBy = (state: HeldState, imported: ImportId): ReadonlyMap<ImportedEditionId, string> =>
+  new Map(
+    editionsOf(state, imported).map((edition) => [
+      edition.id,
+      written([...deletedFrom(state, edition, publisherStanding(state, edition).taken)].sort()),
+    ]),
+  );
 function writeSays(tx: Transaction, imported: string, says: PublisherSays & { readonly stakeAt: string | null }): void {
   runIn(
     tx,
@@ -96,7 +102,9 @@ export function keepUnsaid(
     stakeAt: textOrNull(row.stake_at),
   };
   writeSays(tx, imported, now);
-  tellSaid(state, tx, imported, by, before, now);
+  const reached = editionsOf(state, imported).map(({ id }) => id);
+  if (reached.length > 0 && isOtherwise(before, now))
+    state.tell(tx, { imported, by, happened: "publisher_said", reached });
 }
 function keepListed(
   state: HeldState,

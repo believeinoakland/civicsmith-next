@@ -5,7 +5,7 @@ import type { HeldFinding, HeldState } from "@civicsmith/slice-case-preparation"
 import { rewordQuestion } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { confirmOffices, correctOffice } from "@civicsmith/substrate-organisations";
-import { addParticipant, attest, correctParticipant, readEvent } from "@civicsmith/substrate-time";
+import { addParticipant, attest, correctParticipant, mergeEvents, readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { capture } from "@civicsmith/world/intake-capture";
@@ -297,6 +297,20 @@ export const Cases = casesObject({
       ],
       "the other team declared a stake for a while",
     );
+    await harbor.pageLists(false);
+    now();
+    await harbor.pageLists(true);
+    assert.deepEqual(now(), ["live", true], "the other team took what its finding rests on");
+    await harbor.pageLists(false);
+    await harbor.pageLists(true);
+    assert.deepEqual(
+      [now(), now()],
+      [
+        ["live", true],
+        ["live", false],
+      ],
+      "and gave it back for a while",
+    );
     // What is kept of all this by the consumer changes nothing.
     await w.pass(DAY);
     assert.deepEqual(now(), ["live", false]);
@@ -331,7 +345,11 @@ export const Cases = casesObject({
     const third = now();
     assert.notEqual(third, second, "from when it binds was not known for a while");
     for (const later of ["2024-09-10", "2024-01-10"]) await placed(w, passed, day(later));
-    assert.notEqual(now(), third, "the law that imposes it was not in force for a while");
+    const fourth = now();
+    assert.notEqual(fourth, third, "the law that imposes it was not in force for a while");
+    const same = await event(w, day("2024-01-10"));
+    await w.done("ann", mergeEvents, { keep: same, absorb: start, reason: "They are one meeting." });
+    assert.equal(now(), fourth, "what moved is told by the id the event had");
   },
 
   // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture

@@ -232,13 +232,14 @@ export const acceptedFindings: typeof C.acceptedFindings = (importing): Accepted
 
 /** What everything resting on a finding names of it, its last acceptance in force or not. */
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
-function namesOf(state: ImportState, { edition, row }: Named): NonNullable<ReturnType<typeof C.workNamed>> {
+function namesOf(state: ImportState, { edition, finding, row }: Named): NonNullable<ReturnType<typeof C.workNamed>> {
   return {
     team: edition.team,
     case: edition.case,
     edition: edition.edition,
     shown: edition.shown,
     says: saysOf(state, edition),
+    taken: finding.taken,
     acceptedAt: String(row.at) as Instant,
   };
 }
@@ -287,6 +288,5 @@ export const acceptedWork: typeof C.acceptedWork = async (importing, ctx: CallCo
       .filter((flag) => flag.cleared === null && (flag.finding === null || flag.finding === id))
       .map(({ flag, issue }) => ({ flag, issue })),
     raised: raisedSince(state, edition, Number(row.settled)).map(({ move }) => move),
-    taken: finding.taken,
   });
 };

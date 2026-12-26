@@ -2,6 +2,7 @@
 // questions and cases that rest on it.
 import assert from "node:assert/strict";
 import { citeLeg } from "@civicsmith/slice-citing";
+import type { PageSaid } from "@civicsmith/slice-import-keeping";
 import { flagOf } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
@@ -110,8 +111,8 @@ export const Cases = casesObject({
     await w.accepts(at);
     const work = await C.acceptedWork(w.importing, await w.as("ann"), ref);
     assert.ok(work.ok);
-    const { team, edition, shown, says, accepted } = work.value;
-    const names = { team, case: work.value.case, edition, shown, says, acceptedAt: accepted.at };
+    const { team, edition, shown, says, taken, accepted } = work.value;
+    const names = { team, case: work.value.case, edition, shown, says, taken, acceptedAt: accepted.at };
     assert.deepEqual(C.workNamed(w.importing, ref), names);
     await w.pass(DAY);
     await w.done("ann", C.withdrawAcceptance, { at, findings: "all", reason: "We no longer need it." });
@@ -367,6 +368,23 @@ export const Cases = casesObject({
       assert.notEqual((await w.shown(at)).seen, seen, "a member who accepts reads it first");
       assert.deepEqual(await page({}), each);
       assert.deepEqual(await page({ identity: { ...identity, stake: null } }), each);
+      const listed = async (stamps: NonNullable<PageSaid["editions"]>[number]["standing"]["stamps"]) =>
+        page({
+          editions: [
+            {
+              edition: at.edition,
+              document: first.manifest.document,
+              publishedAt: readAt,
+              standing: { newest: null, withdrawn: false, stamps },
+            },
+          ],
+        });
+      const gone = { ground: "unlawful_to_hold", reason: "It named a child." } as const;
+      const stamp = { at: readAt, is: "document_deleted", entry: 3, material: LEASE, ...gone } as const;
+      await listed([]);
+      const its = each.filter(([, id]) => id === editions[0]);
+      assert.deepEqual([await listed([]), await listed([stamp])], [[], its]);
+      assert.deepEqual(await listed([]), its, "it lists it as whole again");
       assert.deepEqual(await w.history(at), history, "which is no act of anybody's");
 
       await w.done("ann", C.expungeImported, {

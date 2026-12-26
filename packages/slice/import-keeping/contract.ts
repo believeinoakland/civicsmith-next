@@ -238,8 +238,8 @@ export const startImportKeeping: (
  *  them stands, though the publisher did nothing that is told here: once for the call that changed it, and not where
  *  only the time of a reading is another; what is held of the publisher's word on itself or on its stake
  *  (`PublisherSays`) came to be other words, by a page or by an expunging (`forgetSaid`), told with every edition of the
- *  case held then, and not of the first page read; or a document it has was expunged, `here` (`removeDocument`) or where it is
- *  filed, on that ground and under that answer of the hold, told once for each edition that lost a file of it. */
+ *  case held then, or a page lists otherwise what it took from those `reached` (`MaterialTaken`), and neither of the
+ *  first page that says it; or a document it has was expunged, `here` (`removeDocument`) or where it is filed, on that ground and under that answer of the hold, told once for each edition that lost a file of it. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 export type ImportsHeldChange = { readonly imported: ImportId; readonly by: Actor | null } & (
@@ -894,8 +894,8 @@ export type PageSaid = {
  *  was said earlier, never of what a page read later said. Words expunged here are not kept again, only that they were; and of an edition listed, its digest,
  *  and each withdrawal and document's deletion it is stamped with, by its entry, with the reason the
  *  stamp gives, but one that was expunged (`forgetMove`). Where an edition held then stands otherwise with its
- *  publisher, or what is held of the publisher's word on itself or its stake came to be other words, it tells of it
- *  (`ImportsHeldTold`). */
+ *  publisher, or what is held of the publisher's word on itself, its stake or what it took from an edition is
+ *  another, it tells of it (`ImportsHeldTold`). */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const keepSaid: (writing: ImportsHeldWriter, tx: Transaction, imported: ImportId, said: PageSaid) => void =
   keepSaidImpl;

@@ -7,7 +7,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { importChangesAfter } from "@civicsmith/slice-import";
 import { questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import { reevaluationChangedAfter } from "@civicsmith/slice-reevaluation";
-import { bindingsChangedAfter } from "@civicsmith/substrate-norm-binding";
+import { type BindingChanged, bindingsChangedAfter } from "@civicsmith/substrate-norm-binding";
 import { normsChangedAfter } from "@civicsmith/substrate-norms";
 import { keep, runIn, type State } from "./state.ts";
 import { MOVED } from "./tables.ts";
@@ -17,20 +17,21 @@ import { must } from "./values.ts";
  *  - `norms`: a fact that bears on when a norm was in force, by each norm it names. That a norm was declared, superseded
  *    or released, that a portion was held, and what force its words have, change by themselves nothing that a
  *    determination would be refused for.
- *  - `bindings`: a fact of whom a norm binds, by the norm it is of with the body it is about (`bindingThing`).
+ *  - `bindings`: a fact by which a norm binds a body, by the norm it is of with that body (`bindingThing`).
  *  - `dates`: that an event was placed at another date, by the event.
  *  - `questions`: that something under a finding moved, by the question.
- *  - `unbound`: that one of these was withdrawn, by the same: one recorded anew is another fact.
+ *  - `benchmarks`: a declaration that a norm is a benchmark for a body, by the same: nothing binds or ceases to by it.
+ *  - `unbound`: that a fact of either was withdrawn, by the same: one recorded anew is another fact.
  *  - `words`: that a question was reworded, by the question.
  *  - `work`: that what this team accepted of another's edition, checked or flagged in it changed, by the edition, or by
- *    each finding it concerns (`workThing`); or that its publisher says otherwise of itself or its stake. What else the
- *    publisher did is told by how the finding stands.
+ *    each finding it concerns (`workThing`); or that its publisher's page says otherwise of itself, its stake or what it
+ *    took from the edition. What else the publisher did is told by how the finding stands, or by `workNamed`.
  *
- *  The last three make no determination fall, and tell only that one read otherwise for a while (`markOf`). */
-export type Feed = "norms" | "bindings" | "dates" | "questions" | "unbound" | "words" | "work";
+ *  The last four make no determination fall, and tell only that one read otherwise for a while (`markOf`). */
+export type Feed = "norms" | "bindings" | "dates" | "questions" | "benchmarks" | "unbound" | "words" | "work";
 /** Those for which the consumer wakes. */
 export const WAKING: readonly Feed[] = Object.freeze(["norms", "bindings", "dates", "questions"]);
-export const FEEDS: readonly Feed[] = Object.freeze([...WAKING, "unbound", "words", "work"]);
+export const FEEDS: readonly Feed[] = Object.freeze([...WAKING, "benchmarks", "unbound", "words", "work"]);
 /** One finding of another team's edition, as `work` names it. */
 export const workThing = (edition: string, finding: string): string => `${edition} ${finding}`;
 /** A norm with a body, as `bindings` and `unbound` name them. */
@@ -43,11 +44,11 @@ type Reader = (state: State, after: number | null, limit: number) => Page;
 
 const BEARS: ReadonlySet<string> = new Set(["relation", "override", "known_through"]);
 const bindingsMoved =
-  (isTold: (did: "recorded" | "withdrawn") => boolean): Reader =>
+  (isTold: (change: BindingChanged) => boolean): Reader =>
   (state, after, limit) => {
     const { changes, next } = bindingsChangedAfter(state.given.bindings, after as never, limit);
-    const about = ({ norms, body, did }: (typeof changes)[number]) =>
-      isTold(did) ? norms.slice(0, 1).map((norm) => bindingThing(norm, body)) : [];
+    const about = (change: BindingChanged) =>
+      isTold(change) ? change.norms.slice(0, 1).map((norm) => bindingThing(norm, change.body)) : [];
     return { told: changes.map((one) => ({ position: one.position, at: one.at, things: about(one) })), next };
   };
 const READERS: Readonly<Record<Feed, Reader>> = Object.freeze({
@@ -59,8 +60,9 @@ const READERS: Readonly<Record<Feed, Reader>> = Object.freeze({
       next,
     };
   },
-  bindings: bindingsMoved(() => true),
-  unbound: bindingsMoved((did) => did === "withdrawn"),
+  bindings: bindingsMoved(({ is }) => is !== "benchmark"),
+  benchmarks: bindingsMoved(({ is }) => is === "benchmark"),
+  unbound: bindingsMoved(({ did }) => did === "withdrawn"),
   dates: (state, after, limit) => {
     const { record, whole } = state.given;
     const { cascades, next } = must(cascadesSetOff(record, whole(), "meaning", after as never, limit), "the cascades");
@@ -135,8 +137,8 @@ export function mark(state: State, tx: Transaction): Mark {
 
 /** What a feed told since a mark, read once and then asked of any number of things. */
 export type Since = {
-  /** The places in the feed at which any of the things moved, each once; or, of `bindings` and `unbound`, at which any
-   *  of the norms did for a body that `isBody` takes. */
+  /** The places in the feed at which any of the things moved, each once; or, of those of whom a norm binds, at which
+   *  any of the norms did for a body that `isBody` takes. */
   readonly of: (things: ReadonlySet<string>, isBody?: (body: string) => boolean) => readonly number[];
   /** Whether anything moved at all. */
   readonly any: boolean;

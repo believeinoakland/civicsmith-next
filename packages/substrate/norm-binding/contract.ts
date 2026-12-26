@@ -98,6 +98,7 @@ import {
   adoptionsOf as adoptionsOfImpl,
   bindingTurnsOn as bindingTurnsOnImpl,
   binds as bindsImpl,
+  bindsWithout as bindsWithoutImpl,
 } from "./src/binding.ts";
 import {
   acceptNormsProposal as acceptNormsProposalImpl,
@@ -450,12 +451,13 @@ export const adoptionsOf: (
 ) => Outcome<readonly AdoptionHeld[], NormUnknown> = adoptionsOfImpl;
 
 /** What may move whether a norm binds a body by one of the norms that lead to that: `norm`, the one asked about or one
- *  that incorporates it; `laws`, each that imposes it on the body, on whose own force that rests; and `events`, each at
- *  which the body's adoption of it starts or by which it was adopted. How a norm, a law or an event stands is their
+ *  that incorporates it; `facts`, the body's adoptions of it and its impositions on the body; `laws`, each that imposes
+ *  it so, on whose own force that rests; and `events`, each at which such an adoption starts or by which it was made. How a norm, a law or an event stands is their
  *  owners' to tell, and nothing of it is said here. */
 // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
 export type BindingTurnsOn = {
   readonly norm: NormId;
+  readonly facts: readonly BindingFactId[];
   readonly laws: readonly NormId[];
   readonly events: readonly EventId[];
 };
@@ -473,6 +475,18 @@ export const bindingTurnsOn: (
   norm: NormId,
   isBody: (body: EntityId) => boolean,
 ) => Outcome<readonly BindingTurnsOn[], NormUnknown> = bindingTurnsOnImpl;
+
+/** Answers as `binds` does, but as though each thing named in `without` put nothing in force for the body: an adoption
+ *  or an imposition; an event, with each adoption that starts at it or was made by it; or a law or a norm that leads to
+ *  the one asked about. What it finds to bind is bound by the rest alone, so whoever names all that moved since a day
+ *  learns whether something that stood unmoved bound the body all the while. */
+// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+export const bindsWithout: (
+  bindings: NormBindings,
+  ctx: CallContext,
+  ask: { readonly norm: NormId; readonly body: EntityId; readonly date: string },
+  without: ReadonlySet<string>,
+) => Outcome<Binding, NormUnknown | EntityUnknown | DateMalformed> = bindsWithoutImpl;
 
 /** Takes a norm, and answers whom it binds. */
 // canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
