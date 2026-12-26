@@ -12,5 +12,5 @@ Mends the flaw notice `nwjgwyrq1` (`contactFinder` of `found/jurisdictions`), fo
 
 ## Must act
 
-- `found/jurisdictions` `contactFinder` -> none: numbers with an abbreviation beside them are found besides, by the one rule that every user goes by already.
-- `found/jurisdictions` `languageWordKinds`, `LanguageWordKind`, `LanguageWords` -> none: one kind more, which `contactFinder` alone reads.
+- `found/jurisdictions` `contactFinder` -> none: numbers with an abbreviation beside them, however round, are found besides, by the one rule that every user goes by already.
+- `found/jurisdictions` `languageWordKinds`, `LanguageWordKind`, `LanguageWords` -> none: one kind more, `phone_short_words`, which `contactFinder` alone reads; `phone_figure_words`, which stood beside it for a day, is gone.
