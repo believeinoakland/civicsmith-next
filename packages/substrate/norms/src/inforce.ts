@@ -26,9 +26,10 @@ import {
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import { overrideFrom, relationSeen } from "./relations.ts";
+import { withRemoved } from "./removed.ts";
 import { retrievalsBetween } from "./retrieval.ts";
 import { addDays, calendarDate, canonical, dayBand, json, text, textOrNull } from "./shapes.ts";
-import { type Asker, NO_SIGHT, NormsState } from "./state.ts";
+import { type Asker, madeAt, NO_SIGHT, NormsState } from "./state.ts";
 import { KNOWN, NORM, OVERRIDE, RELATION, WITHDRAWAL } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
@@ -115,7 +116,7 @@ type Ending = {
 /** What ends the version, or the portion of it: the one place it is worked out, for a call or with no sight. */
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
 function endingOf(state: NormsState, ctx: Asker, row: Row, path: string | null): Ending {
-  const stated = readBound(state, ctx, boundSeen(state, ctx, json<C.Period>(row.period).end));
+  const stated = readBound(state, ctx, boundSeen(state, ctx, json<C.Period>(row.period).end, madeAt(row)));
   const relations = relationEnds(state, ctx, text(row.id), path);
   let last: string | null = "days" in stated ? stated.days.latest : null;
   let first: string | null = "days" in stated ? stated.days.earliest : null;
@@ -170,7 +171,7 @@ export function versionRows(state: NormsState, ctx: CallContext, key: string): r
 // canon:yvha88 — What a period rests on is recorded: a cited passage, or an enactment event
 // canon:e1j1fb — A version resting on two captures starts between them, and never takes an enactment date it does not have
 function startDays(state: NormsState, ctx: CallContext, row: Row): Days | null {
-  const start = readBound(state, ctx, periodSeen(state, ctx, json<C.Period>(row.period)).start);
+  const start = readBound(state, ctx, periodSeen(state, ctx, row).start);
   if ("days" in start) return start.days;
   const captures = "unstated" in start ? captureDays(state, ctx, row) : null;
   if (captures === null) return null;
@@ -189,7 +190,7 @@ function laterVersions(state: NormsState, ctx: CallContext, row: Row, through: s
 /** The date a codifier's copy is current through, where the date asked is past it; else `null`. */
 // canon:4wr2yx — A date past a codifier's current-through date, with no later version held, is undetermined, never in force
 function pastThrough(state: NormsState, ctx: CallContext, row: Row, date: string): string | null {
-  const copy = copySeen(state, ctx, json<C.Copy>(row.copy));
+  const copy = copySeen(state, ctx, row);
   const through = copy.declared === "codifier" ? (copy.currentThrough?.date ?? null) : null;
   return through !== null && date > through ? through : null;
 }
@@ -214,7 +215,7 @@ function boundedAt(state: NormsState, ctx: CallContext, row: Row, path: string |
   const id = text(row.id);
   const held = json<C.Held>(row.held);
   if (held.state !== "text") return decided("undetermined", { textNotHeld: held.state }, null);
-  const period = periodSeen(state, ctx, json<C.Period>(row.period));
+  const period = periodSeen(state, ctx, row);
   const start = readBound(state, ctx, period.start);
   const ending = endingOf(state, ctx, row, path);
   const { stated: end, first, boundBy } = ending;
@@ -271,7 +272,7 @@ export function versionInForce(
   const isKnown = "knownThrough" in answer.reason;
   const past = answer.answer === "in_force" ? pastThrough(state, ctx, row, ask.date) : null;
   return accept({
-    answer,
+    answer: withRemoved(state, ctx, [row], null, answer),
     knownThrough: isKnown
       ? knownRows(state, ctx, row)
           .filter((one) => text(one.through) >= ask.date)
@@ -291,7 +292,7 @@ export type HeldOver = "in" | "out" | "undetermined";
  *  date leaves it. */
 function turns(state: NormsState, ctx: CallContext, row: Row): readonly string[] {
   const id = text(row.id);
-  const period = periodSeen(state, ctx, json<C.Period>(row.period));
+  const period = periodSeen(state, ctx, row);
   const [start, end] = [readBound(state, ctx, period.start), readBound(state, ctx, period.end)];
   const captured = captureDays(state, ctx, row);
   const begins = [...("days" in start ? [start.days.earliest, start.days.latest] : []), captured?.through ?? null];
@@ -300,7 +301,7 @@ function turns(state: NormsState, ctx: CallContext, row: Row): readonly string[]
     ...("days" in end ? [end.days.earliest, end.days.latest] : []),
     ...relationEnds(state, ctx, id, null).flatMap((one) => ("first" in one ? [one.first, one.last] : [])),
     knownThrough(state, ctx, row)?.through ?? null,
-    copySeen(state, ctx, json<C.Copy>(row.copy)).currentThrough?.date ?? null,
+    copySeen(state, ctx, row).currentThrough?.date ?? null,
   ];
   return [...begins, ...lasts.map((day) => (day === null ? null : addDays(day, 1)))].filter((day) => day !== null);
 }
@@ -342,7 +343,7 @@ function captureDays(
   ctx: CallContext,
   row: Row,
 ): { readonly after: string | null; readonly through: string | null } | null {
-  const basis = basisSeen(state, ctx, row.basis === null ? null : json<C.VersionBasis>(row.basis));
+  const basis = basisSeen(state, ctx, row);
   if (basis === null || !("captures" in basis)) return null;
   const [earlier, later] = basis.captures;
   return retrievalsBetween(state, ctx, earlier.document, later.document);
@@ -364,7 +365,7 @@ function laterThan(state: NormsState, ctx: CallContext, row: Row, other: Row): C
   if (other.supersedes === row.id) return "no";
   const [start, from] = [startDays(state, ctx, row), startDays(state, ctx, other)];
   if (from?.earliest != null) {
-    const end = readBound(state, ctx, periodSeen(state, ctx, json<C.Period>(row.period)).end);
+    const end = readBound(state, ctx, periodSeen(state, ctx, row).end);
     if (start?.latest != null && start.latest <= from.earliest) return "no";
     if ("days" in end && end.days.latest !== null && end.days.latest < from.earliest) return "no";
   }
@@ -518,7 +519,9 @@ export function inForceOf(
   } else rows = versionRows(state, ctx, ask.instrument);
   const holding = path === null ? rows : rows.filter((row) => holdsPortion(state, ctx, row, path));
   if (path !== null && holding.length === 0) return refuse("portion_unknown");
-  return accept(amongVersions(answersAt(state, ctx, competingOf(rows), path, holding, ask.date)));
+  const competing = competingOf(rows);
+  const answer = amongVersions(answersAt(state, ctx, competing, path, holding, ask.date));
+  return accept(withRemoved(state, ctx, competing, path, answer));
 }
 
 export function inForce(

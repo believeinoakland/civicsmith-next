@@ -176,7 +176,9 @@ function copyOf(value: unknown): Judged<C.Copy> {
 // canon:yvha88 — What a period rests on is recorded: a cited passage, or an enactment event
 function boundOf(value: unknown): Judged<C.PeriodBound> {
   if (!isObject(value) || typeof value.stated !== "boolean") return refuse("arguments_malformed");
-  if (!value.stated) return keysAre(value, ["stated"]) ? accept({ stated: false }) : refuse("arguments_malformed");
+  // A bound that went says so as it is read (`PeriodBound`), and is given back as read, which states nothing.
+  if (!value.stated)
+    return keysAre(value, ["stated"], ["removed"]) ? accept({ stated: false }) : refuse("arguments_malformed");
   if (keysAre(value, ["stated", "event"])) {
     return typeof value.event === "string"
       ? accept({ stated: true, event: value.event as EventId })

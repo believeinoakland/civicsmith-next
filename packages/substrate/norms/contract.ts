@@ -21,7 +21,13 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { DocumentNotInUse, despiteHold, PassagesUnreadable, RestingReader } from "@civicsmith/kernel-passages";
+import type {
+  DocumentNotInUse,
+  despiteHold,
+  PassagesUnreadable,
+  RemovedNote,
+  RestingReader,
+} from "@civicsmith/kernel-passages";
 import type { Provenance } from "@civicsmith/kernel-provenance";
 import type {
   BundleType,
@@ -163,7 +169,9 @@ export const startNorms: (
 /** Takes the handle and the core's hold on the scheduler, and registers what keeps the marks of norms' texts up to date
  *  (`normsByDocument`), and what takes out of norms what was read from an expunged document, which nobody is shown by
  *  then: its passages, the dates they state and each part of a detail resting on one, with the whole of a list's member
- *  that it is a field of. A portion so emptied is unknown, never one that requires nothing. Called once, at startup. */
+ *  that it is a field of. A portion so emptied is unknown, never one that requires nothing. What was read in a file
+ *  that gave way while its document stays is shown to nobody from that moment, and goes so too; what is read in the copy
+ *  stays. Called once, at startup. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const normsFollowExpunged: (
   norms: Norms,
@@ -404,13 +412,13 @@ export const registerLayer: (
  *  it holds no value.
  *
  *  * A norm resting on anything the call may not see (a passage, an event, or a text kept inside the team) is left out
- *  whole and never counted, though `normOf` answers it with that withheld. One look reads at most `FIND_SCAN_MAX`
- *  norms, in the order they were declared. What is recorded at a passage is answered from the norm's own passages and
- *  those of its portions and standing facts, `substrate/norm-binding`'s included, each as the norm, with who recorded
- *  that passage first, told by the instant, the core's own first within one; a fact whose detail names anything the
- *  call may not see, and a portion whose holder was not kept, are left out. A position is read only under the order it
- *  was made under. In the order of declaring, one that names a norm the call may not see is refused as one never made;
- *  in a field's order neither is looked up. */
+ *  whole and never counted, though `normOf` answers it with that withheld; what went with a file that gave way leaves
+ *  it to be found by the rest. One look reads at most `FIND_SCAN_MAX` norms, in the order they were declared. What is
+ *  recorded at a passage is answered from the norm's own passages and those of its portions and standing facts,
+ *  `substrate/norm-binding`'s included, each as the norm, with who recorded that passage first, told by the instant,
+ *  the core's own first within one; a fact whose detail names anything the call may not see, and a portion whose holder
+ *  was not kept, are left out. A position is read only under the order it was made under. In the order of declaring,
+ *  one that names a norm the call may not see is refused as one never made; in a field's order neither is looked up. */
 // canon:gqk82v — Relations between norms are cited, graded claims, walked only in the one bounded exploration
 // canon:c5jc81 — A dimension's fact is graded on the capture, connection or testimony scale
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
@@ -622,7 +630,7 @@ export type CopyKind =
 
 /** A norm's copy: what the member declares it is; what it says of itself, held apart, each a passage (a header, an
  *  effective date, a supersession line); and the date it is current through with the passage that says so, or `null`.
- *  */
+ */
 // canon:tzbdcr — What a copy says of itself is held apart from what the member declares of it, and a difference is stated, never resolved
 // canon:sar9ja — A copy may state the date it is current through, with the captured passage that says so
 export type Copy = {
@@ -632,13 +640,14 @@ export type Copy = {
 };
 
 /** One bound of a version's period: a date, at its precision, resting on a cited passage or an enactment event; or
- *  not stated, which reads "not stated in the record", never "always". */
+ *  not stated, which reads "not stated in the record", never "always", with `removed` where one was read in a file that
+ *  gave way (`Norm`). */
 // canon:wa4gnv — Period, of a version
 // canon:yvha88 — What a period rests on is recorded: a cited passage, or an enactment event
 export type PeriodBound =
   | { readonly stated: true; readonly date: AsJson<DateTime>; readonly cites: CitedPassage }
   | { readonly stated: true; readonly event: EventId }
-  | { readonly stated: false };
+  | { readonly stated: false; readonly removed?: readonly RemovedNote[] };
 
 /** When a version was in force: its start and its end. */
 export type Period = { readonly start: PeriodBound; readonly end: PeriodBound };
@@ -683,12 +692,15 @@ export type NotPublic = { readonly releaseBy: readonly Id<string>[] } | null;
  *  detail as its layer validated it, its parts withheld as `NamedDetail` says; its text's passages as read now; and
  *  those it was declared on whose place could not be told, its detail's included. What rests on a passage or an event
  *  the call may not see is answered as if not held: such a passage of the copy is left out, a current-through date or a
- *  basis resting on one is `null`, and a period's bound not stated; the in-force read reads them so. */
+ *  basis resting on one is `null`, and a period's bound not stated; the in-force read reads them so. `removed` tells
+ *  that something of the norm, or a fact beside it, was read in a file that gave way, and the day, to whoever may see
+ *  all it rested on (`removedNotes` of `kernel/passages`). */
 // canon:mbtpr6 — A norm is held as content in the record, with its own words, citation, kind, issuer, origin and period
 // canon:rf0twj — Every read of a norm carries who declared it and when
 // canon:yqgj9c — The declaring or adopting member states in their own words why the team holds its government to the norm
 // canon:atkneg — A declaration may name the inquiry it was declared from, answered only to a viewer who may see that inquiry
 // canon:2wv79e — A force, a binding answer and a benchmark are readings of the text and the record, never positions
+// canon:tnxf4b — The removal of cited material is never silent
 export type Norm = {
   readonly id: NormId;
   readonly kind: NormKind;
@@ -712,6 +724,7 @@ export type Norm = {
   readonly detail: JsonValue;
   readonly passages: readonly PassageStanding[];
   readonly placeUndetermined: PlaceUndetermined;
+  readonly removed: readonly RemovedNote[];
 };
 
 /** The supersession named is refused: the norm superseded is unknown, already superseded (by any norm, one the caller
@@ -1220,12 +1233,15 @@ export type InForceReason =
   | { readonly pastCurrentThrough: string };
 
 /** "In force on this date?": in force, not in force, overridden (a portion only) or undetermined, each with its
- *  reason, and the version that was (`null` unless one decides). Never a default. */
+ *  reason, and the version that was (`null` unless one decides). Never a default. `removed` tells that something which
+ *  bore on whether it is in force was read in a file that gave way, as `Norm` tells it: nobody who is told may take the
+ *  answer for the whole. Absent where there is none. */
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
 export type InForceAnswer = {
   readonly answer: "in_force" | "not_in_force" | "overridden" | "undetermined";
   readonly reason: InForceReason;
   readonly version: NormId | null;
+  readonly removed?: readonly RemovedNote[];
 };
 
 /** What the in-force read is asked, `path` being `null` for the whole. Of a norm whose instrument has a key, that
@@ -1358,15 +1374,16 @@ export const normDocuments: (
  *  there is no such text at all. Of a document from which none was declared it tells `null`; of any other it gives a
  *  test of a place in it: `true` for one that lies in such a text or touches it, or that nothing tells apart from it,
  *  as a part beside the body whose place there isn't said. Of the document whole, that it isn't `null` says it. A
- *  passage of such a text whose place could not be told as it was cited keeps the whole document. It reads every such
- *  text at once, as they stand at the asking, and is kept no longer than the call it is asked in. It knows a document
- *  by its id alone: `keptFrom` of `intake/text` sets another of the same bytes beside it.
+ *  passage of such a text whose place could not be told as it was cited, or was read in a file that gave way, keeps the
+ *  whole document. It reads every such text at once, as they stand at the asking, and is kept no longer than the call
+ *  it is asked in. It knows a document by its id alone: `keptFrom` of `intake/text` sets another of the same bytes
+ *  beside it.
  *
  *  A norm superseded keeps its text so. A passage of it is opened only by the norm superseding it, where that says it
  *  corrects it (`corrects` of `declareNorm`), and names the passage no more or names it as a text that isn't kept. It
  *  stays kept where the correction still names it and nobody knows whether its text is kept; after a later edition,
- *  whatever corrects that one; where nobody said which; where something of the correction's own text has been expunged;
- *  and where any norm, in the line or not, keeps the place.
+ *  whatever corrects that one; where nobody said which; where something of the correction's own text has been expunged,
+ *  or its file gave way; and where any norm, in the line or not, keeps the place.
  *
  *  Internal: it takes no context and applies no sight. Whoever gives a document's words, pages or files asks it, by
  *  `keptFrom` where that is in reach, and gives nothing of such a text to a caller that is no member, signed in or
@@ -1543,10 +1560,10 @@ export type NormsPosition = Branded<number, "NormsPosition">;
 /** What was done, and when. To a norm: declared; superseded, told of the older norm in the turn that declares its
  *  successor; released to the team; or expunged, once for each document that its period, copy or basis rested on. To a
  *  fact beside norms: recorded, or withdrawn, as a relation, an override or a known-through record is told too once the
- *  document it cites is expunged, with what it is and every norm it names, the one it is about first. `expunged` holds
- *  that document, else nothing. Of an override and a relation, withdrawn or not, `on` is the norm and portion it acts on,
- *  a relation's `to`; and of a relation, `set` and `kind` are as `Relation` gives them: whether it bears on when that
- *  norm is in force, or on whom it binds. */
+ *  document it cites is expunged or its file gives way, with what it is and every norm it names, the one it is about
+ *  first. `expunged` holds that document, else nothing. Of an override and a relation, withdrawn or not, `on` is the
+ *  norm and portion it acts on, a relation's `to`; and of a relation, `set` and `kind` are as `Relation` gives them:
+ *  whether it bears on when that norm is in force, or on whom it binds. */
 export type NormChanged = {
   readonly position: NormsPosition;
   readonly at: Instant;
