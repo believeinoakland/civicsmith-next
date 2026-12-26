@@ -3641,6 +3641,9 @@ importers:
 
   packages/slice/action:
     dependencies:
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../../found/calc
       '@civicsmith/found-civil-time':
         specifier: workspace:*
         version: link:../../found/civil-time
@@ -3720,9 +3723,6 @@ importers:
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
         version: link:../../fleet/file-scanner
-      '@civicsmith/found-calc':
-        specifier: workspace:*
-        version: link:../../found/calc
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages

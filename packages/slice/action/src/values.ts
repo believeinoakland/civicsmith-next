@@ -61,7 +61,28 @@ export type Field =
   | "when"
   | "reason"
   | "outcome"
-  | "follows";
+  | "follows"
+  | "at"
+  | "by"
+  | "held"
+  | "account"
+  | "spoken_by"
+  | "answers"
+  | "receipt"
+  | "means"
+  | "served_on"
+  | "said_by"
+  | "status"
+  | "office_says"
+  | "exemptions"
+  | "amount"
+  | "currency"
+  | "fee_basis"
+  | "revises"
+  | "note"
+  | "claims"
+  | "says"
+  | "arisen";
 /** A code of this package's, told as a fact: with whose it is, since an act of another package's may hand it on. */
 export const told = (name: string, code: string): RefusalFact => ({ name, code, owner: PACKAGE_NAME });
 /** Which part is wrong, and the things it names, as they were given. */
@@ -119,6 +140,13 @@ export const wordingOrNull = (
   most: number,
 ): Outcome<C.Wording | null, C.TextMalformed, OffendingItems> =>
   given === null ? accept(null) : wordingOf(given, field, most);
+/** Words of somebody else's that a member copies, such as an office's: they are nobody's draft. */
+export const quotedOrNull = (
+  given: string | null,
+  field: Field,
+  most: number,
+): Outcome<string | null, C.TextMalformed, OffendingItems> =>
+  given === null ? accept(null) : lineOf(given, field, most);
 /** A role, which a member types whole. */
 export const roleOf = (given: string, field: Field = "role"): Outcome<C.Wording, C.TextMalformed, OffendingItems> =>
   wordingOf({ words: given, drafted: null }, field, TEXT_MAX.name);

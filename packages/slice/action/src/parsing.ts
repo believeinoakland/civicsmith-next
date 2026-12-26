@@ -96,6 +96,46 @@ const move: Check = either(
   shape({ to: oneOf("active", "awaiting", "abandoned") }),
 );
 
+/** A date-time or an instant, by its form. Whether it names a real moment is the act's to judge. */
+const when: Check = either(
+  text,
+  shape({ value: text, precision: oneOf("day", "minute", "second", "edtf"), zone: text }),
+);
+const held: Check = either(shape({ document: text }), shape({ account: wording }));
+const receipt: Check = shape({ at: when, how: oneOf("received", "served"), means: text, on: orNull(text), held });
+const pressure: Check = shape({ kind: oneOf("legal", "retaliation", "discrediting", "other"), note: wording });
+const claims: Check = listOf(
+  shape({
+    claim: text,
+    bearing: oneOf("new_evidence", "disputed_without_evidence", "not_addressed"),
+    note: orNull(wording),
+  }),
+);
+const sent: Check = shape({
+  ...{ action: text, at: when, by: text, held },
+  ...{ stage: orNull(oneOf("request", "fee_waiver_request", "reconsideration")), spokenBy: orNull(text) },
+  ...{ answers: orNull(text), receipt: orNull(receipt) },
+});
+const received: Check = shape({
+  ...{ action: text, at: when, held, answers: orNull(text), pressure: orNull(pressure) },
+  saidBy: either(is("addressee"), shape({ other: text }), shape({ undetermined: wording })),
+  came: oneOf("to_us", "found_elsewhere"),
+  stage: orNull(
+    oneOf(
+      ...["acknowledgment", "fee_estimate", "fee_waiver_decision", "extension", "production", "denial"],
+      "reconsideration_decision",
+    ),
+  ),
+  decided: orNull(
+    shape({
+      outcome: oneOf("granted", "denied", "partial", "reversed", "affirmed", "none_stated"),
+      ...{ officeSays: orNull(text), status: orNull(text), exemptions: orNull(text), noneExists: flag },
+    }),
+  ),
+  fee: orNull(shape({ amount: text, currency: text, basis: orNull(text), revises: orNull(text) })),
+});
+const layout: Check = shape({ set: is("layout"), entry: text, claims });
+
 export const ACTION_PARSE = {
   suggestOffices: parser<ArgsOf<typeof C.suggestOffices>>(shape({ about: text })),
   actionKinds: parser<ArgsOf<typeof C.actionKinds>>(shape({ office: orNull(text) })),
@@ -105,8 +145,32 @@ export const ACTION_PARSE = {
     shape({ action: text, seen: text, change: reasoned, reason: wording }),
   ),
   moveAction: parser<ArgsOf<typeof C.moveAction>>(shape({ action: text, seen: text, move, reason: wording })),
+  recordNoResponse: parser<ArgsOf<typeof C.recordNoResponse>>(
+    shape({ action: text, on: text, to: text, note: orNull(wording) }),
+  ),
+  recordReceipt: parser<ArgsOf<typeof C.recordReceipt>>(shape({ entry: text, receipt })),
+  takeBackEntry: parser<ArgsOf<typeof C.takeBackEntry>>(shape({ entry: text, reason: wording })),
+  layOutReply: parser<ArgsOf<typeof C.layOutReply>>(shape({ entry: text, seen: text, claims })),
+  sayNotQuotable: parser<ArgsOf<typeof C.sayNotQuotable>>(shape({ entry: text, says: orNull(text) })),
+  linkArisen: parser<ArgsOf<typeof C.linkArisen>>(
+    shape({ entry: text, arisen: either(shape({ project: text }), shape({ question: text })) }),
+  ),
+  askFromAction: parser<ArgsOf<typeof C.askFromAction>>(
+    shape({ from: shape({ action: text, entry: orNull(text) }), asks: wording, acknowledged: listOf(text) }),
+  ),
+  markReplyPressure: parser<ArgsOf<typeof C.markReplyPressure>>(shape({ entry: text, pressure: orNull(pressure) })),
+  recordPromise: parser<ArgsOf<typeof C.recordPromise>>(
+    shape({ action: text, kind: oneOf("embargo", "anonymity", "other"), says: wording }),
+  ),
+  endPromise: parser<ArgsOf<typeof C.endPromise>>(shape({ promise: text, why: wording })),
 };
-/** What a change within another package's transaction may be, by the same shapes (`changeIn`). */
-export const CHANGE_CHECKS = { change, reasoned } as const;
+/** What an item that joins another package's transaction is given, by the same shapes. */
+export const JOINING_PARSE = {
+  entryIn: parser<C.SentAsked>(sent),
+  receivedIn: parser<C.ReceivedAsked>(received),
+  changeIn: parser<Parameters<typeof C.changeIn>[3]>(
+    shape({ action: text, seen: text, change: either(change, reasoned, layout), reason: orNull(wording) }),
+  ),
+};
 export const isLevel = (level: string): level is C.LawAsked["level"] =>
   (lawLevels as readonly string[]).includes(level);

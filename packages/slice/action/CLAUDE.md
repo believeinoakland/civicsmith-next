@@ -38,29 +38,29 @@ The rules a change must keep are in the head of the contract, by name: who may a
 
 **One place answers each fact.** Whoever needs one asks there.
 
-| Fact | Answered by |
-|---|---|
-| May this call act on this action, on this entry, in this project | `acting`, `actingOnEntry` (`src/linking.ts`), `projectRefused` (`src/state.ts`), asked in the transaction that writes |
-| How an action stands, where it may move, what it discloses, what an entry answers, who is told | `slice/action-keeping`; nothing here works it out again |
-| What an action states when it starts: every refusal of it, and what would be kept | `judged` (`src/stated.ts`), for `judgeStated`, `createAction` and `createFor` |
-| May a claim that a norm was broken stand | `claimRefused` over `isCarried` (`src/basis.ts`), for the start and each change that can break it |
-| What a change comes to | `changed`, `changedFor` (`src/changing.ts`), by `writeChange` and `writeReasoned`, in whoever's transaction it is made |
-| Whether what is named is of its place's kind | `TAKES` (`src/addressees.ts`) |
-| Which kinds there are now | `kindKeys` (`src/kinds.ts`); what is said of one, `kindNow` of `slice/action-keeping` |
-| What day it is for the team | `today` (`src/state.ts`): the first and the last day it may be, where the profiles state no zone |
-| Which dates cite a law | the slot `lawCites`; `null` while it is empty, which reads as cited |
-| How far a reply has come to a step | the row of its entry in `tying` |
+| Fact                                                                                           | Answered by                                                                                                            |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| May this call act on this action, on this entry, in this project                               | `acting`, `actingOnEntry` (`src/linking.ts`), `projectRefused` (`src/state.ts`), asked in the transaction that writes  |
+| How an action stands, where it may move, what it discloses, what an entry answers, who is told | `slice/action-keeping`; nothing here works it out again                                                                |
+| What an action states when it starts: every refusal of it, and what would be kept              | `judged` (`src/stated.ts`), for `judgeStated`, `createAction` and `createFor`                                          |
+| May a claim that a norm was broken stand                                                       | `claimRefused` over `isCarried` (`src/basis.ts`), for the start and each change that can break it                      |
+| What a change comes to                                                                         | `changed`, `changedFor` (`src/changing.ts`), by `writeChange` and `writeReasoned`, in whoever's transaction it is made |
+| Whether what is named is of its place's kind                                                   | `TAKES` (`src/addressees.ts`)                                                                                          |
+| Which kinds there are now                                                                      | `kindKeys` (`src/kinds.ts`); what is said of one, `kindNow` of `slice/action-keeping`                                  |
+| What day it is for the team                                                                    | `today` (`src/state.ts`): the first and the last day it may be, where the profiles state no zone                       |
+| Which dates cite a law                                                                         | the slot `lawCites`; `null` while it is empty, which reads as cited                                                    |
+| How far a reply has come to a step                                                             | the row of its entry in `tying`                                                                                        |
 
 **What goes through states here.** An action, an entry, a sending, a promise and a mark of pressure are `slice/action-keeping`'s, and their tables stand there. Two things are this package's:
 
-| Thing | From | Moved by | To |
-|---|---|---|---|
-| a reply to an action started for a step (`tying`) | not there | the feed of actions tells that it was recorded | `to_tie` |
-| | `to_tie` | `recordProduct` ties it | `tied` |
-| | `to_tie` | the step is not there, or nobody has started it any more | `given_up`, for good |
-| | `to_tie` | the reply was taken back | gone from the table |
-| | `tied` | the reply was taken back, and `productWithdrawn` was given what `recordProduct` was | gone from the table |
-| the slot of what cites a law; that of a package's copies, by its name | empty | `registerLawCites`; `registerWordsCopied` | filled, for good |
+| Thing                                                                 | From      | Moved by                                                                            | To                   |
+| --------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------------- | -------------------- |
+| a reply to an action started for a step (`tying`)                     | not there | the feed of actions tells that it was recorded                                      | `to_tie`             |
+|                                                                       | `to_tie`  | `recordProduct` ties it                                                             | `tied`               |
+|                                                                       | `to_tie`  | the step is not there, or nobody has started it any more                            | `given_up`, for good |
+|                                                                       | `to_tie`  | the reply was taken back                                                            | gone from the table  |
+|                                                                       | `tied`    | the reply was taken back, and `productWithdrawn` was given what `recordProduct` was | gone from the table  |
+| the slot of what cites a law; that of a package's copies, by its name | empty     | `registerLawCites`; `registerWordsCopied`                                           | filled, for good     |
 
 The row of no entry holds how far the feed was read. The table leaves with no copy: in one put back it starts anew, and a product tied again ties nothing more.
 

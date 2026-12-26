@@ -37,6 +37,12 @@ export class State {
   instant(): Instant {
     return instantAt(this.given.clock.now(), "millisecond");
   }
+  /** A name that nothing else has. */
+  drawn(): string {
+    const bytes = new Uint8Array(16);
+    this.given.randomness.fill(bytes);
+    return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
   /** Rows a read answers; a statement the store refuses is a defect here. */
   rows(statement: Statement): readonly Row[] {
     return must(read(this.given.store, statement), "a statement");
@@ -48,6 +54,9 @@ export class State {
 }
 /** Runs a statement in a transaction. */
 export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => must(run(tx, statement), "a statement");
+
+/** How an action stands that has not ended. */
+export const UNDER_WAY: readonly C.ActionState[] = Object.freeze(["planned", "active", "awaiting"]);
 
 // ---- who may act ----
 

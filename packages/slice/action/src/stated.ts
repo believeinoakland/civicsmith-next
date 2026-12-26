@@ -12,7 +12,7 @@ import { addresseeOf } from "./addressees.ts";
 import { asWould, claimRefused, groundOf, isCarried, keptBasis, restsOf } from "./basis.ts";
 import { kindShown } from "./kinds.ts";
 import { ACTION_PARSE } from "./parsing.ts";
-import { actionSeen, actRefused, projectRefused, type State } from "./state.ts";
+import { actionSeen, actRefused, projectRefused, type State, UNDER_WAY } from "./state.ts";
 import { accept, atField, MAX, type Refusal, refuse, TEXT_MAX, wordingOf, wordingOrNull } from "./values.ts";
 
 type Refused = readonly WouldRefuse<C.StatedRefused>[];
@@ -174,7 +174,6 @@ function asWritten(value: object): unknown {
     Object.entries(value).map(([key, one]) => [key, typeof one === "object" ? asWritten(one) : one]),
   );
 }
-const UNDER_WAY: readonly C.ActionState[] = Object.freeze(["planned", "active", "awaiting"]);
 /** The actions to an office that have not ended, of those the call may see, the newest first. */
 function openWith(state: State, ctx: CallContext, office: string): readonly C.ActionId[] {
   const found: C.ActionBrief[] = [];

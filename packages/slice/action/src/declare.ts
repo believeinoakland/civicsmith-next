@@ -72,3 +72,21 @@ export const changeWithReason: typeof C.changeWithReason = act(
   "reasoned",
 );
 export const moveAction: typeof C.moveAction = act("move_action", PARSE.moveAction, "reasoned");
+export const recordNoResponse: typeof C.recordNoResponse = act(
+  "record_no_response",
+  PARSE.recordNoResponse,
+  "reversible",
+);
+export const recordReceipt: typeof C.recordReceipt = act("record_receipt", PARSE.recordReceipt, "reversible");
+export const takeBackEntry: typeof C.takeBackEntry = act("take_back_entry", PARSE.takeBackEntry, "reasoned");
+export const layOutReply: typeof C.layOutReply = act("lay_out_reply", PARSE.layOutReply, "reversible");
+export const sayNotQuotable: typeof C.sayNotQuotable = act("say_not_quotable", PARSE.sayNotQuotable, "reversible");
+export const linkArisen: typeof C.linkArisen = act("link_arisen", PARSE.linkArisen, "reversible");
+export const askFromAction: typeof C.askFromAction = act("ask_from_action", PARSE.askFromAction, "reversible");
+export const markReplyPressure: typeof C.markReplyPressure = act(
+  "mark_reply_pressure",
+  PARSE.markReplyPressure,
+  "reversible",
+);
+export const recordPromise: typeof C.recordPromise = act("record_promise", PARSE.recordPromise, "reversible");
+export const endPromise: typeof C.endPromise = act("end_promise", PARSE.endPromise, "reasoned");

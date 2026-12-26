@@ -21,7 +21,8 @@ import { type NormUnknown, normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { addresseeOf, copiedOf, copiesAddressee, partnersOf } from "./addressees.ts";
 import { claimRefused, dayOf, groundOf, isCarried, keptBasis, restsOf } from "./basis.ts";
-import { isLevel } from "./parsing.ts";
+import { isLevel, JOINING_PARSE } from "./parsing.ts";
+import { writeLayout } from "./replies.ts";
 import { acting, type State, writes } from "./state.ts";
 import {
   accept,
@@ -361,6 +362,40 @@ export async function changeWithReasonRun(
   args: Changing & { readonly change: C.ReasonedChange; readonly reason: C.Wording },
 ) {
   return state.transact(ctx, (tx) => answered(writeReasoned(state, tx, ctx, args)));
+}
+
+// ---- within another package's transaction ----
+
+/** No flow can be read here: a definition has to be waited for, and a transaction waits for nothing. Until
+ *  `substrate/calendar` answers one at once, a change that names a flow is refused, `progression_unknown`. */
+const NO_FLOW: Flows = new Map();
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export function changeIn(
+  state: State,
+  tx: Transaction,
+  ctx: CallContext,
+  asked: Parameters<typeof C.changeIn>[3],
+): ReturnType<typeof C.changeIn> {
+  const args = JOINING_PARSE.changeIn(asked);
+  if (!args.ok) return args;
+  const { action, seen, change, reason } = args.value;
+  switch (change.set) {
+    case "tier":
+    case "laws":
+    case "claims_breach":
+    case "confidential":
+    case "reply_owed":
+      return reason === null
+        ? refuse("text_malformed", atField("reason"))
+        : writeReasoned(state, tx, ctx, { action, seen, change, reason });
+  }
+  // A reason that would be kept nowhere is not taken.
+  if (reason !== null) return refuse("arguments_malformed");
+  if (change.set !== "layout") return writeChange(state, tx, ctx, { action, seen, change }, NO_FLOW);
+  const held = acting(state, ctx, action);
+  if (!held.ok) return held;
+  const laid = writeLayout(state, tx, ctx, { entry: change.entry, seen, claims: change.claims }, held.value.action);
+  return laid.ok ? accept(laid.value.held) : laid;
 }
 
 // ---- moving it ----
