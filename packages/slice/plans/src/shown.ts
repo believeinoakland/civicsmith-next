@@ -5,6 +5,7 @@ import { call } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { matterShown } from "./matters.ts";
+import { optionShown } from "./option-shown.ts";
 import { seenOf } from "./seen.ts";
 import { type Door, mattersSeen, Withheld } from "./sight.ts";
 import { writtenAt } from "./words.ts";
@@ -69,15 +70,16 @@ export async function planShown(door: Door): Promise<C.PlanShown> {
   const { rows, eyes } = door;
   const withheld = new Withheld();
   const matters = withheld.among(rows.matters, (matter) => eyes.seesMatter(matter));
-  const [about, kinds] = await Promise.all([
+  const [about, options, kinds] = await Promise.all([
     Promise.all(matters.map((matter) => matterShown(door, matter, withheld))),
+    Promise.all(rows.options.map((option) => optionShown(door, option, withheld))),
     kindsOfWork(door, withheld),
   ]);
   return {
     ...headOf(door, withheld.is),
     kindsOfWork: kinds,
     about,
-    options: [],
+    options,
     scenarios: [],
     checks: [],
     marks: [],

@@ -9,7 +9,7 @@ import type { QuestionState } from "@civicsmith/slice-inquiry";
 import { barOf, stanceOf } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import type { DoneAbout, GroundOf, LiveOf } from "./answers.ts";
-import { doneFor, standsOf } from "./done.ts";
+import { doneFor, doneNow, standsOf } from "./done.ts";
 import type { MatterHeld } from "./rows.ts";
 import type { Door, Eyes, Withheld } from "./sight.ts";
 import { type AboutHeld, accept, everyItem, naming, PLANS_PAGE_MAX, refuse } from "./values.ts";
@@ -72,16 +72,23 @@ async function isShort(
   const each = await Promise.all(rests.map((finding) => short(eyes.ctx, project, finding)));
   return each.includes(true) || (withheld || each.includes(null) ? null : false);
 }
+/** Whether a matter that the door sees may be an infraction: of a suspected one, what a member said; of a determined one,
+ *  what the member found, though it reads undetermined now. */
+export function infractionOf({ eyes }: Door, { about, infraction }: MatterHeld): boolean {
+  if ("question" in about) return infraction;
+  const outcome = eyes.outcome(about);
+  if (outcome === null) throw new TypeError("plans: a matter was read that the call may not see");
+  return outcome.determined !== "compliant";
+}
 // canon:mfsxfm — Action plan
 export const groundOf: GroundOf = (door, matter) =>
   door.eyes.once(`ground ${matter.matter}`, async (): ReturnType<GroundOf> => {
     const { about } = matter;
-    if ("question" in about) return { support: "hypothetical", infraction: matter.infraction };
+    if ("question" in about) return { support: "hypothetical", infraction: infractionOf(door, matter) };
     const held = door.eyes.determination(about.determination);
     const outcome = door.eyes.outcome(about);
     if (held === null || outcome === null) throw new TypeError("plans: a matter was read that the call may not see");
-    // What the member found, though it reads undetermined now.
-    const infraction = outcome.determined !== "compliant";
+    const infraction = infractionOf(door, matter);
     if (outcome.outcome === "undetermined") return { support: "undetermined", infraction };
     const short = await isShort(door, held.rests, held.withheld);
     return { support: short === null ? "undetermined" : short ? "short" : "established", infraction };
@@ -120,6 +127,10 @@ export function offersOf(infraction: boolean, about: DoneAbout): readonly C.Stan
     ...(recognized ? ([{ offer: "recognition" }] as const) : []),
   ];
 }
+
+/** Which offers stand for a matter that the door sees, answered at once. */
+export const offeredNow = (door: Door, matter: MatterHeld): readonly C.StandingOffer["offer"][] =>
+  offersOf(infractionOf(door, matter), { ...doneNow(door, matter), moves: null }).map(({ offer }) => offer);
 
 // ---- how it is read ----
 

@@ -1,0 +1,221 @@
+// A date an option hangs on: when it is due now, whether it is one on the clock of the option's action, how it is read,
+// and the reminders members ask for of it. A day is worked out at each reading and kept nowhere.
+import { due, setBy } from "@civicsmith/found-civil-time";
+import { compareInstants, type Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type ClockHeld, courseOf } from "@civicsmith/slice-action-dates";
+import { type DueAsk, type DueDate, dueDate } from "@civicsmith/substrate-calendar";
+import type { AsJson } from "@civicsmith/substrate-entities";
+import type * as C from "../contract.ts";
+import type { ArgsOf } from "./declare.ts";
+import type { DateHeld, Named, OptionHeld, PlanRows, StatesHeld } from "./rows.ts";
+import { type Door, doorOf, type Eyes, inSession, Withheld } from "./sight.ts";
+import { judgeAhead, runIn, type State } from "./state.ts";
+import { OPTION_VERSION, REMINDER } from "./tables.ts";
+import { accept, isObject, naming, refuse, telling } from "./values.ts";
+import { writtenAt } from "./words.ts";
+
+// ---- what a basis names ----
+
+/** The text at a path of a basis, `null` where there is none. It takes a basis from a proposal as well, which nobody has
+ *  judged for the call. */
+function idAt(basis: unknown, ...path: readonly string[]): string | null {
+  const at = path.reduce<unknown>((value, key) => (isObject(value) ? value[key] : undefined), basis);
+  return typeof at === "string" ? at : null;
+}
+/** The event a basis counts from or comes before. */
+const eventOf = (basis: unknown): string | null => idAt(basis, "precedes") ?? idAt(basis, "anchor", "event");
+/** The document whose passage states the day, `null` for a basis that cites none. */
+export const citedBy = (basis: unknown): string | null => idAt(basis, "cites", "document");
+/** Everything a basis names that a call may not see. */
+export function namedBy(basis: unknown): readonly Named[] {
+  const named = (kind: Named["kind"], id: string | null): readonly Named[] => (id === null ? [] : [{ kind, id }]);
+  return [
+    ...named("event", eventOf(basis)),
+    ...named("document", citedBy(basis)),
+    ...named("entity", idAt(basis, "office")),
+    ...named("reply", idAt(basis, "said")),
+  ];
+}
+
+// ---- when it is due ----
+
+/** The words of a dependency's basis, `null` where the call isn't given them or it has none. */
+const whyOf = (rows: PlanRows, eyes: Eyes, { why }: DateHeld): string | null =>
+  why === null ? null : writtenAt(rows, eyes, why).words;
+
+/** The date a basis gives now, by what the call may see; `null` where the event it goes by is withheld. One that can't
+ *  be counted any more, its rule or its office having gone, is undetermined. */
+// canon:qd7rb1 — Computed dates are derived, never stored, and no deadline is invented
+function counted(rows: PlanRows, eyes: Eyes, date: DateHeld): DueDate | null {
+  const { basis } = date;
+  // A day the other side stated is its own, which no law sets, as `slice/action-dates` tells one.
+  if (basis.basis === "other_side") return due({ basis: "commitment", date: basis.date, citation: null });
+  const ask: DueAsk = basis.basis === "dependency" ? { ...basis, why: whyOf(rows, eyes, date) ?? "" } : basis;
+  const event = eventOf(basis);
+  if (event !== null && !eyes.sees({ kind: "event", id: event }, rows)) return null;
+  const answer = dueDate(eyes.state.given.calendar, eyes.ctx, ask);
+  if (answer.ok) return answer.value;
+  const gone = answer.code === "event_unknown" || answer.code === "when_stale";
+  const why = gone
+    ? ({ code: "event_unresolved", fills: event === null ? {} : { event } } as const)
+    : ({ code: "computation_absent", fills: "rule" in basis ? { computation: basis.rule } : {} } as const);
+  return { undetermined: true, code: "fact_absent", why, ...setBy(ask) };
+}
+
+const CERTAIN: ReadonlySet<string> = new Set(["day", "minute", "second"]);
+/** The one day a date falls on, or `null` where it is uncertain or can't be told. */
+export function certainDay(date: AsJson<DueDate> | DueDate | null): string | null {
+  if (date === null || !("due" in date) || "candidates" in date.due) return null;
+  const { value, precision } = date.due;
+  return CERTAIN.has(precision) ? value.slice(0, 10) : null;
+}
+
+/** How an entry of a clock stands while it is neither settled nor taken back, and its day can be told. */
+const NOT_SETTLED: ReadonlySet<string> = new Set<ClockHeld["stands"]>(["pending", "possibly_overdue", "overdue"]);
+/** The entry of the option's action that is the same date: due the same certain day and not settled, the first stated
+ *  where several are; `null` where there is none that the call sees. */
+// canon:xenz0n — One date gives one reminder
+function onClock({ rows, eyes }: Door, option: OptionHeld, date: DueDate | null): ClockHeld | null {
+  const action = rows.actionOf(option);
+  const day = certainDay(date);
+  if (action === null || day === null || eyes.action(action) === null) return null;
+  const course = eyes.once(`course ${action}`, () => courseOf(eyes.state.given.dates, eyes.ctx, action));
+  if (!course.ok) return null;
+  return (
+    course.value.dates
+      .filter((entry) => NOT_SETTLED.has(entry.stands) && certainDay(entry.due) === day)
+      .toSorted((one, other) => compareInstants(one.at, other.at))[0] ?? null
+  );
+}
+
+/** A date as it is now for a door: when it is due, `null` where that turns on an event withheld, and the entry of its
+ *  action's clock that is the same date, or `null`. */
+export type DateNow = { readonly due: DueDate | null; readonly clock: ClockHeld | null };
+export function dateNow(door: Door, option: OptionHeld, date: DateHeld): DateNow {
+  const now = counted(door.rows, door.eyes, date);
+  return { due: now, clock: onClock(door, option, now) };
+}
+
+// ---- how it is read ----
+
+/** The date without the passage it was taken from, for a call that may not see that. */
+const uncited = (date: DueDate): DueDate =>
+  "trace" in date && "citation" in date.trace
+    ? ({ ...date, trace: { ...date.trace, citation: null } } as DueDate)
+    : date;
+
+/** A date as a call reads it. Its reminder is the caller's own, there or here, and none is told to a call that a
+ *  published case alone let in. */
+// canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
+export function dateShown(door: Door, option: OptionHeld, date: DateHeld, withheld: Withheld): C.OptionDate {
+  const { rows, eyes } = door;
+  const { due: now, clock } = dateNow(door, option, date);
+  const whole = namedBy(date.basis).every((named) => eyes.sees(named, rows));
+  if (!whole) withheld.note();
+  const why = whyOf(rows, eyes, date);
+  const basis = date.basis.basis === "dependency" ? (why === null ? null : { ...date.basis, why }) : date.basis;
+  const reminder = clock?.reminder ?? reminderOf(eyes.state, option.option, date.date, eyes.ctx.caller);
+  return {
+    date: date.date,
+    says: writtenAt(rows, eyes, date.says),
+    basis: (whole ? basis : null) as C.OptionDate["basis"],
+    due: (now === null || whole ? now : uncited(now)) as C.OptionDate["due"],
+    onClock: clock?.clock ?? null,
+    reminder: door.reads === "sees" ? reminder : null,
+  };
+}
+
+// ---- reminders ----
+
+/** The day a member asked here to be reminded of a date, or `null`. */
+export function reminderOf(state: State, option: string, date: string, member: Actor): string | null {
+  const [row] = state.rows(
+    sql`SELECT on_day FROM ${REMINDER} WHERE option = ${option} AND date = ${date} AND member = ${member}`,
+  );
+  return row === undefined ? null : String(row.on_day);
+}
+/** Takes off a member's reminder of a date, answered or not. */
+export const dropReminder = (tx: Transaction, option: string, date: string, member: Actor): void =>
+  void runIn(tx, sql`DELETE FROM ${REMINDER} WHERE option = ${option} AND date = ${date} AND member = ${member}`);
+
+/** A date of an option by its key, as the option is written now; or, where it has it no longer, by its last words. */
+function dateOf(
+  rows: PlanRows,
+  option: OptionHeld,
+  key: string,
+): { readonly date: DateHeld; readonly has: boolean } | null {
+  const its = option.states.dates.find(({ date }) => date === key);
+  if (its !== undefined) return { date: its, has: true };
+  for (const row of rows.state.rows(
+    sql`SELECT states FROM ${OPTION_VERSION} WHERE option = ${option.option} ORDER BY version DESC`,
+  )) {
+    const last = (JSON.parse(String(row.states)) as StatesHeld).dates.find(({ date }) => date === key);
+    if (last !== undefined) return { date: last, has: false };
+  }
+  return null;
+}
+type RemindRefused = C.ReminderRefused | C.DateOnClock | "day_malformed";
+/** Keeps the day a member asks to be reminded of a date, in place of any they had, or refuses. It is judged and written
+ *  at once, in the caller's transaction, so that no reminder is kept beside one that has moved to the clock. `as` is
+ *  what the team does with the option once the act is done. */
+// canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
+export function remindOf(
+  tx: Transaction,
+  door: Door,
+  asked: { readonly option: OptionHeld; readonly date: string; readonly on: string; readonly as: C.Disposition },
+): Outcome<true, RemindRefused, OffendingItems> {
+  const { rows, eyes } = door;
+  const { option, date, on, as } = asked;
+  const refused = (facts: Readonly<Record<string, string>>) =>
+    refuse("reminder_refused", { ...naming(option.option), ...telling({ date, ...facts }) });
+  if (rows.is === "closed") return refused({ state: rows.is });
+  if (as !== "chosen") return refused({ state: as });
+  const held = dateOf(rows, option, date);
+  if (held?.has !== true) return refused({});
+  const { clock } = dateNow(door, option, held.date);
+  if (clock !== null) return refuse("date_on_clock", { ...naming(clock.action), ...telling({ clock: clock.clock }) });
+  const ahead = judgeAhead(eyes.state, on, "on");
+  if (!ahead.ok) return ahead;
+  runIn(
+    tx,
+    sql`INSERT INTO ${REMINDER} (option, date, member, plan, on_day, asked_at) VALUES (${option.option}, ${date}, ${eyes.ctx.caller}, ${rows.plan}, ${on}, ${eyes.state.instant()}) ON CONFLICT (option, date, member) DO UPDATE SET on_day = excluded.on_day, asked_at = excluded.asked_at`,
+  );
+  return accept(true);
+}
+
+/** Where a member asks for a reminder, or for none: their own act on their own request, which asks no capability and
+ *  tells the plan nothing. */
+// canon:n6t54g — A reminder is a record of a member's request, never part of the action's document
+export async function remindRun(
+  state: State,
+  ctx: CallContext,
+  { plan, option: id, date, on }: ArgsOf<typeof C.remindMeOfOption>,
+): Promise<
+  Outcome<
+    { readonly date: C.OptionDate },
+    "not_a_session" | C.PlanUnknown | C.OptionUnknown | RemindRefused,
+    OffendingItems
+  >
+> {
+  if (!inSession(ctx)) return refuse("not_a_session");
+  const read = () => {
+    const door = doorOf(state, ctx, plan);
+    return door?.reads === "sees" ? door : null;
+  };
+  return state.transact(ctx, (tx): Awaited<ReturnType<typeof remindRun>> => {
+    const door = read();
+    if (door === null) return refuse("plan_unknown");
+    const option = door.rows.option(id);
+    if (option === null) return refuse("option_unknown", naming(id));
+    const held = dateOf(door.rows, option, date);
+    if (held === null) return refuse("reminder_refused", { ...naming(id), ...telling({ date }) });
+    if (on === null) dropReminder(tx, id, date, ctx.caller);
+    else {
+      const kept = remindOf(tx, door, { option, date, on, as: door.rows.dispositionOf(option) });
+      if (!kept.ok) return kept;
+    }
+    return accept({ date: dateShown(read() ?? door, option, held.date, new Withheld()) });
+  });
+}

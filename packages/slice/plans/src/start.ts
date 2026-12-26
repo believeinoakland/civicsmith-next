@@ -6,8 +6,11 @@ import type * as C from "../contract.ts";
 import { changeRun, openRun } from "./changing.ts";
 import * as D from "./declare.ts";
 import { expungeRun } from "./expunge.ts";
+import { remindRun } from "./option-dates.ts";
+import { decideRun, writeRun } from "./options.ts";
 import { rowsOf, rowsOfMatter } from "./rows.ts";
 import { doorOf } from "./sight.ts";
+import { beforeRun, startRun } from "./starting.ts";
 import { State } from "./state.ts";
 import { PLAN_TYPES } from "./surface.ts";
 import { accept, refuse } from "./values.ts";
@@ -62,6 +65,11 @@ export const startPlans: typeof C.startPlans = (start) => {
   const provided = [
     provide(D.openPlan, D.PARSE.openPlan, openRun),
     provide(D.changePlan, D.PARSE.changePlan, changeRun),
+    provide(D.writeOption, D.PARSE.writeOption, writeRun),
+    provide(D.decideOptions, D.PARSE.decideOptions, decideRun),
+    provide(D.remindMeOfOption, D.PARSE.remindMeOfOption, remindRun),
+    provide(D.beforeStartingOption, D.PARSE.beforeStartingOption, beforeRun),
+    provide(D.startOption, D.PARSE.startOption, startRun),
     provide(D.expungeFromPlan, D.PARSE.expungeFromPlan, expungeRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);

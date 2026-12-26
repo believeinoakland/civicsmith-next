@@ -3,35 +3,45 @@ import assert from "node:assert/strict";
 import { AUTHORITY_PACKAGE, projectMarks } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { provideOp } from "@civicsmith/kernel-ops";
-import { allocateId, sql } from "@civicsmith/kernel-store";
+import { sql } from "@civicsmith/kernel-store";
+import type { ActionId } from "@civicsmith/slice-action";
+import { ENTITIES_PACKAGE, registerEntityRows } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { world as begin, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { type ArgsOf, world as begin, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { inquiriesOf } from "@civicsmith/world/slice-inquiry";
 import { calendarOf } from "@civicsmith/world/substrate-calendar";
+import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { determinationsOf, stancesOf } from "@civicsmith/world-actions";
 import {
+  type Disposition,
+  decideOptions,
   type MatterAsked,
-  OPTION_ID,
+  type OptionAsked,
+  type OptionShown,
   openPlan,
   PLAN_TYPES,
   PLANS_PACKAGE,
   type PlanId,
   type PlanShown,
+  startOption,
   startPlans,
+  writeOption,
 } from "../../contract.ts";
 import { planShown } from "../../src/shown.ts";
 import { doorOf } from "../../src/sight.ts";
-import { appendTo, runIn, State } from "../../src/state.ts";
-import { OPTION, OPTION_VERSION } from "../../src/tables.ts";
+import { runIn, State } from "../../src/state.ts";
+import { MARK } from "../../src/tables.ts";
 import { beginAct } from "../../src/words.ts";
+import { breathe } from "./deeds.ts";
 import { absent, actionsOf, datesOf, escalationsOf, filingsOf, holdsOf } from "./family.ts";
 
 export const plansOf = starter("slice-plans", (w: World) => {
   const own = w.holds(PLANS_PACKAGE);
   const { authority } = w;
+  value(registerEntityRows(entitiesOf(w), w.holds(ENTITIES_PACKAGE).record()));
   return value(
     startPlans({
       store: own.store,
@@ -129,28 +139,96 @@ export async function reads(w: World, plan: string, who: Who = "ann"): Promise<P
   return planShown(door);
 }
 
-/** An option of a plan, chosen, that started an action already held. It stands in for the acts of options. */
+// ---- options ----
+
+/** What an option states where a case says nothing else: something the team would do itself. */
+export const option = (serves: readonly string[], states: Partial<OptionAsked> = {}): OptionAsked => ({
+  ...{ summary: words("Write to the office"), detail: null, category: "other", serves, to: null, dates: [] },
+  ...{ tier: null, lobbies: null, takesUp: null },
+  ...states,
+});
+/** The option as the plan's page has it. */
+export const read = async (w: World, plan: string, id: string, who: Who = "ann"): Promise<OptionShown> =>
+  (await reads(w, plan, who)).options.find((one) => one.option === id) ?? assert.fail("the option isn't read");
+/** What a member asks who writes an option over the plan as they read it now. */
+export const writing = async (
+  w: World,
+  plan: string,
+  states: OptionAsked,
+  again: string | null = null,
+  who: Who = "ann",
+) => ({
+  ...{ plan, seen: (await reads(w, plan, who)).seen, option: again, states },
+  reason: again === null ? null : words("We know more now."),
+});
+export async function writes(
+  w: World,
+  plan: string,
+  states: OptionAsked,
+  again: string | null = null,
+  who: Who = "ann",
+) {
+  await breathe();
+  return (await w.done(who, writeOption, await writing(w, plan, states, again, who))).option;
+}
+type Remind = ArgsOf<typeof decideOptions>["remind"];
+export const deciding = async (
+  w: World,
+  plan: string,
+  options: readonly string[],
+  as: Disposition,
+  remind: Remind = [],
+  who: Who = "ann",
+) => ({ plan, seen: (await reads(w, plan, who)).seen, options, as, why: words("So we decided."), remind });
+export async function decides(...asked: Parameters<typeof deciding>) {
+  await breathe();
+  const [w, , , , , who = "ann"] = asked;
+  return (await w.done(who, decideOptions, await deciding(...asked))).options;
+}
+type Starting = ArgsOf<typeof startOption>["states"];
+export const starting = async (
+  w: World,
+  plan: string,
+  id: string,
+  to: Starting["to"],
+  states: Partial<Starting> = {},
+  who: Who = "ann",
+) => ({
+  ...{ plan, seen: (await reads(w, plan, who)).seen, option: id, whyFirst: words("The lease is signed tomorrow.") },
+  states: {
+    ...{ kind: "other", name: words("The lease of the pier"), asks: null, to, rests: [], claimsBreach: false },
+    ...{ override: null, replyOwed: null, follows: null, forStep: null },
+    ...states,
+  },
+});
+/** An option of a plan, written, chosen and started, that addresses the office that acted and claims its breach. */
 export async function started(
   w: World,
   plan: string,
-  { serves, action }: { readonly serves: readonly string[]; readonly action: string },
-): Promise<void> {
-  const ctx = await w.as("ann");
+  serves: readonly string[],
+  { office, determination }: { readonly office: string; readonly determination: string },
+): Promise<ActionId> {
+  const to = { is: "office", office } as const;
+  const { option: id } = await writes(w, plan, option(serves, { to }));
+  await decides(w, plan, [id], "chosen");
+  const says = { rests: [{ on: { determination }, as: "rests_on" }], claimsBreach: true, replyOwed: true } as const;
+  await breathe();
+  return (await w.done("ann", startOption, await starting(w, plan, id, to, says))).action;
+}
+/** A mark on an option after a reply, as the consumer puts one. It stands in for the consumer. */
+export async function marked(w: World, plan: string, id: string, reply: string): Promise<void> {
   const state = State.of(plansOf(w));
   value(
-    state.transact(ctx, (tx) => {
-      const begin = () => beginAct(tx, state, plan as PlanId, ctx.caller, state.instant());
-      const wrote = begin();
-      const option = value(allocateId(tx, OPTION_ID, 2026, null));
-      const summary = wrote.write("summary", { words: "Write to the office", drafted: null });
-      wrote.done("option_written", { on: option, said: { version: 1 }, why: summary });
-      const start = begin().done("option_started", { on: action, said: { option }, why: null });
-      const nothing = { detail: null, to: null, dates: [], tier: null, lobbies: null, takesUp: null };
-      const states = JSON.stringify({ summary, category: "other", serves, ...nothing });
-      appendTo(tx, OPTION_VERSION, { option, version: 1, plan, act: wrote.act, states });
+    state.transact(null, (tx) => {
+      const said = { reply, marks: "date_changed", which: id } as const;
+      const act = beginAct(tx, state, plan as PlanId, null, state.instant()).done("marked", {
+        on: id,
+        said,
+        why: null,
+      });
       runIn(
         tx,
-        sql`INSERT INTO ${OPTION} (option, plan, version, started, origin, act) VALUES (${option}, ${plan}, 1, ${start}, ${'{"from":"member"}'}, ${wrote.act})`,
+        sql`INSERT INTO ${MARK} (plan, reply, marks, which, act, turned_on) VALUES (${plan}, ${reply}, 'date_changed', ${id}, ${act}, '[]')`,
       );
       return { ok: true as const, value: true };
     }),

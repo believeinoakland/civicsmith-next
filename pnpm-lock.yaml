@@ -9479,6 +9479,9 @@ importers:
       '@civicsmith/substrate-obligations':
         specifier: workspace:*
         version: link:../../substrate/obligations
+      '@civicsmith/substrate-organisations':
+        specifier: workspace:*
+        version: link:../../substrate/organisations
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../substrate/time
@@ -9663,9 +9666,6 @@ importers:
       '@civicsmith/substrate-norm-binding':
         specifier: workspace:*
         version: link:../../substrate/norm-binding
-      '@civicsmith/substrate-organisations':
-        specifier: workspace:*
-        version: link:../../substrate/organisations
       '@civicsmith/substrate-people':
         specifier: workspace:*
         version: link:../../substrate/people

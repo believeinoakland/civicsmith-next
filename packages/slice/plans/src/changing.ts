@@ -14,7 +14,7 @@ import { judgeAbout } from "./matters.ts";
 import { type MatterHeld, type PlanRows, type WordsAt } from "./rows.ts";
 import { planShown } from "./shown.ts";
 import { callRefused, doorOf, Eyes, mattersSeen } from "./sight.ts";
-import { PLAN_MOVES, type PlanMove, runIn, type State } from "./state.ts";
+import { judgeAhead, PLAN_MOVES, type PlanMove, runIn, type State } from "./state.ts";
 import { beginPlan, move, tellRecord } from "./surface.ts";
 import { MATTER, MATTER_KEY, PLAN } from "./tables.ts";
 import {
@@ -229,13 +229,6 @@ function judgeRhythm(state: State, { rule, from }: { readonly rule: string; read
   const expanded = expandRecurrence({ rrule: rule, dtstart: day, zone, from: day, to: day });
   return "refused" in expanded ? refuse("rhythm_malformed", telling({ field: "rule" })) : accept(true as const);
 }
-/** The day to look again, which is ahead; where the team has stated no zone no day can be told from today. */
-function judgeAhead(state: State, day: string | null) {
-  const today = state.today();
-  const ahead = day === null || (isCalendarDate(day) && (today === null || day > today));
-  return ahead ? accept(true as const) : refuse("day_malformed", telling({ field: "lookAgain" }));
-}
-
 const CHANGE: { readonly [K in C.PlanChange["set"]]: (working: Changing, change: Change<K>) => Changed } = {
   title: ({ act, rows, tx, why }, { title }) => {
     const words = textOf(title, PLAN_MAX.title, "title", "line");
@@ -319,7 +312,7 @@ const CHANGE: { readonly [K in C.PlanChange["set"]]: (working: Changing, change:
     return accept(true);
   },
   paused: (working, { lookAgain }) => {
-    const judged = judgeAhead(working.state, lookAgain);
+    const judged = judgeAhead(working.state, lookAgain, "lookAgain");
     return judged.ok ? moved(working, "paused", lookAgain) : judged;
   },
   resumed: (working) => moved(working, "resumed", null),

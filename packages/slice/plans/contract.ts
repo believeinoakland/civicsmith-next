@@ -196,16 +196,27 @@ import type {
 } from "@civicsmith/substrate-obligations";
 import type { EventUnknown, Time } from "@civicsmith/substrate-time";
 import {
+  beforeStartingOption as beforeStartingOptionImpl,
   changePlan as changePlanImpl,
+  decideOptions as decideOptionsImpl,
   expungeFromPlan as expungeFromPlanImpl,
   MATTER_ID as MATTER_IDImpl,
   OPTION_ID as OPTION_IDImpl,
   openPlan as openPlanImpl,
   PLAN_ID as PLAN_IDImpl,
   PLANS_PACKAGE as PLANS_PACKAGEImpl,
+  remindMeOfOption as remindMeOfOptionImpl,
   SCENARIO_ID as SCENARIO_IDImpl,
+  startOption as startOptionImpl,
+  writeOption as writeOptionImpl,
 } from "./src/declare.ts";
 import { plansExpungedUnderHold as plansExpungedUnderHoldImpl } from "./src/expunge.ts";
+import { adoptInto as adoptIntoImpl, judgeOption as judgeOptionImpl } from "./src/options.ts";
+import {
+  adoptedProposal as adoptedProposalImpl,
+  optionSeen as optionSeenImpl,
+  plansResting as plansRestingImpl,
+} from "./src/proposals.ts";
 import { PLANS_READINGS as PLANS_READINGSImpl } from "./src/readings.ts";
 import { planAt as planAtImpl } from "./src/sight.ts";
 import {
@@ -760,7 +771,7 @@ export type OptionShown = {
  *  wording changed since. A date given by its key keeps its reminders and its marks; one left out keeps a reminder
  *  asked for, which comes with its last words and is taken off by its key. Rung: reversible. */
 // canon:mqv3vn — What the team chose changes only by a member's act
-export declare const writeOption: Op<
+export const writeOption: Op<
   {
     readonly plan: string;
     readonly seen: string;
@@ -771,7 +782,7 @@ export declare const writeOption: Op<
   { readonly option: OptionShown },
   ActRefused | PlanMoved | OptionUnknown | OptionStarted | ReasonMissing | OptionRefused,
   "authored"
->;
+> = writeOptionImpl;
 /** A day to be reminded is given for a date that is none of the option's, or while the option is not chosen or the
  *  plan is closed. To ask for none is refused for neither, nor for a date the option has no longer. */
 export type ReminderRefused = "reminder_refused";
@@ -786,7 +797,7 @@ export type DateOnClock = "date_on_clock";
 // canon:wksh9p — An option left unticked is undecided, and declining one is an act with a reason
 // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
 // canon:6yerxn — A member takes every act that commits the team
-export declare const decideOptions: Op<
+export const decideOptions: Op<
   {
     readonly plan: string;
     readonly seen: string;
@@ -798,7 +809,7 @@ export declare const decideOptions: Op<
   { readonly options: readonly OptionShown[] },
   ActRefused | PlanMoved | OptionUnknown | ReasonMissing | ReminderRefused | DateOnClock | DayMalformed,
   "authored"
->;
+> = decideOptionsImpl;
 /** Takes an option's date, and the day the caller asks to be reminded of it, or `null` for none, in place of any
  *  they had; it answers a reminder that came too. A reminder is the member's own request and comes as they asked,
  *  though the option was decided otherwise since or the plan was closed: they take it off here, whatever became of
@@ -808,12 +819,12 @@ export declare const decideOptions: Op<
 // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
 // canon:xenz0n — One date gives one reminder
 // canon:n6t54g — A reminder is a record of a member's request, never part of the action's document
-export declare const remindMeOfOption: Op<
+export const remindMeOfOption: Op<
   { readonly plan: string; readonly option: string; readonly date: string; readonly on: string | null },
   { readonly date: OptionDate },
   ArgumentsMalformed | NotASession | PlanUnknown | OptionUnknown | ReminderRefused | DateOnClock | DayMalformed,
   "authored"
->;
+> = remindMeOfOptionImpl;
 /** The option is not chosen. */
 export type OptionNotChosen = "option_not_chosen";
 /** The option addresses nobody, so it starts no action: it is prepared, and marked done. */
@@ -832,7 +843,7 @@ export type StartRefused = OptionUnknown | OptionNotChosen | OptionStarted | Opt
  *  withheld; and every code by which the plan would refuse it. What the action itself would do and refuse is
  *  `beforeStarting` of `slice/action-dates`, given the same. */
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
-export declare const beforeStartingOption: Op<
+export const beforeStartingOption: Op<
   { readonly plan: string; readonly option: string },
   {
     readonly states: Pick<ActionAsked, "to" | "rests">;
@@ -841,7 +852,7 @@ export declare const beforeStartingOption: Op<
   },
   ArgumentsMalformed | PlanUnknown | OptionUnknown,
   "look"
->;
+> = beforeStartingOptionImpl;
 /** Takes a chosen option, how the plan read, what its action states but for the project, which is the plan's, and
  *  why it goes before documenting the matter, or `null`; and starts it, once, in one commit with the option
  *  (`createFor` of `slice/action`), or refuses as that does. The action shows the plan and the option, and never
@@ -853,7 +864,7 @@ export declare const beforeStartingOption: Op<
 // canon:ar4tyb — The machine's disclosure stays on a suggestion and the option adopted from it, never on the actions or filings that follow
 // canon:r366w0 — Documenting is first and the default, never a gate, and a member who takes another step first records why
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
-export declare const startOption: Op<
+export const startOption: Op<
   {
     readonly plan: string;
     readonly seen: string;
@@ -864,7 +875,7 @@ export declare const startOption: Op<
   { readonly action: ActionId; readonly dates: readonly OptionDate[] },
   ActRefused | PlanMoved | StartRefused | StatedRefused | ActionUnknown,
   "authored"
->;
+> = startOptionImpl;
 /** A mark the machine puts on a plan after a reply (rule: how a mark stands): an option's date changed; what it
  *  rests on changed; a phase's start now holds; or the routes the profile's guide gives next after such a reply, in
  *  its order. `because` is the reply after which the change was found, which need not have caused it. It decides
@@ -1380,15 +1391,16 @@ export declare const repliesThatMarked: (
 ) => PlansPage<{ readonly plan: PlanId; readonly reply: EntryId; readonly at: Instant }>;
 /** Takes the handle, the call's context, a plan and what an option would state, and returns that it may be written
  *  there, or refuses as `writeOption` would. It answers at once. */
-export declare const judgeOption: (
+export const judgeOption: (
   plans: Plans,
   ctx: CallContext,
   plan: PlanId,
   states: OptionAsked,
-) => Outcome<true, OptionRefused, OffendingItems>;
+) => Outcome<true, OptionRefused, OffendingItems> = judgeOptionImpl;
 /** Takes the same, and returns whether the call may see everything that it names, one that was taken off the plan or
  *  is held no longer being no reason to say otherwise. */
-export declare const optionSeen: (plans: Plans, ctx: CallContext, plan: PlanId, states: OptionAsked) => boolean;
+export const optionSeen: (plans: Plans, ctx: CallContext, plan: PlanId, states: OptionAsked) => boolean =
+  optionSeenImpl;
 /** What an option was adopted from: the proposal, whole as it was proposed; whether the assistant proposed it, with
  *  its run and the versions of the instructions that run was told, each `null` where there is none or it could not
  *  be read; and how it was taken up. */
@@ -1404,14 +1416,14 @@ export type AdoptedFrom = {
  *  plan, what the option states and what it was adopted from; and writes it, undecided, as `writeOption` writes a
  *  new one, keeping the proposal's text beside it from then on; or refuses. It waits for nothing. */
 // canon:peqeqq — A suggestion is kept apart and labeled as the machine's, and becomes an option only when a member adopts it
-export declare const adoptInto: (
+export const adoptInto: (
   plans: Plans,
   tx: Transaction,
   ctx: CallContext,
   plan: PlanId,
   states: OptionAsked,
   from: AdoptedFrom,
-) => Outcome<OptionId, ActRefused | OptionRefused, OffendingItems>;
+) => Outcome<OptionId, ActRefused | OptionRefused, OffendingItems> = adoptIntoImpl;
 /** Takes the handle, the call's context and a plan, and answers it as `readActionPlan` does. */
 export declare const planWhole: (
   plans: Plans,
@@ -1422,15 +1434,16 @@ export declare const planWhole: (
  *  expunged or while the call may not see all it names, or `null` for one adopted from no proposal, or that the call
  *  may not see. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export declare const adoptedProposal: (
+export const adoptedProposal: (
   plans: Plans,
   ctx: CallContext,
   option: OptionId,
-) => { readonly proposed: OptionProposal; readonly gone: null } | { readonly gone: "expunged" | "withheld" } | null;
+) => { readonly proposed: OptionProposal; readonly gone: null } | { readonly gone: "expunged" | "withheld" } | null =
+  adoptedProposalImpl;
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
  *  some projects (`registerRestingReader`): the plans seen by somebody outside those projects of which an option's
  *  date, or one in the text of the proposal it was adopted from, cites one of the documents. */
-export declare const plansResting: (plans: Plans) => RestingReader;
+export const plansResting: (plans: Plans) => RestingReader = plansRestingImpl;
 /** Takes the handle, and returns how a matter stands with whoever sees none of some projects, for `standsOutside` of
  *  `kernel/passages`, under the prefix `MATTER`: as its plan and what it is about stand. Internal: it applies no
  *  sight. */

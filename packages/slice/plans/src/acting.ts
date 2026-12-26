@@ -21,6 +21,7 @@ export type Working = {
   readonly tx: Transaction;
   readonly state: State;
   readonly ctx: CallContext;
+  readonly door: Door;
   readonly rows: PlanRows;
   readonly eyes: Eyes;
   readonly at: Instant;
@@ -46,6 +47,26 @@ function judged(
   return stillSo || overStale === true ? accept({ door, stillSo }) : refuse("plan_moved");
 }
 
+type Asked = { readonly plan: string; readonly seen?: string; readonly overStale?: true };
+/** Runs an act on a plan in a transaction that is open, another package's too, and waits for nothing: judged, written,
+ *  told to the record. What it refuses its caller undoes. */
+export function actWithin<R, K extends string>(
+  tx: Transaction,
+  state: State,
+  ctx: CallContext,
+  asked: Asked & { readonly write: (working: Working) => Outcome<R, K, OffendingItems> },
+): Outcome<R, K | DoorRefused, OffendingItems> {
+  const now = judged(state, ctx, asked);
+  if (!now.ok) return now;
+  const { door, stillSo } = now.value;
+  const { rows, eyes } = door;
+  const at = state.instant();
+  const begin = () => beginAct(tx, state, rows.plan, ctx.caller, at);
+  const written = asked.write({ tx, state, ctx, door, rows, eyes, at, stillSo, begin });
+  if (written.ok) tellRecord(tx, state, ctx, rows.plan);
+  return written;
+}
+
 /** Runs an act on a plan, and answers what its `write` did, once the commit has landed. `prepare` may wait, writes
  *  nothing, and is given the plan as the call sees it then; `write` waits for nothing. `arms` is said by an act that
  *  makes work for the consumer. */
@@ -53,10 +74,7 @@ function judged(
 export async function actOn<R, K extends string, P = null>(
   state: State,
   ctx: CallContext,
-  asked: {
-    readonly plan: string;
-    readonly seen?: string;
-    readonly overStale?: true;
+  asked: Asked & {
     readonly arms?: true;
     readonly prepare?: (door: Door) => Promise<Outcome<P, K, OffendingItems>>;
     readonly write: (working: Working, prepared: P) => Outcome<R, K, OffendingItems>;
@@ -68,20 +86,12 @@ export async function actOn<R, K extends string, P = null>(
   if (prepared !== null && !prepared.ok) return prepared;
   // Drawn before the transaction, since drawing it is one.
   state.secret();
-  const done = state.transact(ctx, (tx): Outcome<R, K | DoorRefused, OffendingItems> => {
-    const now = judged(state, ctx, asked);
-    if (!now.ok) return now;
-    const { door, stillSo } = now.value;
-    const { rows, eyes } = door;
-    const at = state.instant();
-    const begin = () => beginAct(tx, state, rows.plan, ctx.caller, at);
-    const written = asked.write(
-      { tx, state, ctx, rows, eyes, at, stillSo, begin },
-      (prepared === null ? null : prepared.value) as P,
-    );
-    if (written.ok) tellRecord(tx, state, ctx, rows.plan);
-    return written;
-  });
+  const done = state.transact(ctx, (tx) =>
+    actWithin<R, K>(tx, state, ctx, {
+      ...asked,
+      write: (working) => asked.write(working, (prepared === null ? null : prepared.value) as P),
+    }),
+  );
   if (done.ok && asked.arms === true) await arm(state.given.scheduler);
   return done;
 }

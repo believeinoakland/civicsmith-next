@@ -15,9 +15,11 @@ import { type AboutHeld, accept, refuse } from "./values.ts";
 
 /** Why a call may not act, whatever the plan: an act is a member's own, in their session, and asks contribute. */
 export function callRefused(state: State, ctx: CallContext): NotASession | CapabilityMissing | null {
-  if (ctx.class !== "interface" || ctx.session === null || ctx.away) return "not_a_session";
+  if (!inSession(ctx)) return "not_a_session";
   return state.given.contribute(ctx) ? null : "capability_missing";
 }
+/** Whether a member calls in a session of their own. */
+export const inSession = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null && !ctx.away;
 
 /** A plan as a call comes to it: what is held of it, how the call reads it, and why it may not act, or `null`. */
 export type Door = {
@@ -140,6 +142,10 @@ export class Eyes {
     return norms.find((one) => one.norm === norm && one.portion === portion) ?? null;
   }
 }
+
+/** What the whole record holds of what a call asks for, by which it is told that something is withheld and nothing more. */
+export const wholeEyes = (eyes: Eyes): Eyes =>
+  eyes.once("the whole record", () => new Eyes(eyes.state, eyes.state.given.whole(), null));
 
 /** Gathers whether something was kept from a call, so that an answer says so and never what or how many. One made for
  *  part of an answer tells the whole. */

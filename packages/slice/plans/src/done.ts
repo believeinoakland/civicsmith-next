@@ -13,8 +13,8 @@ import {
 } from "@civicsmith/slice-escalation";
 import { textsOfAction } from "@civicsmith/slice-filings";
 import type * as C from "../contract.ts";
-import type { Done, DoneFor, EscalationMove, FirstReached, StandsOf } from "./answers.ts";
-import type { Named } from "./rows.ts";
+import type { Done, DoneAbout, DoneFor, EscalationMove, FirstReached, StandsOf } from "./answers.ts";
+import type { MatterHeld, Named } from "./rows.ts";
 import type { Door, Eyes } from "./sight.ts";
 import { type AboutHeld, everyItem, PLANS_PAGE_MAX } from "./values.ts";
 
@@ -72,26 +72,26 @@ async function movesOf({ state, ctx }: Eyes, escalation: EscalationId): Promise<
     return Object.hasOwn(PURSUED, did) ? moved(PURSUED[did as keyof typeof PURSUED]) : [];
   });
 }
-const NO_ESCALATION = { escalation: null, alone: false, moves: [], untold: false } as const;
-async function escalationFor({ eyes }: Door, about: AboutHeld) {
-  if ("question" in about) return NO_ESCALATION;
+/** The escalations that pursue a matter's norm, the newest first, with the matter's own by the rule's choice. */
+function escalationsFor(eyes: Eyes, about: AboutHeld) {
+  if ("question" in about) return { all: [], escalation: null, alone: false, untold: false };
   const { state, ctx } = eyes;
   const all = escalationsOf(state.given.escalations, ctx, about.determination as DeterminationHeld["determination"])
     .map((one) => ({ ...one, ...pursued(eyes, one) }))
     .filter(({ norms }) => norms.has(normKey(about)));
-  if (all.some(({ escalation }) => eyes.tellsOfSource(escalation))) return { ...NO_ESCALATION, untold: true };
+  if (all.some(({ escalation }) => eyes.tellsOfSource(escalation)))
+    return { all: [], escalation: null, alone: false, untold: true };
   const its = picked(all);
-  if (its === null) return NO_ESCALATION;
+  if (its === null) return { all, escalation: null, alone: false, untold: false };
   const { norms, whole, ...escalation } = its;
+  return { all, escalation, alone: whole && norms.size === 1, untold: false };
+}
+/** Every move of each escalation that pursued a matter, in the order made, or `null` where they can't be read. */
+async function movesFor(eyes: Eyes, about: AboutHeld): Promise<DoneAbout["moves"]> {
+  const { all } = escalationsFor(eyes, about);
   const moves = await Promise.all(all.map((one) => movesOf(eyes, one.escalation)));
   const read = moves.filter((of) => of !== null);
-  const inOrder = read.flat().toSorted((one, other) => compareInstants(one.at, other.at));
-  return {
-    escalation,
-    alone: whole && norms.size === 1,
-    moves: read.length < moves.length ? null : inOrder,
-    untold: false,
-  };
+  return read.length < moves.length ? null : read.flat().toSorted((one, other) => compareInstants(one.at, other.at));
 }
 
 // ---- what was sent, approved and cured ----
@@ -138,19 +138,27 @@ function underAction(eyes: Eyes, action: string): readonly Done[] | null {
   ];
 }
 
-export const doneFor: DoneFor = (door, matter) =>
-  door.eyes.once(`done ${matter.matter}`, async () => {
+/** What was done about a matter, but for the moves of its escalation, which alone must be waited for: so an act asks it
+ *  inside its transaction. */
+export const doneNow = (door: Door, matter: MatterHeld): Omit<DoneAbout, "moves"> =>
+  door.eyes.once(`done now ${matter.matter}`, () => {
     const { rows, eyes } = door;
     const under = rows.options
       .filter(({ started, states }) => started !== null && states.serves.includes(matter.matter))
       .map((option) => underAction(eyes, rows.actionOf(option) ?? ""));
-    const { untold, ...escalation } = await escalationFor(door, matter.about);
+    const { escalation, alone, untold } = escalationsFor(eyes, matter.about);
     return {
       done: [...under.flatMap((done) => done ?? []), ...curesOf(eyes, matter.about)],
-      ...escalation,
+      escalation,
+      alone,
       untold: { action: under.includes(null), escalation: untold },
     };
   });
+export const doneFor: DoneFor = (door, matter) =>
+  door.eyes.once(`done ${matter.matter}`, async () => ({
+    ...doneNow(door, matter),
+    moves: await movesFor(door.eyes, matter.about),
+  }));
 
 // ---- the word ----
 

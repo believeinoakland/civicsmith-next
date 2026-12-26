@@ -9,6 +9,7 @@ import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, id, MINE, TIPS, type Who, type World } from "@civicsmith/world";
 import { opened as asked } from "@civicsmith/world/slice-inquiry";
+import { aboveOf } from "@civicsmith/world-actions";
 import {
   changePlan,
   type MatterShown,
@@ -103,8 +104,7 @@ export const Cases = casesObject({
       const { matter, about } = first(opened);
       assert.ok("question" in about);
       assert.deepEqual([about.concluded, about.determinedSince], [true, [one.determination]]);
-      const action = await deeds.started(w, one);
-      await started(w, opened.plan, { serves: [matter], action });
+      const action = await started(w, opened.plan, [matter], one);
       await deeds.recorded(w, action, "sent", "2026-12-01");
       const determine = (determination: string) =>
         ({ set: "matter_determined", matter, ...by(one, determination) }) as const;
@@ -154,8 +154,7 @@ export const Cases = casesObject({
       const one = await deeds.breach(w);
       const about = [by(one, one.determination), by({ norm: one.vote }, one.determination)];
       const { plan } = await opens(w, { about });
-      const action = await deeds.started(w, one);
-      await started(w, plan.plan, { serves: [first(plan).matter], action });
+      const action = await started(w, plan.plan, [first(plan).matter], one);
       const now = async () => {
         await deeds.breathe();
         w.clock.advance(1000);
@@ -272,17 +271,26 @@ export const Cases = casesObject({
         ["hidden", "apart", null],
       );
 
-      // An action that the member may not see could have moved the word.
+      // An action that would tell of a source, which a published case withholds, could have moved the word.
       const { plan: tips } = await opens(w, { about: [by({ norm: one.vote }, one.determination)] });
-      const own = await deeds.started(w, one, { project: MINE });
-      await started(w, tips.plan, { serves: [first(tips).matter], action: own });
-      await deeds.recorded(w, own, "sent", "2026-12-01");
+      const action = await started(w, tips.plan, [first(tips).matter], one);
+      await deeds.recorded(w, action, "sent", "2026-12-01");
+      const { opened: above, tells } = aboveOf(w);
+      above.set(TIPS, "team");
       const word = async (who: Who) => {
         const { withheld, about: read } = await reads(w, tips.plan, who);
         return [withheld, read[0]?.stands];
       };
       assert.deepEqual(
-        [await word("ann"), await word("bo")],
+        [await word("bo"), await word("cy")],
+        [
+          [false, "acting"],
+          [false, "acting"],
+        ],
+      );
+      tells.add(action);
+      assert.deepEqual(
+        [await word("bo"), await word("cy")],
         [
           [false, "acting"],
           [true, "undetermined"],

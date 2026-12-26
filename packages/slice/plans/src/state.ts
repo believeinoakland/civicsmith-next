@@ -12,7 +12,7 @@
 // | a day of the plan's own | the contract's rule "the plan's own days", as data in the part that tells of them |
 // | an item of preparation: wanted, done, dropped, each to any | `PREPARATION_STANDS`, below |
 // | a mark: stands, settled, gone with its reply | `marksStanding` of `sight.ts`; what settles it, `SETTLED_BY` below |
-// | a reminder: set, answered, moved to the action's clock, ended | the row of `reminder`, in the part of options |
+// | a reminder: set, answered, moved to the action's clock, ended | the row of `reminder`, by `remindOf` and `dropReminder` of `option-dates.ts` |
 // | words: written, expunged | `words.ts` |
 //
 // | Fact | The one place that answers it |
@@ -24,16 +24,18 @@
 // | F5 what was done about it, and when | `doneFor`, `standsOf` and `firstReached` of `done.ts` |
 // | F6 has a phase started, since when, and is its checkpoint's day come | `PhasesOf` of `answers.ts` |
 // | F7 which day of the plan's own is due, and who is told | the part that tells of them |
-// | F8 when an option's date is due, and is it one on the action's clock | the part of options |
+// | F8 when an option's date is due, and is it one on the action's clock | `dateNow` of `option-dates.ts` |
+// | what an option may state | `judgeStates` of `options.ts`, for a member's act, for `judgeOption` and for `adoptInto` |
+// | how an option stood when written, for the consumer | `datesCompared`, `mattersCompared` and `supportCompared` of `compared.ts` |
 // | F9 which plans a reply reaches | `plansReached` |
-// | F11 what would refuse starting an option | the part of options |
+// | F11 what would refuse starting an option | `judgeStart` of `starting.ts` |
 // | F12 whose words, and are they gone | `Words` of `words.ts` |
 // | F14 which marks stand, for this reader | `marksStanding` of `sight.ts` |
 // | F15 what a member was shown | `seenOf` of `seen.ts` |
 // | a plan's state | `PlanRows.state` of `rows.ts`, by the act `plan.moved` names; the record is told of each move in the same commit (`move` of `surface.ts`), and nothing here asks it |
 // | who did a thing, and when | the row of `act` |
 // | the team's day | `State.today` |
-import { localDay } from "@civicsmith/found-civil-time";
+import { isCalendarDate, localDay } from "@civicsmith/found-civil-time";
 import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -52,7 +54,7 @@ import {
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { KEPT } from "./tables.ts";
-import { accept, must, refuse } from "./values.ts";
+import { accept, must, refuse, telling } from "./values.ts";
 
 // ---- what goes through states ----
 
@@ -177,6 +179,14 @@ export class State {
     this.transact(null, (tx) => accept(keep(tx, "secret", made)));
     return made;
   }
+}
+
+/** Judges a day that has to be ahead, such as one to look again on, or none; where the team has stated no zone no day can
+ *  be told from today. `field` is what a refusal names it by. */
+export function judgeAhead(state: State, day: string | null, field: string) {
+  const today = state.today();
+  const ahead = day === null || (isCalendarDate(day) && (today === null || day > today));
+  return ahead ? accept(true as const) : refuse("day_malformed", telling({ field }));
 }
 
 /** Runs a statement in a transaction. */

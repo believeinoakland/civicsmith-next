@@ -7,6 +7,7 @@ import {
   type ModelUse,
   type Op,
   type Rung,
+  shapes,
 } from "@civicsmith/kernel-ops";
 import {
   type MeaningScope,
@@ -17,6 +18,7 @@ import {
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
 import {
+  anything,
   type Check,
   either,
   flag,
@@ -78,6 +80,7 @@ export const PLANS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
       "substrate-entities",
       "substrate-norms",
       "substrate-obligations",
+      "substrate-organisations",
       "substrate-time",
     ].map(nameOf),
   ),
@@ -92,7 +95,7 @@ const base = { owner: PACKAGE_NAME, applies: "one", target: null, dryRun: false 
 export const act = <A, T extends JsonValue, K extends string>(
   name: string,
   parse: Parser<A>,
-  rung: Rung,
+  rung: Rung | { readonly ground: "own_settings" },
   irreversible: { readonly asksPassword: boolean } | null = null,
 ): Op<A, T, K, AuthoredNature> =>
   must(
@@ -101,7 +104,11 @@ export const act = <A, T extends JsonValue, K extends string>(
       name,
       classes: ["interface"],
       nature: "authored",
-      weight: { rung, neverUndone: irreversible !== null, effectOutside: false },
+      weight: {
+        ...(typeof rung === "string" ? { rung } : { rung: null, ...rung }),
+        neverUndone: irreversible !== null,
+        effectOutside: false,
+      },
       asksPassword: irreversible?.asksPassword,
       parse: parse as unknown as (input: unknown) => Outcome<A, K>,
     }),
@@ -146,6 +153,51 @@ const CHANGES: Readonly<Record<C.PlanChange["set"], Readonly<Record<string, Chec
   resumed: {},
 };
 
+const addressee: Check = either(
+  shaped({ is: oneOf("office"), office: text }),
+  shaped({ is: oneOf("press"), role: text, outlet: text, name: orNull(text) }),
+  shaped({ is: oneOf("organization", "civic_team"), role: text, of: text }),
+  shaped({ is: oneOf("audience"), described: wording }),
+  shaped({ is: oneOf("undetermined"), why: wording }),
+);
+const optionAsked: Check = shaped({
+  summary: wording,
+  detail: orNull(wording),
+  category: oneOf("mitigation", "legal", "awareness", "journalistic", "grassroots", "other"),
+  serves: listOf(text),
+  to: orNull(addressee),
+  dates: listOf(shaped({ date: orNull(text), says: wording, basis: anything })),
+  tier: orNull(oneOf("file_freely", "file_with_caution", "not_without_counsel", "undetermined")),
+  lobbies: orNull(shaped({ restores: orNull(text) })),
+  takesUp: orNull(oneOf("document", "chance_to_fix", "recognition")),
+});
+/** What an action states but for its project, which is the plan's. */
+const actionAsked: Check = shaped({
+  kind: text,
+  name: wording,
+  asks: orNull(wording),
+  to: addressee,
+  rests: listOf(
+    shaped({
+      on: either(...["determination", "success", "question", "document"].map((on) => shaped({ [on]: text }))),
+      as: oneOf("rests_on", "advances"),
+    }),
+  ),
+  claimsBreach: flag,
+  override: orNull(
+    shaped({
+      ground: either(
+        shaped({ ground: oneOf("legal_deadline"), cites: wording, day: text }),
+        shaped({ ground: oneOf("irreversible_act"), what: wording, when: wording }),
+      ),
+      reason: wording,
+    }),
+  ),
+  replyOwed: orNull(flag),
+  follows: orNull(shaped({ action: text, entry: orNull(text) })),
+  forStep: orNull(text),
+});
+
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
   openPlan: parser<ArgsOf<typeof C.openPlan>>({
@@ -159,6 +211,25 @@ export const PARSE = {
     change: either(...Object.entries(CHANGES).map(([set, fields]) => shaped({ set: oneOf(set), ...fields }))),
     reason: orNull(wording),
   }),
+  writeOption: parser<ArgsOf<typeof C.writeOption>>({
+    ...{ plan: text, seen: text, option: orNull(text) },
+    ...{ states: optionAsked, reason: orNull(wording) },
+  }),
+  decideOptions: parser<ArgsOf<typeof C.decideOptions>>({
+    plan: text,
+    seen: text,
+    options: listOf(text, 1),
+    as: oneOf("open", "chosen", "declined", "done", "blocked"),
+    why: orNull(wording),
+    remind: listOf(shaped({ option: text, date: text, on: text })),
+  }),
+  remindMeOfOption: parser<ArgsOf<typeof C.remindMeOfOption>>({
+    ...{ plan: text, option: text, date: text, on: orNull(text) },
+  }),
+  beforeStartingOption: parser<ArgsOf<typeof C.beforeStartingOption>>({ plan: text, option: text }),
+  startOption: parser<ArgsOf<typeof C.startOption>>({
+    ...{ plan: text, seen: text, option: text, states: actionAsked, whyFirst: orNull(wording) },
+  }),
   expungeFromPlan: parser<ArgsOf<typeof C.expungeFromPlan>>({
     what: listOf(shaped({ act: text }), 1),
     ground,
@@ -168,6 +239,24 @@ export const PARSE = {
 
 export const openPlan: typeof C.openPlan = act("open_plan", PARSE.openPlan, "reversible");
 export const changePlan: typeof C.changePlan = act("change_plan", PARSE.changePlan, "reasoned");
+export const writeOption: typeof C.writeOption = act("write_option", PARSE.writeOption, "reversible");
+export const decideOptions: typeof C.decideOptions = act("decide_options", PARSE.decideOptions, "reasoned");
+export const remindMeOfOption: typeof C.remindMeOfOption = act("remind_me_of_option", PARSE.remindMeOfOption, {
+  ground: "own_settings",
+});
+export const beforeStartingOption: typeof C.beforeStartingOption = look(
+  "before_starting_option",
+  PARSE.beforeStartingOption,
+  {
+    purpose:
+      "Tells what starting a chosen option of a plan would state of its action, and every reason the plan would refuse it for.",
+    args: shapes.record("Which option.", {
+      plan: shapes.text("The plan's id."),
+      option: shapes.text("The option's id."),
+    }),
+  },
+);
+export const startOption: typeof C.startOption = act("start_option", PARSE.startOption, "reversible");
 export const expungeFromPlan: typeof C.expungeFromPlan = act("expunge_from_plan", PARSE.expungeFromPlan, "terminal", {
   asksPassword: true,
 });
