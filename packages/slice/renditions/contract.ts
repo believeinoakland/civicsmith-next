@@ -677,10 +677,14 @@ export const readCopy: (
  *  as a person's is, and so is the street of a matter that an agenda or a staff report prints; only a member can tell.
  *  This is of what a published case covers, and takes no street out of the lists of what a document names, which keep
  *  them (`intake/interpretation`). A telephone number is found by its country's code, by its shape, its digits run
- *  together too, or by a word beside it, which in a table may stand in another cell of its row. So a figure of that
- *  shape is found as well, "345 2500", until a member says that it is no telephone's. One written just as a figure is,
- *  with none of these, "612 345 678", is not found, nor one that a column's heading alone names, or that is divided
- *  among cells. So some are missed, and stay readable until a member who looks covers them. */
+ *  together too, or by a word beside it, which in a table may stand in another cell of its row or in a heading of its
+ *  column (`CellBeside` of `found/redaction`). So a figure of that shape is found as well, "345 2500", and under a
+ *  telephone's heading any figure of five digits or more, an amount or two years among them, until a member says that it
+ *  is no telephone's. One written just as a figure is, with none of these, "612 345 678", is not found, nor one under
+ *  "Number" alone, one that is divided among cells, or one that only a heading in a slide's table, or in one on a page of
+ *  a PDF or in a picture, names. So some are missed, and stay readable until a member who looks covers them. Nor is a
+ *  number that such a word tells found where it stands again without one: a copy that covers the first is then refused,
+ *  and says where the other stands (`CoverUnmade`). */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type PrintedDetail = {

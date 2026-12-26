@@ -8,6 +8,7 @@ import {
   contactCutter as contactCutterImpl,
   contactFinder as contactFinderImpl,
   hasLeftOut as hasLeftOutImpl,
+  headingLabel as headingLabelImpl,
   PHONE_LEFT_OUT as PHONE_LEFT_OUT_IMPL,
 } from "./src/contacts.ts";
 import { get as getImpl, list as listImpl } from "./src/held.ts";
@@ -957,6 +958,16 @@ export type ContactCutter = {
  *  same text under the same view alike. Never throws. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const contactCutter: (view: View) => ContactCutter = contactCutterImpl;
+
+/** Takes the heading of a table's column, and returns what is put right before a cell of that column so that
+ *  `contactFinder` and `contactCutter` read the heading as the words beside it: "– Home: " for "Home", so that they find
+ *  a number in "– Home: 612 345 678" which they don't find in "612 345 678". A heading alone over a column is a label,
+ *  so it is written with a colon; and it begins no line, so "Number" or "No." alone, which may be over any numbers, says
+ *  nothing of a telephone. Its figures are left out ("Phone 2"), since they would be read as the number's, and words run
+ *  together are parted ("cell_phone", "homePhone"). Empty for a heading with no letter. What is found in the cell alone
+ *  is found whatever its heading says, so a caller asks of both. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const headingLabel: (heading: string) => string = headingLabelImpl;
 
 /** Whether something was left out of a text: `PHONE_LEFT_OUT` or `ADDRESS_LEFT_OUT` stands in it. */
 export const hasLeftOut: (text: string) => boolean = hasLeftOutImpl;
