@@ -497,7 +497,8 @@ test("words are taken out of a sentence only where what is left out turns nothin
     ["After the mayor left, the clerk signed the lease.", "The mayor left."],
     ["After the bids were opened, the contract was awarded to Acme.", "The bids were opened."],
     ["The vendor was written to on March 3, 2019.", "The vendor was written to."],
-    ["The clerk read the lease he asked for.", "The clerk read the lease he asked for."],
+    ["The clerk quickly read the lease he asked for.", "The clerk read the lease he asked for."],
+    ["The city paid for the roof.", "The roof was paid for."],
     ["The clerk signed the lease with the", "The clerk signed the lease with the"],
     ["Smith said that the city sold the park.", "According to Smith, the city sold the park."],
     ["The audit found that the city sold the park.", "The city sold the park."],
@@ -639,6 +640,7 @@ test("words are taken out of a sentence only where what is left out turns nothin
     ["The clerk signed the lease.", "The clerk and others signed the lease."],
     ["The clerk signed the lease.", "The clerks signed the lease."],
     ["The city paid Acme.", "The city paid for Acme."],
+    ["Acme was paid for by the city.", "Acme was paid."],
     ...["retired mayor", "outgoing mayor", "mayor of Berkeley"].map((who): [string, string] => [
       `The ${who} signed the lease.`,
       "The mayor signed the lease.",

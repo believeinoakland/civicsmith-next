@@ -517,7 +517,8 @@ export const less: Less = (text, said) => {
     for (const act of [...acts(part), ...(said.isTurned ? [] : related(part))]) parts.add(act);
   const found = new Set<string>();
   for (const part of parts) {
-    if (wordsOf(part).some(({ word }) => ENGLISH_GRAMMAR.turns.has(word))) {
+    const unnamed = part.replace(ENGLISH_GRAMMAR.tellsWhich, "");
+    if (wordsOf(unnamed).some(({ word }) => ENGLISH_GRAMMAR.turns.has(word))) {
       found.add(part);
       continue;
     }

@@ -4,7 +4,7 @@ One contract item changed, in its comment alone: `checkProposed`.
 
 ## Met
 
-- `slice/answer-check` `checkAnswer`: the flaw `nv5kt4fz5`, its three points, for every kind that goes by these rules.
+- `slice/answer-check` `checkAnswer`: the flaw `nv5kt4fz5`, its three points and the two that were added to it later ("the roof was paid for" from "the city paid for the roof"; "the mayor read the lease he had asked for" from the same with "quickly"), for every kind that goes by these rules.
 - `slice/answer-check`: "Smith, the story goes, took the money." bore out "Smith took the money.", since any two words between commas were taken for who somebody is. What may stand there is a list of roles now ("the clerk", "Jones's lawyer"), and since when a thing is there is told by a date alone ("built in 1935", and not "completed on paper in 2019").
 - `slice/answer-check`: untrue sentences that passed, some of them on main before. A part of a sentence was told by itself though another part said whose word it was ("the vendor swore the roof leaked and the city sold the park"), in what tale ("..., and the mayor left in the play") took it back ("..., and the money was sent back") or said that it was false ("..., and the signature was forged"). What a report "requires" or "provides" was told as done. Of "Smith was the clerk who took the money" it was told that he was the clerk, and of "did not sue the vendor who hid the invoice" that no vendor was sued.
 - `slice/answer-check`: one very long sentence that sets causes apart could take many seconds. None over 600 characters is taken apart so.

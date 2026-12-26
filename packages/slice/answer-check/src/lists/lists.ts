@@ -23,6 +23,11 @@ export type Grammar = {
   readonly demands: ReadonlySet<string>;
   /** Each word that keeps what stands beside it from being said outright, with the kind it is of. */
   readonly turns: ReadonlyMap<string, string>;
+  /** What only says which thing it is, by a word of those that turns nothing there: "the lease he had asked for". */
+  readonly tellsWhich: RegExp;
+  /** A sentence that was done to its first words with a word that leads, which stands last: "the roof was paid for". The
+   *  first group is that word. */
+  readonly ledLast: RegExp;
   /** Words at which one clause ends and another begins. */
   readonly joints: ReadonlySet<string>;
   /** Of those the ones that add a statement of its own, where one of `begins` follows. */
