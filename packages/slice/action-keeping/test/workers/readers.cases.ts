@@ -109,7 +109,8 @@ export const Cases = casesObject({
     // A passage went from the letter: its entry still names it, and says so; a reply's says nothing of its document's.
     const gone = { came: "a digest" as never, removedOn: ["2026-05-21", "2026-06-02"] };
     for (const { document } of [asked, came]) removedFrom(w).set(document, gone);
-    const told = [sent, reply].map((one) => value(entryOf(held, ctx, one)));
+    const ann = await w.as("ann");
+    const told = [sent, reply].map((one) => value(entryOf(held, ann, one)));
     assert.deepEqual(
       told.map((one) => [one.held, one.passageRemoved]),
       [
