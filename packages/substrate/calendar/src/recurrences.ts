@@ -20,6 +20,7 @@ import { mayCite } from "./citing.ts";
 import { days } from "./dates.ts";
 import { parseExpectedMeetings, parseHoldRecurrence, parseWithdrawRecurrence, RECURRENCE_ID } from "./declare.ts";
 import { zoneGoverned } from "./local-facts.ts";
+import { nameMeetings } from "./naming.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { heldBound, isObject, json, keysAre, memberReason, passage, text, uncheckedOf } from "./shapes.ts";
 import { type CalendarState, runIn } from "./state.ts";
@@ -195,17 +196,17 @@ function meetingsSeen(
 /** The local day a meeting is held on in the zone; `null` where it is put off or canceled, or its day is not settled. */
 const heldOn = (meeting: Meeting, zone: string): string | null => dayOf(dateGiven(meeting) as DateTime | null, zone);
 
-/** Whether a meeting was to be on the local day in the zone and isn't: put off from it, or canceled on it. */
-const wasToBeOn = (meeting: Meeting, day: string, zone: string): boolean =>
-  heldOn(meeting, zone) !== day &&
-  [...meeting.putOffFrom, meeting.status === "canceled" ? meeting.when : null].some(
-    (when) => dayOf(when as DateTime | null, zone) === day,
-  );
+/** The local days in the zone that a meeting was to be on and isn't: those it was put off from or canceled on. */
+const daysLeft = (meeting: Meeting, zone: string): readonly string[] =>
+  [...meeting.putOffFrom, meeting.status === "canceled" ? meeting.when : null]
+    .map((when) => dayOf(when as DateTime | null, zone))
+    .filter((day): day is string => day !== null && day !== heldOn(meeting, zone));
 
 /** A body's expected meetings against its observed ones over inclusive local days, under the sight asked: each instance
  *  its standing recurrences expand to, with the meeting held on that day, else one put off from it or canceled on it,
- *  else `null` (an absence at the record's meaning, never an event); the meetings on no expected day; and whether an
- *  expansion stopped at its bound. The scheduler's own sight is every project's, so it reads as the whole team alone. */
+ *  else `null` (an absence at the record's meaning, never an event); the meetings held that no instance names; and
+ *  whether an expansion stopped at its bound. The scheduler's own sight is every project's, so it reads as the whole
+ *  team alone. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:m3nb22 — A count is a disclosure
 // canon:r87r8y — How far time reaches: six rungs
@@ -257,41 +258,25 @@ export async function expectedMeetingsRun(
     for (const { value, precision, zone, instant } of expansion.instances)
       instances.push({ value, precision, zone, instant });
   }
-  // The meetings held are matched first, over every instance, and among them those never put off: where a meeting was
-  // moved to a day that has its own, that one is named there, and the one moved at the day it was put off from.
-  const neverMoved = (one: Meeting) => one.putOffFrom.length === 0;
-  const inOrder = [...meetings.filter(neverMoved), ...meetings.filter((one) => !neverMoved(one))];
-  const matched = new Set<string>();
-  const held = instances.map(({ value, zone }) => {
-    const meeting = inOrder.find((one) => !matched.has(one.id) && heldOn(one, zone) === value.slice(0, 10));
-    if (meeting !== undefined) matched.add(meeting.id);
-    return meeting;
+  // Only a meeting held on a day of the range can be unexpected, so those are placed first: of them the ones never put
+  // off, then the ones put off from no expected day.
+  const dayHeld = new Map(meetings.map((one) => [one, heldOn(one, zone)]));
+  const inRange = (one: Meeting) => {
+    const day = dayHeld.get(one) ?? null;
+    return day !== null && day >= from && day <= to;
+  };
+  const onDays = instances.map((one) => ({ day: one.value.slice(0, 10), zone: one.zone }));
+  const { named, placed } = nameMeetings(onDays, meetings, {
+    heldOn,
+    daysLeft,
+    rank: (one, left) => (!inRange(one) ? 3 : one.putOffFrom.length === 0 ? 0 : left ? 2 : 1),
   });
-  // A meeting put off more than once is named at each day it was put off from. Where two instances fall on one day, as
-  // where a profile's recurrence and an observed one expect the same meeting, each names a meeting not named that day
-  // yet, and one is named again where none is left: only a day that no meeting was to be on is an absence.
-  const named = new Set<string>();
-  const expected = instances.map((instance, i): ExpectedMeetings["expected"][number] => {
-    const here = held[i];
-    if (here !== undefined) return { instance, meeting: here.id, held: true };
-    const day = instance.value.slice(0, 10);
-    const wereToBe = meetings.filter((one) => wasToBeOn(one, day, instance.zone));
-    const unnamed = wereToBe.find((one) => !named.has(`${one.id} ${day}`));
-    const again = unnamed ? undefined : inOrder.find((one) => heldOn(one, instance.zone) === day);
-    if (again !== undefined) return { instance, meeting: again.id, held: true };
-    const off = unnamed ?? wereToBe[0];
-    if (off === undefined) return { instance, meeting: null, held: false };
-    named.add(`${off.id} ${day}`);
-    matched.add(off.id);
-    return { instance, meeting: off.id, held: false };
-  });
-  const unexpected = meetings
-    .filter((one) => !matched.has(one.id))
-    .filter((one) => {
-      const day = heldOn(one, zone);
-      return day !== null && day >= from && day <= to;
-    })
-    .map((one) => one.id);
+  const expected = instances.map((instance, i): ExpectedMeetings["expected"][number] => ({
+    instance,
+    meeting: named[i]?.meeting.id ?? null,
+    held: named[i]?.held ?? false,
+  }));
+  const unexpected = meetings.filter((one) => inRange(one) && !placed.has(one)).map((one) => one.id);
   return accept({
     body,
     recurrences: recurrences.map((r) => r.id),
