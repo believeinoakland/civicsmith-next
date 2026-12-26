@@ -273,6 +273,33 @@ const bare = (over: object = {}) => ({ text: JSON.stringify(stated(over)) });
 const page = (value: unknown, memory: object = {}) =>
   drawn(publishedCase, { address: { subject: CASE }, memory, readings: { page: yes(value) } });
 
+/** A review copy of a draft that states a case, as its reader is given it, and the evidence in it. */
+function copied(over: object = {}) {
+  const { statements, title, addressed, area, account, relatedWork, ...evidence } = stated(over);
+  const { left_out, ...others } = statements;
+  const copy = {
+    lastDay: null,
+    acknowledged: false,
+    comments: [],
+    told: "may_be_published_by_name",
+    copy: {
+      edition: "first",
+      statement: { stamp: "p", sentences: left_out, exclusions: [] },
+      missing: { judged: "undetermined", missing: [], more: false },
+      words: { title, addressed, area, account, relatedWork, statements: { ...others, says: null } },
+      evidence: { facts: { ...evidence, people: null }, undrawn: ["people"] },
+      drawn: { drawn: true, at: AT_ONCE, moved: [] },
+      began: [],
+      unshown: [],
+      absent: [],
+      removed: [],
+      covered: [],
+      changed: AT_ONCE,
+    },
+  };
+  return { copy, evidence };
+}
+
 // canon:rzqj80 — Every use of another package names an item of its contract
 test("each op is asked for by its own name", () => {
   const ops = { ...publicRead, ...reviewCopies } as unknown as Parameters<typeof misnamed>[1];
@@ -371,6 +398,63 @@ test("a contradiction whose other side was not seen is told with the one side al
   );
   assert.ok(keys.includes("screen.published.side-hidden"));
   assert.ok(!keys.includes("screen.published.side-other"));
+});
+
+// canon:g2hjvc — The disclosure reaches one level, and says so
+test("a case and its review copy say how far contradictions were looked for, and name the findings beneath its own, with none disclosed too", () => {
+  const [lease] = stated().chain as unknown as readonly [{ readonly legs: readonly [Record<string, unknown>] }];
+  const { version: _version, passages: _passages, ...leg } = lease.legs[0];
+  const legOn = (target: object, rests: object = {}) => ({ ...leg, target, ...rests });
+  const asked = "INQ-2026-0003-minutes";
+  const minutes = { ...lease, key: "minutes", inquiry: asked, question: "Were minutes kept?" };
+  const resting = (...legs: readonly object[]) => ({ ...lease, legs });
+  const published = legOn(
+    { kind: "published_case", case: "CASE-2025-0001-old", edition: 3, finding: "INQ-2025-0001-old" },
+    { published: { address: "https://example.org/old" } },
+  );
+  const accepted = legOn(
+    { kind: "imported_finding", imported: "IMP-2026-0001-pier", edition: 1, finding: "f1" },
+    {
+      accepted: {
+        ...{ team: "Pier Watch", case: "CASE-9", edition: 1, address: "https://example.org/pier" },
+        ...{ shownTheirs: true, recreated: "recreated", missing: [], unconfirmed: [], openIssues: [] },
+        accepted: { by: ANA, at: AT_ONCE, reason: "We read it" },
+      },
+    },
+  );
+  const disclosed = {
+    findings: ["lease"],
+    standing: "not_shown",
+    acknowledged: { by: ANA, at: AT_ONCE },
+    publisherSays: null,
+    sides: [{ at: { to: "leg", finding: "lease", leg: 0 }, says: "No vote." }],
+  };
+  const secret = reviewSecret({ project: "PROJ-1", grant: "GRANT-1", secret: "a/b" });
+  const said = ["reach", "beneath", "unshown", "none"].map((one) => `screen.published.contradictions-${one}`);
+  const [reach, below, unshown, none] = said as [string, string, string, string];
+  for (const [chain, tells, names] of [
+    [[lease], [], []],
+    [[resting(legOn({ kind: "inquiry", inquiry: asked })), minutes], [below], ["Were minutes kept?"]],
+    [[resting(published, accepted)], [below], ["INQ-2025-0001-old", "CASE-2025-0001-old", "Pier Watch", "f1"]],
+    [[resting(legOn({ kind: "inquiry", inquiry: asked }))], [unshown], []],
+  ] as const)
+    for (const contradictions of [[disclosed], []]) {
+      const facts = { chain, contradictions };
+      const copy = yes(copied(facts).copy);
+      for (const { keys, text } of [
+        page(paged(bare(facts))),
+        drawn(reviewCopy, { address: { secret }, readings: { copy } }),
+      ]) {
+        const told = [reach, ...tells, ...(contradictions.length === 0 ? [none] : [])];
+        assert.deepEqual(
+          keys.filter((key) => said.includes(key)),
+          told,
+        );
+        const part = text.slice(text.indexOf(reach), text.indexOf("screen.published.lens"));
+        for (const name of names) assert.ok(part.includes(name), name);
+        assert.ok(!part.includes(asked));
+      }
+    }
 });
 
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
@@ -746,28 +830,7 @@ test("a review copy is opened by what stands after its address's # alone, and le
   assert.match(asks(reviewCopy, { secret }), /"grant":"GRANT-1"/);
   assert.equal(asks(reviewCopy, {}), "{}");
   assert.ok(drawn(reviewCopy, {}).keys.includes("screen.review-outside.no-link"));
-  const { statements, title, addressed, area, account, relatedWork, ...evidence } = stated();
-  const { left_out, ...others } = statements;
-  const copy = {
-    lastDay: null,
-    acknowledged: false,
-    comments: [],
-    told: "may_be_published_by_name",
-    copy: {
-      edition: "first",
-      statement: { stamp: "p", sentences: left_out, exclusions: [] },
-      missing: { judged: "undetermined", missing: [], more: false },
-      words: { title, addressed, area, account, relatedWork, statements: { ...others, says: null } },
-      evidence: { facts: { ...evidence, people: null }, undrawn: ["people"] },
-      drawn: { drawn: true, at: AT_ONCE, moved: [] },
-      began: [],
-      unshown: [],
-      absent: [],
-      removed: [],
-      covered: [],
-      changed: AT_ONCE,
-    },
-  };
+  const { copy, evidence } = copied();
   const { keys, acts, text } = drawn(reviewCopy, { address: { secret }, readings: { copy: yes(copy) } });
   const first = (key: string): number => keys.indexOf(key);
   assert.ok(first("screen.review-outside.left-out") < first("screen.review-outside.missing"));

@@ -5450,9 +5450,6 @@ importers:
       '@civicsmith/slice-contradiction':
         specifier: workspace:*
         version: link:../contradiction
-      '@civicsmith/slice-contradiction-acts':
-        specifier: workspace:*
-        version: link:../contradiction-acts
       '@civicsmith/slice-docket':
         specifier: workspace:*
         version: link:../docket
@@ -5474,9 +5471,6 @@ importers:
       '@civicsmith/slice-public-read':
         specifier: workspace:*
         version: link:../public-read
-      '@civicsmith/slice-question-reading':
-        specifier: workspace:*
-        version: link:../question-reading
       '@civicsmith/slice-reevaluation':
         specifier: workspace:*
         version: link:../reevaluation

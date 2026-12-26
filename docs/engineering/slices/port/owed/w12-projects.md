@@ -14,7 +14,6 @@ The package whole, its start in `app/plane` and its words in `edge/words`: the l
 
 ## Owed by others
 
-- `substrate/calendar` (flaw notice `n3nxbtj6b`): a feed of what is placed in stages, taken out and discharged. Without it `project-gaps` learns of such a change at the day's reading alone, as `ProjectsConsumer` says, so that `openGapReader`, `restingReader`, `measurements` and, for a relation, `concernsReader` may be a day behind. It blocks nothing: whatever a member is told is worked out as they ask.
 - `slice/case-signing`, with its code: `showStake` in the turn of a project's first publication; `slice/action`: `registerNoneExists`; whoever runs the evaluations of a case: `registerEvaluations`.
 
 ## Decided
@@ -61,7 +60,7 @@ The package whole, its start in `app/plane` and its words in `edge/words`: the l
 - How a litigation hold stood to an expunging is kept in the act itself, and `projectWorkExpungedUnderHold` reads it there, so a copy put back tells it too.
 - What an evidence need was read from is all that its letters count: the questions beneath, what a division left beside them, and what every leg names. *Tradeoff:* whoever may not see one leg is told of a closing that the condition stood `undetermined`, and of no change dated while it was there, though the letters themselves are told to all.
 - Of a watch that ended, `stopped_by_member` is said only where the system didn't stop it, as the project's own fitting does.
-- Words stand: why the work is watched, while no member's later word took their place and it is watched; a closing's, while it closes the project, beneath authority's deactivation too; an opening's, while the project is open and no closing was told since.
+- Words stand: why the work is watched, while no member's later word took their place and it is watched, and why a member had it watched no longer, until they have it watched again; a closing's, while it closes the project, beneath authority's deactivation too; an opening's, while the project is open and no closing was told since.
 - The position of a page of three packages names, for each part, the page its last thing given was on and a mark of that thing, whether the part ended or goes on. *Tradeoff:* a part's last page is read once more for each page. Where the marked thing is there no more, that page of the part is told again.
 - Of one start asked for twice at once, one brings it all and the other is refused `not_empty`, as it is when given again after the first ended.
 - Whom an amount is asked of by a relation is kept by `project-gaps` for `concernsReader`, which can wait for no op. It is read for a closed project too, once for each condition. *Tradeoff:* a relation declared since is met within a day, and in a closed project not before it is opened.

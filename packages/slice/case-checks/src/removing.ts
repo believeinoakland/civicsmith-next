@@ -90,7 +90,7 @@ export async function expungeRun(state: State, ctx: CallContext, args: ExpungeAr
           sql`INSERT INTO ${EXPUNGED} (project, position, act, ground, reason, by_actor, at, hold) VALUES (${project}, ${position}, ${act}, ${ground.ground}, ${reason}, ${ctx.caller}, ${state.instant()}, ${heldAs(hold)})`,
         );
       }
-      return accept({ expunged: args.places.length });
+      return accept({ expunged: acts.length });
     }),
   );
 }

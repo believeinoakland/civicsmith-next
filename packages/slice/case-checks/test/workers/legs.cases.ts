@@ -3,16 +3,20 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { ChainFinding } from "@civicsmith/slice-case-facts";
+import { drawCaseId } from "@civicsmith/slice-publication";
 import { createEntity, testify } from "@civicsmith/substrate-entities";
 import { holdPortion } from "@civicsmith/substrate-norms";
 import { declareObligation, occurrencesOf } from "@civicsmith/substrate-obligations";
+import { recordLine } from "@civicsmith/substrate-organisations";
 import { connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import type { World } from "@civicsmith/world";
+import { SECOND, value, type World } from "@civicsmith/world";
 import { capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
-import { composed, drafted, finding, normOf, wants } from "./support.ts";
-import { world } from "./world.ts";
+import { publicationOf } from "@civicsmith/world/slice-publication";
+import * as C from "../../contract.ts";
+import { composed, drafted, finding, kept, normOf, wants, worded } from "./support.ts";
+import { checksOf, world } from "./world.ts";
 
 const portOf = async (w: World, label = "Port of Port Ellery") =>
   (await w.done("ann", createEntity, { kind: "office", label, aliases: [] })).entity;
@@ -118,7 +122,7 @@ export const Cases = casesObject({
     const all = await w.done("ann", occurrencesOf, { obligation, asOf, from: null, to: null });
     const [first] = (all as unknown as { readonly occurrences: readonly { readonly key: string }[] }).occurrences;
     const target = { kind: "occurrence", obligation, occurrence: first?.key };
-    const { legs, materials } = await legsOf(w, [target], [document]);
+    const { question, legs, materials } = await legsOf(w, [target], [document]);
     assert.deepEqual((legs[0] as Leg<"occurrence">).occurrence, {
       duty: "Inspect every pier",
       owedBy: "Port of Port Ellery",
@@ -126,6 +130,30 @@ export const Cases = casesObject({
       due: day("2026-12-01"),
       heldIn: [materials[0]?.sha256],
     });
+
+    // Whose legs share an origin no mark tells here: whatever that turns on is told as untold until the case is judged.
+    const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
+    const draft = await drafted(w, [question], [document]);
+    await w.pass(SECOND);
+    const of = kept(await composed(w, draft, { as }, "ann", worded(question)));
+    const look = (after: C.MovedMark | null) => {
+      const { causes, untold, mark } = C.whatMoved(checksOf(w), of, after);
+      assert.deepEqual(causes, []);
+      return { untold, mark };
+    };
+    assert.equal(look(null).untold, false);
+    const board = (await w.done("ann", createEntity, { kind: "body", label: "Harbor Board", aliases: [] })).entity;
+    const city = (await w.done("ann", createEntity, { kind: "institution", label: "Port City", aliases: [] })).entity;
+    const line = {
+      ...{ kind: "part_of", from: board, to: city, role: null, capacity: null, title: null },
+      ...{
+        valid: { valid: {} },
+        basis: { testimony: { author: "ann", statement: "I know." } },
+      },
+    };
+    await w.done("ann", recordLine, line as never);
+    const second = look(null);
+    assert.deepEqual([second.untold, look(second.mark).untold], [true, false]);
   },
 
   // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method

@@ -5,7 +5,7 @@ import type { CaseDocument, OpenedThinking, TieAttestation } from "@civicsmith/s
 import type { Credit } from "@civicsmith/slice-case-facts";
 import { type ThinkingOpened, thinkingOf } from "@civicsmith/slice-project-stances";
 import { entityOf } from "@civicsmith/substrate-entities";
-import { type DisclosedTie, disclosedTies, tieAttestation } from "@civicsmith/substrate-organisations";
+import { type DisclosedTie, disclosedTies, type Line, tieAttestation } from "@civicsmith/substrate-organisations";
 import type { Making } from "./making.ts";
 
 const creditOfTie = ({ shownAs }: DisclosedTie): Credit =>
@@ -16,24 +16,60 @@ const creditOfTie = ({ shownAs }: DisclosedTie): Credit =>
       : "cover" in shownAs
         ? { level: "cover", name: shownAs.cover }
         : { level: "name", name: shownAs.member };
+/** Whether a tie was disclosed to the project as this one of the caller's is to be. At the level of a name it is told by
+ *  its id; at another nothing tells one member's from another's, and the case would say the same of either. */
+const isDisclosed = (disclosed: readonly DisclosedTie[], { id, kind, to, attribution }: Line): boolean =>
+  disclosed.some(
+    ({ tie, shownAs, ...one }) =>
+      tie === id ||
+      (tie === null && one.kind === kind && one.entity === to.entity && attribution !== null && attribution in shownAs),
+  );
+/** The credit under which a tie of a member's own is to be disclosed; `null` where their cover can't be told. */
+function creditFor(level: NonNullable<Line["attribution"]>, coverOf: () => unknown, member: string): Credit | null {
+  if (level === "name") return { level, name: member };
+  if (level !== "cover") return { level };
+  const cover = coverOf();
+  return cover === null ? null : { level, name: String(cover) };
+}
 /** The publisher's own attestation, dated as they gave it, or as the case is composed while they have not; and every tie
- *  disclosed to the project that stands, under the credit its member chose. `null` where one can't be read. */
+ *  disclosed to the project that stands, under the credit its member chose, with each the publisher declared to anybody
+ *  the case concerns, though it was never disclosed there. `null` where one can't be read. */
 // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
-export async function tiesStated(making: Making, publisher: Credit): Promise<CaseDocument["ties"] | null> {
+export async function tiesStated(
+  making: Making,
+  publisher: Credit,
+  declared: readonly Line[],
+): Promise<CaseDocument["ties"] | null> {
   const { given } = making.state;
   const { ctx, project, asked } = making;
   const disclosed = await call(given.ops, ctx, disclosedTies, { project });
   if (!disclosed.ok) return null;
+  const standing = (disclosed.value as unknown as readonly DisclosedTie[]).filter(
+    ({ withdrawn }) => withdrawn === null,
+  );
+  // One to be told by name stands in the publisher's own attestation where they are named there, and else by itself.
+  const isNamed = publisher.level === "name";
   const own: string[] = [];
   const others: TieAttestation[] = [];
-  for (const tie of disclosed.value as unknown as readonly DisclosedTie[]) {
-    if (tie.withdrawn !== null) continue;
+  for (const tie of standing) {
     const entity = entityOf(given.entities, ctx, tie.entity);
     if (!entity.ok) return null;
     // The record holds no words of the member's beside the tie: the case names whom it is to.
-    if ("member" in tie.shownAs && tie.shownAs.member === ctx.caller) own.push(entity.value.label);
+    if (isNamed && "member" in tie.shownAs && tie.shownAs.member === ctx.caller) own.push(entity.value.label);
     else others.push({ by: creditOfTie(tie), at: making.moment(tie.at), signs: false, ties: [entity.value.label] });
+  }
+  for (const tie of declared) {
+    if (isDisclosed(standing, tie)) continue;
+    const entity = entityOf(given.entities, ctx, tie.to.entity);
+    if (!entity.ok || tie.attribution === null) return null;
+    const { label } = entity.value;
+    if (isNamed && tie.attribution === "name") own.push(label);
+    else {
+      const by = creditFor(tie.attribution, () => given.cover(ctx.caller), ctx.caller);
+      if (by === null) return null;
+      others.push({ by, at: making.moment(tie.at), signs: false, ties: [label] });
+    }
   }
   const attested =
     asked.attested === null ? null : tieAttestation(given.organisations, ctx, asked.attested, ctx.caller);

@@ -1745,6 +1745,24 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **878** [A part of a source's sentence is told alone only where the rest is known to leave it whole](rulings/878.md). 26 December, a session, under Bob's delegation
 - **879** [Only lookups use up the shared cache's patience, and no run waits for a write](rulings/879.md). 26 December, a session, under Bob's delegation
 - **880** [The one-time measurement of the folding is dropped](rulings/880.md). 26 December, Bob
+- **881** [A telephone number that looks just like figures stays readable where nobody has said what it is](rulings/881.md). 26 December, Bob
+- **882** [Civicsmith is to tell a correction of a paywalled standard from a new edition of it](rulings/882.md). 26 December, Bob
+- **883** [A telephone number of any country is found by a word beside it or by its shape](rulings/883.md). 26 December, a session, under Bob's delegation
+- **884** [Asked for help, a `canon` command prints it and does nothing else](rulings/884.md). 26 December, a session, under Bob's delegation
+- **885** [What was read out of an expunged document may be taken out of a bundle's files too](rulings/885.md). 26 December, a session, under Bob's delegation
+- **886** [How a project's state is worked out and told](rulings/886.md). 26 December, a session, under Bob's delegation
+- **887** [`canon` refuses an option that the command doesn't have](rulings/887.md). 26 December, a session, under Bob's delegation
+- **888** [A case names the findings beneath its own, and says how far they were looked through for contradictions](rulings/888.md). 26 December, a session, under Bob's delegation
+- **889** [The build cache's connections get five seconds before another address is tried](rulings/889.md). 26 December, a session, under Bob's delegation
+- **890** [A case is judged by composing it again, by one table of checks](rulings/890.md). 26 December, a session, under Bob's delegation
+- **891** [A rule that changed is marked beside a judgment that still stands](rulings/891.md). 26 December, Bob
+- **892** [The duties adopted from a law's text stay once the team's copy of it is expunged](rulings/892.md). 26 December, Bob
+- **893** [What a caller is told of a determination on a standard whose text is kept inside the team](rulings/893.md). 26 December, a session, under Bob's delegation
+- **894** [What a copy put back can't tell of a docket is told as not known, by one table](rulings/894.md). 26 December, a session, under Bob's delegation
+- **895** [What is done to a flow's stages is told by a feed](rulings/895.md). 26 December, a session, under Bob's delegation
+- **896** [Digits beside an abbreviation that means a telephone are a number, however round they are](rulings/896.md). 26 December, a session, under Bob's delegation
+- **897** [The public page of a case and its review copy say how far contradictions were looked for, as the signed page does](rulings/897.md). 26 December, a session, under Bob's delegation
+- **898** [A void of a prepared case is written by whoever first tells it](rulings/898.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

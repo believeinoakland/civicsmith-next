@@ -12,6 +12,7 @@ type Met = Codes<
   | At<CaseChecks.CaseNotice, "stated">
   | At<CaseChecks.CaseNotice, "stands">
   | At<CaseChecks.CaseNotice, "why">
+  | At<Extract<CaseChecks.CaseWant, { readonly want: "calculation_stated" }>, "why">
   | CaseChecks.OnlyAReader["in"]
 >;
 
@@ -35,6 +36,9 @@ export const caseChecks = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     copy_unmade: "because no copy of it can be made",
     copy_waiting: "because its copy is still being made",
     not_whole: "because it can't be shown whole",
+    not_recomputed: "because nobody has had its workbook recomputed, or its file couldn't be read then",
+    no_result: "because no cell of its workbook gives a result",
+    kept_in_part: "because it comes to something else now, and only part of what it came to is kept. Make it again.",
     signed_account: "A signed account",
     observation: "What a member saw or heard",
     document_words: "The words of the document",
@@ -94,6 +98,10 @@ export const caseChecksWant = vocabulary<Codes<At<CaseChecks.CaseWant, "want">>>
   acceptance_words: "Something is missing from another team's finding, and nobody has said what in words.",
   in_your_sight:
     "Something the case rests on is outside what you can see. Another owner who can see it can prepare it.",
+  falsifier_stated: "Nobody has said what would show this finding to be wrong, nor accepted that nothing was named.",
+  cited_again:
+    "What this quotes can't be shown beside what is covered in its document. Cite the whole paragraph, or another passage.",
+  calculation_stated: "The case can't give this calculation yet.",
   readable: "This part can't be read just now.",
   factual_only:
     "The draft holds a sentence that no published case may carry: a comment, a story, or one framed by a bias.",
@@ -119,9 +127,11 @@ export const caseChecksNotice = vocabulary<Codes<At<CaseChecks.CaseNotice, "noti
   released_from_hold: "The safety check once held this file, and it was released.",
   not_included: "This is not included in the case, which gives its fingerprint alone.",
   conflict_stated: "The case states this contradiction in the record.",
+  conflicts_not_looked_for:
+    "Contradictions were looked for in what the case's own findings rest on, and not in what these findings beneath them rest on.",
   own_side_found_wrong: "In a contradiction that bore on this finding, its own side was found wrong.",
   look_again: "Something this finding rests on has changed since the project concluded it.",
-  bias_debt: "This finding was not concluded under the declared bias now in force, and the case says so.",
+  bias_debt: "The case doesn't say that this finding was concluded under the declared bias now in force.",
   rests_on_another_team: "This finding rests on another team's work.",
   determination_left_out: "This determination reads undetermined, so the case leaves it out.",
   outcome_left_out: "This outcome doesn't hold any more, so the case leaves it out.",

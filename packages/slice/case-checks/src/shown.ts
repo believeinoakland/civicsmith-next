@@ -1,16 +1,12 @@
 // What an owner is shown of a case beside its faults: each document with what confirms it, each finding against the
 // project's bar, and whom the case concerns.
-
-import type { Id } from "@civicsmith/kernel-grammar";
 import { againstBar } from "@civicsmith/slice-basis";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
-import { questionOf } from "@civicsmith/slice-inquiry";
-import { calculationForCase } from "@civicsmith/substrate-analysis";
-import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { factOf } from "@civicsmith/substrate-money";
+import { entityOf } from "@civicsmith/substrate-entities";
 import { tiesConcerning } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import type { Composition } from "./compose.ts";
+import { concernedBy } from "./concerned.ts";
 import { acknowledgedAct } from "./standing.ts";
 
 /** Each document of the case, with who confirms its capture and which owner relies on it all the same. */
@@ -54,36 +50,13 @@ export function findingsWeighed(
   });
 }
 
-/** Everyone the case concerns, each once: whom its questions are about, and whom the money facts it counts name as
- *  payee; and whether whoever prepares it declared a tie to them. */
+/** Everyone the case concerns, each once: whom its questions are about, with whether whoever prepares it declared a tie to
+ *  them, which the case then discloses (`tiesStated`). */
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
 export function concernsShown({ making, pins }: Composition): readonly C.ConcernsShown[] {
   const { ctx, state } = making;
   const { given } = state;
-  const concerned = new Set<EntityId>();
-  for (const { question } of pins.findings) {
-    const read = questionOf(given.inquiries, ctx, question);
-    if (read.ok)
-      for (const subject of read.value.about) if ("entity" in subject) concerned.add(subject.entity as EntityId);
-  }
-  const counted = new Set<string>();
-  const countOf = (calculation: Id<"CALC">): void => {
-    if (counted.has(calculation)) return;
-    counted.add(calculation);
-    const read = calculationForCase(given.analysis, ctx, calculation);
-    if (!read.ok) return;
-    for (const { ref } of read.value.calculation.inputs) {
-      if ("calculation" in ref) countOf(ref.calculation as Id<"CALC">);
-      if (!("moneyFacts" in ref)) continue;
-      for (const id of ref.moneyFacts as readonly string[]) {
-        const fact = factOf(given.money, ctx, id);
-        if (fact.ok && fact.value.payee.stated && fact.value.payee.entity !== null)
-          concerned.add(fact.value.payee.entity);
-      }
-    }
-  };
-  for (const { calculation } of making.reach.calculations) countOf(calculation);
-  const all = [...concerned];
+  const all = concernedBy(state, ctx, pins.findings, making.reach.calculations);
   const tied = new Set(tiesConcerning(given.organisations, ctx, ctx.caller, all).map(({ to }) => to.entity));
   return all.flatMap((id) => {
     const entity = entityOf(given.entities, ctx, id);
