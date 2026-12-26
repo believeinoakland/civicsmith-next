@@ -31,6 +31,7 @@ import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as AiUse from "@civicsmith/slice-ai-use";
 import type * as Aspirations from "@civicsmith/slice-aspirations";
 import type * as Bias from "@civicsmith/slice-bias";
+import type * as CaseChecks from "@civicsmith/slice-case-checks";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
 import type * as CaseEvidence from "@civicsmith/slice-case-evidence";
 import type * as Citing from "@civicsmith/slice-citing";
@@ -58,6 +59,7 @@ import type * as Network from "@civicsmith/slice-network";
 import type * as Operations from "@civicsmith/slice-operations";
 import type * as ProjectJournal from "@civicsmith/slice-project-journal";
 import type * as ProjectStances from "@civicsmith/slice-project-stances";
+import type * as Projects from "@civicsmith/slice-projects";
 import type * as PublicDocket from "@civicsmith/slice-public-docket";
 import type * as PublicRead from "@civicsmith/slice-public-read";
 import type * as Publication from "@civicsmith/slice-publication";
@@ -136,6 +138,7 @@ type OfOps =
   | RefusedBy<typeof AiUse>
   | RefusedBy<typeof Bias>
   | RefusedBy<typeof CaseDrafts>
+  | RefusedBy<typeof CaseChecks>
   | RefusedBy<typeof CaseEvidence>
   | RefusedBy<typeof Citing>
   | RefusedBy<typeof Content>
@@ -162,6 +165,7 @@ type OfOps =
   | RefusedBy<typeof Operations>
   | RefusedBy<typeof ProjectJournal>
   | RefusedBy<typeof ProjectStances>
+  | RefusedBy<typeof Projects>
   | RefusedBy<typeof PublicRead>
   | RefusedBy<typeof QuestionReading>
   | RefusedBy<typeof Reevaluation>
@@ -837,6 +841,10 @@ export const REFUSALS = {
   ],
   not_administrator: ["This member is not an administrator.", "There is nothing more to do."],
   not_an_administrator: ["Only an administrator of your team can do this.", "Ask an administrator."],
+  not_asked_again: [
+    "Nobody has asked again for what would confirm this document.",
+    "Ask for it again first. If it is still missing, say why the case relies on it.",
+  ],
   not_an_owner: ["Only an owner of the project can do this.", "Ask one of the project's owners."],
   not_in_project: [
     "This member does not take part in the project, or is not one of its owners.",
@@ -1499,6 +1507,21 @@ export const REFUSALS = {
     "One of these reasons to look again no longer stands, or you can't see it.",
     "Reload the page to see what stands now, then say what you found.",
   ],
+  cause_withheld: [
+    "Something that changed here is withheld from you, so you can't say that all of it was looked at.",
+    "Ask a member of the project who can see it to look.",
+  ],
+  not_flagged_here: ["Nothing here waits to be looked at.", "Reload the page to see what does."],
+  objective_missing: ["The project has no objective.", "Write the objective first."],
+  condition_missing: ["The project's objective has no condition.", "Write what would decide it first."],
+  need_malformed: [
+    "Part of the condition isn't filled in, or what it says is out of range.",
+    "Look at the part named, and fill it in.",
+  ],
+  need_unknown: ["The condition has no such part now.", "Reload the page to see what it asks."],
+  watch_unchanged: ["The project's sources are watched, or not, just as you ask.", "There is nothing more to do."],
+  project_closed: ["The project is closed, so its work isn't watched.", "Ask an owner to open it again first."],
+  not_empty: ["This project already holds something of its own.", "Create another project, and begin there."],
   nothing_there: [
     "There are no words left at one of these places, or you can't see them.",
     "Reload the page to see what is there.",
@@ -3466,6 +3489,9 @@ export const OWNERS_REFUSALS = {
   "case-drafts": {
     entry_unknown: ["That list has no such entry.", "Read the draft again and choose an entry it has."],
   },
+  "case-checks": {
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   "case-evidence": {
     text_malformed: REASON_TEXT_MALFORMED,
   },
@@ -3768,6 +3794,7 @@ export const OWNERS_REFUSALS = {
   calendar: OwnRefusals<typeof Calendar>;
   capture: OwnRefusals<typeof Capture>;
   "case-drafts": OwnRefusals<typeof CaseDrafts>;
+  "case-checks": OwnRefusals<typeof CaseChecks>;
   "case-evidence": OwnRefusals<typeof CaseEvidence>;
   citing: OwnRefusals<typeof Citing>;
   content: OwnRefusals<typeof Content>;

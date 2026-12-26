@@ -308,7 +308,7 @@ export const Cases = casesObject({
       writer: wrote,
       read: [
         { by: { member: "dee" }, at: atDee },
-        { by: { recipient: "Rosa Lind" }, at: read[1]?.at },
+        { by: { recipient: "Rosa Lind", grant: link.grant }, at: read[1]?.at },
       ],
       leftOut: { ...none, publisher: 1 },
       draft: naming,

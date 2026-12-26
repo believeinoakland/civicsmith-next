@@ -3,6 +3,7 @@
 import type { ContactCutter, ContactFinder, ContactPlace, View } from "../contract.ts";
 import { languageWords } from "./languages/words.ts";
 import { DASHES, wordPiece, wordSources } from "./localities.ts";
+import { BLANK, otherPhonesFinder } from "./phone-runs.ts";
 
 /** What stands between two groups of a telephone number, and what may after its area code. */
 const GAP = `(?:\\s?[${DASHES}./]\\s?|\\s)`;
@@ -78,8 +79,6 @@ function runAt(text: string, from: number, to: number): Run {
 /** Another line of the same number, its last digits alone: "555-0107/0108". */
 const ANOTHER = `(?:/\\d{2,4}(?![\\d${DASHES}]|[.\\s]\\d))*`;
 
-/** A blank that ends no line. */
-const BLANK = "[^\\S\\r\\n]";
 /** A text's digits made blank, each character in its place. */
 const hidden = (one: string): string => one.replace(/\d/g, "_");
 /** The parcels' numbers that no word names. */
@@ -213,6 +212,10 @@ export function contactFinder(view: View): ContactFinder {
   // An extension after a number is part of it.
   const more = new RegExp(`${ANOTHER}(?:,?\\s*${wordPiece(view, "extension_words")}\\s*\\d{1,6}\\b)?`, "iy");
   const hideParcels = parcelsHider(view);
+  const extendedEnd = (text: string, to: number): number => {
+    more.lastIndex = to;
+    return to + (more.exec(text)?.[0].length ?? 0);
+  };
   const phonesIn = (text: string): ContactPlace[] => {
     let run: Run | null = null;
     return [...text.matchAll(phone)].flatMap((m) => {
@@ -221,21 +224,25 @@ export function contactFinder(view: View): ContactFinder {
       if (run === null || to > run.to) run = runAt(text, from, to);
       if (run.is === "another") return [];
       const place = run.is === "one" ? run : { from, to };
-      more.lastIndex = place.to;
-      return [{ is: "phone", from: place.from, to: place.to + (more.exec(text)?.[0].length ?? 0) }];
+      return [{ is: "phone", from: place.from, to: place.to }];
     });
   };
+  const othersIn = otherPhonesFinder(view);
   const readsStreets = languageWords(view).ok;
   const streetsIn = readsStreets ? streetsFinder(view) : () => [];
   return {
     readsStreets,
     in: (whole) => {
       const text = hideParcels(whole);
-      const found = [...phonesIn(text), ...streetsIn(text.replace(UNNAMED_PARCEL, hidden))].sort(
-        (a, b) => a.from - b.from || b.to - a.to,
-      );
+      const known = [...phonesIn(text), ...streetsIn(text.replace(UNNAMED_PARCEL, hidden))];
+      const found = [...known, ...othersIn(text, known)].sort((a, b) => a.from - b.from || b.to - a.to);
       const apart: ContactPlace[] = [];
-      for (const one of found) {
+      // How far the numbers so far reach, so that no digits are read again for each that stands among them.
+      let reach = 0;
+      for (const place of found) {
+        if (place.is === "phone" && place.to <= reach) continue;
+        const one = place.is === "phone" ? { ...place, to: extendedEnd(text, place.to) } : place;
+        if (one.is === "phone") reach = one.to;
         const last = apart.at(-1);
         if (last === undefined || one.from >= last.to) apart.push(one);
         else if (one.to > last.to) apart[apart.length - 1] = { ...last, to: one.to };

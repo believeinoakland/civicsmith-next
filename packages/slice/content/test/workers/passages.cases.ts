@@ -46,7 +46,11 @@ const mark = (w: World, document: string, place: JsonValue = PARA(0), quote: str
   w.done("ann", markCitable, { document, place, quote });
 
 /** A standard as a member declares it, by where its text is and how it is had. */
-const standard = (text: readonly { document: string; extent: object }[], access: string, supersedes: string | null) =>
+const standard = (
+  text: readonly { document: string; extent: object }[],
+  access: "free" | "paywalled" | "reading_room",
+  supersedes: string | null,
+) =>
   ({
     citation: "Harbour Code 9",
     kind: "standard",
@@ -59,7 +63,7 @@ const standard = (text: readonly { document: string; extent: object }[], access:
     reason: "Conduct is held to it.",
     inquiry: null,
     restrictedTo: null,
-    detail: access,
+    detail: { designation: "Harbour Code 9", edition: "2000", editionDate: null, access, target: null },
   }) as never;
 
 export const Cases = casesObject({
@@ -267,7 +271,7 @@ export const Cases = casesObject({
       assert.deepEqual("digest" in short.text && short.text.digest, read.text.digest);
 
       // Its second paragraph is declared the text of a standard that is paid for.
-      const declared = async (access: string, supersedes: string | null) =>
+      const declared = async (access: "free" | "paywalled" | "reading_room", supersedes: string | null) =>
         w.done("ann", declareNorm, standard([{ document, extent: PARA(1) }], access, supersedes));
       const [first, second] = [await mark(w, document, PARA(0)), await mark(w, document, PARA(1))];
       const given = async (who: "ann" | "run" | "away", { address }: ContentShown) =>
@@ -305,7 +309,7 @@ export const Cases = casesObject({
       await w.done(
         "ann",
         declareNorm,
-        standard([{ document, extent: part(0, [0, 600, 600, 800]) }], "paywalled", null),
+        standard([{ document, extent: part(0, [0, 600, 600, 800]) }], "reading_room", null),
       );
       const given: (string | null)[] = [];
       for (const { document, address } of pieces)

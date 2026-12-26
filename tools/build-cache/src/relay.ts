@@ -12,7 +12,7 @@
 
 import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
-import type { AddressInfo } from "node:net";
+import { type AddressInfo, setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { HASH } from "./artifacts.ts";
 import type { Store } from "./stores.ts";
 
@@ -29,6 +29,10 @@ const GIVEN_AT_ONCE = 16;
  *  add its own time. */
 const LAST_MS = 30_000;
 const LAST_OFFERS = 2;
+/** How long a connection may take before the host's next address is tried. Node gives each but the last 250 ms, by its
+ *  own clock, and fails with ETIMEDOUT: on a machine full of type checks those pass before this process sees that it is
+ *  connected, though the host answered at once. */
+const CONNECTED_WITHIN_MS = 5_000;
 
 export type Relay = {
   /** Turborepo's own variables, that send it here. */
@@ -67,6 +71,8 @@ export async function startRelay(
   { barred, changed }: Rules,
   now: () => number = Date.now,
 ): Promise<Relay> {
+  // `fetch` takes no such option, and goes by the process's default.
+  setDefaultAutoSelectFamilyAttemptTimeout(CONNECTED_WITHIN_MS);
   const token = randomUUID();
   const counts = { kept: 0, failures: 0, withheld: 0 };
   const fromMachine = new Set<string>();
