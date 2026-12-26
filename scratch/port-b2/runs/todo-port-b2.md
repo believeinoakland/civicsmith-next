@@ -52,3 +52,4 @@
 - 939 (small-kept): auto-merge OFF, blind reader at work on its mends (p19/small-kept/read2); then mend, merge main (931 slice/action), auto-merge, merged.sh 939 nh2xfqeqs,n4v6swqf7,nbnvd8dr9,n07h8sw8j,ny5j1sk55,nec5t75vb; tell Arch + #3; STOP
 - 939: second read found 8 (2 defects); worker mends + merges main in sm-b2-kept; then I read the diff, push, PATCH body.md, auto-merge, merged.sh
 - 939 read by me, pushed, auto-merge on, merged.sh runs
+- 939 MERGED. Port B #2 has nothing left; archived at Bob's word.
