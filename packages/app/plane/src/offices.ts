@@ -101,6 +101,10 @@ class Look {
     if (stands?.sector === "government") return true;
     return stands !== undefined && OUTSIDE_GOVERNMENT.has(stands.sector) ? false : null;
   }
+  isPerson(id: EntityId): boolean {
+    const entity = entityOf(this.reads.entities, this.ctx, id);
+    return !entity.ok || entity.value.kind === "person";
+  }
   /** Those of these entities that are offices or public bodies, or may be, each office as the one the record reads in its
    *  place, none twice. Not all is told where nobody said whether a body is a public one. */
   offices(entities: readonly (EntityId | null)[]): Found<EntityId> {
@@ -147,20 +151,24 @@ class Look {
   }
 
   /** The offices that an event says did what happened: those that took part by doing, and the one whose power it used.
-   *  What was canceled or put off was done by nobody. */
+   *  What was canceled or put off was done by nobody. Where none is found and a person did it, or nobody is said to have,
+   *  an office may have, which can't be told: who held one is never filled in. */
+  // canon:j67j3p — A participant is never filled in from who held the office on the date
   doers({ id, participants, status, putOff }: Event): Found<EntityId> {
     if (status === "canceled" || putOff) return all([]);
-    const took = this.offices(participants.flatMap(({ entity, role }) => (DOES.has(role) ? [entity] : [])));
+    const acting = participants.flatMap(({ entity, role }) => (DOES.has(role) ? [entity] : []));
+    const took = this.offices(acting);
     if (took.found.length > 0) return took;
+    const isTold = acting.length > 0 && !acting.some((one) => this.isPerson(one));
     const ask = { office: null, from: null, to: null, limit: USES_MAX };
     const used = heldUses(this.reads.obligations, this.ctx, ask);
     if (!used.ok) return all([], false);
     const by = this.offices(used.value.uses.flatMap(({ event, office }) => (event === id ? [office] : [])));
-    return all(by.found, by.whole && !used.value.more);
+    return all(by.found, by.found.length > 0 ? by.whole : isTold && by.whole && !used.value.more);
   }
 
   /** The offices of which the record holds an act read from a passage: an event that cites it, which one of them did; or
-   *  money that one of them paid. */
+   *  money that one of them paid. Money paid by nobody knows whom may have been an office's. */
   actors(passage: CitedPassage): Found<EntityId> {
     const rows = this.rowsAt(TIME_PACKAGE.name, "event", passage);
     const did = rows.found.map((id) => {
@@ -170,7 +178,8 @@ class Look {
     const facts = this.facts(passage);
     const paid = facts.found.flatMap(({ phase, payer }) => (phase === "actual" && payer.stated ? [payer.entity] : []));
     const found = both(...did, this.offices(paid));
-    return all(found.found, rows.whole && facts.whole && found.whole);
+    const isPayerTold = facts.found.every(({ phase, payer }) => phase !== "actual" || payer.stated);
+    return all(found.found, rows.whole && facts.whole && found.whole && isPayerTold);
   }
 
   /** The passages of a norm's own words, by its portion where one is given, or that which cites one whose text isn't held;

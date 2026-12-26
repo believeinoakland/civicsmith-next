@@ -582,6 +582,26 @@ export const Cases = casesObject({
         date: { passage: at(2), kind: "meeting", value: date, method: "read" },
         ...{ concerns: [council], within: null },
       });
+      // Who did what an event says is told as far as it is stated: where nobody is named, or a person who may have acted
+      // for an office, that can't be told, and an answer is due.
+      // canon:j67j3p — A participant is never filled in from who held the office on the date
+      const whose = await ask("Who asked for the lease?");
+      await cite(whose, { document, place: at(2).extent });
+      const did = async (name: string) => {
+        const { asked: isAsked, offices, whole } = await asked(whose, name);
+        return [isAsked, offices, whole];
+      };
+      const joins = async (kind: string, label: string, sector: string | null) => {
+        const { entity } = await does<{ entity: string }>("create_entity", { kind, label, aliases: [] });
+        if (sector !== null) await does("set_sector", { entity, sector, basis: null });
+        const attestation = filing.attestations[0]?.id;
+        await does("add_participant", { event: filing.id, entity, role: "party", vote: null, attestation });
+      };
+      assert.deepEqual(await did("first"), [null, [], false]);
+      await joins("body", "Harbor Freight", "company");
+      assert.deepEqual(await did("second"), [false, [], true]);
+      await joins("person", "Ann Reyes", null);
+      assert.deepEqual(await did("third"), [null, [], false]);
       const voted = await does<Held>("hold_event", {
         ...{ kind: "vote", status: "scheduled", where: null, concerns: [], within: null },
         attestation: { datedFact: event.attestations[0]?.by.datedFact, passage: null },
