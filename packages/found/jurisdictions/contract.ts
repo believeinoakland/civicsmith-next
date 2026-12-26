@@ -509,13 +509,14 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  `other_articles`), abbreviations a sentence does not end at (`other_abbreviations`), and limits before a length of
  *  time (`other_time_limits`).
  *
- *  Four are read in the headings of a register's columns, and carry `UNMEASURED` too: what names an address or a
+ *  Five are read in the headings of a register's columns, and carry `UNMEASURED` too: what names an address or a
  *  street (`address_heading_words`), what names a telephone number (`phone_heading_words`), what stands beside an
- *  address and says which part or fact of one the column holds (`address_part_heading_words`), and what makes an
- *  address one of another kind, as "email" does (`other_address_heading_words`). A pattern of these four is matched
- *  against whole words of a heading in small letters, one word or several that stand together, as the heading has them
- *  or with one blank between them; it takes the fewest words it fits. A letter and its mark are one character, however
- *  the heading or the pattern writes them. */
+ *  address and says which part or fact of one the column holds (`address_part_heading_words`), what makes an
+ *  address one of another kind, as "email" does (`other_address_heading_words`), and what says that the column counts
+ *  or measures them and holds none (`counting_heading_words`). A pattern of these five is matched against whole words
+ *  of a heading in small letters, one word or several that stand together, as the heading has them or with one blank
+ *  between them; it takes the fewest words it fits. A letter and its mark are one character, however the heading or the
+ *  pattern writes them. To a word of counting `#` and `%` are words too. */
 // canon:r36beb — "Find in this", and browse
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
 // canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar
@@ -532,7 +533,9 @@ export type LanguageWordKind = (typeof languageWordKinds)[number];
  *  Of an address in a heading the value says what the word is: `address`; `street`; `beside_street`, what may follow
  *  "street" in the heading of a street itself; `joining`, what joins the street to the parts after it; or `whole`, a
  *  heading that is these words alone, one blank between them. Of a telephone number it is `word` or `whole`. Of a part
- *  beside an address it is `town`, `region`, `postal_code` or `fact`, which is any other thing told of one.
+ *  beside an address it is `town`, `region`, `postal_code` or `fact`, which is any other thing told of one. Of a word
+ *  of counting it is the side of the address or number it stands on: `before`, as in "number of addresses", or `after`,
+ *  as in "address count".
  *
  *  The value is a month's or weekday's number (Monday 1), a number word's value, the unit a time word is (`minutes`,
  *  `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is (`and`, `or`), the part of a
