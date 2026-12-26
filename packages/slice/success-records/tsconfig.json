@@ -1,0 +1,76 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": [
+    "contract.ts",
+    "src"
+  ],
+  "references": [
+    {
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/record"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../../kernel/work"
+    },
+    {
+      "path": "../case-checks"
+    },
+    {
+      "path": "../content"
+    },
+    {
+      "path": "../determinations"
+    },
+    {
+      "path": "../find"
+    },
+    {
+      "path": "../inquiry"
+    },
+    {
+      "path": "../project-stances"
+    },
+    {
+      "path": "../public-docket"
+    },
+    {
+      "path": "../publication"
+    },
+    {
+      "path": "../question-reading"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/norm-binding"
+    },
+    {
+      "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/time"
+    }
+  ]
+}
