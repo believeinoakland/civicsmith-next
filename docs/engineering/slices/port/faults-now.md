@@ -26,7 +26,9 @@
 
 **Held against `main` at pull request 790, and against the canon's notices, the same day** (22:55 UTC, 110 flaw notices open). Every one of them stands here, in a row or in section 8, and no row said to hold has a closed one. Mended since 747: `nzc6x7mf5` (778), `nxg0s1r7p` (765), `nkdyj18w9` (759), `n3dq9nmbv` (782) and `nexvbzeb9` (768). So in section 1 19 hold, 24 are mended and 4 are none; all 60 of section 2 hold; of the 111 of section 7, 102 are mended, one is none and 8 hold. The 16 raised since that are still open stand in section 8 alone. **Five have no job yet:** `n49q578sx`, `nhxxe6ccj`, `ne2em9a9w`, `nsqcq09ne` and `ndh0dt9nk`.
 
-**Held against `main` at pull request 811, and against the canon's notices** (26 December, 01:30 UTC, 76 flaw notices open). Every one of them stands in section 8, and no row said to hold has a closed one. 36 of those that stood open at 790 are closed since, by 788, 794, 796, 797, 799, 804 to 806, 808 and 809: section 7 has them, with those found and mended meanwhile. So in section 1 9 hold, 34 are mended and 4 are none; all 60 of section 2 hold, each until its code has landed; and of the first 111 rows of section 7, 108 are mended, one is none and 2 hold. **Two are new and have no job yet:** `n5pfr92cg` (`slice/inquiry`) and `n7nr4k4zp` (`ui/shell`).
+**Held against `main` at pull request 811, and against the canon's notices** (26 December, 01:30 UTC, 76 flaw notices open). Every one of them stands in section 8, and no row said to hold has a closed one. 36 of those that stood open at 790 are closed since, by 788, 794, 796, 797, 799, 804 to 806, 808 and 809: section 7 has them, with those found and mended meanwhile. So in section 1 9 hold, 34 are mended and 4 are none; all 60 of section 2 hold, each until its code has landed; and of the first 111 rows of section 7, 108 are mended, one is none and 2 hold. **Two were new and had no job then:** `n5pfr92cg` (`slice/inquiry`) and `n7nr4k4zp` (`ui/shell`).
+
+**Held against `main` at pull request 836, and against the canon's notices** (26 December, 03:46 UTC, 80 flaw notices open). Every one of them stands in section 8, with its job, and no row said to hold has a closed one. Section 1 is as it was at 811. In section 2 the four of `slice/understanding` that 834 mended hold no longer, so 56 hold; of the first 111 rows of section 7, 109 are mended, one is none and one holds. 14 are new since 811; three comments of `slice/case-preparation` that named the wrong package are put right.
 
 By reading alone: no test or build was run, and no fault was reproduced. Nothing is installed, so no member or reader has met one.
 
@@ -117,10 +119,10 @@ Read again on the evening of 24 December, now against the contracts: each holds.
 | `slice/projects` `setCondition` | C8 | a member who sees less stops a watch | `nbp0kcj25` |
 | `slice/projects` `stancesTaken` | C10 | a statement can be lost in silence, which makes a reading stronger | `nw6w06rjn` |
 | `slice/projects` `startFrom` | C16 | a second project hints at a hidden first one (`8q1yq0`) | `nyj7mze7j` |
-| `slice/understanding` `startUnderstanding` | C4 | a hypothesis that rests on a document doesn't stop its being limited (`72kdx3`) | `nx6xfn98f` |
-| `slice/understanding` `HypothesisUnknown` | C5 | a hypothesis naming something removed is seen by nobody and can't be withdrawn | `ntz2fwgdq` |
-| `slice/understanding` `askOfNoticed` | C6 | a finding can be left undecided for good | `nzqzsrf99` |
-| `slice/understanding` `NoticedDecided` | C7 | a decision shows its reader what they may not see | `nsht4gy8k` |
+| `slice/understanding` `startUnderstanding` | C4 | a hypothesis that rests on a document doesn't stop its being limited (`72kdx3`) | `nx6xfn98f` (**mended** by 834) |
+| `slice/understanding` `HypothesisUnknown` | C5 | a hypothesis naming something removed is seen by nobody and can't be withdrawn | `ntz2fwgdq` (**mended** by 834) |
+| `slice/understanding` `askOfNoticed` | C6 | a finding can be left undecided for good | `nzqzsrf99` (**mended** by 834) |
+| `slice/understanding` `NoticedDecided` | C7 | a decision shows its reader what they may not see | `nsht4gy8k` (**mended** by 834) |
 | `slice/understanding` `reevaluations` | C10 | an empty list can be false (`rmtb4v`) | `ndbpzm81t` |
 | `slice/determinations` `outcomesPublished` | C2 | a determination on a held case voids that case (`zx7qjw`) | `nvw7c5mk3` |
 | `slice/determinations` `Standing` | C3 | what was put back reads as never moved (`e2accy`) | `ndts44z8h` |
@@ -301,7 +303,7 @@ Raised as notices while waves 2 to 4, the later waves' contracts and the screens
 | `slice/contradiction` `pairsToJudge` | A side whose words can't be given goes to the judge as an empty text, so "no conflict" may be said on no ground. | F | seen in the code | `nvjy63jwf` | **Mended** by 723 |
 | `slice/contradiction` `RecommendationShown` | Taking a respect from what a hidden project's run recommended opens it to everybody who sees both sides, unsaid (`jzwjqt`, `3b8zze`). Can't happen until the assistant recommends. | P | seen in the code | `n8r6sp0a0` | **Mended** by 809, which tells it; the screen comes with `wave9-pieces-11` |
 | `slice/inquiry` `moveVersion` | A version older than a hunch, which has as evidence what the question now holds as a hunch, can still be accepted, and stood on by a project, and its leg counts there (`crekvg`). | F | seen in the code | `np5jffa8d` | **Mended** by 788; for a project, wave 12 |
-| `slice/projects` `OpenedReader` | `tellsOfSource` takes the ids of a project's own acts alone, so the five packages above can't ask whether a member's words would tell of a withheld source (`98qhc1`). None of them has code. | P | the compiler says so | `ndqwb1yt1` | Holds until `slice/project-stances` takes its paper, which has the mend (644); wave 12, `wave12-pieces-2` |
+| `slice/projects` `OpenedReader` | `tellsOfSource` takes the ids of a project's own acts alone, so the five packages above can't ask whether a member's words would tell of a withheld source (`98qhc1`). None of them has code. | P | the compiler says so | `ndqwb1yt1` | **Mended** by 818 |
 | `intake/capture` `CAPTURE_PACKAGE` | The note a stranger sent with a file, and the words of a signed account, leave in every copy a team takes, though they may name who gave the material (`5871np`). | P | seen in the code | `nv22nhc78` | **Mended** by 667 |
 | `kernel/record` `EdgesWithdrawn` | The reason of a match between two copies of a document can't be cut where it is a paid result's address and nothing more (`pv4be6`). | P | seen in the code | `n41zqmz2g` | **Mended** by 664 and 688 |
 | `substrate/obligations` `overdueNoticed` | A duty due some days before an event, such as a notice before a meeting, is told as overdue only on the day of the event, and is no live deadline until then (`6t0dsw`, `c6qy4p`). | F | shown by running it | `nptfga6r6` | **Mended** by 666 |
@@ -353,23 +355,42 @@ Found or still open after 790, and mended since. All but the last seven stood in
 | `substrate/calendar` `ExpectedMeetings`; `substrate/time` | the day that a meeting was moved from was answered as an absence | `nzsv4mkrt`; `nk2g307e8` | 808 |
 | `slice/follow-readings`, what a document states | a call stopped before its look said so lost what it had written | `n80c2fzma`, `nf7t4253g` | 808 |
 
+Mended since 811:
+
+| Item | What went wrong | Notice | Mended by |
+|---|---|---|---|
+| `ui/shell` `each` | its comment didn't say that it throws where the ask it is given is itself made by `each` | `n7nr4k4zp` | 817 |
+| `slice/projects` `OpenedReader` | above | `ndqwb1yt1` | 818 |
+| `slice/case-preparation`, three comments | they named the wrong package | `n2vew06pb`, `ng0jzntfn`, `n6x14482q` | 822 |
+| `substrate/datasets` `TableSaid`; `substrate/analysis` `FigureSaid` | what a table's or a figure's standing is said in could hold a telephone number or an address | `nppw6xk5n`; `n610djqsb` | 823 |
+| `slice/inquiry` `questionsChangedAfter` | no reader let a question be marked, or flagged for a second look | `n5pfr92cg` | 825 |
+| `substrate/datasets` `declareTable`; `found/register-files` `headingReads` | a declared table kept columns of telephone numbers and home addresses; a heading that counts them was taken for one that holds them | `ntrh36ef9`; `nsfdy7sjw` | 830 and 833 |
+| `slice/understanding` | section 2 | `nx6xfn98f`, `ntz2fwgdq`, `nzqzsrf99`, `nsht4gy8k` | 834 |
+
 ## 8. The job of each open flaw
 
-Each script stands in the porting session's `runs/`, by its `graph.md` and `todo-p19.md` ([`HANDOFF.md`](../../../harvest/HANDOFF.md), "Where things are"). A flaw of a family is closed by the pull request that lands the family.
+Each script stands in the porting session's `runs/`, by its list `todo-p20.md` and `graph.md` ([`HANDOFF.md`](../../../harvest/HANDOFF.md), "Where things are"). A flaw of a family is closed by the pull request that lands the family. As of 836, 26 December 2026, 03:46 UTC.
 
 | Package | Notices | Job |
 |---|---|---|
-| `slice/inquiry` `questionsChangedAfter` | `n5pfr92cg` | none yet: no question can be marked or flagged for a second look, since nothing offers `slice/watches` a reader of questions |
-| `ui/shell` `each` | `n7nr4k4zp` | none yet: it throws where the ask it is given is itself made by `each`, and its contract says so nowhere. One sentence in its comment |
-| `slice/registers` | `n5xgxk5p4`, `new10q472`, `nrn5g6s3d`, `n2363re3q`, `nz270fskv`, `n1h7danhm`, `nxtynbw0y`, `ndq3mkvfv` | `wave9-pieces-3-registers`, `-4-register-imports`, `-5-registers-family`, brought up to the new papers (715); the second is written. `ncfd20abg` (`openRegisterProposals`) and `nae866m3v` (rows gone before are told again) close with them |
-| `slice/docket` | `nc2c5ew9c`, `nw64wzkr0`, `ng4vytzhb` | `wave10-pieces-3-docket`, `-4-docket-inbox`, `-5-docket-signing`, landing with `-6-docket-family` |
-| `slice/understanding` | `nx6xfn98f`, `ntz2fwgdq`, `nzqzsrf99`, `nsht4gy8k`; `ndbpzm81t` | `wave11-pieces-3-understanding`; `wave11-pieces-5-reevaluation` |
-| `slice/projects` | `ndqwb1yt1`; `np0pkbn1t`, `ntmdza55t`, `nw6w06rjn`; `nbp0kcj25`, `nyj7mze7j` | `wave12-pieces-2-names-users`; `wave12-pieces-3-project-stances`; `wave12-pieces-5-projects` |
-| `slice/case-preparation` | `nrqwadcb6`, `n1psj4xka`, `npg7vb2t8`, `nq3g8n7s6`; `n6h98r47s`, `ncq1cdkmv`, `n1ns85q53` | `wave13-pieces-4-case-checks`; `wave13-pieces-5-case-preparation`. Three comments that name the wrong package (`n2vew06pb`, `ng0jzntfn`, `n6x14482q`) go with its contract's next change |
+| `slice/question-keeping` `QuestionChanged` | `nhz76abt1` | `small-p20-4-flag`, `claude/qk-1`, running: an act on evidence limited to a project flags what rests on the question for everybody, those too who may not see it. Before `slice/reevaluation` lands |
+| `slice/contradiction` `conflictsToDisclose`; `tensionsOn` | `njjmwtr9r`; `nwkk2zgnv` | `small-p20-4-tensions`, `claude/ct-1`, running: conflicts to disclose can't be asked in the system's own call; a finding on a whole norm, or on an amount's passage, isn't told that a side was found wrong. Before the docket lands |
+| `found/jurisdictions` `contactFinder`; `substrate/datasets` `TableSource` | `n7qrn5h6z`; `n8a1e7ft1` | `small-p20-4-numbers`, `claude/ph-1`, running: "555-0100.12" and "555-0100-0107" are found no longer, since 830; the names of a workbook's sheets aren't searched |
+| `slice/registers` | `n5xgxk5p4`, `new10q472`, `nrn5g6s3d`, `n2363re3q`, `nz270fskv`, `n1h7danhm`, `nxtynbw0y`, `ndq3mkvfv`, `ncfd20abg`, `nae866m3v` | the three pieces are written; `wave9-pieces-5-registers-family`, running, lands them |
+| `slice/docket` | `nc2c5ew9c`, `nw64wzkr0`, `ng4vytzhb`, `n8yhy393x` | the three pieces are written; `wave10-pieces-6-docket-family`, running, lands them |
+| `slice/publication` `dropCarried`; `slice/case-document` `CarriedSide` | `n1cpcbc4n`; `nv96jkexf` | with the docket, in the same run: a file whose putting failed is still said to be going once a later call has accepted; a comment doesn't say in which words a case states a side |
+| `slice/understanding` | `ndbpzm81t` | `claude/w11-reevaluation`, written; landed by `wave11-pieces-5b-undisclosed` |
+| `slice/aspirations` `reviseAspiration` | `nzpdn2b4q` | `wave11-pieces-4-aspirations`, running: a revision can write back words expunged since they were read. Its script doesn't name the notice |
+| `slice/inquiry` `Question` | `nt8wx8g3m` | mended on `claude/w12-project-stances`: nothing told that a question is concluded only by the package that opened it |
+| `intake/sources` `arrivalsGiven`; `substrate/analysis` `EvaluationSettings`, `InputDocuments`; `slice/content` `ObservationShown` | `nw38hr10m`; `n6pntc9rk`, `nn4vka7ja`; `n344h1a9j` | mended on `claude/w13-case-evidence`, as its last commit says |
+| `slice/projects` | `np0pkbn1t`, `ntmdza55t`, `nw6w06rjn`; `nbp0kcj25`, `nyj7mze7j` | `claude/w12-project-stances`, written; `wave12-pieces-5-projects` |
+| `slice/case-preparation` | `nrqwadcb6`, `n1psj4xka`, `npg7vb2t8`, `nq3g8n7s6`; `n6h98r47s`, `ncq1cdkmv`, `n1ns85q53` | `wave13-pieces-4-case-checks`; `wave13-pieces-5-case-preparation` |
+| `slice/determinations` | `ndts44z8h`, `nypm2pjmx`, `nq9f05t57`, `na7x9y2ym`, `n307xd1gf`, `nm3wfs70r`, `nh8xqa8bv`; `nvw7c5mk3` | `six-pieces-3-determinations`, running; `six-pieces-3b-success-records` |
 | `slice/case-signing` | `nczn60sdx`, `nfkf51p9g`, `n83t174zr` | `six-pieces-4-case-signing` |
-| `slice/determinations` | `nvw7c5mk3`, `ndts44z8h`, `nypm2pjmx`, `nq9f05t57`, `na7x9y2ym`, `n307xd1gf`, `nm3wfs70r`, `nh8xqa8bv` | `six-pieces-3-determinations` |
 | `slice/action` | `n5w9a03y0`; `nn8yq0343`; `nzpr2d8jd`, `nrc1mh7ag`, `ndrs78cyg`; `nk3xv3mer` | `wave14-pieces-2-action-keeping`; `-3-action`; `-4-litigation-holds`; `-5-action-dates` |
 | `slice/escalation` | `n8hfsx3v3`, `n6gg5r8h0`, `ne97yxsmq` | `six-pieces-6-escalation` |
 | `slice/filings` | `nycr84pmv`, `nn26qb5gn`, `nd769mwqm`, `npkrne1nr`, `nb42zqkk4`, `nhhkz177h`; `n4n4mt5xs` | `six-pieces-5-filings`; `six-pieces-5b-counsel-packets` |
 | `slice/plans` | `nemag8xpe`, `n4tscx3jk`, `np8r8egk5`, `nxm14zc0f`, `n2t9pdhcp`, `ntyfccyqs`, `n81m164bb` | `six-pieces-7-plans`, `six-pieces-8-plan-replies` |
-| `slice/assistant` | `ndqvncn7g`, `n62nveayj`; `nc8yv90eh`; `nkvnce66w`, `n6ymnv4nf` | `six-pieces-9-answer-check`; `six-pieces-9b-run-web`; `six-pieces-10-assistant`. A comment that names the wrong package (`ny1ws3e3g`) goes with its contract's next change |
+| `slice/assistant` | `nc8yv90eh`; `ndqvncn7g`, `n62nveayj`, `nkvnce66w`, `n6ymnv4nf` | `six-pieces-9b-run-web`; `six-pieces-10-assistant`, whose script doesn't name the first two: 831 landed `slice/answer-check` and left them open for it. A comment that names the wrong package (`ny1ws3e3g`) goes with its contract's next change |
+
+**Without a notice, since `tools/template` is no package of the canon:** its consumer wakes again and again while a litigation hold stands. `claude/ph-1` has it.
