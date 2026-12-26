@@ -4,13 +4,36 @@
 
 **After fix 1 of 2** (26 Dec, about 20:40 UTC): main merged in at 933 (slice/action-dates and slice/action are in it). All findings of the first list are dealt with; see account.md's successor, the fixer's return.
 
+**After fix 2 of 2** (26 Dec): main merged in at 934 (linksSeen of slice/watches is in it, so naj94e2yr is met here: close it). All three packages' checks pass with src/outward.ts of slice/escalation under a passing `// @ts-nocheck`, taken back. The contract is 93,633 bytes.
+
 **Before landing**
 1. slice/escalation doesn't compile over main: `movedAfter` of src/outward.ts gives no `expunged` (claude/six-escalation's to mend). Merge that branch once it has. With that one file under a passing `// @ts-nocheck` (taken back), slice/plans and app/plane type-check clean.
 2. It lands after claude/six-escalation and claude/six-filings, slice/action-dates and slice/action are on main and in it.
-3. (nv3rc4ezc on slice/escalation, nkx9tt3h6 on substrate/obligations, naj94e2yr on slice/watches: all three raised, each says what slice/plans then calls.) Two faults beneath, without which part 5's promise (`phase_opened`) fails for some phases: `EscalationListed.reached` of slice/escalation (on no main; `escalationHistory` admits members and the assistant alone), then `movesOf` of done.ts reads it; and nkx9tt3h6 on `occurrencesOf` of substrate/obligations, then `readFrom` of phases.ts. Until then too no day of such a phase is told in an item made for a member who is away.
+3. (nv3rc4ezc on slice/escalation, nkx9tt3h6 on substrate/obligations: both raised and open; naj94e2yr on slice/watches is met, each says what slice/plans then calls.) Two faults beneath, without which part 5's promise (`phase_opened`) fails for some phases: `EscalationListed.reached` of slice/escalation (on no main; `escalationHistory` admits members and the assistant alone), then `movesOf` of done.ts reads it; and nkx9tt3h6 on `occurrencesOf` of substrate/obligations, then `readFrom` of phases.ts. Until then too no day of such a phase is told in an item made for a member who is away.
 4. Notices to close: nemag8xpe, nxm14zc0f, ntyfccyqs, nvj42kkrp, nkg5p4ppm, np8r8egk5, n2t9pdhcp, n8r7adkta (for slice/plans), n4tscx3jk (this package's part; `proposalsResting` is slice/plan-replies'). n81m164bb and n4y7ew6m4 stay for slice/plan-replies. Open on app/plane, not this unit's: nskt0cra0, n05sr445d, neghax7v9, nyadcsz8p (feeds under a hold of norms, judgments, contracts); on ui/find n6y57x91t.
 5. When merging main into app/plane/src/compose.ts, read the whole diff against main after: `git checkout --ours` once lost what main had brought beside the conflict (mended here), and `registerNoneExists` came twice.
 
 **Contract points**: the four wordings are taken over; `PlanAct.put` is new. The contract is 92,970 bytes bound.
 
 **Tests:** plans, matters, options, scenarios, replies, reading, days, shapes: 155 s in one run. No stand-in for code still missing is left in test/workers/world.ts but authority's reads (`authorityOf`), since no world starts authority. No case shows: a finding short by the root's `shortReader`; a wait of which no day is known, sorted last.
+
+---
+# First lander, 26 Dec about 20:45 UTC: WAITS TO LAND, no pull request opened, nothing committed or merged
+
+Branch as before: c5ff6b59d, pushed. origin/main is at 45ef16be4 (943), 7 commits ahead; `git merge-tree` finds no conflict with it.
+Held back by:
+1. claude/six-escalation (d8a1d2055, unmoved, no pull request yet) and claude/six-filings (fb3be57e3, same): neither on main. `movedAfter` in packages/slice/escalation/src/outward.ts:397 still gives no `expunged`, so this branch fails its type-check.
+2. Known fault: `phase_opened`, for nv3rc4ezc (slice/escalation `escalationHistory`) and nkx9tt3h6 (substrate/obligations `occurrencesOf`), both open. Once met: `movesOf` of src/done.ts and `readFrom` of src/phases.ts call what they give, with a test of each. I saw no worktree named for obligations.
+3. Open pull requests that change the same files: 941 (compose.ts of app/plane), 940 (compose.ts, holds.ts; unmet-types.ts of edge/words), 939 (compose.ts), 935 (compose.ts, unmet-types.ts); 939, 940, 941 pnpm-lock.yaml too.
+Done: `package-keys --check` clean (8 lists); `merged --dry-run` raises no notice. Notices: naj94e2yr is no longer open; n4nvaf0kp (slice/watches `linksSeen`) stands in its place and is met by src/stands.ts:247. `notices --below` in notices.txt: 90, none on this unit's own packages but its own ten or so, nskt0cra0 and n6y57x91t. The page six-plans.md is still right.
+Draft of the description: pr.md beside this file; fill its brackets.
+Next lander: merge main in once both branches are on it, `pnpm install`, `pnpm check packages/slice/plans packages/edge/words packages/app/plane` once, package-keys again, then steps c to g.
+
+**The unit's account (six parts, both fixes), as last returned; account.md is older**
+- Every item bound; joined to app/plane, edge/words, ui/find. `pnpm check packages/slice/plans packages/edge/words packages/app/plane` passed (189 tasks) only with slice/escalation's src/outward.ts under `// @ts-nocheck`, taken back; as pushed the type-check fails on that file.
+- Findings: all of both lists fixed (H1-1 to H1-9, H1-A1 to A4, H2-1 to H2-11, H2-A3 to A7) but H1-1 = H2-A1 and H2-A2, the two faults beneath. No test: H1-7/H2-A3 (held finding graded from `chainOf`), the office holder of H1-6.
+- Contract changes and who must act: the page, "Must act", and pr.md. In the unmerged first step of tables: `judgment` has a new column; `reminder` has `joined_since` in place of `asked_at`. kernel-members is a real dependency, for its type.
+- Unsure: the contract is 93,633 bytes (cut past 90,000 or so); `remindMeOfOption` promises less than before (pr.md, decisions).
+- Other packages touched: app/plane (planning.ts, compose.ts, holds.ts), edge/words, ui/find, tools/world (`intake-fetch`), pnpm-lock.yaml.
+- The remote twice held a merge commit before its writer pushed it; the reflog says "update by push" from this clone. Nothing was forced.
+- Not done: nothing in slice/restore's test. Questions for Bob: none.
