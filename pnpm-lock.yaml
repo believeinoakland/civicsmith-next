@@ -169,6 +169,9 @@ importers:
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
+      '@civicsmith/slice-action-keeping':
+        specifier: workspace:*
+        version: link:../../slice/action-keeping
       '@civicsmith/slice-ai-accounts':
         specifier: workspace:*
         version: link:../../slice/ai-accounts

@@ -69,6 +69,10 @@ A write does five things in this order, in its caller's transaction: what it was
 
 The bundle holds a copy of three texts, the name, what it asks and what came of it, since a search reads the bundle alone. So whoever expunges one of them has the versions before it removed too.
 
+Every refusal of a write comes before its first row (`src/write.ts`), so that one leaves nothing in its caller's transaction. An act's id has the act's place on its action, by which acts of one instant are told in the order done.
+
+Whether something carries a claim, may be told outside or is linked is judged in `src/judged.ts`, with no sight; the brief of an action is a part of the whole (`src/shown.ts`), so a list and a page say the same of it; the readers that the root hands on are in `src/readers.ts`.
+
 A list by office reads each entity addressed as it reads now, since no feed tells that an office was corrected.
 
 ## Dependencies
