@@ -156,6 +156,7 @@ export function startStandingActsFamily(given: StandingActsFamilyGiven): Standin
       gathering,
       reviewing,
       withholding,
+      text,
     }),
   );
   return { acts, operating, sweeping };

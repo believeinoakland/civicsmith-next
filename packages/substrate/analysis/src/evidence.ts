@@ -6,7 +6,9 @@ import { append, type Transaction } from "@civicsmith/kernel-store";
 import { type OccurrenceRead, obligationOf, occurrenceAt } from "@civicsmith/substrate-obligations";
 import { EVENTS_CONCERNING_MAX, eventOf, eventsConcerning } from "@civicsmith/substrate-time";
 import type { CalculationId, EvidenceOf } from "../contract.ts";
+import { keepNames } from "./behind.ts";
 import { lastDay } from "./compute.ts";
+import { behindOf } from "./documents.ts";
 import { must } from "./outcome.ts";
 import { idText, isObject, keysAre } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
@@ -58,18 +60,23 @@ function startedBy(state: AnalysisState, ctx: CallContext, read: OccurrenceRead)
   return on.length === 0 ? null : { rests: on.map((id) => [[id]]) };
 }
 
-/** Writes what a calculation is evidence of beside it. */
-export function keepEvidence(tx: Transaction, calculation: CalculationId, evidence: readonly EvidenceNamed[]): void {
-  for (const { obligation, occurrence, started } of evidence)
+/** Writes what a calculation is evidence of beside it, with what stands behind each obligation. */
+export function keepEvidence(
+  state: AnalysisState,
+  tx: Transaction,
+  ctx: CallContext,
+  { calculation, evidence }: { readonly calculation: CalculationId; readonly evidence: readonly EvidenceNamed[] },
+): void {
+  for (const { obligation, occurrence, started } of evidence) {
     must(
       append(tx, CALC_EVIDENCE, {
-        calculation,
-        obligation,
-        occurrence,
+        ...{ calculation, obligation, occurrence },
         started: started === null ? null : JSON.stringify(started),
       }),
       "a calculation's evidence",
     );
+    keepNames(tx, obligation, behindOf(state, ctx, { ids: [obligation] }));
+  }
 }
 
 /** Whether the call may see what set an occurrence running: an event, as obligations finds it, only where the call sees

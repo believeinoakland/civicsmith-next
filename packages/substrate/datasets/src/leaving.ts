@@ -2,7 +2,13 @@
 // number and a street address, a mark in the place of each. Which cells are kept, replaced whole or searched is judged
 // here and nowhere else; what finds a contact is `found/jurisdictions`', and what a heading names `found/register-files`'.
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import { ADDRESS_LEFT_OUT, contactCutter, hasLeftOut, PHONE_LEFT_OUT } from "@civicsmith/found-jurisdictions";
+import {
+  ADDRESS_LEFT_OUT,
+  contactCutter,
+  hasLeftOut,
+  headingLabel,
+  PHONE_LEFT_OUT,
+} from "@civicsmith/found-jurisdictions";
 import { headingReads } from "@civicsmith/found-register-files";
 import type { Column, TableLeftOut, TableRow } from "../contract.ts";
 
@@ -52,21 +58,23 @@ export function headingsHeld(
   });
 }
 
-/** What a heading says of its column, a mark in it saying nothing. */
-const saidBy = (view: Jurisdiction["view"], heading: string) =>
-  headingReads(view, heading.replaceAll(PHONE_LEFT_OUT, " ").replaceAll(ADDRESS_LEFT_OUT, " "));
+/** What of a heading may say something of its column: its words but for the marks in it. */
+const unmarked = (heading: string): string => heading.replaceAll(PHONE_LEFT_OUT, " ").replaceAll(ADDRESS_LEFT_OUT, " ");
 
 /** What is left out of the cells of each column, under the active profiles. A column whose contacts a member says are
  *  nobody's is kept. Under a heading that names an address, and in a text column under one that names a telephone
  *  number, the whole cell goes. A cell that reads as its column's type is kept in any other column of numbers, days or
  *  yes-and-no, but under a heading that names a telephone number; and in one of text a cell that a workbook stores as
- *  one of these. Any other cell is searched. An empty cell stays empty. One that something was left out of before it came
+ *  one of these. Any other cell is searched, by itself and, but for one of numbers or days under a heading that names a
+ *  telephone number, with its heading before it. An empty cell stays empty. One that something was left out of before it came
  *  here, as in a file made from a table held, is as one that something is left out of now. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export function leavingOf({ view }: Jurisdiction, columns: readonly Column[]): Leaving {
   const cutter = contactCutter(view);
-  const searched = (cell: string) => {
-    const cut = cutter.cut(cell);
+  const searched = (cell: string, label = "") => {
+    const own = cutter.cut(cell);
+    const under = label === "" ? own : cutter.cut(label + own);
+    const cut = under.startsWith(label) ? under.slice(label.length) : own;
     return cut === cell ? null : cut;
   };
   const orAsLeft = (cell: string) => (hasLeftOut(cell) ? cell : null);
@@ -74,13 +82,15 @@ export function leavingOf({ view }: Jurisdiction, columns: readonly Column[]): L
     streetsSought: cutter.readsStreets,
     columns: columns.map(({ name, type, contacts }) => {
       if (contacts !== undefined) return orAsLeft;
-      const heading = saidBy(view, name);
+      const heading = headingReads(view, unmarked(name));
+      const label = headingLabel(unmarked(name));
       const whole = heading === "address" ? ADDRESS_LEFT_OUT : PHONE_LEFT_OUT;
       if (heading === "address" || (heading === "phone" && type === "string"))
         return (cell) => (cell.trim() === "" ? null : whole);
       if (type === "string")
-        return (cell, { isStoredTyped }) => (isStoredTyped ? null : (searched(cell) ?? orAsLeft(cell)));
-      return (cell, { isOfType }) => (isOfType && heading === null ? null : (searched(cell) ?? orAsLeft(cell)));
+        return (cell, { isStoredTyped }) => (isStoredTyped ? null : (searched(cell, label) ?? orAsLeft(cell)));
+      return (cell, { isOfType }) =>
+        isOfType && heading === null ? null : (searched(cell, isOfType ? "" : label) ?? orAsLeft(cell));
     }),
   };
 }

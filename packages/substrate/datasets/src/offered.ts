@@ -54,7 +54,7 @@ export function drawWhole(datasets: Datasets, ctx: CallContext, draw: DrawKey): 
   const row = drawRow(state, ctx, draw);
   if (row === null) return refuse("set_unknown");
   const drawn = drawOf(state, ctx, row);
-  return accept({ draw: drawn, standings: drawn.question === null ? null : standingsOf(state, draw, drawn.sample) });
+  return accept({ draw: drawn, standings: drawn.question === null ? null : standingsOf(state, row, drawn.sample) });
 }
 
 /** What is told of a set, or of a draw that says nothing by its visits: its key, and no grade. */
@@ -84,9 +84,9 @@ export function countedOf(
   const row = drawRow(state, ctx, counted.draw);
   if (row === null) return refuse("set_unknown");
   if (row.question === null) return accept(ungraded(counted.draw));
-  const standings = standingsOf(state, counted.draw, sampleOf(state, row));
+  const standings = standingsOf(state, row, sampleOf(state, row));
   const fingerprint = sha256(canonicalJson(standings.map(({ item, standing }): JsonValue => [item, standing])));
-  const account = accountOf(state, counted.draw, () => true);
+  const account = accountOf(state, row, () => true);
   return accept(
     account === null
       ? { ...ungraded(counted.draw), fingerprint }

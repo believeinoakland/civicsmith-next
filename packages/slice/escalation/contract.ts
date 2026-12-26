@@ -791,7 +791,8 @@ export const takeUpEscalation: Op<
 // ---- reading ----
 
 /** An escalation as it is listed: its id and project; the determination it pursues, the last of its line, or the one it
- *  ended on; how that carries the breach now; its stage and state; which ending it was, `null` for one not ended, and
+ *  ended on; how that carries the breach now; its stage and state; each stage and state it came
+ *  to, with when, in order, `open` and `documentation` first, one it came to again once more; which ending it was, `null` for one not ended, and
  *  with "no breach" who judged anew, when and why, else `null`; whoever its proposals go to, the first of who took it
  *  up last and who opened it that still takes part in the project, `null` where neither does; and who opened it, when
  *  and why. */
@@ -805,6 +806,7 @@ export type EscalationListed = {
   readonly breach: BreachStands["is"];
   readonly stage: Stage;
   readonly state: EscalationState;
+  readonly reached: readonly { readonly is: Stage | EscalationState; readonly at: Instant }[];
   readonly ended: EscalationEnding | null;
   readonly judgedAnew: JudgedAnew | null;
   readonly with: Actor | null;
@@ -989,7 +991,8 @@ export const escalationsOf: (
  *  `movedAfter` tells whether that changed: by a public act; where the determination came to rest, or rests no longer,
  *  on a finding not yet published (`determinationsChangedAfter` of `slice/determinations`); and where the attaching of
  *  an action came to be public or is so no longer (`actionsChangedAfter` of `slice/action`). Nothing else changes what
- *  `read` gives, and nothing else moves it, since what moves voids a held check for good. */
+ *  `read` gives, and nothing else moves it, since what moves voids a held check for good. No words it gives are ever
+ *  removed (`expunged`): each sentence is this package's own. */
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
 // canon:nnqd0j — A published record of actions shows "stopped pursuing" with its date, the reason staying inside
 // canon:htx6k7 — A confidential act is seen inside the team and never in anything published

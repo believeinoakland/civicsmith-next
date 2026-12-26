@@ -1,10 +1,10 @@
 // What a published record of actions tells of a project's escalations, and whether that moved (rule: what is public). The
 // sentences below stand in the case as it is signed, so they are that document's own text and no screen's.
 //
-// Whether it moved goes by the feeds, first: where nothing they tell of could have changed the answer, it stands. Else it
-// is read anew, and another answer has moved; and so has the same one, where in between an escalation came to be public
-// or was so no longer, or an action attached to it, though that was changed back. Where what lay between can't be told,
-// that is what is answered (`null`), and no move.
+// Whether it moved is told from the answer itself and from the feeds: another answer has moved; and so has the same one,
+// where in between an escalation came to be public or was so no longer, or an action attached to it, though that was
+// changed back. The answer is read each time, since a published case shows in it before the feed tells of it. Where what
+// lay between can't be told, that is what is answered (`null`), and no move.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Id, type Instant, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
@@ -181,82 +181,38 @@ function changesAfter<T, P>(
   }
 }
 
-/** What happened to a determination, in order, that bears on whether it rests on a finding not yet published. That one
- *  came back by itself doesn't, and is told as a look is: a look is what the determination has at that instant. */
-type Happened = { readonly position: number; readonly at: Instant; readonly what: "made" | "looked" | "came_out" };
-function happenedTo({ determination, lookedAgain }: DeterminationHeld, changes: readonly DeterminationsChanged[]) {
-  const looks = lookedAgain.map(({ at }) => at);
-  return changes.flatMap(({ determination: of, did, position, at }): readonly Happened[] => {
-    if (of !== determination) return [];
-    if (did === "made") return [{ position, at, what: "made" }];
-    if (did === "republished") return [{ position, at, what: "came_out" }];
-    const look = did === "settled" ? looks.indexOf(at) : -1;
-    if (look < 0) return [];
-    looks.splice(look, 1);
-    return [{ position, at, what: "looked" }];
-  });
-}
-
-/** Whether a determination could be told of between two things that happened to it: `null` where that can't be told,
- *  since what it rested on before a look is kept nowhere. */
-type Stood = { readonly after: Happened | null; readonly until: Happened | null; readonly open: boolean | null };
-/** Every such while of a determination since it was made. `start` is how it stood at a position, where that is known, and
- *  `replaced` where another took its place: whether it came out before that can't be told of what is told only after. */
-function stoodBetween(
-  held: DeterminationHeld,
-  happened: readonly Happened[],
-  start: { readonly at: number; readonly open: boolean } | null,
-  replaced: number | null,
-): readonly Stood[] {
-  const [made, ...changes] = happened;
-  const checked = new Set(
-    held.rests.flatMap((rest) =>
-      rest.from === "published" && rest.checkedAt !== null ? [canonicalJson(rest.at)] : [],
-    ),
-  );
-  const isInTime = ({ position }: Happened) => replaced === null || position < replaced;
-  const cameOut = changes.filter(({ what }) => what === "came_out").length;
-  const stood: Stood[] = [];
-  let isOut = false;
-  for (const [at, until] of [...changes, null].entries()) {
-    const after = changes[at - 1] ?? made ?? null;
-    const isStart =
-      start !== null && (after === null || after.position <= start.at) && (until === null || until.position > start.at);
-    // What came out stays out until a member looks, though it was told only after it was read so.
-    if (isStart || isOut) stood.push({ after, until, open: isOut || (start?.open ?? null) });
-    else if (until !== null)
-      stood.push({ after, until, open: until.what === "came_out" && isInTime(until) ? false : null });
-    else if (isHeldBack(held) || checked.size <= cameOut) stood.push({ after, until, open: !isHeldBack(held) });
-    // One that reads published and was never told so was held when a member last looked.
-    else stood.push({ after, until, open: false }, { after, until, open: replaced === null ? true : null });
-    isOut = until?.what === "came_out" && stood.at(-1)?.open === true;
-  }
-  return stood;
-}
-
 /** Whether an escalation was public for a while since a position and for a while was not; `null` where that can't be
- *  told. One opened since (`openedAt`) was not before; of another, `wasOpen` says how it stood there. */
+ *  told. Of one held at the position, `wasOpen` says how it stood there, and never the last change up to there: what the
+ *  feed tells of a published case comes later than the escalation reads so. One opened since (`openedAt`) was not
+ *  public before; what happened at the very instant of its opening counts as later. */
 function wavered(
   { line }: Held,
   { at, wasOpen, openedAt }: { readonly at: number; readonly wasOpen: boolean; readonly openedAt: Instant | null },
   changes: readonly DeterminationsChanged[],
 ): boolean | null {
-  const each = line.map((held) => ({ held, happened: happenedTo(held, changes) }));
-  const madeAt = (one: number) => each[one]?.happened[0]?.position ?? null;
-  const first = Math.max(
-    0,
-    each.findLastIndex((_, one) => (madeAt(one) ?? at) <= at),
-  );
+  const placeOf = (id: string) => line.findIndex(({ determination }) => determination === id);
+  const ofLine = changes.filter(({ determination }) => placeOf(determination) >= 0);
+  const isBefore = (one: DeterminationsChanged) =>
+    openedAt === null ? one.position <= at : placeOf(one.determination) === 0 && one.at < openedAt;
+  const since = ofLine.filter((one) => !isBefore(one));
+  const openOf = ({ restsOnUnpublished }: DeterminationsChanged) =>
+    restsOnUnpublished === null ? null : !restsOnUnpublished;
   const states = new Set<boolean | null>([wasOpen]);
-  for (const [one, { held, happened }] of each.entries()) {
-    if (one < first) continue;
-    const replaced = madeAt(one + 1);
-    const start = one === first && openedAt === null ? { at, open: wasOpen } : null;
-    for (const { after, until, open } of stoodBetween(held, happened, start, replaced)) {
-      if (until !== null && (until.position <= at || (openedAt !== null && until.at < openedAt))) continue;
-      if (replaced !== null && after !== null && after.position > replaced) continue;
-      states.add(open);
-    }
+  // It was opened on the first of its line, and stands by each next one from its making on.
+  let now = 0;
+  if (openedAt === null) {
+    const made = since.filter(({ did }) => did === "made").map(({ determination }) => placeOf(determination));
+    now = Math.max(0, Math.min(line.length, ...made) - 1);
+  } else {
+    // One of which nothing was told before stands in a copy put back, which holds no feed.
+    const before = ofLine.findLast(isBefore);
+    if (before !== undefined) states.add(openOf(before));
+    else if (since[0]?.did !== "made") states.add(null);
+  }
+  for (const one of since) {
+    const place = placeOf(one.determination);
+    if (one.did === "made") now = Math.max(now, place);
+    if (place === now) states.add(openOf(one));
   }
   if (states.has(true) && states.has(false)) return true;
   return states.has(null) ? null : false;
@@ -302,7 +258,9 @@ function wentToAndFro(
   return false;
 }
 
-type Moved = { readonly moved: boolean; readonly next: string } | null;
+type Moved = ReturnType<ReturnType<typeof C.escalationActs>["movedAfter"]>;
+/** No words told here were a member's, so none is ever removed. */
+const expunged = false;
 function movedSince(state: State, project: Id<string>, from: Place): Moved {
   const { actions, determinations } = state.given;
   const judgedSince = (position: number | null) =>
@@ -322,9 +280,6 @@ function movedSince(state: State, project: Id<string>, from: Place): Moved {
     of === project && ["made", "superseded", "settled", "republished"].includes(did);
   const ofLines = judged.changes.filter(isOfLine);
   const ofActions = done.changes.filter((one) => one.project === project);
-  if (at.acts === from.acts && ofLines.length === 0 && ofActions.length === 0)
-    return { moved: false, next: JSON.stringify({ ...from, ...at }) };
-
   const held = heldIn(state, project);
   const told = held === null ? null : toldOf(state, held);
   if (held === null || told === null) return null;
@@ -338,7 +293,7 @@ function movedSince(state: State, project: Id<string>, from: Place): Moved {
     }),
   );
   // Nothing but these two makes an escalation public, or public no longer; and what a determination rested on when one
-  // was opened is told by all that happened to it before.
+  // was opened is told by what happened to it before.
   const isStill = ofLines.length === 0 && openedSince.size === 0;
   const history = isStill ? [] : judgedSince(null).changes.filter(isOfLine);
   const waverings = isStill
@@ -365,9 +320,9 @@ function movedSince(state: State, project: Id<string>, from: Place): Moved {
             action !== null && count(action) > 0 && wentToAndFro(state, action, { at, count: count(action) }),
         ),
       );
-  if (moved || !waverings.includes(null)) return { moved, next: JSON.stringify(next) };
+  if (moved || !waverings.includes(null)) return { moved, expunged, next: JSON.stringify(next) };
   // From the start nothing was read that a check could rest on, so what can't be told is taken as moved at once.
-  return from === START ? { moved: true, next: JSON.stringify(next) } : null;
+  return from === START ? { moved: true, expunged, next: JSON.stringify(next) } : null;
 }
 
 // ---- the source ----
@@ -397,7 +352,7 @@ export const escalationActs: typeof C.escalationActs = (handle) => {
     movedAfter(project, after) {
       const from = after === null ? START : placeIn(after);
       if (from === null || asked.has(project)) return null;
-      if (state.given.counselMatter(project)) return { moved: false, next: after ?? JSON.stringify(START) };
+      if (state.given.counselMatter(project)) return { moved: false, expunged, next: after ?? JSON.stringify(START) };
       asked.add(project);
       try {
         return movedSince(state, project, from);

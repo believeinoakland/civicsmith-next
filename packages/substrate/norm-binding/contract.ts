@@ -24,8 +24,9 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { RestingReader } from "@civicsmith/kernel-passages";
+import type { despiteHold, RestingReader } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
@@ -118,6 +119,10 @@ import {
   whomItBinds as whomItBindsImpl,
   withdrawBinding as withdrawBindingImpl,
 } from "./src/declare.ts";
+import {
+  bindingsExpungedUnderHold as bindingsExpungedUnderHoldImpl,
+  bindingsFollowExpunged as bindingsFollowExpungedImpl,
+} from "./src/expunged.ts";
 import { bindingsChangedAfter as bindingsChangedAfterImpl } from "./src/feed.ts";
 import { NORM_BINDING_READINGS as NORM_BINDING_READINGSImpl } from "./src/readings.ts";
 import { bindingResting as bindingRestingImpl } from "./src/resting.ts";
@@ -186,6 +191,28 @@ export const startNormBinding: (
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly kernel?: string; readonly kernelCode?: string }
 > = startNormBindingImpl;
+
+/** Takes the handle and this package's hold on the scheduler, and registers what takes out of it, once a document is
+ *  expunged, what was read from it, which nobody is shown by then: the passage of each adoption and imposition, the day
+ *  and the detail an adoption states there, and what a proposal that cites it says. `bindingsChangedAfter` tells once of
+ *  each that stood as withdrawn. Called once, at startup. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const bindingsFollowExpunged: (
+  bindings: NormBindings,
+  scheduler: SchedulerHold,
+) => Outcome<true, RegistrationRefused, { readonly kernel?: string; readonly kernelCode?: string }> =
+  bindingsFollowExpungedImpl;
+
+/** A position in what `bindingsExpungedUnderHold` tells. */
+export type BindingsUnderHold = Branded<number, "BindingsUnderHold">;
+
+/** What so went though a hold stood, for the package that keeps the holds: `despiteHold` of `kernel/passages`. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const bindingsExpungedUnderHold: (
+  bindings: NormBindings,
+  after: BindingsUnderHold | null,
+  limit: number,
+) => ReturnType<typeof despiteHold<BindingsUnderHold>> = bindingsExpungedUnderHoldImpl;
 
 // ---- the slot binding declares: commitments made under contracts ----
 
@@ -751,7 +778,7 @@ export type BindingPosition = Branded<number, "BindingPosition">;
 
 /** What was done to an adoption, an imposition or a benchmark declaration, and when, with every norm it names, the one
  *  it is of first, and the body it is about: the one that adopted the norm, that it is imposed on, or that it is a
- *  benchmark for. */
+ *  benchmark for. An adoption or an imposition is told as withdrawn too once the document it cites is expunged. */
 export type BindingChanged = {
   readonly position: BindingPosition;
   readonly at: Instant;

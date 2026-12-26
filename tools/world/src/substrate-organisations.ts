@@ -27,6 +27,7 @@ export const organisationsOf = starter("substrate-organisations", (w) => {
       money: moneyOf(w),
       jurisdiction: w.jurisdiction,
       cover: w.authority.cover,
+      randomness: w.randomness,
       clock: w.clock,
     }),
   );

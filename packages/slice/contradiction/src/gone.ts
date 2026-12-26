@@ -21,7 +21,10 @@ import { bit, idOf, json, plain, textOrNull } from "./values.ts";
 import { WAYS } from "./ways.ts";
 
 type Kept = Pick<C.ConflictGone, "changes" | "wasOwed">;
-const digestOf = (name: C.SideNamed): string => sha256(canonicalJson(plain(name)));
+const nameText = (name: C.SideNamed): string => canonicalJson(plain(name));
+/** What is kept of a name: nobody who tries what a passage may have said can tell by it. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+const digestOf = (secret: string, name: string): string => sha256(canonicalJson([secret, name]));
 
 /** What a side is known by. The documents are those it was in as it was raised, and all that its table was declared
  *  from, held or not. */
@@ -77,11 +80,12 @@ export function noteLost(state: ContradictionState, tx: Transaction, id: string,
       tx,
       sql`INSERT INTO ${LOST} (candidate, changes, owed, raised, went) VALUES (${id}, ${JSON.stringify(changes)}, ${wasOwed === null ? null : Number(wasOwed)}, ${one.at}, ${state.instant()}) RETURNING n`,
     );
+    const secret = state.secretIn(tx);
     for (const side of ["a", "b"] as const)
       for (const name of namesOf(state, id, side, one[side]))
         runIn(
           tx,
-          sql`INSERT OR IGNORE INTO ${LOST_SIDE} (named, lost, side) VALUES (${digestOf(name)}, ${Number(row?.n)}, ${side})`,
+          sql`INSERT OR IGNORE INTO ${LOST_SIDE} (named, lost, side) VALUES (${digestOf(secret, nameText(name))}, ${Number(row?.n)}, ${side})`,
         );
   }
   if (as === "removed") runIn(tx, sql`UPDATE ${LOST} SET candidate = NULL WHERE candidate = ${id}`);
@@ -93,15 +97,18 @@ export function conflictsGone(
   named: readonly C.SideNamed[],
 ): readonly C.ConflictGone[] {
   const state = ContradictionState.of(contradictions);
-  const byDigest = new Map(named.map((name) => [digestOf(name), name]));
-  const met = (digests: readonly string[]) => digests.flatMap((digest) => byDigest.get(digest) ?? []);
+  const byText = new Map(named.map((name) => [nameText(name), name]));
+  const secret = state.secretHeld();
+  // With no secret nothing was ever kept of a conflict that went.
+  const byDigest = new Map(secret === null ? [] : [...byText].map(([text, name]) => [digestOf(secret, text), name]));
   const noted = state
     .rows(
       sql`SELECT * FROM ${LOST} WHERE n IN (SELECT lost FROM ${LOST_SIDE} WHERE named IN (SELECT value FROM json_each(${JSON.stringify([...byDigest.keys()])}))) ORDER BY n`,
     )
     .map((row): C.ConflictGone => {
       const sides = state.rows(sql`SELECT named, side FROM ${LOST_SIDE} WHERE lost = ${Number(row.n)} ORDER BY named`);
-      const of = (name: C.SideName) => met(sides.filter(({ side }) => side === name).map((one) => String(one.named)));
+      const of = (name: C.SideName) =>
+        sides.filter(({ side }) => side === name).flatMap((one) => byDigest.get(String(one.named)) ?? []);
       return {
         a: of("a"),
         b: of("b"),
@@ -115,7 +122,8 @@ export function conflictsGone(
   const whole = Eyes.whole(state);
   const unheard = candidatesNamed(state, named).flatMap((one): readonly C.ConflictGone[] => {
     if (!isAnybodys(one) || seesWhole(whole, one)) return [];
-    const of = (name: C.SideName) => met(namesOf(state, one.id, name, one[name]).map(digestOf));
+    const of = (name: C.SideName) =>
+      namesOf(state, one.id, name, one[name]).flatMap((each) => byText.get(nameText(each)) ?? []);
     const [a, b] = [of("a"), of("b")];
     const kept = a.length + b.length === 0 ? null : keptOf(whole, one);
     return kept === null ? [] : [{ a, b, ...kept, raised: one.at, went: null }];

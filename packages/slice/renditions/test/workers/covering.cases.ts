@@ -44,7 +44,7 @@ const MINUTES = `The Port Board met on May 3.
 
 Ann Lee, of 12 Quay Street, Apt 4, Oakland 94607, spoke. Call her at (510) 555-0134.
 
-The clerk's office is at 1 Harbor Plaza. The fee is 100 2500 for berth 1234567890.
+The clerk's office is at 1 Harbor Plaza. The fee is 612 345 678 for berth 1234567890.
 
 She said again: 12 Quay Street is flooded.
 `;
@@ -144,30 +144,81 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = await world(state, env);
       const written = ["1.510.555.0134", "2.510.555.0133", "1 510 555 0135", "510 555.0136", "510 555\n0137"];
-      // One run together with its country's code, and one without its area code.
-      written.push("+15105550131", "555.0132");
+      // One run together with its country's code, one without its area code, and some that figures may look like.
+      written.push("+15105550131", "555.0132", "510 5550138", "5105550139", "345 0140");
+      // Of other countries: by a code, by a 0 that begins it, and by a word beside digits of any shape.
+      written.push("+34 612 345 141", "06 12 34 01 42");
       const text = written.map((one) => `Call her at ${one}, she said.\n`).join("\n");
       const document = await w.fetched(
         "ann",
         "calls.txt",
-        `${text}\nThe fees are 510 5550138, 5105550139, $234.5678 and 122.2711.\n`,
+        `${text}\nMobile: 612 345 143. The fees are 612 345 678, 12 34 56 78, 1234567890 and $234.5678.\n`,
         "text/plain",
       );
       const found = await look(w, document);
       assert.deepEqual(
         wordsOf(found),
-        written.map((one) => ["phone_number", one.replace("\n", " ")]),
+        [...written, "612 345 143"].map((one) => ["phone_number", one.replace("\n", " ")]),
       );
       const copy = value(await cover(w, document, allOf(found)));
-      assert.doesNotMatch(new TextDecoder().decode(await bytes(w, document, copy)), /013[1-7]/);
+      const file = new TextDecoder().decode(await bytes(w, document, copy));
+      assert.doesNotMatch(file, /013[1-9]|0140|141|01 42|143/);
+      assert.ok(file.includes("The fees are 612 345 678, 12 34 56 78, 1234567890 and $234.5678."));
       const stated = [{ document: id(document), copy: copy.digest }];
       const told = tellsCovered(w.renditions, stated, [
         "(510) 555-0133",
         "510.555.0135",
         "(510) 555-0131",
+        "(510) 555-0138",
+        "612-345-141",
+        "612345143",
         "(510) 555-0144",
+        "612 345 678",
       ]);
-      assert.deepEqual(told, [true, true, true, false]);
+      assert.deepEqual(told, [true, true, true, true, true, true, false, false]);
+    },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "in a table a word in another cell of the row tells a number, and figures in cells beside each other are none":
+    async (state, env) => {
+      const w = await world(state, env);
+      const rows = [
+        "Name,By,Number,Fee,Paid",
+        "Pat Lee,Phone,612 345 141,345,2500",
+        "Bo Reed,,612 345 142,mobile,",
+        "Cy Day,Berth,612 345 678,510,5550143",
+      ];
+      const document = await w.fetched("ann", "calls.csv", `${rows.join("\n")}\n`, "text/csv");
+      const found = await look(w, document);
+      assert.deepEqual(wordsOf(found), [
+        ["phone_number", "612 345 141"],
+        ["phone_number", "612 345 142"],
+      ]);
+      const copy = value(await cover(w, document, allOf(found)));
+      const file = new TextDecoder().decode(await bytes(w, document, copy));
+      assert.doesNotMatch(file, /14[12]/);
+      assert.match(file, /Phone[^\n]*345,2500[^]*mobile[^]*612 345 678,510,5550143/);
+    },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "in a table a column's heading tells a number, whatever its shape, and one found without it is found all the same":
+    async (state, env) => {
+      const w = await world(state, env);
+      const rows = [
+        "Name,Phone 1,Home,cell_phone,Number,Year",
+        "Pat Lee,612 345 141,5550142,612 345 143,612 345 678,2024",
+        "Bo Reed,2025,,ext 7,5550199,(510) 555-0144",
+      ];
+      const document = await w.fetched("ann", "calls.csv", `${rows.join("\n")}\n`, "text/csv");
+      const found = await look(w, document);
+      assert.deepEqual(
+        wordsOf(found),
+        ["612 345 141", "5550142", "612 345 143", "(510) 555-0144"].map((one) => ["phone_number", one]),
+      );
+      const copy = value(await cover(w, document, allOf(found)));
+      const file = new TextDecoder().decode(await bytes(w, document, copy));
+      assert.doesNotMatch(file, /14[1-4]/);
+      assert.match(file, /612 345 678,2024[^]*2025,,ext 7,5550199/);
     },
 
   "a page's address goes by its letters' places, and what a machine read in a picture is found but has no place":

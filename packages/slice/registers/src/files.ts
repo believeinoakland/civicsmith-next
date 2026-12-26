@@ -7,6 +7,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, type Statement, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { World } from "./history.ts";
+import { fileTold } from "./kept.ts";
 import { goesBy, isBetter, placesOf } from "./order.ts";
 import { parsed, runIn, type State, textOrNull } from "./state.ts";
 import { CUT_TOLD, DATA, DATA_ALONE, FILE, FILE_ALONE, LESSER, PASS, PLACED } from "./tables.ts";
@@ -358,7 +359,12 @@ function whyOf(state: State, ctx: CallContext, file: FileRow, places: World): C.
   return isKnown ? "none_given" : "none_needed";
 }
 export const tellFile = (state: State, ctx: CallContext, file: FileRow, places: World): C.SourceFile =>
-  toldOf(state, file, { file: file.file, order: orderIn(places, file.n), why: whyOf(state, ctx, file, places) });
+  fileTold(
+    state,
+    ctx,
+    file.from.document,
+    toldOf(state, file, { file: file.file, order: orderIn(places, file.n), why: whyOf(state, ctx, file, places) }),
+  );
 export const nameFile = (told: C.SourceFile): C.FileNamed => ({
   file: told.file,
   dated: told.dated,
@@ -386,9 +392,10 @@ export function sourceOf(state: State, ctx: CallContext, register: string, file:
     from: file.from,
     whole: file.from.of,
   };
-  return toldOf(state, known, {
+  const told = toldOf(state, known, {
     file: `file_${sameAs(file.from)}` as C.SourceFileId,
     order: null,
     why: file.reason ?? "none_needed",
   });
+  return fileTold(state, ctx, file.from.document, told);
 }

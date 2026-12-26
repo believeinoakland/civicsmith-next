@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type Profile } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import {
   bindDimensionPackage,
   createDimensions,
@@ -40,16 +41,19 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
+import { type ExpungedDocument, type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
 import {
   type BundleType,
   bindRecordPackage,
   createRecord,
   declareBundleType,
+  deleteBundle,
+  expungeHistory,
   heldAndVisible,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
+  readBundle,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
@@ -58,12 +62,15 @@ import {
   bindSchedulerPackage,
   createScheduler,
   SCHEDULER_PACKAGE,
+  type Scheduler,
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   openStore,
   type PackageDeclaration,
   type PackageStore,
@@ -98,6 +105,7 @@ import { startTraverse, TRAVERSE_PACKAGE, type Traverse } from "@civicsmith/subs
 import {
   type AdoptedBinding,
   type BindingKey,
+  expungeTableFacts,
   MONEY_PACKAGE,
   MONEY_WORK_KINDS,
   type Money,
@@ -106,7 +114,9 @@ import {
   recordFact,
   registerBindingResolver,
   registerHypothesisTest,
+  registerKeptReader,
   registerLineReader,
+  registerMoneyExpunged,
   startMoney,
   type TableKey,
 } from "../../contract.ts";
@@ -204,6 +214,13 @@ const DOCS: PackageDeclaration<"corpus"> = {
   idKinds: [DOC],
   dependsOn: [],
 };
+const TABLES: PackageDeclaration<"meaning"> = {
+  name: pkg("slice-tables"),
+  scope: "meaning",
+  tables: [],
+  idKinds: [],
+  dependsOn: [],
+};
 const INQUIRIES: PackageDeclaration<"corpus"> = {
   name: pkg("slice-inquiry"),
   scope: "corpus",
@@ -247,9 +264,14 @@ export type World = {
   readonly instance: InstanceRoot;
   readonly docs: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly inquiries: { readonly store: PackageStore; readonly hold: RecordHold };
+  /** The store of a package in meaning that holds tables. */
+  readonly tables: PackageStore;
+  readonly scheduler: Scheduler;
   readonly ctx: Contexts;
   /** Ids the hypothesis test calls a hypothesis. */
   readonly hypotheses: Set<string>;
+  /** Which places of a document lie in a text kept inside the team; none of one that isn't here. */
+  readonly keptPlaces: Map<string, (place: Extent) => boolean>;
   /** Lines the line reader finds, for every caller unless `lineSight` names who may see it. */
   readonly lines: Set<string>;
   /** Lines the line reader finds only for the actors listed. */
@@ -259,7 +281,7 @@ export type World = {
     string,
     { readonly by: string; readonly seenBy: readonly string[] | "all" } & Pick<
       AdoptedBinding,
-      "passage" | "standing" | "dated"
+      "passage" | "standing" | "dated" | "membersOnly"
     >
   >;
   /** Why a captured document is held out of use, by its id; any other is released. */
@@ -346,6 +368,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const docsStore = value(bindPackage(store, DOCS));
   const docsHold = value(bindRecordPackage(record, stores.corpus, DOCS, [DOC_TYPE]));
   const inquiriesStore = value(bindPackage(store, INQUIRIES));
+  const tables = value(bindPackage(store, TABLES));
   const inquiriesHold = value(bindRecordPackage(record, stores.corpus, INQUIRIES, [INQ_TYPE]));
   const schedulerStore = value(bindPackage(store, SCHEDULER_PACKAGE));
   const { time_zone: _zone, ...zoneless } = HARBOR;
@@ -410,7 +433,10 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     clock,
   };
   const money = value(startMoney(start));
+  value(registerMoneyExpunged(money, value(bindSchedulerPackage(scheduler, MONEY_PACKAGE))));
   const hypotheses = new Set<string>();
+  const keptPlaces = new Map<string, (place: Extent) => boolean>();
+  value(registerKeptReader(money, () => (given) => keptPlaces.get(given) ?? null));
   const lines = new Set<string>();
   const lineSight = new Map<string, readonly string[]>();
   const bindings: World["bindings"] = new Map();
@@ -474,8 +500,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     instance,
     docs: { store: docsStore, hold: docsHold },
     inquiries: { store: inquiriesStore, hold: inquiriesHold },
+    tables,
+    scheduler,
     ctx,
     hypotheses,
+    keptPlaces,
     lines,
     lineSight,
     bindings,
@@ -597,6 +626,46 @@ export async function supplier(w: World, entity: string, number: string): Promis
   const valid = { valid: { from: "2000-01-01", to: "2099-12-31", precision: "day" } };
   value(await act(w, addIdentifier, { entity, space: "vendor", value: number, valid, basis: null }));
 }
+
+/** Deletes a document and expunges its history on the ground given, as the act that expunges a document does. */
+export async function expungeDocument(w: World, document: string, ground: ExpungeGround): Promise<void> {
+  const target = document as Id<string>;
+  const { hold: docs, store } = w.docs;
+  const by = { producedBy: { component: pkg("slice-docs"), version: "1.0.0" }, actor: w.ctx.admin.caller };
+  const base = value(readBundle(docs, w.ctx.admin, target)).version;
+  await askHold(store, { form: "bundle", bundle: target }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(deleteBundle(docs, tx, w.ctx.admin, { bundle: target, base, reason: "It may not be held." }));
+        return expungeHistory(docs, tx, w.ctx.admin, { bundle: target, versions: "every", ground, hold });
+      }),
+    ),
+  );
+}
+
+/** Lets go of the facts written through a binding of a table, as the package that holds the table does once its document
+ *  is marked, and once it is removed. */
+export async function forgetTable(w: World, table: string, binding: string, document: string): Promise<void> {
+  const by = { producedBy: { component: TABLES.name, version: "1.0.0" }, actor: w.ctx.scheduler.caller };
+  const of = { table: table as TableKey, binding: binding as BindingKey };
+  await askHold(w.tables, { form: "bundle", bundle: document as Id<string> }, (hold) => {
+    const gone = { document: document as Id<string>, ground: { ground: "confidential" }, by: w.ctx.admin.caller, hold };
+    for (const expunged of [null, gone as ExpungedDocument])
+      value(
+        transact(w.tables, by, (tx) => {
+          expungeTableFacts(w.money, tx, of, expunged);
+          return { ok: true as const, value: true };
+        }),
+      );
+  });
+}
+
+/** Money's own tables, held through a second handle on the case's storage. */
+export const heldApart = (state: DurableObjectState): PackageStore => {
+  const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
+  const store = value(openStore(state.storage, value(parseStoreName("harbor-team")), testClock(), randomness));
+  return value(bindPackage(store, MONEY_PACKAGE));
+};
 
 /** A captured document held in the corpus, restricted to project A where asked; answers its id. */
 export const document = (w: World, restricted: boolean | Id<string> = false): string =>

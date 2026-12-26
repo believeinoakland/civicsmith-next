@@ -34,6 +34,7 @@ import {
   type Nature,
   type Op,
   type ResolvedCaller,
+  registerAssistantGate,
   registerClassResolver,
   registerPasswordCheck,
   registerSightProducer,
@@ -196,6 +197,8 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     threats: new Map<string, readonly string[]>(),
     /** Whether it can be told to time what is followed. */
     tellsTime: true,
+    /** The documents whose text is kept inside the team. */
+    kept: new Set<string>(),
   };
   const isIn = (project: string, member: string) => here.projects.get(project)?.joined.has(member) === true;
   const sightOf = (caller: ResolvedCaller): Sight =>
@@ -224,12 +227,18 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     registerClassResolver(ops, async (presented): Promise<Outcome<ResolvedCaller, string>> => {
       if (presented === SCHEDULER)
         return { ok: true, value: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null } };
+      if (presented === "ai")
+        return {
+          ok: true,
+          value: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
+        };
       const who = actor(String(presented));
       return { ok: true, value: { caller: who, class: "interface", actsFor: who, session: `s-${who}` as SessionId } };
     }),
   );
   value(registerSightProducer(ops, (caller) => ({ ok: true, value: sightOf(caller) })));
   value(registerPasswordCheck(ops, async () => ({ ok: true, value: true })));
+  value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "oakland-team" as TeamSlug));
@@ -465,6 +474,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     build: "build-1",
     view,
     position,
+    kept: () => (document) => (here.kept.has(document) ? () => true : null),
   });
   const nothing = (): void => undefined;
   value(registerTextIndex(acquisition.text, { take: nothing, drop: nothing, current: nothing }));
@@ -534,6 +544,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
       money: {} as never,
       jurisdiction: (() => place) as never,
       cover: () => null,
+      randomness,
       clock,
     }),
   );
