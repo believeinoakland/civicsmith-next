@@ -381,7 +381,12 @@ export const projectsOf = starter("slice-projects", (w) => {
 });
 
 export function world(state: DurableObjectState, env: CasesEnv, given: Given = {}): World {
-  const w = begin(state, env, { ...given, finds: true, standsBehind: true, standing: STANDING_ACTS_FAMILY_FORGETTERS });
+  const w = begin(state, env, {
+    ...given,
+    finds: true,
+    standsBehind: true,
+    forgetters: STANDING_ACTS_FAMILY_FORGETTERS,
+  });
   projectsOf(w);
   for (const text of [...PROJECT_JOURNAL_TEAM_TEXTS, ...PROJECTS_TEAM_TEXTS])
     value(registerTeamText(findingOf(w), text));

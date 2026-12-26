@@ -1,6 +1,6 @@
 # `slice/case-evidence`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w13-case-preparation-contracts.md` and `w13-names.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/case-preparation.md`.
+The contract is `contract.ts`; it is this package's only export, bound to `src/`. Which one place answers each fact is said at the head of `src/tables.ts`; what goes through states stands as three tables in `src/standing.ts`: a credit, what confirms a document, a look through one. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w13-case-preparation-contracts.md` and `w13-names.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/case-preparation.md`.
 
 ## Keys this package implements
 
@@ -38,8 +38,16 @@ Nine rules a change must keep.
 8. No reader but a contribution's own member is told who wrote or vouched for what a level of credit hides, a refusal, a count and a log line included; nor that a member left. An owner names a credit by the contribution.
 9. Every edition asks each member how they are credited. Until they answer, the level the last published edition of the same case showed stands, for the very same observation or word for a document and for nothing else (`CreditShown`). To somebody asked from outside the project neither a level kept nor the last one chosen is ever told. By name is by handle, read from the roster: no name is typed, and a legal name is never asked for.
 
+## How it is built
+
+`src/credit.ts` is the one reading of a credit, `src/credits.ts` what members are asked and choose, `src/removing.ts` the two acts that remove for good, `src/still.ts` whether a case's evidence stands and the feeds. A name stands once, in `credit_words` under the act that chose it, and what an edition showed (`credit_shown`) points to that act. A pin (`src/pins.ts`) holds marks under the project's secret and names nobody. Nothing under `still.ts` waits.
+
+`src/reach.ts` reads every leg twice: with the scheduler's own context (`whole`), so that all a case reaches is in the answer, and with the call's, which says what of it is `seen`. The days a case may not tell the hours of are judged over both. What `readyEvidence` puts off until such a day has ended is marked in `asked_again` (`put_off`), and the document then reads as not asked for until the act is done again.
+
+Its tests run over `tools/world`, `tools/world-stances` and `tools/world-drafts`; `test/workers/support.ts` publishes an edition from a draft and closes it as `slice/case-preparation` will.
+
 Export classes: levels, covers, what is left out, how a source knows and that something was expunged are exported; requests put to members, whether they might see a source, and the secrets, never.
 
 ## Dependencies
 
-`slice/case-drafts`, `case-document` and `case-facts` (types), `basis` (a type), `content`, `inquiry` (a type), `project-stances`, `public-docket` (a type), `publication`, `question-reading`, `registers`, `renditions`, `review-copies`; `intake/attestations`, `capture`, `file-safety`, `gathering`, `sources`, `text`, `withholding`; `substrate/analysis`, `obligations`, `standards`, `ties`; `found/civil-time` and `found/redaction` (types); `kernel/authority`, `grammar`, `notice`, `ops`, `provenance`, `scheduler`, `store`. No third-party dependency.
+`slice/case-drafts`, `case-document` (types), `case-facts`, `case-judging` (`writeExtractedText`), `basis` (a type), `content`, `inquiry` (a type), `project-stances`, `public-docket` (a type), `publication`, `question-reading`, `registers`, `renditions`, `review-copies`; `intake/attestations`, `capture`, `file-safety`, `gathering`, `review` (`captureAccounts`, `heldDocument`), `sources`, `text`, `withholding`; `substrate/analysis`, `norms`, `obligations`, `ties`; `found/civil-time` and `found/redaction` (types); `kernel/authority`, `grammar`, `notice`, `ops`, `provenance`, `scheduler`, `store`. No third-party dependency.

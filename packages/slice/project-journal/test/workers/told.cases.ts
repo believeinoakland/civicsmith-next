@@ -106,11 +106,10 @@ export const Cases = casesObject({
     assert.deepEqual(reminders(), []);
     leave(w, TIPS, "bo");
     assert.deepEqual(reminders(), [key]);
-    // For one who is back none of before stands, nor when they leave again.
+    // For one who is back none of before stands, nor when they leave again, though nobody did anything meanwhile.
     await w.pass(DAY);
     comeBack(w, TIPS, "bo");
     assert.deepEqual(reminders(), []);
-    await claim(w, "It began in May.");
     leave(w, TIPS, "bo");
     assert.deepEqual(reminders(), []);
   },

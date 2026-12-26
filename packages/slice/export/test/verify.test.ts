@@ -43,10 +43,14 @@ test("an honest copy given everything is verified, and counts what it holds", as
 });
 
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
-test("a check says what it could not check: which copy this is, and whether every table is stated", async () => {
+test("a check says what it could not check: which copy this is, whether every table is stated, and whether an act is in it in part", async () => {
   const verdict = await check(written(draft()), { fingerprint: null, expects: null });
   assert.equal(verdict.verdict, "verified");
   assert.deepEqual(verdict.unchecked, ["fingerprint_unknown", "tables_unknown"]);
+  const earlier = changed((from) => {
+    from.manifest = ({ apart: _, ...manifest }) => manifest;
+  });
+  assert.deepEqual((await check(earlier)).unchecked, ["moment_unstated"], "one made before copies said it");
 });
 
 test("a manifest missing, not one, of another form, or not the one fingerprinted is told apart", async () => {

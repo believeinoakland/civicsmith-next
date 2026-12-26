@@ -382,6 +382,23 @@ export const ACTS = {
     "Say that you read what this leaves out",
     "Your word is recorded, and the published case may carry it.",
   ],
+  ask_for_credits: [
+    "Ask how they want to be named",
+    "Each member whose own account, or whose word for a document, the case would hold is asked. One who isn't in this project learns that some project is making a case, and not which.",
+  ],
+  choose_credit: [
+    "Choose how you are named",
+    "You are named so in this edition. Once it is published, that can't be changed or taken back. Named for the team or the project, your word counts only beside other evidence.",
+  ],
+  check_home_details: [
+    "Save what is covered",
+    "The case holds a copy of this document in which everything you left covered is gone. The document itself stays as it is.",
+  ],
+  leave_out_of_case: [
+    "Leave this out of the case",
+    "The case doesn't show it. The record keeps it, and you can put it back.",
+  ],
+  say_how_they_know: ["Save", "The case says this of how the source came to learn it."],
   ask_for_drafting: ["Ask for a draft", "Members see your request among the work to be done."],
   comment_on_case_draft: ["Comment", "Members of the project can read it. It can't be changed afterwards."],
   draw_review_copy: ["Draw the evidence again", "The draft shows the evidence as the record holds it now."],
@@ -422,11 +439,27 @@ export const ACTS = {
     "File on this case's docket",
     "Every member who may see the document sees it. It is public only once an owner of the project lists it.",
   ],
+  file_submission: [
+    "File what was sent",
+    "Its file becomes a document of your team's record, and it is filed on the case's docket as what you say it is. It is public only once an owner of the project lists it.",
+  ],
+  let_material_in: [
+    "Let this be published again",
+    "It can be brought into a case or a docket again, though it was deleted because it is unlawful to hold. Nothing that was deleted comes back. Members can read your reason.",
+  ],
   mark_pressure: ["Mark as pressure on your team", "The mark is seen by members and never published."],
   restate_filing: ["Change what is said of this", "What was said before stays in the record."],
   set_claim_aside: [
     "Say that this is no response of theirs",
     "It leaves the inbox without being filed, and your reason is kept.",
+  ],
+  settle_case_numbers: [
+    "Say what was published last",
+    "New editions and entries of this case are numbered after what you say. Members can read what you gave and how you know. You can say it again if something later comes to light.",
+  ],
+  settle_finding_numbers: [
+    "Say which later versions were published",
+    "New versions of this finding are numbered after those you name, in every case. Members can read what you gave and how you know. You can say it again if another comes to light.",
   ],
   suggest_response: ["Suggest this response", "It waits until a member decides."],
   take_back_filing: ["Take back", "It stays in the record, marked as taken back, and is no longer to be listed."],
@@ -1211,6 +1244,18 @@ export const WARNED_ACTS = {
     "Remove these words for good",
     "They are destroyed wherever your team's Civicsmith holds them. What was done, by whom and when, stays. This can never be undone.",
   ],
+  ready_evidence: [
+    "Ask again for what is missing",
+    "Outside services are asked for a timestamp, and for an archive's copy where one was wanted. They are sent a fingerprint, or the page's address.",
+  ],
+  expunge_from_evidence: [
+    "Remove these words for good",
+    "They are destroyed, and a case prepared with them has to be prepared again. An edition already published doesn't change. This can never be undone.",
+  ],
+  expunge_my_credit: [
+    "Remove how I am named for good",
+    "Every reason you gave is destroyed, and the name kept with it. You are asked again how you want to be named. An edition already published doesn't change. This can never be undone.",
+  ],
   expunge_from_case_draft: [
     "Remove these words for good",
     "They are destroyed everywhere they stand, with their history. This can never be undone.",
@@ -1255,19 +1300,23 @@ export const WARNED_ACTS = {
   ],
   delete_for_cause: [
     "Delete for cause",
-    "Nobody can read it any more, and its files are destroyed. A public entry with your reason stays. If you chose one document, its edition stays too, with a note in the document's place, and can never again be checked whole. Copies that others have made are not reached, and the hosting provider may be able to restore the files for a time. This can never be undone.",
+    "Nobody can read it any more in the editions or the entry you name. Each of its files is destroyed once nothing else your team has published carries it, and stays public there until then. What an edition's own signed words say of it stays, and so does what your team's record holds of it, until that is removed there. A public entry with your reason stays. The edition a document goes from stays too, with a note in the document's place, and can never again be checked whole. Copies that others have made are not reached, and the hosting provider may be able to restore the files for a time. This can never be undone.",
   ],
-  enter_court_order: [
-    "Enter this court order",
-    "What the order names is withheld from every reader at once, in each case that carries it, and each says which order did it. Only a later order ends it. This can never be undone.",
+  expunge_reasons: [
+    "Remove this reason for good",
+    "Its words are destroyed in your team's record. What was done by it stands, and what is published stays as it is. Why you remove it is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
   expunge_from_docket: [
     "Remove these words for good",
     "They are destroyed in your team's record. What is published stays as it is. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
+  expunge_from_docket_inbox: [
+    "Remove these words for good",
+    "They are destroyed, and what was sent stays in the inbox. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+  ],
   place_entry: [
     "Publish on the docket",
-    "Everyone can read it from now on, signed with your key. If it carries a document, look in it first for somebody's home address: it is published as it stands. A later entry can take this one back, and what was read can't be called back.",
+    "Everyone can read it from now on, signed with your key. Look first for a person's home address or phone number in its words and in what it carries: none may be published. What somebody sent to this docket goes as they sent it, and any other document as the copy you were told of. A later entry can take this one back, unless this one gives or ends standing or takes another back. What was read can't be called back.",
   ],
   set_response_aside: ["Set aside", "The suggestion ends for good. This can never be undone."],
   withdraw_editions: [

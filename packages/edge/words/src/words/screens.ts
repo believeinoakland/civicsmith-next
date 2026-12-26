@@ -29,6 +29,42 @@ export const SCREEN_WORDS = {
   "screen.restore.let-in": {
     en: "After your team's record was put back, {member} was let in first, on {at}, for this reason: {reason}",
   },
+  // What an owner is told before something is deleted for cause (`DeletionTold` of `slice/docket-signing`).
+  "screen.deletion.goes": { en: "Files that leave your team's copy for good: {goes}.", protected: true },
+  "screen.deletion.never-whole": {
+    en: "Edition {edition} can never again be checked whole. Its conclusions are not changed.",
+    protected: true,
+  },
+  "screen.deletion.other-forms": {
+    en: "The document stands under other fingerprints too. Once this is published, anyone can see that they are of one document.",
+    protected: true,
+  },
+  "screen.deletion.stays": {
+    en: "This file stays public there. Only an owner of the project that published it there can delete it.",
+    protected: true,
+  },
+  "screen.deletion.stays-told": {
+    en: "The owners of that project are told that it still stands there.",
+    protected: true,
+  },
+  "screen.deletion.held": {
+    en: "Your team's record still holds it. It is removed there by itself, by an act of its own.",
+    protected: true,
+  },
+  "screen.deletion.held-more": { en: "Others may hold it where you can't see. Whoever may act on that is told." },
+  "screen.deletion.under-hold": {
+    en: "A litigation hold stands. This goes on all the same, and whoever placed the hold is told.",
+    protected: true,
+  },
+  "screen.deletion.under-hold-untold": { en: "It can't be told just now whether a litigation hold stands." },
+  "screen.deletion.elsewhere": {
+    en: "Others may have copied it. No copy that anybody else holds is reached.",
+    protected: true,
+  },
+  "screen.deletion.host": {
+    en: "The hosting provider may be able to restore it for a time.",
+    protected: true,
+  },
   "screen.steps.why-not-kept": { en: "You are asked why these words are removed. Your answer is not kept." },
   "screen.questions.opens-steps": {
     en: "Its steps are opened with it, with their notes and the handles of the members who worked on them.",
@@ -7013,9 +7049,7 @@ export const SCREEN_WORDS = {
   "screen.timeline.due-from-event": { en: "Work out a due date from this day" },
   "screen.timeline.due-none": { en: "No time is expected" },
   "screen.timeline.due-within": { en: "Within a number of" },
-  "screen.timeline.edition-deleted": { en: "An edition of a published case was deleted" },
   "screen.timeline.edition-published": { en: "We published an edition of a case" },
-  "screen.timeline.entry-withheld": { en: "An entry on a published case, withheld by an order" },
   "screen.timeline.event-needed": { en: "Choose the event first." },
   "screen.timeline.event-unread": {
     en: "because whether it was put off or canceled, and who took part, could not be read just now",

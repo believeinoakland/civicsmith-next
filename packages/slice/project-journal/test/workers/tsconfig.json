@@ -132,6 +132,9 @@
       "path": "../../../../slice/inquiry"
     },
     {
+      "path": "../../../../slice/question-reading"
+    },
+    {
       "path": "../../../../slice/looks"
     },
     {

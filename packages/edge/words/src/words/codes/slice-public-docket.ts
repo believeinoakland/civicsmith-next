@@ -7,16 +7,14 @@ import { type At, type Codes, type UnmetWhy, type Unworded, vocabulary } from ".
 type Met = Codes<
   | At<PublicDocket.DeletionGround, "is">
   | At<PublicDocket.Stamp, "is">
-  | At<PublicDocket.OrderedPart, "part">
-  | PublicDocket.OrderEffect
   | PublicDocket.Delivered
   | At<PublicDocket.EntryBody, "shelf">
   | At<PublicDocket.EntryBody, "outcome">
   | At<PublicDocket.EntryFrom, "who">
-  | At<PublicDocket.CourtOrder, "effect">
   | PublicDocket.DocketFormat
   | At<PublicDocket.EntryCopy, "as">
   | At<PublicDocket.NumbersStand, "numbers">
+  | PublicDocket.SignatureWhy
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
@@ -25,21 +23,9 @@ const UNMET = {
 } as const satisfies Unworded<Met>;
 
 export const publicDocket = vocabulary<Met, typeof UNMET>()({
-  court_order: "Court order",
   unlawful_to_hold: "It is unlawful to hold",
   withdrawn: "Withdrawn",
-  deleted: "Deleted",
   document_deleted: "A document was destroyed, and the rest stays",
-  ordered: "Changed because a court ordered it",
-  edition: "The whole edition",
-  material: "A document or other material",
-  file: "A file",
-  field: "A part of the text",
-  entry: "An entry of the docket",
-  remove: "Remove",
-  redact: "Cover",
-  seal: "Seal",
-  delete: "Delete",
   by_signer: "Published by the member who signed it",
   by_another_member: "Published by another member than the one who signed it",
   listed: "On the docket",
@@ -50,30 +36,23 @@ export const publicDocket = vocabulary<Met, typeof UNMET>()({
   subject: "From somebody the case is about",
   holder: "From somebody the team gave the right to have their responses listed",
   other: "From somebody else",
-  unseal: "Unseal",
   photo_copy: "A copy of the photo, without the camera's details",
   cleaned_copy: "A copy cleaned of hidden details",
   sure: "Nothing later was published than is shown here",
   to_compare: "This team's Civicsmith was put back from a saved copy, and something later may be missing",
   later_lost: "Something later was published, and this team's Civicsmith lacks it",
-});
-
-/** What an order did, where a stamp says that it was done. An order to delete withholds and destroys nothing by itself. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-export const publicDocketStampEffect = vocabulary<Codes<At<PublicDocket.Stamp, "effect">>>()({
-  remove: "Removed from what readers see",
-  redact: "Covered",
-  seal: "Sealed",
-  delete: "Withheld from readers, and ordered to be deleted",
+  malformed: "It is no signature.",
+  other_namespace: "It was made for another purpose.",
+  other_key: "It was made with another key.",
+  does_not_verify: "It is not over this text.",
+  not_judged: "It could not be checked just now, which says nothing against it.",
 });
 
 export const publicDocketEntryBodyKind = vocabulary<Codes<At<PublicDocket.EntryBody, "kind">>>()({
-  deletion: "Deletion",
   document_deletion: "Destruction of one document",
   copy_deletion: "Deletion of a document's copy",
   outcome: "Outcome",
   receipt: "Receipt",
-  court_order: "Court order",
   withdrawal: "Withdrawal",
   disclosure: "Disclosure",
   statement: "Statement",

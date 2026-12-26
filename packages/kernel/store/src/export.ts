@@ -8,6 +8,7 @@ import type {
   ExportedTable,
   ExportedTombstone,
   ExportedTombstones,
+  ExportedWrites,
   Exporter,
   ExporterNamed,
   IdFloor,
@@ -22,7 +23,7 @@ import type {
 } from "../contract.ts";
 import { bytesOf, bytesOfHex, type EngineValue, hexOf, rowOf } from "./engine.ts";
 import { readTombstones } from "./expunge.ts";
-import { movesCounted } from "./moves.ts";
+import { movesCounted, writesCounted, writesIn } from "./moves.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   COUNTERS,
@@ -223,7 +224,9 @@ export function exportRows(
   if (!Number.isSafeInteger(limit) || limit <= 0) return refuse("limit_malformed");
   const physical = physicalName(scope, owner, declared.name);
   if (!tableExists(state, physical)) {
-    return after === null ? accept({ exportClass, rows: [], next: null, moves: 0 }) : refuse("position_malformed");
+    return after === null
+      ? accept({ exportClass, rows: [], next: null, moves: 0, writes: null })
+      : refuse("position_malformed");
   }
   const key = keyOf(state, physical, declared).map(quoted);
   const rowNumber = rowNumberOf(columnsOf(state, physical));
@@ -231,6 +234,7 @@ export function exportRows(
   const from = after === null ? null : positionOf(after, physical, columns.length);
   if (after !== null && from === null) return refuse("position_malformed");
   const moves = movesCounted(state, scope, physical, key);
+  const writes = writesCounted(state, scope, physical);
   const condition = from === null ? null : afterCondition(columns, from);
   const most = Math.min(limit, PAGE_ROWS);
   const cursor = state.engine.sql.exec(
@@ -246,12 +250,24 @@ export function exportRows(
     const row = Object.fromEntries(Object.entries(read).filter(([column]) => !column.startsWith("store__")));
     bytes += Object.values(row).reduce((sum: number, value) => sum + bytesOf(value), 0);
     if (rows.length === most || (rows.length > 0 && bytes > PAGE_BYTES)) {
-      return accept({ exportClass, rows, next: positionText(physical, last), moves });
+      return accept({ exportClass, rows, next: positionText(physical, last), moves, writes });
     }
     rows.push(row);
     last = columns.map((_, i) => heldOf(read, i));
   }
-  return accept({ exportClass, rows, next: null, moves });
+  return accept({ exportClass, rows, next: null, moves, writes });
+}
+
+export function exportWrites(exporter: Exporter, scope: Scope): readonly ExportedWrites[] {
+  const state = ExporterState.of(exporter);
+  const bound = inScope(state, scope);
+  const counted = writesIn(state, scope);
+  return bound.flatMap((entry) =>
+    entry.tables.flatMap(({ name, exportClass }) => {
+      const writes = counted.get(physicalName(scope, entry.name, name));
+      return writes === undefined || !travels(exportClass) ? [] : [{ owner: entry.name, table: name, writes }];
+    }),
+  );
 }
 
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place

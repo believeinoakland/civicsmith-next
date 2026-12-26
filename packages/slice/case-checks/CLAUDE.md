@@ -28,7 +28,7 @@ Every act and read names the project; the handle holds none. Rows in a project's
 
 **Slots this package fills:** `registerDraftComposer` (`slice/review-copies`), `registerLateDisclosures` (`slice/docket-signing`). **Slots it declares:** `registerOutwardActs` (`slice/action-dates`), `registerDeterminations` (`slice/determinations`). Until both are filled no case is prepared.
 
-`CaseChecksStart` still lacks `docketSigning`, the handle of `slice/docket-signing`, which isn't a package yet; whoever writes this package's code puts it back (`w13-names.md`, "Owes").
+`CaseChecksStart` still lacks `docketSigning`, the handle of `slice/docket-signing`; whoever writes this package's code puts it back (`w13-names.md`, "Owes").
 
 Eight rules a change must keep.
 

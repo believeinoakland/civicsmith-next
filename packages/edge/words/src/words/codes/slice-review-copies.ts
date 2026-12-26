@@ -121,7 +121,6 @@ export const reviewCopies = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     no_longer_shown: "This can't be shown any more.",
     too_large: "This is too large to show here.",
     contact: "because a phone number or a street address stands there",
-    by_order: "because a court order withholds it",
     not_shown: "because it cites something that can't be shown now",
     what_leaves_cannot_be_revoked:
       "What you send can't be called back. You can end the invitation, and nobody can unread what they read.",

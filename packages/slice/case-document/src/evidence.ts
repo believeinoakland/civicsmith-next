@@ -26,13 +26,11 @@ import {
   cellWords,
   countsWords,
   creditWords,
-  deletedWords,
   figureCounts,
   figureIn,
   figureWords,
   strengthWords,
   termsWords,
-  unlessWithheld,
   whenWords,
 } from "./content.ts";
 import { cureStands, fellShort } from "./determinations.ts";
@@ -333,7 +331,6 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       ...(material.is === "observation" || material.selfAttested === null
         ? []
         : ["day" in material.selfAttested ? material.selfAttested.day : material.selfAttested.at]),
-      ...(material.is === "observation" ? [] : material.leftVisible.map(({ reason }) => reason)),
       ...material.attestations.map((one) => ("day" in one ? one.day : "at" in one ? one.at : null)),
       ...rowsOf(material).flatMap(({ register, cells, file: { origin }, standing }) => [
         register.name,
@@ -438,17 +435,15 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
       case "previous_edition": {
         const { previous } = document;
         if (previous === null) return null;
-        if ("deletedBy" in previous)
-          return texts(editionNumber(previous.edition), previous.document, deletedWords(say, document.case, previous));
         return texts(
           editionNumber(previous.edition),
-          unlessWithheld(document.format, previous.title, (title) => title),
+          previous.title,
           previous.preparedAt,
           ...previous.findings.flatMap(({ inquiry, claim, role, strength }) => [
             inquiry,
-            unlessWithheld(document.format, claim, (one) => one),
-            unlessWithheld(document.format, role, (one) => say(`role.${one}`)),
-            unlessWithheld(document.format, strength, (one) => strengthWords(say, one)),
+            claim,
+            say(`role.${role}`),
+            strengthWords(say, strength),
           ]),
         );
       }

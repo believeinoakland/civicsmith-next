@@ -72,13 +72,12 @@ import type {
   Sentence,
   ShownBy,
   StatementKind,
-  WithheldByOrder,
 } from "../contract.ts";
 import { cureStands, fellShort } from "./determinations.ts";
 import { capturesOf, chainFacts, isUnnamed, listsOf, rowsOf, withheldAs } from "./facts.ts";
 import { gradingMethodText } from "./method-text.ts";
 import { isDayAlone, statesDay } from "./moments.ts";
-import { orderedWords, type Say } from "./words.ts";
+import type { Say } from "./words.ts";
 
 /** One piece of a section. An item of a list may hold further pieces beneath it, and be one a reader must not miss, whose
  *  words say so and which a form that can marks as well. */
@@ -168,16 +167,6 @@ export const appliedWords = (say: Say, { statement, effect }: AppliedStatement):
 
 export const whenWords = (say: Say, when: DateTime | null): string =>
   when === null ? say("label.undetermined") : say("label.when_in_zone", { when: when.value, zone: when.zone });
-
-const withheldByOrder = (value: unknown): value is WithheldByOrder =>
-  typeof value === "object" && value !== null && "withheldBy" in value;
-/** What a reader is told of something an earlier edition stated: it, or that a court order withholds it. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-export const unlessWithheld = <T>(
-  format: CaseDocument["format"],
-  value: T | WithheldByOrder,
-  words: (value: T) => string,
-): string => (withheldByOrder(value) ? orderedWords(value.withheldBy, format) : words(value));
 
 /** One amount with the unit or the currency it is in, as a reader and a sentence write it. */
 function amountWords(signed: string, { unit, currency }: Figure): string {
@@ -393,41 +382,24 @@ export function headOf(doc: CaseDocument, say: Say): readonly Block[] {
 function whatChanged(teller: Teller): readonly Block[] {
   const { doc, say } = teller;
   const before = doc.previous;
-  return [...teller.statement("what_changed"), ...(before === null ? [] : editionBefore(doc, say, before))];
+  return [...teller.statement("what_changed"), ...(before === null ? [] : editionBefore(say, before))];
 }
 
-/** What an edition says of the one before it: what that one stated, or that it was deleted and where that is said. */
-function editionBefore({ format, case: of }: CaseDocument, say: Say, before: PreviousEdition): readonly Block[] {
-  // canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-  if ("deletedBy" in before) return [paragraph(deletedWords(say, of, before))];
-  return [
-    paragraph(
-      say("label.edition_before", {
-        edition: before.edition,
-        title: unlessWithheld(format, before.title, (title) => title),
-        at: momentWords(say, before.preparedAt),
-        document: before.document,
-      }),
+const editionBefore = (say: Say, before: PreviousEdition): readonly Block[] => [
+  paragraph(
+    say("label.edition_before", {
+      edition: before.edition,
+      title: before.title,
+      at: momentWords(say, before.preparedAt),
+      document: before.document,
+    }),
+  ),
+  ...listed(
+    before.findings.map(({ inquiry, claim, role, strength }) =>
+      item(say("label.claim", { claim }), [list([inquiry, say(`role.${role}`), strengthWords(say, strength)])]),
     ),
-    ...listed(
-      before.findings.map((finding) =>
-        item(say("label.claim", { claim: unlessWithheld(format, finding.claim, (claim) => claim) }), [
-          list([
-            finding.inquiry,
-            unlessWithheld(format, finding.role, (role) => say(`role.${role}`)),
-            unlessWithheld(format, finding.strength, (strength) => strengthWords(say, strength)),
-          ]),
-        ]),
-      ),
-    ),
-  ];
-}
-
-export const deletedWords = (
-  say: Say,
-  of: CaseDocument["case"],
-  { edition, document, deletedBy: { entry, on, ground } }: Extract<PreviousEdition, { readonly deletedBy: unknown }>,
-): string => say("label.edition_deleted", { edition, document, case: of, entry, on, ground: say(`deleted.${ground}`) });
+  ),
+];
 
 function claims({ doc, say, chain }: Teller): readonly Block[] {
   return listed(
@@ -1486,9 +1458,6 @@ function materials(teller: Teller): readonly Block[] {
       ...sourceLines(say, material),
       ...unnamedLines(say, material, supportOf(material)),
       ...travelLines(say, material),
-      ...("leftVisible" in material
-        ? material.leftVisible.map(({ what, reason }) => say(`copy.left_visible.${what}`, { reason }))
-        : []),
       ...rowsOf(material).map((row) => extractLines(say, row)),
       item(
         say("label.custody"),

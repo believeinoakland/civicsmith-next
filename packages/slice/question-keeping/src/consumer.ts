@@ -5,7 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type CascadeSetOff, purgedBundle, replayCascade } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Row, sql, type Transaction, transact } from "@civicsmith/kernel-store";
-import { caseFileOf, type Move, movesAfter, publishedEdition } from "@civicsmith/slice-publication";
+import { type Move, movesAfter } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { type Thing, thingNames } from "./acts.ts";
 import { INQUIRY_ID, ITSELF, PRODUCED_BY } from "./declare.ts";
@@ -82,32 +82,15 @@ const movesOwed = (state: State, limit: number): readonly Move[] =>
   movesAfter(state.given.publication, state.kept(MOVED) as Position, limit).items;
 
 /** Which edition a move left standing no longer as it was, and how; `null` for a move that leaves every edition so. A
- *  document deleted from an edition, or withheld from it, is one: the edition stands. */
+ *  document deleted from an edition is one: the edition stands. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-function editionMoved(state: State, move: Move): Omit<Parameters<typeof setOffMove>[3], "moved"> | null {
-  const { publication } = state.given;
+function editionMoved(move: Move): Omit<Parameters<typeof setOffMove>[3], "moved"> | null {
   if (move.happened === "published")
     return move.supersedes === null
       ? null
       : { at: { case: move.case, edition: move.supersedes }, became: "superseded" };
-  if (move.happened === "withdrawn" || move.happened === "deleted")
-    return { at: { case: move.case, edition: move.edition }, became: move.happened };
-  if (move.happened !== "ordered" || move.effect === "unseal") return null;
-  const at = { case: move.case, edition: move.edition };
-  const shown = publishedEdition(publication, at);
-  if (!shown.ok || shown.value.document.shown !== "withheld") return null;
-  // It is withheld whole, and this order did it by naming the edition or the file of its text.
-  const { withheld } = shown.value.standing;
-  const file = caseFileOf(publication, at);
-  const texts = file.ok ? file.value.manifest.files.filter(({ sha256 }) => sha256 === shown.value.sha256) : [];
-  const whole = withheld.some(
-    ({ by, at: field, part }) =>
-      field === null &&
-      by.case === move.by.case &&
-      by.entry === move.by.entry &&
-      (part.part === "edition" || (part.part === "file" && texts.some(({ path }) => path === part.path))),
-  );
-  return whole ? { at, became: "withheld" } : null;
+  if (move.happened !== "withdrawn") return null;
+  return { at: { case: move.case, edition: move.edition }, became: move.happened };
 }
 function moves(state: State, ctx: CallContext): boolean {
   let done = 0;
@@ -116,7 +99,7 @@ function moves(state: State, ctx: CallContext): boolean {
     const [move] = items;
     if (move === undefined || next === null) break;
     inOwn(state, (tx) => {
-      const moved = editionMoved(state, move);
+      const moved = editionMoved(move);
       if (moved !== null) tellFlagged(state, tx, setOffMove(state, tx, ctx, { ...moved, moved: move.at }));
       keep(tx, MOVED, next);
     });

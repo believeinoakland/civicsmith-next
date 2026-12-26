@@ -202,6 +202,9 @@
       "path": "../../slice/case-drafts"
     },
     {
+      "path": "../../slice/case-evidence"
+    },
+    {
       "path": "../../slice/case-facts"
     },
     {
@@ -314,6 +317,9 @@
     },
     {
       "path": "../../slice/run-kinds"
+    },
+    {
+      "path": "../../slice/run-web"
     },
     {
       "path": "../../slice/seal-format"

@@ -4,12 +4,20 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { bundleHistory, expungeHistory, purgedBundle, type VersionKey } from "@civicsmith/kernel-record";
 import { askHold, type ExpungeGround, expunge, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { ActId, KeptWords, WordsAsked, WordsNamed } from "@civicsmith/slice-project-stances";
+import {
+  type ActId,
+  type FlagLookSeen,
+  flagLookPurged,
+  type KeptWords,
+  type WordsAsked,
+  type WordsNamed,
+} from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { accountsKept } from "./accounts.ts";
 import { type Act, type Holds, isDid, type TextOn, textsOf, type Waited } from "./acts.ts";
-import { actsOf, held, writeAct } from "./documents.ts";
-import { type Eyes, eyesOf, Left } from "./eyes.ts";
+import { actsOf, bundleOf, held, writeAct } from "./documents.ts";
+import { type Eyes, everything, eyesOf, Left } from "./eyes.ts";
+import { actsSettled, lookSeen } from "./flags.ts";
 import { milestonesFrom, thingOf, waitedKey } from "./folds.ts";
 import { ownAct } from "./own-words.ts";
 import { type Entry, orderOf, pageOf } from "./pages.ts";
@@ -22,10 +30,14 @@ type Words = KeptWords<TextOn>;
 
 // ---- which texts the call is told of, and whether each stands ----
 
-/** What the texts of a bundle's acts are on, besides what each act says: the question a report is on, and what each act
- *  took off a milestone, whole or in part. */
-type On = { readonly question: Id<string> | null; readonly off: ReadonlyMap<string, readonly Waited[]> };
-const onOf = (acts: readonly Act[]): On => {
+/** What the texts of a bundle's acts are on, besides what each act says: the bundle, the question a report is on, and
+ *  what each act took off a milestone, whole or in part. */
+type On = {
+  readonly bundle: Id<string> | null;
+  readonly question: Id<string> | null;
+  readonly off: ReadonlyMap<string, readonly Waited[]>;
+};
+const onOf = (bundle: Id<string> | null, acts: readonly Act[]): On => {
   const taken = [...milestonesFrom(acts).values()].flatMap(({ takenOff }) => takenOff);
   const off = new Map<string, readonly Waited[]>(
     acts
@@ -35,13 +47,21 @@ const onOf = (acts: readonly Act[]): On => {
         item === null ? taken.filter((one) => one.act === act).map((one) => one.item) : [item],
       ]),
   );
-  return { question: acts.find(isDid("reported"))?.question ?? null, off };
+  return { bundle, question: acts.find(isDid("reported"))?.question ?? null, off };
 };
 /** The texts of an act that the call is told of. A text on a question that is withheld is left out, and so is one that
- *  says why something withheld was selected or taken off, as the reads of those leave it out. */
-function textsTold(eyes: Eyes, act: Act, { question, off }: On, left: Left) {
+ *  says why something withheld was selected or taken off, as the reads of those leave it out. Those of a look are left
+ *  out unsaid where the call may be told of nothing that was looked at. */
+function textsTold(
+  eyes: Eyes,
+  act: Act,
+  { bundle, question, off }: On,
+  left: Left,
+  unsaid: readonly FlagLookSeen[] = ["withheld", "nobody"],
+) {
   const texts = textsOf(act);
   if (question !== null && !left.shows(eyes.of(question))) return [];
+  if (act.did === "looked" && bundle !== null) return unsaid.includes(lookSeen(eyes, bundle, act.settled)) ? [] : texts;
   const isAnyShown = (stands: readonly ReturnType<Eyes["of"]>[]): boolean => {
     const own = new Left();
     const isShown = stands.length === 0 || stands.filter((one) => own.shows(one)).length > 0;
@@ -87,7 +107,7 @@ function wordsOf(eyes: Eyes, left: Left): readonly Entry<Words>[] {
     });
   for (const holds of ["project_selection", "project_milestones"] as const) {
     const acts = actsOf(state, project, holds);
-    const [stands, on] = [standing(acts), onOf(acts)];
+    const [stands, on] = [standing(acts), onOf(bundleOf(state, project, holds), acts)];
     for (const act of acts) add(act, textsTold(eyes, act, on, left), stands(act), false);
   }
   const reports = reportsKept(state, project);
@@ -104,7 +124,7 @@ function wordsOf(eyes: Eyes, left: Left): readonly Entry<Words>[] {
   for (const { account, question, withdrawn } of each) {
     if (question !== null && !left.shows(eyes.of(question))) continue;
     const acts = held(state, project, account)?.acts ?? [];
-    const on = onOf(acts);
+    const on = onOf(account, acts);
     for (const act of acts) {
       const isLook = act.did === "looked";
       const stands = isLook || !(withdrawn || corrected.has(account));
@@ -143,12 +163,30 @@ function targetOf(state: State, project: Id<string>, act: string): Target | null
  *  told, so its act isn't among them, and is named by itself. */
 function onPurged(state: State, project: Id<string>, thing: Id<string>): readonly ActId[] {
   const isPurged = (one: Id<string>) => purgedBundle(state.record(project), one);
-  if (!isPurged(thing)) return [];
   const reports = reportsKept(state, project).filter(({ question }) => question === thing);
   const milestones = actsOf(state, project, "project_milestones");
-  const { off } = onOf(milestones);
+  const { off } = onOf(null, milestones);
   const alone = (things: readonly Id<string>[]) => things.includes(thing) && things.every(isPurged);
+  const bundles = state.rows(
+    project,
+    sql`SELECT DISTINCT bundle FROM ${ACT} WHERE project = ${project} AND did = 'looked'`,
+  );
+  const eyes = everything(state, project);
+  const looks = bundles.flatMap((row) => {
+    const bundle = String(row.bundle) as Id<string>;
+    return (held(state, project, bundle)?.acts ?? [])
+      .filter(isDid("looked"))
+      .filter(
+        ({ settled }) =>
+          (settled.some(({ source }) => source === thing) ||
+            flagLookPurged(state.given.stances, project, bundle, actsSettled(settled), thing)) &&
+          lookSeen(eyes, bundle, settled) === "nobody",
+      );
+  });
+  // A look may be at a row that went, too, of which the record keeps no trace that says so.
+  if (!isPurged(thing)) return looks.map(({ act }) => act);
   return [
+    ...looks,
     ...reports.flatMap(({ report }) => held(state, project, report)?.acts ?? []),
     ...actsOf(state, project, "project_selection")
       .filter(isDid("selected"))
@@ -182,7 +220,8 @@ function wordsFound(eyes: Eyes, words: WordsNamed) {
     const acts = held(state, project, bundle)?.acts ?? [];
     const act = acts.find((one) => one.act === asked);
     if (act === undefined || textsOf(act).length === 0) return;
-    if (isTold && textsTold(eyes, act, onOf(acts), new Left()).length === 0) return;
+    // A look that nobody is told of any more can still be removed by whoever was shown it, and so has its name.
+    if (isTold && textsTold(eyes, act, onOf(bundle, acts), new Left(), ["withheld"]).length === 0) return;
     found.push({ target, act: act.act, is: textsOf(act).some(({ text }) => text.words !== null) ? "held" : "gone" });
     // What was quoted from an account goes with it.
     if (isDid("interviewed", "shared")(act))

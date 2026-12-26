@@ -79,8 +79,6 @@ function keepListed(
       sql`INSERT OR REPLACE INTO ${LISTED} (imported, edition, document) VALUES (${imported}, ${edition}, ${document})`,
     );
     for (const stamp of standing.stamps) {
-      // What a court's order did or withholds is not read: its arms go from the stamps with the orders themselves.
-      if (stamp.is === "deleted" || stamp.is === "ordered" || typeof stamp.reason !== "string") continue;
       const [material, ground] = stamp.is === "document_deleted" ? [stamp.material, stamp.ground] : [WITHDRAWAL, null];
       runIn(
         tx,

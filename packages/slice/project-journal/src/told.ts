@@ -78,7 +78,8 @@ export const journalEmpty: typeof C.journalEmpty = (joining, project) =>
 export const journalChangedSince: typeof C.journalChangedSince = (joining, project, since) => {
   const [last] = State.joining(joining).rows(
     project,
-    sql`SELECT at FROM ${ACT} WHERE project = ${project} ORDER BY n DESC LIMIT 1`,
+    // Not everybody may be told that somebody looked at a flag.
+    sql`SELECT at FROM ${ACT} WHERE project = ${project} AND did <> 'looked' ORDER BY n DESC LIMIT 1`,
   );
   return last !== undefined && Date.parse(String(last.at)) > Date.parse(since);
 };

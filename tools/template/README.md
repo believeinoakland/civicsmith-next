@@ -63,7 +63,7 @@ The clock is `keepTime` of `tools/clock`: time stands still but for the platform
 From `@civicsmith/world/…`, the starter, then the helpers:
 
 - `intake-capture`: `capturingOf`, `gatheringOf`, `reviewingOf`, `withholdingOf`, one handle for each of the packages that share capture's work: `bring` a file; `capture` an address, and again for its newer copy; `limit`; `arrivedAt`
-- `intake-fetch`, `intake-file-safety`: `fetchingOf`, `safetyOf`: `pagesOf`, what addresses answer; `threatsOf`, what the scanner finds
+- `intake-fetch`, `intake-file-safety`: `fetchingOf`, `safetyOf`: `pagesOf`, what addresses answer; `mandatesOf`, what the acts of each kind direct; `threatsOf`, what the scanner finds
 - `intake-acquisition`: `textKeepingOf`, `interpretingOf`, `acquiringOf`, the handles of `intake/text`, `intake/interpretation` and `intake/acquisition`
 - `slice-content`: `contentsOf`: `passage`, marked to be cited; `paragraph`, a place
 - `intake-sources`: `sourcesOf`, `inboxOf`, the handles of `intake/sources` and `intake/inbox`: `givenBySomeone`, `knocks`
@@ -90,11 +90,13 @@ Stood in for, not started: authority (its readers are `w.authority`, over `w.her
 - `startQuestionFamily` of `tools/world-questions`: `slice/question-keeping`, `slice/inquiry`, `slice/question-reading` and `slice/citing`, in that order; gives `inquiries`, `reading` and `citing`, the four readers to register, and `openerOf`.
 - `startContradictionFamily` of `tools/world-contradiction`: `slice/contradiction` and `slice/contradiction-acts`, with their readers registered; gives `contradictions` and `acts`.
 
-**Whoever rests on the acts by which the system fetches on its own** starts them by `startStandingActsFamily` of `tools/world-standing-acts`, by the same three lines: `slice/standing-acts` and `slice/operations`, over what `startCaptureFamily` and `startAcquisitionFamily` answered; gives `acts` and `operating`. `tools/world` starts none of them; a world made of its starters is given `standsBehind: true` and `standing: STANDING_ACTS_FAMILY_FORGETTERS` for it.
+**Whoever rests on the acts by which the system fetches on its own** starts them by `startStandingActsFamily` of `tools/world-standing-acts`, by the same three lines: `slice/standing-acts` and `slice/operations`, over what `startCaptureFamily` and `startAcquisitionFamily` answered; gives `acts` and `operating`. `tools/world` starts none of them; a world made of its starters is given `standsBehind: true` and `forgetters: STANDING_ACTS_FAMILY_FORGETTERS` for it.
 
 **Whoever rests on what members follow** starts it by `startFollowingFamily` of `tools/world-following`, likewise: `slice/follow-readings`, `slice/following` and `slice/watches`, over what the three starters before it answered; gives `readings`, `following` and `watches`. `tools/world` starts none of them.
 
 **Whoever rests on a project's stances** takes `stancesOf` and `joiningOf` of `@civicsmith/world-stances`, starters like those of `tools/world` and over the same world, which start `slice/project-stances` with all it rests on; `aboveOf` stands in for what the packages above it say (how far a case opened a project, whether one is open). A test that starts `slice/projects`, which says itself whether one is open, calls `leaveLife` first. `reevaluatingOf` of `@civicsmith/world-stances/reevaluating` is `slice/reevaluation`, and `concludedFor` of `@civicsmith/world-stances/cases` a conclusion ready made. By the same three lines.
+
+**Whoever composes, prepares or signs a case** takes `caseDraftsOf`, `reviewCopiesOf` and `renditionsOf` of `@civicsmith/world-drafts`, likewise over the world of `tools/world`, which is given `forgetters: DRAFTS_FORGETTERS`; `draftOn` is a draft ready made. By the same three lines.
 
 **The pieces of the docket** alone have a whole world of their own to begin over: `startBeneathDocket` of `tools/world-docket` starts everything beneath `slice/docket` by the starters above, and none of the pieces; `published` of `@civicsmith/world-docket/cases` is a case ready made.
 

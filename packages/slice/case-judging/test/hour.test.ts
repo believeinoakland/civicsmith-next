@@ -224,7 +224,7 @@ test("the days are those of its receipts, its custody and the project's record, 
     ]);
 
   const { previous } = everyForm();
-  assert.ok(previous !== null && "preparedAt" in previous);
+  assert.ok(previous !== null);
   assert.deepEqual(told(beside({ previous: { ...previous, preparedAt: NOON } })), []);
 });
 
@@ -636,7 +636,7 @@ test("a receipt's id is found anywhere in a case, since its fingerprint and the 
   const quoted = finding({ legs: [contentLeg(MINUTES, MINUTES_ID, `Your receipt is ${id}`)] });
   assert.deepEqual(told(caseOf({ chain: [quoted] })), [{ finding: "lease", leg: 0 }]);
   const { previous } = everyForm();
-  assert.ok(previous !== null && "title" in previous);
+  assert.ok(previous !== null);
   assert.deepEqual(told(caseOf({ previous: { ...previous, title: `What ${id} told us` } })), []);
 });
 
@@ -652,7 +652,6 @@ test("a time of day is found in the words on how the material came and was kept,
     release: (reason) => ({
       releases: [{ how: "members", day: day("2024-03-20"), found: [], reasons: ["It is safe", reason] }],
     }),
-    left_visible: (reason) => ({ leftVisible: [{ what: "home_address", reason }] }),
   };
   for (const [name, on] of Object.entries(ways)) {
     assert.deepEqual(told(withLetter(on("It was in our hands at 9:40 pm"))), [{ material: LETTER }], name);
@@ -765,8 +764,6 @@ test("each fault says what tells the hour, so that whoever prepares the case kno
       beside({ account: [said(`It came on ${at}.`, { cites: [{ to: "material", material: LETTER }] })] }),
       withLetter({ source: { ...source(), knows: { words: `They told us on ${at}` } } }),
       other({ selfAttested: { ...RELIED_ON, reason: `It came on ${at}` } }),
-      other({ leftVisible: [{ what: "home_address", reason: `Seen on ${at}` }] }),
-      withLetter({ leftVisible: [{ what: "home_address", reason: `Seen on ${at}` }] }),
     ],
     record_words: [
       withLetter({ title: `Taken in ${at}` }),

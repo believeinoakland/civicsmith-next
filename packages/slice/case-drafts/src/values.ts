@@ -4,7 +4,7 @@ import type { TextMalformed } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { faultTold, overTold, type TextFault, type Told, tells } from "./told.ts";
 
-export type Loose = { readonly [key: string]: unknown };
+type Loose = { readonly [key: string]: unknown };
 export const isObject = (value: unknown): value is Loose =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 

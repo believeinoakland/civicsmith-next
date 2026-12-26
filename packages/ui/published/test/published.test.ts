@@ -43,7 +43,6 @@ const CASE = "CASE-2026-0001-harbor-lease";
 const AT_ONCE = "2026-09-18T17:00:00.000Z";
 const ANA = { level: "name", name: "ana-ruiz" };
 const LETTER = shaOf("the letter");
-const ORDER = { case: CASE, entry: 7 };
 
 type Given = {
   readonly address?: Partial<Address>;
@@ -199,7 +198,6 @@ const stated = (over: object = {}): CaseDocument =>
         selfAttested: { by: ANA, day: "2024-03-10", reason: "No authority answered" },
         releases: [],
         sealed: true,
-        leftVisible: [],
         earlierTimestamp: "left_out",
       },
     ],
@@ -223,7 +221,7 @@ const HEAD = {
   address: null,
   identity: { team: { slug: "harbor-watch", displayName: "Harbor Watch" }, domain: null, logo: null, stake: null },
 };
-const STANDING = { newest: null, withdrawn: false, deletedBy: null, stamps: [], withheld: [] };
+const STANDING = { newest: null, withdrawn: false, stamps: [] };
 const opening = (over: object = {}) => ({
   key: "lease",
   question: "INQ-2026-0001-harbor-lease",
@@ -234,13 +232,12 @@ const opening = (over: object = {}) => ({
   ...over,
 });
 /** A case's page over a text, and beside it what other editions say of its finding. */
-function paged(document: object, over: object = {}, published: readonly object[] = []) {
-  const text = "text" in document ? String(document.text) : "";
+function paged(document: { readonly text: string }, over: object = {}, published: readonly object[] = []) {
   const edition = {
     case: CASE,
     edition: 2,
     project: "PROJ-2026-4k7m2p9qa3xtn6bw",
-    sha256: shaOf(text),
+    sha256: shaOf(document.text),
     key: "AAAA",
     signedAt: AT_ONCE,
     publishedAt: AT_ONCE,
@@ -266,11 +263,13 @@ function paged(document: object, over: object = {}, published: readonly object[]
     docketEntries: 0,
     ...over,
   };
-  const finding = { ...HEAD, at: "finding", question: "q", published, someWithheld: false, next: null };
+  const finding = { ...HEAD, at: "finding", question: "q", published, next: null };
   const seals = { ...HEAD, at: "seals", openings: [], next: null };
   return { given, each: [yes(finding), yes(seals)] };
 }
-const whole = (over: object = {}) => ({ shown: "whole", text: writeCaseDocument(stated(over)) });
+const whole = (over: object = {}) => ({ text: writeCaseDocument(stated(over)) });
+/** The same with the line of its facts alone, so that nothing on the page is there as the signed text's own words. */
+const bare = (over: object = {}) => ({ text: JSON.stringify(stated(over)) });
 const page = (value: unknown, memory: object = {}) =>
   drawn(publishedCase, { address: { subject: CASE }, memory, readings: { page: yes(value) } });
 
@@ -392,92 +391,22 @@ test("a document nothing outside vouches for says so, and one from an unnamed so
   assert.ok(text.includes("No authority answered") && text.includes(shaOf("receipt")));
 });
 
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-test("whatever part of a case an order withholds, the rest is drawn and the order is named in its place", () => {
-  const held = { part: { part: "edition" }, at: null, effect: "seal", by: ORDER };
-  const facts = JSON.parse(JSON.stringify(stated({ people: [{ name: "Pat Doe", basis: "consent", cites: [] }] })));
-  const without = { given: paged({ shown: "whole", text: "" }), at: entryAddress(ORDER) };
-  /** Every way of withholding one field of the facts, at any depth. */
-  const ways = (value: unknown): unknown[] =>
-    typeof value !== "object" || value === null
-      ? []
-      : Object.entries(value).flatMap(([name, one]) =>
-          [held, ...ways(one)].map((put) =>
-            Array.isArray(value)
-              ? value.map((before, at) => (String(at) === name ? put : before))
-              : { ...value, [name]: put },
-          ),
-        );
-  // What the page says of itself elsewhere, or doesn't draw because its reader has no use for it.
-  const all = ways(facts);
-  assert.ok(all.length > 100);
-  for (const one of all)
-    for (const printing of [false, true]) page(paged({ shown: "in_part", facts: one }), { printing });
-  const title = page(paged({ shown: "in_part", facts: { ...facts, people: held } }));
-  assert.ok(title.text.includes(without.at));
-  assert.ok(!title.text.includes("Pat Doe"));
-});
-
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-test("what an order withholds is said in its place, and never told as something that isn't there", () => {
-  const held = { part: { part: "edition" }, at: null, effect: "seal", by: ORDER };
-  const plain = JSON.parse(JSON.stringify(stated())) as { materials: { attestations: object[] }[] };
-  const [letter] = plain.materials;
-  const part = (over: object) => page(paged({ shown: "in_part", facts: { ...plain, ...over } }));
-  const lettered = (attestations: unknown) => part({ materials: [{ ...letter, attestations }] });
-  const absent = ["self-attested", "lacks-timestamp", "vouched-not", "no-timestamp"].map(
-    (of) => `screen.published.${of}`,
-  );
-  for (const attestations of [held, [held]]) {
-    const { keys } = lettered(attestations);
-    assert.deepEqual(
-      absent.filter((key) => keys.includes(key)),
-      [],
-    );
-    assert.ok(keys.includes("screen.published.vouchers-untold"));
-  }
-  const { keys: apart } = part({ chain: held });
-  assert.ok(apart.includes("screen.published.supported-apart-untold"));
-  assert.ok(!apart.includes("screen.published.supported-apart-not"));
-  const dated = part({ timeline: { theyDid: [{ when: held, what: "They met.", source: "team_record" }], weDid: [] } });
-  assert.ok(!dated.keys.includes("screen.published.timeline-undated"));
-  // Its place in the heading and its line among the fields both name the order.
-  const named = ({ text }: { readonly text: string }) => text.split(entryAddress(ORDER)).length - 1;
-  assert.equal(named(part({ title: held })), 2);
-  const signed = { statement: held, signature: held };
-  assert.equal(named(lettered([{ ...letter?.attestations[0], signed }])), 4);
-});
-
 // canon:bas156 — Published case
-test("the print of a case an order withholds part of carries every word of the rest", () => {
-  const held = { part: { part: "edition" }, at: null, effect: "seal", by: ORDER };
-  const { chain, ...plain } = JSON.parse(JSON.stringify(stated())) as { chain: object[] };
+test("the print of a case draws what it rests on, whom it names, and the findings beneath its own", () => {
+  const plain = stated();
   const facts = {
     ...plain,
-    title: held,
-    chain: [...chain, { ...chain[0], key: "beneath", claim: "The Board met in private" }],
-    calculations: held,
+    chain: [...plain.chain, { ...plain.chain[0], key: "beneath", claim: "The Board met in private" }],
+    people: [{ name: "Pat Doe", basis: "consent", cites: [] }],
   };
-  const { text, keys } = page(paged({ shown: "in_part", facts }), { printing: true });
-  const wordsOf = (value: unknown): string[] =>
-    typeof value === "string"
-      ? [value]
-      : typeof value !== "object" || value === null || "effect" in value
-        ? []
-        : Object.values(value).flatMap(wordsOf);
-  assert.deepEqual(
-    wordsOf(facts).filter((one) => !text.includes(JSON.stringify(one))),
-    [],
-  );
+  const { text, keys } = page(paged(bare(facts)), { printing: true });
+  for (const words of ["The Board met in private", "Pat Doe", "No vote was held.", "No authority answered"])
+    assert.ok(text.includes(words), words);
   assert.ok(keys.includes("screen.published.beneath"));
 });
 
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
-test("an edition named elsewhere says what has become of it, an ended order says so, and a deleted edition holds no file", () => {
-  const parts = [{ part: "edition" }];
-  const stamp = { at: AT_ONCE, is: "ordered", by: ORDER, effect: "seal", parts, why: "x", endedBy: [9] };
+test("an edition named elsewhere says what has become of it, and one a document was destroyed in says so in its place", () => {
   const withdrawn = { ...STANDING, withdrawn: true };
   const { given, each } = paged(whole());
   const editions = [...given.editions, { ...given.editions[0], edition: 1, standing: withdrawn }];
@@ -493,8 +422,6 @@ test("an edition named elsewhere says what has become of it, an ended order says
     laterMissing: null,
   };
   assert.ok(page(paged(whole(), {}, [other])).keys.includes("public-docket.withdrawn"));
-  const stamped = { ...given, edition: { ...given.edition, standing: { ...STANDING, stamps: [stamp] } } };
-  assert.ok(page({ given: stamped, each }).text.includes(entryAddress({ case: CASE, entry: 9 })));
   // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
   const went = {
     at: AT_ONCE,
@@ -516,6 +443,7 @@ test("an edition named elsewhere says what has become of it, an ended order says
     edition: { ...given.edition, standing: { ...STANDING, stamps: [went] } },
   };
   const [before, after] = [page({ given, each }), page({ given: without, each })];
+  assert.ok(after.text.includes(entryAddress({ case: CASE, entry: 8 })));
   const count = (keys: readonly string[], key: string) => keys.filter((one) => one === key).length;
   assert.equal(count(after.keys, "public-docket.unlawful_to_hold"), 2, "on the edition, and in the document's place");
   assert.ok(after.keys.includes("screen.published.deleted"));
@@ -524,9 +452,12 @@ test("an edition named elsewhere says what has become of it, an ended order says
   // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
   const removed = { by: [went], conclusions: "unchanged", next: 3 };
   const named = page(paged(whole(), {}, [{ ...other, standing: { ...STANDING, stamps: [went] }, removed }]));
-  for (const key of ["public-docket.document_deleted", "screen.published.removed-next"])
+  for (const key of ["public-docket.document_deleted", "publication.unchanged", "screen.published.removed-next"])
     assert.ok(named.keys.includes(key), key);
-  const places = [{ at: { case: CASE, edition: 2 }, deletedBy: ORDER }];
+  assert.ok(named.text.includes(publicRead.publicPath({ at: "case", case: other.in.case as never, edition: 3 })));
+  const last = page(paged(whole(), { removed: { ...removed, next: null } })).keys;
+  assert.ok(last.includes("screen.published.removed-none"));
+  const places = [{ at: { case: CASE, edition: 2 }, deletedBy: { case: CASE, entry: 8 } }];
   const { keys } = drawn(publishedCase, {
     address: { subject: CASE },
     memory: { held: { sha256: LETTER } },
@@ -537,44 +468,6 @@ test("an edition named elsewhere says what has become of it, an ended order says
   });
   assert.ok(keys.includes("screen.published.file-was-here"));
   assert.ok(!keys.includes("screen.published.file-here"));
-});
-
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-// canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
-test("an order says what it did and why, on the edition and in the document's place, and which edition to rely on", () => {
-  // The document is known by its place alone: the order names an entry that brings it.
-  const part = { part: "entry", entry: 4 };
-  const why = "A judge sealed the letter.";
-  const drawnWith = (says: unknown, next: number | null) => {
-    const stamp = { at: AT_ONCE, is: "ordered", by: ORDER, effect: "seal", parts: [part], why: says, endedBy: [] };
-    const withheld = [{ part, at: null, effect: "seal", by: ORDER }];
-    const { given, each } = paged(whole(), {
-      documentsTaken: [{ at: 0, withheld: ORDER }],
-      removed: { by: [stamp], conclusions: "unchanged", next },
-    });
-    const standing = { ...STANDING, stamps: [stamp], withheld };
-    return page({ given: { ...given, edition: { ...given.edition, standing } }, each });
-  };
-  const { text, keys } = drawnWith(why, 3);
-  assert.equal(text.split(why).length - 1, 2);
-  assert.ok(!text.includes(fileAt(shaOf("cleaned"))), "the way to the file isn't offered");
-  for (const key of ["public-docket.stamp.effect.seal", "publication.unchanged", "screen.published.removed-next"])
-    assert.ok(keys.includes(key), key);
-  assert.ok(text.includes(publicRead.publicPath({ at: "case", case: CASE as never, edition: 3 })));
-  const other = { case: CASE, entry: 12 };
-  const none = drawnWith({ withheld: other }, null);
-  assert.ok(none.text.includes(entryAddress(other)) && none.keys.includes("screen.published.removed-none"));
-  // An order over another edition whole takes from this one what it repeats of it, and never this one whole.
-  const naming = (at: string | null) => {
-    const named = { part: "edition" };
-    const stamp = { at: AT_ONCE, is: "ordered", by: ORDER, effect: "delete", parts: [named], why, endedBy: [] };
-    const standing = { ...STANDING, stamps: [stamp], withheld: [{ part: named, at, effect: "delete", by: ORDER }] };
-    const { given, each } = paged(whole());
-    return page({ given: { ...given, edition: { ...given.edition, standing } }, each }).keys;
-  };
-  const [repeated, all] = [naming("previous.title"), naming(null)];
-  assert.ok(repeated.includes("screen.published.order-repeats") && !repeated.includes("public-docket.edition"));
-  assert.ok(all.includes("public-docket.edition") && !all.includes("screen.published.order-repeats"));
 });
 
 // canon:krb8v7 — A published case is revised only as a new edition
@@ -638,7 +531,7 @@ test("in a copy put back every page about a case, and a file held, says that som
   for (const { keys } of drawings(null)) assert.ok(!keys.some((key) => /to_compare|later/.test(key)));
   // Nothing is said to be all there is where something may be missing.
   const bare = { ...HEAD, ...lists, title: "The harbor lease", entries: [], laterMissing: compare };
-  const taken = { by: [{ is: "ordered" }], conclusions: "unchanged", next: null };
+  const taken = { by: [{ is: "document_deleted" }], conclusions: "unchanged", next: null };
   for (const keys of [
     page(paged(whole(), { laterMissing: compare, removed: taken })).keys,
     drawn(publicDocket, { ...at, readings: { docket: yes(bare) } }).keys,
@@ -672,8 +565,7 @@ test("a determination that an act fell short of nothing says nothing of a cause"
       done: null,
     };
     const one = { act, norms: [norm], cause: "not_established", by: ANA, at: AT_ONCE, rests: [] };
-    const facts = JSON.parse(JSON.stringify(stated({ chain: [], determinations: [one] })));
-    return page(paged({ shown: "in_part", facts })).keys;
+    return page(paged(bare({ chain: [], determinations: [one] }))).keys;
   };
   assert.ok(judged("noncompliant").includes("screen.published.cause-not-established"));
   assert.ok(!judged("compliant").includes("screen.published.cause-not-established"));
@@ -708,7 +600,11 @@ test("the case to print has nothing left to open, and says whether it is whole",
 });
 
 test("a reader's minimum leaves out what falls below it, on either side, and what shows no grade there", () => {
-  const strengths = [strength("A", "C"), strength("B", "B"), { ...strength("A", "A"), capture: { withheld: ORDER } }];
+  const strengths = [
+    strength("A", "C"),
+    strength("B", "B"),
+    { ...strength("A", "A"), capture: { state: "undetermined", letter: null } },
+  ];
   const value = paged(whole(), { findings: strengths.map((one) => opening({ strength: one })) });
   const { text } = page(value, { floor: { capture: "B", connection: "B" } });
   assert.deepEqual(
@@ -750,11 +646,11 @@ test("the signature is checked over the text shown, this case and edition, and t
   const with_ = (edition: object, signatures: readonly object[] = [over]) =>
     checkSignature({ ...given, edition: { ...given.edition, key, ...edition }, signatures } as never);
   assert.equal(await with_({}), "fits");
-  assert.equal(await with_({ document: { shown: "whole", text: "another" } }), "text_differs");
+  assert.equal(await with_({ document: { text: "another" } }), "text_differs");
   assert.equal(await with_({ edition: 3 }), "does_not_fit");
   assert.equal(await with_({ key: (await signed(statement)).key }), "does_not_fit");
   // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case
-  assert.equal(await with_({}, [{ ...over, signature: null }]), "cannot_tell");
+  assert.equal(await with_({}, []), "cannot_tell");
 });
 
 // canon:cn9keg — The docket has three shelves
@@ -823,6 +719,11 @@ test("a docket keeps reactions apart, and takes a response only where one can be
     memory: { answering: true },
   });
   assert.deepEqual(answering.acts, [DOCKET_OPS.sendToDocket.name]);
+  // canon:qvby4n — Whoever sends a response is told first that it will be listed, and that taking it back is told of too
+  const sent = { receipt: "r", received: AT_ONCE };
+  assert.ok(
+    drawn(publicDocket, { ...at, readings, memory: { sent } }).keys.includes("docket-inbox.tell_us_to_take_back"),
+  );
   // canon:3w96wr — A would-be knocker is told whenever a limit is in effect
   const other = { ...free.bounds, perSender: 7 };
   const bounds = { claimed: { ...free, bounds: other }, unclaimed: free };
@@ -903,7 +804,6 @@ test("a review copy is opened by what stands after its address's # alone, and le
   // What is covered is told, and nobody can say that they read a statement of which a sentence or an entry is covered whole.
   for (const [why, sent] of [
     ["contact", 2],
-    ["by_order", 1],
     ["not_shown", 1],
   ] as const) {
     const covered = [{ part: "left_out", place: { sentence: 0 }, why }];

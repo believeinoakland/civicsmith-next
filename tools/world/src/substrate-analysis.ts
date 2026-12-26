@@ -1,4 +1,6 @@
+import { captureReader } from "@civicsmith/intake-file-safety";
 import { startAnalysisFamily } from "@civicsmith/world-analysis";
+import { safetyOf } from "./intake-file-safety.ts";
 import { dimensionOf } from "./kernel-dimension.ts";
 import { entitiesOf } from "./substrate-entities.ts";
 import { moneyOf } from "./substrate-money.ts";
@@ -8,7 +10,7 @@ import { bindingsOf, normsOf, policiesOf } from "./substrate-policies.ts";
 import { timeOf } from "./substrate-time.ts";
 import { starter, type World } from "./world.ts";
 
-/** Analysis and what it counts, with no worker for sheets and no captured workbook to read. */
+/** Analysis and what it counts, with no worker for sheets. */
 const started = starter("substrate-analysis", (w) =>
   startAnalysisFamily({
     holds: (of) => w.holds(of),
@@ -27,7 +29,7 @@ const started = starter("substrate-analysis", (w) =>
     contribute: w.authority.contribute,
     position: w.authority.position,
     fence: w.authority.fence,
-    captures: async () => ({ ok: false, code: "capture_unknown" }),
+    captures: (...asked) => captureReader(safetyOf(w))(...asked),
     sheets: null,
     clock: w.clock,
   }),

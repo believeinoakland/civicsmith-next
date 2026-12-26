@@ -30,7 +30,6 @@
     "@civicsmith/tool-case-checker": "workspace:*"
   },
   "devDependencies": {
-    "@civicsmith/found-calc": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",

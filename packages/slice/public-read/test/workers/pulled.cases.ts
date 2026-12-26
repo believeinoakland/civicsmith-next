@@ -2,7 +2,6 @@
 // refused by why.
 import assert from "node:assert/strict";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
-import { CASE_LIMITS } from "@civicsmith/slice-case-document";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   PUBLIC_CASE_LIMITS,
@@ -15,8 +14,9 @@ import {
 import {
   act,
   caseOf,
+  documentDeletion,
+  MINUTES,
   newCase,
-  order,
   PREPARED,
   PROJECT,
   page,
@@ -38,14 +38,7 @@ async function published(w: World) {
   await publish(w, caseOf(of));
   await place(w, of, response());
   await place(w, of, withdrawal("We misread the minutes."));
-  await place(
-    w,
-    of,
-    order("seal", [
-      { part: "field", edition: 1, at: "title" },
-      { part: "entry", entry: 1 },
-    ]),
-  );
+  await place(w, of, documentDeletion(MINUTES));
   await act(w, "set_display_name", { name: "Harbor Watch" });
   await act(w, "declare_team_stake", { says: "We rent two berths." });
   await act(w, "show_account", {
@@ -110,7 +103,7 @@ export const Cases = casesObject({
       const first = { at: "case", case: of, edition: 1 } as const;
       const newest = { at: "case", case: of, edition: null } as const;
       const pages = { first: await page(w, first), newest: await page(w, newest) };
-      assert.equal(value(readPulledPage(first, text(pages.first))).edition.document.shown, "whole");
+      assert.deepEqual(value(readPulledPage(first, text(pages.first))), pages.first);
       assert.deepEqual(value(readPulledPage(newest, text(pages.newest))), pages.newest);
       const other1 = text(await page(w, { at: "case", case: other, edition: 1 }));
       const differs = (asked: PulledTarget, its: string, at: string) =>
@@ -122,18 +115,13 @@ export const Cases = casesObject({
 
       // A day stands for the hour of signing; a link and the archives are read in every state they may be in.
       const at = { case: of, edition: 1 };
-      const by = { case: of, entry: 2 };
       const finding = "INQ-2026-0001-harbor-lease";
       const digest = "a".repeat(64);
       for (const [path, to] of [
         [["edition", "signedAt"], "2026-12-20"],
         [
           ["edition", "links"],
-          [
-            { at, finding, as: "parent", to: { case: other, edition: 1, finding }, linkedAt: PREPARED },
-            { at, finding: null, as: "sibling", withheld: by },
-            { at, finding, as: "sibling", deletedBy: by },
-          ],
+          [{ at, finding, as: "parent", to: { case: other, edition: 1, finding }, linkedAt: PREPARED }],
         ],
         [["caseFile", "archives"], { state: "being_written" }],
         [["caseFile", "archives"], { state: "written", parts: [{ sha256: digest, bytes: 22 }] }],
@@ -155,16 +143,15 @@ export const Cases = casesObject({
   "a page of an older copy is read, and what it does not tell stays untold": async (state, env) => {
     const w = await world(state, env);
     const of = await published(w);
-    const newer = ["documentsTaken", "removed", "laterMissing", "filesDeleted", "why"];
+    const newer = ["documentsTaken", "removed", "laterMissing", "filesDeleted"];
     for (const [asked, untold] of [
-      [{ at: "cases", after: null }, ["laterMissing", "why"]],
-      [{ at: "docket", case: of, after: null }, ["laterMissing", "why"]],
+      [{ at: "cases", after: null }, ["laterMissing"]],
+      [{ at: "docket", case: of, after: null }, ["laterMissing"]],
       [{ at: "case", case: of, edition: 1 }, newer],
     ] as const) {
       const left = new Set<string>();
-      const older = JSON.parse(text(await page(w, asked)), function (this: { is?: unknown }, name, value: unknown) {
-        // The account a team gives of itself, and an entry's own body, have a reason of the same name.
-        if (!newer.includes(name) || (name === "why" && this.is !== "ordered")) return value;
+      const older = JSON.parse(text(await page(w, asked)), (name, value: unknown) => {
+        if (!newer.includes(name)) return value;
         left.add(name);
         return undefined;
       }) as JsonValue;
@@ -173,29 +160,15 @@ export const Cases = casesObject({
     }
   },
 
-  // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
-  "a case's page is read with a value withheld at the deepest place a case document may nest": async (state, env) => {
-    const w = await world(state, env);
-    const asked = { at: "case", case: await published(w), edition: 1 } as const;
-    const given = await page(w, asked);
-    const [withheld] = given.edition.standing.withheld;
-    assert.ok(given.edition.document.shown === "in_part" && withheld !== undefined);
-    // No field of the format is known to stand so deep, so the facts are made to.
-    const lists = CASE_LIMITS.nesting - 1;
-    const facts = `{"deep":${"[".repeat(lists)}${text(withheld)}${"]".repeat(lists)}}`;
-    const deepest = changed(text(given), ["edition", "document", "facts"], JSON.parse(facts) as JsonValue);
-    assert.equal(text(value(readPulledPage(asked, deepest))), canonicalJson(JSON.parse(deepest) as JsonValue));
-  },
-
   // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
   "a page of another kind, case, position or format is refused as that, and never read as an empty docket": async (
     state,
     env,
   ) => {
     const w = await world(state, env);
-    const of = await published(w);
     const other = newCase(w);
     await publish(w, caseOf(other, { title: "Another case" }));
+    const of = await published(w);
     const docket = { at: "docket", case: of, after: null } as const;
     const given = text(await page(w, docket));
     const refusal = (asked: PulledTarget, its: string, code: string, at: string | null) =>
@@ -223,6 +196,8 @@ export const Cases = casesObject({
     const title = "The lease, whole";
     await publish(w, caseOf(whole, { title }));
     await publish(w, revised(w, whole, { title }));
+    const other = newCase(w);
+    await publish(w, caseOf(other, { title: "Another case" }));
     const of = await published(w);
     const docket = { at: "docket", case: of, after: null } as const;
     const list = { at: "cases", after: null } as const;
@@ -234,7 +209,6 @@ export const Cases = casesObject({
       team: text(await page(w, { at: "team" })),
     };
     const standing = ["cases", 0, "standing"] as const;
-    const by = { case: whole, entry: 1 };
     for (const [asked, path, to, at = path] of [
       [docket, ["title"], 4],
       [docket, ["matterStake"], "none"],
@@ -251,19 +225,14 @@ export const Cases = casesObject({
       [docket, ["entries", 1, "sha256"], "a".repeat(64)],
       [docket, ["entries", 1, "says", "text"], "{}"],
       [docket, ["entries", 1, "says", "entry", "edition"], 2, ["entries", 1, "says", "entry"]],
-      [docket, ["entries", 0, "says", "withheld", "entry"], 0],
       [docket, ["entries", 2], JSON.parse(given.docket).entries[1], ["entries", 2, "entry"]],
       [list, [...standing, "stamps", 0, "is"], "erased"],
       [list, [...standing, "stamps", 0, "entry"], "2"],
-      [list, [...standing, "withheld", 0, "part", "part"], "all"],
-      [list, [...standing, "withheld", 0, "effect"], "unseal"],
       [list, ["cases", 0, "project"], "../elsewhere"],
       // A slug could say what a project is about, so an id with one, or of an older form, is none.
       [list, ["cases", 0, "project"], "PROJ-2026-0001-harbor-lease"],
       [list, ["cases", 0, "project"], "PROJ-2026-0001"],
       [list, ["cases", 0, "project"], "INFO-2026-4k7m2p9qa3xtn6bw"],
-      [list, [...standing, "deletedBy"], undefined],
-      [list, [...standing, "deletedBy"], { case: "a case", entry: 1 }, [...standing, "deletedBy", "case"]],
       [list, ["cases", 0, "matterStake", "since"], null],
       [{ at: "team" }, ["identity", "team", "slug"], "Harbor Watch"],
       [
@@ -277,7 +246,7 @@ export const Cases = casesObject({
       [{ at: "team" }, ["keys", "keys", 0, "revoked"], "no"],
       [list, ["cases", 0, "firstReliedOn"], 4],
       [signed, ["edition", "sha256"], "a".repeat(64)],
-      [signed, ["edition", "document", "shown"], "partly"],
+      [signed, ["edition", "document", "text"], 4],
       [signed, ["edition", "signedAt"], "2026-13-01"],
       [
         signed,
@@ -293,12 +262,6 @@ export const Cases = casesObject({
       [signed, ["signatures", 0, "over"], { material: "abc" }, ["signatures", 0, "over", "material"]],
       [signed, ["caseFile", "archives", "state"], "lost"],
       [signed, ["docketEntries"], -1],
-      [signed, ["edition", "document"], { shown: "deleted", by }, ["edition", "standing", "deletedBy"]],
-      [signed, ["edition", "standing", "deletedBy"], by],
-      [signed, ["edition", "document"], { shown: "withheld" }, ["findings"]],
-      [signed, ["findings"], { withheld: by }],
-      [signed, ["signatures"], { withheld: by }],
-      [signed, ["caseFile"], { deleted: by }],
       [signed, ["editions", 0, "standing", "withdrawn"], true, ["editions", 0, "standing"]],
       [signed, ["editions"], []],
       [signed, ["editions", 0, "document"], "a".repeat(64)],
@@ -315,8 +278,6 @@ export const Cases = casesObject({
       );
     }
     // An entry of another case is none of this docket's, though its page says so.
-    const other = newCase(w);
-    await publish(w, caseOf(other, { title: "Another case" }));
     await place(w, other, response("To another case"));
     const [theirs] = (await page(w, { at: "docket", case: other, after: null })).entries;
     const planted = changed(given.docket, ["entries", 0], theirs as unknown as JsonValue);

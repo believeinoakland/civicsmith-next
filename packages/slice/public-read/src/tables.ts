@@ -84,10 +84,10 @@ export const MATTER_STAKES = added("matter_stakes", ["project", "place"], "expor
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, place INTEGER NOT NULL, says TEXT, since TEXT)`,
 ]);
 
-/** Each opening of a weekly seal, as it was made; `records` lists the records its lines name, as JSON. */
+/** Each opening of a weekly seal, as it was made. */
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
 export const OPENINGS = added("openings", ["sha256"], "exported", (t) => [
-  sql`CREATE TABLE ${t} (sha256 TEXT NOT NULL, case_id TEXT NOT NULL, edition INTEGER NOT NULL, week TEXT NOT NULL, opened_at TEXT NOT NULL, records TEXT NOT NULL, text TEXT NOT NULL)`,
+  sql`CREATE TABLE ${t} (sha256 TEXT NOT NULL, case_id TEXT NOT NULL, edition INTEGER NOT NULL, week TEXT NOT NULL, opened_at TEXT NOT NULL, text TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_edition ON ${t} (case_id, edition)`,
 ]);
 

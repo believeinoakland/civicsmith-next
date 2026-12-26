@@ -129,7 +129,11 @@ import {
   projectChangedAfter as projectChangedAfterImpl,
   projectsExpungedUnderHold as projectsExpungedUnderHoldImpl,
 } from "./src/feed.ts";
-import { flagEventsSeen as flagEventsSeenImpl, flagLookSeen as flagLookSeenImpl } from "./src/flag-events.ts";
+import {
+  flagEventsSeen as flagEventsSeenImpl,
+  flagLookPurged as flagLookPurgedImpl,
+  flagLookSeen as flagLookSeenImpl,
+} from "./src/flag-events.ts";
 import { lookAtStanceFlag as lookAtStanceFlagImpl, stanceFlags as stanceFlagsImpl } from "./src/flags.ts";
 import {
   gate as gateImpl,
@@ -1212,6 +1216,19 @@ export const flagLookSeen: (
   bundle: Id<string>,
   settled: readonly string[],
 ) => FlagLookSeen = flagLookSeenImpl;
+/** Takes the handle, a project, a bundle of that project's, the names of what one look at its flag settled and the id of a
+ *  thing, and answers whether the words of that look are withheld from every member since the thing was purged: nobody can
+ *  be told of the look any more, and an event it settled was of an act on a question, where the thing is that question or
+ *  something that the act was on. Once the question itself was purged, its own id alone finds them. It is for a removal
+ *  alone, by which each package of a project's own work finds the words of its looks (`WordsNamed`). */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export const flagLookPurged: (
+  stances: ProjectStances,
+  project: Id<string>,
+  bundle: Id<string>,
+  settled: readonly string[],
+  purged: Id<string>,
+) => boolean = flagLookPurgedImpl;
 /** Nothing of that name in the project is flagged. */
 export type NotFlaggedHere = "not_flagged_here";
 /** The flag has a cause withheld from the caller, as `flagsOn` of `slice/projects` said: a member from whom none is
@@ -1296,7 +1313,9 @@ export const stanceWords: (
 } = stanceWordsImpl;
 
 /** Which words are to be expunged: those that acts wrote; or those that are withheld from every member since something
- *  they are on was purged, by that thing's id. */
+ *  they are on was purged, by that thing's id. A look at a flag is on the questions whose acts it settled, and on what
+ *  those acts were on; once such a question was purged too, what its acts were on is known no longer, and the question's
+ *  id alone finds the words. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export type WordsNamed = { readonly acts: readonly string[] } | { readonly purged: string };
 
@@ -1350,7 +1369,8 @@ export type NotBrought = { readonly withheld: boolean; readonly noRoom: boolean 
 /** Takes the hold, the context of an owner's own act, a project, another they have joined, and why, and brings from the
  *  second into the first its bar and the questions it draws on, each with the version it stands on, all as the caller's
  *  own acts and for their reason; and answers what was not brought, `noRoom` never, since neither has a bound. It is a
- *  part of `startFrom` of `slice/projects`, which says what is brought and what isn't.
+ *  part of `startFrom` of `slice/projects`, which says what is brought and what isn't: a question that the second
+ *  left or set aside is not. One set aside that the caller may not see is told as `withheld` all the same.
  *
  *  The bar and each stance are written one after another. Given again it passes over a bar that anybody declared or
  *  withdrew since, and a question already drawn on or left since, so it goes on where it stopped and writes over

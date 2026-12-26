@@ -49,10 +49,6 @@ export const writeFeed: typeof Contract.writeFeed = (page, words) => {
   const named = typeof team === "string" ? host : (team.displayName ?? team.slug);
   const common: Values = { team: named, slug, case: page.case };
   const say = (key: FeedWordKey, values: Values = {}): string => filled(words[key], { ...common, ...values });
-  const ordered = (by: { readonly case: string; readonly entry: number }): Values => ({
-    orderCase: by.case,
-    orderEntry: by.entry,
-  });
 
   const entryTitle = (entry: PublishedEntry): string => {
     const values = { entry: entry.entry, date: entry.date };
@@ -61,24 +57,16 @@ export const writeFeed: typeof Contract.writeFeed = (page, words) => {
       ? what
       : say("entry.taken_back", { ...values, what, by: entry.takenBack.by, byDate: entry.takenBack.date });
   };
-  const entries = page.entries.flatMap(({ address: link, updated, entry }) => {
-    const { says } = entry;
-    return [
-      "<entry>",
-      element("id", namedBy(entry.sha256)),
-      asText("title", entryTitle(entry)),
-      element("published", entry.publishedAt),
-      element("updated", updated),
-      ...(link === null ? [] : [`<link rel="alternate" href="${escaped(link)}"/>`]),
-      asText(
-        "content",
-        "text" in says
-          ? says.text
-          : say("entry.withheld", { entry: entry.entry, date: entry.date, ...ordered(says.withheld) }),
-      ),
-      "</entry>",
-    ];
-  });
+  const entries = page.entries.flatMap(({ address: link, updated, entry }) => [
+    "<entry>",
+    element("id", namedBy(entry.sha256)),
+    asText("title", entryTitle(entry)),
+    element("published", entry.publishedAt),
+    element("updated", updated),
+    ...(link === null ? [] : [`<link rel="alternate" href="${escaped(link)}"/>`]),
+    asText("content", entry.says.text),
+    "</entry>",
+  ]);
 
   const beneath = [
     ...(page.laterMissing === null ? [] : [say("feed.later_missing")]),
@@ -93,14 +81,7 @@ export const writeFeed: typeof Contract.writeFeed = (page, words) => {
       '<?xml version="1.0" encoding="utf-8"?>',
       '<feed xmlns="http://www.w3.org/2005/Atom">',
       element("id", namedBy(page.firstEdition)),
-      asText(
-        "title",
-        typeof title === "string"
-          ? say("feed.title", { title })
-          : "deleted" in title
-            ? say("feed.title_deleted", ordered(title.deleted))
-            : say("feed.title_withheld", ordered(title.withheld)),
-      ),
+      asText("title", say("feed.title", { title })),
       ...(beneath.length === 0 ? [] : [asText("subtitle", beneath.join("\n"))]),
       element("updated", page.updated),
       `<author>${element("name", named === slug ? slug : `${named} (${slug})`)}</author>`,

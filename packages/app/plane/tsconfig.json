@@ -167,6 +167,9 @@
       "path": "../../slice/case-drafts"
     },
     {
+      "path": "../../slice/case-evidence"
+    },
+    {
       "path": "../../slice/citing"
     },
     {
@@ -183,6 +186,9 @@
     },
     {
       "path": "../../slice/docket-inbox"
+    },
+    {
+      "path": "../../slice/docket-signing"
     },
     {
       "path": "../../slice/export"
@@ -267,6 +273,9 @@
     },
     {
       "path": "../../slice/review-copies"
+    },
+    {
+      "path": "../../slice/run-web"
     },
     {
       "path": "../../slice/standing"

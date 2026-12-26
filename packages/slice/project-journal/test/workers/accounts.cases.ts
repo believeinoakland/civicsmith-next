@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
+import { onProject, readBundle } from "@civicsmith/kernel-record";
 import { TEXT_MAX } from "@civicsmith/slice-project-stances";
 import { deleteStep, endStep, startStep } from "@civicsmith/slice-steps";
 import { reviseNote, writeNote } from "@civicsmith/slice-understanding";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { MINE, TIPS, type Who } from "@civicsmith/world";
+import { MINE, TIPS, value, type Who } from "@civicsmith/world";
 import { entity } from "@civicsmith/world/substrate-entities";
 import * as C from "../../contract.ts";
-import { accounts, bare, claim, drawn, expunged, FIRST, interview, paper, planned } from "./support.ts";
+import { accounts, bare, change, chosen, claim, drawn, expunged, FIRST, interview, paper, planned } from "./support.ts";
 import { leave, world } from "./world.ts";
 
 type World = ReturnType<typeof world>;
@@ -188,5 +189,25 @@ export const Cases = casesObject({
     assert.deepEqual(await facts(answers()), ["text_malformed", [{ name: "field", code: "answers" }]]);
     const page = { project: TIPS, kinds: ["shared_note" as const], ...FIRST };
     assert.equal((await w.done("bo", C.accounts, page)).items.length, 1);
+  },
+
+  // canon:emc1p6 — A project holds its selection of what bears on its objective by reference, never by copy
+  "an entry of the registry is selected, reported on and found, and a claim about one cites it": async (state, env) => {
+    const w = world(state, env);
+    const body = await entity(w, "institution", "Oakland Labor Office");
+    await change(w, [body]);
+    assert.deepEqual(await chosen(w, "bo"), { ids: [body], withheld: false });
+    const report = { project: TIPS, question: null, text: bare("We asked them."), rests: [body], corrects: null };
+    assert.deepEqual((await w.done("bo", C.keepReport, report)).report.rests, [{ record: body, gone: false }]);
+    const { claim: about } = await claim(w, "It kept the tips.", { body });
+    const record = onProject(w.holds(C.PROJECT_JOURNAL_PACKAGE).record(), TIPS);
+    const { edges } = value(readBundle(record, w.whole(), about as never));
+    assert.deepEqual(
+      edges.map(({ target }) => target),
+      [body],
+    );
+    const tie = { project: TIPS, claim: about, tie: { found: { record: body } } };
+    const { stands } = (await w.done("ann", C.tieToClaim, tie)).claim;
+    assert.deepEqual(stands.is === "found" && stands.found, { record: body });
   },
 });

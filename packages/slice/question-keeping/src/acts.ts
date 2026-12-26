@@ -126,3 +126,18 @@ export const movesSeen: typeof C.movesSeen = (held, ctx, question, instants) => 
     return said(isAnySeen(state, ctx, on));
   });
 };
+
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export const movesOn: typeof C.movesOn = (held, question, instants) => {
+  const state = State.of(held);
+  return instants.map((at) => {
+    const on = state.rows(
+      sql`SELECT target, started_by FROM ${ACT_ON} WHERE question = ${question} AND set_off = ${at} AND target IS NOT NULL`,
+    );
+    const ids = on.flatMap(({ target, started_by }) => [
+      ...thingNames(JSON.parse(String(target)) as Thing),
+      ...(started_by === null ? [] : [String(started_by) as Id<string>]),
+    ]);
+    return [...new Set(ids)];
+  });
+};

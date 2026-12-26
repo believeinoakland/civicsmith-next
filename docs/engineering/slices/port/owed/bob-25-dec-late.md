@@ -107,7 +107,7 @@ What a member "left visible, with a reason" is no longer possible, in a case or 
 
 - `slice/docket-inbox` (paper, changed): `takeBackSubmission`, `settleTakingBack`, `StillToRecord`, the third kind of inbox item and `taking_back_waits` are gone. A sender is told `tell_us_to_take_back` in the place of `receipt_takes_back`.
 - `slice/docket` (paper, changed): `registerTakingsBack` and its two types are gone, so it has two slots to fill and not three.
-- Of [`w10-docket-contracts.md`](w10-docket-contracts.md): no second form in `ui/published`; no new acts `take_back_submission` and `settle_taking_back`, nor the codes `receipt_takes_back`, `taking_back_waits` and `still_to_record`, in `edge/words`, but the code `tell_us_to_take_back`: "You can take it back by writing to the team in any way. Say which response you mean; the number you are given helps. It can still be listed before somebody has read that."
+- Of the docket ([`w10-docket-family.md`](w10-docket-family.md)): no second form in `ui/published`; no new acts `take_back_submission` and `settle_taking_back`, nor the codes `receipt_takes_back`, `taking_back_waits` and `still_to_record`, in `edge/words`, but the code `tell_us_to_take_back`: "You can take it back by writing to the team in any way. Say which response you mean; the number you are given helps. It can still be listed before somebody has read that."
 
 ### Limited work in a project begun from another (760)
 

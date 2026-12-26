@@ -17,10 +17,10 @@ import { ROWS_ANSWER_MAX } from "./bounds.ts";
 import { cellShown } from "./cells.ts";
 import { fileAt } from "./files.ts";
 import { namesIn } from "./filter.ts";
-import { alikeIn, type RowRow, rowOf } from "./moving.ts";
+import { alikeIn, homeOf, type RowRow, rowOf } from "./moving.ts";
 import { oneRow, shelved } from "./reading.ts";
 import { columnAt, fileIn, historyIn, lettersOf, placeAt, SHEET, type Shelf, shelfFor, thenIn } from "./rows.ts";
-import { actRefused, parsed, rowsIn, State } from "./state.ts";
+import { actRefused, numberOrNull, parsed, rowsIn, State } from "./state.ts";
 import { EMPTIED, FILE, FILE_ALONE, KEPT_FILE, MEANT, REMOVED, ROW, SAY, TEXT } from "./tables.ts";
 import { cellsOf, closedFor, type KeptRow, keptAt, keptOfRow, type TextRow, textRow } from "./texts.ts";
 import { accept, headingForm, refuse, there } from "./values.ts";
@@ -139,16 +139,23 @@ function traveling(told: C.SourceFile, isCut: boolean): C.FileTraveling {
   };
 }
 
-/** The row that a place shows: the one held of the data that the file it was read from covers now; else one of data whose
- *  files have it so still; and one that a file spoke of before its period was corrected only while rows are moved. */
+/** The row that a place shows: the one held of the data that the file it was read from covers now, or covered, until its
+ *  rows are moved (`homeOf`), so that a row that another takes the place of is told of after it was answered here; else
+ *  one of data whose files have it so still. */
 // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
 function rowAt(state: State, text: TextRow): RowRow | null {
-  const [row] = state.rows(
-    sql`SELECT r.*, max(CASE WHEN f.data IS NOT r.data THEN 0 WHEN f.n = ${text.file} THEN 2 ELSE 1 END) AS own
-      FROM ${SAY} s JOIN ${ROW} r ON r.n = s.row LEFT JOIN ${FILE} f ON f.n = s.file
-      WHERE s.text = ${text.n} AND r.into_row IS NULL GROUP BY r.n ORDER BY own DESC, r.shown IS NOT ${text.n}, r.n DESC LIMIT 1`,
-  );
-  return row === undefined ? null : rowOf(row);
+  const home = homeOf(state, there(fileAt(state, text.file), "the file"));
+  const rows = state
+    .rows(
+      sql`SELECT r.*, s.file AS said_by, f.data AS covers FROM ${SAY} s JOIN ${ROW} r ON r.n = s.row LEFT JOIN ${FILE} f ON f.n = s.file
+        WHERE s.text = ${text.n} AND r.into_row IS NULL ORDER BY r.n DESC`,
+    )
+    .map((row) => ({ row: rowOf(row), by: Number(row.said_by), covers: numberOrNull(row.covers) }));
+  const shown =
+    rows.find(({ row, by }) => by === text.file && row.data === home(row)) ??
+    rows.find(({ row, covers }) => covers === row.data) ??
+    rows[0];
+  return shown?.row ?? null;
 }
 /** On what ground, and when, the row went whose cells stood on a line of a kept file; `null` where none ever did. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -200,6 +207,8 @@ export const extractOf: typeof C.extractOf = async (registers, ctx, document, pl
   const amends: C.RowExtract["amendment"]["of"] = of === null || of === "not_held" ? (of as "not_held" | null) : "held";
   return accept({
     is: "register_extract",
+    row: held.row,
+    registerId: kept.register as C.RegisterId,
     register: thenIn(shelf, text.described),
     cells: cited.map((cell, at) => {
       const column = there(kept.columns[named.from - 1 + at], "a column");

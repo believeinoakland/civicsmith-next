@@ -1,5 +1,5 @@
-// Members' reminders of milestones. Each is its member's own: nobody else is told that there is one, and the package has
-// no consumer, so what ends one is worked out as it is read (`REMINDER` of `milestone-table.ts`).
+// Members' reminders of milestones. Each is its member's own: nobody else is told that there is one, and no consumer
+// goes through them, so what ends one is worked out as it is read (`REMINDER` of `milestone-table.ts`).
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -84,10 +84,12 @@ export function forgetEnded(state: State, tx: Transaction, project: Id<string>):
 export const remindersLeft: typeof C.remindersLeft = (journal, project, member) => {
   const state = State.of(journal);
   if (state.given.joinedSince(project, member) !== null) return [];
+  // Those of a time before were ended, and told of, as they left before.
+  const since = state.given.lastJoined(project, member);
   return state
     .rows(
       project,
-      sql`SELECT milestone FROM ${REMINDER} WHERE project = ${project} AND member = ${member} ORDER BY on_day, milestone`,
+      sql`SELECT milestone FROM ${REMINDER} WHERE project = ${project} AND member = ${member} AND joined_since = ${since} ORDER BY on_day, milestone`,
     )
     .map((row) => String(row.milestone) as C.MilestoneKey);
 };
