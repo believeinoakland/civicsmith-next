@@ -89,3 +89,7 @@
 - 946 READY 6e326a332, read by me; waits for esc PR then 957(b1); then merge main, push, auto-merge, merged.sh 946 (no ids)
 - 959 = esc tests; read by me OK; auto-merge once the worker has ended; Arch #17 told cause + slow reads
 - 959 auto-merge, merged.sh runs; worker ended. Then: y2 (discard its uncommitted esc edits), merge main, line in 941's description
+- 957 on main; 946 = main + 959 merged in, checks passed, pushed, auto-merge, merged.sh 946
+- 941 = main+959 merged, checks passed, pushed, auto-merge; merged.sh 941 with its 3 notices
+- 946 MERGED
+- 941 MERGED. Port B #3 is DONE; B#4 and Arch #17 told. Nothing runs.
