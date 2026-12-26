@@ -156,9 +156,12 @@ import { startCasePreparation as startCasePreparationImpl } from "./src/start.ts
 
 /** What this package declares to the store and to ops: its name, a project's scope, its tables, its id kind and its
  *  dependencies. The checks that were made, with what each pinned, when and why each ended, and the ids drawn for a
- *  draft are exported; which materials' sources each withholds, by digest, for administrators only. The text of a case
- *  not signed never is, nor how far what moved was dealt with. None of its tables is a source's: a pin names none
- *  (`CasePins` of `slice/case-checks`), and a digest withheld says nothing of who gave it. */
+ *  draft are exported; which materials' sources each withholds, by digest, for administrators only. Each digest
+ *  among these, of a text, a file or a material withheld, is kept so that only a secret of its case reads it, which goes
+ *  along for administrators only: so once a document is expunged, nobody without it can show by the file that the team
+ *  held it. The text of a case not signed never is exported, nor how far what moved was dealt with. None of its tables is
+ *  a source's: a pin names none (`CasePins` of `slice/case-checks`), and a digest withheld says nothing of who gave it. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const CASE_PREPARATION_PACKAGE: PackageDeclaration<ProjectScope> = CASE_PREPARATION_PACKAGE_IMPL;
@@ -233,9 +236,9 @@ export const startCasePreparation: (
 
 /** Takes the handle, and returns what is done over these tables once a team's copy is put back: every case that was
  *  held is void (`put_back`), unless its edition is published, since its text never left and what moved meanwhile can't
- *  be told; the feeds go on past the last position given; and new secrets are drawn. A determination that rested on one
- *  reads undetermined until it is prepared again and a member looks. The composition root registers it with the package
- *  that puts a copy back. */
+ *  be told; the feeds go on past the last position given; and new secrets are drawn, but for those by which digests are
+ *  read, which came along. A determination that rested on one reads undetermined until it is prepared again and a
+ *  member looks. The composition root registers it with the package that puts a copy back. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const casePreparationRebuild: (preparing: Preparing) => OwnerRebuild = casePreparationRebuildImpl;
@@ -363,7 +366,8 @@ export type HeldState =
 
 /** A prepared case as it is listed: its id; the draft; the case and the edition it would be; who prepared it and when,
  *  by the instant read before anything of its text was, so that whatever moved while it was composed moved since; the
- *  digest of its text, which a signature would be over; each finding the caller may see, at the version it pins, with
+ *  digest of its text, which a signature would be over, `null` once the case is void, whose text may quote what was
+ *  expunged since; each finding the caller may see, at the version it pins, with
  *  its role; `unseen`, whether the case rests on anything the caller may not see, and no more of it; how far the
  *  project's thinking would be opened; whether the draft's words have changed since, which leaves this text and its
  *  check as they are, and is said so that nobody signs the older words unawares; and where it stands. */
@@ -371,13 +375,14 @@ export type HeldState =
 // canon:cva6z9 — Publishing pins versions; a finding changed after publication becomes a new version
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
 // canon:yw3b6b — A hidden project answers as an id that names nothing
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export type PreparedShown = {
   readonly preparation: PreparationId;
   readonly draft: CaseDraftId;
   readonly as: EditionRef;
   readonly by: Actor;
   readonly at: Instant;
-  readonly sha256: Sha256Hex;
+  readonly sha256: Sha256Hex | null;
   readonly findings: readonly {
     readonly finding: QuestionId;
     readonly version: string;
@@ -570,7 +575,8 @@ export const preparationsExpungedUnderHold: (
 // canon:cva6z9 — Publishing pins versions; a finding changed after publication becomes a new version
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
 // canon:zy2tx8 — The case document is signed first; a finding is signed only at the version a signed case names
-export type PreparedCase = Omit<PreparedShown, "state" | "unseen"> & {
+export type PreparedCase = Omit<PreparedShown, "state" | "unseen" | "sha256"> & {
+  readonly sha256: Sha256Hex;
   readonly project: Id<string>;
   readonly text: string;
   readonly document: CaseDocument;
@@ -601,8 +607,9 @@ export type PreparedWithheld = {
 };
 /** Takes the handle, the call's context, and a project and a prepared case from outside, and returns what it withholds,
  *  to a session of any owner of the project, whoever prepared it. It was kept as the case was prepared
- *  (`CaseComposed.withheld` of `slice/case-checks`), and stays once the case is published or void. The digests are
- *  shown to nobody and stated in no text. */
+ *  (`CaseComposed.withheld` of `slice/case-checks`), so that only a secret of the case reads it, and stays once the case
+ *  is published or void. In a copy put back without that secret it can't be read. The digests are shown to nobody and
+ *  stated in no text, and whoever keeps one keeps it by a mark that only the team's own copy can read. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 export const preparedWithheld: (
