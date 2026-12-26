@@ -7,15 +7,6 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
-      "path": "../../found/calc"
-    },
-    {
-      "path": "../../found/civil-time"
-    },
-    {
-      "path": "../../found/passages"
-    },
-    {
       "path": "../../found/signatures"
     },
     {

@@ -144,6 +144,19 @@ import {
 } from "./slice-contradiction.ts";
 import { contradictionActs } from "./slice-contradiction-acts.ts";
 import { determinations, determinationsOtherStates } from "./slice-determinations.ts";
+import {
+  docket,
+  docketFilingActDid,
+  docketFilingStandsIs,
+  docketHomeDetails,
+  docketHomeDetailsPrinted,
+  docketPressureKind,
+} from "./slice-docket.ts";
+import {
+  docketSigning,
+  docketSigningDeletionToldOwnWords,
+  docketSigningReasonPlaceAt,
+} from "./slice-docket-signing.ts";
 import { exported, exportedUnmet } from "./slice-export.ts";
 import { filings, filingsBlankFilledFrom, filingsFaceLineLine, filingsUnmet } from "./slice-filings.ts";
 import {
@@ -400,6 +413,15 @@ export const VOCABULARIES = {
   "find.found-here.says": findFoundHereSays,
   "find.found-as.as": findFoundAsAs,
   "find.listed-by": findListedBy,
+  docket,
+  "docket.filing-stands.is": docketFilingStandsIs,
+  "docket.filing-act.did": docketFilingActDid,
+  "docket.home-details": docketHomeDetails,
+  "docket.home-details-printed": docketHomeDetailsPrinted,
+  "docket.pressure-kind": docketPressureKind,
+  "docket-signing": docketSigning,
+  "docket-signing.deletion-told.own-words": docketSigningDeletionToldOwnWords,
+  "docket-signing.reason-place.at": docketSigningReasonPlaceAt,
   "follow-readings": followReadings,
   "follow-readings.follow-wrote": followReadingsFollowWrote,
   "follow-readings.why-nothing-read": followReadingsWhyNothingRead,

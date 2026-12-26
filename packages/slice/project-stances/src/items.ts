@@ -49,13 +49,12 @@ const LEADS: readonly C.StanceMovedCode[] = ["question_moved", "version_moved", 
 const sinceOf = (cause: Cause): Instant | null => (cause.is === "finding" ? cause.cause.since : cause.at);
 
 /** Whether a published case of the project's rests on its finding on a question: the newest edition of one, unless that
- *  was withdrawn or deleted. */
+ *  was withdrawn. */
 function isPublished({ given }: State, project: Id<string>, question: Stance["question"]): boolean {
   for (let after: Parameters<typeof editionsOfFinding>[3] = null; ; ) {
     const page = editionsOfFinding(given.publication, question, null, after, 200);
     const stands = page.items.some(
-      ({ project: of, standing }) =>
-        of === project && standing.newest === null && !standing.withdrawn && standing.deletedBy === null,
+      ({ project: of, standing }) => of === project && standing.newest === null && !standing.withdrawn,
     );
     if (stands) return true;
     if (page.next === null) return false;

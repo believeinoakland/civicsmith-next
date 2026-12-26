@@ -104,7 +104,7 @@ export class Publisher {
     const last = this.editions.at(-1);
     const newest = last === undefined || last === one ? null : last.pack.document.edition;
     const withdrawn = one.stamps.some(({ is }) => is === "withdrawn");
-    return { newest, withdrawn, deletedBy: null, stamps: one.stamps, withheld: [] };
+    return { newest, withdrawn, stamps: one.stamps };
   }
   /** Serves every page and file as things stand now. */
   refresh(): this {
@@ -133,7 +133,7 @@ export class Publisher {
           publishedAt: PUBLISHED,
           delivered: "by_signer",
           displayName: "Harbor Watch",
-          document: { shown: "whole", text: pack.text },
+          document: { text: pack.text },
           links: [],
           standing: this.#standing(one),
         },

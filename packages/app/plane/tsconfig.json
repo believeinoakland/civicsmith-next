@@ -191,6 +191,9 @@
       "path": "../../slice/docket-inbox"
     },
     {
+      "path": "../../slice/docket-signing"
+    },
+    {
       "path": "../../slice/export"
     },
     {

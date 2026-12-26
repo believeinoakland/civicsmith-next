@@ -1,6 +1,6 @@
 // The published record's tables, the declaration the composition root binds, and the name its writes are produced under.
 // Every table that says something no signed text says alone is exported, and only added to, but for how far the
-// destruction of what was deleted has come; the four that the signed texts and the editions give again are kept for
+// destruction of what was deleted has come; the three that the signed texts and the editions give again are kept for
 // looking up, and travel as that rule.
 
 import { CREDENTIALS_PACKAGE } from "@civicsmith/kernel-credentials";
@@ -32,8 +32,7 @@ export const SYSTEM: Actor = must(parseActor(PACKAGE_NAME), "the package as an a
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
 
-/** A table of what was published: only added to, cleared by no purge, and exported. Rows leave one alone, `TEXTS`, and
- *  only for an edition deleted for cause. */
+/** A table of what was published: only added to, cleared by no purge, and exported. */
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 const published = (name: string, key: readonly string[], statements: Migration["statements"]): TableDeclaration =>
   must(
@@ -81,11 +80,9 @@ export const EDITIONS = published("editions", ["case_id", "edition"], (t) => [
   sql`CREATE INDEX ${t}_by_manifest ON ${t} (manifest)`,
 ]);
 
-/** The signature of each finding of an edition's chain and of each document and observation, in the document's order. The
- *  row of a document is also what ties the fingerprint an edition stated of it to its id, and it stays when the edition is
- *  deleted, so that an order goes on naming the document (`documentsStated`). */
+/** The signature of each finding of an edition's chain and of each document and observation, in the document's order.
+ *  The row of a document is also what ties the fingerprint an edition states of it to its id (`documentsStated`). */
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export const SIGNATURES = published("signatures", ["case_id", "edition", "place"], (t) => [
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, place INTEGER NOT NULL, of_kind TEXT NOT NULL, named TEXT NOT NULL, id TEXT NOT NULL, sha256 TEXT NOT NULL, signature TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_id ON ${t} (id)`,
@@ -156,12 +153,11 @@ export const TAKEN = published("taken", ["case_id", "edition", "material", "sha2
   sql`CREATE INDEX ${t}_by_entry ON ${t} (case_id, by_entry)`,
 ]);
 
-/** What an entry deleted for cause, one row for each such entry (`by_case`, `by_entry`): an edition whole; the copy
- *  that another entry of the same docket carried, by that entry and its `file`; or, where the row names neither, one
- *  document, of which `TAKEN` says what went and from where; the ground, with its order; the key that signed the
- *  deletion; and how far its destruction has come. It is `owed`, tried at `due` and again after so many `failures`;
- *  `under_way`, its files destroyed as far as `after`; or `destroyed`, at the instant given. */
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+/** What an entry deleted for cause, one row for each such entry (`by_case`, `by_entry`): the copy that another entry of
+ *  the same docket carried, by that entry and its `file`; or, where the row names none, one document, of which `TAKEN`
+ *  says what went and from where; the ground; the key that signed the deletion; and how far its destruction has come.
+ *  It is `owed`, tried at `due` and again after so many `failures`; `under_way`, its files destroyed as far as `after`;
+ *  or `destroyed`, at the instant given. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 export const DELETIONS = must(
@@ -173,8 +169,7 @@ export const DELETIONS = must(
     exportClass: "exported",
     bundleColumn: null,
     migrations: created((t) => [
-      sql`CREATE TABLE ${t} (by_case TEXT NOT NULL, by_entry INTEGER NOT NULL, case_id TEXT NOT NULL, edition INTEGER, entry INTEGER, file TEXT, ground TEXT NOT NULL, order_case TEXT, order_entry INTEGER, signing_key TEXT NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL, due TEXT NOT NULL, failures INTEGER NOT NULL, after TEXT NOT NULL, destroyed_at TEXT, PRIMARY KEY (by_case, by_entry))`,
-      sql`CREATE UNIQUE INDEX ${t}_by_edition ON ${t} (case_id, edition) WHERE edition IS NOT NULL`,
+      sql`CREATE TABLE ${t} (by_case TEXT NOT NULL, by_entry INTEGER NOT NULL, entry INTEGER, file TEXT, ground TEXT NOT NULL, signing_key TEXT NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL, due TEXT NOT NULL, failures INTEGER NOT NULL, after TEXT NOT NULL, destroyed_at TEXT, PRIMARY KEY (by_case, by_entry))`,
       sql`CREATE INDEX ${t}_by_state ON ${t} (state, due)`,
     ]),
   }),
@@ -204,12 +199,6 @@ export const NAMINGS = derived("namings", ["editions", "texts"], (t) => [
 export const RESTS = derived("rests", ["editions", "texts"], (t) => [
   sql`CREATE TABLE ${t} (capture TEXT NOT NULL, document TEXT NOT NULL, case_id TEXT NOT NULL, edition INTEGER NOT NULL, inquiry TEXT NOT NULL)`,
   sql`CREATE UNIQUE INDEX ${t}_by_capture ON ${t} (capture, document, case_id, edition, inquiry)`,
-]);
-
-/** The words somebody wrote that are the whole of a field of an edition, by `wordsDigest`. */
-export const WORDS = derived("words", ["editions", "texts"], (t) => [
-  sql`CREATE TABLE ${t} (word TEXT NOT NULL, case_id TEXT NOT NULL, edition INTEGER NOT NULL)`,
-  sql`CREATE UNIQUE INDEX ${t}_by_word ON ${t} (word, case_id, edition)`,
 ]);
 
 /** How far the archives of an edition still owed have come: when its next run is due, when it was last worked on, its
@@ -255,7 +244,6 @@ export const PUBLICATION_PACKAGE: PackageDeclaration<PublishedScope> = Object.fr
     REMOVED_UNDER_HOLD,
     NAMINGS,
     RESTS,
-    WORDS,
     ARCHIVING,
     DROPPING,
   ]),

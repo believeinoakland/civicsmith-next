@@ -1,6 +1,6 @@
 // Reading a project's drafts: the list, and one draft as it is written.
 import { sql } from "@civicsmith/kernel-store";
-import { publishedEdition, removedFrom } from "@civicsmith/slice-publication";
+import { removedFrom } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { changeOf, type Draft, draftOf, entered, reach } from "./drafts.ts";
 import { keepsVersions } from "./keeping.ts";
@@ -61,14 +61,11 @@ export const readRun: RunOf<typeof C.readDraft> = async (state, ctx, args) => {
   });
 };
 
-/** What was taken since from the edition a draft would follow, or the stamp that says it was deleted whole; `null` for a
- *  draft that follows none. */
+/** What was taken since from the edition a draft would follow; `null` where nothing was, and for a draft that follows
+ *  none. */
 // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
 function takenBefore(shelf: Shelf, { stands }: Draft): AnswerOf<typeof C.readDraft>["before"] {
   if (stands.as !== "next_edition" || stands.edition === 1) return null;
   const before = { case: stands.case, edition: stands.edition - 1 };
-  const { publication } = shelf.state.given;
-  const { stamps } = must(publishedEdition(publication, before), "the edition before").standing;
-  const deleted = stamps.find((stamp) => stamp.is === "deleted");
-  return deleted === undefined ? must(removedFrom(publication, before), "asking of the edition before") : { deleted };
+  return must(removedFrom(shelf.state.given.publication, before), "asking of the edition before");
 }

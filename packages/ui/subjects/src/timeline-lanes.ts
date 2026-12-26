@@ -118,8 +118,6 @@ const SOURCES: Readonly<Record<string, WordKey>> = {
 };
 const PUBLISHED: Readonly<Record<string, WordKey>> = {
   edition_published: "screen.timeline.edition-published",
-  edition_deleted: "screen.timeline.edition-deleted",
-  entry_withheld: "screen.timeline.entry-withheld",
   response_received: "screen.timeline.response-received",
 };
 /** What an item is, by its owner's word for it; or, where there is none, by where it comes from. */

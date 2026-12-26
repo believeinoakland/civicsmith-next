@@ -295,6 +295,9 @@
       "path": "../../slice/register-imports"
     },
     {
+      "path": "../../slice/reevaluation"
+    },
+    {
       "path": "../../slice/register-list"
     },
     {
