@@ -13,6 +13,7 @@ const table = (
   name: string,
   create: (table: Creating) => readonly Statement[],
   more: Partial<Parameters<typeof declareTable>[0]> = {},
+  ...later: readonly ((table: Creating) => readonly Statement[])[]
 ): TableDeclaration =>
   must(
     declareTable({
@@ -22,7 +23,7 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: null,
-      migrations: [{ step: 1, statements: create }],
+      migrations: [create, ...later].map((statements, at) => ({ step: at + 1, statements })),
       ...more,
     }),
     `the table ${name}`,
@@ -31,7 +32,8 @@ const table = (
 // ---- what was removed ----
 
 /** One row for each document expunged, by its place in the feeds: on what ground, whole; by whom and when; and what the
- *  litigation hold's check answered. */
+ *  litigation hold's check answered. One whose `passage` is 1 is of a document that stays, from which a passage was
+ *  taken while a hold covered it or couldn't be asked: it is in the feed of those alone. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const REMOVED = table(
   "removed",
@@ -39,6 +41,17 @@ export const REMOVED = table(
     sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
   ],
   { mode: "append-only", key: ["n"], bundleColumn: "document", exportClass: "administrators_only" },
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN passage INTEGER NOT NULL DEFAULT 0`],
+);
+/** One row for each document expunged of which a passage was taken out of one that stays: when, by whose act and on
+ *  what ground. The day alone is ever told, so that nobody learns from the document that stays which other it was. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const PASSAGE = table(
+  "passage",
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, PRIMARY KEY (document, source))`,
+  ],
+  { key: ["document", "source"], bundleColumn: "document", exportClass: "administrators_only" },
 );
 /** The places in public that carried the bytes of a removed document then, on any ground but the confidential. */
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -129,6 +142,7 @@ export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMA
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   REMOVED,
+  PASSAGE,
   PUBLISHED_IN,
   HELD,
   HELD_CONFIDED,

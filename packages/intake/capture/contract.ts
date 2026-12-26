@@ -142,6 +142,7 @@ import {
   judgeFiling as judgeFilingImpl,
 } from "./src/filing.ts";
 import { forgetCaptured as forgetCapturedImpl } from "./src/forgetting.ts";
+import { cameAs as cameAsImpl, replaceFile as replaceFileImpl } from "./src/giving-way.ts";
 import { gradeOf as gradeOfImpl } from "./src/grade.ts";
 import {
   holdersOf as holdersOfImpl,
@@ -1333,6 +1334,41 @@ export const passDocuments: (
   to: Actor,
   reason: string,
 ) => void = passDocumentsImpl;
+/** How a document came whose file gave way since (`replaceFile`): the digest and the size of the file that came, which
+ *  is held no more, and when it first gave way. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export type CameAs = { readonly capture: Sha256Hex; readonly bytes: number; readonly until: Instant };
+/** Takes the hold and a document, and answers how it came, `null` where the file it holds is the one that came. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const cameAs: (hold: CaptureHold, document: Id<string>) => CameAs | null = cameAsImpl;
+/** What a document's file gives way to, since a passage of another document stood in it: that one, expunged whole; the
+ *  copy, kept as text; what kind of evidence it is; what is told of the removal; and what the litigation hold's check
+ *  answered of the document that gives way. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export type FileReplaced = {
+  readonly follows: Id<string>;
+  readonly file: FileKept;
+  readonly evidence: EvidenceClass;
+  readonly removed: { readonly class: RemovalClass; readonly reason: string };
+  readonly answer: HoldAnswer;
+};
+/** Takes the hold, the open transaction, a call's context, which may be the scheduler's, a document and what its file
+ *  gives way to, and puts the copy in the place of the file, in the record as in every read here: the document keeps
+ *  its id, its arrivals, its letter, its weighing, its state and its sight; the file goes, with every version of the
+ *  document's bundle before this one; and what cites the document is flagged. The digest that came stays (`cameAs`),
+ *  and by it what is attested of the document; the copy has a receipt of its own, which states that digest. The same
+ *  bytes brought in again are answered as this document's, for the same readers, and are not kept. The copy waits for
+ *  its verdict as any file does. It is a part of `removePassage` of `intake/withholding`, which alone calls it and has
+ *  judged that the hold lets it. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const replaceFile: (
+  hold: CaptureHold,
+  tx: Transaction,
+  ctx: CallContext,
+  document: Id<string>,
+  replaced: FileReplaced,
+) => void = replaceFileImpl;
 /** Takes the hold, the open transaction, the context of the member's own call, a document, the ground and the words of
  *  its removal and what the litigation hold's check answered of it, and removes all that capture, the record and
  *  `kernel/provenance` hold of it, history included, leaving tombstones, the names of its arrivals (`arrivalNamed`)

@@ -43,6 +43,11 @@
 //      claimed            -> under way  a run's share was looked at: `reached` is written and `until` goes
 //      under way          -> claimed    at the next firing
 //
+// 6. A passage of an expunged document in one that stays, in `PASSAGE` (`passages.ts`).
+//      none               -> gone       `removePassage`: the file of the document that stays gives way to a copy
+//      gone               -> gone       it is asked for again: nothing changes, and the day stays
+//      gone               -> none       the document that stayed is expunged or purged
+//
 // Which one place answers each fact:
 //   what was removed, on what ground, by whom and when, and its place in the feeds   `REMOVED`, by `gone.ts`
 //   why it was removed                                                              the record's own word of the deletion
@@ -56,6 +61,8 @@
 //   which files an archive holds, and so what goes with it                           `filesInArchive` of `intake/gathering`
 //   what a document was cut or made from, and what from it                           `arrivalsOf`, `madeFrom` of `intake/capture`
 //   which redaction made which copy, whether it is approved, and what it became      `REDACTION`, `APPROVAL`
+//   how a document came whose file gave way                                          `cameAs` of `intake/capture`
+//   when a passage was taken out of a document                                       `PASSAGE`
 //   what a redacted copy says of itself                                              `documentsSeen` of `intake/capture`
 //   whether a waiting copy is in use                                                 `whyOutOfUse` of `intake/captured-files`
 //   at which address an arrival came                                                 `addressOf` (`cutting.ts`)

@@ -93,6 +93,14 @@ export const ARRIVAL = table(
   ],
   { key: ["arrival"] },
 );
+/** Each file a document held whose place another took, since a passage of a document expunged stood in it: its digest and
+ *  its size, and when it went. The first of a document is the file as it came; no bytes of any are kept. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const GAVE_WAY = table("gave_way", (t) => [
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL, capture TEXT NOT NULL, bytes INTEGER NOT NULL, at TEXT NOT NULL)`,
+  sql`CREATE INDEX ${t}_by_document ON ${t} (document, n)`,
+  sql`CREATE INDEX ${t}_by_capture ON ${t} (capture)`,
+]);
 /** The names that arrivals of a document removed had. */
 export const GONE = table(
   "gone_arrival",
@@ -179,6 +187,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DOCUMENT,
   SOURCE_TOLD,
   ARRIVAL,
+  GAVE_WAY,
   GONE,
   NOTE,
   NOTED,

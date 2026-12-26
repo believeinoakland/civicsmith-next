@@ -416,6 +416,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, above: Abo
       everyProject: () => [TIPS, DUES] as never,
       demandKnown: (kind) => kind === "records_statute",
       redactor: above.redactor ?? null,
+      passageWords: {
+        head: ({ document, came }) => `head ${document} ${came}`,
+        gone: ({ on }) => `[gone ${on}]`,
+        removed: "why a passage went",
+      },
       forgetters: above.forgetters ?? [],
       resting: above.resting ?? [],
     }),

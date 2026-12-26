@@ -20,6 +20,7 @@ import type * as C from "../contract.ts";
 import { type ArrivalRow, arrivalRows, arrivalsAt, insertArrival, isOwnCopy, putNote } from "./arrivals.ts";
 import { comingAgain, putAbove } from "./below.ts";
 import { ARRIVAL_ID, WORDS_MAX } from "./declare.ts";
+import { hasGivenWay } from "./giving-way.ts";
 import { gradeHeld, isReceiptSeen, isReceivedLetter, letterKept, noteOf } from "./grade.ts";
 import { isPublic } from "./holding.ts";
 import { cameBy, fetchOf, howItCame, judgeObserved, namesCapturer, saidOf, servedOf, sourceOf } from "./observed.ts";
@@ -39,7 +40,7 @@ import {
   type State,
   seesDocument,
 } from "./state.ts";
-import { ARRIVAL, COURSE, DOCUMENT, HOLDING, MATERIAL, PURPOSE } from "./tables.ts";
+import { ARRIVAL, COURSE, DOCUMENT, GAVE_WAY, HOLDING, MATERIAL, PURPOSE } from "./tables.ts";
 import { accept, isLine, isWords, refuse, textOrNull } from "./values.ts";
 
 type Limits = readonly Id<string>[];
@@ -194,14 +195,19 @@ const sameLimits = (a: Limits | null, b: Limits | null): boolean =>
 // canon:ep3cxn — Registering held bytes under a second document is refused by name
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 function homesOf(state: State, capture: string, sight: Sight) {
+  // One whose file of these bytes gave way is their home still in the register, and holds them no more: they are told to
+  // be its own as they came, and nothing brings them back into it.
   const homes = state
-    .rows(sql`SELECT document, brought_by FROM ${DOCUMENT} WHERE capture = ${capture} ORDER BY n`)
+    .rows(
+      sql`SELECT document, brought_by, 1 AS holds, n FROM ${DOCUMENT} WHERE capture = ${capture} UNION ALL SELECT document, brought_by, 0 AS holds, n FROM ${DOCUMENT} WHERE capture IS NOT ${capture} AND document IN (SELECT document FROM ${GAVE_WAY} WHERE capture = ${capture}) ORDER BY holds DESC, n`,
+    )
     .map((row) => ({
       document: String(row.document) as C.InformationId,
       broughtBy: textOrNull(row.brought_by),
       limited: limitOf(state, String(row.document)),
+      holds: row.holds === 1,
     }));
-  const open = homes.find(({ limited }) => limited === null) ?? null;
+  const open = homes.find(({ limited, holds }) => limited === null && holds) ?? null;
   const same = homes.find(
     (one) => sameLimits(one.limited, sight.limited) && (sight.limited === null || one.broughtBy === sight.broughtBy),
   );
@@ -335,6 +341,8 @@ function recordArrival(state: State, tx: Transaction, ctx: CallContext, arriving
   if (came === "unpacked" && from !== null) putAbove(state, tx, document, from, false);
   if (filing.note !== null) putNote(tx, arrival, document, filing.note);
   recordPurpose(state, tx, document, filing.purpose, behindOf(ctx, filing), at);
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  if (hasGivenWay(state, document, file.capture)) return { arrival, at };
   // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
   nameFile(state.given.fileHold, tx, file.capture, {
     as: "document",
@@ -574,7 +582,7 @@ function sightAgain(
   putChanged(tx, document);
   putDue(tx, document);
   const filed = { document, arrival, file, again: true, came: ready?.came ?? "unchanged" } as const;
-  followsOf(state).follow(open, ctx, filed, ready?.given ?? null);
+  if (!hasGivenWay(state, document, file.capture)) followsOf(state).follow(open, ctx, filed, ready?.given ?? null);
   return {
     outcome: "already_held",
     document,

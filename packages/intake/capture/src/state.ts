@@ -81,7 +81,7 @@ import { ARRIVAL, CHANGED, COURSE, DOCUMENT, DUE, HOLDING, LAST, MATERIAL, PURPO
 import { must } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
-const ITSELF = must(parseActor("capture"), "the package's own name as an actor");
+export const ITSELF = must(parseActor("capture"), "the package's own name as an actor");
 
 export class State {
   readonly given: C.CaptureStart;
