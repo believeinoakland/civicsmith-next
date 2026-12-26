@@ -22,7 +22,7 @@ export const SELECTION_MAX: typeof C.SELECTION_MAX = Object.freeze({ held: 5000,
 type Asked = C.SelectedAsked;
 
 /** A thing named from outside, in the form it is kept in; whether it is there to be seen is asked of it after. */
-const named = (asked: Asked): C.Selected =>
+export const named = (asked: Asked): C.Selected =>
   "record" in asked
     ? { record: asked.record as Id<string> }
     : { piece: { document: asked.piece.document as Id<string>, address: asked.piece.address as never } };
@@ -36,26 +36,30 @@ function twice(things: readonly C.Selected[]) {
 
 // ---- what is to be added, before the transaction ----
 
-/** Passages named by their address, of those the call may see: whoever writes a reference to one asks content first
- *  whether its place can be cited now. What it refuses, or was withdrawn, is refused as what isn't held. */
-async function passagesNamed(
+/** Of things the call may see, the passages that can't be cited now: whoever writes a reference to one asks content
+ *  first whether its place can be. One that it refuses, or that was withdrawn, is then as one that isn't held. */
+export async function uncitable(
   state: State,
   ctx: CallContext,
   things: readonly C.Selected[],
-): Promise<readonly Id<string>[]> {
+): Promise<readonly C.Selected[]> {
   const { contents } = state.given;
-  const pieces = things.flatMap((one) => ("piece" in one ? [one.piece] : []));
-  const absent: Id<string>[] = [];
+  const pieces = things.flatMap((one) => ("piece" in one ? [one] : []));
+  const absent: C.Selected[] = [];
   for (let from = 0; from < pieces.length; from += CONTENT_PAGE_MAX) {
     const page = pieces.slice(from, from + CONTENT_PAGE_MAX);
-    const found = contentNamed(contents, ctx, page);
-    for (const [i, { document }] of page.entries()) {
+    const found = contentNamed(
+      contents,
+      ctx,
+      page.map(({ piece }) => piece),
+    );
+    for (const [i, piece] of page.entries()) {
       const one = found[i];
-      if (one === null || one === undefined || one.withdrawn) absent.push(document);
-      else if (!(await cite(contents, ctx, document, one.place as never)).ok) absent.push(document);
+      if (one === null || one === undefined || one.withdrawn) absent.push(piece);
+      else if (!(await cite(contents, ctx, piece.piece.document, one.place as never)).ok) absent.push(piece);
     }
   }
-  return [...new Set(absent)];
+  return absent;
 }
 /** What a set held by find holds now. A passage in it is made a piece as its place reads now; one that can't be cited
  *  any more makes the set another than the member saw, and is left out where they said to go on. */
@@ -140,12 +144,12 @@ export async function changeSelectionRun(
     const refused = unseen(before.value, add, remove);
     if (refused !== null) return refused;
     const there = selectedFrom(actsOf(state, before.value.project, "project_selection")).held;
-    const absent = await passagesNamed(
+    const absent = await uncitable(
       state,
       ctx,
       add.filter((one) => !there.has(keyOf(one))),
     );
-    if (absent.length > 0) return refuse("thing_unknown", { items: absent });
+    if (absent.length > 0) return refuse("thing_unknown", { items: [...new Set(absent.map(thingOf))] });
   }
   const repeated = twice([...add, ...remove]);
   if (repeated !== null) return repeated;

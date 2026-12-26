@@ -3,13 +3,15 @@
 //
 // Which one place answers each fact, for the whole package:
 //
-//   who may read a project and act in it            `gate` of `slice/project-stances`, asked by `gate.ts` alone
+//   who may read a project and act in it            `gate` of `slice/project-stances`, asked by `eyes.ts` alone
 //   how a thing named stands to a call              `thingsSeen` there, asked by `eyes.ts` alone
 //   what was done, by whom, when and why            the act as its bundle has it (`acts.ts`, `documents.ts`)
 //   an act's place in the project's order           the act too; the table `act` is made from the acts
-//   where a selection, a milestone, an account      worked out from its acts: `selection.ts`, `milestones.ts` and,
-//     or a claim stands                             for reports, `reports.ts`; kept nowhere
-//   what words an act wrote                         `textsOf` of `acts.ts`
+//   where a selection, a milestone, an account      worked out from its acts: `selection.ts`, `milestones.ts`,
+//     or a claim stands                             `reports.ts` and `accounts.ts`; kept nowhere
+//   whether anybody looked for a claim              the table of `claim-table.ts`
+//   what words an act wrote                         `textsOf` of `acts.ts`; whether a text on something is shown, and
+//                                                   whether it still stands, `words.ts`
 //   whether words are shown, and why not            `Eyes.written`
 //   what a search may know of a bundle              the bundle's own surface, made by `surface.ts` from the acts in
 //                                                   the same commit, since a search is given the bundle alone
@@ -37,7 +39,7 @@
 //   own words, checked  kept; expunged. No act withdraws or replaces them.
 //   the record's flag   none; standing, with each thing that moved; cleared by a look that was shown the last of them
 
-import { localDay } from "@civicsmith/found-civil-time";
+import { bounds, localDay } from "@civicsmith/found-civil-time";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import { type EdgeKind, onProject, type RecordHold } from "@civicsmith/kernel-record";
 import {
@@ -95,14 +97,18 @@ export class State {
   instant(): Instant {
     return instantAt(this.given.clock.now(), "millisecond");
   }
-  /** The day it is for the team, which a milestone's and a reminder's are read against; in UTC while no profile in force
-   *  names a zone. */
-  today(): string {
+  /** The zone in which the team's days are read: UTC while no profile in force names one. */
+  zone(): string {
     const stated = this.given.jurisdiction().view.time_zone as { readonly value?: unknown } | undefined;
-    const day = localDay(
-      instantAt(this.given.clock.now(), "second"),
-      typeof stated?.value === "string" ? stated.value : "UTC",
-    );
+    return typeof stated?.value === "string" ? stated.value : "UTC";
+  }
+  /** The day it is for the team, which a milestone's and a reminder's are read against. */
+  today(): string {
+    return this.dayOf(this.given.clock.now());
+  }
+  /** The team's day at an instant given in milliseconds. */
+  dayOf(at: number): string {
+    const day = localDay(instantAt(at, "second"), this.zone());
     if (typeof day !== "string") throw new TypeError(`project-journal: the team's zone gives no day (${day.refused})`);
     return day;
   }
@@ -124,6 +130,16 @@ export class State {
   ): R {
     const attribution = { producedBy: PRODUCED_BY, actor: ctx?.caller ?? ITSELF };
     return transact(this.store(project), attribution, work) as R;
+  }
+  /** The first instant of a day of the team's, and the first after it. */
+  within(day: string): { readonly from: Instant; readonly until: Instant } {
+    const { earliest, latest } = bounds({ value: day, precision: "day", zone: this.zone() }) as {
+      readonly earliest?: string | null;
+      readonly latest?: string | null;
+    };
+    if (typeof earliest !== "string" || typeof latest !== "string")
+      throw new TypeError("project-journal: a day that was taken as real has no bounds");
+    return { from: instantAt(Date.parse(earliest), "second"), until: instantAt(Date.parse(latest), "second") };
   }
   /** Something drawn at random, for an id that tells nothing. */
   drawn(prefix: string, bytes: number): string {

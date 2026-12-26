@@ -18,7 +18,7 @@ import {
   readOwnFile,
 } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
-import { type Act, type ActBody, type Holds, KIND_OF } from "./acts.ts";
+import { type Act, type ActBody, type Holds, KIND_OF, wordless } from "./acts.ts";
 import { KEPT_STATE, PRODUCED_BY, TYPE_OF, WITHDRAWN } from "./declare.ts";
 import { edgesOf } from "./edges.ts";
 import { forgetEnded } from "./reminders.ts";
@@ -90,8 +90,14 @@ export function rowOf(tx: Transaction, project: Id<string>, bundle: Id<string>, 
   );
 }
 
-/** What an act is to be written as: what it did, and the bundle it changes, `null` for one made by it. */
-export type Writing = { readonly holds: Holds; readonly bundle: Id<string> | null; readonly body: ActBody };
+/** What an act is to be written as: what it did; the bundle it changes, `null` for one made by it; and the acts there
+ *  whose words go with it, for an expunging. */
+export type Writing = {
+  readonly holds: Holds;
+  readonly bundle: Id<string> | null;
+  readonly body: ActBody;
+  readonly wordless?: ReadonlySet<string>;
+};
 
 /** Writes one act in the caller's transaction: the act, the document's surface and edges made anew from all the acts
  *  there are now, and its row. It reads the bundle in that transaction, so it stands over whatever landed meanwhile, and
@@ -101,7 +107,7 @@ export function writeAct(
   tx: Transaction,
   ctx: CallContext,
   project: Id<string>,
-  { holds, bundle, body }: Writing,
+  { holds, bundle, body, wordless: gone }: Writing,
 ): Outcome<{ readonly act: Act; readonly bundle: Id<string>; readonly acts: readonly Act[] }, "too_many"> {
   const before = bundle === null ? null : held(state, project, bundle);
   if (bundle !== null && before === null) throw new TypeError(`project-journal: ${bundle} is held no longer`);
@@ -112,7 +118,7 @@ export function writeAct(
     by: ctx.caller,
     at: state.instant(),
   } as Act;
-  const acts = [...(before?.acts ?? []), act];
+  const acts = [...(before?.acts ?? []).map((one) => (gone?.has(one.act) ? wordless(one) : one)), act];
   const files = filesOf(state, holds, before?.view ?? null, acts);
   if (files === null) return refuse("too_many");
   const landed = land(state, tx, ctx, project, {
@@ -128,7 +134,7 @@ export function writeAct(
         bundle: landed.bundle,
         base: landed.version,
         to: WITHDRAWN,
-        reason: "Its author withdrew it.",
+        reason: "Whoever gave these words withdrew them.",
       }),
       "the withdrawal of an account",
     );

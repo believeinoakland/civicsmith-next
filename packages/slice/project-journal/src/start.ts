@@ -4,11 +4,22 @@ import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { type EdgeKind, registerEdgeKind, registerFileReferences } from "@civicsmith/kernel-record";
 import type * as C from "../contract.ts";
+import {
+  accountsRun,
+  keepInterviewRun,
+  recordClaimRun,
+  shareNoteRun,
+  tieToClaimRun,
+  withdrawAccountRun,
+} from "./accounts.ts";
 import * as D from "./declare.ts";
 import { EDGE_KINDS, type EdgeName } from "./edges.ts";
 import { eyesOf } from "./eyes.ts";
 import { flagsShown, lookAt } from "./flags.ts";
+import { registerItems } from "./items.ts";
+import { ifTheyLeaveRun } from "./leaving.ts";
 import { milestonesRun, remindMeOfMilestoneRun, setMilestoneRun, takeOffMilestoneRun } from "./milestones.ts";
+import { keepOwnWordsRun, ownWordsRun } from "./own-words.ts";
 import { keepReportRun, reportsRun } from "./reports.ts";
 import {
   changeSelectionRun,
@@ -39,6 +50,7 @@ export const startProjectJournal: typeof C.startProjectJournal = (start) => {
     ...D.PROJECT_JOURNAL_TYPES.map(
       ({ name }) => ["kernel/record", () => registerFileReferences(start.record, name, () => null)] as const,
     ),
+    ["kernel/notice", () => registerItems(state)],
   ];
   for (const [name, register] of registrations) {
     const done = register();
@@ -75,12 +87,36 @@ export const startProjectJournal: typeof C.startProjectJournal = (start) => {
     provide(D.milestones, PARSE.milestones, milestonesRun),
     provide(D.keepReport, PARSE.keepReport, keepReportRun),
     provide(D.reports, PARSE.reports, reportsRun),
+    provide(D.keepInterview, PARSE.keepInterview, keepInterviewRun),
+    provide(D.shareNote, PARSE.shareNote, shareNoteRun),
+    provide(D.withdrawAccount, PARSE.withdrawAccount, withdrawAccountRun),
+    provide(D.recordClaim, PARSE.recordClaim, recordClaimRun),
+    provide(D.tieToClaim, PARSE.tieToClaim, tieToClaimRun),
+    provide(D.accounts, PARSE.accounts, accountsRun),
+    provide(D.keepOwnWords, PARSE.keepOwnWords, keepOwnWordsRun),
+    provide(D.ownWords, PARSE.ownWords, ownWordsRun),
+    provide(D.ifTheyLeave, PARSE.ifTheyLeave, ifTheyLeaveRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept({
     journal: state as object as C.ProjectJournal,
     joining: new Joining(state) as object as C.JournalForProjects,
   });
+};
+
+// ---- the slots ----
+
+export const registerOwnWordsChecker: typeof C.registerOwnWordsChecker = (journal, checker) => {
+  const state = State.of(journal);
+  if (state.checker !== null) return refuse("slot_filled");
+  state.checker = checker;
+  return accept(true);
+};
+export const registerConfidential: typeof C.registerConfidential = (journal, reader) => {
+  const state = State.of(journal);
+  if (state.confidential !== null) return refuse("slot_filled");
+  state.confidential = reader;
+  return accept(true);
 };
 
 // ---- for `slice/projects` alone ----
