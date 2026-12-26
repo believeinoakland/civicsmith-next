@@ -50,6 +50,10 @@ What fills a session is command output, notices and documents, not talk with Bob
 - Only the law limits what a case uses; donor documents travel whole (399). No phone numbers are kept, and of a home address only town, ZIP code and neighborhood (400).
 - **Two rules in his own words:** a document is evidence only once it is captured, and of a link alone "the only thing that can be said in the record is that that is the link" (755); "The home address or phone number of a person must never be published. However any other phone and address can be" (756, over 417 and 444).
 - Published editions don't change, and Civicsmith has no need to handle a court demanding that something be removed: nothing more is designed or built for it, and what was built comes out before a first case is signed (727, 731, 734). One document that is unlawful to possess may still be destroyed there, as built (772).
+- After an expunging no plain fingerprint of the content stays; what must be recognized again is marked with a secret key, which goes along in both kinds of a team's copy, for administrators alone (925, 936).
+- A letter the team sent isn't kept when it is brought in again after a passage went from it; the member is told what it is (930).
+- Where something read from a sent letter went, only who may see the letter is told, with the day, and neither why nor from which document (931).
+- An outsider's reply that holds a whole standard that is sold is listed as received, without its text; a file that can't be told waits for a member's look (937).
 - The list of what an agenda, minutes or a staff report names keeps the streets printed there (596).
 - A member who left a project still gets the answer of a run they started there, without what rests on its documents (597).
 - A litigation hold covers what prompted it too, and an escalation can end with "no breach" (598).
