@@ -1,7 +1,7 @@
 // What a member may determine and what is refused; a determination in another's place; and a look at one again.
 import assert from "node:assert/strict";
-import { expungeDocument } from "@civicsmith/intake-withholding";
-import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
+import { expungeDocument, openToTeam } from "@civicsmith/intake-withholding";
+import { RECORD_PACKAGE, readBundle } from "@civicsmith/kernel-record";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { holdPortion, recordKnownThrough } from "@civicsmith/substrate-norms";
@@ -254,6 +254,75 @@ export const Cases = casesObject({
     const [[[, force]], withheld] = (await read(assistant, known)) as [[[null, string | null]], boolean];
     assert.deepEqual([force, withheld], [null, true]);
 
+    // What a member noted on a row of a kept text is in the page alone, and in nothing that a search reads; and so is it
+    // once a text that was free comes to be kept.
+    const free = await norm(w, "LP 404");
+    // Another member, who doesn't see it, brings in the same bytes, which are then held as two documents.
+    await limit(w, free.document, [TIPS]);
+    const { document: twin } = await bring(w, "LP 404: a lease is put to a vote.", {}, "bo");
+    await w.done("ann", openToTeam, { documents: [free.document], reason: "It is public now." } as never);
+    assert.notEqual(twin, free.document);
+    const { act: itsAct, norms: rowed } = await stating(w, {
+      ...of,
+      norms: [
+        { ...its, outcome: "noncompliant" },
+        { ...free, outcome: "compliant" },
+      ],
+    });
+    const noted = rowed.map((one, n) => ({
+      ...one,
+      rows: one.rows.map((row) => ({ ...row, note: says(n === 0 ? "On the code." : "On the policy.") })),
+    }));
+    const { determination: notes } = await w.done("ann", determine, { ...asked, act: itsAct, norms: noted });
+    const searched = async (who: Who) => {
+      const { body } = value(readBundle(w.reader, await w.as(who), notes));
+      return ["On the code.", "On the policy."].map((words) => body.includes(words));
+    };
+    const onPage = async (who: Who) =>
+      (await held(w, notes, who)).norms.flatMap(({ rows }) => rows.map(({ note }) => note?.words));
+    assert.deepEqual([await searched(assistant), await onPage(assistant)], [[false, true], ["On the policy."]]);
+    await w.settle();
+    assert.deepEqual(await searched("ann"), [false, true]);
+    // The code is declared from the other document of the same bytes.
+    await norm(w, "Harbour Code 4", undefined, null, null, "standard", [twin]);
+    await w.settle();
+    assert.deepEqual(
+      [await searched(assistant), await searched("ann")],
+      [
+        [false, false],
+        [false, false],
+      ],
+    );
+    assert.deepEqual(await onPage("ann"), ["On the code.", "On the policy."]);
+    assert.deepEqual([await onPage(assistant), (await held(w, notes, assistant)).withheld], [[undefined], true]);
+    // A comparison that names the policy is given to the assistant without the note, and says so.
+    await w.done("ann", proposeComparison, comparing(noted.slice(1)));
+    const lastCompared = async (who: Who) => {
+      const open = await w.done(who, openComparisons, { request: null, after: null, limit: 9 });
+      const { norms, withheld } = open.at(-1)?.proposal ?? assert.fail("no comparison is open");
+      return [norms.flatMap(({ rows }) => rows.map(({ note }) => note && note.words)), withheld];
+    };
+    assert.deepEqual(await lastCompared("ann"), [["On the policy."], false]);
+    assert.deepEqual(await lastCompared(assistant), [[null], true]);
+    // Of the code's document, once it is expunged, the norm holds the id alone, and no place in it: that tells nothing more.
+    const unlawful = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", expungeDocument, { document: its.document, ground: unlawful, reason: "It names a child." });
+    await w.settle();
+    assert.deepEqual(
+      [await searched(assistant), await searched("ann")],
+      [
+        [false, false],
+        [false, false],
+      ],
+    );
+    assert.deepEqual(
+      [await onPage(assistant), await lastCompared(assistant)],
+      [
+        [undefined, undefined],
+        [[null], true],
+      ],
+    );
+
     // What is hidden for any other reason is as none: that it came or went changes nothing that the norm reads as, nor
     // whether anything of it is said to be withheld.
     const open = await norm(w, "LP 401");
@@ -298,7 +367,7 @@ export const Cases = casesObject({
     await limit(w, paper, [DUES]);
     // The norm binds the office from the day between the two.
     const later = await norm(w, "LP 402");
-    await adopts(w, later, office, "2024-06-04");
+    await adopts(w, later, office, { date: "2024-06-04" });
     const onDay = await determined(w, { ...of, event: signed.id, norms: [{ ...later, outcome: "compliant" }] });
     const bound = async (who: Who) => (await held(w, onDay, who)).norms[0]?.binds?.answer;
     const was = await held(w, onDay, "bo");

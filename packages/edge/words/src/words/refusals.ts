@@ -26,6 +26,9 @@ import type * as Instance from "@civicsmith/kernel-instance";
 import type * as Members from "@civicsmith/kernel-members";
 import type * as Ops from "@civicsmith/kernel-ops";
 import type * as Provenance from "@civicsmith/kernel-provenance";
+import type * as Action from "@civicsmith/slice-action";
+import type * as ActionDates from "@civicsmith/slice-action-dates";
+import type * as ActionKeeping from "@civicsmith/slice-action-keeping";
 import type * as AiAccounts from "@civicsmith/slice-ai-accounts";
 import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as AiUse from "@civicsmith/slice-ai-use";
@@ -45,6 +48,7 @@ import type * as Determinations from "@civicsmith/slice-determinations";
 import type * as Docket from "@civicsmith/slice-docket";
 import type * as DocketInbox from "@civicsmith/slice-docket-inbox";
 import type * as DocketSigning from "@civicsmith/slice-docket-signing";
+import type * as Escalation from "@civicsmith/slice-escalation";
 import type * as Export from "@civicsmith/slice-export";
 import type * as Filings from "@civicsmith/slice-filings";
 import type * as Find from "@civicsmith/slice-find";
@@ -56,6 +60,7 @@ import type * as ImportArrivals from "@civicsmith/slice-import-arrivals";
 import type * as ImportKeeping from "@civicsmith/slice-import-keeping";
 import type * as ImportLens from "@civicsmith/slice-import-lens";
 import type * as Inquiry from "@civicsmith/slice-inquiry";
+import type * as LitigationHolds from "@civicsmith/slice-litigation-holds";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
 import type * as Operations from "@civicsmith/slice-operations";
@@ -77,6 +82,7 @@ import type * as RunWeb from "@civicsmith/slice-run-web";
 import type * as Standing from "@civicsmith/slice-standing";
 import type * as StandingActs from "@civicsmith/slice-standing-acts";
 import type * as Steps from "@civicsmith/slice-steps";
+import type * as SuccessRecords from "@civicsmith/slice-success-records";
 import type * as Sweeps from "@civicsmith/slice-sweeps";
 import type * as Understanding from "@civicsmith/slice-understanding";
 import type * as Watches from "@civicsmith/slice-watches";
@@ -150,6 +156,11 @@ type OfOps =
   | RefusedBy<typeof ContradictionActs>
   | RefusedBy<typeof Packets>
   | RefusedBy<typeof Determinations>
+  | RefusedBy<typeof Escalation>
+  | RefusedBy<typeof SuccessRecords>
+  | RefusedBy<typeof Action>
+  | RefusedBy<typeof ActionDates>
+  | RefusedBy<typeof ActionKeeping>
   | RefusedBy<typeof Docket>
   | RefusedBy<typeof DocketInbox>
   | RefusedBy<typeof DocketSigning>
@@ -164,6 +175,7 @@ type OfOps =
   | RefusedBy<typeof ImportKeeping>
   | RefusedBy<typeof ImportLens>
   | RefusedBy<typeof Inquiry>
+  | RefusedBy<typeof LitigationHolds>
   | RefusedBy<typeof Looks>
   | RefusedBy<typeof Network>
   | RefusedBy<typeof Operations>
@@ -1051,21 +1063,73 @@ export const REFUSALS = {
     "What this rests on is not described completely.",
     "Say what it rests on, choosing from what is offered.",
   ],
+  action_moved: [
+    "The action has changed since you opened it.",
+    "Reload the page to see how it reads now, then do this again if it still fits.",
+  ],
+  addressee_fixed: [
+    "Something was already sent, so whom this action is for can't change.",
+    "Start another action for the other office.",
+  ],
+  addressee_refused: [
+    "An action is sent to an office, an organization or a role, never to a private person, and nobody is copied who gets it already.",
+    "Choose an office or an organization from the list.",
+  ],
+  answered_already: [
+    "A reply to this was recorded, or it is already recorded that none came.",
+    "Open the entry named here.",
+  ],
+  breach_needs_office: [
+    "An action that says a rule was broken goes to an office.",
+    "Choose the office, or say that this action claims no such thing.",
+  ],
+  law_cited: [
+    "A date of this action rests on that law, or it can't be told yet whether one does, so the law stays on the list.",
+    "Where a date is named here, change what it rests on first.",
+  ],
+  no_reply_owed: [
+    "Silence is recorded only of somebody who owes your team a reply, and nobody has said that they do.",
+    "Say first that a reply is owed, with your reason.",
+  ],
+  not_a_reply_to_comment: [
+    "This is no reply to a request for comment.",
+    "Choose a reply that came to a request for comment.",
+  ],
+  not_for_this_kind: [
+    "This kind of action has no such thing.",
+    "Terms with the press go with an action to the press, and a record sought with a records request.",
+  ],
+  nothing_changed: ["It is so already.", "There is nothing more to do."],
+  promise_unknown: [
+    "There is no such promise on an action you can see, or it was ended.",
+    "Open the action to see what was promised.",
+  ],
   breach_ungrounded: [
     "This action would say that a rule was broken, and rests on no finding that says so and no stated ground.",
     "Finish the determination first, or say what the ground is.",
   ],
   clock_unknown: ["There is no such dated entry that you can see.", "Open the action to see its dates."],
-  contact_unknown: ["The member named as contact is not active on your team.", "Choose an active member."],
+  clock_settled: [
+    "This date was met, waived or taken back, or it is open already.",
+    "Reload the page to see how it stands. One settled by mistake can be opened again.",
+  ],
+  contact_unknown: [
+    "The member named as contact is not active on your team, or whoever spoke for it was never a member.",
+    "Choose a contact who is active, or a speaker who is or was a member.",
+  ],
   entry_held: ["This document is already entered on the action.", "Open the entry named here."],
   kind_unknown: ["That is not one of the kinds offered.", "Choose one from the list."],
   law_missing: [
-    "The date rests on a law that isn't named, or isn't among the action's laws.",
+    "The law this goes by isn't named, or isn't among the action's laws.",
     "Add the law to the action first.",
   ],
   day_not_of_law: [
     "Your team doesn't hold what is named here as a law or an order.",
     "Name a law or an order, or say that the day comes from a commitment, a report or a contract.",
+  ],
+  no_hold_to_decline: [
+    "This isn't marked as a legal threat, or a litigation hold already stands for it.",
+    "Open it to see how it is marked. If a hold that stands isn't needed, release it.",
   ],
   hold_not_found: ["There is no such hold on anything you can see.", "Go back to the list of holds."],
   pressure_unknown: ["There is no such pressure recorded that you can see.", "Go back to the list."],
@@ -1461,6 +1525,25 @@ export const REFUSALS = {
     "A cause is given, and no rule is found broken for it to explain.",
     "Leave the cause out, or look again at what you found.",
   ],
+  already_carried: ["This waits for the case's next edition already.", "There is nothing more to do."],
+  carried_unknown: [
+    "Nothing of that kind waits for a case that you can see, or it waits no more.",
+    "Reload the page to see what still waits.",
+  ],
+  cause_own_act_only: [
+    "Only your team's own acts show this, and those can't show what brought it about.",
+    "Cite what somebody else said, did or recorded. Without that, you may still tell the order of events.",
+  ],
+  nothing_to_carry: [
+    "This is nothing that a case may state now: a later record took its place, it isn't said to be put right, or the breach it is of is no longer found.",
+    "Look at it as it now stands. If the rule is kept now, record what changed for the better, and carry that.",
+  ],
+  own_acts_unreadable: [
+    "Whether this is your team's own act can't be told right now.",
+    "Try again. If it goes on, leave out what brought the change about.",
+  ],
+  success_unknown: ["There is no such record of success that you can see.", "Go back to the list."],
+  success_unshown: ["Nothing shows what changed.", "Cite a passage or an answered question that shows it."],
   cause_unshown: [
     "Nothing shows this cause.",
     "Cite what shows it, or leave it out: the determination then says that the cause isn't established.",
@@ -1493,6 +1576,86 @@ export const REFUSALS = {
   determination_unsettled: [
     "This determination reads undetermined, since something it rests on no longer stands or can't be read.",
     "Look at it again first, and say whether what was found still holds.",
+  ],
+  escalation_unknown: ["There is no such escalation that you can see.", "Go back to the list."],
+  escalation_moved: [
+    "This escalation has changed since you read it: its stage, how it stands, the judgment in force, a reply that waits, or what its ending asks.",
+    "Read it again as it now stands, then decide.",
+  ],
+  already_escalated: ["This breach is being escalated already.", "Open that escalation, and go on there."],
+  breach_ended: [
+    "The escalation of this breach has ended for good.",
+    "If the office breaks the rule again, record a determination of that act, and escalate that one.",
+  ],
+  escalation_over: [
+    "This escalation has already ended or been stopped.",
+    "Reopen it first, if it was stopped. One that ended stays ended.",
+  ],
+  stage_takes_none: [
+    "No action is attached at the stage this stands at.",
+    "Actions are attached while you notify the office, use legal tools, or seek political accountability.",
+  ],
+  not_of_this_breach: [
+    "This action doesn't say that this rule was broken, or doesn't rest on the determination of this breach.",
+    "Have the action rest on that determination first, or choose another.",
+  ],
+  already_attached: ["This action is attached already.", "Open the escalation that has it."],
+  not_the_office: [
+    "At this stage the action has to go to the office that acted, and this one goes to another.",
+    "Choose an action addressed to that office.",
+  ],
+  purpose_refused: [
+    "What the action is for is said at the last stage, and there alone.",
+    "Choose one of the five purposes at that stage, and leave it out at any other.",
+  ],
+  norm_not_pursued: [
+    "At the last stage at least one rule is named that this escalation is about, and at any other none.",
+    "Choose among the rules that this escalation is about.",
+  ],
+  office_not_elected: [
+    "The profile of your place says that this office isn't elected, so it can't be asked to act as an elected one.",
+    "Choose an elected office, or another purpose.",
+  ],
+  office_not_oversight: [
+    "Nothing says that this office oversees the one that acted.",
+    "Choose one of the offices shown as overseeing it, or record that this one does.",
+  ],
+  not_evaluating: [
+    "A response is judged only at the stage for judging it.",
+    "Move the escalation on to that stage first, once it is proposed.",
+  ],
+  response_refused: [
+    "What you found doesn't go with the replies you named: one of them isn't the office's own words, or was taken back, or none is named where one has to be, or one where none may.",
+    "Name the replies that you judge, and none where nothing came back.",
+  ],
+  not_unanswered: [
+    "It can't be found that nothing came back: a reply waits to be judged, or no date that the office owed has passed for certain without one.",
+    "Judge the reply, or wait until the date has passed.",
+  ],
+  escalation_not_open: [
+    "This escalation doesn't move while it is suspended, stopped or ended.",
+    "Resume it first if it is suspended, or reopen it if it was stopped.",
+  ],
+  stage_unreachable: ["No step leads there from the stage it stands at.", "Choose one of the stages shown as next."],
+  stage_not_proposed: [
+    "What that stage asks for isn't in the record yet, as far as you can see.",
+    "See what is still wanted, and record it first.",
+  ],
+  pursuit_not_so: [
+    "That can't be done from how this escalation stands.",
+    "Only an open one is suspended, only a suspended one resumed, and only a stopped one reopened.",
+  ],
+  compliance_not_restored: [
+    "Nothing shows yet that every rule this is about is kept again.",
+    "Judge the act anew if it is kept now, or link the later act that cured the breach.",
+  ],
+  consequences_not_addressed: [
+    "What the breach did isn't all put right, or nothing is recorded of it.",
+    "Say of each part how it was put right. If the breach did no harm, record a part that says so.",
+  ],
+  breach_not_cleared: [
+    "No member has judged again that there was no breach: the latest determination doesn't stand, or doesn't find that every one of these rules was kept.",
+    "Judge the act anew first. A breach that was cured was one, and ends with the rules kept again.",
   ],
   findings_missing: ["No finding is named for this to rest on.", "Choose at least one."],
   norm_binding_undetermined: [
@@ -2862,6 +3025,10 @@ export const REFUSALS = {
     "This can't be limited to certain projects as asked.",
     "Rules of this kind are always the team's; if a passage you cite is limited, limit this to the same projects.",
   ],
+  correction_refused: [
+    "It isn't said whether this corrects the entry it replaces or follows it, or it is said where nobody asks.",
+    "Say it where the text of the entry it replaces is kept with your members, and nowhere else.",
+  ],
   supersession_refused: [
     "That can't be recorded as replacing the other.",
     "Check that both exist, and that the older one has not been replaced already.",
@@ -3537,6 +3704,20 @@ const REASON_TEXT_MALFORMED = [
 /** The codes by which a package means something else than the others do, by its folder's name. */
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 export const OWNERS_REFUSALS = {
+  action: {
+    claim_unknown: [
+      "This claim is not one of the questions that the action rests on or carries further.",
+      "Choose one of its questions, or add this one to what the action rests on first.",
+    ],
+    level_unknown: ["That is not a level at which laws are made.", "Choose one of those offered."],
+  },
+  "action-dates": {
+    claim_unknown: [
+      "This claim is not one of the questions that the action rests on or carries further.",
+      "Choose one of its questions, or add this one to what the action rests on first.",
+    ],
+    level_unknown: ["That is not a level at which laws are made.", "Choose one of those offered."],
+  },
   "project-journal": {
     person_unacknowledged: [
       "These words name a person who holds no public role.",
@@ -3702,6 +3883,9 @@ export const OWNERS_REFUSALS = {
       "Write something, shorten it, put it on a single line, or say why before you give the address.",
     ],
   },
+  "litigation-holds": {
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   import: {
     not_accepted: ["A finding named here is not accepted, or no longer.", "Reload the page to see which are."],
     nothing_there: ["There is nothing at that place that you can see.", "Reload the page to see what is there."],
@@ -3717,6 +3901,24 @@ export const OWNERS_REFUSALS = {
       "This question wasn't opened from a contradiction, or you can't see both its sides.",
       "Name what is required and what was done yourself.",
     ],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  escalation: {
+    entry_unknown: [
+      "There is no such reply that you can see, on any action attached here.",
+      "Read the escalation again, and choose among the replies that wait.",
+    ],
+    not_a_breach: [
+      "This determination finds no rule broken, so there is nothing to escalate.",
+      "Open the determination to see what it finds.",
+    ],
+  },
+  "success-records": {
+    case_unknown: [
+      "There is no published case of this project by that name.",
+      "Choose a case of the project that the record belongs to.",
+    ],
+    day_malformed: ["That is not a day in the calendar, or it lies ahead.", "Check the day on which it changed."],
     text_malformed: REASON_TEXT_MALFORMED,
   },
   "import-arrivals": {
@@ -3893,6 +4095,8 @@ export const OWNERS_REFUSALS = {
   },
   ...OUTSIDE_OWNERS_REFUSALS,
 } as const satisfies {
+  action: OwnRefusals<typeof Action>;
+  "action-dates": OwnRefusals<typeof ActionDates>;
   "project-journal": OwnRefusals<typeof ProjectJournal>;
   analysis: OwnRefusals<typeof Analysis>;
   authority: OwnRefusals<typeof Authority>;
@@ -3908,6 +4112,8 @@ export const OWNERS_REFUSALS = {
   contracts: OwnRefusals<typeof Contracts>;
   "contradiction-acts": OwnRefusals<typeof ContradictionActs>;
   determinations: OwnRefusals<typeof Determinations>;
+  escalation: OwnRefusals<typeof Escalation>;
+  "success-records": OwnRefusals<typeof SuccessRecords>;
   datasets: OwnRefusals<typeof Datasets>;
   docket: OwnRefusals<typeof Docket>;
   "docket-signing": OwnRefusals<typeof DocketSigning>;
@@ -3927,6 +4133,7 @@ export const OWNERS_REFUSALS = {
   interpretation: OwnRefusals<typeof Interpretation>;
   judgments: OwnRefusals<typeof Judgments>;
   law: OwnRefusals<typeof Law>;
+  "litigation-holds": OwnRefusals<typeof LitigationHolds>;
   looks: OwnRefusals<typeof Looks>;
   money: OwnRefusals<typeof Money>;
   "money-sums": OwnRefusals<typeof MoneySums>;

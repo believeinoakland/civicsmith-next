@@ -162,7 +162,8 @@ export function standsSo(held: Told): readonly View[] {
 /** The most characters shown of the words by which a document says how settled its figures are. */
 const QUOTED = 90;
 /** The words of a source by which something is said of it, as a quotation. */
-export const inItsWords = (words: string): View => {
+export const inItsWords = (words: string | null): View => {
+  if (words === null) return called("");
   const plain = words.replace(/\s+/g, " ").trim();
   return called(`“${plain.length > QUOTED ? `${plain.slice(0, QUOTED)}…` : plain}”`);
 };
@@ -272,10 +273,10 @@ export const kindsAmong = (held: readonly string[]): readonly string[] =>
 /** The kind by which a member's own mark and the team's flags name a thing, `null` where none can be set on it. A kind
  *  that `slice/watches` doesn't read itself is markable only once its owner has registered it there
  *  (`registerMarkable`), and until then every mark on one is refused; so a kind joins these when it is registered, as
- *  that of questions is. */
+ *  those of questions and actions are. */
 // canon:crnvxr — Find
 export const markedKind = (kind: string): string | null =>
-  ["document", "subject", "follow", "inquiry"].includes(kind) ? (KINDS[kind]?.[1] ?? null) : null;
+  ["document", "subject", "follow", "inquiry", "action"].includes(kind) ? (KINDS[kind]?.[1] ?? null) : null;
 
 /** Something held, by its name. */
 export const itemNamed = (kind: string, id: string, name: string | null): View => {

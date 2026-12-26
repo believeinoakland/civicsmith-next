@@ -191,6 +191,8 @@ async function composedOnce(
     for (const { entry } of chosen) making.want({ want: "in_your_sight", entry });
   for (const part of reach.unread) making.unread(part);
 
+  // Drawn where none is held yet, since the marks below are made with it.
+  state.secret(draft.project);
   // Taken before the chain is stated, so that nothing slips between.
   const grounds = groundsPinned(making);
   const chain = await chainStated(making, stands);
@@ -275,6 +277,7 @@ async function composedOnce(
     stakes: stakesMark(state, draft.project),
     acts: slots.acts,
     determinations: slots.stated,
+    causes: slots.causes,
     carried: slots.carried,
     leftOut: { ...making.rests.leftOut, ...slots.leftOut },
   };

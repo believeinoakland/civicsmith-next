@@ -2,6 +2,7 @@
 import { provideOp } from "@civicsmith/kernel-ops";
 import { registerLateDisclosures } from "@civicsmith/slice-docket-signing";
 import { registerDraftComposer } from "@civicsmith/slice-review-copies";
+import { registerTextsRead } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { acknowledgeRun } from "./acknowledge.ts";
 import { composerOf } from "./composer.ts";
@@ -9,6 +10,7 @@ import * as D from "./declare.ts";
 import { lateDisclosuresOf } from "./late.ts";
 import { expungeRun } from "./removing.ts";
 import { State } from "./state.ts";
+import { textsRead } from "./unfree.ts";
 import { accept, refuse } from "./values.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
@@ -19,6 +21,7 @@ export const startCaseChecks: typeof C.startCaseChecks = (start) => {
   const registrations: readonly (readonly [string, () => Registered])[] = [
     ["slice/review-copies", () => registerDraftComposer(start.copies, composerOf(state))],
     ["slice/docket-signing", () => registerLateDisclosures(start.docketSigning, lateDisclosuresOf(state))],
+    ["substrate/norms", () => registerTextsRead(start.norms, textsRead(start))],
   ];
   for (const [name, register] of registrations) {
     const done = register();

@@ -156,6 +156,7 @@ test("The first profile holds a starter template for each kind but support for l
     ),
     {
       records_request: ["initial", "immediate_disclosure", "follow_up", "reconsideration"],
+      federal_records_request: ["initial", "reconsideration"],
       grand_jury: ["initial"],
       controller_referral: ["initial"],
       public_comment: ["initial"],
@@ -213,6 +214,7 @@ test("The first profile states what each venue asks of evidence", () => {
     stated.map((k: any) => [k.kind, (k.evidence.contestable ?? []).map((g: any) => g.grade).join("")]),
     [
       ["records_request", ""],
+      ["federal_records_request", ""],
       ["grand_jury", ""],
       ["controller_referral", ""],
       ["records_petition", "CD"],

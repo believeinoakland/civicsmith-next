@@ -2,6 +2,7 @@
 // its schema and declared header and keyed by their fingerprint, or takes up a proposal of one in the same way; reads of
 // a table, of the tables held and of which version is valid on a date; what a member says of a table's data later; and
 // how the call's sight of a table is judged.
+
 import { type FieldType, fieldTypes, parseFigure } from "@civicsmith/found-calc";
 import { isCalendarDate, type Jurisdiction, type Validity, validAt } from "@civicsmith/found-civil-time";
 import {
@@ -12,6 +13,7 @@ import {
   type WorkbookRefusal,
 } from "@civicsmith/found-formats";
 import { hasLeftOut } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { Grade } from "@civicsmith/kernel-dimension";
 import {
@@ -71,6 +73,7 @@ import {
   saidAsDeclared,
   saidCited,
   saidGiven,
+  standingTold,
   toldByCells,
 } from "./said.ts";
 import {
@@ -86,6 +89,7 @@ import {
   text,
   wholeIn,
 } from "./shapes.ts";
+import { holdStandIn, secretOf, throughStandIns } from "./stand-in.ts";
 import { type DatasetsState, isMember, runIn } from "./state.ts";
 import { type Rests, restSeen, restsSeen } from "./stated.ts";
 import { DATA_TABLE, ROSTER_MATCH, TABLE_ROW } from "./tables.ts";
@@ -308,7 +312,8 @@ const csvField = (cell: string | null): string =>
 
 /** The canonical bytes of a table: the canonical JSON of its columns and declared header, then its header, and each row
  *  with the number its sheet gave it before its cells, as RFC 4180 lines ended CRLF, in UTF-8. One table has one
- *  fingerprint whatever delimiter the source used, and a table's types and its rows' numbers are part of what it is. */
+ *  fingerprint whatever delimiter the source used, and a table's types and its rows' numbers are part of what it is. The
+ *  columns are given as `throughStandIns` has them. */
 // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
 export function canonicalBytes(
   cols: readonly Column[],
@@ -448,6 +453,28 @@ export function tableRow(state: DatasetsState, ctx: CallContext, key: string): R
 export const declarationsOf = (state: DatasetsState, key: string): readonly Row[] =>
   state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE key = ${key} ORDER BY seq`);
 
+/** Every declaration of a table named by its key or by its stand-in, whether the table is expunged or not. */
+export const declarationsNamed = (state: DatasetsState, name: string): readonly Row[] =>
+  state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE key = ${name} OR stand_in = ${name} ORDER BY seq`);
+
+/** Where in its document a declaration was read from. A sheet held under what is left of its name is no longer told by
+ *  it, so that is anywhere. */
+function placeOf(row: Row): Extent {
+  const extent = json<HeldExtent>(row.extent);
+  if ("whole" in extent || extent.at !== undefined) return { kind: "document", ref: "the whole document" };
+  const { sheet, range } = extent;
+  return { kind: "sheet-range", ref: range ?? sheet, sheet, range: range ?? "A1:XFD1048576" };
+}
+/** Whether the words of a table are kept from a call: by any place it was declared from, since each holds the same. The
+ *  words by which another document says how settled its data is are that document's, and kept by themselves (`standingTold`). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function isTableKept(state: DatasetsState, ctx: CallContext, key: string): boolean {
+  const keptIn = state.keptFrom(ctx);
+  return declarationsOf(state, key).some(
+    (row) => row.document !== null && keptIn(text(row.document))?.(placeOf(row)) === true,
+  );
+}
+
 /** The declaration of a key a new act repeats, when the call may see it and its focus: one that `same` says matches;
  *  else `null`, and the act is held as a declaration of its own. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
@@ -461,16 +488,19 @@ export function repeated(state: DatasetsState, ctx: CallContext, key: string, sa
 
 /** Whether the call may see a held table: not made in a project fenced from it, and resting on what it sees. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
+export const tableSeen = (state: DatasetsState, ctx: CallContext, row: Row): boolean =>
+  state.open(ctx, row.focus) && isReadSeen(state, ctx, row);
+
+/** Whether the call sees what a held table was read from, whichever project it was made in. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function tableSeen(state: DatasetsState, ctx: CallContext, row: Row): boolean {
-  if (!state.open(ctx, row.focus)) return false;
+export function isReadSeen(state: DatasetsState, ctx: CallContext, row: Row): boolean {
   if (row.document !== null) return state.sees(ctx, text(row.document));
   const { events, rests } = usesOf(state, row);
   return restsSeen(state, ctx, rests) && events.every((event) => restSeen(state, ctx, event));
 }
 
 /** A declaration by its number. */
-const declarationOf = (state: DatasetsState, declaration: number): Row | undefined =>
+export const declarationOf = (state: DatasetsState, declaration: number): Row | undefined =>
   state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE seq = ${declaration}`)[0];
 
 /** Whether the call may see a declaration, by its number. */
@@ -635,6 +665,7 @@ function orderOf(
 export function tableOf(state: DatasetsState, ctx: CallContext, row: Row, read: Datasets = new Map()): Table {
   const vintage = row.vintage === null ? null : json<Vintage>(row.vintage);
   const columns = json<readonly Column[]>(row.columns);
+  const data = dataOf(state, ctx, Number(row.seq), columns);
   return {
     key: text(row.key) as TableKey,
     // A frozen table of uses is held under no document, and what stands for a capture and an extent in its row names none.
@@ -651,7 +682,8 @@ export function tableOf(state: DatasetsState, ctx: CallContext, row: Row, read: 
     leftOut: row.left_out === null ? null : json<TableLeftOut>(row.left_out),
     vintage,
     ...orderOf(state, ctx, text(row.key), read),
-    ...dataOf(state, ctx, Number(row.seq), columns),
+    ...data,
+    standing: standingTold(state, ctx, data.standing),
     focus: focusSeen(ctx, row.focus),
     by: text(row.author) as Table["by"],
     at: text(row.made_at) as Instant,
@@ -661,6 +693,11 @@ export function tableOf(state: DatasetsState, ctx: CallContext, row: Row, read: 
 /** A table's rows in their order. */
 export const rowsOf = (state: DatasetsState, key: string): readonly TableRow[] =>
   state.rows(sql`SELECT row, cells FROM ${TABLE_ROW} WHERE data_table = ${key} ORDER BY seq`).map(rowFrom);
+
+/** Whether a table's rows are held: they are not where it has none, nor once the last document they were read from is
+ *  expunged, though its declarations stay. */
+export const isRead = (state: DatasetsState, key: string): boolean =>
+  state.rows(sql`SELECT 1 AS held FROM ${TABLE_ROW} WHERE data_table = ${key} LIMIT 1`).length > 0;
 
 /** One row of a table as held. */
 export const rowFrom = (one: Row): TableRow => ({
@@ -680,7 +717,7 @@ export type Walks = Map<string, { readonly pairs: ReadonlyMap<string, string>; r
  *  left out of being none. */
 function walkOf(state: DatasetsState, key: string, walks: Walks) {
   if (walks.has(key)) return walks.get(key) ?? null;
-  const [walk] = state.rows(sql`SELECT columns FROM ${DATA_TABLE} WHERE key = ${key} LIMIT 1`);
+  const [walk] = state.rows(sql`SELECT columns FROM ${DATA_TABLE} WHERE key = ${key} AND columns <> '[]' LIMIT 1`);
   let read: { readonly pairs: ReadonlyMap<string, string>; readonly space: string | null } | null = null;
   if (walk !== undefined) {
     const cols = json<readonly Column[]>(walk.columns);
@@ -901,10 +938,12 @@ async function declaring<C extends string, G extends string>(
   const cells = built.rows.length * names.length;
   const cellsBound = boundOf("table", "cells");
   if (cells > cellsBound) return over("table_over", cells, cellsBound);
-  const bytes = canonicalBytes(cols, names, built.rows);
+  // The secret is there before the first stand-in is asked for.
+  secretOf(state, ctx);
+  const through = throughStandIns(state, cols);
+  const bytes = canonicalBytes(through, names, built.rows);
   const bytesBound = boundOf("table", "bytes");
   if (bytes.byteLength > bytesBound) return over("table_over", bytes.byteLength, bytesBound);
-  const key = sha256(bytes) as TableKey;
   const declared = {
     extent: canonicalJson(extent as unknown as JsonValue),
     columns: JSON.stringify(cols),
@@ -930,6 +969,10 @@ async function declaring<C extends string, G extends string>(
   if (says !== null && !state.sees(ctx, says)) return passageUnseen(says);
   const waiting = heldOutOfUse(state, ctx, says === null ? [document] : [document, says]);
   if (waiting !== null) return waiting;
+  // A crosswalk that was expunged and came in again meanwhile is another table.
+  const throughNow = throughStandIns(state, cols);
+  const isSame = JSON.stringify(throughNow) === JSON.stringify(through);
+  const key = sha256(isSame ? bytes : canonicalBytes(throughNow, names, built.rows)) as TableKey;
   // The same bytes declared again from the same capture, extent, vintage and focus are the declaration held; from
   // another capture, or one the call may not see, they are a declaration of their own, whose sight is its capture's.
   const held = repeated(
@@ -942,7 +985,7 @@ async function declaring<C extends string, G extends string>(
       row.vintage === declared.vintage &&
       row.focus === given.focus,
   );
-  const rowsHeld = declarationsOf(state, key).length > 0;
+  const rowsHeld = isRead(state, key);
   const told = toldByCells(cols, built, state.jurisdiction());
   // Another reading of the same place in a capture is of the same data, so what was said of that goes with it.
   const carried = again.rereads === null ? [] : carriedFrom(state, ctx, again.rereads);
@@ -953,6 +996,7 @@ async function declaring<C extends string, G extends string>(
       sql`INSERT INTO ${DATA_TABLE} (key, capture, extent, document, grade, columns, header, rows, bytes, undetermined_count, undetermined, left_out, vintage_key, vintage, focus, author, made_at) VALUES (${key}, ${given.capture}, ${declared.extent}, ${document}, ${JSON.stringify(grade)}, ${declared.columns}, ${declared.header}, ${rows.length}, ${bytes.byteLength}, ${built.count}, ${declared.undetermined}, ${declared.leftOut}, ${vintage?.key ?? null}, ${declared.vintage}, ${given.focus}, ${ctx.caller}, ${at}) RETURNING seq`,
     );
     const seq = Number(made?.seq);
+    holdStandIn(state, tx, key);
     saidAsDeclared(tx, seq, { cells: told, said, carried }, { by: ctx.caller, at });
     for (const [place, matched] of Object.entries(resolved))
       must(
@@ -961,7 +1005,7 @@ async function declaring<C extends string, G extends string>(
       );
     if (!rowsHeld)
       for (const [place, one] of rows.entries())
-        must(append(tx, TABLE_ROW, { data_table: key, seq: place, ...one }), "a table's row");
+        must(append(tx, TABLE_ROW, { data_table: key, declaration: seq, seq: place, ...one }), "a table's row");
     return seq;
   };
   return state.transact(ctx, (tx): Outcome<{ readonly key: TableKey; readonly seq: number }, C> => {
@@ -1111,7 +1155,7 @@ export async function readTableRun(
   given: unknown,
 ): Answer<
   { readonly table: Table; readonly rows: Page<TableRow> },
-  "arguments_malformed" | "table_unknown" | "position_malformed"
+  "arguments_malformed" | "table_unknown" | "position_malformed" | "not_a_session"
 > {
   const args = parseReadTable(given);
   if (!args.ok) return args;
@@ -1121,6 +1165,7 @@ export async function readTableRun(
   if (after === null) return refuse("position_malformed");
   const row = tableRow(state, ctx, args.value.table);
   if (row === null) return refuse("table_unknown");
+  if (isTableKept(state, ctx, text(row.key))) return refuse("not_a_session");
   const page = state.rows(
     sql`SELECT seq, row, cells FROM ${TABLE_ROW} WHERE data_table = ${text(row.key)} AND seq >= ${after} ORDER BY seq LIMIT ${limit + 1}`,
   );
@@ -1136,7 +1181,10 @@ export async function tablesHeldRun(
   state: DatasetsState,
   ctx: CallContext,
   given: unknown,
-): Answer<Page<Table>, "arguments_malformed" | "position_malformed"> {
+): Answer<
+  Page<Table> & { readonly membersOnly?: true },
+  "arguments_malformed" | "position_malformed" | "not_a_session"
+> {
   const args = parseTablesHeld(given);
   if (!args.ok) return args;
   const limit = wholeIn(args.value.limit, 1, TABLES_MAX);
@@ -1145,20 +1193,25 @@ export async function tablesHeldRun(
   if (args.value.after !== null && from === null) return refuse("position_malformed");
   let before = from === null ? Number.MAX_SAFE_INTEGER : Number(from.seq);
   const found: Row[] = [];
+  let leftOut: { readonly membersOnly?: true } = {};
   // One more than the page is looked for, so that a next page is told of only where the call sees something on it.
   while (found.length <= limit) {
     const rows = state.rows(
       sql`SELECT * FROM ${DATA_TABLE} WHERE seq < ${before} ORDER BY seq DESC LIMIT ${TABLES_MAX}`,
     );
-    for (const row of rows)
-      if (found.length <= limit && tableRow(state, ctx, text(row.key))?.seq === row.seq) found.push(row);
+    for (const row of rows) {
+      if (found.length > limit || tableRow(state, ctx, text(row.key))?.seq !== row.seq) continue;
+      if (isTableKept(state, ctx, text(row.key))) leftOut = { membersOnly: true };
+      else found.push(row);
+    }
     const last = rows.at(-1);
     if (last === undefined) break;
     before = Number(last.seq);
   }
   const read: Datasets = new Map();
   const items = found.slice(0, limit).map((row) => tableOf(state, ctx, row, read));
-  return accept({ items, next: found.length > limit ? (items.at(-1)?.key ?? null) : null });
+  if (items.length === 0 && leftOut.membersOnly) return refuse("not_a_session");
+  return accept({ items, next: found.length > limit ? (items.at(-1)?.key ?? null) : null, ...leftOut });
 }
 
 /** Answers which version of a dataset is valid on a date, among those the call may see. */

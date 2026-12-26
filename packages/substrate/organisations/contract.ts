@@ -72,6 +72,7 @@ import type {
   OwnerReadings,
   PackageDeclaration,
   PackageStore,
+  Randomness,
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
@@ -151,8 +152,8 @@ import {
   holderOf as holderOfImpl,
   lineKinds as lineKindsImpl,
   lineReader as lineReaderImpl,
-  officeActsMark as officeActsMarkImpl,
   officeReadAs as officeReadAsImpl,
+  officesReadFor as officesReadForImpl,
   overlapKinds as overlapKindsImpl,
   partiesForOf as partiesForImpl,
   partyReader as partyReaderImpl,
@@ -200,8 +201,8 @@ export type Organisations = Branded<object, "Organisations">;
 export type CoverReader = (member: Actor) => string | null;
 
 /** What organisations is given at startup: its store handle; its holds on ops, the dimension registry, the record,
- *  the scheduler and work; the handles of entities, time and money; the jurisdiction reader; the cover reader; and
- *  the clock. */
+ *  the scheduler and work; the handles of entities, time and money; the jurisdiction reader; the cover reader; the
+ *  randomness that a secret is drawn from (`expunge`); and the clock. */
 export type OrganisationsStart = {
   readonly store: PackageStore;
   readonly ops: PackageOps;
@@ -214,6 +215,7 @@ export type OrganisationsStart = {
   readonly money: Money;
   readonly jurisdiction: JurisdictionReader;
   readonly cover: CoverReader;
+  readonly randomness: Randomness;
   readonly clock: Clock;
 };
 
@@ -224,14 +226,13 @@ export type RegistrationRefused = "registration_refused";
 /** Takes what organisations is given; registers its relationship kinds (one per line kind, `holds` one per capacity,
  *  each evidenced and graded, hub bound 1,000; named `line_` and the line's kind, `holds` as `line_holds_` and the
  *  capacity, and these names are kept, since who reads lines there tells one kind from another by them) and its read
- *  with `kernel/dimension` (a read that never answers or counts a member's declared tie, so no walk, overlap or preset
- *  reaches one), with what organisations answers to a
- *  search, which never answers or counts one either; the consumer `tie-matches` with `kernel/scheduler` (it matches
- *  each member's standing declared ties against every project's concerns, read through the project reader and money's
- *  `factOf`, fetching nothing, and holds each match, idempotently, in its own table, in a pass that works within its
- *  budget at a firing and resumes where it stopped at the next), and its work kinds (a proposed person, line or
- *  identity match) with `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at
- *  startup. */
+ *  with `kernel/dimension` (which never answers or counts a member's declared tie, so no walk, overlap or preset
+ *  reaches one), with what organisations answers to a search, which never does either; with `kernel/scheduler` the
+ *  consumer `tie-matches` (it matches each member's standing declared ties against every project's concerns, read
+ *  through the project reader and money's `factOf`, fetching nothing, and holds each match, idempotently, in its own
+ *  table, in a pass that works within its budget at a firing and resumes where it stopped) and `organisations-expunged`
+ *  (once a document is expunged, its lines go as by `expunge`, and what else cites it loses the passage); and its work
+ *  kinds with `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
@@ -294,12 +295,14 @@ export type RosterEntry = {
  *  opaque here. */
 export type TableKey = Sha256Hex;
 
-/** Why a source did not read a roster table it holds for the units: its vintage does not settle whether it is valid
- *  on the date. */
-export type RosterNotReadCode = "vintage_undetermined";
+/** Why a source did not read a roster table: it holds it for the units, and its vintage does not settle whether it is valid
+ *  on the date; or it lies in a text that only members may read, and the call is no member's: this is said of every such
+ *  table, whether or not it names the units on the date, which would be to tell what it says. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type RosterNotReadCode = "vintage_undetermined" | "members_only";
 
 /** One roster's answer: the table it is read from (by its key), its entries, whether more were held, and the level
- *  searched; or, for a table the source holds for the units and did not read, `notRead` with why, and no entries. */
+ *  searched; or, for a table the source did not read, `notRead` with why, and no entries. */
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 export type RosterAnswer = {
   readonly table: TableKey;
@@ -310,7 +313,7 @@ export type RosterAnswer = {
 };
 
 /** A source of rosters: takes the call's context and what is asked, and answers each roster it holds for the units,
- *  or refuses with its owner's code. */
+ *  and each it may not say that of (`RosterNotReadCode`), or refuses with its owner's code. */
 export type RosterSource = (ctx: CallContext, ask: RosterAsk) => Outcome<readonly RosterAnswer[], ForeignCode>;
 
 /** Another source holds that name, or the name is not lower-case words joined by underscores. */
@@ -937,15 +940,14 @@ export const correctOffice: Op<
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export const officeReadAs: (organisations: Organisations, office: EntityId) => EntityId = officeReadAsImpl;
 
-/** Takes the handle and an office, and answers at once a mark of the acts by which `officeReadAs` reads it, opaque:
- *  another once an act was kept on it or on an office its corrections lead to, and the same while none was; one that
- *  leaves an office as it was is not kept. It is never again one it was before, so an office corrected and confirmed
- *  again between two looks is told too. For an id with no act it is a mark like any other, and in a team's copy put
- *  back it is the same. By it a package above that rests on how an office is read knows that this may have changed.
- *  Internal: it applies no sight, and is told to nobody. */
-// canon:4v8k5m — A held check is void as soon as anything it covered changes
+/** Takes the handle and an office, and answers at once every office that was read in its place, in order: itself first,
+ *  and last the one `officeReadAs` gives now. There is an entry only where an act made it read as another: confirming
+ *  one that wasn't corrected adds none, correcting one and confirming it again adds two, and correcting the one it leads
+ *  to adds one. So the list only grows, and in a team's copy put back it is the same: a package above that keeps how
+ *  long it was knows how often that changed since. Internal: it applies no sight, and is told to nobody. */
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
-export const officeActsMark: (organisations: Organisations, office: EntityId) => string = officeActsMarkImpl;
+export const officesReadFor: (organisations: Organisations, office: EntityId) => readonly EntityId[] =
+  officesReadForImpl;
 
 // ---- reads of lines and structure ----
 
@@ -1170,8 +1172,8 @@ export const linesAboveMark: (organisations: Organisations, body: Id<string>) =>
 
 /** What a line is seen by, all of it needed to see the line: the document its passage lies in and the events that
  *  bound it, none for a line that names neither; whether the line is still held, or was expunged; and, of one expunged,
- *  whether the document it was seen by was purged since, so that nobody might see it. That of a line held is judged by
- *  the document, which it names still. */
+ *  whether the document it was seen by was purged since, or took it along, so that nobody might see it. That of a line
+ *  held is judged by the document, which it names still. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export type LineSeenBy = {
   readonly held: boolean;
@@ -1472,8 +1474,8 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes a line (`{ line }`) and a ground, and expunges the line through `kernel/store`, leaving a tombstone and
  *  never the content, as the act of a named member in their own session, the authority that releases and redacts;
  *  never a machine's. Beside the tombstone is kept which entity the line led from and by which documents and events
- *  it was seen (`linesRemovedOf`, `lineSeenBy`), and of one from a source's row a digest of the row's system and key,
- *  by which `importSourceLines` doesn't write it again; and nothing else it said, the proposal it was taken up from
+ *  it was seen (`linesRemovedOf`, `lineSeenBy`), and of one from a source's row a digest of the row's system and key
+ *  under a secret of the team's copy, by which `importSourceLines` doesn't write it again; and nothing else it said, the proposal it was taken up from
  *  expunged with it. Of a member's declared tie not even that is kept.
  *  Expunging one expunges its disclosures and what the machine noticed of it. A line belongs to no one bundle, so the
  *  hold asked is any in place: while one is, or it cannot be told, the confidential ground is refused, and the other
@@ -1611,7 +1613,7 @@ export const linesListed: (
 
 // ---- what the assistant proposes ----
 
-/** A possible match, explained field by field (identifiers, names, posts, dates), never with a probability. */
+/** A possible match, explained field by field, never with a probability. */
 // canon:96be7r — A possible match is explained field by field, never with a probability
 export type Candidate = {
   readonly person: EntityId;
@@ -1619,9 +1621,13 @@ export type Candidate = {
   readonly earns: Grade;
 };
 
+type CandidateNamed = Omit<Candidate, "fields"> & {
+  readonly fields: readonly ("identifiers" | "names" | "posts" | "dates")[];
+};
+
 /** What the assistant proposes in this dimension, labeled as its own until a member keeps it: a person, with the
- *  passage that names them; a line, with its basis; or a possible identity match, explained field by field. Only at a
- *  member's request, and within their question, a person as any other party. */
+ *  passage that names them; a line, with its basis; or a possible identity match, by the names of its fields: what each
+ *  says, `samePersonCandidates` reads. Only at a member's request, and within their question, a person as any other. */
 // canon:m3dd1t — The assistant, where enabled, proposes people, roles and lines, labeled, only at a member's request
 export type OrganisationsProposal =
   | { readonly person: { readonly label: string; readonly passage: HeldPassage } }
@@ -1635,7 +1641,7 @@ export type OrganisationsProposal =
         readonly passage: HeldPassage;
       };
     }
-  | { readonly match: { readonly a: EntityId; readonly candidate: Candidate } };
+  | { readonly match: { readonly a: EntityId; readonly candidate: CandidateNamed } };
 
 /** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
  *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same

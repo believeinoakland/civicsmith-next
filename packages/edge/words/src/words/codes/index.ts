@@ -100,6 +100,7 @@ import { store, storeUnmet } from "./kernel-store.ts";
 import { work } from "./kernel-work.ts";
 import { action } from "./slice-action.ts";
 import { actionDates } from "./slice-action-dates.ts";
+import { actionKeeping } from "./slice-action-keeping.ts";
 import {
   aiAccounts,
   aiAccountsAccountLimitPer,
@@ -160,6 +161,7 @@ import {
   docketSigningDeletionToldOwnWords,
   docketSigningReasonPlaceAt,
 } from "./slice-docket-signing.ts";
+import { escalation, escalationActDid, escalationWhether } from "./slice-escalation.ts";
 import { exported, exportedUnmet } from "./slice-export.ts";
 import { filings, filingsBlankFilledFrom, filingsFaceLineLine, filingsUnmet } from "./slice-filings.ts";
 import {
@@ -201,6 +203,7 @@ import {
 } from "./slice-import-keeping.ts";
 import { importLens } from "./slice-import-lens.ts";
 import { inquiry } from "./slice-inquiry.ts";
+import { litigationHolds } from "./slice-litigation-holds.ts";
 import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
 import { operations, operationsFoundUnreachableFound, operationsLookBecause } from "./slice-operations.ts";
@@ -241,6 +244,7 @@ import { sealFormat, sealFormatUnmet } from "./slice-seal-format.ts";
 import { standing } from "./slice-standing.ts";
 import { standingActs, standingActsActEntryDid } from "./slice-standing-acts.ts";
 import { steps, stepsStepProposalPropose } from "./slice-steps.ts";
+import { successRecords } from "./slice-success-records.ts";
 import { sweeps } from "./slice-sweeps.ts";
 import { understanding } from "./slice-understanding.ts";
 import { watches, watchesUnmet } from "./slice-watches.ts";
@@ -365,6 +369,8 @@ export const VOCABULARIES = {
   work,
   action,
   "action-dates": actionDates,
+  "action-keeping": actionKeeping,
+  "litigation-holds": litigationHolds,
   "ai-catalog": aiCatalog,
   "ai-catalog.check-answer.met": aiCatalogCheckAnswerMet,
   "ai-catalog.not-offered.by": aiCatalogNotOfferedBy,
@@ -407,6 +413,9 @@ export const VOCABULARIES = {
   "contradiction.candidate-act.did": contradictionCandidateActDid,
   determinations,
   "determinations.figure-read.other-states": determinationsOtherStates,
+  escalation,
+  "escalation.escalation-act.did": escalationActDid,
+  "escalation.whether-escalated.stands": escalationWhether,
   export: exported,
   filings,
   "filings.blank-filled.from": filingsBlankFilledFrom,
@@ -506,6 +515,7 @@ export const VOCABULARIES = {
   "standing-acts": standingActs,
   "standing-acts.act-entry.did": standingActsActEntryDid,
   steps,
+  "success-records": successRecords,
   "steps.step-proposal.propose": stepsStepProposalPropose,
   sweeps,
   aspirations,

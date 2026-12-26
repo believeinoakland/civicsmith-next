@@ -9,9 +9,12 @@ import {
   type OccurrenceRead,
   type Occurrences,
   occurrenceAt,
+  occurrencesFor,
   occurrencesOf,
   reviseObligation,
   startedBy,
+  transitionsFor,
+  transitionsOf,
   withdrawObligation,
 } from "../../contract.ts";
 import {
@@ -105,9 +108,17 @@ export const Cases = casesObject({
       assert.deepEqual(await reads(), expected, "and once its changes of state are recorded");
       const [first] = (await listed(w, id)).occurrences;
       value(await read(w, id, first?.key ?? "", w.ctx.scheduler));
+      // The window too is answered a call of any class, as the op answers a member.
+      const ask = { obligation: id, asOf: AS_OF, from: "2026-01-01", to: "2026-03-31" };
+      assert.deepEqual(value(await occurrencesFor(w.obligations, w.ctx.scheduler, ask)), await listed(w, id));
       const other = { kind: "event", eventKind: "vote", entity: clerk };
       await wrote(w, reviseObligation, { obligation: id, changes: { trigger: other }, reason: "It runs from a vote." });
       refusedWith(await read(w, id, first?.key ?? ""), "occurrence_unknown");
+      // What was recorded of it stays, and is answered a call of any class, as the op answers a member.
+      const kept = { obligation: id, occurrence: first?.key ?? "", knownOn: null, after: null, limit: 10 };
+      const recorded = await looked(w, transitionsOf, kept);
+      assert.notEqual(recorded.items.length, 0);
+      assert.deepEqual(value(await transitionsFor(w.obligations, w.ctx.scheduler, kept)), recorded);
     },
 
   // canon:p80hn5 — A fact from a public document follows that document's visibility

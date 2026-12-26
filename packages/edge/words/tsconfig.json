@@ -178,6 +178,9 @@
       "path": "../../slice/action-dates"
     },
     {
+      "path": "../../slice/action-keeping"
+    },
+    {
       "path": "../../slice/ai-accounts"
     },
     {
@@ -233,6 +236,9 @@
     },
     {
       "path": "../../slice/determinations"
+    },
+    {
+      "path": "../../slice/escalation"
     },
     {
       "path": "../../slice/export"
@@ -304,10 +310,10 @@
       "path": "../../slice/question-reading"
     },
     {
-      "path": "../../slice/register-imports"
+      "path": "../../slice/reevaluation"
     },
     {
-      "path": "../../slice/reevaluation"
+      "path": "../../slice/register-imports"
     },
     {
       "path": "../../slice/register-list"
@@ -341,6 +347,9 @@
     },
     {
       "path": "../../slice/steps"
+    },
+    {
+      "path": "../../slice/success-records"
     },
     {
       "path": "../../slice/sweeps"

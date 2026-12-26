@@ -23,6 +23,23 @@ export const ITEMS = {
     name: "You are asked to sign a case",
     says: { asked_to_sign: "{by} asks an owner to prepare this draft's case and sign it." },
   },
+  hold_unsaid: {
+    name: "A legal threat",
+    says: {
+      hold_unsaid:
+        "{by} marked this as a legal threat, and nobody has said whether what it may reach has to be kept. Place a litigation hold, or say that none is needed.",
+    },
+  },
+  hold_told: {
+    name: "About a litigation hold",
+    says: {
+      hold_released: "{by} released this litigation hold. What it alone kept can be removed again.",
+      removed_under_hold:
+        "{by} removed something for good as unlawful to hold, while a litigation hold covered it. The hold doesn't stop that.",
+      removed_by_unsaid:
+        "Something was removed for good as unlawful to hold, while a litigation hold covered it. The hold doesn't stop that, and the record doesn't say who removed it.",
+    },
+  },
   credit_asked: {
     name: "You are asked how you want to be named in a case",
     says: {
@@ -50,7 +67,7 @@ export const ITEMS = {
       stake_changed: "What your team has at stake in this has changed.",
       conflict_moved: "Something in the record now contradicts this case, or a contradiction it states has changed.",
       calculation_changed: "A calculation in this case has changed, or a check of one.",
-      standard_changed: "A rule this case states is held otherwise now.",
+      standard_changed: "A rule this case states is held otherwise now, or one was found in a document of it.",
       register_changed: "A row of a public register that this case states has changed.",
       actions_changed: "What your team did toward others has changed since this case was prepared.",
       determination_changed: "What your team determined, or what came of it, has changed since this case was prepared.",
@@ -446,6 +463,57 @@ export const ITEMS = {
       question_moved: "The team set aside or divided a question the project concluded on: {question}",
       flagged: "Something has changed about a question the project concluded on: {question}",
       worked_out_from: "Worked out from the record as it stands now, by what the project's conclusion rests on.",
+    },
+  },
+  action_date_passed: {
+    name: "A date has passed",
+    says: {
+      no_reply_by: "What is named here was due from them by {day}, and no reply is recorded. Did one come?",
+      ours_not_done: "What is named here was due from your team by {day}, and isn't recorded as done. Was it done?",
+      date_passed: "What is named here was due by {day}, and nothing says how that ended. What became of it?",
+      counted_by_law: "It is counted from {from}, by law: {citation}.",
+      counted_by_law_confirmed:
+        "It is counted in business days from {from}, by law: {citation}. A member confirmed the calendar.",
+      counted_by_law_unconfirmed:
+        "It is counted in business days from {from}, by law: {citation}. No member has confirmed the calendar.",
+      before_event: "It had to be done before what happens on {from}. No law sets this day.",
+      before_event_confirmed:
+        "It had to be done before what happens on {from}, counted in business days on a calendar that a member confirmed. No law sets this day.",
+      before_event_unconfirmed:
+        "It had to be done before what happens on {from}, counted in business days on a calendar that no member has confirmed. No law sets this day.",
+      stated_by_law: "The law that is cited states this day itself.",
+      stated_by_report: "A report recommends this day. No law sets it.",
+      stated_by_contract: "A contract states this day, which binds its parties. No law sets it.",
+      own_commitment: "They committed to this day themselves. No law sets it.",
+      own_window: "Your team set this day itself. No law sets it.",
+      stated_by_them: "The other side stated this day. No law sets it.",
+    },
+  },
+  action_date_reminder: {
+    name: "A reminder you asked for",
+    says: { reminder: "You asked to be reminded of this." },
+  },
+  action_dates_left: {
+    name: "Dates of somebody who left",
+    says: {
+      dates_of_one_who_left:
+        "{member} was to be told of the dates named here, and takes no part here now. Dates still to come: {dates}. Name somebody else to answer for these actions.",
+    },
+  },
+  action_basis_moved: {
+    name: "What an action rests on has changed",
+    says: {
+      basis_undetermined:
+        "An action rests on a determination that reads undetermined now. Look at it before anything more is sent.",
+      basis_superseded: "An action rests on a determination, and a later one has taken its place since.",
+      breach_not_found: "An action says that a rule was broken, and a determination it rests on no longer finds that.",
+    },
+  },
+  escalation_stage_proposed: {
+    name: "A next stage proposed",
+    says: {
+      stage_proposed:
+        "The escalation with {office} may move on to its next stage, by what the record holds now. Move it on, or say why not.",
     },
   },
   determination_undetermined: {

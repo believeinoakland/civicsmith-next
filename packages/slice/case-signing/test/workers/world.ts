@@ -25,6 +25,7 @@ import { registerRowPlaces } from "@civicsmith/slice-content";
 import { PROJECTS_ITEMS, PROJECTS_PACKAGE, PROJECTS_TYPES, startProjects } from "@civicsmith/slice-projects";
 import { REGISTER_LIST_PACKAGE, REGISTERS_BUNDLES, startRegisterList } from "@civicsmith/slice-register-list";
 import { REGISTERS_PACKAGE, rowPlaces, startRegisters } from "@civicsmith/slice-registers";
+import { bindingResolver } from "@civicsmith/substrate-datasets";
 import { ENTITIES_PACKAGE, registerEntityRows } from "@civicsmith/substrate-entities";
 import { registerPositionReader, registerProjectConcerns } from "@civicsmith/substrate-organisations";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
@@ -42,6 +43,7 @@ import { fetchingOf } from "@civicsmith/world/intake-fetch";
 import { safetyOf } from "@civicsmith/world/intake-file-safety";
 import { sourcesOf } from "@civicsmith/world/intake-sources";
 import { credentialsOf } from "@civicsmith/world/kernel-credentials";
+import { everyDimension } from "@civicsmith/world/kernel-dimension";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { biasOf } from "@civicsmith/world/slice-bias";
 import { contentsOf } from "@civicsmith/world/slice-content";
@@ -49,7 +51,7 @@ import { contradictionsOf } from "@civicsmith/world/slice-contradiction";
 import { inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
 import { looksOf } from "@civicsmith/world/slice-looks";
 import { publicationOf, publicDocketOf } from "@civicsmith/world/slice-publication";
-import { analysisOf } from "@civicsmith/world/substrate-analysis";
+import { analysisOf, datasetsOf } from "@civicsmith/world/substrate-analysis";
 import { calendarOf } from "@civicsmith/world/substrate-calendar";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { moneyOf } from "@civicsmith/world/substrate-money";
@@ -110,6 +112,10 @@ export const evidenceOf = starter("slice-case-evidence", (w) => {
       demandKinds: w.demandKinds,
       clock: w.clock,
       randomness: w.randomness,
+      time: timeOf(w),
+      money: moneyOf(w),
+      dimensions: everyDimension(w),
+      bindingOf: bindingResolver(datasetsOf(w)),
       whole: w.whole,
     }),
   );
@@ -152,6 +158,7 @@ export const registersOf = starter("slice-registers", (w) => {
       reviewing: reviewingOf(w),
       withholding: withholdingOf(w),
       safety: safetyOf(w),
+      text: textKeepingOf(w),
       contents,
       entities: entitiesOf(w),
       view,
@@ -345,6 +352,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
         return slots.determined;
       },
       sees: seen,
+      restsOn: (_project, named) => named.map(() => []),
       published: (project, carried, as) => void slots.published.push([project, carried, as]),
       movedAfter: movedAfter("determined"),
     }),
@@ -437,6 +445,7 @@ export const projectsOf = starter("slice-projects", (w) => {
       entities: entitiesOf(w),
       calendar: calendarOf(w),
       money: moneyOf(w),
+      ties: tiesOf(w),
       contribute: authority.contribute,
       owners: authority.owners,
       activeMember: authority.activeMember,

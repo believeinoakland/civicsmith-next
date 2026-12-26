@@ -83,6 +83,7 @@ import {
   watchMarks as watchMarksImpl,
 } from "./src/declare.ts";
 import { notesExpungedUnderHold as notesExpungedUnderHoldImpl } from "./src/flags.ts";
+import { linksSeen as linksSeenImpl } from "./src/links.ts";
 import { marksReader as marksReaderImpl } from "./src/marks.ts";
 import { WATCHES_READINGS as WATCHES_READINGSImpl, watchesRebuild as watchesRebuildImpl } from "./src/readings.ts";
 import {
@@ -543,9 +544,9 @@ export const secondLooks: Op<
  *
  *  Any member who contributes and may see the item may, their own words or another's. While a litigation hold on the
  *  item stands, or it cannot be told, the confidential ground is refused; so it is, while any hold stands in the team,
- *  for an item that belongs to no project, an entity among them. The other grounds proceed, the tombstone saying that a
- *  hold stood; a lawful demand only of a kind an active profile lists. Admitted to a member's session. Rung: terminal;
- *  it can never be undone. */
+ *  for an item that is no document and belongs to no project, an entity among them. The other grounds proceed, the
+ *  tombstone saying that a hold stood; a lawful demand only of a kind an active profile lists. Admitted to a member's
+ *  session. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -682,6 +683,17 @@ export const dutyTold: (
   member: Actor,
   duty: Id<string>,
 ) => { readonly until: string; readonly since: Instant } | null = dutyToldImpl;
+
+/** Takes the handle, the call's context and links, and answers those of them that the call may see, taken back or not,
+ *  in the order given: at once, in a call of any class. A link is seen here by whoever `planWatches` would show it to
+ *  while it stood, so for a link that stands the two say the same. One left out may be one that the call may not see,
+ *  one never made, or one whose watch or plan is gone from the record; the answer never says which. A watch that has
+ *  ended leaves its link as it was, for as long as the watch's owner shows it; once the watch is expunged or deleted,
+ *  so that its owner holds it no longer, the link is answered to nobody. It is for a package that kept links by their
+ *  ids and tells of them later. */
+// canon:m3nb22 — A count is a disclosure
+export const linksSeen: (watches: Watches, ctx: CallContext, links: readonly WatchLinkId[]) => readonly WatchLinkId[] =
+  linksSeenImpl;
 
 /** What this package tells of one thing a search or a browse lists: whether the caller watches it, and its open flag
  *  for a second look, with who raised it, when and their note, `null` for none. Of a note expunged `note` is `null` and

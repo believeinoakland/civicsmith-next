@@ -25,7 +25,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { OutsideReader, RestingReader } from "@civicsmith/kernel-passages";
+import type { despiteHold, OutsideReader, RestingReader } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -109,6 +109,7 @@ import {
   usesOfPower as usesOfPowerImpl,
   withdrawObligation as withdrawObligationImpl,
 } from "./src/declare.ts";
+import { obligationsExpungedUnderHold as obligationsExpungedUnderHoldImpl } from "./src/expunged.ts";
 import { obligationsChangedAfter as obligationsChangedAfterImpl } from "./src/feed.ts";
 import {
   bindingReader as bindingReaderImpl,
@@ -120,6 +121,7 @@ import {
   obligationOf as obligationOfImpl,
   obligationRests as obligationRestsImpl,
   occurrenceAt as occurrenceAtImpl,
+  occurrencesFor as occurrencesForImpl,
   overdueNoticed as overdueNoticedImpl,
   overdueNow as overdueNowImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
@@ -128,6 +130,7 @@ import {
   registerTriggerSource as registerTriggerSourceImpl,
   startedBy as startedByImpl,
   stateKnownOn as stateKnownOnImpl,
+  transitionsFor as transitionsForImpl,
 } from "./src/handle.ts";
 import { OBLIGATIONS_READINGS as OBLIGATIONS_READINGSImpl } from "./src/readings.ts";
 import { dutiesOutside as dutiesOutsideImpl, dutiesResting as dutiesRestingImpl } from "./src/resting.ts";
@@ -241,7 +244,12 @@ export type RegistrationRefused = "registration_refused";
  *  most 200 instances of their triggers a firing, within its budget, and on from there at the next, so that a pass over
  *  any number of events is whole and no firing is long; an event it has not come to yet, or could not read, gets no
  *  transition, no "Noticed" and no live deadline until it does, while members' reads still derive it, and
- *  `occurrencesOf` says so as `transitions` unread); registers its work kinds (a proposed obligation, a proposed power)
+ *  `occurrencesOf` says so as `transitions` unread) and `obligations-expunged` (once a document is expunged, it takes out
+ *  what was read from it, which nobody is shown by then: of an obligation that cites it, by a passage or its matter, all
+ *  but who did what to it, when and why; and each recorded change with a day read there. Where the document is
+ *  the text that the obligation was adopted from, its clause's or that of a norm it names, what a member adopted stays, in the words it has, with what was matched to
+ *  it and recorded of it, and only where the passages cited there stood goes: `ObligationVersion`); registers its work
+ *  kinds (a proposed obligation, a proposed power)
  *  with `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:7sqce2 — An office's powers are among what the one exploration walks, each hop cited and graded
@@ -255,6 +263,17 @@ export const startObligations: (
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly kernel?: string; readonly kernelCode?: string }
 > = startObligationsImpl;
+
+/** A position in what `obligationsExpungedUnderHold` tells. */
+export type ObligationsUnderHold = Branded<number, "ObligationsUnderHold">;
+
+/** What so went though a hold stood, for the package that keeps the holds: `despiteHold` of `kernel/passages`. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const obligationsExpungedUnderHold: (
+  obligations: Obligations,
+  after: ObligationsUnderHold | null,
+  limit: number,
+) => ReturnType<typeof despiteHold<ObligationsUnderHold>> = obligationsExpungedUnderHoldImpl;
 
 // ---- the slots obligations declares ----
 
@@ -308,12 +327,15 @@ export type TriggerAsk = {
 };
 
 /** One item of a trigger source that sets an occurrence running: its id (the source's own), its date (`null` when
- *  placed nowhere), its label and, where the source states one, the grade of how that date was established. */
+ *  placed nowhere), its label and, where the source states one, the grade of how that date was established. `documents`
+ *  names each document that the date or the label was read from, left out only where there is none: a change recorded with
+ *  them goes once one of these is expunged. */
 export type TriggerItem = {
   readonly ref: Id<string>;
   readonly when: AsJson<DateTime> | null;
   readonly label: string | null;
   readonly grade?: Grade;
+  readonly documents?: readonly Id<string>[];
 };
 
 /** A source of triggers: takes the call's context and what is asked, and answers its items in the window, or the one
@@ -397,8 +419,13 @@ export type PassageUndetermined = { readonly passage: CitedPassage } & Unchecked
 
 /** One version of an obligation: its number (1 is its adoption), its fields, those of the passages it cites that the
  *  record could not place when each was first cited (none where it could place every one), with, on the first version of
- *  one adopted from a proposal, the passage the proposal was read from where it could not be placed; the reason for a
- *  revision (`null` for the first), who made it and when. Every version is kept. */
+ *  one adopted from a proposal, the passage the proposal was read from where it could not be placed, each only where the
+ *  call may see its document; the reason for a
+ *  revision (`null` for the first), who made it and when. Every version is kept. A passage in the text that the
+ *  obligation was adopted from, its clause's or that of a norm it names, once the record holds that document no more, names it whole (an extent of kind `document`), to who
+ *  could see it; a revision that keeps such a passage, that document as its matter, or a clause or a money fact that
+ *  stood there, is refused as one that names any not held. */
+// canon:te0cnm — An obligation adopted from the text of a norm or a contract stays once the team's copy of that text is expunged
 export type ObligationVersion = {
   readonly version: number;
   readonly fields: ObligationFields;
@@ -763,6 +790,16 @@ export const occurrencesOf: Op<
   "look"
 > = occurrencesOfImpl;
 
+/** Takes the handle, the call's context and what `occurrencesOf` takes, and answers as that does, whatever the call's
+ *  class. Internal: read by packages that look by themselves for whether an occurrence came. */
+// canon:4ahvgz — Every read of occurrences names the date it is read as of
+// canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
+export const occurrencesFor: (
+  obligations: Obligations,
+  ctx: CallContext,
+  ask: { readonly obligation: string; readonly asOf: string; readonly from: string | null; readonly to: string | null },
+) => Promise<Outcome<Occurrences, ArgumentsMalformed | DateMalformed | ObligationUnknown>> = occurrencesForImpl;
+
 /** The occurrence named is not one the obligation derives. */
 export type OccurrenceUnknown = "occurrence_unknown";
 /** The occurrence named was not found, and it cannot be said to be none of the obligation's, since what starts them could
@@ -926,10 +963,31 @@ export const transitionsOf: Op<
   "look"
 > = transitionsOfImpl;
 
+/** Takes the handle, the call's context and what `transitionsOf` takes, and answers as that does, whatever the call's
+ *  class: only what that call may see. What was recorded of an occurrence is answered though the obligation, rewritten
+ *  since, no longer gives it, when `occurrenceAt` answers it as unknown. Internal: read by packages that look by
+ *  themselves for when an occurrence's state changed. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
+// canon:m3nb22 — A count is a disclosure
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const transitionsFor: (
+  obligations: Obligations,
+  ctx: CallContext,
+  ask: {
+    readonly obligation: string | null;
+    readonly occurrence: string | null;
+    readonly knownOn: string | null;
+    readonly after: string | null;
+    readonly limit: number;
+  },
+) => Promise<Outcome<Page<Transition>, ArgumentsMalformed | DateMalformed | ObligationUnknown | PositionMalformed>> =
+  transitionsForImpl;
+
 /** Takes the handle, the call's context, an obligation, an occurrence's key and a calendar day, and answers the state
  *  recorded as known on that day (the latest transition recorded on or before it that the call may see), or `null`
  *  when none was recorded, an occurrence just derived included.
- *  Read by `slice/plans`, whose plan step in a project waits on it by date; no write crosses scopes. */
+ *  A plan step in a project can wait on it by date; no write crosses scopes. */
 // canon:3w3fb6 — A recorded change of state commits in the obligations' own scope, and a plan step reads it by date
 // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
 export const stateKnownOn: (
@@ -1007,7 +1065,9 @@ export const overdueNow: (
 export type ObligationPosition = Branded<number, "ObligationPosition">;
 
 /** What was done to an obligation, and when: it was revised or withdrawn, or a change of an occurrence's state was
- *  recorded, `occurrence` being that occurrence's key and else `null`. */
+ *  recorded, `occurrence` being that occurrence's key and else `null`. One that nobody is answered any more, since
+ *  something it rests on is held no more, is told once as withdrawn, whether or not it was withdrawn before; and an
+ *  occurrence as a change recorded, where one recorded before went with a document that was expunged. */
 export type ObligationChanged = {
   readonly position: ObligationPosition;
   readonly obligation: ObligationId;

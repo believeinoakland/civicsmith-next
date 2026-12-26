@@ -1,7 +1,10 @@
 // Money's tables in the meaning scope, under no project. Every row is team data a whole-store purge clears; a fact is
 // never updated in place but by the position of its withdrawal in the feed; the withdrawal and the attestations are
 // written beside it. A fact keeps the document whose sight it follows (its passage's, or the root of the facts it rests
-// on), so a read applies that sight at each call.
+// on), so a read applies that sight at each call. What any row holds of a document's words, or where they stood, is taken
+// out once that is expunged (`src/expunged.ts`), and a column that comes to hold any joins there; no fact goes, since what
+// else names one can't be told.
+import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -30,7 +33,9 @@ const table = (
  *  recorded while asking; who recorded it and when; whether the machine wrote it; the positions of its recording and of
  *  its withdrawal in the feed (`feed.ts`), `null` for what was done before there was one, which the feed places as it is
  *  read; and the standing it was recorded with (`standing.ts`): its name, why it is undetermined, the source's words, and
- *  their passage (as JSON), all `null` where nobody said, so that a fact from a table asks the table's at each read. */
+ *  their passage (as JSON), all `null` where nobody said, so that a fact from a table asks the table's at each read. One
+ *  whose document was expunged holds a figure of `null`, no parties, and that document alone as its source and sight; the
+ *  position of its withdrawal is then that of its removal, which the feed doesn't tell. */
 // canon:m6baa1 — Money fact
 // canon:1cztmj — The team's money is never marked as the team's, and there is no separate ledger of it
 export const FACT = table(
@@ -198,6 +203,10 @@ export const PROPOSAL = table(
   ),
 );
 
+/** How far the record's feed was read, and each document something is held of that was expunged. */
+export const EXPUNGED = declareExpungedTables();
+export const GONE = EXPUNGED.gone;
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   FACT,
   CONCERN,
@@ -210,4 +219,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   SET_ACT,
   FUND_TYPE,
   PROPOSAL,
+  EXPUNGED.read,
+  GONE,
 ]);

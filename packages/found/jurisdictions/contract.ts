@@ -8,12 +8,14 @@ import {
   contactCutter as contactCutterImpl,
   contactFinder as contactFinderImpl,
   hasLeftOut as hasLeftOutImpl,
+  headingLabel as headingLabelImpl,
   PHONE_LEFT_OUT as PHONE_LEFT_OUT_IMPL,
 } from "./src/contacts.ts";
 import { get as getImpl, list as listImpl } from "./src/held.ts";
 import { rereadDue as rereadDueImpl } from "./src/horizon.ts";
 import { languageWords as languageWordsImpl } from "./src/languages/words.ts";
 import { legislativeSystems as legislativeSystemsImpl } from "./src/legislative.ts";
+import { bodyLevel as bodyLevelImpl } from "./src/levels.ts";
 import * as lists from "./src/lists.ts";
 import { localityReader as localityReaderImpl } from "./src/localities.ts";
 import { federalCampaignFinance } from "./src/profiles/every-place.ts";
@@ -33,7 +35,59 @@ export type ViewId = string & { readonly __brand: "ViewId" };
 /**
  * A jurisdiction profile: its identity, then its sections, each plain data whose every fact names its basis. Only a
  * profile `validate` has passed has the sections' shape; this type promises the identity alone.
+ *
+ * Whose body a fact is for is said by level: `federal`, `state`, `county`, `city` or `district`. A records law says whom
+ * it binds in `binds`, `{levels, text, citation, status, basis}`, `text` telling it to a reader with what the law leaves
+ * out; the venue of a kind of action, with its receipt rule, cutoff and hours, and a deadline say it in `bodies`, a
+ * list of levels. Of a body of another level they tell nothing; and where the level of the body isn't known, they hold
+ * only if they are for every body that the kind's records laws bind. Else what holds is undetermined, unless another
+ * entry says it. A profile whose kind names a records law always says all of this for it, that law's `binds` included.
+ * An entry that says nothing, there being no such law or the profiles of a view disagreeing, doesn't tell whose it is.
+ *
+ * No two records laws of a kind bind no body in common, its venue and deadlines are for no body that none of them binds,
+ * and a deadline that is a law's `response` is for none that law doesn't bind: `validate` refuses it (`laws_apart`), and
+ * where it comes of combining profiles, the view withholds the kind's `laws`. So a request to a federal agency is a kind
+ * of its own, `federal_records_request` in the profile of Oakland and Alameda. A kind is a records request if it is
+ * `records_request` or its `shape` says `records_request`, never by its word alone; it goes by the laws, stages,
+ * deadlines, guide and templates of its own entry.
+ *
+ * On whose closed days a request waits is said by the venue's `receipt`: its `closures` names the closure list by which
+ * the next business day is told, for its rule and for what comes after the venue's `cutoff` alike, whatever list the
+ * deadline is counted on; a venue with a `cutoff` always has a `receipt`. Each of the two says who sets it, in `set_by`:
+ * `law`, or the `body` by a rule of its own, which doesn't settle from which day the law counts. A deadline's `amended`
+ * text that counts business days without saying whose has `business_days: "unstated"`: its `closures` are then one
+ * reading, and the body's own closed days another.
+ *
+ * Whose practice a deadline's `observed` is, is said by its `bodies`, levels among the deadline's own, always where the
+ * deadline is for more than one; one that says nothing is the practice of the deadline's single level. It is no other
+ * body's practice, and where the level of the body isn't known, it holds as a venue does; where the deadline doesn't say
+ * whom it is for either, whose it is isn't known.
+ *
+ * Three more facts say whose they are. The days that minutes may take (`practice`, `minutes_due_days`) have `bodies`
+ * always, and hold as a venue does. A system that publishes the meetings and records of the bodies of some levels alone
+ * says so in its `bodies`. A fiscal year (`fiscal_year`) is of the body named in `body`; or of every body of the level
+ * named in `level`, which such an entry has in place of `body`; or, where `body` is `*`, of each body of the levels in
+ * its `bodies` that no other entry names, and it is the one taken where nobody is named. No level is in two of them, in a
+ * view either: where one profile gives a level's year by its `level` and another by its `*`, the two are compared, and the
+ * view has the level's own entry, or, where they differ, neither, with the conflict `fiscal_year[<level>]`.
+ *
+ * A deadline whose last day the law moves past a day on which the office asked is itself closed all day says by whose
+ * list that is told, in `office_closures`: for each group of levels (`bodies`) its closure list (`closures`), with the
+ * law's `citation`. Such a last day moves past those days and past the ones of the deadline's own `closures`. A level in
+ * none of them has its closed days held nowhere, so a last day for it isn't certain: it may be a later one.
+ *
+ * A venue that is one of the profile's own offices says which in `office`, `{role, body}`, as its entry in
+ * `counterparties` does. One that names none is no office that the profile lists, whatever its `name` is like. In a view
+ * it holds one value, as the venue's hours do, with the profiles that gave it.
+ *
+ * A venue that a profile can't know has, in place of `name` and `how`, `undetermined`, the reason in words, with its
+ * `citation`. A deadline whose count may start later than the receipt it is counted from has `start_delay`,
+ * `{days, count, when, citation}`: by how many days at most, and when. Its date is then between the one counted from
+ * the receipt and the one counted from the last day it may start.
  */
+// canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+// canon:8ghvb1 — Undetermined is a first-class answer
 export interface Profile {
   readonly id: ProfileId;
   readonly name: string;
@@ -104,7 +158,7 @@ export type ProfileFaultCode =
   | "unknown_vocabulary"
   /** A code's copy is not one of the copies. */
   | "copy_unknown"
-  /** A law level, or an office's level, outside its list. */
+  /** A law's level, an office's, or a level of the bodies a fact is for, outside its list. */
   | "level_unknown"
   /** A standard source's kind outside its list. */
   | "source_kind_unknown"
@@ -127,6 +181,10 @@ export type ProfileFaultCode =
   | "tier_invalid"
   /** A kind's law names no records law or standard source of this profile; a contracts source is none. */
   | "law_unknown"
+  /** Two records laws of a kind bind no body in common; its venue or a deadline of it is for a body that none of them
+   *  binds, or a law's `response` for one that law doesn't bind; or such a law, venue or deadline doesn't say whose
+   *  body it is for. */
+  | "laws_apart"
   /** A template lacks what says where it comes from: who wrote it, whoever else had a hand in it, its reviews and what
    *  each names, its sources, or its basis; or it names who approved it without the day, or the day alone. That nobody
    *  approved or reviewed it is no fault. */
@@ -165,6 +223,8 @@ export type ProfileFaultCode =
   | "hours_invalid"
   /** A venue's cutoff, outages or receipt rule are malformed. */
   | "channel_invalid"
+  /** A venue's office is not given as the role and body of a counterparty of this profile. */
+  | "office_unknown"
   /** A weekend is malformed or leaves no day open. */
   | "weekend_invalid"
   /** The day a week begins on is malformed or no weekday. */
@@ -234,15 +294,15 @@ export type ConflictCode =
   | "time_zone"
   /** The records-request help. */
   | "records_help"
-  /** A records law's stages, first-request window, or who may request under it. */
+  /** Whom a records law binds, its stages, its first-request window, or who may request under it. */
   | "records_laws"
   /** A document family's label, cite or normal form (the family is dropped), a source's level or sector, or a
    *  contracts source's publication mark (the mark is withheld). */
   | "standard_sources"
   /** An office's oversight mark, hours, zone, identifiers, parent organization or body-variant key. */
   | "counterparties"
-  /** A kind's tier, venue, template, advisory note, evidence standard, shape, whether it follows a procedure (`null` for
-   *  a profile that does not say it follows none), or a venue's fact or channel. */
+  /** A kind's records laws, where profiles name some that bind no body in common; its tier, venue, template, advisory note, evidence standard, shape, whether it follows a procedure (`null` for
+   *  a profile that does not say it follows none), or a venue's office, fact or channel. */
   | "action_kinds"
   /** A field of a deadline. */
   | "deadlines"
@@ -449,6 +509,20 @@ export const lawLevels = lists.lawLevels;
 /** A level a law is made at. */
 export type LawLevel = (typeof lawLevels)[number];
 
+/** The levels a body is at. */
+export const bodyLevels = lists.bodyLevels;
+/** A level a body is at. */
+export type BodyLevel = (typeof bodyLevels)[number];
+
+/**
+ * The level of the body of that name, whatever its capitals: the one that the view's offices (`counterparties`, by their
+ * `body`) and the issuers of its sources (`standard_sources`) all give it. Null where none names it, or they differ: the
+ * level of a body that it is part of isn't taken for its own. Never throws.
+ */
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const bodyLevel: (view: View, name: string) => BodyLevel | null = bodyLevelImpl;
+
 /** The kinds of phrasing a profile adds to Civicsmith's own lists. */
 export const phrasingKinds = lists.phrasingKinds;
 /** A kind of phrasing a profile adds to Civicsmith's own lists. */
@@ -533,13 +607,12 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  between them; it takes the fewest words it fits. A letter and its mark are one character, however the heading or the
  *  pattern writes them. To a word of counting `#` and `%` are words too.
  *
- *  Seven more, `UNMEASURED` too, tell `contactFinder` what digits beside them are: what names a parcel of land's
+ *  Six more, `UNMEASURED` too, tell `contactFinder` what digits beside them are: what names a parcel of land's
  *  number right before it, "APN" or "parcel no." (`parcel_words`); what says that a telephone number stands right after
  *  it or, in parentheses, right before, "tel", "mobile", "call", or "reach her at", its other words among it
  *  (`phone_words`); what says so right after digits with no parentheses, "612 345 678 mobile" (`phone_after_words`);
  *  what says so by a colon after it or by its brackets, "home: 612 345 678", "612 345 678 (h)" (`phone_side_words`);
- *  the abbreviations and labels that say so in any of these places, "mob" (`phone_short_words`), and those of them that
- *  name figures too, so that round thousands beside them are none, "res" (`phone_figure_words`); and what names a number
+ *  the abbreviations and labels that say so in any of these places, "mob" (`phone_short_words`); and what names a number
  *  of another kind right before it, as a case's, an account's or a permit's (`reference_words`), "case no." or "permit
  *  number". */
 // canon:r36beb — "Find in this", and browse
@@ -778,36 +851,35 @@ export type ContactFinder = {
  * `phone_side_words`, with a colon before the digits or in brackets on either side of them, "home: 612 345 678", "(m)
  * 612 345 678", "612 345 678 (work)", and so any other word for a telephone in brackets; and a word of
  * `phone_after_words` right after them on their line, with a blank or one sign between, "612 345 678 mobile", unless
- * digits follow that word, which it then speaks for. A capital with no colon is none right after "-", an initial
- * ("P.C."), a figure of one to four digits, or what a letter names one of ("Lot C", "Section C"). Whatever the sign,
- * but for a letter with a colon, which takes digits of any shape, these are none by theirs: a postal code with four
- * digits more, "94612-2034", before a word in brackets too, but not "11 91234-5678", a number of Brazil's; years and
- * spans of them; two clock hours that a dash joins, "0900-1700"; a range of two fives less than 2,000 apart, or of two
- * fours that begin with 1 or 2 and are less than 100 apart, the lower first; a court's docket, "22-01234"; a figure with one decimal point; and a section of a code,
- * "17.128.110". But for these, what is no telephone's can't be told from one and is marked: a name's initial and a sum
- * or an employee's number after it, "Lee, Pat M. 1234567"; a row such as "F 100 200 300"; "W 1 234 567"; "1 234 567
- * fax". And "no." or "number" is a sign before 7 digits or more where a line, a comma, a colon, a parenthesis or a word
- * such as "her" or "new" stands before it, "Pat Lee, no. 612 345 678", but where a docket's number or a year begins
- * them; so an identifier that nothing right before it names is marked, "Smith v. Jones, No. 21-1234567".
+ * digits follow that word, which it then speaks for; "telephone" and "cellular" are such only where no other word
+ * follows, as in code titles. A capital with no colon is none right after "-", an initial ("P.C."), a figure of one
+ * to four digits, or what a letter names one of ("Lot C", "Section C"). Whatever the sign, but for a letter with a
+ * colon, which takes digits of any shape, these are none by theirs: a postal code with four digits more, "94612-2034",
+ * before a word in brackets too, but not "11 91234-5678", a number of Brazil's; years and spans of them; two clock
+ * hours that a dash joins, "0900-1700"; a range of two fives less than 2,000 apart, or of two fours that begin with 1
+ * or 2 and are less than 100 apart, the lower first; a court's docket, "22-01234"; a figure with one decimal point; and
+ * a section of a code, "17.128.110". But for these, what is no telephone's can't be told from one and is marked: a
+ * name's initial and a sum or an employee's number after it, "Lee, Pat M. 1234567"; a row such as "F 100 200 300"; "W 1
+ * 234 567"; "1 234 567 fax". And "no." or "number" is a sign before 7 digits or more where a line, a comma, a colon, a
+ * parenthesis or a word such as "her" or "new" stands before it, "Pat Lee, no. 612 345 678", but where a docket's
+ * number or a year begins them; so an identifier that nothing right before it names is marked, "Smith v. Jones, No.
+ * 21-1234567".
  *
- * By an abbreviation or a label, 7 digits or more beside it are a number, as by any slighter sign and but for the same
- * shapes, however round they are: "mob. 612 345 678", "mob. 5512000", "mob. 5550 1200". So what a bid asks for its
- * mobilization is marked too, "Mob. 1250000" or "Mob. 12500 13000", until a member says that it is no number. Those of
- * `phone_short_words` mean a telephone first: "mob", "cel", "teleph", "phn", "sms", "txt", "facsimile", "TTY", "TDD",
- * and "ph" after the digits; "hm", "wk", "ofc" and "residence" with a colon or in parentheses; and "contact",
- * "contacts", "contact details" and, where a line or an item begins, "off" with a colon. Those of `phone_figure_words`
- * name figures as well: "tele", a budget's line, and "fx"; "hp" and "res" with a colon or in parentheses; and with a
- * colon "cells", "O" and "D" before digits in groups or nine or more, and "WA", a state too, before 8 digits or more.
- * Beside these alone, round thousands are none: one sum or several with blanks between, each of 8 digits at most that
- * end in 000, run together or as "1 250 000" is, "Tele. 1250000", "WA: 125000 130000"; other figures there are marked,
- * "Tele. 12540 13215".
+ * By an abbreviation or a label that can mean a telephone (`phone_short_words`), whatever else it means, 7 digits or
+ * more beside it are a number, as by any slighter sign and but for the same shapes, however round they are: "mob. 612
+ * 345 678", "mob. 5512000", "Tele. 5550 1200". So what a bid asks for its mobilization, a budget's line, votes and a
+ * state's count are marked too, "Mob. 1250000", "Tele. 12500 13000", "D: 5512345", "WA: 7705310", until a member says
+ * that they are no number. These are "mob", "cel", "tele", "teleph", "phn", "sms", "txt", "facsimile", "fx", "TTY",
+ * "TDD", and "ph" after the digits; "hm", "wk", "ofc", "residence", "res", "hp" and "cells" with a colon or in
+ * parentheses; "O", "D" and "WA" with a colon before the digits, or alone in parentheses; and with a colon "contact",
+ * "contacts", "contact details" and, where a line or an item begins, "off".
  *
  * Those that need no colon stand before the digits, with a point, a blank, a colon, "is" or a sign between, or a line's
  * end; in parentheses or brackets on either side, with up to two words before them there and one after, "612 345 678
  * (mob, evenings)", "(Pat mob)"; or right after the digits: "mob" and "cel" whatever follows but a word such as
- * "violence" or "members", and the others where no other word follows, "612 345 678 mob. Call after 5." None of those
- * that take a colon or parentheses is one beside a year and more after a dash, "Res: 2023-0512". "Cel. 91234-5678" is a
- * number, not a postal code.
+ * "violence" or "members", and the others where no other word follows, "612 345 678 mob. Call after 5." "Res" is none
+ * beside a year and more after a dash, a resolution's number, "Res: 2023-0789", nor "D" before a date as a PDF file
+ * writes it, "D:20190304". "Cel. 91234-5678" is a number, not a postal code.
  *
  * By its shape alone: 9 to 12 digits that begin with 0, run together, or in groups of two or more, as "06 12 34 56 78",
  * "020 7946 0958", "(0)20 7946 0958", "030 1234 567", "0171/1234567", "(0)6 12 34 56 78", "06·12·34·56·78", "0 30 / 12
@@ -831,15 +903,15 @@ export type ContactFinder = {
  * as above ("0 6 12 34 56 78", "0 171 1234567"); groups parted by a sign not named here, "06_12_34_56_78"; digits right
  * after a letter, "M0612345678"; and those named above as none. Nor are these signs of one: "home", "work", "office"
  * and "direct" with neither a colon nor brackets, "work 612 345 678", "612 345 678 home", nor the labels named above as
- * taking a colon or parentheses without them, "res 612 345 678"; "O" and "D" before fewer than nine digits run
- * together, "D: 5512345", which may be votes; "sms", "ph" and the others but "mob" and "cel" right after the digits
- * where another word follows, "612 345 678 sms alerts"; an abbreviation but "mob" with nothing between it and the
- * digits, "SMS12345678"; "MBL" and "Mbl", a parcel's map, block and lot, "CP", a capital project, and "bus", a route,
- * whatever stands with them; a small letter with a point, "c. 1234567"; any label that isn't named here; "telephone"
- * and "cellular" right after the digits with no brackets, "612 345 678 telephone", for a budget's line and a code's
- * title begin so; a small letter before them, "m 612 345 678", and any letter after them, with neither; a slighter sign
- * beside digits of a shape named above, "M 6123.4567" and "T 2123-2245" among them; "no." or "number" after any other
- * word, "Pat Lee no. 612 345 678"; or one with more between than the language's words allow.
+ * taking a colon or parentheses without them, "res 612 345 678"; "sms", "ph" and the others but "mob" and "cel" right
+ * after the digits where another word follows, "612 345 678 sms alerts"; an abbreviation but "mob" with nothing between
+ * it and the digits, "SMS12345678"; "MBL" and "Mbl", a parcel's map, block and lot, "CP", a capital project, and "bus",
+ * a route, whatever stands with them; a small letter with a point, "c. 1234567"; any label that isn't named here;
+ * "telephone" and "cellular" right after the digits where another word follows, "612 345 678 telephone services", for a
+ * budget's line and a code's title begin so; a small letter before them, "m 612 345 678", and any letter after them,
+ * with neither; a slighter sign beside digits of a shape named above, "M 6123.4567" and "T 2123-2245" among them; "no."
+ * or "number" after any other word, "Pat Lee no. 612 345 678"; or one with more between than the language's words
+ * allow.
  *
  * Ten digits with no 0 before them, no country code and no word that can't be a North American number are none,
  * where nothing more is joined to them: those run together or with the area code in parentheses whose area code
@@ -886,6 +958,16 @@ export type ContactCutter = {
  *  same text under the same view alike. Never throws. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const contactCutter: (view: View) => ContactCutter = contactCutterImpl;
+
+/** Takes the heading of a table's column, and returns what is put right before a cell of that column so that
+ *  `contactFinder` and `contactCutter` read the heading as the words beside it: "– Home: " for "Home", so that they find
+ *  a number in "– Home: 612 345 678" which they don't find in "612 345 678". A heading alone over a column is a label,
+ *  so it is written with a colon; and it begins no line, so "Number" or "No." alone, which may be over any numbers, says
+ *  nothing of a telephone. Its figures are left out ("Phone 2"), since they would be read as the number's, and words run
+ *  together are parted ("cell_phone", "homePhone"). Empty for a heading with no letter. What is found in the cell alone
+ *  is found whatever its heading says, so a caller asks of both. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const headingLabel: (heading: string) => string = headingLabelImpl;
 
 /** Whether something was left out of a text: `PHONE_LEFT_OUT` or `ADDRESS_LEFT_OUT` stands in it. */
 export const hasLeftOut: (text: string) => boolean = hasLeftOutImpl;

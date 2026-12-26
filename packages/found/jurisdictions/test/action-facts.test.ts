@@ -21,6 +21,7 @@ import {
 const FIRST: any = "oakland-alameda";
 const TEST: any = "test-port-ellery";
 const M: any = "NOT_YET_REREAD";
+const FOIA_READ = "2026-12-26 https://uscode.house.gov/us/usc/t5/s552";
 const hasError: any = (r: any, code: any, path: any) =>
   r.errors.some((e: any) => e.code === code && (path == null || e.path === path));
 const breakT: any = (fn: any) => {
@@ -1405,7 +1406,15 @@ test("The first profile's procedure guides: every route rests on a law the profi
   const guide = (kind: string) => f.procedure_guides.find((g: any) => g.kind === kind);
   assert.deepEqual(
     f.procedure_guides.map((g: any) => g.kind),
-    ["records_request", "grand_jury", "public_comment", "records_petition", "brown_act_demand", ...QUOTED],
+    [
+      "records_request",
+      "federal_records_request",
+      "grand_jury",
+      "public_comment",
+      "records_petition",
+      "brown_act_demand",
+      ...QUOTED,
+    ],
   );
   const { procedure_guides: every, ...rest } = f;
   const guides = every.filter((g: any) => !QUOTED.includes(g.kind));
@@ -1425,7 +1434,7 @@ test("The first profile's procedure guides: every route rests on a law the profi
     cited.add(citation);
   }
   for (const g of guides) {
-    assert.deepEqual([g.status, g.basis], ["researched", M], g.kind);
+    assert.deepEqual([g.status, g.basis], ["researched", g.kind === "federal_records_request" ? FOIA_READ : M], g.kind);
     for (const it of g.items)
       for (const c of it.citation.split("; ")) assert.ok(cited.has(c), `${g.kind}: ${c} is cited in the profile`);
   }
@@ -1517,7 +1526,7 @@ test("The first profile's procedure guides: every route rests on a law the profi
   for (const [kind, citation] of [
     ["records_request", "§§ 7923.000, 7923.100"],
     ["records_request", "§ 2.20.270(B)(1)"],
-    ["records_request", "§ 552(a)(6)(C)(i)"],
+    ["federal_records_request", "§ 552(a)(6)(C)(i)"],
     ["brown_act_demand", "§ 54960.1(c)(4)"],
   ] as const) {
     const it = guide(kind).items.find((x: any) => x.citation.includes(citation));
@@ -1884,7 +1893,7 @@ test("The first profile holds each sourced action fact, with its citation, or le
     assert.ok(e, x.rule || x.key);
     if (typeof x.citation === "string") assert.equal(e.citation, x.citation, x.rule || x.key);
     else assert.match(e.citation, x.citation, x.rule || x.key);
-    assert.deepEqual([e.status, e.basis], ["researched", M], x.rule || x.key);
+    assert.deepEqual([e.status, e.basis], ["researched", x.source === "usc_552" ? FOIA_READ : M], x.rule || x.key);
     for (const k of ["owed_by", "amount", "trigger"] as any[])
       if (k in x) assert.equal(e[k], x[k], `${x.rule || x.key} ${k}`);
     if ("defends" in x) assert.equal(e.defends, true, x.rule);
@@ -1940,7 +1949,11 @@ test("The first profile holds each sourced action fact, with its citation, or le
   for (const l of f.records_laws) {
     assert.ok(l.stages && l.stages.length >= 3 && l.stages.every((s: any) => s.citation), l.name);
 
-    assert.deepEqual([l.requesters.status, l.requesters.basis], ["researched", M], l.name);
+    assert.deepEqual(
+      [l.requesters.status, l.requesters.basis],
+      ["researched", l.level === "federal" ? FOIA_READ : M],
+      l.name,
+    );
   }
   const cpra = f.records_laws.find((l: any) => l.name === "California Public Records Act");
   assert.ok(
@@ -1963,17 +1976,17 @@ test("The first profile holds each sourced action fact, with its citation, or le
   const y27 = f.holidays.filter((h: any) => h.year === 2027);
   assert.deepEqual(
     y27.map((h: any) => h.list),
-    ["federal", "city", "judicial"],
+    ["federal", "federal_observed", "city", "judicial"],
   );
-  const days = y27[0].days.map((d: any) => d.date);
+  const days = y27[1].days.map((d: any) => d.date);
   for (const d of ["2027-06-18", "2027-07-05", "2027-12-24", "2027-12-31", "2027-10-11"] as any[])
     assert.ok(days.includes(d), d);
   assert.deepEqual(
-    y27[1].days.map((d: any) => d.date.slice(5)),
+    y27[2].days.map((d: any) => d.date.slice(5)),
     "01-01 01-18 02-15 03-31 05-31 06-19 07-04 07-05 09-06 09-09 11-11 11-25 11-26 12-25".split(" "),
     "the City's holidays of 2027, but the Fridays it keeps for a Saturday in sweeping its streets",
   );
-  assert.match(y27[1].citation, /18 June.*24 December.*Saturday/, "whoever reads the list is told what it leaves out");
+  assert.match(y27[2].citation, /18 June.*24 December.*Saturday/, "whoever reads the list is told what it leaves out");
   const city26 = f.holidays.filter(
     (h: any) => h.year === 2026 && (h.list === "city" || h.offices?.includes("City Council")),
   );
@@ -1987,7 +2000,7 @@ test("The first profile holds each sourced action fact, with its citation, or le
     assert.match(h.citation, /3 July/);
   }
   assert.deepEqual(
-    y27[2].days.map((d: any) => d.date.slice(5)),
+    y27[3].days.map((d: any) => d.date.slice(5)),
     "01-01 01-18 02-12 02-15 04-09 05-31 06-18 07-05 09-06 09-24 11-11 11-25 11-26 12-24".split(" "),
     "the days the Judicial Council's schedule of 2027 gives, each on the day the courts keep it",
   );

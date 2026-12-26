@@ -1,6 +1,6 @@
 // A register's source asked, as a member's own act: how big it is, and what a file of it holds. Nothing of a file is
 // kept but its sizes, and the headings and hosts by which a limit on use is known.
-import { contactFinder } from "@civicsmith/found-jurisdictions";
+import { contactFinder, headingLabel } from "@civicsmith/found-jurisdictions";
 import { type FileStretch, headingReads, type RegisterBytes, readStretch } from "@civicsmith/found-register-files";
 import { INFORMATION_ID, transportOf } from "@civicsmith/intake-capture";
 import { type AddressCode, fetchAddress, type OwnHost, readPublicAddress, type Served } from "@civicsmith/intake-fetch";
@@ -502,6 +502,7 @@ function foundIn(now: Now, { stretch, hosts, at }: Looked): C.RegisterFound {
         headingReads(now.view, heading) ??
         cellsRead(
           finder,
+          heading,
           rows.map((cells) => cells[i] ?? ""),
         ),
     })),
@@ -509,12 +510,22 @@ function foundIn(now: Now, { stretch, hosts, at }: Looked): C.RegisterFound {
     readsStreets: finder.readsStreets,
   };
 }
-/** What a column's first cells read as: a contact, where most of those that hold anything hold one of that kind. */
+/** What a column's first cells read as: a contact, where most of those that hold anything hold one of that kind, by
+ *  themselves or with the column's heading before them. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-function cellsRead(finder: ReturnType<typeof contactFinder>, cells: readonly string[]): "address" | "phone" | null {
+function cellsRead(
+  finder: ReturnType<typeof contactFinder>,
+  heading: string,
+  cells: readonly string[],
+): "address" | "phone" | null {
+  const label = headingLabel(heading);
   const filled = cells.filter((cell) => cell.trim() !== "");
   const holding = (is: "phone" | "street_address"): number =>
-    filled.filter((cell) => finder.in(cell).some((place) => place.is === is)).length;
+    filled.filter((cell) =>
+      [cell, label + cell].some((text, i) =>
+        finder.in(text).some((place) => place.is === is && place.from >= (i === 0 ? 0 : label.length)),
+      ),
+    ).length;
   if (holding("street_address") * 2 > filled.length) return "address";
   return holding("phone") * 2 > filled.length ? "phone" : null;
 }

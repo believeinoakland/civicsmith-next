@@ -15,6 +15,7 @@ import {
 } from "@civicsmith/slice-register-imports";
 import { REGISTER_LIST_PACKAGE, REGISTERS_BUNDLES, startRegisterList } from "@civicsmith/slice-register-list";
 import { REGISTERS_PACKAGE, rowPlaces, startRegisters } from "@civicsmith/slice-registers";
+import { bindingResolver } from "@civicsmith/substrate-datasets";
 import { registerPositionReader, registerProjectConcerns } from "@civicsmith/substrate-organisations";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value, type World } from "@civicsmith/world";
@@ -25,6 +26,7 @@ import { fetchingOf } from "@civicsmith/world/intake-fetch";
 import { safetyOf } from "@civicsmith/world/intake-file-safety";
 import { sourcesOf } from "@civicsmith/world/intake-sources";
 import { credentialsOf } from "@civicsmith/world/kernel-credentials";
+import { everyDimension } from "@civicsmith/world/kernel-dimension";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { biasOf } from "@civicsmith/world/slice-bias";
 import { contentsOf } from "@civicsmith/world/slice-content";
@@ -32,7 +34,7 @@ import { contradictionsOf } from "@civicsmith/world/slice-contradiction";
 import { inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
 import { looksOf } from "@civicsmith/world/slice-looks";
 import { publicationOf, publicDocketOf } from "@civicsmith/world/slice-publication";
-import { analysisOf } from "@civicsmith/world/substrate-analysis";
+import { analysisOf, datasetsOf } from "@civicsmith/world/substrate-analysis";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { moneyOf } from "@civicsmith/world/substrate-money";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
@@ -82,6 +84,10 @@ export const evidenceOf = starter("slice-case-evidence", (w) => {
       norms: normsOf(w),
       obligations: obligationsOf(w),
       ties: tiesOf(w),
+      time: timeOf(w),
+      money: moneyOf(w),
+      dimensions: everyDimension(w),
+      bindingOf: bindingResolver(datasetsOf(w)),
       contribute: authority.contribute,
       position: authority.position,
       activeMember: authority.activeMember,
@@ -138,6 +144,7 @@ export const registersOf = starter("slice-registers", (w) => {
       record: own.record(),
       list,
       gathering: gatheringOf(w),
+      text: textKeepingOf(w),
       contents,
     }),
   );
@@ -160,6 +167,7 @@ export const registersOf = starter("slice-registers", (w) => {
       fetching: fetchingOf(w),
       provenance: provenanceOf(w),
       looks: looksOf(w),
+      text: textKeepingOf(w),
       acts: {} as never,
       following: {} as never,
       position,
@@ -184,6 +192,10 @@ export type Slots = {
   moved: { outward: number; determined: number };
   /** Whether what a slot gave was removed for good. */
   gone: boolean;
+  /** The words of the second slot that a case was last asked about by. */
+  words: readonly object[];
+  /** What each determination and outcome rests on. */
+  restsOn: ReturnType<C.DeterminationsForCases["restsOn"]>[number];
   /** Whether nobody may be told of what the slots give. */
   hides: boolean;
   /** What the package that keeps outcomes was told is published, and whether it can be told at all. */
@@ -209,6 +221,8 @@ export const slotsOf = starter(
     determined: NOTHING_DETERMINED,
     moved: { outward: 0, determined: 0 },
     gone: false,
+    words: [],
+    restsOn: [],
     hides: false,
     published: [],
     isAway: false,
@@ -293,11 +307,15 @@ export const checksOf = starter("slice-case-checks", (w) => {
     C.registerDeterminations(checking, {
       read: async () => slots.determined,
       sees: seen,
+      restsOn: (_project, named) => named.map(() => slots.restsOn),
       published: (project, carried, as) => {
         if (slots.isAway) throw new Error("it can't be told");
         slots.published.push([project, carried, as]);
       },
-      movedAfter: movedAfter("determined"),
+      movedAfter: (project, of, after) => {
+        slots.words = of.words;
+        return movedAfter("determined")(project, of, after);
+      },
     }),
   );
   return checking;

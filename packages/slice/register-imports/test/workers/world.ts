@@ -46,6 +46,7 @@ import {
   REGISTERS_BUNDLES,
   type RegisterRead,
   type RegisterStated,
+  type RegisterWord,
   registerRead,
   startRegisterList,
 } from "@civicsmith/slice-register-list";
@@ -71,7 +72,17 @@ import {
 } from "@civicsmith/slice-registers";
 import { linksTo, registerTextReader } from "@civicsmith/substrate-ties";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { at, world as begin, bytesOf, packageName, SCHEDULER, starter, value, type World } from "@civicsmith/world";
+import {
+  at,
+  world as begin,
+  bytesOf,
+  keptOf,
+  packageName,
+  SCHEDULER,
+  starter,
+  value,
+  type World,
+} from "@civicsmith/world";
 import { credentialsOf } from "@civicsmith/world/kernel-credentials";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { looksOf } from "@civicsmith/world/slice-looks";
@@ -124,7 +135,15 @@ const fetches = starter("fetch", (w) => {
       browser,
       settings: { appetitePerMinute: 60 },
       clock: w.clock,
-      randomness: w.randomness,
+      randomness: {
+        fill: (bytes: Uint8Array): void => {
+          w.randomness.fill(bytes);
+          // Four bytes are a chance drawn, the first the greatest part of it: the gap after a request is then never so
+          // short that a case's requests spend the host's allowance, nor that a service with a slow pace of its own
+          // is asked again at once where a case has it held off.
+          if (bytes.length === 4) bytes[0] = 128;
+        },
+      },
     }),
   );
   return { fetching, browser, sources };
@@ -277,6 +296,7 @@ const contents = starter("content", (w) => {
     pdf: null,
     ocr: null,
     build: "build-1",
+    kept: () => keptOf(w).texts(),
     view: () => w.jurisdiction().view,
     contribute: w.authority.contribute,
     position: w.authority.position,
@@ -374,7 +394,7 @@ const lists = starter("the list of registers", (w) => {
   const profiles = {
     registers: [] as readonly ListedRegister[],
     limits: [] as readonly ListedLimit[],
-    words: [],
+    words: [] as readonly RegisterWord[],
     isPlaceless: false,
   };
   const { capturing, reviewing } = capture(w);
@@ -488,6 +508,7 @@ const started = starter("slice-registers", (w) => {
       gathering,
       reviewing,
       withholding,
+      text: contents(w).text,
       safety: safe(w).safety,
       contents: contents(w).contents,
       entities: entitiesOf(w),
@@ -520,6 +541,7 @@ const started = starter("slice-registers", (w) => {
       capturing,
       reviewing,
       withholding,
+      text: contents(w).text,
       safety: safe(w).safety,
       provenance: provenanceOf(w),
       looks: looksOf(w),

@@ -289,7 +289,6 @@ export const languageWordKinds = Object.freeze([
   "phone_after_words",
   "phone_side_words",
   "phone_short_words",
-  "phone_figure_words",
   "reference_words",
 ] as const);
 // What a value is for the kinds that carry one: a month's number (1 to 12), a weekday's (1, Monday, to 7), a number
@@ -323,6 +322,8 @@ export const legislativeInterfaces = Object.freeze(["legistar_web_api"] as const
 export const memberCapacities = Object.freeze(["elected", "appointed"] as const);
 export const lawLevels = Object.freeze(["federal", "state", "county", "city"] as const);
 export const counterpartyLevels = Object.freeze(["state", "county", "city", "district"] as const);
+// The levels of the bodies that a records law binds, or that a venue or a deadline is for.
+export const bodyLevels = Object.freeze(["federal", ...counterpartyLevels] as const);
 export const sourceKinds = Object.freeze([
   "statute",
   "regulation",
@@ -388,11 +389,13 @@ export const venueFacts = Object.freeze([
   "delivery_point",
 ] as const);
 export const phrasingKinds = Object.freeze(["assertion", "position", "own_benefit_ask"] as const);
-export const kindShapes = Object.freeze(["recognition"] as const);
+export const kindShapes = Object.freeze(["recognition", "records_request"] as const);
 export const periodUnits = Object.freeze(["days", "hours", "business_hours", "months", "years"] as const);
 export const periodDirections = Object.freeze(["forward", "backward"] as const);
 export const computationRules = Object.freeze(["exclude_first_include_last"] as const);
 export const receiptRules = Object.freeze(["next_business_day"] as const);
+// Who sets a venue's cutoff or receipt rule: the law, or the body by a rule of its own.
+export const receiptSetters = Object.freeze(["law", "body"] as const);
 export const codeCopies = Object.freeze(["official", "codifier", "undetermined"] as const);
 export const sectionMarkers = Object.freeze(["letter", "numeral", "paren_letter", "paren_numeral", "roman"] as const);
 export const amendingRelations = Object.freeze(["amends", "adds", "repeals", "renumbers", "recodifies"] as const);

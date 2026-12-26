@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { keepTime, SECOND, START, timeless } from "@civicsmith/clock";
 import { type FileScanner, type Verdict } from "@civicsmith/fleet-file-scanner";
 import { type Combination, combine, get } from "@civicsmith/found-jurisdictions";
+import type { Extent } from "@civicsmith/found-passages";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
 import { CAPTURE_PACKAGE, INFORMATION } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
@@ -642,6 +643,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   );
   value(registerUseReader(record, useReader(safety)));
 
+  /** What of a document is kept inside the team, as a case has it. */
+  const keptIn = new Map<string, (place: Extent) => boolean>();
   const acquisitionFamily = startAcquisitionFamily({
     holds: (of) => ({ store: bound(of), ops: holdOf(of), scheduler: schedulerOf(of) }),
     recordOf: corpus,
@@ -656,6 +659,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     view: () => view,
     contribute,
     position,
+    kept: () => (document) => keptIn.get(document) ?? null,
     clock,
     randomness,
   });
@@ -745,6 +749,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       money,
       jurisdiction,
       cover: () => null,
+      randomness,
       clock,
     }),
   );
@@ -1154,6 +1159,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     done,
     refused,
     settle,
+    keptIn,
     document,
     captured,
     entity,

@@ -1,6 +1,7 @@
 // Each change of an occurrence's state, recorded append-only in obligations' own scope by the consumer
-// `obligation-transitions` alone, and the reads of what was recorded: by date (`transitionsOf`, `stateKnownOn`), the feed
-// of overdue occurrences that reaches members once as "Noticed" (`overdueNoticed`), and the live deadlines time reads.
+// `obligation-transitions` alone, and the reads of what was recorded: by date (`transitionsOf`,
+// `transitionsFor`, `stateKnownOn`), the feed of overdue occurrences that reaches members once as "Noticed"
+// (`overdueNoticed`), and the live deadlines time reads.
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
@@ -18,16 +19,17 @@ import type {
   Transition,
   TransitionCause,
 } from "../contract.ts";
+import { daysFrom } from "./behind.ts";
 import { parseTransitions } from "./declare.ts";
-import { fillFeed, tell } from "./feed.ts";
+import { fillFeed, tell, tellUnanswered } from "./feed.ts";
 import { obligorBinding } from "./fields.ts";
-import { fieldsOf, type Held, heldIds, inForceOn, periodOf, seenHeld } from "./held.ts";
+import { fieldsOf, type Held, heldIds, inForceOn, obligationRow, periodOf, seenHeld } from "./held.ts";
 import { lastAhead } from "./how-far.ts";
 import { givenNow, recorded } from "./named.ts";
 import { dayOf, deriveOccurrence, type Instance, instancesOf, transitionOf, windowStart } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { type Rests, sameMatch, transitionSight } from "./rests.ts";
-import { canonical, isCalendarDateText, json, pageLimit, secondOf, text } from "./shapes.ts";
+import { canonical, isCalendarDateText, json, pageLimit, placeless, secondOf, text, textOrNull } from "./shapes.ts";
 import { inTransaction, type ObligationsState, runIn } from "./state.ts";
 import { EVENTS_UNREAD, OBLIGATION, RUN, TRANSITION } from "./tables.ts";
 
@@ -131,6 +133,21 @@ function stillGiven(
   return trigger?.ref === ref ? { trigger, resting } : null;
 }
 
+/** Keeps whether the obligation is answered to a sight of the whole record, `held` being what that finds: the feed is
+ *  told once that it isn't, and again where it was answered since. What it rests on may go without its document being known here, as a
+ *  table's money fact does. While proceedings can't be read, one that names one as its matter is not known to be gone. */
+// canon:tnxf4b — The removal of cited material is never silent
+function markAnswered(state: ObligationsState, ctx: CallContext, id: string, held: Held | null): void {
+  const row = obligationRow(state, id);
+  if (row === null || (held === null) === (Number(row.gone) === 1)) return;
+  if (held === null && state.slots.proceedings === null && textOrNull(row.matter)?.startsWith("proceeding:")) return;
+  inTransaction(state, ctx, (tx) => {
+    if (held === null) tellUnanswered(state, tx, id as ObligationId);
+    else runIn(tx, sql`UPDATE ${OBLIGATION} SET gone = 0 WHERE id = ${id}`);
+    return accept(true);
+  });
+}
+
 /** Derives a part of one standing obligation's occurrences as of the firing's instant, at most so many and those after
  *  the instance given, and appends a transition for each whose state differs from the last recorded, with what that state
  *  rests on. Where a due date can come before its trigger, triggers still ahead are gone through too (`lastAhead`). An
@@ -150,6 +167,7 @@ async function recordPart(
   { after, most, asOf }: { readonly after: string; readonly most: number; readonly asOf: Instant },
 ): Promise<{ readonly done: number; readonly next: string | null }> {
   const held = seenHeld(state, ctx, id);
+  markAnswered(state, ctx, id, held);
   if (held === null || held.row.withdrawn_at !== null) return { done: 0, next: null };
   const today = dayOf(state, asOf);
   const fields = fieldsOf(held);
@@ -191,8 +209,9 @@ async function recordPart(
           recorded_at: at,
           cause: causeOf(last, occurrence, rests),
           trigger: JSON.stringify(occurrence.trigger),
-          derivation: JSON.stringify(occurrence.derivation),
+          derivation: JSON.stringify(placeless(occurrence.derivation, held.gone)),
           rests: JSON.stringify(rests),
+          documents: canonical(daysFrom(state, ctx, id, fields, occurrence, rests)),
           author: ctx.caller,
         }),
         "a transition",

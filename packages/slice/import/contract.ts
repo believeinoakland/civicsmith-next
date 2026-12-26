@@ -238,8 +238,9 @@ export type ImportStart = {
  *  `slice/import-arrivals` and `slice/import-lens`; each fills its slot.
  *
  *  **As it is told,** in the same commit, it has an act that judges an edition reached read it again (`EditionSeen`),
- *  and writes the case's history and the feed (`importChangesAfter`), but where the publisher's pages alone read
- *  otherwise (`publisher_read` of `ImportsHeldChange`), which is no act of anybody's. As a check ends it suspends the
+ *  and writes the case's history and the feed (`importChangesAfter`). Where the publisher's pages alone read otherwise,
+ *  which is no act of anybody's, it writes in neither (`publisher_read` of `ImportsHeldChange`), or, of the publisher's
+ *  word on itself, its stake or what it took from the edition, in the feed alone (`publisher_said`). As a check ends it suspends the
  *  acceptances of what did not recreate, and brings back those it had suspended of what recreated again. Of a document
  *  gone while a litigation hold stood it tells the package that keeps the holds.
  *
@@ -985,8 +986,8 @@ export const acceptedWork: (
   of: ImportedFindingRef,
 ) => Promise<Outcome<AcceptedWorkFacts, NotAccepted>> = acceptedWorkImpl;
 /** Takes the handle and what a leg names, and returns at once what everything resting on it names: the team, case and
- *  edition; what shows it to be theirs; what that team says of itself, as last read; and when the finding was last
- *  accepted, whether that acceptance is in force, suspended or withdrawn since. It answers `null` where nothing of it
+ *  edition; what shows it to be theirs; what that team says of itself, as last read; what it took from the edition of
+ *  what the finding rests on (`taken` of `AcceptedWorkFacts`); and when the finding was last accepted, whether that acceptance is in force, suspended or withdrawn since. It answers `null` where nothing of it
  *  is held, its edition expunged among that, or where it was never accepted. It waits for nothing, and may be asked
  *  within an open transaction of the meaning scope, which it sees as written so far. Internal: it applies no sight, and
  *  tells nothing of a flag. */
@@ -995,13 +996,17 @@ export const workNamed: (
   importing: Importing,
   of: ImportedFindingRef,
 ) =>
-  | (Pick<AcceptedWorkFacts, "team" | "case" | "edition" | "shown" | "says"> & { readonly acceptedAt: Instant })
+  | (Pick<AcceptedWorkFacts, "team" | "case" | "edition" | "shown" | "says" | "taken"> & {
+      readonly acceptedAt: Instant;
+    })
   | null = workNamedImpl;
 /** One thing that happened to an imported edition that work resting on it must hear of: its publisher moved, or took
  *  back a new edition it had announced, the move being told again with the entry that did; what a finding came to, what
  *  it lacks, or whether it is shown to be that team's, by a later check; an acceptance given, withdrawn, suspended or
- *  in force again; a flag raised or cleared; or the edition expunged. `edition` is the id a leg names, and `findings`
- *  are those it concerns, `null` for all. */
+ *  in force again; a flag raised or cleared; what the publisher says of itself or of its stake (`workNamed`) held in
+ *  other words than before, by a page read since the first or by an expunging, or such a page listing otherwise what it
+ *  took from the edition; or the edition expunged. `edition` is the id a leg names, and `findings` are those it
+ *  concerns, `null` for all. */
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
@@ -1027,6 +1032,7 @@ export type ImportChange = {
         | "acceptance_kept"
         | "flagged"
         | "flag_cleared"
+        | "publisher_said"
         | "expunged";
     }
 );
@@ -1036,8 +1042,8 @@ export type ImportChange = {
  *  a flag is void by it. In the same commit as a move, `slice/import-keeping` also sets off the record's cascade, by
  *  the cause `upstream_retraction`, from each edition it reaches: those a withdrawal names, or every one older than a
  *  new edition; so no question resting on another is flagged. An acceptance withdrawn or suspended, a gap found and an
- *  expunging are no cause of a cascade: this feed alone tells of them. That a publisher deleted a document from an
- *  edition that stands isn't in it, since it reaches nobody's work. Internal: it applies no sight, so whoever
+ *  expunging are no cause of a cascade: this feed alone tells of them. That a publisher's docket deleted a document from
+ *  an edition that stands isn't in it, since nothing falls by it: `workNamed` tells it. Internal: it applies no sight, so whoever
  *  reads it tells of a flag only those who may see it (`Flag`). */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it

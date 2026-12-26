@@ -60,6 +60,15 @@ export interface Jurisdiction {
 /** The office whose calendar and hours govern: a counterparty by its role, or a venue by its action kind. */
 export type Office = string | { readonly venue: string };
 
+/** The levels an office may be at, as a profile says them of its offices and of whose body a fact is for. */
+export const officeLevels = Object.freeze(["federal", "state", "county", "city", "district"] as const);
+
+/** The level an office is at. */
+export type OfficeLevel = (typeof officeLevels)[number];
+
+/** The level of the office a rule is counted for, or that it isn't known. */
+export type LevelGiven = OfficeLevel | "unknown";
+
 /** The runtime's time-zone data and ICU versions, `unknown` where it does not state them. */
 export interface Runtime {
   readonly tz: string;
@@ -250,8 +259,19 @@ export type ReasonCode =
   | "rule_extension_days"
   /** A rule's extension count is neither calendar nor business (`count`). */
   | "rule_extension_count"
+  /** A rule's start delay has no positive whole number of days counted as calendar or business, or the rule counts
+   *  hours. */
+  | "rule_start_delay"
   /** A rule's later text is not an object with the day it holds from. */
   | "rule_amended"
+  /** The profiles disagree on the kind's venue, on its cutoff or receipt rule, or on the zone of the venue or the office,
+   *  so when the office counts something as received is withheld (`at`). */
+  | "receipt_withheld"
+  /** Whether a rule's practice calendar is the usual practice of the office asked isn't known: the office's level isn't,
+   *  or the rule doesn't say whose practice it is. */
+  | "practice_unstated"
+  /** The profiles disagree on the practice held beside a rule, so it is withheld (`at`). */
+  | "practice_withheld"
   /** A venue's receipt rule is not one that is counted (`rule`). */
   | "rule_receipt"
   /** A rule's computation is not one that is counted (`rule`). */
@@ -309,6 +329,9 @@ export type NoteCode =
   | "close_of_business_no_opening"
   /** The jurisdiction holds no hours for the office, so it is due on the day. */
   | "close_of_business_no_hours"
+  /** The profiles disagree on the office's hours or its zone (`at`), so when it closes is withheld, and it is due on the
+   *  day. */
+  | "close_of_business_withheld"
   /** Due at the office's close of business (`time`). */
   | "close_of_business_at"
   /** The target month has no such day, so both readings are kept (`day`). */
@@ -321,6 +344,24 @@ export type NoteCode =
   | "extension_start_open"
   /** The rule's text changes while the time runs (`from`), and which text governs is open, so both readings are kept. */
   | "rule_amended_open"
+  /** The venue's cutoff or receipt rule moves the day of receipt (`from`, `to`), and whether it holds for the office
+   *  isn't known, since the office's level isn't or the venue doesn't say whom it is for, so both readings are kept. */
+  | "receipt_rule_open"
+  /** The office's own cutoff or receipt rule moves the day of receipt (`from`, `to`), and the law the time is counted by
+   *  doesn't say that it may, so both readings are kept. */
+  | "receipt_rule_own"
+  /** The law counts business days and doesn't say whose, and the rule's list and the office's own closed days give
+   *  different days, so both are kept (`from`, `to`: the earliest day and the latest). Where the office's own closed days
+   *  aren't known, the earliest leaves out weekends alone, and the latest passes over the rule's list alone: a day on
+   *  which only that office is closed may make it later. */
+  | "business_days_open"
+  /** The law moves the last day past a day on which the office itself is closed all day, and that office's closed days
+   *  aren't known, so both days are kept: the last day by the rule's own list, and the next open one (`from`, `to`: the
+   *  earliest day and the latest). An office closed for more than that one day has a later one still. */
+  | "office_closures_open"
+  /** The rule's time may start later than the receipt it is counted from, by a day at the latest (`to`), where a
+   *  condition holds (`when`), so it is counted from both. */
+  | "start_may_be_later"
   /** Counted on a calendar entry not yet confirmed (`year`, `list`, `basis`). */
   | "calendar_unconfirmed"
   /** Counted on a calendar entry corrected on this copy (`year`, `list`, `by`, `at`). */
@@ -420,6 +461,8 @@ export interface RuleHead {
   readonly zone: string;
   readonly zoneFrom: "jurisdiction" | "anchor";
   readonly office: Office | null;
+  /** The office's level it was counted for. */
+  readonly level: LevelGiven;
   readonly tolled: readonly TolledSpan[];
   readonly runtime: Runtime;
 }
@@ -435,7 +478,17 @@ export interface ExtensionTrace {
   readonly notes: readonly Note[];
 }
 
-/** A rule's full trace: the head, the closure list, every day passed over and rolled, the notes and the calendar. */
+/**
+ * A rule's full trace: the head, the closure list, every day passed over and rolled, each told once, the notes and the
+ * calendar. `anchorDay` is the day counted from, or the first and the last where more than one may be it. `cutoff` and
+ * `receipt` say how the venue moved the day of receipt; beside the note `receipt_rule_open` or `receipt_rule_own` they
+ * are one of the two readings, the later, and the note's `from` is the earlier. `calendar` tells of every entry read, those of the list that
+ * the venue's receipt rule names too where the day of receipt was looked up in it. `startDelay` is the profile's
+ * `start_delay`: from the day received (`from`) to the last day the time may start (`to`). `officeZone` is there where
+ * the day of receipt, and the venue's cutoff, were read by a clock of the venue's or the office's own, in another zone
+ * than `zone`. `officeClosures` is there where the last day also moves past the days on which the office itself is
+ * closed: by which list, and by what law (the profile's `office_closures`).
+ */
 export interface RuleTrace extends RuleHead {
   readonly closures: string | null;
   readonly skipped: readonly Skipped[];
@@ -450,6 +503,16 @@ export interface RuleTrace extends RuleHead {
     readonly from: string;
     readonly to: string;
   };
+  readonly startDelay?: {
+    readonly days: number;
+    readonly count: "calendar" | "business";
+    readonly when: JsonValue;
+    readonly citation: JsonValue;
+    readonly from: string;
+    readonly to: string;
+  };
+  readonly officeZone?: string;
+  readonly officeClosures?: { readonly closures: string; readonly citation: JsonValue };
   readonly extension?: ExtensionTrace | Undetermined;
   /** Where a rule's text changes while the time runs, the trace of the count by its later text. */
   readonly amended?: RuleTrace;
@@ -460,7 +523,12 @@ export type Due = DateTime | { readonly candidates: readonly DateTime[] };
 
 /**
  * A practice calendar answered beside a rule, never as it: its list, basis and status, and its own due, or why it is
- * undetermined, or the refusal its count met.
+ * undetermined, or the refusal its count met. A rule's own practice is counted for an office of a level it is for (its
+ * `bodies`, or the rule's own where they are one level), and where the level isn't known, if it is for every body that the
+ * kind's records laws bind. For an office of another level it is left out; where whether it is the office's isn't known,
+ * it is undetermined (`practice_unstated`), and so is each one held where the profiles disagree (`practice_withheld`).
+ * One that the caller names is always counted. A practice is counted from the day on which the office itself counts a
+ * request as received, by its venue's cutoff and receipt rule.
  */
 export type Observed =
   | {
@@ -494,11 +562,21 @@ export type RuleUndetermined = Undetermined & { readonly trace?: RuleHead };
 // canon:xxheea — A time rule is profile data with a citation, a status and a confirmation horizon, taken from a primary source
 export type TimeRule = { readonly [field: string]: JsonValue | undefined };
 
-/** What `evaluateRule` counts: a rule from an anchor on a jurisdiction, for an office, with tolled spans. */
+/**
+ * What `evaluateRule` counts: a rule from an anchor on a jurisdiction, for an office, with tolled spans.
+ *
+ * `level` is the level of the office that the rule's kind of action went to, or `unknown`, which is always said and
+ * never left out. The kind's venue may move the day of receipt, by its cutoff and its receipt rule, only for an office
+ * of a level that the venue is for (its `bodies`), and on the closure list that its receipt rule names; for any other,
+ * the count is from the day given, and where it doesn't say whom it is for, from both. That the rule itself binds an office of that
+ * level (the rule's own `bodies`) is the caller's to see to before asking. A rule of no kind of action, as a stage's or
+ * a practice's, reads no venue: `unknown` is right.
+ */
 export interface RuleQuery {
   readonly rule: TimeRule;
   readonly anchor: When | Undetermined;
   readonly jurisdiction: Jurisdiction;
+  readonly level: LevelGiven;
   readonly office?: Office | null;
   readonly tolled?: readonly TolledSpan[];
   readonly factOf?: FactOf | null;
@@ -654,9 +732,13 @@ export interface FiscalPeriod {
   readonly end: string;
 }
 
-/** How a fiscal period was found: the fiscal-year fact read (its body, start, naming, status and basis) and the runtime. */
+/** How a fiscal period was found: the fiscal-year fact read (its body, start, naming, status and basis), the level of the
+ *  body where it was found by that, and the runtime. `body` is the body or the `*` that the fact names, and for the year
+ *  of a whole level, which names none, the body asked; so the same year is found by asking for `body` again, with the
+ *  same `level` where the caller gave one. */
 export interface FiscalTrace {
   readonly body: string;
+  readonly level?: OfficeLevel;
   readonly start: string;
   readonly namedBy: "start" | "end";
   readonly status: JsonValue;
@@ -862,6 +944,20 @@ export const validAt: (
  * A time rule counted the law's way from its anchor on the jurisdiction's calendar: its due date with a full trace,
  * any extension, and any practice calendar answered beside it; undetermined with why wherever a fact it needs is
  * missing, withheld, disputed or uncounted.
+ *
+ * The due date is uncertain, between its earliest and its latest day, where the venue's cutoff or receipt rule would move
+ * it and may not hold for the office, or is the office's own and not the law's (its `set_by`); where the law lets the
+ * time start later than the receipt it is counted from (the rule's `start_delay`); and where it counts business days
+ * without saying whose (the rule's `business_days`). The trace says which, and why.
+ *
+ * The day of receipt and a venue's cutoff are read by the clock of the venue where it holds for the office, else of the
+ * office, where the profiles give it a zone of its own, and else by the jurisdiction's; so is an office's close of
+ * business, which is then answered in its own zone. Where the rule says that the days on which the office itself is
+ * closed all day are holidays for its last day (`office_closures`), and by which list for an office of that `level`, the
+ * last day moves past those too. Where the level isn't known, or no list is held for it or for that year, the office may
+ * be closed on the last day that the rule's own list gives, so the due date is uncertain between that day and the next
+ * open one (the note `office_closures_open`). An anchor of whole days, by `day` or `edtf`, is the days it names, whatever
+ * the clock of the office.
  */
 // canon:88e4xr — The engine takes a view of the jurisdiction and answers in local days, periods and validity
 // canon:z3v9ry — Rules count the law's way
@@ -946,16 +1042,24 @@ export const expandRecurrence: (query: {
   | Refusal<"date_invalid" | "zone_invalid" | "edtf_unsupported" | "rrule_unsupported"> = expandRecurrenceImpl;
 
 /**
- * The fiscal period holding a date under the body's fiscal year in the jurisdiction (or every body's, `*`, where no
- * profile names the body: one whose own is withheld is undetermined, `fact_withheld`); undetermined, with both
- * candidates and how they were found, where the date spans two.
+ * The fiscal period holding a date under the body's fiscal year in the jurisdiction; undetermined, with both candidates
+ * and how they were found, where the date spans two.
+ *
+ * A body goes by the year that a profile gives it by name, and else by the one given for the bodies of its level. The
+ * level is `level`, where the caller knows it, and else what the profiles say of the body's name (`bodyLevel` of
+ * `found/jurisdictions`). Where neither tells, or no year is held for that level, it is undetermined (`fact_absent`),
+ * unless bodies of every level have one year; and where the profiles disagree on it, `fact_withheld`. The body `*` asks
+ * for the year taken where nobody is named, whoever's figures are placed in it. A `*` entry that names no levels, which
+ * no profile holds, is a caller's own statement of the one year to go by, and is every body's.
  */
 // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
 // canon:8x80j0 — Fiscal period
+// canon:8ghvb1 — Undetermined is a first-class answer
 // canon:h2szh7 — Every answer counted on a rule or read from a profile carries a trace, down to the time-zone data's version
 export const fiscalPeriod: (query: {
   readonly date: When;
   readonly body: string;
+  readonly level?: LevelGiven;
   readonly jurisdiction: Jurisdiction;
 }) =>
   | (FiscalPeriod & { readonly trace: FiscalTrace })

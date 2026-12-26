@@ -14,10 +14,37 @@ const R = String.raw;
 // canon:dt1s1b — A profile fact's basis is a dated reading of its source, or the entry recording the ruling it rests on
 const CODES_READ = "2026-12-22 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip";
 const RECORDS_LAW_READ = "2026-12-23 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip";
+const RECORDS_BOUND_READ = "2026-12-26 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip";
+// The holidays of the federal law, and the order by which its agencies keep one that falls on a Sunday, on the same page.
+const FEDERAL_DAYS_READ = "2026-12-26 https://uscode.house.gov/us/usc/t5/s6103";
+const FOIA_READ = "2026-12-26 https://uscode.house.gov/us/usc/t5/s552";
 const FEDERAL_RULES_READ =
   "2026-12-22 https://www.uscourts.gov/sites/default/files/document/federal-rules-of-civil-procedure.pdf";
 const DISTRICT_RULES_READ = "2026-12-22 https://cand.uscourts.gov/media-library/uploads/local-rule/civil-local-rules";
 const CPUC_RULES_READ = "2026-12-22 https://docs.cpuc.ca.gov/PublishedDocs/Published/G000/M381/K267/381267826.PDF";
+
+const SUNSHINE_READ =
+  "2026-12-26 https://cao-94612.s3.us-west-2.amazonaws.com/documents/Item-6a-Oakland-Sunshine-Ordinance.pdf";
+
+// Whom the state's laws bind here: its local bodies, by the Brown Act (Gov. Code § 54951); those and the state's own, by
+// the Public Records Act and the law of claims against a public entity (Gov. Code §§ 900.4, 900.6). A grand jury has a
+// county's own offices, its cities and its districts to review (Pen. Code §§ 925, 925a, 933.5), so those answer it; of
+// single officers, a county's alone (§ 933(c)).
+const LOCAL = ["county", "city", "district"];
+const LOCAL_AND_STATE = ["state", ...LOCAL];
+
+// A day on which the office itself is closed all day is a holiday for the last day of what is done by it or at it. The
+// City's closed days are held; the County's, the state's and the districts' aren't. It is not said of what is filed in
+// court, nor of the comments on a grand jury's report, which go to the presiding judge.
+const OFFICE_CLOSED = [
+  {
+    bodies: ["city"],
+    closures: "city",
+    citation: "Cal. Code Civ. Proc. §§ 12a(a), 12b",
+    status: "researched",
+    basis: "2026-12-26 https://downloads.leginfo.legislature.ca.gov/pubinfo_2027.zip",
+  },
+];
 
 // What a route that refers a matter to the State Controller says of the referral itself, on which its source is silent.
 const REFERRAL_UNSAID = "the law cited does not say whether, or how, the Controller takes a referral from the public";
@@ -56,6 +83,11 @@ const CITY_2027_READ = `${SWEEPING_READ}; ${CITY_STAFF_READ}; ${CITY_FILES}/2/ci
 
 const CITY_2026_CITED =
   'City of Oakland, holidays of 2026 as its staff are given them; Friday 3 July is left out, which only the list for street sweeping adds for the holiday on Saturday 4 July; Oakland Mun. Code § 2.20.070 "holidays"';
+
+// The days the federal law names and, beside them, those its agencies' staff have off for one that falls on a weekend.
+// The Freedom of Information Act leaves out "legal public holidays"; the law makes the Friday one only for pay and leave.
+const FEDERAL_OBSERVED_CITED =
+  "5 U.S.C. § 6103(a), with the Friday or Monday that federal staff have off for a holiday on a Saturday or Sunday: § 6103(b)(1), for the purpose of statutes on pay and leave alone, and Executive Order 11582, § 3(a)";
 
 const CITIES_READ = "2026-12-23 https://www.acgov.org/about/cities.htm";
 
@@ -249,6 +281,7 @@ export const oaklandAlameda: Profile = {
       hosts: ["webapi.legistar.com"],
       path: { re: R`^\/v1\/oakland(\/|$)`, flags: "i" },
       legislative: { interface: "legistar_web_api", client: "oakland", basis: "NOT_YET_REREAD" },
+      bodies: ["city"],
       basis: "NOT_YET_REREAD",
     },
 
@@ -260,6 +293,7 @@ export const oaklandAlameda: Profile = {
         item: { re: R`^\/gateway\.aspx\?m=l&id=\/matter\.aspx\?key=\d+`, flags: "i" },
         file: { re: R`^\/gateway\.aspx\?m=f&id=[^&#]+`, flags: "i" },
       },
+      bodies: ["city"],
       basis: "NOT_YET_REREAD",
     },
     {
@@ -1072,7 +1106,8 @@ export const oaklandAlameda: Profile = {
   },
 
   practice: {
-    minutes_due_days: { value: 10, count: "business", closures: "city", basis: "NOT_YET_REREAD" },
+    // Oakland Mun. Code § 2.20.160(A), which binds the City's own bodies and no other.
+    minutes_due_days: { value: 10, bodies: ["city"], count: "business", closures: "city", basis: "NOT_YET_REREAD" },
   },
   locale: { value: "en-US", basis: "UNMEASURED" },
   language: { value: "en", basis: "NOT_YET_REREAD" },
@@ -1087,6 +1122,13 @@ export const oaklandAlameda: Profile = {
       level: "state",
       name: "California Public Records Act",
       citation: "Cal. Gov. Code § 7920.000 et seq.",
+      binds: {
+        levels: LOCAL_AND_STATE,
+        text: "every state and local agency; not the Legislature or the courts of the state, nor any federal agency",
+        citation: "Cal. Gov. Code §§ 7920.510, 7920.525(a), 7920.540",
+        status: "researched",
+        basis: RECORDS_BOUND_READ,
+      },
       stages: [
         { stage: "request", label: "request for a copy of records", citation: "Cal. Gov. Code § 7922.530(a)" },
         {
@@ -1120,6 +1162,14 @@ export const oaklandAlameda: Profile = {
       level: "city",
       name: "Oakland Sunshine Ordinance",
       citation: "Oakland Mun. Code ch. 2.20",
+      binds: {
+        levels: ["city"],
+        text: "the City's departments and agencies and its local bodies, the Board of Port Commissioners among them; no County, state or federal body",
+        citation:
+          "Oakland Mun. Code §§ 2.20.030(D), (E), 2.20.230(A), read in the copy that the City published in 2020; whether they have changed since is not known",
+        status: "researched",
+        basis: SUNSHINE_READ,
+      },
       stages: [
         { stage: "request", label: "Immediate Disclosure Request", citation: "Oakland Mun. Code § 2.20.230(A), (B)" },
         {
@@ -1153,6 +1203,13 @@ export const oaklandAlameda: Profile = {
       level: "federal",
       name: "Freedom of Information Act",
       citation: "5 U.S.C. § 552",
+      binds: {
+        levels: ["federal"],
+        text: "agencies of the federal executive branch and independent regulatory agencies; not Congress or the federal courts, nor any state or local body",
+        citation: "5 U.S.C. §§ 551(1), 552(f)(1)",
+        status: "researched",
+        basis: `${FOIA_READ}; 2026-12-26 https://uscode.house.gov/us/usc/t5/s551`,
+      },
       stages: [
         { stage: "request", label: "request for records", citation: "5 U.S.C. § 552(a)(3)(A)" },
         {
@@ -1175,10 +1232,10 @@ export const oaklandAlameda: Profile = {
         text: "any person; an element of the intelligence community does not make records available to a foreign government entity or its representative",
         citation: "5 U.S.C. § 552(a)(3)(A), (E)",
         status: "researched",
-        basis: "NOT_YET_REREAD",
+        basis: FOIA_READ,
       },
       response: "foia_response",
-      basis: "NOT_YET_REREAD",
+      basis: FOIA_READ,
     },
   ],
 
@@ -1429,10 +1486,14 @@ export const oaklandAlameda: Profile = {
       venue: {
         name: "the City's public records request portal (NextRequest)",
         how: "portal",
+        bodies: ["city"],
         basis: "2026-12-23 https://www.oaklandca.gov/Government/Public-Records",
         receipt: {
           rule: "next_business_day",
-          citation: "Oakland City Attorney, Public Records Act staff guide § 5 (2025-04-29)",
+          closures: "city",
+          set_by: "body",
+          citation:
+            "Oakland City Attorney, Public Records Act staff guide § 5 (2025-04-29). The guide could not be read again for whose closed days it means, so the City's own are taken.",
           status: "researched",
           basis:
             "2026-12-23 https://www.oaklandca.gov/files/assets/city/v/1/city-attorney/documents/staff-guide-to-processing-public-records-requests_final.pdf",
@@ -1440,6 +1501,26 @@ export const oaklandAlameda: Profile = {
       },
       templates: starter.recordsRequestTemplates,
       evidence: starter.recordsRequestEvidence,
+      basis: "entry 372vkk",
+    },
+    // A federal agency's records are asked for under another law, at another place and by other days than a state or
+    // local body's, so asking one is a kind of its own.
+    // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+    {
+      kind: "federal_records_request",
+      label: "records request to a federal agency",
+      tier: 1,
+      shape: "records_request",
+      laws: ["Freedom of Information Act"],
+      venue: {
+        undetermined:
+          "Each federal agency's own published rules say where and how a request to it is made, and this profile holds none of them.",
+        citation: "5 U.S.C. § 552(a)(3)(A)",
+        bodies: ["federal"],
+        basis: FOIA_READ,
+      },
+      templates: starter.federalRecordsRequestTemplates,
+      evidence: starter.federalRecordsRequestEvidence,
       basis: "entry 372vkk",
     },
     {
@@ -1505,9 +1586,12 @@ export const oaklandAlameda: Profile = {
       tier: 2,
       laws: ["California Public Records Act"],
 
+      // The petition goes to the court of the county where the records are (Gov. Code § 7923.100), which for a state
+      // agency's may be another county's.
       venue: {
         name: "Alameda County Superior Court",
         how: "court",
+        bodies: LOCAL,
         basis: "NOT_YET_REREAD",
         hours: {
           weekly: [
@@ -1586,6 +1670,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "records_response",
       applies_to: "records_request",
+      bodies: LOCAL_AND_STATE,
       units: "days",
       amount: 10,
       count: "calendar",
@@ -1593,6 +1678,7 @@ export const oaklandAlameda: Profile = {
       starts: "received",
       roll: true,
       closures: "judicial",
+      office_closures: OFFICE_CLOSED,
       computation: "ccp_12",
       extension: {
         days: 14,
@@ -1600,10 +1686,11 @@ export const oaklandAlameda: Profile = {
         when: "unusual circumstances (Gov. Code § 7922.535(c)(1)–(6)), by written notice to the requester",
         citation: "Cal. Gov. Code § 7922.535(b)",
       },
-      // The section read doesn't say which days are business days, so the later text is counted on the same closures.
+      // The section read doesn't say which days are business days: the days the courts keep, or the body's own.
       amended: {
         from: "2027-01-01",
         count: "business",
+        business_days: "unstated",
         extension: {
           days: 14,
           count: "business",
@@ -1614,7 +1701,7 @@ export const oaklandAlameda: Profile = {
         status: "researched",
         basis: RECORDS_LAW_READ,
       },
-      observed: { closures: "city", status: "researched", basis: "NOT_YET_REREAD" },
+      observed: { closures: "city", bodies: ["city"], status: "researched", basis: "NOT_YET_REREAD" },
       owed_by: "body",
       citation: "Cal. Gov. Code § 7922.535(a)",
       status: "researched",
@@ -1623,6 +1710,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "immediate_disclosure",
       applies_to: "records_request",
+      bodies: ["city"],
       units: "days",
       amount: 3,
       count: "business",
@@ -1638,6 +1726,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "agenda_posting_regular",
       applies_to: "public_comment",
+      bodies: LOCAL,
       units: "hours",
       amount: 72,
       direction: "backward",
@@ -1650,6 +1739,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "special_meeting_notice",
       applies_to: "public_comment",
+      bodies: LOCAL,
       units: "hours",
       amount: 24,
       direction: "backward",
@@ -1663,6 +1753,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "omc_special_meeting_notice",
       applies_to: "public_comment",
+      bodies: ["city"],
       units: "business_hours",
       amount: 48,
       direction: "backward",
@@ -1677,6 +1768,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "omc_special_meeting_monday",
       applies_to: "public_comment",
+      bodies: ["city"],
       units: "days",
       amount: 3,
       count: "calendar",
@@ -1692,12 +1784,14 @@ export const oaklandAlameda: Profile = {
     {
       rule: "claim_presentation_injury",
       applies_to: "claim",
+      bodies: LOCAL_AND_STATE,
       units: "months",
       amount: 6,
       direction: "forward",
       starts: "act",
       roll: true,
       closures: "judicial",
+      office_closures: OFFICE_CLOSED,
       owed_by: "group",
       citation: "Cal. Gov. Code § 911.2(a) (death, personal injury, personal property, growing crops)",
       status: "researched",
@@ -1706,12 +1800,14 @@ export const oaklandAlameda: Profile = {
     {
       rule: "claim_presentation_other",
       applies_to: "claim",
+      bodies: LOCAL_AND_STATE,
       units: "years",
       amount: 1,
       direction: "forward",
       starts: "act",
       roll: true,
       closures: "judicial",
+      office_closures: OFFICE_CLOSED,
       owed_by: "group",
       citation: "Cal. Gov. Code § 911.2(a) (any other claim)",
       status: "researched",
@@ -1720,6 +1816,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "claim_suit_after_rejection",
       applies_to: "claim",
+      bodies: LOCAL_AND_STATE,
       units: "months",
       amount: 6,
       direction: "forward",
@@ -1735,13 +1832,15 @@ export const oaklandAlameda: Profile = {
     {
       rule: "foia_response",
       label: "answer to a first request",
-      applies_to: "records_request",
+      applies_to: "federal_records_request",
+      bodies: ["federal"],
       units: "days",
       amount: 20,
       count: "business",
       direction: "forward",
       starts: "received",
       closures: "federal",
+      observed: { closures: "federal_observed", status: "researched", basis: FEDERAL_DAYS_READ },
       extension: {
         days: 10,
         count: "business",
@@ -1758,6 +1857,12 @@ export const oaklandAlameda: Profile = {
           citation: "5 U.S.C. § 552(a)(6)(A)(ii)(II)",
         },
       ],
+      start_delay: {
+        days: 10,
+        count: "calendar",
+        when: "a part of the agency that its rules name to take requests received the request before the part that is to answer it did",
+        citation: "5 U.S.C. § 552(a)(6)(A)",
+      },
       owed_by: "body",
       consequence: {
         text: "shall be deemed to have exhausted his administrative remedies with respect to such request if the agency fails to comply with the applicable time limit provisions of this paragraph",
@@ -1765,12 +1870,13 @@ export const oaklandAlameda: Profile = {
       },
       citation: "5 U.S.C. § 552(a)(6)(A)(i)",
       status: "researched",
-      basis: "NOT_YET_REREAD",
+      basis: FOIA_READ,
     },
 
     {
       rule: "claim_board_action",
       applies_to: "claim",
+      bodies: LOCAL_AND_STATE,
       units: "days",
       amount: 45,
       count: "calendar",
@@ -1778,6 +1884,7 @@ export const oaklandAlameda: Profile = {
       starts: "filed",
       roll: true,
       closures: "judicial",
+      office_closures: OFFICE_CLOSED,
       computation: "ccp_12",
       owed_by: "body",
       consequence: {
@@ -1791,13 +1898,21 @@ export const oaklandAlameda: Profile = {
     {
       rule: "foia_appeal_response",
       label: "decision on an appeal",
-      applies_to: "records_request",
+      applies_to: "federal_records_request",
+      bodies: ["federal"],
       units: "days",
       amount: 20,
       count: "business",
       direction: "forward",
       starts: "received",
       closures: "federal",
+      observed: { closures: "federal_observed", status: "researched", basis: FEDERAL_DAYS_READ },
+      extension: {
+        days: 10,
+        count: "business",
+        when: "unusual circumstances, by written notice to the requester",
+        citation: "5 U.S.C. § 552(a)(6)(B)(i)",
+      },
       owed_by: "body",
       consequence: {
         text: "shall be deemed to have exhausted his administrative remedies with respect to such request if the agency fails to comply with the applicable time limit provisions of this paragraph",
@@ -1805,12 +1920,13 @@ export const oaklandAlameda: Profile = {
       },
       citation: "5 U.S.C. § 552(a)(6)(A)(ii)",
       status: "researched",
-      basis: "NOT_YET_REREAD",
+      basis: FOIA_READ,
     },
 
     {
       rule: "brown_act_demand",
       applies_to: "brown_act_demand",
+      bodies: LOCAL,
       units: "days",
       amount: 90,
       count: "calendar",
@@ -1818,6 +1934,7 @@ export const oaklandAlameda: Profile = {
       starts: "act",
       roll: true,
       closures: "judicial",
+      office_closures: OFFICE_CLOSED,
       computation: "ccp_12",
       owed_by: "group",
       citation: "Cal. Gov. Code § 54960.1(c)(1)",
@@ -1827,6 +1944,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "brown_act_demand_agenda",
       applies_to: "brown_act_demand",
+      bodies: LOCAL,
       units: "days",
       amount: 30,
       count: "calendar",
@@ -1834,6 +1952,7 @@ export const oaklandAlameda: Profile = {
       starts: "act",
       roll: true,
       closures: "judicial",
+      office_closures: OFFICE_CLOSED,
       computation: "ccp_12",
       owed_by: "group",
       citation: "Cal. Gov. Code § 54960.1(c)(1) (an action in open session in violation of § 54954.2)",
@@ -1843,6 +1962,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "brown_act_cure",
       applies_to: "brown_act_demand",
+      bodies: LOCAL,
       units: "days",
       amount: 30,
       count: "calendar",
@@ -1850,6 +1970,7 @@ export const oaklandAlameda: Profile = {
       starts: "received",
       roll: true,
       closures: "judicial",
+      office_closures: OFFICE_CLOSED,
       computation: "ccp_12",
       owed_by: "body",
       consequence: {
@@ -1864,6 +1985,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "grand_jury_body_comment",
       applies_to: "grand_jury",
+      bodies: LOCAL,
       units: "days",
       amount: 90,
       count: "calendar",
@@ -1881,6 +2003,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "grand_jury_officer_comment",
       applies_to: "grand_jury",
+      bodies: ["county"],
       units: "days",
       amount: 60,
       count: "calendar",
@@ -1898,6 +2021,7 @@ export const oaklandAlameda: Profile = {
     {
       rule: "grand_jury_further_analysis",
       applies_to: "grand_jury",
+      bodies: LOCAL,
       units: "months",
       amount: 6,
       direction: "forward",
@@ -1945,16 +2069,27 @@ export const oaklandAlameda: Profile = {
     },
   ],
 
+  // The state's year is of Gov. Code § 13290, a county's of § 29001(e), and the City's of its Charter, § 800, which is
+  // Oakland's alone. A city or a district may have another than July's (§§ 970(a), (c), 43120), so one that isn't named
+  // here has none.
   fiscal_year: [
     {
       body: "*",
+      bodies: ["state", "county"],
       start: "07-01",
       named_by: "start",
       label: "FY{start}-{end2}",
       status: "researched",
       basis: "NOT_YET_REREAD",
     },
-    ...["Finance Department", "Oakland City Council", "Office Of The City Auditor"].map((body) => ({
+    ...[
+      "Finance Department",
+      "Oakland City Council",
+      "Office Of The City Auditor",
+      "City of Oakland",
+      "City Administrator",
+      "Office of Chief of Police, Oakland Police Department",
+    ].map((body) => ({
       body,
       start: "07-01",
       named_by: "start",
@@ -1969,6 +2104,15 @@ export const oaklandAlameda: Profile = {
       label: "FY{start}-{end2}",
       status: "researched",
       basis: "NOT_YET_REREAD",
+    },
+    // 31 U.S.C. § 1102: it "begins on October 1 of each year and ends on September 30 of the following year".
+    {
+      level: "federal",
+      start: "10-01",
+      named_by: "end",
+      label: "FY{end}",
+      status: "researched",
+      basis: "2026-12-26 https://uscode.house.gov/us/usc/t31/s1102",
     },
   ],
 
@@ -2161,12 +2305,6 @@ export const oaklandAlameda: Profile = {
           citation: "Oakland Mun. Code § 2.20.230(A), (B)",
         },
         {
-          route: "Ask a federal agency for its own records under the Freedom of Information Act",
-          expect:
-            "a determination, with its reasons, within 20 working days of receiving the request, or a written notice of unusual circumstances extending that time by up to 10 working days",
-          citation: "5 U.S.C. § 552(a)(3)(A); 5 U.S.C. § 552(a)(6)(A)(i); 5 U.S.C. § 552(a)(6)(B)(i)",
-        },
-        {
           route: "Ask the public body to put in writing its denial of the whole or a part of a request",
           expect: "the denial in writing",
           citation: "Cal. Gov. Code § 7922.540(a)",
@@ -2176,13 +2314,6 @@ export const oaklandAlameda: Profile = {
           route: "Ask the City to justify in writing what it withheld",
           expect: "a written justification",
           citation: "Oakland Mun. Code § 2.20.250",
-          after: ["denied", "partial"],
-        },
-        {
-          route:
-            "Appeal a federal agency's adverse determination to the head of the agency, within the time the determination states",
-          expect: "a decision within 20 working days of receiving the appeal",
-          citation: "5 U.S.C. § 552(a)(6)(A)(i); 5 U.S.C. § 552(a)(6)(A)(ii)",
           after: ["denied", "partial"],
         },
         {
@@ -2199,6 +2330,42 @@ export const oaklandAlameda: Profile = {
           route: "Seek mediation under the Oakland Sunshine Ordinance",
           citation: "Oakland Mun. Code § 2.20.270(C)",
         },
+      ],
+      status: "researched",
+      // The day the time to answer changes, after which the earlier one is told no more.
+      confirm_by: "2027-01-01",
+      basis: "NOT_YET_REREAD",
+    },
+    {
+      kind: "federal_records_request",
+      items: [
+        {
+          route:
+            "Ask a federal agency for its own records under the Freedom of Information Act, where and how the agency's published rules say",
+          expect:
+            "a determination, with its reasons, within 20 working days of receiving the request, or a written notice of unusual circumstances extending that time by up to 10 working days; the time starts when the part of the agency that is to answer first receives the request, and no later than 10 days after any part that its rules name to take requests does",
+          citation:
+            "5 U.S.C. § 552(a)(3)(A); 5 U.S.C. § 552(a)(6)(A); 5 U.S.C. § 552(a)(6)(A)(i); 5 U.S.C. § 552(a)(6)(B)(i)",
+        },
+        {
+          route: "Answer the agency's one request for information, or its questions about fees",
+          expect: "the time to stand still while the agency waits for the answer, and to run on once it has it",
+          citation: "5 U.S.C. § 552(a)(6)(A)(ii)(I); 5 U.S.C. § 552(a)(6)(A)(ii)(II)",
+        },
+        {
+          route:
+            "Appeal a federal agency's adverse determination to the head of the agency, within the time the determination states, which is at least 90 days from its date",
+          expect:
+            "a decision within 20 working days of receiving the appeal, or a written notice of unusual circumstances extending that time by up to 10 working days",
+          citation: "5 U.S.C. § 552(a)(6)(A)(i); 5 U.S.C. § 552(a)(6)(A)(ii); 5 U.S.C. § 552(a)(6)(B)(i)",
+          after: ["denied", "partial"],
+        },
+        {
+          route:
+            "Ask the agency's FOIA Public Liaison, or the Office of Government Information Services, for help in settling the dispute",
+          citation: "5 U.S.C. § 552(a)(6)(A)(i)",
+          after: ["denied", "partial"],
+        },
         {
           route:
             "File a complaint in the United States district court, where a federal agency still withholds records after the appeal",
@@ -2212,9 +2379,7 @@ export const oaklandAlameda: Profile = {
         },
       ],
       status: "researched",
-      // The day the time to answer changes, after which the earlier one is told no more.
-      confirm_by: "2027-01-01",
-      basis: "NOT_YET_REREAD",
+      basis: FOIA_READ,
     },
     {
       kind: "grand_jury",
@@ -3423,7 +3588,6 @@ export const oaklandAlameda: Profile = {
         { date: "2026-02-16", name: "Washington's Birthday" },
         { date: "2026-05-25", name: "Memorial Day" },
         { date: "2026-06-19", name: "Juneteenth National Independence Day" },
-        { date: "2026-07-03", name: "Independence Day (observed, 5 U.S.C. § 6103(b))" },
         { date: "2026-07-04", name: "Independence Day" },
         { date: "2026-09-07", name: "Labor Day" },
         { date: "2026-10-12", name: "Columbus Day" },
@@ -3432,13 +3596,54 @@ export const oaklandAlameda: Profile = {
         { date: "2026-12-25", name: "Christmas Day" },
       ],
       status: "researched",
-      basis: "NOT_YET_REREAD",
+      basis: FEDERAL_DAYS_READ,
+    },
+    {
+      year: 2026,
+      list: "federal_observed",
+      citation: FEDERAL_OBSERVED_CITED,
+      days: [
+        { date: "2026-01-01", name: "New Year's Day" },
+        { date: "2026-01-19", name: "Birthday of Martin Luther King, Jr." },
+        { date: "2026-02-16", name: "Washington's Birthday" },
+        { date: "2026-05-25", name: "Memorial Day" },
+        { date: "2026-06-19", name: "Juneteenth National Independence Day" },
+        { date: "2026-07-03", name: "Independence Day (observed)" },
+        { date: "2026-07-04", name: "Independence Day" },
+        { date: "2026-09-07", name: "Labor Day" },
+        { date: "2026-10-12", name: "Columbus Day" },
+        { date: "2026-11-11", name: "Veterans Day" },
+        { date: "2026-11-26", name: "Thanksgiving Day" },
+        { date: "2026-12-25", name: "Christmas Day" },
+      ],
+      status: "researched",
+      basis: FEDERAL_DAYS_READ,
     },
 
     {
       year: 2027,
       list: "federal",
-      citation: "5 U.S.C. § 6103(a), (b)",
+      citation: "5 U.S.C. § 6103(a)",
+      days: [
+        { date: "2027-01-01", name: "New Year's Day" },
+        { date: "2027-01-18", name: "Birthday of Martin Luther King, Jr." },
+        { date: "2027-02-15", name: "Washington's Birthday" },
+        { date: "2027-05-31", name: "Memorial Day" },
+        { date: "2027-06-19", name: "Juneteenth National Independence Day" },
+        { date: "2027-07-04", name: "Independence Day" },
+        { date: "2027-09-06", name: "Labor Day" },
+        { date: "2027-10-11", name: "Columbus Day" },
+        { date: "2027-11-11", name: "Veterans Day" },
+        { date: "2027-11-25", name: "Thanksgiving Day" },
+        { date: "2027-12-25", name: "Christmas Day" },
+      ],
+      status: "researched",
+      basis: FEDERAL_DAYS_READ,
+    },
+    {
+      year: 2027,
+      list: "federal_observed",
+      citation: FEDERAL_OBSERVED_CITED,
       days: [
         { date: "2027-01-01", name: "New Year's Day" },
         { date: "2027-01-18", name: "Birthday of Martin Luther King, Jr." },
@@ -3457,7 +3662,7 @@ export const oaklandAlameda: Profile = {
         { date: "2027-12-31", name: "New Year's Day 2028 (observed)" },
       ],
       status: "researched",
-      basis: "NOT_YET_REREAD",
+      basis: FEDERAL_DAYS_READ,
     },
 
     {

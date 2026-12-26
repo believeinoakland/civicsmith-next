@@ -200,3 +200,7 @@ export const listKey = (h: unknown): string => (isObj(h) && typeof h.list === "s
 /** The key of an `offices` list: its offices in no order ("" for every office). */
 export const officesKey = (offices: unknown): string =>
   Array.isArray(offices) ? [...new Set(offices.map(officeKey))].sort().join("\u0001") : "";
+
+/** Whether two of the laws whose levels are given bind no body in common. */
+export const apart = (laws: readonly Raw[]): boolean =>
+  laws.some((one, i) => laws.slice(i + 1).some((other) => !one.some((level: Raw) => other.includes(level))));

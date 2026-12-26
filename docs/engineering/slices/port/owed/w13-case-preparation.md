@@ -20,12 +20,6 @@ The package's code whole, with `slice/network`, its words and its start in `app/
 - `slice/network`: the row of [`w13-case-preparation-contracts.md`](w13-case-preparation-contracts.md), "Owed by others": `NetworkStart.worked.preparations`.
 - `slice/restore`: its test of a whole copy failed on `main` since time keeps how far it read the feed of deletions (`deletions_read`), which never leaves; the test names it now among what begins again.
 
-## Owes
-
-- `slice/success-records`: the slot `registerDeterminations` of `slice/case-checks`, which `app/plane` leaves empty. Determinations are recorded in this build, so a stand-in that has none would leave one out unsaid; while the slot is empty no case can be prepared in the program.
-- `slice/action-dates`: the slot `registerOutwardActs`, which stands filled in `app/plane` with one that has nothing and that nothing moves, as its item says of a build without that package.
-- `slice/litigation-holds`: `registerPreparationHolds`, `preparationHoldReleased`, `preparationsExpungedUnderHold` and `preparedCaseSeen`. Until the first is called a hold is taken to stand, and no text is cleared.
-
 ## Decided
 
 - `slice/case-preparation`: a case is judged for the last time in the turn that records it, right before its transaction is opened and not within it. Nothing waits between the two, so nothing comes between. The contract's prose on the order of preparing says so.

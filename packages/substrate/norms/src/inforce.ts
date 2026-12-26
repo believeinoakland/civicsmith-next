@@ -25,7 +25,7 @@ import {
   successorOf,
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
-import { relationSeen } from "./relations.ts";
+import { overrideFrom, relationSeen } from "./relations.ts";
 import { retrievalsBetween } from "./retrieval.ts";
 import { addDays, calendarDate, canonical, dayBand, json, text, textOrNull } from "./shapes.ts";
 import { type Asker, NO_SIGHT, NormsState } from "./state.ts";
@@ -78,7 +78,7 @@ const dayBefore = (day: string | null): string | null => (day === null ? null : 
 // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
 function relationEnds(state: NormsState, ctx: Asker, norm: string, path: string | null): readonly RelationEnd[] {
   const rows = state.rows(
-    sql`SELECT * FROM ${RELATION} WHERE to_norm = ${norm} AND set_name = 'temporal' ORDER BY write_order`,
+    sql`SELECT * FROM ${RELATION} WHERE to_norm = ${norm} AND set_name = 'temporal' ORDER BY coalesce(place, write_order)`,
   );
   const out: RelationEnd[] = [];
   for (const row of rows) {
@@ -161,7 +161,7 @@ function knownThrough(
 /** The versions of the instrument the call may see, oldest declared first. */
 export function versionRows(state: NormsState, ctx: CallContext, key: string): readonly Row[] {
   return state
-    .rows(sql`SELECT * FROM ${NORM} WHERE instrument = ${key} ORDER BY write_order`)
+    .rows(sql`SELECT * FROM ${NORM} WHERE instrument = ${key} ORDER BY coalesce(place, write_order)`)
     .filter((row) => state.normRow(ctx, row.id) !== null);
 }
 
@@ -372,28 +372,53 @@ function laterThan(state: NormsState, ctx: CallContext, row: Row, other: Row): C
   return start?.earliest != null && from?.latest != null && start.earliest > from.latest ? "yes" : "undetermined";
 }
 
-/** Whether an override by the norm until a later revision of its own key has ended by the date: a version of its
- *  instrument the call may see, or, where it has no key, the norm that supersedes it, starts later and has started. */
+/** Each norm that may be a later revision of the overriding norm's own key, by which an override until one ends, and
+ *  whether it has by the date: a version of its instrument the call may see, or, where it has no key, the norm that
+ *  supersedes it, that starts later and has started. */
 // canon:3nfd2b — Norms that share an instrument key are its versions
-function revisedBy(state: NormsState, ctx: CallContext, norm: Row, date: string): Come {
+function revisionsOf(state: NormsState, ctx: CallContext, norm: Row, date: string): C.OverrideHeld["ends"] {
   const next = successorOf(state, ctx, text(norm.id));
   const alone = [norm, next === null ? null : state.normRow(ctx, next)].filter((one) => one !== null);
-  let come: Come = "no";
-  for (const one of competingOf(norm.instrument === null ? alone : instrumentRows(state, ctx, norm))) {
-    if (one.id === norm.id) continue;
-    const both = [comeBy(startDays(state, ctx, one), date), laterThan(state, ctx, one, norm)];
-    if (both.includes("no")) continue;
-    if (!both.includes("undetermined")) return "yes";
-    come = "undetermined";
+  return competingOf(norm.instrument === null ? alone : instrumentRows(state, ctx, norm))
+    .filter((one) => one.id !== norm.id)
+    .map((one) => {
+      const both = [comeBy(startDays(state, ctx, one), date), laterThan(state, ctx, one, norm)];
+      const ended = both.includes("no") ? "no" : both.includes("undetermined") ? "undetermined" : "yes";
+      return { by: text(one.id) as C.NormId, ended };
+    });
+}
+
+/** The standing overrides of a version's portion the call may see, by a norm it may see, the first recorded first: each
+ *  with what the overriding portion's own bounds answer on the date, and with what ends it. */
+// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+function* overridesOn(
+  state: NormsState,
+  ctx: CallContext,
+  norm: string,
+  path: string,
+  date: string,
+): Iterable<Omit<C.OverrideHeld, "override"> & { readonly row: Row }> {
+  const rows = state.rows(
+    sql`SELECT * FROM ${OVERRIDE} WHERE target_norm = ${norm} AND target_path = ${path} ORDER BY write_order`,
+  );
+  for (const row of rows) {
+    if (!notWithdrawn(state, row.id) || factSeen(state, ctx, text(row.id)) === null) continue;
+    const by = state.normRow(ctx, row.by_norm);
+    if (by === null) continue;
+    const own = boundedAt(state, ctx, by, text(row.by_path), date).answer;
+    const { event } = json<{ event?: EventId; revision?: true }>(row.until);
+    const ends =
+      event === undefined
+        ? revisionsOf(state, ctx, by, date)
+        : [{ by: event, ended: comeBy(eventDays(state, ctx, event), date) }];
+    yield { row, own, ends };
   }
-  return come;
 }
 
 /** How the version's portion is overridden on the date, or `null` where nothing overrides it: by a portion the call may
  *  see whose own bounds don't exclude it, until an event, or a later revision of its own key, has come. The first
  *  recorded that overrides it answers; only where none does, the first of which that can't be told. */
 // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
-// canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
 function overriddenAt(
   state: NormsState,
   ctx: CallContext,
@@ -401,26 +426,30 @@ function overriddenAt(
   path: string,
   date: string,
 ): C.InForceAnswer | null {
-  const rows = state.rows(
-    sql`SELECT * FROM ${OVERRIDE} WHERE target_norm = ${norm} AND target_path = ${path} ORDER BY write_order`,
-  );
   let unsure: C.InForceAnswer | null = null;
-  for (const row of rows) {
-    if (!notWithdrawn(state, row.id) || factSeen(state, ctx, text(row.id)) === null) continue;
-    const by = state.normRow(ctx, row.by_norm);
-    if (by === null) continue;
-    const own = boundedAt(state, ctx, by, text(row.by_path), date).answer;
-    if (own === "not_in_force") continue;
-    const until = json<{ event?: EventId; revision?: true }>(row.until);
-    const ended =
-      until.event !== undefined ? comeBy(eventDays(state, ctx, until.event), date) : revisedBy(state, ctx, by, date);
-    if (ended === "yes") continue;
+  for (const { row, own, ends } of overridesOn(state, ctx, norm, path, date)) {
+    if (own === "not_in_force" || ends.some(({ ended }) => ended === "yes")) continue;
     const overriddenBy = { norm: text(row.by_norm) as C.NormId, path: text(row.by_path) as PortionPath };
-    if (own === "in_force" && ended === "no") return decided("overridden", { overriddenBy }, norm);
+    if (own === "in_force" && ends.every(({ ended }) => ended === "no"))
+      return decided("overridden", { overriddenBy }, norm);
     unsure ??= decided("undetermined", { overriddenBy }, null);
   }
   return unsure;
 }
+
+export const overridesAt: typeof C.overridesAt = (norms, ctx, { norm, path, date }) => {
+  const state = NormsState.of(norms).serve();
+  if (!calendarDate(date)) return refuse("date_malformed");
+  const row = state.normRow(ctx, norm);
+  if (row === null) return refuse("norm_unknown");
+  if (!holdsPortion(state, ctx, row, path)) return refuse("portion_unknown");
+  return accept(
+    [...overridesOn(state, ctx, norm, path, date)].map(({ row: held, ...on }) => ({
+      override: overrideFrom(state, ctx, held),
+      ...on,
+    })),
+  );
+};
 
 /** Those of an instrument's versions that compete on a date: all but a cited or not-found entry that another of them
  *  superseded, once its text was found. */

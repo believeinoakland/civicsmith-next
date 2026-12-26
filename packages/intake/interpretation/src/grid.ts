@@ -14,6 +14,13 @@ export const cellOf = (cell: string): { readonly row: number; readonly column: n
   for (const letter of letters.toUpperCase()) column = column * 26 + (letter.charCodeAt(0) - 64);
   return { row: Number(digits), column };
 };
+/** A cell's address, by its row and column from 1. */
+export function addressOf(row: number, column: number): string {
+  let letters = "";
+  for (let left = column; left > 0; left = Math.floor((left - 1) / 26))
+    letters = String.fromCharCode(65 + ((left - 1) % 26)) + letters;
+  return `${letters}${row}`;
+}
 /** The corners of a range that `found/passages` read, or of one cell. */
 export function cornersOf(range: string): Corners {
   const [first = "", second = first] = range.split(":");

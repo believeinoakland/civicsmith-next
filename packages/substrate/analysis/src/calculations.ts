@@ -1,6 +1,7 @@
 // Calculations: created by a member's act and evaluated at once, tried without writing, accepted by a member where a
 // recompute agrees, read with their stored results, listed, exported as a spreadsheet; and what the packages above and
 // below read of them: grade facts, stalings, and measured evidence of an occurrence.
+
 import {
   type Condition,
   compareDecimals,
@@ -53,6 +54,7 @@ import type {
   Trial,
 } from "../contract.ts";
 import { focusAllowed, focusSeen, hypothesisFence } from "./acts.ts";
+import { couldSee, keepBehind, wentBy } from "./behind.ts";
 import { choiceSheet } from "./choice-sheet.ts";
 import { chosenHeld, NOTHING_CHOSEN, termsHeld } from "./chosen.ts";
 import { type Asked, askedOf, type ComputeRefusal, compute, passagesOf } from "./compute.ts";
@@ -71,6 +73,8 @@ import { evidenceOf, keepEvidence, type Started, startedSeen } from "./evidence.
 import { heldAs, heldOf, heldOrNone, hold } from "./held.ts";
 import { bindInput, calculationRow, countedSeen, gradeSeen, inputsHeld, refSeen, THRESHOLD_NAME } from "./inputs.ts";
 import { judgedHeld, judgedOtherwise, toldNow } from "./judged.ts";
+import { calculationTold, isRowsKept } from "./kept.ts";
+import { notedBy } from "./noted.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
 import { about, CODES_OF, inputNamed, part, passedOn, sized, textRefused } from "./refusals.ts";
@@ -226,8 +230,10 @@ export async function judgeCalculation(
     hold(tx, heldAs.passages(made), cited.undetermined);
     hold(tx, heldAs.read(made), read);
     keepRows(tx, made, computed.kept);
-    for (const ref of computed.refs) must(append(tx, CALC_INPUT, { calculation: made, ref }), "an input's index");
-    keepEvidence(tx, made as CalculationId, evidence);
+    for (const ref of computed.refs)
+      must(append(tx, CALC_INPUT, { calculation: made, ref: notedBy(state, ref) }), "an input's index");
+    keepEvidence(state, tx, ctx, { calculation: made as CalculationId, evidence });
+    keepBehind(state, tx, ctx, made);
     return made as CalculationId;
   });
 }
@@ -241,6 +247,8 @@ export async function trialRun(state: AnalysisState, ctx: CallContext, given: un
   if (fence !== null) return fence;
   const asked = askedOf(args.value);
   if ("ok" in asked) return refused(asked);
+  // Before anything is judged by the table's columns or its rows, since a refusal would tell of them too.
+  if (asked.inputs.some(({ ref }) => isRowsKept(state, ctx, ref))) return refuse("not_a_session");
   const contact = figuresRefused(state, asked.inputs);
   if (contact !== null) return contact;
   const cited = await passagesOf(state, ctx, asked);
@@ -355,7 +363,9 @@ export async function readRun(
   const args = parseCalculation(given);
   if (!args.ok) return args;
   const row = calculationRow(state, ctx, args.value.calculation);
-  return row === null ? refuse("calculation_unknown") : accept(calculationOf(state, ctx, row));
+  return row === null
+    ? refuse("calculation_unknown")
+    : accept(calculationTold(state, ctx, calculationOf(state, ctx, row)));
 }
 
 /** Answers a page of the calculations naming a project as focus, or an input, that the call may see whole, in the
@@ -382,13 +392,13 @@ export async function calculationsOfRun(
     focus !== null
       ? state.rows(sql`SELECT * FROM ${CALCULATION} WHERE focus = ${focus} AND seq > ${after} ORDER BY seq`)
       : state.rows(
-          sql`SELECT c.* FROM ${CALCULATION} c JOIN ${CALC_INPUT} i ON i.calculation = c.id WHERE i.ref = ${input} AND c.seq > ${after} ORDER BY c.seq`,
+          sql`SELECT c.* FROM ${CALCULATION} c JOIN ${CALC_INPUT} i ON i.calculation = c.id WHERE i.ref = ${notedBy(state, input ?? "")} AND c.seq > ${after} ORDER BY c.seq`,
         );
   const items: Calculation[] = [];
   for (const row of rows) {
     if (calculationRow(state, ctx, text(row.id)) === null) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
-    items.push(calculationOf(state, ctx, row));
+    items.push(calculationTold(state, ctx, calculationOf(state, ctx, row)));
   }
   return accept({ items, next: null });
 }
@@ -627,12 +637,14 @@ export async function exportRun(
   given: unknown,
 ): Answer<
   { readonly file: string; readonly name: string },
-  "arguments_malformed" | "calculation_unknown" | "export_refused" | "port_refused"
+  "arguments_malformed" | "calculation_unknown" | "export_refused" | "port_refused" | "not_a_session"
 > {
   const args = parseCalculation(given);
   if (!args.ok) return args;
   const row = calculationRow(state, ctx, args.value.calculation);
   if (row === null) return refuse("calculation_unknown");
+  // The file holds its inputs' rows, and the words quoted with them.
+  if (calculationTold(state, ctx, calculationOf(state, ctx, row)).membersOnly) return refuse("not_a_session");
   if (text(row.engine) !== "recipe") return about("export_refused", "reason", "workbook");
   const recipe = heldOf<Recipe>(state, heldAs.recipe(text(row.id)));
   const tables: WriteTable[] = [];
@@ -646,7 +658,7 @@ export async function exportRun(
   const out = judgedHeld(state, row)?.out ?? [];
   for (const input of inputsHeld(state, text(row.id))) {
     if (out.includes(input.name)) continue;
-    const one = bindInput(state, ctx, input, chosenHeld(row));
+    const one = bindInput(state, ctx, input, chosenHeld(row), "all");
     if (typeof one === "string" || one.fingerprint !== input.fingerprint)
       return about("export_refused", "reason", "stale");
     if (!("fields" in one.bound)) {
@@ -731,7 +743,7 @@ export function gradeFactsOfRun(
 
 /** The calculations the call may see whole that became stale to it after a position and still are, each once however
  *  many causes came or went since; and the position of the last answered, or the one given where none is. What is
- *  withheld moves nothing. */
+ *  withheld moves nothing. One that went with an expunged document is told to whoever could see what it rested on. */
 // canon:m3nb22 — A count is a disclosure
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export function staleSinceRun(
@@ -750,9 +762,10 @@ export function staleSinceRun(
   let next = after;
   for (const row of state.rows(sql`SELECT * FROM ${STALED} WHERE seq > ${Number(position?.seq ?? 0)} ORDER BY seq`)) {
     if (items.length === limit) break;
-    const { seq, id, calculation, at } = stalingOf(row);
-    if (calculationRow(state, ctx, calculation) === null) continue;
-    const stale = stalingSeen(state, ctx, calculation);
+    const { seq, id, calculation, input, at } = stalingOf(row);
+    const isGone = wentBy(state, calculation) === id;
+    if (isGone ? !couldSee(state, ctx, calculation) : calculationRow(state, ctx, calculation) === null) continue;
+    const stale = isGone ? { input, since: seq } : stalingSeen(state, ctx, calculation);
     if (stale?.since !== seq) continue;
     items.push({ calculation: calculation as CalculationId, input: stale.input, at: at as Instant });
     next = id as string as StalePosition;
@@ -823,7 +836,7 @@ export function stalenessConsumer(state: AnalysisState): ConsumerSpec {
   const due = (now: Instant): Instant | null => {
     const [cursor] = state.rows(sql`SELECT after, began FROM ${STALENESS_CURSOR}`);
     const [any] = state.rows(
-      sql`SELECT c.seq FROM ${CALCULATION} c WHERE NOT EXISTS (SELECT 1 FROM ${STALED} s WHERE s.calculation = c.id AND s.supersession IS NULL) LIMIT 1`,
+      sql`SELECT c.seq FROM ${CALCULATION} c WHERE c.gone IS NULL AND NOT EXISTS (SELECT 1 FROM ${STALED} s WHERE s.calculation = c.id AND s.supersession IS NULL) LIMIT 1`,
     );
     if (any === undefined) return null;
     if (cursor === undefined || Number(cursor.after) > 0) return now;
@@ -844,6 +857,8 @@ export function stalenessConsumer(state: AnalysisState): ConsumerSpec {
       const lapses: number[] = [];
       const marks = rows.flatMap((row) => {
         const id = text(row.id);
+        // Of one that went with an expunged document nothing is held that could be read again.
+        if (row.gone !== null) return [];
         const standing = stalingsOf(state, id).filter((one) => one.lapsed === null);
         const marked = new Set(standing.map((one) => one.by));
         if (marked.has(null)) return [];
@@ -900,7 +915,9 @@ function inputCauses(state: AnalysisState, ctx: CallContext, row: Row): readonly
     // Whether money facts read otherwise is told with how they are judged.
     if ("moneyFacts" in ref && judged !== null) return [];
     const now =
-      "set" in ref || "draw" in ref ? countedSeen(state, ctx, ref) : bindInput(state, ctx, input, chosenHeld(row));
+      "set" in ref || "draw" in ref
+        ? countedSeen(state, ctx, ref)
+        : bindInput(state, ctx, input, chosenHeld(row), "all");
     if (now === null || typeof now === "string" || now.fingerprint !== fingerprint) return [{ input: name, by: null }];
     if (!("calculation" in ref)) return [];
     const standing = stalingsOf(state, ref.calculation).filter((one) => one.lapsed === null);

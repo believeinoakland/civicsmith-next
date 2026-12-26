@@ -1,7 +1,9 @@
 // What a case keeps of what it rests on, made as each part is composed: of each thing what will tell that it moved, a
 // feed's position, the act or the mark by which it stood, or how it stood; and never what it says. It holds no words,
-// no name and no source. Only this package reads it.
+// no name and no source, and no digest of a file but what only the project's secret reads, since it leaves with the
+// team's record and stays once a document is expunged. Only this package reads it.
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { LegTarget } from "@civicsmith/slice-basis";
 import type * as C from "../contract.ts";
 import type { Heads } from "./feeds.ts";
 import { asJson, isObject } from "./values.ts";
@@ -29,13 +31,20 @@ export type MaterialPin = {
   readonly material: string;
   readonly behind: readonly string[];
   readonly opens: Opens;
+  /** What its own files are held as, where it is an archive that would go along: none for any other, and `null` where
+   *  one isn't told. */
+  readonly inside: readonly string[] | null;
+  /** The archive that travels with it unless a file there holds a text not free to publish, with the documents that its
+   *  files are held as; `null` for none. */
+  readonly archive: { readonly document: string; readonly files: readonly string[] } | null;
   /** Whether the case tells of who gave it, names them or withholds them: a change of that is a cause. */
   readonly tells: boolean;
 };
-/** What tells whose legs share an origin where no mark can: each document the case reaches with its capture, and a mark
- *  over who issued each and every line between bodies. */
+/** What tells whose legs share an origin where no mark can: each document the case reaches with the digest of its
+ *  capture, veiled by the project's secret (`State.veiled`), and a mark over who issued each and every line between
+ *  bodies. */
 export type Grounds = {
-  readonly documents: readonly { readonly document: string; readonly capture: Sha256Hex }[];
+  readonly documents: readonly { readonly document: string; readonly veiled: Sha256Hex }[];
   readonly mark: Sha256Hex;
 };
 export type Pins = {
@@ -53,6 +62,9 @@ export type Pins = {
   /** `null` where each finding has a mark of its own. */
   readonly grounds: Grounds | null;
   readonly materials: readonly MaterialPin[];
+  /** The mark of which texts not known to be free its documents and archives hold, or may (`textsMark`), `null` where
+   *  that couldn't be told. */
+  readonly texts: Sha256Hex | null;
   readonly sides: readonly SideHeld[];
   /** The conflicts that bear on the case, each with its finding, by which acknowledgment the case states it, what it
    *  says of it, whether the other side is out of the owner's sight, and whether more may stand in a side than was read. */
@@ -70,6 +82,14 @@ export type Pins = {
     readonly calculation: string;
     readonly mark: string | null;
     readonly stale: boolean;
+  }[];
+  /** Each connection and each occurrence that a leg names, with the mark by which it stood (`derivedMark`), `null` where
+   *  that couldn't be told. */
+  readonly derived: readonly {
+    readonly question: string;
+    readonly leg: number;
+    readonly target: Extract<LegTarget, { readonly kind: "derived_connection" | "occurrence" }>;
+    readonly mark: Sha256Hex | null;
   }[];
   /** Each standard it states, and each that makes one of them bind. */
   readonly norms: readonly string[];
@@ -103,6 +123,8 @@ export type Pins = {
   readonly grants: readonly string[];
   readonly acts: readonly string[];
   readonly determinations: readonly string[];
+  /** Those of them it states with their cause, whose words may be removed. */
+  readonly causes: readonly string[];
   readonly carried: readonly string[];
   /** What the case leaves out, which its owners alone are told (`CaseNotice`): how many events of its timeline; the
    *  determinations that read undetermined, the outcomes that hold no more, and what waits for a publication, each only
