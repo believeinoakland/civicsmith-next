@@ -406,6 +406,17 @@ import {
 } from "@civicsmith/slice-steps";
 import { STANDING_WORK, SWEEPS_ITEMS, SWEEPS_PACKAGE, startSweeps } from "@civicsmith/slice-sweeps";
 import {
+  HYPOTHESIS_WORK,
+  restingReader as hypothesesResting,
+  isHypothesis,
+  startUnderstanding,
+  UNDERSTANDING_ITEMS,
+  UNDERSTANDING_PACKAGE,
+  type Understanding,
+  type UnderstandingPosition,
+  understandingChangedAfter,
+} from "@civicsmith/slice-understanding";
+import {
   marksReader,
   registerMarkable,
   registerStandingQuestions,
@@ -570,7 +581,7 @@ import type { Installed, Release } from "../contract.ts";
 import { aboveReader, instanceNamer, nameReader } from "./above.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
-import { isHypothesis, PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
+import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { jurisdictionOf } from "./profiles.ts";
 import { archivesHolding, digestsOfDocuments } from "./published.ts";
 import { Strangers } from "./strangers.ts";
@@ -605,6 +616,21 @@ const draftsWorked =
       at: one.at,
       byMember: true,
     }));
+
+/** What was done on hypotheses and on what was noticed. A decision on something noticed has no id, so its place in the
+ *  feed names it. */
+const understandingWorked =
+  (understanding: Understanding): RowsWorked =>
+  (after, limit) =>
+    understandingChangedAfter(understanding, after as UnderstandingPosition | null, limit).changes.map(
+      ({ at, by, of, position, project }) => ({
+        position,
+        row: of ?? `decision/${position}`,
+        project,
+        at,
+        byMember: by !== null,
+      }),
+    );
 
 /** The fewest characters of the key outside secrets are sealed under. `kernel/credentials` starts with a shorter one and
  *  refuses each secret as it is given, long after the installation that lost the key. */
@@ -1295,7 +1321,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       sheets: sheetEngine(fleet, bound.name, (engine, version) => liveCalibration(acquiring, engine, version)),
     }),
   );
-  kept(startPatterns({ ...holds(PATTERNS_PACKAGE), ...common, record: recordOf(PATTERNS_PACKAGE), time, obligations }));
+  const patterns = kept(
+    startPatterns({ ...holds(PATTERNS_PACKAGE), ...common, record: recordOf(PATTERNS_PACKAGE), time, obligations }),
+  );
 
   // ---- the slices ----
 
@@ -1337,6 +1365,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   let stepsMade: Steps | null = null;
   let draftsMade: CaseDrafts | null = null;
+  let understandingMade: Understanding | null = null;
   const network = kept(
     startNetwork({
       ...holds(NETWORK_PACKAGE),
@@ -1345,6 +1374,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       worked: {
         steps: later(() => (stepsMade === null ? undefined : stepsWorked(stepsMade))),
         drafts: (project) => later(() => (draftsMade === null ? undefined : draftsWorked(draftsMade, project))),
+        understanding: later(() => (understandingMade === null ? undefined : understandingWorked(understandingMade))),
       },
       publication,
       projects: everyProject,
@@ -1485,6 +1515,30 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   stepsMade = steps;
+  const understanding = kept(
+    startUnderstanding({
+      ...holds(UNDERSTANDING_PACKAGE),
+      ...common,
+      record: recordOf(UNDERSTANDING_PACKAGE),
+      work: workOf(UNDERSTANDING_PACKAGE, [HYPOTHESIS_WORK]),
+      items: itemsOf(UNDERSTANDING_PACKAGE, UNDERSTANDING_ITEMS),
+      dimension: dimensionOf(UNDERSTANDING_PACKAGE),
+      opener: kept(bindQuestionOpener(citing, UNDERSTANDING_PACKAGE.name)),
+      inquiries,
+      reading,
+      steps,
+      contents,
+      withholding,
+      entities,
+      money,
+      moneySums,
+      checks,
+      patterns,
+      obligations,
+      stands: (asked) => stands(asked),
+    }),
+  );
+  understandingMade = understanding;
   const intake = { fetching, capturing, safety, provenance, looks };
   const acts = kept(
     startStandingActs({
@@ -1858,6 +1912,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [REGISTERS_PACKAGE.name]: registersResting(registers),
     [INQUIRY_PACKAGE.name]: inquiryResting(reading),
     [STEPS_PACKAGE.name]: stepsResting(steps),
+    [UNDERSTANDING_PACKAGE.name]: hypothesesResting(understanding),
     [CONTRADICTION_PACKAGE.name]: contradictionResting(contradictions),
     [IMPORT_KEEPING_PACKAGE.name]: importsResting(importKeeping.held),
     [DOCKET_PACKAGE.name]: docketResting(docket),
@@ -2003,6 +2058,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     citing,
     reviewCopies,
     guides,
+    understanding,
     acts,
     operating,
     sweeping,
