@@ -20,6 +20,7 @@ const LIBRARIES = [
   "slice/case-document",
   "slice/case-facts",
   "slice/case-judging",
+  "slice/run-kinds",
   "slice/seal-format",
   "substrate/obligation-forms",
 ];
