@@ -1,5 +1,5 @@
 // A spreadsheet's cell against what it is tied to, or what is stated of it.
-import type { JsonValue } from "@civicsmith/found-jurisdictions";
+import { hasLeftOut, type JsonValue } from "@civicsmith/found-jurisdictions";
 import type { CellSource, Figure } from "../contract.ts";
 import { compareDecimals, decimalText, mk, mulDecimals, parseDecimal, pow10 } from "./decimal.ts";
 import { type Marks, marksOf, numberText } from "./locale.ts";
@@ -78,6 +78,7 @@ function figureHeld(text: string): Figure | null {
 // canon:xt1he5 — A percentage is never an amount, and a currency mark in a cell wins over its column's
 export function sameCell(held: string, { value, field }: CellSource): boolean {
   const text = textOf(value);
+  if (hasLeftOut(held) || hasLeftOut(text ?? "")) return false;
   if (!isFigure(value)) {
     if (field?.type !== "number" && field?.type !== "integer") return held === text;
     // Where a point groups, a cell that holds the source's own characters may still hold another number.

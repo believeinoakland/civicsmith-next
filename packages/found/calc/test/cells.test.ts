@@ -1,6 +1,7 @@
 // A spreadsheet's cell against its source, and against what is stated of it.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { PHONE_LEFT_OUT } from "@civicsmith/found-jurisdictions";
 import { type CellSource, type Figure, parseFigure, sameCell, sameStated, type TableField } from "../contract.ts";
 
 const dollars: TableField = { name: "amount", type: "number", currency: "USD" };
@@ -43,6 +44,8 @@ test("a cell of a field of text, or a field's name, agrees only as the text it i
     each({ value: "1,050", field }, ["1,050"], ["1050"]);
     each({ value: 7, field }, ["7"], ["7.0", "007"]);
   }
+  // What was left out of two cells written alike needn't be the same.
+  each({ value: PHONE_LEFT_OUT, field: { name: "payee", type: "string" } }, [], [PHONE_LEFT_OUT]);
   each({ value: "007", field: { name: "count", type: "integer" } }, ["007", "7", "7.0"], ["70"]);
 });
 
