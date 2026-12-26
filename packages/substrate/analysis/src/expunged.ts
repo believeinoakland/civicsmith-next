@@ -36,6 +36,7 @@ import { calculationRow, inputsHeld, measureSeen, refLost, THRESHOLD_NAME } from
 import { judgedOtherwise } from "./judged.ts";
 import { must } from "./outcome.ts";
 import { behindProposal, isNamedSeen } from "./proposals.ts";
+import { keepFiles } from "./removed.ts";
 import { json, text } from "./shapes.ts";
 import { AnalysisState, runIn } from "./state.ts";
 import {
@@ -232,8 +233,16 @@ async function noteUnnoted(state: AnalysisState, ctx: CallContext): Promise<void
 // canon:tnxf4b — The removal of cited material is never silent
 function tellGone(state: AnalysisState, tx: Transaction, ctx: CallContext, asked: readonly Went[]): void {
   const beneath = new Beneath(state);
-  const resting = asked.flatMap((went) => restingOn(state, ctx, beneath, went));
-  const fresh = new Map(resting.filter(({ gone }) => gone === null).map((row) => [text(row.id), row]));
+  const fresh = new Map<string, Row>();
+  /** Of each, the files it went with. */
+  const files = new Map<string, readonly FileWent[]>();
+  for (const went of asked)
+    for (const row of restingOn(state, ctx, beneath, went)) {
+      if (row.gone !== null) continue;
+      const id = text(row.id);
+      fresh.set(id, row);
+      if (went.went === "file") files.set(id, [...(files.get(id) ?? []), went]);
+    }
   const told = [...fresh].map(([id, row]) => {
     const lost = refLost(state, ctx, row);
     if (lost !== undefined) return { id, input: lost };
@@ -250,6 +259,7 @@ function tellGone(state: AnalysisState, tx: Transaction, ctx: CallContext, asked
       sql`INSERT INTO ${STALED} (id, calculation, input, supersession, made_at) VALUES (${staling}, ${id}, ${input}, ${null}, ${state.now()})`,
     );
     runIn(tx, sql`UPDATE ${CALCULATION} SET gone = ${staling} WHERE id = ${id}`);
+    keepFiles(tx, staling, files.get(id) ?? []);
   }
 }
 

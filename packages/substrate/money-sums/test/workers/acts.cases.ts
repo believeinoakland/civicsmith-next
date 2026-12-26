@@ -243,7 +243,6 @@ export const Cases = casesObject({
       w.meanwhile.run = async () => {
         w.clock.advance(1000);
         await givesWay(w, letter, confidence);
-        w.clock.advance(1000);
         w.meanwhile.run = async () => void (asked += 1);
       };
       await share("0.4712");

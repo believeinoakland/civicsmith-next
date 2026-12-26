@@ -422,12 +422,12 @@ export type Binding =
   | { readonly answer: "undetermined"; readonly why: BindingUndetermined; readonly restsOn: readonly BindingBasis[] };
 
 /** Whether a norm binds a body on a date, as a call reads it: the answer as the rest of the record bears it out, and
- *  `removed`, what the call is told went of what was recorded of the body (`removedNotes` of `kernel/passages`): that an
- *  adoption or an imposition of the norm, or of one that leads to it, was read in a letter a passage of which was removed
- *  since, and the day. It is told till a later adoption or imposition of that same norm for the body, which the call may
- *  see, stands. Since it is asked of a body, what went as confidential is told only to whoever could see the document that
- *  was removed too. It is empty for anybody else, and wherever nothing went; what is answered as the premise of something
- *  else is handed on with it. */
+ *  `removed`, what the call is told went of what was recorded of the body (`removedNotes` of `kernel/passages`): that
+ *  an adoption or an imposition of the norm, or, where it doesn't bind by a ground of its own, of one that leads to
+ *  it, was read in a letter a passage of which was removed since, and the day. It is told till a later adoption or
+ *  imposition of that same norm for the body, which the call may see, stands. Since it is asked of a body, what went
+ *  as confidential is told only to whoever could see the document that was removed too. It is empty for anybody else,
+ *  and wherever nothing went; what is answered as the premise of something else is handed on with it. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export type BindingRead = Binding & { readonly removed: readonly RemovedNote[] };
@@ -488,7 +488,8 @@ export type AdoptionHeld = {
 
 /** Takes the handle, the call's context and a norm, and answers its standing adoptions as `whomItBinds` lists them (the
  *  head's rule), oldest first, each with its start as `binds` reads it, for the layers' own reads (standards' edition
- *  in force). */
+ *  in force). That one went is told by `binds` of that norm for the body (`BindingRead`), which whoever takes its place in
+ *  the list as a premise asks and hands on. */
 // canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
 export const adoptionsOf: (
   bindings: NormBindings,

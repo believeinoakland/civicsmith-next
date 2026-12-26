@@ -152,7 +152,6 @@ export const Cases = casesObject({
       /** Reads in the letter's present file a law and that it adopted the standard, on a day of its own, and proposes
        *  more of what stands there. */
       const read = async (day: string) => {
-        w.clock.advance(1000);
         const law = await norm(w, { kind: "statute", citation: `Port Act ${day}`, issuer: { entity: board } }, letter);
         const from = { date: day };
         const adopting = { norm: code.id, body: null, act: { norm: law.id }, from, detail: null };

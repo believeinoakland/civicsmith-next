@@ -54,11 +54,11 @@ import type {
   Trial,
 } from "../contract.ts";
 import { focusAllowed, focusSeen, hypothesisFence } from "./acts.ts";
-import { Beneath, couldSee, keepBehind, wentBy } from "./behind.ts";
+import { couldSee, keepBehind, wentBy } from "./behind.ts";
 import { choiceSheet } from "./choice-sheet.ts";
 import { chosenHeld, NOTHING_CHOSEN, termsHeld } from "./chosen.ts";
 import { asFilesStand } from "./citations.ts";
-import { type Asked, askedOf, type ComputeRefusal, compute, passagesOf } from "./compute.ts";
+import { type Asked, askedOf, type ComputeRefusal, compute, passagesOf, targetRemoved } from "./compute.ts";
 import { figuresRefused } from "./contacts.ts";
 import {
   CALCULATION_ID,
@@ -125,6 +125,12 @@ export function calculationOf(state: AnalysisState, ctx: CallContext, row: Row):
     results: { ...heldOf<Results>(state, heldAs.results(id)), figures: figuresHeld(state, id) },
     computedAt: text(row.computed_at) as Instant,
     target: row.target === null ? null : json<TargetReading>(row.target),
+    ...targetRemoved(
+      state,
+      ctx,
+      row.target === null ? null : json<TargetReading>(row.target),
+      json<AsJson<DateTime>>(row.period),
+    ),
     grade: gradeSeen(state, ctx, row),
     passagesUndetermined: heldOf<readonly PassageUndetermined[]>(state, heldAs.passages(id)),
     status: statusSeen(state, ctx, row),
@@ -294,6 +300,7 @@ export async function trialRun(state: AnalysisState, ctx: CallContext, given: un
   const trial: Trial = {
     results: { ...computed.results, figures: computed.results.figures ?? null },
     target: computed.target,
+    ...targetRemoved(state, ctx, computed.target, asked.period),
     grade: computed.grade,
     passagesUndetermined: cited.undetermined,
   };
@@ -797,7 +804,6 @@ export function staleSinceRun(
   if (after !== null && position === undefined) return refuse("position_malformed");
   const items: Staled[] = [];
   let next = after;
-  let beneath: Beneath | null = null;
   for (const row of state.rows(sql`SELECT * FROM ${STALED} WHERE seq > ${Number(position?.seq ?? 0)} ORDER BY seq`)) {
     if (items.length === limit) break;
     const { seq, id, calculation, input, at } = stalingOf(row);
@@ -805,8 +811,7 @@ export function staleSinceRun(
     if (isGone ? !couldSee(state, ctx, calculation) : calculationRow(state, ctx, calculation) === null) continue;
     const stale = isGone ? { input, since: seq } : stalingSeen(state, ctx, calculation);
     if (stale?.since !== seq) continue;
-    if (isGone) beneath ??= new Beneath(state);
-    const removed = isGone && beneath !== null ? wentRemoved(state, ctx, beneath, calculation) : [];
+    const removed = isGone ? wentRemoved(state, ctx, { calculation, staling: id }) : [];
     items.push({ calculation: calculation as CalculationId, input: stale.input, at: at as Instant, removed });
     next = id as string as StalePosition;
   }

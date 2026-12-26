@@ -676,7 +676,7 @@ export type EvidenceOf = { readonly obligation: ObligationId; readonly occurrenc
  *  recipe); its threshold; its method version and method note; what it is evidence of, each to who may see the
  *  obligation and what set the occurrence running (one named before that was kept, to nobody); its result key and
  *  results, with when they were computed (a workbook's value is undetermined, a third-party engine's); for kind target,
- *  its reading; its grade facts; those of the passages it cites that the record could not place in their documents when
+ *  its reading, and as `targetRemoved` what went, as told now, of what makes it bind (`BindingRead`); its grade facts; those of the passages it cites that the record could not place in their documents when
  *  it was made (none where it could place every one); its status; its acceptance (`null` until accepted); the project
  *  it names as its focus, to who may see that project (`null` otherwise); who made it and when.
  *
@@ -703,6 +703,7 @@ export type Calculation = {
   readonly results: Results;
   readonly computedAt: Instant;
   readonly target: TargetReading | null;
+  readonly targetRemoved?: readonly RemovedNote[];
   readonly grade: GradeFacts;
   readonly passagesUndetermined: readonly PassageUndetermined[];
   readonly status: RecomputeStatus;
@@ -834,10 +835,11 @@ export const createCalculation: Op<
   "authored"
 > = core.createCalculation;
 
-/** What a trial evaluation answers: what creation would store. */
+/** What a trial evaluation answers: what creation would store, with `targetRemoved` as `Calculation` has it. */
 export type Trial = {
   readonly results: Results;
   readonly target: TargetReading | null;
+  readonly targetRemoved?: readonly RemovedNote[];
   readonly grade: GradeFacts;
   readonly passagesUndetermined: readonly PassageUndetermined[];
 };
