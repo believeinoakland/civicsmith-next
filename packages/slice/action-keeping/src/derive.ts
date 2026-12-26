@@ -1,5 +1,5 @@
 // What is worked out of an action from what members did, for a reader that answers at once: how it stands, every thing it
-// names, the entities it was addressed to, the marks of pressure, and its acts' places in the feed. Whoever writes an
+// names, the marks of pressure, and its acts' places in the feed. Whoever writes an
 // action calls this in the same transaction, once its rows are written, and it alone writes these tables; the rebuild of
 // a copy put back calls it for each action.
 import type { Id } from "@civicsmith/kernel-grammar";
@@ -8,7 +8,7 @@ import type * as C from "../contract.ts";
 import { stampAfter, standsAfter, stateAfter } from "./fold.ts";
 import { doneOn, type HeldAction, heldAction, lettersOf, type Standing, standingOf } from "./held.ts";
 import { keep, runIn, type State } from "./state.ts";
-import { ACTION, ADDRESSED, DEED, FEED, MARKED, NAMED, STANDING } from "./tables.ts";
+import { ACTION, DEED, FEED, MARKED, NAMED, STANDING } from "./tables.ts";
 
 /** How an action names a thing: whom it is `to`; what it `rests_on` or `advances`; whose thing it `seeks`; and, by an
  *  entry, the document `held` as it, that of a `sent` entry which stands, that of its `receipt`, whoever else a standing
@@ -79,14 +79,12 @@ export function derive(
       tx,
       sql`INSERT OR IGNORE INTO ${NAMED} (thing, how, action, entry) VALUES (${thing}, ${how}, ${action}, ${entry})`,
     );
-  const to = addressedTo(held);
-  runIn(tx, sql`DELETE FROM ${ADDRESSED} WHERE action = ${action}`);
-  if (to !== null) runIn(tx, sql`INSERT INTO ${ADDRESSED} (entity, action) VALUES (${to}, ${action})`);
   runIn(tx, sql`DELETE FROM ${MARKED} WHERE action = ${action}`);
   for (const { entry, pressure, takenBack } of held.entries)
     if (pressure !== null && takenBack === null)
       runIn(tx, sql`INSERT INTO ${MARKED} (entry, action, kind) VALUES (${entry}, ${action}, ${pressure.value.kind})`);
   place(state, tx, action);
+  state.sealed(tx);
   const now = standingOf(state, action);
   if (now === null) throw new TypeError("action-keeping: an action worked out and not held");
   return { held, before, now };

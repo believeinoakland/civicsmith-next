@@ -193,6 +193,18 @@ import {
 import { arm, bindSchedulerPackage, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
 import { fileKey, nameExporter, nameRestorer, type PackageDeclaration } from "@civicsmith/kernel-store";
 import {
+  ACTION_KEEPING_PACKAGE,
+  ACTION_TEAM_TEXTS,
+  ACTION_TYPES,
+  actionsResting,
+  actionTimeline,
+  ownActsReader,
+  ownSendingCheck,
+  requestsPursued,
+  requestsSent,
+  startActionKeeping,
+} from "@civicsmith/slice-action-keeping";
+import {
   AI_ACCOUNTS_PACKAGE,
   AI_PROGRAM_LOAN_PURPOSE,
   AI_PROGRAM_SIGN_IN_PURPOSE,
@@ -209,6 +221,7 @@ import {
   type AspirationPosition,
   type Aspiring,
   aspirationsChangedAfter,
+  registerPursuitSource,
   startAspirations,
   workServes,
 } from "@civicsmith/slice-aspirations";
@@ -427,6 +440,7 @@ import {
   stepTimeline,
 } from "@civicsmith/slice-steps";
 import {
+  registerOwnActs,
   SUCCESS_RECORDS_PACKAGE,
   SUCCESS_RECORDS_TEAM_TEXTS,
   SUCCESS_RECORDS_TYPES,
@@ -553,6 +567,7 @@ import {
   registerHypothesisTest as obligationsHypotheses,
   registerOccurrenceEvidence,
   registerProceedingReader,
+  registerTriggerSource,
   startObligations,
 } from "@civicsmith/substrate-obligations";
 import {
@@ -1906,7 +1921,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       held: heldCases,
     }),
   );
-  // Until `slice/action-keeping` fills the slot here (`registerOwnActs`), no success states a cause or goes into a case.
   const successes = kept(
     startSuccessRecords({
       ...holds(SUCCESS_RECORDS_PACKAGE),
@@ -1927,6 +1941,23 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       analysis,
     }),
   );
+  // Its hold that writes is for `slice/action`, which has no code yet, so nothing starts an action until then.
+  const { held: actions } = kept(
+    startActionKeeping({
+      ...holds(ACTION_KEEPING_PACKAGE),
+      ...common,
+      record: recordOf(ACTION_KEEPING_PACKAGE, ACTION_TYPES),
+      determinations: determining,
+      successes,
+      steps,
+      obligations,
+      entities,
+      organisations,
+      stances,
+      profiles: jurisdiction,
+    }),
+  );
+  kept(registerOwnActs(successes, ownActsReader(actions)));
   // Every dimension has registered by now, which a search needs.
   const searched = ["corpus", "meaning", "project"] as const;
   const finding = kept(
@@ -2076,6 +2107,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [DOCKET_PACKAGE.name]: docketResting(docket),
     [CASE_DRAFTS_PACKAGE.name]: draftsResting(drafts),
     [REVIEW_COPIES_PACKAGE.name]: copiesResting(reviewCopies),
+    [ACTION_KEEPING_PACKAGE.name]: actionsResting(actions),
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -2101,6 +2133,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerGoverningLines(calendar, [lineKinds(organisations).lines.part_of]),
     () => registerTimelineSource(time, "money", moneyLane(money)),
     () => registerTimelineSource(time, "steps", stepTimeline(steps)),
+    () => registerTimelineSource(time, "team_acts", actionTimeline(actions)),
+    () => registerTriggerSource(obligations, "requests_sent", requestsSent(actions)),
     () => registerTimelineSource(time, "published", publishedLane(signing)),
     () => registerInForceResolver(calendar, inForceResolver(norms)),
     () => registerLiveDeadlines(calendar, "obligations", liveDeadlines(obligations)),
@@ -2120,6 +2154,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerSuggestionsReader(analysis, suggestionsReader(aiAccounts)),
     () => registerAccountTest(analysis, (id) => parseId(OBSERVATION_ID, id).ok),
     () => registerTextOriginCheck(policies, "member_account", memberAccounts(contents)),
+    () => registerTextOriginCheck(policies, "team_sending", ownSendingCheck(actions)),
+    () => registerPursuitSource(aspiring, "action", requestsPursued(actions)),
     () => registerTeamDescription(bias, teamDescriptionReader(instance)),
     () => registerMeasure(bias, LATE_STAGE, lateStage(calendar)),
     () => inquiryOrder(inquiries, (question) => workServes(aspiring, question, null)),
@@ -2157,6 +2193,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ...OPERATIONS_TEAM_TEXTS,
     ...DETERMINATIONS_TEAM_TEXTS,
     ...SUCCESS_RECORDS_TEAM_TEXTS,
+    ...ACTION_TEAM_TEXTS,
   ] as readonly TeamText[])
     kept(registerTeamText(finding, text));
   kept(registerMarks(finding, marksReader(watches)));
@@ -2240,6 +2277,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     stances,
     determining,
     successes,
+    actions,
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));
 

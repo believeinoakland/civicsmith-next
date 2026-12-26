@@ -49,27 +49,34 @@ The rules a change must keep are in the head of the contract, by name: who sees 
 | How an action stands, and where a member may move it                                                | the two tables of `src/fold.ts`, read by `stateAfter` and `mayMove`; the bundle's legal moves are made from them |
 | Which entries count; which sending one answers; how a sending stands                                | `lettersOf` (`src/held.ts`); `answeredBy`, `sendingStands` (`src/fold.ts`)                                       |
 | Whether a reply is the addressee's own                                                              | `saidBy` is `addressee`: `Letter.own`                                                                            |
-| Whose words a text is, and whether they are gone                                                    | its slot in `words` (`src/parts.ts`, `src/held.ts`)                                                              |
+| Whose words a text is, and whether they are gone                                                    | its slot in `words` (`src/parts.ts`, `src/held.ts`); of an entry as a whole, `HeldEntry.expunged`, read off them |
+| Which versions of the bundle hold a copy of which words                                             | `copied`, written by `writeBundle.follow` alone (`src/bundle.ts`)                                                |
 | What a profile says of a kind; which risk governs                                                   | `kindNow`, `tierShown` (`src/kinds.ts`)                                                                          |
 | What an action names, and which actions name a thing                                                | `named`, written by `derive` alone (`src/derive.ts`)                                                             |
 | The office that a corrected one reads as                                                            | `readAs` (`src/letters.ts`), over `officeReadAs`                                                                 |
 
 **What goes through states.** An action: the head of the contract, "how an action stands", which `src/fold.ts` holds as data. The rest is read off what was stated, and kept nowhere:
 
-| Thing                         | States                                                                | Moved by                                                                            |
-| ----------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| an entry                      | stands; taken back, for good. Expunged is apart, and either may be so | `entry`; `take_back`; an expunging                                                  |
-| a sending that stands         | waits; unanswered; answered, a reply counting before a silence        | the addressee's own reply, or a silence, that answers it; the taking back of either |
-| a promise                     | stands; ended, for good                                               | `promise`; `promise_ended`                                                          |
-| a mark of pressure on a reply | of a kind; none                                                       | the entry, or `pressure`, the latest governing; none once the entry is taken back   |
+| Thing                         | States                                                         | Moved by                                                                            |
+| ----------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| an entry                      | stands; taken back, for good                                   | `entry`; `take_back`                                                                |
+| a sending that stands         | waits; unanswered; answered, a reply counting before a silence | the addressee's own reply, or a silence, that answers it; the taking back of either |
+| a promise                     | stands; ended, for good                                        | `promise`; `promise_ended`                                                          |
+| a mark of pressure on a reply | of a kind; none                                                | the entry, or `pressure`, the latest governing; none once the entry is taken back   |
 
-**The tables** (`src/tables.ts`). What members did is only added to: `action`, `deed`, `said`, `entry`, `under_hold`; and `words`, from which alone rows are taken. `standing`, `named`, `addressed`, `marked` and `feed` are worked out from those by `derive`, in the commit that writes them, and by the rebuild; a reader that answers at once finds its actions there.
+**The tables** (`src/tables.ts`). What members did is only added to: `action`, `deed`, `said`, `entry`, `copied`, `under_hold`; and `words`, from which alone rows are taken. `standing`, `named`, `marked` and `feed` are worked out from those by `derive`, in the commit that writes them, and by the rebuild; a reader that answers at once finds its actions there.
 
 A write does five things in this order, in its caller's transaction: what it was judged by is read again (`heldAction`); its words are put away (`Keeping`), which leaves words that stood already where they were; its rows are added; `derive`; then `writeBundle.follow`, which makes a version only where the bundle would hold something else. The bundle comes first when an action is made, since the record gives the id.
 
-The bundle holds a copy of three texts, the name, what it asks and what came of it, since a search reads the bundle alone. So whoever expunges one of them has the versions before it removed too.
+The bundle holds a copy of three texts, the name, what it asks and what came of it, since a search reads the bundle alone. So whoever expunges one of them has the versions that hold it removed too, and no other: `copied` names them.
 
-A list by office reads each entity addressed as it reads now, since no feed tells that an office was corrected.
+Every refusal of a write comes before its first row (`src/write.ts`), so that one leaves nothing in its caller's transaction. An act's id tells no count (`dcw5xt`), so acts of one instant are told in the order done by their rows' order, and beside another package's by the ids, which begin with the package's name.
+
+Whether something carries a claim, may be told outside or is linked is judged in `src/judged.ts`, with no sight; the brief of an action is a part of the whole (`src/shown.ts`), so a list and a page say the same of it; the readers that the root hands on are in `src/readers.ts`.
+
+A list by office reads each entity addressed, or said to be a reply's speaker, as it reads now, since no feed tells that an office was corrected: each once, by the index of `named` by how, and never by going through the actions.
+
+A read writes nothing, so it may join anybody's open transaction: the secret of a page's position is drawn as the first action is worked out.
 
 ## Dependencies
 
