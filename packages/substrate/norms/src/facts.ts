@@ -28,7 +28,7 @@ import {
   portionRow,
   portionSeen,
   proposalSeen,
-  textReadable,
+  textKnown,
   withdrawalOf,
 } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -458,7 +458,7 @@ export function* standingFacts(
 
 /** The fact's row and kind, where the core holds it and the call may see every norm it names, the document each of its
  *  passages lies in, a restriction included, and every event it names; a portion or a force, only where the norm's
- *  text is one the call may read; `null` otherwise. */
+ *  text is one the call is told of (`textKnown`); `null` otherwise. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:x1q2wf — A relation is answered only to a viewer who may see both of its ends
 export function factSeen(
@@ -476,7 +476,7 @@ export function factSeen(
   if (!named.events.every((one) => state.seesEvent(ctx, one))) return null;
   if (index.kind === "portion" || index.kind === "force") {
     const norm = state.normRow(ctx, row.norm);
-    if (norm === null || !textReadable(state, ctx, text(norm.kind), json(norm.detail))) return null;
+    if (norm === null || !textKnown(state, ctx, norm)) return null;
   }
   return { kind: index.kind, row };
 }
