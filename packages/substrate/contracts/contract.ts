@@ -257,8 +257,10 @@ export type TermsVersion = {
  *  stated, which never reads as "always" or "current"; or, to a caller who may not see the passage of the clause it
  *  cites, or to anyone once that passage was read in a file that its document has no more, withheld, which says neither
  *  its value nor its clause; and in the latter case `removed` tells whoever may see that document that it went, and the
- *  day, as in `TermsVersion`, until a clause the caller may see states the bound. So one set to not stated since reads
- *  withheld to them, and not stated to anybody else. */
+ *  day, as in `TermsVersion`, until a later clause the caller may see states the bound. So one that is set to not stated
+ *  while nothing has stated it again reads withheld to them, and not stated to anybody else. Once a later clause that they
+ *  may see has stated it, that note is gone for good: a member who then sets the bound to not stated takes away what
+ *  stood, and it reads not stated to them. Whoever may not see that later clause is told of the earlier one still. */
 // canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export type PeriodBound =

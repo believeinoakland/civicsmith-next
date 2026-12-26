@@ -3,7 +3,7 @@
 // its terms, and hold the subcontract joins, whose withdrawal is written beside them, never in their place. Wherever a
 // passage stands, here or in a bundle, one in a document since expunged, or read in a file it has no more, is that
 // document's id with no extent (`src/expunged.ts`); so what went is told from the row that held it (`src/removed.ts`),
-// and a mark of it is kept only where a period is set anew over the bound that it stated.
+// and where a period is set anew, what had stated each bound is kept beside it.
 import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
@@ -74,6 +74,21 @@ export const SUBCONTRACT = table(
   ]).concat({ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN made_at TEXT`] }),
 );
 
+/** Each stated bound that a period set anew replaced, in their order: the document whose clause stated it, when that was
+ *  read, and whether it had gone by then with a file that its document has no more (`went`). It says neither the value nor
+ *  the clause. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const BOUND_REPLACED = table(
+  "bound_replaced",
+  "exported",
+  "mutable",
+  [],
+  created((t) => [
+    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, contract TEXT NOT NULL, bound TEXT NOT NULL, document TEXT NOT NULL, read_at TEXT NOT NULL, went INTEGER NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_contract ON ${t} (contract, bound, seq)`,
+  ]),
+);
+
 /** How contracts follow the documents that are expunged. */
 export const EXPUNGED = declareExpungedTables();
 
@@ -98,6 +113,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CONTRACT,
   VERSION,
   SUBCONTRACT,
+  BOUND_REPLACED,
   EXPUNGED.read,
   EXPUNGED.gone,
   EXPUNGED.gaveWay,

@@ -58,7 +58,7 @@ import {
 import { accept, refuse } from "./outcome.ts";
 import { documentId, heldWithin, passage, passages, requirements, unpublishedAtSource } from "./passages.ts";
 import { boundOf, type GivenBound, periodInverted, periodOf, UNSTATED } from "./period.ts";
-import { keepBoundNotes, versionRemoved } from "./removed.ts";
+import { keepReplacedBounds, versionRemoved } from "./removed.ts";
 import { seen } from "./sight.ts";
 import type { ContractsState } from "./state.ts";
 import { runIn, text } from "./state.ts";
@@ -329,7 +329,7 @@ export async function setPeriodRun(
       if (periodInverted(start, end, longestExtension)) return refuse("period_inverted");
       const held = heldRecord(state, ctx, index.bundle);
       const versionAt = (version: number) => datedVersion(state, ctx, contract, index.bundle, version);
-      keepBoundNotes(state, tx, contract, versionAt, held.period);
+      keepReplacedBounds(state, tx, contract, versionAt, held.period);
       reviseRecord(state, tx, ctx, index.bundle, { ...held, period: periodOf(start, end, longestExtension) }, []);
       return accept(seen(state, ctx, recordOf(state, ctx, contract, index)).period);
     },

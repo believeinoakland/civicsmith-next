@@ -346,4 +346,42 @@ export const Cases = casesObject({
         [BUNDLE, letter].map((over) => [over, "unlawful_to_hold", "ann", "in_place"]),
       );
     },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
+  "a bound that went with a letter's old file and is stated again since reads not stated once a member empties it, but to whoever may not see what stated it again":
+    async (s) => {
+      const w = await world(s);
+      const [letter, confidence, later] = [captured(w), captured(w), captured(w, true)];
+      await expunged(w, confidence, { ground: "confidential" });
+      const made = await contract(w);
+      const states = async (version: number, document: string) => {
+        const amendedBy = version === 1 ? null : document;
+        const terms = { contract: made, citation: "Port Ellery Contract No. 2026-001", text: [whole(document)] };
+        value(await act(w, holdTerms, { ...terms, amendedBy, follows: version === 1 ? null : version - 1 }));
+        const clause = { contract: made, version, path: "1", passage: page(document, 0), requires: [] };
+        value(await act(w, holdClause, clause));
+      };
+      const ends = async (end: unknown) =>
+        value(await act(w, setPeriod, { contract: made, start: null, end, longestExtension: null }));
+      const read = async () =>
+        Promise.all(
+          [w.ctx.ann, w.ctx.bo].map(
+            async (ctx) => value(await act(w, readContract, { contract: made }, ctx)).period.end,
+          ),
+        );
+      await states(1, letter);
+      await ends(day("2031-01-01", { version: 1, path: "1" }));
+      w.clock.advance(1000);
+      await givesWay(w, letter, confidence);
+      w.clock.advance(1000);
+      const told = { stated: "withheld", removed: [{ went: "passage", document: letter, on: "2026-12-21" }] };
+      await ends(null);
+      assert.deepEqual(await read(), [told, told]);
+      await states(2, later);
+      await ends(day("2032-01-01", { version: 2, path: "1" }));
+      assert.deepEqual((await read())[1], told);
+      await ends(null);
+      assert.deepEqual(await read(), [{ stated: false }, told]);
+    },
 });
