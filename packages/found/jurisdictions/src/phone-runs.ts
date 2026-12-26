@@ -68,23 +68,62 @@ const TIME_OR_AMOUNT = /\d+(?::\d|,\d{3}(?!\d))/y;
 
 /** A postal code with its four digits more, at the end of digits. */
 const POSTAL_END = new RegExp(`(?<!\\d)\\d{5}[${DASHES}]\\d{4}$`);
+/** Digits that end so and are a number of Brazil's: an area's code, with no zero in it, before a mobile's nine digits. */
+const BRAZILIAN = new RegExp(`^(?:55\\s)?[1-9][1-9]\\s9\\d{4}[${DASHES}]\\d{4}$`);
 const HOUR = "(?:[01]\\d|2[0-3])[0-5]\\d";
 /** What digits beside a slight sign are, by their shape, where they are no number: a postal code with four more; years or
- *  spans of them; clock hours; a range of pages, or of two fives; a docket's number; single digits in pairs; a figure with
- *  decimals; and a section of a code. */
+ *  spans of them; clock hours; a docket's number; single digits in pairs; a figure with decimals; and a section of a code. */
 const NO_SLIGHT = new RegExp(
   [
     `(?<!\\d)\\d{5}[${DASHES}]\\d{4}(?!\\d)`,
     `^${YEAR}(?:[${DASHES}/]\\d{2}(?!\\d))?(?:[\\s${DASHES}/]{1,3}${YEAR}(?:[${DASHES}/]\\d{2}(?!\\d))?)+`,
     `^${HOUR}\\s?[${DASHES}]\\s?${HOUR}(?!\\d)`,
-    `^[12]\\d{3}\\s?[${DASHES}]\\s?[12]\\d{3}$`,
-    `^\\d{5}\\s?[${DASHES}]\\s?\\d{5}$`,
     `^\\d{2}[${DASHES}]\\d{4,5}$`,
     `^\\d[${DASHES}]\\d{1,2}\\s`,
     `(?<![\\d.])\\d+\\.\\d+(?!\\.?\\d)`,
     `(?<![\\d.])(?:\\d{1,2}(?:\\.\\d{1,3}){2}|\\d{1,2}\\.\\d{2,3}\\.\\d{3}\\.\\d{1,3}|\\d{4,5}(?:\\.\\d{1,2}){2,3})(?!\\.?\\d)`,
   ].join("|"),
 );
+/** A range of pages, or of two fives. */
+const RANGE = new RegExp(`^([12]\\d{3}|\\d{5})\\s?[${DASHES}]\\s?([12]\\d{3}|\\d{5})$`);
+/** How far apart the ends of a range are at most beside an abbreviation, of four digits and of five. */
+const RANGE_SHORT = [100, 2000] as const;
+/** Whether digits are written as a range is, the lower end first. */
+function isRange(written: string, isShort: boolean): boolean {
+  const [, low = "", high = ""] = RANGE.exec(written) ?? [];
+  const apart = Number(high) - Number(low);
+  return (
+    low.length > 0 &&
+    low.length === high.length &&
+    apart > 0 &&
+    (!isShort || apart < RANGE_SHORT[low.length === 4 ? 0 : 1])
+  );
+}
+
+/** A row of figures on one line, from its first. */
+const ROW = new RegExp(`\\(?\\d+(?:(?:\\)?${BLANK}{1,3}|\\)?${BLANK}?[${DASHES}./]${BLANK}?)\\(?\\d+)*`, "y");
+/** Whether digits are written as sums, counts or a day are, so that a word which means other things beside a telephone
+ *  says nothing of them: a round sum or a day run together, "1 250 000", a count and round sums, round sums side by
+ *  side, figures that rise by even steps, and three sums or more of about one size. The more figures stand in a row, the
+ *  less round each need be. */
+function isFigures(written: string): boolean {
+  const groups = written.match(/\d+/g) ?? [];
+  const [first = "", ...rest] = groups;
+  if (rest.length === 0)
+    return /^\d{4,5}000$/.test(first) || /^(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])$/.test(first);
+  if (/^\d\s\d{3}\s\d{3}$/.test(written)) return true;
+  const areRound = (some: readonly string[], by: number): boolean => some.every((group) => Number(group) % by === 0);
+  if (first.length <= 2 && rest.every((group) => group.length >= 4) && areRound(rest, 100)) return true;
+  const end = groups.findIndex((group) => group.length < 4);
+  const sums = end < 0 ? groups : groups.slice(0, end);
+  if (sums.length >= 2 && areRound(sums, 50)) return true;
+  if (groups.length < 3) return false;
+  const sizes = sums.map(Number);
+  if (sums.length >= 3 && Math.min(...sizes) >= 0.75 * Math.max(...sizes)) return true;
+  const step = Number(rest[0]) - Number(first);
+  const isEven = groups.every((group, n) => Number(group) === Number(first) + n * step);
+  return areRound(groups, groups.length === 3 ? 10 : 5) || (isEven && (Math.abs(step) <= 10 || step % 5 === 0));
+}
 /** A letter right after digits that is no extension's. */
 const LETTERED = /(?!x\d)\p{L}/iuy;
 
@@ -161,20 +200,26 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
   const word = wordPiece(view, "phone_words");
   // What may stand in parentheses beside a word or a number: "phone (work)".
   const note = "(?:\\s?\\([^()\\d\\r\\n]{1,20}\\))?";
-  const before = new RegExp(`(?<![\\p{L}\\p{N}])${word}(?!\\p{L})${note}[${DASHES}\\s:.#=*]{0,6}(?=\\(?\\d)`, "giu");
+  // An abbreviation that means other things too: a slighter sign, and none beside figures.
+  const short = wordPiece(view, "phone_short_words");
+  const either = `(?:${word}|(?<short>${short}))`;
+  const before = new RegExp(`(?<![\\p{L}\\p{N}])${either}(?!\\p{L})${note}[${DASHES}\\s:.#=*]{0,6}(?=\\(?\\d)`, "giu");
   // The word may have two before it and one after: "(his cell)", "(WhatsApp only)".
   const other = "[^\\s()/\\d]{1,20}";
   const after = new RegExp(
-    `\\(\\s?(?:${other}[\\s/]){0,2}${word}(?!\\p{L})\\.?(?=\\s?[),;/&]|\\s${other}\\s?\\))`,
+    `\\(\\s?(?:${other}[\\s/]){0,2}${either}(?!\\p{L})\\.?(?=\\s?[),;/&]|\\s${other}\\s?\\))`,
     "giu",
   );
   // What stands right before digits is of those, "94612-1234 phone 555-0100", "Phone/Fax (510) 555-0100".
   const last = wordPiece(view, "phone_after_words");
   const others = `(?!${word}(?:\\s?[/&]\\s?${word})?${note}[${DASHES}\\s:.#=*|+]{0,6}\\(?\\d)`;
-  const bare = new RegExp(
-    `(?<=\\d\\)?)(?:${BLANK}{1,3}|${BLANK}{0,3}[${DASHES},;:/|]${BLANK}{0,3})(?=${last})${others}${last}(?!\\p{L})(?!\\.?[${DASHES}\\s:.#=*]{0,6}\\(?\\d)`,
-    "giu",
-  );
+  const bareOf = (said: string): RegExp =>
+    new RegExp(
+      `(?<=\\d\\)?)(?:${BLANK}{1,3}|${BLANK}{0,3}[${DASHES},;:/|]${BLANK}{0,3})(?=${said})${others}${said}(?!\\p{L})(?!\\.?[${DASHES}\\s:.#=*]{0,6}\\(?\\d)`,
+      "giu",
+    );
+  const bare = bareOf(last);
+  const shortBare = bareOf(short);
   // A letter or a word that is a sign by its colon or its brackets: "home: 612 345 678", "(m) 612 345 678".
   const side = wordPiece(view, "phone_side_words");
   const inBrackets = `[(\\[]\\s?(?:${side}|${last}|${word})\\.?\\s?[)\\]]`;
@@ -182,9 +227,10 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
     `(?:(?=\\p{L})(?<![\\p{L}\\p{N}])${side}\\.?\\s?:|${inBrackets}:?)\\s{0,3}(?=\\(?\\d)`,
     "giu",
   );
-  // Before digits with neither a colon nor brackets, one letter or a word of both kinds is a slighter sign too.
-  const slight = new RegExp(`^(?:\\p{L}|${side})(?!\\p{L})${note}[${DASHES}\\s.#=*]*$`, "iu");
   const sideAfter = new RegExp(`(?<=\\d\\)?)${BLANK}{0,3}${inBrackets}`, "giu");
+  const shortInBrackets = `[(\\[]\\s?${short}\\.?\\s?[)\\]]`;
+  const shortBefore = new RegExp(`${shortInBrackets}:?\\s{0,3}(?=\\(?\\d)`, "giu");
+  const shortAfter = new RegExp(`(?<=\\d\\)?)${BLANK}{0,3}${shortInBrackets}`, "giu");
   const and = `(?:&|${wordPiece(view, "conjunctions")})${BLANK}+`;
   const extension = `(?:,?\\s?${wordPiece(view, "extension_words")}\\s?\\d{1,6}(?!\\d))?`;
   const another = new RegExp(
@@ -292,11 +338,17 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
       const cut = next === null ? blankAt(place.to) : null;
       return { place, next: next ?? cut, isCut: cut !== null };
     };
-    /** Whether a slight sign makes no number of a stretch: it has another thing's shape, or a letter goes on from it. */
-    const isNoSlight = (written: string, to: number): boolean => NO_SLIGHT.test(written) || tests(LETTERED, text, to);
+    /** Whether a slight sign makes no number of a stretch by its shape, which is another thing's; an abbreviation makes
+     *  none of figures either, nor of the first ones of a row of them. */
+    const isNoSlight = ({ from, to }: ContactPlace, isShort: boolean): boolean => {
+      const written = text.slice(from, to);
+      if ((NO_SLIGHT.test(written) && !BRAZILIAN.test(written)) || isRange(written, isShort)) return true;
+      ROW.lastIndex = from;
+      return isShort && (isFigures(written) || isFigures(ROW.exec(text)?.[0] ?? ""));
+    };
     /** The longest that ends where a word follows, in parentheses or as a slighter sign, or null. A slight one makes a
      *  number only of as many digits as one has, that nothing right before names and whose shape is no other thing's. */
-    const wordedBefore = (end: number, isSlight: boolean): ContactPlace | null => {
+    const wordedBefore = (end: number, isSlight: boolean, isShort = false): ContactPlace | null => {
       const from = Math.max(0, end - BACK);
       const ends = from + text.slice(from, end).trimEnd().length;
       if (wholeEnds.has(ends) || (isSlight && within.has(ends - 1))) return null;
@@ -309,8 +361,10 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
         const run = runAt(open, FEWEST, mostAt(open), () => false);
         if (digitsOf(run) < fewest || !/^\)?\s*$/.test(text.slice(placeOf(run).to, end))) continue;
         const names = isSlight ? reference : parcel;
-        const isNone = POSTAL_END.test(written(run)) || (isSlight && NO_SLIGHT.test(written(run)));
-        return isNone || names.test(text.slice(Math.max(0, open - BACK), open)) ? null : placeOf(run);
+        const place = placeOf(run);
+        const isPostal = POSTAL_END.test(written(run)) && !BRAZILIAN.test(written(run));
+        const isNone = isPostal || (isSlight && isNoSlight(place, isShort));
+        return isNone || names.test(text.slice(Math.max(0, open - BACK), open)) ? null : place;
       }
       return null;
     };
@@ -359,15 +413,19 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
     };
 
     const found: ContactPlace[] = [];
-    /** Finds the numbers of a list that a word begins, and answers where the last ends, or -1. */
-    const listFrom = (begin: number, isSlight: boolean): number => {
+    /** Finds the numbers of a list that a word begins, and answers where the last ends, or -1. `short` is where that word
+     *  stands if it is an abbreviation that means other things too. */
+    const listFrom = (begin: number, isSlight: boolean, short = -1): number => {
+      const isShort = short >= 0;
       let past = -1;
       let open = begin;
       let isCut = false;
       for (let fewest = isSlight ? FEWEST_NEXT : FEWEST; ; fewest = FEWEST_NEXT) {
         const one = wordedAt(open, fewest, isCut);
         if (one === null) break;
-        if (isSlight && isNoSlight(text.slice(one.place.from, one.place.to), one.place.to)) break;
+        if (isSlight && (isNoSlight(one.place, isShort) || tests(LETTERED, text, one.place.to))) break;
+        // Under a column's heading each figure has a line of its own.
+        if (isShort && past < 0 && (text.slice(short, one.place.to).match(/\r\n?|\n/g)?.length ?? 0) > 1) break;
         isCut = one.isCut;
         found.push(one.place);
         past = one.place.to;
@@ -384,13 +442,21 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
     let past = 0;
     for (const m of text.matchAll(before)) {
       const open = m.index + m[0].length;
-      // One letter with no colon is a sign as a capital alone.
-      if (open < past || /^(?!\p{Lu})\p{L}[\s.]+$/u.test(m[0])) continue;
-      past = Math.max(past, listFrom(open, slight.test(m[0])));
+      // One letter with no colon is a slight sign, and a capital.
+      const isLetter = /^\p{L}[\s.]+$/u.test(m[0]);
+      if (open < past || (isLetter && !/^\p{Lu}/u.test(m[0]))) continue;
+      const isShort = m.groups?.short !== undefined;
+      past = Math.max(past, listFrom(open, isLetter || isShort, isShort ? m.index : -1));
     }
     for (const m of text.matchAll(sideBefore)) listFrom(m.index + m[0].length, true);
+    for (const m of text.matchAll(shortBefore)) listFrom(m.index + m[0].length, true, m.index);
     for (const m of text.matchAll(after)) {
-      const place = wordedBefore(m.index, false);
+      const isShort = m.groups?.short !== undefined;
+      const place = wordedBefore(m.index, isShort, isShort);
+      if (place) found.push(place);
+    }
+    for (const m of [...text.matchAll(shortBare), ...text.matchAll(shortAfter)]) {
+      const place = wordedBefore(m.index, true, true);
       if (place) found.push(place);
     }
     for (const m of [...text.matchAll(bare), ...text.matchAll(sideAfter)]) {
