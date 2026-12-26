@@ -1,78 +1,61 @@
 # The discussion session: handoff
 
-As of 26 December 2026, 07:57 UTC, by **Arch #14** (`session_01RAN5ekVz9tdMj8r4f1MeQU`), for its successor, whom Bob starts from this page, perhaps on another account. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); what runs in the port and what is queued, in [`HANDOFF.md`](HANDOFF.md).
+As of 26 December 2026, 08:40 UTC, `main` at pull request 862, by **Arch #14** (`session_01RAN5ekVz9tdMj8r4f1MeQU`), for **Arch #15, on another account**, which Bob starts from this page. One page, replaced whole each time. How the session works stands in [`DISCUSSION.md`](DISCUSSION.md); where the port stands, what is written on which branch and what comes next, in [`HANDOFF.md`](HANDOFF.md).
 
-**The porting session is Port #21, `session_01RAN5ejo7mHJp7qf4ztwgAs`, depth 15,** started by Bob, since about 06:25 UTC on 26 December. **Port #20** has ended and left every branch to Port #21. Which branch is whose stands in [`HANDOFF.md`](HANDOFF.md), and newer in `scratch/p21/runs/todo-p21.md` on `claude/p21-scratch`. A session on another account can't message one on this; then ask Bob who the porting session is.
+**No session of the old account can be reached.** Arch #14 and Port #21 (`session_01RAN5ejo7mHJp7qf4ztwgAs`) have ended; write to neither. The next porting session's id comes from Bob. He moved the work, typed to Port #21 at 06:45 UTC: "Complete the development work that has already started then stop so that development can be moved to another account."
 
-**Bob may move to another account at any moment.** Everything of this session's is on `main` or in the pull request that brings this page. Newest of the port on `main`: 850 and 852 to 855 (items [848](rulings/848.md) to [858](rulings/858.md)); newest answer of Bob's: item [837](rulings/837.md).
+## What isn't in the repository
 
-**The order of work, as Arch #13 told it to the port:** the waves first; flaws that block no wave come behind them, unless one can lose or expose something. It is the session's technical order (rule 10 of Bob's saved rules), not his words.
+- **Bob's saved private rules.** He brings them in his own user instructions; they are never committed. If your context has none, ask him before you start.
+- **The environment's settings,** which Bob makes; ask for no value in chat. For the canon: the variables `CANON_URL`, `CANON_TOKEN` (a placeholder) and `NODE_USE_ENV_PROXY`, its Worker's host allowed, and its session token as a network secret for that host ([`tools/canon/README.md`](../../tools/canon/README.md)). Also the token for Cloudflare, the administration token (`CLAUDE.md`), and GitHub for both repositories. Step 0 of [`NEXT-SESSION-PROMPT.md`](NEXT-SESSION-PROMPT.md) says how to try them. Without the canon nothing can be folded.
+- **The port state page,** a private artifact of the old account (slug `80684570-1eb9-48b5-8d60-240d733b95a1`). If you can't open or update it, make a new one from [`port-state-notes.md`](port-state-notes.md); Bob can give you the old one's source text.
 
 ## To do first
 
-By whoever takes over:
-
-1. Tell the porting session (Port #21) that you have taken over from Arch #14, and nothing more.
-2. Look for new answers: `canon questions answered --json`, by `answered_at`. Every answer of his up to 03:38:54 UTC on 26 December, his last, is recorded, folded and marked applied. `q8bgcn5hw` and `q0vwmc08p`, of 23 and 24 December, are recorded (436, 491) and only not marked. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md). No question is open.
-3. **Next free item: 859.** You give the numbers out. The decisions of every porting pull request merged up to 725, and of 735, 739, 740, 742, 748, 749, 751 to 753, 755 to 759, 761, 762, 764 to 769, 771, 772, 775, 777 to 785, 787 to 791, 794, 796 to 801, 803 to 809, 811, 816 to 828, 830 to 834, 839 to 848, 850, and 852 to 855, are numbered, and none is left out (581, 607, 610, 618, 642, 655, 691, 693, 694, 709, 711, 712, 717, 720, 721, 724, 792, 793, 795, 802, 810, 812 to 815, 829, 835 to 838, 849 and 851 hold none of their own).
-4. Number each porting pull request merged after 855. With `slice/projects` comes one that Port #20 decided already (its list, under "FINISHED claude/w12-projects"): an instance whose amount is known to lie outside a need's bounds is no instance of that need.
+1. `npm ci` in `tools/canon`, and see that the canon answers.
+2. Look for new answers: `canon questions answered --json`, by `answered_at`. All of his up to 03:38:54 UTC on 26 December are recorded, folded and marked applied; `q8bgcn5hw` and `q0vwmc08p` are recorded (436, 491) and only not marked. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
+3. **Next free item: 866.** You give the numbers out. Every porting pull request merged up to 862 is numbered, or holds no decision of its own; 850 to 862 are items [848](rulings/848.md) to [865](rulings/865.md) (851 and 856 are documents). Number each one merged after 862.
+4. With `slice/projects` comes a decision made already, by Port #20: an instance whose amount is known to lie outside a need's bounds is no instance of that need.
 5. Fold for the port when it asks.
 
 ## Where the port stands
 
-**Every contract is on `main`, on paper or in code, and all are folded.** What is left of the 14 waves (528, 529; [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md)) and of the six packages beside them is code. **Waves 1 to 10 are whole.** Read on `main` at 850's merge; "on a branch" is what GitHub shows, not that it is sound.
+Every contract is on `main`, in its package or on paper, and folded. Read on `main` at 862. What is written on branches stands in [`HANDOFF.md`](HANDOFF.md).
 
-| Wave | Code on `main` | Code not there yet |
+| Wave | Code on `main` | No code on `main` yet |
 |---|---|---|
-| 1 to 8 | all; wave 7 ended with `slice/content` and `renditions` (737), `slice/operations` (741), and what followed them (746, 747); wave 8 with `slice/inquiry`'s family (788, item [812](rulings/812.md)) and `slice/following`'s three (808, items [822](rulings/822.md) to [825](rulings/825.md)) | |
-| 9 | all; the last three, the registers, by 848 (items [846](rulings/846.md) and [847](rulings/847.md)) | |
-| 10 | all; the docket's three, with what came out for court orders, by 850 (items [848](rulings/848.md) to [854](rulings/854.md)) | |
-| 11 | the three contracts (816, item [828](rulings/828.md)); `slice/understanding` (834, item [836](rulings/836.md)); `slice/aspirations` (844, item [842](rulings/842.md)) | `slice/reevaluation`, written; lands next. The three flaws it waited for are mended (841, 843) |
-| 12 | the three contracts, and their users in step (818, 821) | `slice/project-stances` (lands with `claude/st-2`) and `project-journal`, written; `projects`, written and not yet checked |
-| 13 | the marks beneath the family (798, item [815](rulings/815.md)), and the three contracts (822) | `slice/case-evidence`, written (lands with `claude/bn-3`); `case-checks` and `case-preparation`, being written |
-| 14 | the contracts of `slice/determinations` and `success-records` (824) and of the four of `slice/action`'s family (826, 828) | `determinations` and `success-records` (lands with `claude/dt-1`), written; `action-keeping`, `action`, `litigation-holds` and `action-dates`, being written |
-| beside them | what `slice/steps` and `guides` owe (651); `kernel/record-forms` (748); `intake/safe-views` (771) and `intake/file-tools` (782); `substrate/money` in two (778, 787, 790); the choice for a calculation (799, 800); `substrate/obligation-forms` (780); `slice/answer-check` (831, 846, 854) and `run-kinds` (832); no telephone number or street address in a declared table (830, 833, 842); what `slice/import` gives `slice/filings` (845, item [843](rulings/843.md)); an entity as a row of the record (847, item [845](rulings/845.md)); the contracts of `filings`, `counsel-packets`, `escalation`, `plans` and `plan-replies` (839, 840, item [838](rulings/838.md)) | `run-web`, written; `case-signing`, `escalation` and `filings`, being written; `counsel-packets`, `plans`, `plan-replies`, `assistant`, not begun |
+| 1 to 11 | all | |
+| 12 | `project-stances`, `project-journal` | `projects` |
+| 13 | `case-evidence` | `case-checks`, `case-preparation` |
+| 14 | | `determinations`, `success-records`, `action-keeping`, `action`, `litigation-holds`, `action-dates` |
+| beside them | `answer-check`, `run-kinds`, `run-web` | `case-signing`, `escalation`, `filings` (one file of phrasings alone), `counsel-packets`, `plans`, `plan-replies`, `assistant` |
 
-**The complete copy** ([712](rulings/712.md), [`tc-contracts.md`](../engineering/slices/port/owed/tc-contracts.md)): what lies beneath (705), the warning after one was put back (703), `slice/export` (713, item [729](rulings/729.md)) and `slice/restore` (722, item [744](rulings/744.md)) and the key by which sources' secrets are known (732, items [736](rulings/736.md) and [737](rulings/737.md)) are on `main`, as is what is kept of a removed source link (753, item [783](rulings/783.md)); so are the words that may name a giver (item [753](rulings/753.md)), `tool/team-copy` (767, item [794](rulings/794.md)) and the screens (772, item [798](rulings/798.md)). All its units are in.
+**The order of work,** the session's and not his words: the waves first; flaws that block no wave come behind them, unless one can lose or expose something.
 
-**Closed unmerged:** 407 and 410, on 26 December; 850 took their place.
-
-**What is held:**
-
-- The class `complete_copy_only`, for words that may name a giver, is held no longer. Bob has it locked (item [753](rulings/753.md)); the papers are on `main` (735, item [767](rulings/767.md)), and so are all four units. The first has built who gave a document (751, item [781](rulings/781.md)), the second a stranger's note (755, item [784](rulings/784.md)), the third an account's words and those that show a document genuine (761, item [788](rulings/788.md)). The fourth says so in the copy (764, item [791](rulings/791.md)).
-- **No longer held, since he agreed to the cuts** (item [770](rulings/770.md)): `kernel/record`, built (748, item [779](rulings/779.md)); `substrate/money`, whose two contracts are on `main` with the rule on figures (756, 758, item [785](rulings/785.md)) and folded, and whose code is in, in two packages (778, item [802](rulings/802.md)), as are its worlds and screens (787, item [811](rulings/811.md); 790, item [810](rulings/810.md)), and `substrate/money` has only some 1,500 bytes left under 90,000; calculations are in too (799, 800); and all code of the registers, built (848). `substrate/obligations` is cut, and `nrh3zb8ea` mended with it (780, item [803](rulings/803.md)). What others owe by items [713](rulings/713.md) to [715](rulings/715.md), and in what order: [`rulings-figures.md`](../engineering/slices/port/owed/rulings-figures.md).
-- What is taken out by his answer of 25 December on follows ([716](rulings/716.md)): the acts, on paper alone but for a register's import, that remove a whole follow, watch, request or sweep: [`rulings-716-718.md`](../engineering/slices/port/owed/rulings-716-718.md). `slice/following`'s family is written so (item [823](rulings/823.md)).
-- What is taken out for his five answers on court orders ([727](rulings/727.md), [731](rulings/731.md), [734](rulings/734.md)): the papers, the canon (`cy6wyrq05`) and the code (850, items [852](rulings/852.md) and [853](rulings/853.md)) are changed: [`court-orders.md`](../engineering/slices/port/owed/court-orders.md). One document that is unlawful to possess may still be destroyed in a published case, as built (item [772](rulings/772.md)). **The porting session must have that page, and the prompts of waves 9 to 13 must not call `q9v5vr4zg`, `qpbfggyy6`, `qb8436jb9` or `qd8st048v` open.**
-
-**What the canon words as not built** still holds as worded: `8fe7av`; `wp95fe`, narrowed (`czzvkewcp`): no screen shows what was removed from an imported edition; `1a76ee`, narrowed again (`cm645yv26`): no screen shows a followed portal's list yet, and a file pulled from the inbox takes no reason; `nj9e72`, narrowed to the standing and the linked states of facts outside money (items [816](rulings/816.md) and [817](rulings/817.md)); `8tgk19`, which goes with `slice/litigation-holds`; `pwvwan`, with `slice/escalation`; `thntxt`, with `slice/assistant`. `0vxfpt`, `71d1gb` and `0yrydr` are retired, since what they named is built, and `a74mwp` is settled.
+**Court orders are out,** in papers, canon and code ([`court-orders.md`](../engineering/slices/port/owed/court-orders.md)). One document that is unlawful to possess may still be destroyed in a published case ([772](rulings/772.md)). `q9v5vr4zg`, `qpbfggyy6`, `qb8436jb9` and `qd8st048v` are settled, and no prompt may call them open.
 
 ## Folds
 
-**For the port:** it says when a family's contracts or code want one. One worker folds a family, by the words in its page under `port/owed/`, one fold a family, before its first piece lands; the keys follow what the papers cite. The models are `fold-529-*`. Folds of one wave go fastest by one worker for several families, each in its own pull request.
+**Two wait for code to land:** `8tgk19` is retired with `slice/litigation-holds`, `pwvwan` with `slice/escalation`. `thntxt` goes with `slice/assistant`. Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`.
 
-**Nothing else that the port has asked for waits,** but what is listed below. File safety's three (`5e6awq`, `9td2dh`), `kernel/record-forms` (`2aj85f`), `substrate/money-sums` (`h4cjzp`) and `substrate/obligation-forms` (`2c0b51`) are folded.
+**To make one:** the port says when a family wants it, and one worker makes it from the family's page under `port/owed/`, before the first piece lands. Read each entry again first, since a fold sets its whole text; `canon fold <file> --as architect --by "<session>"`; `canon package-keys <folder>` for each package whose list it makes out of date; name the change in its item; `canon applied <question> <change> --as architect`. The models are `fold-529-*`.
 
-**Reasons that begin with a web address** (item [790](rulings/790.md)): `pv4be6` holds for every reason that nothing can cut later. The thirteen packages of the substrate that owed it all do it on `main` (items [801](rulings/801.md) to [803](rulings/803.md), and [807](rulings/807.md)); `declineReading` of `intake/interpretation` does since 783. The other packages above the substrate that keep reasons haven't been gone through.
+**Notices owed that have no job:**
 
-**No fold waits.** Both of the docket's were applied on 26 December, by its pull request's need: `czzvkewcp` (`fold-529-w10-docket-2-pieces.json`; `slice/docket-signing` is `g9kezm`) and `cy6wyrq05` (`fold-734-court-orders-code.json`), which leaves one document that is unlawful to possess as Bob had it (item [772](rulings/772.md)).
+- `kernel/store` (`n2qfkhbnv`, `ne7nsrbde`, `ntzaj0qr3`), `kernel/record` (`ndmq0sjcq`, `nm7pws44q`) and `kernel/record-forms` (`ne47fm3ct`, `nfgc61zfm`) still name a court's order over something published. No code gives that ground. They wait until those contracts are next opened.
+- `slice/answer-check` (`nv5kt4fz5`): two true sentences are withheld, one with a wrong reason, and a sentence with a broken end passes.
+- `substrate/time` (`ntw3924qd`): nobody is told that an event's date went with an expunged document. `slice/docket-signing` (`nf4ymd91k`): a response can be listed twice after a copy is put back.
+- **With no notice yet:** the telephone number below; and in `slice/docket`, an owner isn't told that a response filed again was withdrawn once (item [849](rulings/849.md) (3)).
 
-**Notices of these two folds.** The description of 850 lists each: those that its merge closes, which the porting session does, and those closed at once. **Three packages owe something, and have no job:** `kernel/store` (`n2qfkhbnv`, `ne7nsrbde`, `ntzaj0qr3`), `kernel/record` (`ndmq0sjcq`, `nm7pws44q`) and `kernel/record-forms` (`ne47fm3ct`, `nfgc61zfm`) still take a court's order as a ground to delete a published file, and cite `mtb4xp`, which is retired. No code gives them that ground. [`court-orders.md`](../engineering/slices/port/owed/court-orders.md) leaves it until their contracts are next opened. Two that 850 leaves open, `nf6xb9f2p` (`slice/case-preparation`) and `n54cfz117` (`slice/projects`), were closed by this session by mistake; a flaw notice on `expungeFromEvidence` and one on `expungeFromProject` say what they still ask.
-
-**To apply one, when one waits again:** read the entry again first, since a fold sets its whole text; `canon fold <file> --as architect --by "<session>"`; `canon package-keys <folder>` for each package whose list it makes out of date; name the change in its item; `canon applied <question> <change> --as architect`.
+**Not gone through:** whether the packages above the substrate refuse a reason that begins with a web address where nothing can cut it later (item [790](rulings/790.md)).
 
 ## With Bob
 
-**No question is open in the viewer,** as `canon questions` said at 06:37 UTC on 26 December. The last, `q0nrfxk5y`, is answered (item [837](rulings/837.md)). A new question is raised there first, and gets its place here by subject.
+**No question is open in the viewer,** as `canon questions` said at 08:35 UTC on 26 December.
 
-**To tell him, or to mend, not settled** (item [840](rulings/840.md)): a telephone number followed by two or three digits after the same sign, as "555-0100-12", an extension or a footnote, passes for a parcel's number, so it isn't covered in a draft or a published copy. What item [833](rulings/833.md) called not settled is mended otherwise. The exception is a session's; his words are that a person's number "must never be published" ([756](rulings/756.md)).
-
-**One question was put to him in chat:** may one more blind reader go over `slice/answer-check` before the code of `slice/assistant` is written? No answer of his is recorded, and the reading has been made since: its findings were mended by 854 (item [858](rulings/858.md)), and no blind reader has seen those mends.
-
-**No cut waits for his eye.** *Not drawn:* `intake/capture`, `slice/find` and `slice/contradiction` (91,833 bytes) have no room for an addition, nor has the paper of `slice/determinations` (89,940 bytes); `intake/interpretation` stands at 93,261 bytes. Each drawing goes to him first (528).
-
-**Beside the questions:**
-
+- **To put to him in chat:** may one more blind reader go over `slice/answer-check` before `slice/assistant` is written? Arch #14 recommends it. The last reading, asked of him in chat, was made for 854: Port #21's own list has him typing "Run the blind reader", which stands in no ruling. It had 21 findings; of 88 sentences then tried on the mends, 13 false ones passed; and the last mend, 33ce251a5, was read by no blind reader (item [858](rulings/858.md)).
+- **A flaw to mend,** by Arch #14's reading of his words that a person's number "must never be published" ([756](rulings/756.md)): a telephone number followed by two or three digits after the same sign, as "555-0100-12", passes for a parcel's number, so it isn't covered in a draft or a published copy (item [840](rulings/840.md)). `found/jurisdictions` has no notice of it; raise one.
+- **No cut waits for his eye.** *Not drawn:* `intake/capture`, `slice/find`, `slice/contradiction` and the paper of `slice/determinations` have no room for an addition, nor has `intake/interpretation`. Each drawing goes to him first (528).
 - **Approved, waiting for his word to start:** measuring the folding once, on some 40 rulings (527).
 - **Not decided:** one reading across all packages, for what can't be undone, before a first team uses Civicsmith; whether a design may propose simpler rules to him where one rule makes dozens of cases; `canon notices --below` as a part of `ci` (531).
 - **From before:** deleting the branches of the thrown-out packages; a lawyer for the starter letters; an OpenAI account; the pass marks; the signing keys; the procedure guides.
-- **The port state page** is the private artifact "Civicsmith port state", slug `80684570-1eb9-48b5-8d60-240d733b95a1`, last updated on 26 December, 06:37 UTC (version 1798267003-1f98). Each time he says "update port state", a worker updates that same artifact, by the rules and commands in [`port-state-notes.md`](port-state-notes.md). Its source is the live page: read it with `read_artifact` and edit that.
