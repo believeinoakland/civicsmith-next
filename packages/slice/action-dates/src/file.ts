@@ -3,7 +3,7 @@
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import type * as C from "../contract.ts";
-import { inOrder } from "./dates.ts";
+import { goesOn, inOrder } from "./dates.ts";
 import { type Days, dayAfter, daysOf, toSecond } from "./days.ts";
 import { Eyes } from "./eyes.ts";
 import type { HeldClock } from "./held.ts";
@@ -109,13 +109,15 @@ function entryOf(eyes: Eyes, date: HeldClock, asOf: string): readonly string[] |
   ];
 }
 
-/** The actions a member's own file is of: those they started or answer for, or set a reminder on. */
+/** The actions a member's own file is of: those under way that they started or answer for, or set a reminder on. */
 function ownActions(eyes: Eyes): readonly string[] {
   const { state, ctx } = eyes;
   const reminded = new Set(remindedOf(state, ctx.caller));
   return datedActions(state, null).filter((id) => {
     const one = eyes.action(id);
-    return one !== null && (one.by === ctx.caller || one.contact === ctx.caller || reminded.has(id));
+    return (
+      one !== null && goesOn(eyes, id) && (one.by === ctx.caller || one.contact === ctx.caller || reminded.has(id))
+    );
   });
 }
 

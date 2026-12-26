@@ -16,7 +16,8 @@ import { accept, inField, must, refuse } from "./values.ts";
 
 // ---- one act ----
 
-/** An act's id: its package, and what makes it the only one. Of acts of one instant the later is the later in order. */
+/** An act's id: its package, its place among the acts on the action's dates, so that acts of one instant are told in the
+ *  order done, and what makes it the only one. Whoever sees one sees the action, and all its acts with it. */
 function newAct(state: State, before: number): string {
   const bytes = new Uint8Array(16);
   state.given.randomness.fill(bytes);

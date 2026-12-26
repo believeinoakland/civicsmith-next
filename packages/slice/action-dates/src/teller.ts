@@ -1,10 +1,11 @@
 // Who tells of a date (the contract's rule): one function, for what a date's page says, for the item of one that
 // passed, and for a step's own day.
 import { type ObligationId, type OccurrenceKey, startedBy } from "@civicsmith/substrate-obligations";
-import { theDay } from "./days.ts";
+import { theDay, toSecond } from "./days.ts";
 import type { Eyes } from "./eyes.ts";
 import type { HeldClock } from "./held.ts";
 import { daysDue, dueOf } from "./stands.ts";
+import { must } from "./values.ts";
 
 /** The name under which the root registers `requestsSent` of `slice/action-keeping`: what the team sent, by which a duty
  *  to answer it starts. */
@@ -24,9 +25,12 @@ export async function teller(
   if (sending === null || eyes.hides(date, date.event)) return null;
   const due = daysDue(dueOf(state, ctx, date.basis));
   if (due === null) return null;
-  const started = await startedBy(state.given.obligations, ctx, SENT, sending, state.instant());
-  if (!started.ok) return null;
-  for (const { obligation, occurrence } of started.value.started) {
+  const asOf = toSecond(state.instant());
+  const { started } = must(
+    await startedBy(state.given.obligations, ctx, SENT, sending, asOf),
+    "what a sending started",
+  );
+  for (const { obligation, occurrence } of started) {
     const its = daysDue(occurrence.due as Parameters<typeof daysDue>[0]);
     if (its !== null && its.first === due.first && its.last === due.last)
       return { obligation, occurrence: occurrence.key };
