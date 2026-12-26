@@ -33,10 +33,12 @@ Whom a norm binds, and what is proposed of norms. **Facts** (`src/facts.ts`), ea
 
 **Limiting a document afterward** (`src/resting.ts`): `bindingResting` tells `intake/withholding` which norms rest on it by a standing fact here. A kind of fact added is read by `namedBy`, from which this, the sight and the feed all take what it names.
 
-Every table is exported. `NORM_BINDING_READINGS` states that the rows name no file, text or history. What each op that admits the assistant tells a model is in `src/model-uses.ts`; an op added without an entry throws as it is declared.
+**A document expunged** (`src/expunged.ts`, the consumer `bindings-expunged`, registered by `bindingsFollowExpunged`): an adoption or an imposition stays under its id with `{ document }` for its passage, by which `rowSeen` hides it from everybody, and the feed tells each that stood once as withdrawn; of a proposal, what cites the document goes. A fact belongs to no document, so its row goes by the whole store's hold and is added again. A column that comes to hold a passage, or what one states, is emptied there, and a kind of fact that cites joins `CITING`.
+
+Every table but the place in the record's feed is exported. `NORM_BINDING_READINGS` states that the rows name no file, text or history. What each op that admits the assistant tells a model is in `src/model-uses.ts`; an op added without an entry throws as it is declared.
 
 **A member's reason** is read by `memberReason` (`src/shapes.ts`) in every act that keeps one, a proposal set aside included, since nothing here can cut it later. In what is proposed, `memberWords` (`src/proposals.ts`) refuses the same of a member who proposes, or who edits what they take up; the assistant's words are taken, unchanged in an edit too.
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages`, `kernel/provenance` (whether a reason begins with a web address), `kernel/work`, `found/civil-time`, `found/passages`, `substrate/entities`, `substrate/time`, `substrate/norms`, and `substrate/contracts` (a type alone). No third-party dependency. Tests also use `found/jurisdictions`, `kernel/dimension`, `kernel/provenance`, `kernel/scheduler` and `tools/workers-test`.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages`, `kernel/provenance` (whether a reason begins with a web address), `kernel/scheduler`, `kernel/work`, `found/civil-time`, `found/passages`, `substrate/entities`, `substrate/time`, `substrate/norms`, and `substrate/contracts` (a type alone). No third-party dependency. Tests also use `found/jurisdictions`, `kernel/dimension`, `kernel/provenance` and `tools/workers-test`.

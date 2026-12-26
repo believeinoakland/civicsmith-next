@@ -7,6 +7,7 @@ import {
   CHANGE,
   DISPUTE,
   ENTITY,
+  GONE,
   IDENTIFIER,
   LAST_POSITION,
   NAMED,
@@ -31,6 +32,7 @@ export const ENTITIES_READINGS: OwnerReadings = Object.freeze({
     [CHANGE.name]: SAYS_NOTHING,
     [LAST_POSITION.name]: SAYS_NOTHING,
     [NAMED.name]: SAYS_NOTHING,
+    [GONE.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

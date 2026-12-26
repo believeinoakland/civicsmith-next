@@ -22,7 +22,7 @@ import type {
   WebSearchSubject,
 } from "../contract.ts";
 import { type AddressPart, addressOf, json, type Match, textOrNull } from "./shapes.ts";
-import type { Viewer } from "./sight.ts";
+import { isEntity, type Viewer } from "./sight.ts";
 import type { LooksState } from "./state.ts";
 import { LEAD_LOOK, LEAD_LOOK_WORDS, LOOK, LOOK_FOUND, LOOK_WORDS, SEEN } from "./tables.ts";
 
@@ -102,6 +102,23 @@ function seesAuthority(viewer: Viewer, authority: LookAuthority): boolean {
   return true;
 }
 
+/** Whether a row tells that a text kept from the call names an entity: it was drawn from the text's document, and names
+ *  one as its subject, or as what it found at another subject than a reference, whose own is told without it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function tellsWhoIsNamed(viewer: Viewer, authority: LookAuthority, { entities, records }: Named): boolean {
+  if (entities.length === 0 && !records.some(isEntity)) return false;
+  if (authority.kind === "extraction") return viewer.keeps(authority.document);
+  return authority.kind === "derivation" && authority.from.some((document) => viewer.keeps(document));
+}
+
+/** Whether a subject is a reference whose words are kept from the call. */
+export const isKeptReference = (subject: SubjectSeen): boolean =>
+  subject.kind === "reference" && subject.membersOnly === true;
+/** Whether a look is a run's at a reference kept from the call. How such a reference stands, and how many there are,
+ *  goes by the other looks alone: by its own, a run could tell whether words that it guessed stand in the text. */
+// canon:m3nb22 — A count is a disclosure
+export const isGuess = ({ subject, authority }: Look): boolean => authority.kind === "run" && isKeptReference(subject);
+
 /** The look a row holds, as the call may see it, or `null` where it may not: whole or not at all. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export function lookOf(viewer: Viewer, row: Row): Look | null {
@@ -124,15 +141,20 @@ export function lookOf(viewer: Viewer, row: Row): Look | null {
     if (standing === "hidden") return null;
     if (standing === "purged") purged.push(what);
   }
+  const subject = subjectSeen(viewer, row);
+  // What a reference was found to be tells whom, or what, its words name.
+  const isKept = isKeptReference(subject);
+  if (!isKept && tellsWhoIsNamed(viewer, authority, named)) return null;
+  const own = isKept ? namedIn({ authority, subject, result: null, homes: {} }) : null;
   return {
     ...common(row, authority),
-    subject: subjectSeen(viewer, row),
+    subject,
     state: String(row.state) as LookState,
     endsRun: false,
-    result: resultSeen(viewer, row),
+    result: isKept ? null : resultSeen(viewer, row),
     revisits: Number(row.revisits ?? 0),
     lastSeen: textOrNull(row.last_seen ?? null) as Instant | null,
-    purged,
+    purged: own === null ? purged : purged.filter((id) => id === own.act || own.ids.includes(id)),
   };
 }
 
@@ -190,6 +212,9 @@ function subjectSeen(viewer: Viewer, row: Row): SubjectSeen {
   if (isAddress(subject)) return addressSeen(subject, told(viewer, row, "words", row.source));
   if (subject.kind === "reference" && "document" in subject) {
     const { text, ...withheld } = told(viewer, row, "words", subject.document);
+    // Said whether or not the words are held still, so that nothing tells of their expunging.
+    if (viewer.keeps(subject.document))
+      return { ...subject, reference: null, ...withheld, membersOnly: true } as SubjectSeen;
     return { ...subject, reference: text, ...withheld } as SubjectSeen;
   }
   if (subject.kind === "lead" && "lead" in subject) {
@@ -276,9 +301,11 @@ function atSubject(
   );
 }
 
-/** The looks the call may see at one subject and level, latest first. */
-export const looksAt = (viewer: Viewer, level: SearchLevel, subject: SubjectAt): Generator<Look> =>
-  walk(viewer, (from, size) => atSubject(viewer.state, level, subject, from, size));
+/** The looks the call may see at one subject and level by which the subject stands, latest first. */
+export function* looksAt(viewer: Viewer, level: SearchLevel, subject: SubjectAt): Generator<Look> {
+  for (const look of walk(viewer, (from, size) => atSubject(viewer.state, level, subject, from, size)))
+    if (!isGuess(look)) yield look;
+}
 
 /** How a subject stands by the looks at it the call may see, or `null` where there are none. The sight is applied before
  *  the latest is chosen. */

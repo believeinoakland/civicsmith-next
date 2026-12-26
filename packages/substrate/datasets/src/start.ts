@@ -1,4 +1,4 @@
-// Starting datasets: its one consumer registered with `kernel/scheduler`, every op provided, and its handle made.
+// Starting datasets: its two consumers registered with `kernel/scheduler`, every op provided, and its handle made.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type CallContext,
@@ -13,6 +13,7 @@ import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type { Datasets, DatasetsStart, RegistrationRefused } from "../contract.ts";
 import { declareTableRun, readTableRun, stateTableDataRun, tablesHeldRun, tableValidOnRun } from "./datasets.ts";
 import * as D from "./declare.ts";
+import { datasetsExpunged } from "./expunged.ts";
 import { adoptBindingRun, ingestConsumer, readIngestRun, writeMoneyRun } from "./ingest.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
@@ -45,8 +46,10 @@ export function startDatasets(
   { readonly kernel?: string; readonly kernelCode?: string }
 > {
   const state = new DatasetsState(start);
-  const added = registerConsumer(state.scheduler, ingestConsumer(state));
-  if (!added.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: added.code });
+  for (const consumer of [datasetsExpunged(state), ingestConsumer(state)]) {
+    const added = registerConsumer(state.scheduler, consumer);
+    if (!added.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: added.code });
+  }
   const provide = <A, T extends JsonValue, C extends string, N extends "look" | "authored">(
     op: Op<A, T, C, N>,
     run: Run,

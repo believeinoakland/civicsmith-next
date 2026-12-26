@@ -1,5 +1,5 @@
 // Starting entities: its kinds and read registered with `kernel/dimension`, its ops provided, and its handle made; and
-// its entries registered as a row kind with `kernel/record`.
+// its entries registered as a row kind with `kernel/record`, and the consumer of its own with `kernel/scheduler`.
 import { type DimensionHold, registerDimension } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -11,6 +11,7 @@ import {
   provideOp,
 } from "@civicsmith/kernel-ops";
 import { type KindNotDeclared, type RecordHold, type RowKindTaken, registerRowKind } from "@civicsmith/kernel-record";
+import { registerConsumer, type SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type { Clock, PackageStore } from "@civicsmith/kernel-store";
 import type { DocumentSight, Entities, JurisdictionReader, KindsUnregistered } from "../contract.ts";
 import {
@@ -43,6 +44,7 @@ import {
   withdrawIdentifier,
   withdrawRelation,
 } from "./declare.ts";
+import { entitiesExpunged } from "./expunged.ts";
 import { addIdentifierRun, entityByIdentifierRun, withdrawIdentifierRun } from "./identifiers.ts";
 import { HUB_BOUND, neighboursOf } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -201,3 +203,10 @@ export const registerEntityRows = (
   const state = EntitiesState.of(entities);
   return registerRowKind(record, ENTITY_ID, (id) => heldEntity(state, id) !== null);
 };
+
+export const registerEntitiesExpunged = (
+  entities: Entities,
+  scheduler: SchedulerHold,
+  record: RecordHold,
+): ReturnType<typeof registerConsumer> =>
+  registerConsumer(scheduler, entitiesExpunged(EntitiesState.of(entities), record));

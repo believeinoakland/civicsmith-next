@@ -49,11 +49,11 @@ class Outside {
 
   /** What a line that a claim names adds to how the claim stands: how the line does. One since expunged is not itself
    *  left behind, so it adds something only while it hides the claim. One that part of what it is seen by hides already
-   *  adds each part, so that the claim it hides counts for nothing though another part goes. */
+   *  adds each part, so that the claim it hides counts for nothing though another part goes; and so does one of which nothing
+   *  is kept, since its document was purged with it. */
   #line(line: string): readonly StandsOutside[] {
     const by = lineSeenBy(this.#state.organisations, line as Id<string>);
-    if (by === null) return [];
-    if (by.purged) return ["hidden"];
+    if (by === null || by.purged) return ["hidden"];
     const on = [
       ...by.documents.map((document) => (by.held ? this.#document(document) : this.#whenHeld(document))),
       ...by.events.map((event) => this.#event(event)),

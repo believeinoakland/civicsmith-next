@@ -14,7 +14,7 @@ The package whole, its start in `app/plane` and its words in `edge/words`: the l
 
 ## Owed by others
 
-- `slice/case-signing`, with its code: `showStake` in the turn of a project's first publication; `slice/action`: `registerNoneExists`; whoever runs the evaluations of a case: `registerEvaluations`.
+- `slice/case-signing`, with its code: `showStake` in the turn of a project's first publication; whoever runs the evaluations of a case: `registerEvaluations`.
 
 ## Decided
 

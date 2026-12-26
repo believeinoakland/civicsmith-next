@@ -6,6 +6,10 @@ import { TABLES } from "./tables.ts";
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const NORM_BINDING_READINGS: OwnerReadings = Object.freeze({
   owner: PACKAGE_NAME,
-  tables: Object.freeze(Object.fromEntries(TABLES.map((one) => [one.name, SAYS_NOTHING]))),
+  tables: Object.freeze(
+    Object.fromEntries(
+      TABLES.filter(({ exportClass }) => exportClass !== "never").map((one) => [one.name, SAYS_NOTHING]),
+    ),
+  ),
   accounts: () => ({ items: [], texts: [] }),
 });

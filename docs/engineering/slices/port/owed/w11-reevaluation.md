@@ -16,10 +16,6 @@ Written from its contract, which is the paper of [`w11-understanding-contracts.m
 - "Every package that raises items", of `OWED.md`: `FindingMovedCode` states the values that come with each code.
 - `slice/restore`'s test lists what never leaves of the packages that its own world starts. That world starts none of the question family, nor this package, so nothing is added there.
 
-## Owed by others
-
-- The package that keeps litigation holds, with its code: `reevaluationExpungedUnderHold` as one of its sources.
-
 ## Decided
 
 - **Which move of a thing a cause tells of** is `LegMove` where one leg's target is the whole thing. That token differs from passage to passage of one document taken out of use once, and the contract has one move be one cause. So for what legs on several parts of a thing share (out of use, gone, an account withdrawn, a norm superseded, an edition withdrawn, an obligation revised or withdrawn) the move is the instant it came about, or nothing for what happens once. *Tradeoff:* two such moves in one millisecond would be one.

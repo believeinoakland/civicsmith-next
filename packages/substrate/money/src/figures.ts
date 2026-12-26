@@ -572,7 +572,7 @@ export function mayBeOneOfAll(state: MoneyState, ctx: CallContext, row: Row): Ma
   let after = "";
   for (;;) {
     const rows = state.rows(
-      sql`SELECT * FROM ${FACT} WHERE id > ${after} AND id <> ${id} AND kind = ${text(row.kind)} AND phase = ${text(row.phase)} AND stage IS ${textOrNull(row.stage)} AND currency = ${text(row.currency)} AND (adjusts IS NULL) = ${row.adjusts === null ? 1 : 0} AND coalesce(payer_entity = ${textOrNull(row.payer_entity)}, 1) AND coalesce(payee_entity = ${textOrNull(row.payee_entity)}, 1) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id LIMIT ${ROWS}`,
+      sql`SELECT * FROM ${FACT} WHERE id > ${after} AND id <> ${id} AND figure <> 'null' AND kind = ${text(row.kind)} AND phase = ${text(row.phase)} AND stage IS ${textOrNull(row.stage)} AND currency = ${text(row.currency)} AND (adjusts IS NULL) = ${row.adjusts === null ? 1 : 0} AND coalesce(payer_entity = ${textOrNull(row.payer_entity)}, 1) AND coalesce(payee_entity = ${textOrNull(row.payee_entity)}, 1) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id LIMIT ${ROWS}`,
     );
     const near = rows
       .map((one) => rowNow(state, ctx, one))

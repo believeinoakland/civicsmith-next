@@ -69,7 +69,7 @@ export const caseChecksCause = vocabulary<Codes<CaseChecks.MovedCause>>()({
   stake_changed: "What the team or the project has at stake has changed.",
   conflict_moved: "A contradiction in the record has come up, or one that the case states has changed.",
   calculation_changed: "A calculation has changed, or a note or a check of it has.",
-  standard_changed: "A standard is held otherwise now.",
+  standard_changed: "A standard is held otherwise now, or one was found in a document of the case.",
   register_changed: "A row of a register has changed, gone or come back.",
   actions_changed: "The team's actions, or how much harm a wrong filing could do, have changed.",
   determination_changed: "A determination or an outcome has changed.",
@@ -129,6 +129,8 @@ export const caseChecksNotice = vocabulary<Codes<At<CaseChecks.CaseNotice, "noti
   left_out: "This is left out, since it would tell the hour.",
   released_from_hold: "The safety check once held this file, and it was released.",
   not_included: "This is not included in the case, which gives its fingerprint alone.",
+  passages_only:
+    "This document holds, or may hold, a text that isn't known to be free to publish. The case gives the passages relied on, how the text is cited and how it may be had, and not the document.",
   conflict_stated: "The case states this contradiction in the record.",
   conflicts_not_looked_for:
     "Contradictions were looked for in what the case's own findings rest on, and not in what these findings beneath them rest on.",

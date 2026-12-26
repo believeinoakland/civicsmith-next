@@ -16,9 +16,7 @@ The users job of [`w12-projects-contracts.md`](w12-projects-contracts.md), "In w
 
 With each one's own contract or code; until then its slot `registerOpened` stands as it was:
 
-- `slice/determinations`: `stances: ProjectStances` in its start; it asks `gate`, `tellsOfSource` and `openToAll`, and its slot `registerOpened` goes.
-- `slice/escalation`: the same.
-- `slice/filings`: the same; and `ownMatter` of `slice/project-journal` for `NotOwnHidden`.
+- `slice/filings`: `stances: ProjectStances` in its start; it asks `gate`, `tellsOfSource` and `openToAll`, and its slot `registerOpened` goes; and `ownMatter` of `slice/project-journal` for `NotOwnHidden`.
 - `slice/plans`: the same three asked by the `stances` it has now, and its slot goes. It reads `stanceOf`, `barOf` and `projectChangedAfter` by `stances`, and `remindersLeft` by `journal`.
 - `slice/case-signing`: fills `registerOpened` of `slice/project-stances` by `stances`; `projects` stays for `showStake`.
 - `slice/assistant` (`InterviewQuestion`), `slice/case-preparation` (`LookAgain`, `OpenedTo`), `slice/action` (`DemandKindReader`, `OpenedReader`): their types from the package that has them, when their contracts are next written; and `slice/answer-check` (`InterviewQuestion`) with whoever lands it. The last of them ends the passing on.

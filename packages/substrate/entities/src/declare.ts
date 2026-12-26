@@ -1,5 +1,6 @@
 // What entities declares: its package and id kinds, its closed lists, and its ops with the parsers their arguments
 // enter by from outside. A parser checks only each argument's type; what each holds is judged by the op itself.
+import type { NotASession } from "@civicsmith/kernel-authority";
 import { declareIdKind, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import {
   type AuthoredNature,
@@ -34,6 +35,7 @@ import type {
   IdentifierUnrecognized,
   IdsOver,
   KindUnknown,
+  LeftOut,
   Page,
   PositionMalformed,
   ReferencesOver,
@@ -79,6 +81,8 @@ export const ENTITIES_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze(
     named("@civicsmith/kernel-ops"),
     named("@civicsmith/kernel-dimension"),
     named("@civicsmith/kernel-record"),
+    named("@civicsmith/kernel-passages"),
+    named("@civicsmith/kernel-scheduler"),
   ]),
 }) as PackageDeclaration<MeaningScope>;
 
@@ -423,25 +427,28 @@ export const entityByIdentifier: Op<
   "look"
 > = lookOp("entity_by_identifier", parseByIdentifier, ["interface", "assistant", "scheduler"]);
 
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const resolutionsFor: Op<
   { readonly document: string },
-  readonly (Resolution | Unresolved)[],
-  ArgumentsMalformed | DocumentUnknown,
+  readonly ((Resolution | Unresolved) & LeftOut)[],
+  ArgumentsMalformed | DocumentUnknown | NotASession,
   "look"
 > = lookOp("resolutions_for", parseDocument);
 
 // canon:n8eedk — The record answers which documents concern an entity and which name it
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const concerns: Op<
   PageArgs,
-  Page<ConcernedDocument>,
+  Page<ConcernedDocument> & LeftOut,
   ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
 > = lookOp("documents_concerning", parsePage);
 
 // canon:n8eedk — The record answers which documents concern an entity and which name it
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const namingDocuments: Op<
   PageArgs,
-  Page<DocumentId>,
+  Page<DocumentId> & LeftOut,
   ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
 > = lookOp("documents_naming", parsePage);

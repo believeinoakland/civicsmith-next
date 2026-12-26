@@ -23,19 +23,20 @@ import type {
   SourceNameTaken,
   TriggerSource,
 } from "../contract.ts";
+import { clauseKey } from "./behind.ts";
 import { obligorBinding } from "./fields.ts";
-import { fieldsOf, inForceOn, seenHeld } from "./held.ts";
+import { fieldsOf, type Held, inForceOn, seenHeld } from "./held.ts";
 import { occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
-import { allMet } from "./occurrence-reads.ts";
+import { allMet, occurrencesRun } from "./occurrence-reads.ts";
 import { dayOf } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
 import { overdueNowRead } from "./overdue-now.ts";
 import { heldUsesRead } from "./powers.ts";
 import { obligationOfRead, obligationRestsRead } from "./reads.ts";
-import { dayBand, isWords, text } from "./shapes.ts";
+import { dayBand, isWords, text, whole } from "./shapes.ts";
 import { ObligationsState } from "./state.ts";
 import { OBLIGATION } from "./tables.ts";
-import { liveDeadlinesRead, overdueNoticedRead, stateKnownOnRead } from "./transitions.ts";
+import { liveDeadlinesRead, overdueNoticedRead, stateKnownOnRead, transitionsRun } from "./transitions.ts";
 
 /** Fills a slot that takes one filler, unless obligations has served a call or the slot is filled. */
 function fillOnce(state: ObligationsState, filled: boolean, fill: () => void): Outcome<true, SlotClosed> {
@@ -138,28 +139,27 @@ export function commitmentsReader(obligations: Obligations): CommitmentsReader {
     )) {
       const held = seenHeld(served, ctx, row.id);
       if (held === null) continue;
-      const one = commitmentOf(served, ctx, fieldsOf(held), norm);
+      const one = commitmentOf(served, ctx, held, norm);
       if (one !== null) out.push(one);
     }
     return accept(out);
   };
 }
 
-function commitmentOf(
-  state: ObligationsState,
-  ctx: CallContext,
-  fields: ReturnType<typeof fieldsOf>,
-  norm: NormId,
-): Commitment | null {
+/** The commitment an obligation is to the norm; of a clause whose text is held no more, citing that document whole. */
+function commitmentOf(state: ObligationsState, ctx: CallContext, held: Held, norm: NormId): Commitment | null {
+  const fields = fieldsOf(held);
   const s = fields.source;
   if (s.kind !== "clause" || fields.commitsTo !== norm) return null;
   const clause = clauseAt(state.contracts, ctx, s.clause);
-  if (!clause.ok) return null;
+  const gone = held.gone.get(clauseKey(s.clause));
+  const cites = clause.ok ? clause.value.clause.passage : gone === undefined ? null : whole(gone.document);
+  if (cites === null) return null;
   return {
     contract: s.contract,
     clause: { instrument: s.clause.instrument, version: s.clause.version as number, path: s.clause.path },
     party: fields.obligor as EntityId,
-    cites: clause.value.clause.passage,
+    cites,
   };
 }
 
@@ -192,6 +192,12 @@ export function stateKnownOn(
 
 export const occurrenceAt: typeof C.occurrenceAt = (obligations, ctx, ask) =>
   occurrenceAtRun(ObligationsState.of(obligations).serve(), ctx, ask);
+
+export const occurrencesFor: typeof C.occurrencesFor = (obligations, ctx, ask) =>
+  occurrencesRun(ObligationsState.of(obligations).serve(), ctx, ask, "concerning");
+
+export const transitionsFor: typeof C.transitionsFor = (obligations, ctx, ask) =>
+  transitionsRun(ObligationsState.of(obligations).serve(), ctx, ask);
 
 export const startedBy: typeof C.startedBy = (obligations, ctx, source, item, asOf) =>
   startedByRun(ObligationsState.of(obligations).serve(), ctx, source, item, asOf);

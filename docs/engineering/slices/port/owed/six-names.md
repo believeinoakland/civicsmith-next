@@ -20,7 +20,6 @@ The names job of [`six-determinations-contracts.md`](six-determinations-contract
 ## Owed by others
 
 - `slice/action`: the comment of `ownActsReader` still says that `slice/determinations` asks for it; it is `slice/success-records` now. The papers of `slice/action-keeping` and `slice/action` say and import the same, and take it from there as they become contracts.
-- `slice/case-checks`, `slice/case-preparation`: the comments on `registerDeterminations`, `tellOutcomes` and `DeterminationsForCases` name `slice/determinations` for what `slice/success-records` fills and is told. It is a package now, so each is put right with that package's code.
 - `substrate/analysis`: the comment of `calculationForCase` adds "and `slice/determinations`, for a figure" ([`fg-determinations-papers.md`](fg-determinations-papers.md)), with its next change.
 
 ## Owes
