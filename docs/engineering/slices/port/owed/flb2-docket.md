@@ -22,7 +22,7 @@ A case, and a docket, carried a file whole though nobody could tell what stood i
 
 ## Must act
 
-- `substrate/norms` * -> none: `whole` of `TextIn` is new, and `slice/case-checks` alone reads it, in step here; of `NORM_ID`, `NormKind`, `RoleClaim`, `declareNorm`, `inForce`, `inForceAt`, `versionInForce` and `withdrawFact` a sentence went that another comment of the contract says.
+- `substrate/norms` * -> none: `whole` of `TextIn` is new, and `slice/case-checks` alone reads it, in step here; of `NormKind`, `RoleClaim`, `BesideHold`, `declareNorm`, `inForce`, `inForceAt`, `versionInForce` and `withdrawFact` a sentence went that another comment of the contract says.
 - `slice/renditions` * -> none: the word, its type and its two acts are new; what is exported and what goes with a document names it.
 - `slice/case-checks` `Wanted`, `CaseWant`, `CHECKED`, `MovedCause`, `CaseNotice` -> none: the want `sold_text_check`, which `edge/words` words here; `slice/case-preparation` passes wants on as they are.
 - `slice/case-checks` `heldToPassages` -> none: it is gone, and nobody used it.

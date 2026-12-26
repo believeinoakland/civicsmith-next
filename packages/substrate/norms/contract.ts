@@ -1620,7 +1620,7 @@ export type BesideNorms = {
   readonly proposalSeen: (ctx: CallContext, proposal: ProposalId) => boolean;
 };
 
-/** The hold of the package beside norms, by which alone a proposal is taken up here. Held by that package alone. */
+/** The hold of the package beside norms, by which alone a proposal is taken up here. */
 export type BesideHold = Branded<object, "BesideHold">;
 
 /** A slot was filled twice, or after its package served its first call. */
