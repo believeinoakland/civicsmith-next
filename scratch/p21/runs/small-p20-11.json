@@ -1,0 +1,31 @@
+{
+ "plan": "two faults found before a landing (rulings 525, 526 and 533).",
+ "scratch": "/tmp/claude-0/s/053059964164/scratchpad/p19/small-p20-11",
+ "trailer": "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com> and, on the next line, Claude-Session: https://claude.ai/code/session_01RAN5ejo7mHJp7qf4ztwgAs (and name no model anywhere else)",
+ "session": "https://claude.ai/code/session_01RAN5ejo7mHJp7qf4ztwgAs",
+ "chains": [
+  [
+   {
+    "check": "blind",
+    "old": "none is needed; step 2 and the triage of old tests in step 4 don't apply",
+    "make": true,
+    "short": "dk-1",
+    "wt": "/home/user/dk-1",
+    "branch": "claude/dk-1",
+    "dir": "packages/slice/docket-signing",
+    "npm": "@civicsmith/slice-docket-signing",
+    "owed": "slice/(docket-signing|docket)`",
+    "workers": true,
+    "base": "claude/w10-docket-family",
+    "name": "every undisclosed conflict is told, and a private person in a member's filing too",
+    "mode": "two faults mended in finished packages that are not on main yet",
+    "title": "slice/docket-signing tells every conflict that nobody disclosed, and every private person whom an entry names in the team's words",
+    "read": "of the description of pull request 850 (`gh api repos/believeinoakland/civicsmith-next/pulls/850 --jq .body`) decisions A(3) and D(2) and \"Left open\"; docs/engineering/slices/port/owed/w10-docket-family.md and ct-1.md; `undisclosedOf`, `docketOwes`, `EntryTold.persons` and what makes them in slice/docket-signing; `conflictsToDisclose` and `readCandidate` of slice/contradiction; the entries those items cite",
+    "notes": "What holds for this unit: (1) No fault is written down and left (BUILDERS.md, rules 6 and 7): one you can mend at once in what this unit changes, you mend; any other gets a flaw notice at once, on the exact item. no notice stands for these two: they are in a pull request that isn't merged. (2) Add no test, check or report that this task doesn't name. (3) A changed contract item raises a notice for its users: change only the items this task names, and keep the words of the others. (4) A step that the permission check refuses is left alone and told of: not done in smaller steps, with another tool or by a script. (5) Push only your own branch, never force. Change no package that this task doesn't name, and run one `pnpm check` at a time. (6) A question that would be Bob's stops nothing: decide it by your recommendation, build it so, and give it in the account with its context, the options, their costs and the one chosen. Whoever lands the unit looks for his newest answers first (`canon questions answered`), and where none settles it raises it in the viewer, ending \"Do you agree, Bob?\". **What this unit starts from:** claude/w10-docket-family (cdda90c57), the branch of pull request 850, whose auto-merge is off until this is in. ",
+    "task": "(Technical, decided by the session, items 208 and 243.) Before any code, write the design in a few lines to design.md in your scratch folder, read against the whole contract (BUILDERS.md, rule 11), and look for the like of the flaw in the same package (rule 10). (a) `undisclosedOf` promises every conflict that neither the edition nor its docket discloses. As built, which settled conflict was disclosed is told by counting the disclosures whose sides have the same words, so that a disclosed one can pass for another in the very same words, of which an owner is then never told. That is a fault, not a tradeoff (item 526). Mend it: where disclosures and conflicts can't be matched one to one, every conflict that they could mean is told, and what is told says that it can't be told apart; a conflict is never left out for it. Look first whether something surer than words ties a disclosure to its conflict (what the edition's own pins, places, fingerprints or the signed entry name), and use that where it is there. Look at D(2), at `docketOwes`, and at every other place that matches by the words of the sides, by the same rule.\n(b) `EntryTold.persons` covers the words the owner wrote and not a member's words in a filing that the entry carries, so nobody is told of a private person named there before it goes public. It covers the team's own words, whoever of the team wrote them, and its comment says so. What a sender wrote stays as the contract has it, and look that somebody is told there too.\n(c) A case for each in the tests that are there. The contract stays under 80,000 bytes where it can, and in any case under 90,000. Keep claude/w10-docket-family's page true (its rows of these two), and write the decisions, each in a sentence or two, to replace A(3) and D(2), to decisions.md in your scratch folder. No other change. At most three packages.",
+    "probes": "two conflicts whose sides have the very same words, one disclosed, both, neither; one settled and one open; a disclosure in the edition and one in the docket; one side withheld from the owner; the words of a side changed since; a conflict disclosed by an entry that was deleted; two owners of different sight; and the system's own call. A filing by a member that names a private person, in each field that is published; one that names an officeholder; the same name in the owner's words and in the filing",
+    "land": "No pull request of its own: push claude/dk-1; then, in /home/user/w10-docket-family, merge claude/dk-1 into claude/w10-docket-family (no force), run `pnpm exec biome ci .` over the whole and push that branch, which is that of pull request 850: this is asked of you by the coordinator, and auto-merge is off there and stays off. Put the new A(3) and D(2) into the description of 850 in place of the old, and take the point on `EntryTold.persons` out of \"Left open\". Return \"WAITS TO LAND: the coordinator turns auto-merge on for 850\"."
+   }
+  ]
+ ]
+}
