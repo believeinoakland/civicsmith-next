@@ -480,10 +480,8 @@ export async function questionRun(
     const said = named.find(({ undone }) => !undone) ?? named[0] ?? null;
     return {
       respect,
-      recommended: one.recommended.flatMap(({ proposal, respects: named, membersOnly }) =>
-        named
-          .filter((each) => each.respect === respect)
-          .map(({ reason }) => ({ proposal, reason, ...(membersOnly ? { membersOnly } : {}) })),
+      recommended: one.recommended.flatMap(({ proposal, respects: named }) =>
+        named.filter((each) => each.respect === respect).map(({ reason }) => ({ proposal, reason })),
       ),
       said: said === null ? null : { shown: said.shown, by: said.by, at: said.at },
       explored: exploredFor(state, ctx, question, respect).map((each) => ({

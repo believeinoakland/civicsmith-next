@@ -39,7 +39,7 @@ const refusal = (answer: { readonly ok: boolean }) => {
 };
 /** Has a member say that two things conflict, and why. */
 const flagged = async (w: World, a: C.SideAsked, b: C.SideAsked, reason: string) =>
-  value(await w.raise(a, b, { reason })).candidate;
+  value(await w.raise(a, b, { reason })).candidate ?? assert.fail("not told");
 /** What a member saw for themselves, and the passage it is. */
 async function account(w: World, words: string) {
   const { observation, address } = await w.done("ann", recordObservation, {

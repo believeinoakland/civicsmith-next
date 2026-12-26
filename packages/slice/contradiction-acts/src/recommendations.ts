@@ -1,6 +1,5 @@
 // The respects recommended for a candidate: asked for, held apart until a member decides, never saying which side is
 // wrong; and how often members took them, and the machine's leads.
-import type { AsData } from "@civicsmith/intake-file-safety";
 import type { ArgumentsMalformed, CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import {
@@ -23,7 +22,6 @@ import {
   holdRecommendation,
   keepAct,
   type PairingKey,
-  type RecommendationOpen,
   type Respect,
   recommendationsOpen,
   type TextMalformed,
@@ -69,19 +67,6 @@ export function respectsRead<R extends { readonly respect: Respect; readonly acc
   return accept(asked.map((each) => ({ ...each, accepted: each.accepted as WorkProposalId | null })));
 }
 
-/** The keys an AI must have passed for, for its recommendation on a candidate to be held: the one that joined it. Where
- *  the call is told of none, a member may have put the two side by side, or a key joined them that isn't told: then
- *  none, and each whose joining of two such sides may be kept from a call that sees both. */
-// canon:74sanv — The acceptance test is over-strictness, with recall reported beside it
-// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
-// canon:m3nb22 — A count is a disclosure
-function keysOf({ a, b, joined }: CandidateToActOn): readonly (PairingKey | null)[] {
-  if (joined !== null) return [joined.key];
-  const sides = [a.side, b.side];
-  if (sides.every((side) => "claim" in side)) return [null, "same_passage"];
-  return sides.every((side) => "passage" in side || "rule" in side) ? [null, "opposite_roles"] : [null];
-}
-
 type NotOpen = CandidateUnknown | C.NotStanding | C.SideNotHeld;
 /** The candidate a recommendation may be made on, or why none may. */
 function standingFor(state: ActsState, ctx: CallContext, candidate: string): Judged<CandidateToActOn, NotOpen> {
@@ -106,7 +91,7 @@ export async function askRun(
   if (refused !== null) return refuse(refused);
   const one = standingFor(state, ctx, candidate);
   if (!one.ok) return one;
-  // The request may be handed to the assistant, for which one that only a text kept from it joined isn't there.
+  // The request may be handed to the assistant, for which one that is for members alone isn't there.
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   if (candidateToActOn(state.given.acting, ctx, { candidate, forAnyone: true }) === null)
     return refuse("pair_members_only");
@@ -134,7 +119,7 @@ export async function recommendRun(
       respects.map(({ respect }) => respect),
     );
     if (!offered.ok) return offered;
-    if (!keysOf(one.value).every((key) => isTested(state, ctx, "recommendation", key))) return refuse("judge_untested");
+    if (!isTested(state, ctx, "recommendation", one.value.joined?.key ?? null)) return refuse("judge_untested");
     const { candidate } = one.value;
     const id = newProposalId(state.given.work);
     const held = holdRecommendation(state.given.acting, tx, ctx, { proposal: id, request, candidate, respects });
@@ -147,7 +132,7 @@ export const openRun = async (
   state: ActsState,
   ctx: CallContext,
   asked: OpenProposalsAsked,
-): Answer<readonly OpenProposal<AsData<RecommendationOpen>>[], never> =>
+): Answer<readonly OpenProposal<C.RecommendationProposal>[], never> =>
   accept(recommendationsOpen(state.given.acting, ctx, asked));
 
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -230,9 +215,7 @@ export async function faredRun(
       }
     }
     const lead = one.joined === null ? undefined : dismissals.get(one.joined.key);
-    // One whose raising isn't told is counted under no key: who raised it, and since when it is there, would be told so.
-    if (lead === undefined || one.raised?.machine !== true || one.weight !== "lead" || !isSince(one.raised.at))
-      continue;
+    if (lead === undefined || !one.raised.machine || one.weight !== "lead" || !isSince(one.raised.at)) continue;
     lead.judged += 1;
     if (one.dismissedAs !== null) lead.dismissed[one.dismissedAs] += 1;
   }

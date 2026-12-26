@@ -9,23 +9,19 @@ import { normOf } from "@civicsmith/substrate-norms";
 import type { Respect, RespectFact, Side, Unstated } from "../contract.ts";
 import { areApart, dateText, isUnstated, type Stated } from "./shown.ts";
 import { isPlural, questionIn, thingOf } from "./sides.ts";
-import type { Concerned, Eyes } from "./sight.ts";
+import type { Eyes } from "./sight.ts";
 
 type Given = RespectFact["a"];
 const NOT_STATED: Unstated = { undetermined: "not_stated" };
-const NOT_READ: Unstated = { undetermined: "not_read" };
 
 /** The entities a side concerns, as the record holds them and the call may be told. */
-export const entitiesOf = (eyes: Eyes, side: Side): readonly Id<string>[] => concernedBy(eyes, side).entities;
-const concernedBy = (eyes: Eyes, side: Side): Omit<Concerned, "since"> =>
-  "passage" in side ? eyes.concerned(side.passage.document) : { entities: statedOf(eyes, side), isInPart: false };
-/** The entities that whoever recorded a side stated of it; none of a passage. */
-function statedOf(eyes: Eyes, side: Side): readonly Id<string>[] {
+export function entitiesOf(eyes: Eyes, side: Side): readonly Id<string>[] {
   const question = questionIn(side);
   if (question !== null)
     return (eyes.question(question)?.about ?? []).flatMap((one) =>
       "entity" in one ? [one.entity as string as Id<string>] : [],
     );
+  if ("passage" in side) return eyes.concerned(side.passage.document);
   if ("amount" in side) {
     const { payer = null, payee = null } = eyes.fact(side.amount) ?? {};
     return [payer, payee].flatMap((one) =>
@@ -104,21 +100,14 @@ export async function factsOn(stated: Stated, a: Side, b: Side): Promise<readonl
     found.push(fact("standing", told(settled[0], a), told(settled[1], b), isAlike));
   }
 
-  const [first, second] = [concernedBy(eyes, a), concernedBy(eyes, b)];
-  const [of, against] = [first.entities, second.entities];
-  const named = (side: Side, { entities, isInPart }: Omit<Concerned, "since">): Given =>
+  const [of, against] = [entitiesOf(eyes, a), entitiesOf(eyes, b)];
+  const named = (side: Side, entities: readonly string[]): Given =>
     entities.length === 0
-      ? isInPart
-        ? NOT_READ
-        : NOT_STATED
+      ? NOT_STATED
       : { value: entities.map((one) => labelOf(eyes, one)).join("; "), from: thingOf(side) };
   const shared = of.filter((one) => against.includes(one)).length;
   const isSame = shared === 0 ? false : shared === of.length && shared === against.length ? true : null;
-  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-  // canon:8ghvb1 — Undetermined is a first-class answer
-  const isInPart = first.isInPart || second.isInPart;
-  const entities = fact("entities", named(a, first), named(b, second), isInPart ? null : isSame);
-  found.push(isInPart ? { ...entities, membersOnly: true } : entities);
+  found.push(fact("entities", named(a, of), named(b, against), isSame));
 
   if (isPlural(a, b) && "conclusion" in a && "conclusion" in b) {
     const project = ({ conclusion }: typeof a): Given => ({ value: conclusion.project, from: conclusion.question });
@@ -133,5 +122,5 @@ export async function factsOn(stated: Stated, a: Side, b: Side): Promise<readonl
       if (dimension !== "amount" && dimension !== "standing")
         found.push(fact(dimension, { value: one, from: a.amount }, { value: other, from: b.amount }, false));
   }
-  return found.filter((one) => !isUnstated(one.a) || !isUnstated(one.b) || one.membersOnly === true);
+  return found.filter((one) => !isUnstated(one.a) || !isUnstated(one.b));
 }

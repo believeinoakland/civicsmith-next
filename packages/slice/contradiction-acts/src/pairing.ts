@@ -29,7 +29,7 @@ import { HELD_ABOUT, HELD_AMOUNT, HELD_CLAIM, HELD_CONCERN, HELD_CONCLUSION, HEL
 import { asData, idOf, plain } from "./values.ts";
 
 /** Two sides a key joins, as they stand for the call, and what of them the call sees already. */
-export type Formed = JoinedBy & Pick<PairStanding, "a" | "b" | "candidate" | "noConflict">;
+export type Formed = JoinedBy & Pick<PairStanding, "a" | "b" | "candidate" | "noConflict" | "membersOnly">;
 /** Two sides a key brings together, before anything is asked of them; what joins two amounts is read with them. */
 type Found = {
   readonly key: PairingKey;
@@ -182,10 +182,13 @@ function areToldApart({ state, ctx }: Reads, a: Id<string>, b: Id<string>, stand
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
 async function judge(reads: Reads, found: Found, standing: PairStanding): Promise<Judged> {
   const { key, through } = found;
-  const { a, b, turned, candidate, noConflict } = standing;
+  const { a, b, turned, candidate, noConflict, membersOnly } = standing;
   const formedThrough = (joined: JoinedBy["through"]): Judged => {
     const roles = found.roles === null || !turned ? found.roles : { a: found.roles.b, b: found.roles.a };
-    return { formed: { key, through: joined, roles, ...(turned ? { a: b, b: a } : { a, b }), candidate, noConflict } };
+    const sides = turned ? { a: b, b: a } : { a, b };
+    return {
+      formed: { key, through: joined, roles, ...sides, candidate, noConflict, ...(membersOnly && { membersOnly }) },
+    };
   };
   if (key === "same_payment" && "amount" in a && "amount" in b) {
     const [first, second] = [reads.fact(a.amount), reads.fact(b.amount)];

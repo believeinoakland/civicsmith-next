@@ -3,7 +3,7 @@
 import { languageWords, type View } from "@civicsmith/found-jurisdictions";
 import type { Extent } from "@civicsmith/found-passages";
 import type { Matchers } from "@civicsmith/found-recognisers";
-import type { UnitShown } from "@civicsmith/intake-text";
+import type { UnitIndexed, UnitShown } from "@civicsmith/intake-text";
 import { EXCERPT_MAX, headOf } from "./values.ts";
 
 /** One text to match in, with the place a match in it is cited by; and the table and cell it is, `null` for none. */
@@ -107,38 +107,76 @@ type Going = {
   isNumbers: boolean;
 };
 
-/** One table as a position keeps it: which it is; the position its first batch is read after; the columns that were
- *  given; and whether it is too long for its columns to be told. What stands in it is read again, and never kept, since
- *  a text of it may be kept from the call by then. */
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+/** One table: its first row; its columns by their number, `null` for one that holds something else; whether all its
+ *  cells are gone through; and the columns that were given. It is kept in a position as it is. */
 export type Table = {
   readonly table: string;
-  readonly from: string | null;
+  readonly top: number;
+  readonly columns: readonly (readonly [number, Going | null])[];
+  readonly isWhole: boolean;
   readonly told: readonly number[];
-  readonly isLong: boolean;
 };
 
 const PLAIN_NUMBER = /^\(?[+-]?\d[\d,]*(?:\.\d+)?\)?$/;
 /** How much of a header is kept: a match shows no more of its words. */
 const HEADER_CHARS = EXCERPT_MAX;
 
-/** Gathers a table cell after cell, from its first, and tells which of its columns hold nothing but amounts or dates under their first
+/** One table of a document that holds a text kept from the call, as a position keeps it: nothing that stands in it, since
+ *  more of it may be kept by the next page, but the position its first cells are read after, with the kept cells that
+ *  stand right before; the columns that were given; and whether it is too long for its columns to be told. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type TableAgain = {
+  readonly table: string;
+  readonly from: string | null;
+  readonly before: KeptCells | null;
+  readonly told: readonly number[];
+  readonly isLong: boolean;
+};
+/** So many units of a table's cells, one after another, that are kept from the call: of which sheet, or of some table of
+ *  a word-processing document, which of whose isn't known. */
+export type KeptCells = { readonly of: string; readonly n: number };
+/** The kept cells that end with a unit kept from the call; `null` where it is of no table. */
+export function keptWith(
+  before: KeptCells | null,
+  { kind, place }: Pick<UnitIndexed, "kind" | "place">,
+): KeptCells | null {
+  if (kind === "picture-words") return before;
+  const of =
+    kind === "sheet-rows" && place.kind === "sheet-range"
+      ? `${SHEET}${place.sheet}`
+      : kind === "table-cell"
+        ? TABLE
+        : null;
+  return of === null ? null : { of, n: before?.of === of ? before.n + 1 : 1 };
+}
+/** The row of a table's headers by the first cell of it that is told and the kept cells before that: its own; or 0, for
+ *  none, where they may be in a row above, and a figure would be taken for a header. As many of one row as stand before
+ *  that cell may be of its own row. `isDoubted` where they may be of a row above all the same. */
+export function headedBy({ table, row, column }: NonNullable<Segment["cell"]>, kept: KeptCells | null) {
+  const isBefore = kept !== null && (kept.of === table || (kept.of === TABLE && table.startsWith(TABLE)));
+  if (!isBefore || row === 1) return { top: row, isDoubted: false };
+  return { top: kept.of === TABLE && kept.n < column ? row : 0, isDoubted: true };
+}
+
+/** Gathers a table cell after cell, and tells which of its columns hold nothing but amounts or dates under their first
  *  row. */
 // canon:r36beb — "Find in this", and browse
 export class Gathered {
   readonly #matchers: Matchers;
   readonly #currency: readonly RegExp[];
   readonly #table: string;
-  readonly #from: string | null;
-  /** The row of its headers: the first that holds something; or, where a text before that may be kept from the call, its
-   *  first of all, since the first told may hold no headers. */
-  #top: number | null;
-  readonly #columns = new Map<number, Going | null>();
+  readonly #top: number;
+  /** Whether a figure at the top may be one of the rows under a header that is kept. */
+  readonly #isDoubted: boolean;
+  readonly #columns: Map<number, Going | null>;
   readonly #told: Set<number>;
-  isLong: boolean;
+  isWhole: boolean;
 
-  constructor(matchers: Matchers, view: View, { table, from, told, isLong }: Table, isInPart: boolean) {
-    this.#top = isInPart ? 1 : null;
+  constructor(
+    matchers: Matchers,
+    view: View,
+    from: Table | ({ readonly table: string } & ReturnType<typeof headedBy> & Pick<TableAgain, "told">),
+  ) {
     this.#matchers = matchers;
     const read = languageWords(view);
     this.#currency = read.ok
@@ -146,32 +184,36 @@ export class Gathered {
           ({ pattern }) => new RegExp(pattern.re, (pattern.flags ?? "i").replace("g", "")),
         )
       : [];
-    this.#table = table;
-    this.#from = from;
-    this.#told = new Set(told);
-    this.isLong = isLong;
+    this.#table = from.table;
+    this.#top = from.top;
+    this.#columns = new Map("columns" in from ? from.columns.map(([n, going]) => [n, going && { ...going }]) : []);
+    this.#told = new Set(from.told);
+    this.#isDoubted = "isDoubted" in from && from.isDoubted;
+    this.isWhole = "isWhole" in from && from.isWhole;
   }
 
-  /** Whether a cell of it was met. */
-  get isBegun(): boolean {
-    return this.#columns.size > 0;
-  }
-
-  /** As a position keeps it. */
+  /** As a position keeps it, those columns alone that may still be, or are, of amounts or dates. */
   kept(): Table {
-    return { table: this.#table, from: this.#from, told: [...this.#told], isLong: this.isLong };
+    const columns = [...this.#columns].filter(([, going]) => !this.isWhole || going !== null);
+    return {
+      table: this.#table,
+      top: this.#top,
+      columns: columns.map(([n, going]) => [n, going && { ...going }]),
+      isWhole: this.isWhole,
+      told: [...this.#told],
+    };
   }
 
   add({ cell, text, unit }: Segment): void {
     if (cell === null) return;
-    this.#top ??= cell.row;
-    const isHeader = cell.row === this.#top;
+    const said = text.trim();
+    const isHeader = cell.row === this.#top && !(this.#isDoubted && this.#isFigure(said));
     const held = this.#columns.get(cell.column);
     if (held === null || (isHeader && held !== undefined)) return;
     const { kind, says, hidden, machineRead } = unit;
     // A column whose first row says nothing has no header, and begins with what it holds.
     const going: Going = held ?? {
-      header: isHeader ? headOf(text.trim(), HEADER_CHARS) : "",
+      header: isHeader ? headOf(said, HEADER_CHARS) : "",
       part: { kind, says, hidden, machineRead },
       first: cell.row,
       last: cell.row,
@@ -182,7 +224,6 @@ export class Gathered {
     };
     this.#columns.set(cell.column, going);
     if (isHeader) return;
-    const said = text.trim();
     going.last = cell.row;
     going.filled += 1;
     const isAmount = isWholly(said, this.#matchers.amounts(said));
@@ -192,9 +233,14 @@ export class Gathered {
     if (!going.isDates && !going.isNumbers) this.#columns.set(cell.column, null);
   }
 
-  /** What a column holds from end to end, `null` for neither, and for every one of a table that is too long. */
+  #isFigure(said: string): boolean {
+    const { amounts, dates } = this.#matchers;
+    return PLAIN_NUMBER.test(said) || isWholly(said, amounts(said)) || isWholly(said, dates(said));
+  }
+
+  /** What a column holds from end to end, `null` for neither. */
   held(column: number): ColumnHeld | null {
-    const going = this.isLong ? null : (this.#columns.get(column) ?? null);
+    const going = this.#columns.get(column) ?? null;
     if (going === null || going.filled === 0) return null;
     const { header } = going;
     const isMoney = going.isAmounts || (going.isNumbers && this.#currency.some((sign) => sign.test(header)));

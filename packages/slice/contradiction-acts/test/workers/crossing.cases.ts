@@ -41,6 +41,7 @@ export const Cases = casesObject({
           reason: "It was let, or it was not.",
         },
       });
+      if (candidate === null) assert.fail("not told");
       assert.equal(await w.refused("bo", C.takeUpCandidate, w.taking(candidate)), "candidate_unknown");
       assert.equal((await w.shown(candidate)).firstActOpens, true);
       const question = await w.takeUp(candidate);

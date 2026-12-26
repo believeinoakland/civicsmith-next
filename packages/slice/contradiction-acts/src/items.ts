@@ -107,8 +107,6 @@ function leadDoors(state: ActsState, ctx: CallContext, one: CandidateToActOn): D
 // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution
 function itemOf(state: ActsState, ctx: CallContext, one: CandidateToActOn): Item<C.CandidateCode> | null {
   const { weight, state: stands, madeDuty, raised, takenUp } = one;
-  // A member, whom alone an item is for, is told of every raising.
-  if (raised === null) return null;
   const isLead = weight === "lead" && stands === "open" && one.a.held && one.b.held;
   const isDuty = weight === "duty" && ["open", "explained", "taken_up"].includes(stands);
   if ((!isLead && !isDuty) || !one.told) return null;

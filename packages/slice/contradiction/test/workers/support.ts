@@ -320,7 +320,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       }),
     );
   /** Has a member say that two things conflict, and answers the candidate. */
-  const flag = async (a: C.SideAsked, b: C.SideAsked, who: Who = "ann") => value(await raise(a, b, {}, who)).candidate;
+  const flag = async (a: C.SideAsked, b: C.SideAsked, who: Who = "ann") =>
+    value(await raise(a, b, {}, who)).candidate ?? assert.fail("not told");
   let judgments = 0;
   /** Has the two judged to stand as a label says, by the assistant unless another is named, and answers the candidate. */
   const judged = async (
@@ -338,7 +339,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     const quoted = { a: String(one?.words), b: String(other?.words) };
     const proposal = `proposal-${String(judgments).padStart(32, "0")}` as WorkProposalId;
     const reason = "The two cannot both be so.";
-    return value(await raise(a, b, { reason, ...given, judged: { label, quoted, proposal } }, who)).candidate;
+    return (
+      value(await raise(a, b, { reason, ...given, judged: { label, quoted, proposal } }, who)).candidate ??
+      assert.fail("not told")
+    );
   };
   /** Keeps what a member did on a candidate, by the hold. */
   const act = (candidate: string, kept: C.ActToKeep, who: Who = "ann") =>

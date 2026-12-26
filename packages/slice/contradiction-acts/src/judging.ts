@@ -3,9 +3,10 @@
 import type { ArgumentsMalformed, CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
-import { askForWork, newProposalId, type ProposalHeld, type Proposed } from "@civicsmith/kernel-work";
+import { askForWork, newProposalId, type Proposed } from "@civicsmith/kernel-work";
 import {
   type CandidateId,
+  type CandidateRaised,
   candidateToActOn,
   type JudgmentLabel,
   keepAct,
@@ -176,7 +177,7 @@ type JudgeRefused =
   | QuoteAbsent
   | TextMalformed
   | C.JudgeUntested;
-type JudgmentHeld = ProposalHeld & { readonly candidate: CandidateId; readonly already: boolean };
+type JudgmentHeld = CandidateRaised;
 
 /** Whether a label cannot be what two such sides are. */
 // canon:66gtrm — The three cases of contradiction: in the world, in the record, and neither
@@ -212,12 +213,11 @@ export async function proposeRun(
       // What was formed before has moved since.
       return code === "side_unknown" || code === "sides_one" ? refuse("pair_unformed") : passOn(code, raised);
     }
-    const { candidate, proposal: id, already } = raised.value;
-    if (already && isMember && label === "record") {
-      const said = sayTheyConflict(state, tx, ctx, candidate, reason);
+    if (raised.value.already && isMember && label === "record") {
+      const said = sayTheyConflict(state, tx, ctx, raised.value.candidate, reason);
       if (!said.ok) return said;
     }
-    return accept({ proposal: id, candidate, already });
+    return raised;
   });
   if (done.ok) await state.armed();
   return done;
@@ -246,6 +246,8 @@ export async function flagRun(
         return passOn(code, raised);
       }
       const { candidate, already } = raised.value;
+      if (candidate === null)
+        throw new TypeError("contradiction-acts: a candidate wasn't told to the member who flagged it");
       const said = already ? sayTheyConflict(state, tx, ctx, candidate, reason) : accept(true);
       return said.ok ? accept({ candidate, already }) : said;
     },

@@ -4,7 +4,7 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { aboutRead, isOf } from "./about.ts";
+import { aboutRead, isInKept, isOf } from "./about.ts";
 import {
   type Act,
   actsSeen,
@@ -13,11 +13,8 @@ import {
   candidateSeen,
   evidenceOf,
   isNoConflict,
-  isOfKept,
   joinedShown,
   joiningSeen,
-  openSince,
-  placeOf,
   type Standing,
   type Stretch,
   seesWhole,
@@ -90,12 +87,10 @@ function quotedIn(words: string | null, [from, to, digest]: Stretch): string | n
   const quoted = words?.slice(from, to) ?? null;
   return quoted !== null && sha256(quoted) === digest ? quoted : null;
 }
-/** Who raised a candidate, and the words of each side that were gone by, where both stand still; nothing of it where that
- *  is kept from the call. */
+/** Who raised a candidate, and the words of each side that were gone by, where both stand still. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
 function raisedOf(eyes: Eyes, one: Candidate): C.Raised {
-  if (isOfKept(eyes, one)) return { by: null, at: null, reason: null, quoted: null, membersOnly: true };
   const { quoted } = one;
   const [a, b] =
     quoted === null
@@ -196,7 +191,7 @@ type Place = { readonly day: number; readonly n: number };
 /** The position after an item: its order, and, where a list goes by date, its day before it. */
 const placed = (state: ContradictionState, list: string, { day, n }: Place, byDay: boolean): string =>
   `${byDay ? positionAt(state, [list, "day"], day) : ""}${positionAt(state, [list], n)}`;
-function placeRead(
+function placeOf(
   state: ContradictionState,
   list: string,
   position: string | null,
@@ -228,6 +223,7 @@ export async function listRun(
   C.ContradictionPage<C.CandidateShown> & {
     readonly noConflict: { readonly precision: number; readonly unrelated: number };
     readonly none: C.NoneShown | null;
+    readonly membersOnly?: true;
   },
   ArgumentsMalformed | C.AboutUnknown | C.PositionMalformed
 > {
@@ -236,20 +232,19 @@ export async function listRun(
   if (!about.ok) return refuse("about_unknown");
   const byDay = args.order === "stated_date";
   const list = `candidates ${args.order}`;
-  const from = placeRead(state, list, args.after, byDay);
+  const from = placeOf(state, list, args.after, byDay);
   if (!from.ok) return from;
 
   const stated = new Stated(eyes);
   const noConflict = { precision: 0, unrelated: 0 };
-  const met: ({ readonly one: Candidate; readonly standing: Standing } & Place)[] = [];
+  const met: { readonly one: Candidate; readonly standing: Standing; readonly day: number }[] = [];
   /** The pairs judged on all of their text to be no conflict: one given before on a part of it counts no more. */
   const whole = new Set<string>();
   let judged = 0;
   for (const row of newestFirst(state, Number.MAX_SAFE_INTEGER)) {
     const one = candidateRead(row);
     if (!seesWhole(eyes, one)) continue;
-    if (about.value !== null && !isOf(eyes, about.value, { ...one, through: joiningSeen(eyes, one)?.through ?? null }))
-      continue;
+    if (!isOf(eyes, about.value, { ...one, through: one.joined?.through ?? null })) continue;
     judged += 1;
     if (isNoConflict(one)) {
       const pair = pairKey(one.a, one.b);
@@ -261,20 +256,23 @@ export async function listRun(
     const standing = standingOf(eyes, one);
     if (args.weights !== null && !args.weights.includes(standing.weight)) continue;
     if (args.states !== null && !args.states.includes(standing.state)) continue;
-    met.push({ one, standing, day: byDay ? await dayOf(stated, one) : 0, n: placeOf(eyes, one) });
+    met.push({ one, standing, day: byDay ? await dayOf(stated, one) : 0 });
   }
-  met.sort((one, other) => one.day - other.day || other.n - one.n);
+  met.sort((one, other) => one.day - other.day || other.one.n - one.one.n);
   const { value: after } = from;
-  const isAfter = ({ day, n }: Place): boolean =>
-    after === null || day > after.day || (day === after.day && n < after.n);
+  const isAfter = ({ one, day }: (typeof met)[number]): boolean =>
+    after === null || day > after.day || (day === after.day && one.n < after.n);
   const rest = met.filter(isAfter);
   const page = rest.slice(0, limitOf(args.limit, CONTRADICTION_PAGE_MAX));
   const items: C.CandidateShown[] = [];
   for (const { one, standing } of page) items.push(await shownOf(stated, one, standing));
   const last = page.at(-1);
-  const next = last === undefined || rest.length === page.length ? null : placed(state, list, last, byDay);
+  const next =
+    last === undefined || rest.length === page.length
+      ? null
+      : placed(state, list, { day: last.day, n: last.one.n }, byDay);
   const none = items.length > 0 || after !== null ? null : judged === 0 ? "none_judged" : "none_asked_for";
-  return accept({ items, next, noConflict, none });
+  return accept({ items, next, noConflict, none, ...(isInKept(eyes, about.value) && { membersOnly: true }) });
 }
 
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
@@ -290,21 +288,12 @@ export async function historyRun(
   const from = orderAfter(state, list, args.after, Number.MAX_SAFE_INTEGER);
   if (!from.ok) return from;
   const most = limitOf(args.limit, CONTRADICTION_PAGE_MAX);
-  // What was done before anything open joined the two is left out as the raising is, which says so.
-  const since = openSince(eyes, one) ?? 0;
-  const acts = actsSeen(eyes, one.id).filter(({ n, at }) => n < from.value && Date.parse(at) >= since);
   // The raising is the oldest, below every act.
-  const raised: C.CandidateAct & { readonly n: number } = {
-    n: 0,
-    act: rawAct(one),
-    did: "raised",
-    ...(isOfKept(eyes, one)
-      ? { by: null, at: null, words: null, membersOnly: true }
-      : { by: one.by, at: one.at, words: textsOf(state, one.id).words }),
-  };
+  const acts = actsSeen(eyes, one.id).filter(({ n }) => n < from.value);
+  const raised = { n: 0, act: rawAct(one), did: "raised", by: one.by, at: one.at } as const;
   const all = [
     ...acts.map(({ n, act, did, by, at }) => ({ n, act, did, by, at, words: textsOf(state, act).words })),
-    ...(from.value > 0 ? [raised] : []),
+    ...(from.value > 0 ? [{ ...raised, words: textsOf(state, one.id).words }] : []),
   ];
   const page = all.slice(0, most);
   const last = page.at(-1);

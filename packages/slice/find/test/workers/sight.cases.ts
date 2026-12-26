@@ -10,6 +10,7 @@ import {
   browse,
   countMatches,
   countValues,
+  type FoundInThis,
   findInThis,
   findStanding,
   type SearchAnswer,
@@ -332,8 +333,68 @@ export const Cases = casesObject({
     assert.deepEqual(first.told, [["$9", false]]);
     assert.deepEqual((await page(first.next)).told, [["Secret levy", "Secret levy"]]);
     w.keptIn.set(document, (place) => place.kind === "doc-para" && [1, 2].includes(place.para));
-    assert.deepEqual((await page(first.next)).told, [["", null]]);
+    // The document is gone through again from its start.
+    const again = await page(first.next);
+    assert.deepEqual([again.told, (await page(again.next)).told], [first.told, [["", null]]]);
   },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a header below the first row is lost to the assistant only where that header is kept inside the team": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const table = [
+      ["", ""],
+      ["Item", "Fee ($)"],
+      ["Pier", "5"],
+      ["Quay", "6"],
+    ];
+    const document = await w.read(docx(["Kept words."], table), { name: "fees.docx" });
+    const columns = async (...kept: number[]) => {
+      w.keptIn.set(document, (place) => place.kind !== "doc-para" || kept.includes(place.para));
+      const ask = { within: { in: "documents", documents: [document] }, kinds: ["money"], term: null } as const;
+      const told = [];
+      for (const who of ["ann", "run"] as const) {
+        const { matches, kinds } = await w.done(who, findInThis, { ask, after: null, limit: 9 });
+        told.push([matches.map(({ words, read }) => [words, read.as === "column" && read.rows]), kinds[0]?.cameOut]);
+      }
+      return told;
+    };
+    const whole = [[["Fee ($)", 2]], "found"];
+    assert.deepEqual(await columns(0), [whole, whole]);
+    // Of the headers, "Item" is the paragraph 3 and "Fee ($)" is 4: a number is an amount by the second alone.
+    assert.deepEqual(await columns(3), [whole, whole]);
+    assert.deepEqual(await columns(4), [whole, [[], "none_so_far"]]);
+  },
+
+  // canon:r36beb — "Find in this", and browse
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a table of more text than one page reads is told a member by its columns, once, and by its cells where a text is kept":
+    async (state, env) => {
+      const w = await world(state, env);
+      const rows = Array.from({ length: 420 }, (_, n) => ["word", `${n === 9 ? "$" : ""}${n}`]);
+      const table = [["Item", "Fee ($)"], ...rows];
+      const document = await w.read(docx(["Kept words."], table), { name: "long.docx" });
+      const read = async (who: CallerName, characters: number) => {
+        FindState.of(w.finding).findChars = characters;
+        const ask = { within: { in: "documents", documents: [document] }, kinds: ["money"], term: null } as const;
+        const told: unknown[] = [];
+        for (let after: string | null = null; ; ) {
+          const page: FoundInThis = await w.done(who, findInThis, { ask, after, limit: 9 });
+          told.push(...page.matches.map(({ words, read: one }) => [words, one.as === "column" && one.rows]));
+          after = page.next;
+          if (after === null) return told;
+        }
+      };
+      const column = [["Fee ($)", 420]];
+      for (const who of ["ann", "run"] as const) assert.deepEqual(await read(who, 1_000), column);
+      w.keptIn.set(document, (place) => place.kind !== "doc-para" || place.para === 0);
+      assert.deepEqual(await read("ann", 1_000), column);
+      assert.deepEqual(await read("run", 1_000), [["$9", false]]);
+      // One a batch longer than a page reads is found so on every page alike, and one a little shorter on none.
+      assert.deepEqual([await read("run", 2_500), await read("run", 2_900)], [[["$9", false]], column]);
+    },
 
   // canon:xrdpye — A member's standing question that runs without a member's act only reads
   // canon:1y40v2 — Without the assistant: "Find and count", the team's own templates, and standing questions that still run

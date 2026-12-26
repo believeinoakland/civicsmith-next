@@ -12,8 +12,8 @@ import {
   type Candidate,
   candidateHeld,
   candidatesIn,
+  isMembersOnly,
   type Standing,
-  seesSides,
   seesWhole,
   standingOf,
 } from "./candidate.ts";
@@ -147,9 +147,9 @@ export async function conflictsToDisclose(
     if (found.has(one.id) || one.n >= from.value || !eyes.sees(side)) continue;
     // One only a run over a hidden project judged is nobody else's to be told of.
     if (one.hides || !seesWhole(eyes.whole, one)) continue;
-    // One that only a text kept from the call joined isn't there for it, and is no conflict with something hidden.
+    // One of a pair that is for members alone isn't there for the call, and is no conflict with something unseen.
     // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-    if (seesSides(eyes, one) && !seesWhole(eyes, one)) continue;
+    if (isMembersOnly(eyes, one.a, one.b)) continue;
     if (isOwed(standingOf(seesWhole(eyes, one) ? eyes : eyes.whole, one))) found.set(one.id, held);
   }
   const all = [...found.values()].sort((one, other) => other.one.n - one.one.n);
@@ -175,6 +175,10 @@ export const contestedReader = (contradictions: C.Contradictions): ContestedRead
   return (ctx, document) => {
     try {
       const eyes = new Eyes(state, ctx);
+      // Of what is kept over it the call is told nothing, so it can't be told whether it is in a conflict.
+      // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+      // canon:8ghvb1 — Undetermined is a first-class answer
+      if (eyes.keptIn(document) !== null) return null;
       return candidatesIn(state, [document]).some((id) => {
         const one = candidateHeld(state, id);
         const isIn = (side: C.Side): boolean => !("rule" in side) && eyes.whole.documentsOf(side).includes(document);

@@ -9,8 +9,9 @@ import {
   type Act,
   actsSeen,
   type Candidate,
+  candidateHeld,
   candidateSeen,
-  isOfKept,
+  isMembersOnly,
   seesRecommendation,
   standingOf,
   takes,
@@ -29,31 +30,22 @@ type Recommended = C.RecommendationShown & {
   readonly by: Actor;
   readonly machine: boolean;
 };
-/** A recommendation on a candidate as the call is given it: what the machine wrote is left out where it may rest on a
- *  text kept from the call. */
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-function recommendedRead(eyes: Eyes, one: Candidate, row: Row): Recommended {
-  const machine = bit(row.machine);
-  const respects = json<C.RecommendationShown["respects"]>(row.reasons);
-  return {
-    proposal: String(row.proposal) as WorkProposalId,
-    ...(machine && isOfKept(eyes, one)
-      ? { respects: respects.map(({ respect }) => ({ respect, reason: null })), membersOnly: true }
-      : { respects }),
-    // Of one nobody has taken a respect from: whoever may be answered it sees that project, and nobody else is.
-    takingOpens: bit(row.hides),
-    at: String(row.at) as Instant,
-    request: textOrNull<WorkRequestId>(row.request),
-    by: String(row.by_actor) as Actor,
-    machine,
-  };
-}
-export const shownRecommendation = ({
-  request: _r,
-  by: _b,
-  machine: _m,
-  ...shown
-}: Recommended): C.RecommendationShown => shown;
+const recommendedRead = (row: Row): Recommended => ({
+  proposal: String(row.proposal) as WorkProposalId,
+  respects: json(row.reasons),
+  // Of one nobody has taken a respect from: whoever may be answered it sees that project, and nobody else is.
+  takingOpens: bit(row.hides),
+  at: String(row.at) as Instant,
+  request: textOrNull<WorkRequestId>(row.request),
+  by: String(row.by_actor) as Actor,
+  machine: bit(row.machine),
+});
+export const shownRecommendation = ({ proposal, respects, takingOpens, at }: Recommended): C.RecommendationShown => ({
+  proposal,
+  respects,
+  takingOpens,
+  at,
+});
 
 /** Whether no member took a respect from a recommendation or set it aside, by any act the call may see. */
 // canon:m3nb22 — A count is a disclosure
@@ -71,7 +63,7 @@ export function recommendedOn(eyes: Eyes, one: Candidate): readonly Recommended[
   const acts = rows.length === 0 ? [] : actsSeen(eyes, one.id);
   return rows
     .filter((row) => seesRecommendation(eyes, row) && isUndecided(acts, String(row.proposal)))
-    .map((row) => recommendedRead(eyes, one, row));
+    .map(recommendedRead);
 }
 
 /** The respects, once each, that some recommendations a call may see are of. */
@@ -134,10 +126,15 @@ export function recommendationsOpen(
 ): ReturnType<typeof C.recommendationsOpen> {
   const state = ContradictionState.holding(acting);
   const eyes = new Eyes(state, ctx);
-  const after =
-    args.after === null ? null : state.row(sql`SELECT n FROM ${RECOMMENDATION} WHERE proposal = ${args.after}`);
+  const from =
+    args.after === null
+      ? null
+      : state.row(sql`SELECT n, candidate FROM ${RECOMMENDATION} WHERE proposal = ${args.after}`);
+  const on = from === null ? null : candidateHeld(state, String(from.candidate));
+  // One on a pair that is for members alone is no more to the call than an id that names nothing.
+  const after = on !== null && isMembersOnly(eyes, on.a, on.b) ? null : from;
   const most = limitOf(args.limit, 200);
-  const found: OpenProposal<C.RecommendationOpen>[] = [];
+  const found: OpenProposal<{ candidate: C.CandidateId; respects: C.RecommendationShown["respects"] }>[] = [];
   const rows = state.rows(
     sql`SELECT r.*, w.reasons FROM ${RECOMMENDATION} r JOIN ${REASONS} w ON w.proposal = r.proposal WHERE r.n > ${Number(after?.n ?? 0)} AND (${args.request} IS NULL OR r.request = ${args.request}) ORDER BY r.n`,
   );
@@ -148,8 +145,8 @@ export function recommendationsOpen(
     const { acts, state: stands, taken } = standingOf(eyes, one);
     const isAsked = taken === null && WAYS.recommendation_set_aside.from.includes(stands);
     if (!isAsked || !isUndecided(acts, String(row.proposal))) continue;
-    const { proposal: id, takingOpens: _, request, by, machine, at, ...told } = recommendedRead(eyes, one, row);
-    found.push({ id, request, proposal: asData({ candidate: one.id, ...told }), by, machine, at });
+    const { proposal: id, respects, request, by, machine, at } = recommendedRead(row);
+    found.push({ id, request, proposal: asData({ candidate: one.id, respects }), by, machine, at });
   }
   return found;
 }

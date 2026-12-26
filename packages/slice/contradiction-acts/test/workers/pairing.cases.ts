@@ -4,7 +4,7 @@ import * as L from "@civicsmith/slice-contradiction";
 import { sayWhetherSame } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { asked, type CallerName, DAY, PARA, text, type World, world, ZONE } from "./support.ts";
+import { asked, type CallerName, DAY, PARA, TAKING, text, type World, world, ZONE } from "./support.ts";
 
 const ask = async (w: World, about: L.AboutAsked | null = null, who: CallerName = "ann") => {
   const { pairs, keys } = await w.done(who, C.pairsToCompare, { keys: null, about });
@@ -326,8 +326,90 @@ export const Cases = casesObject({
         request: null,
         proposal: { ...proposal, label: "world" },
       });
+      if (candidate === null) assert.fail("not told");
       assert.equal(await w.refused("ann", C.askForRespects, { candidate }), "pair_members_only");
       assert.deepEqual(w.requests, []);
+    },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  // canon:m3nb22 — A count is a disclosure
+  "a pair that something open joins, over a text kept inside the team, is told to the assistant as if nobody had judged it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const falseConflicts = { count: 0, of: 40 };
+      C.registerMeasured(w.acts, () => ({ work: "judgment", falseConflicts, found: { count: 12, of: 20 } }));
+      const [open, kept, third] = [
+        await w.read("The harbor office paid.\n"),
+        await w.read("The harbor office owes.\n\nSince May.\n"),
+        await w.read("The harbor office pays in June.\n"),
+      ];
+      const b = await w.passage(kept, 0);
+      /** A question that rests on a document and has the kept one against it; and the pair the two are by it. */
+      const joining = async (document: string) => {
+        const question = await w.open("Did it pay?");
+        await w.cite(question, { document, place: PARA(0) });
+        await w.cite(question, { document: kept, place: PARA(0) }, { role: "cuts_against" });
+        await w.settle();
+        return { question, pair: { key: "opposite_roles", a: await w.passage(document, 0), b } as const };
+      };
+      const { question: asking, pair } = await joining(open);
+      const told = async (who: CallerName, candidate: string) => {
+        const respects = [{ respect: "time_or_occasion", reason: "It owes since May." }] as const;
+        return {
+          compared: [await ask(w, null, who), await ask(w, { document: kept }, who)].map(({ keys, pairs }) => [
+            keys,
+            pairs,
+          ]),
+          judged: await w.done(who, C.pairsToJudge, { pairs: [pair] }),
+          open: await w.done(who, C.openRecommendations, { request: null, after: null, limit: 9 }),
+          fared: await w.done(who, C.howJudgmentsFared, { since: null }),
+          recommended: await w.refused(who, C.recommendRespects, {
+            request: null,
+            proposal: { candidate: candidate as L.CandidateId, respects },
+          }),
+        };
+      };
+      const keep = () => w.here.keptIn.set(kept, (place) => place.kind !== "doc-para" || place.para === 1);
+      keep();
+      const never = await told("run", "CTD-2026-none");
+      w.here.keptIn.delete(kept);
+      const quoted = { a: "harbor office", b: "harbor office" };
+      const proposal = { pair, label: "world", quoted, reason: "The two cannot both be so." } as const;
+      const { candidate } = await w.done("run", C.proposeJudgment, { request: null, proposal });
+      if (candidate === null) assert.fail("not told");
+      const reason = "It owes since May.";
+      const recommended = { candidate, respects: [{ respect: "time_or_occasion", reason }] } as const;
+      await w.done("ann", C.recommendRespects, { request: null, proposal: recommended });
+      await w.done("ann", C.dismissLead, { candidate, as: "same_fact", words: null });
+      await w.done("ann", C.reopenCandidate, { candidate, reason: "It isn't settled." });
+      await w.settle();
+      keep();
+      assert.deepEqual(await told("run", candidate), never);
+      const [[, pairs] = []] = never.compared as [C.KeyReport[], C.Pair[]][];
+      const [only, ...more] = pairs ?? [];
+      assert.deepEqual([only?.candidate, only?.noConflict, only?.membersOnly, more], [null, null, true, []]);
+      assert.ok(never.judged[0] !== null);
+      assert.equal((await ask(w)).pairs[0]?.candidate, candidate);
+
+      // The pair may be handed on, as something open joins it; the candidate may not, nor what it came to be told.
+      const ann = await w.as("ann");
+      const ofPair = await C.mayHandOver(w.acts, ann, { pairs: [pair] });
+      assert.deepEqual([ofPair, await C.mayHandOver(w.acts, ann, { candidate })], [true, false]);
+      assert.equal(await w.refused("ann", C.askForRespects, { candidate }), "pair_members_only");
+      const { question } = await w.done("ann", C.takeUpCandidate, { ...TAKING, candidate });
+      const run = await w.as("run");
+      for (const one of [asking, question]) {
+        assert.equal(await w.refused("run", C.contradictionQuestion, { question: one }), "not_a_contradiction");
+        assert.equal(await C.contradictionOf(w.acts, run, one), null);
+      }
+      // Whoever proposes is answered the same, whether one stands or theirs was made.
+      const answered = { candidate: null, proposal: null, already: null, membersOnly: true };
+      const propose = async (of: C.PairAsked) =>
+        w.done("run", C.proposeJudgment, { request: null, proposal: { ...proposal, pair: of } });
+      const other = await joining(third);
+      assert.deepEqual([await propose(pair), await propose(other.pair)], [answered, answered]);
+      assert.equal((await w.ids({})).length, 2);
     },
 
   // canon:8qveea — Six rules bring two assertions together to be compared

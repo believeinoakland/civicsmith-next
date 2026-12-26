@@ -27,7 +27,7 @@ import {
   ruleSide,
   sideKey,
 } from "./sides.ts";
-import { type ContradictionState, seesProject } from "./state.ts";
+import { type ContradictionState, isSession, isSystem, seesProject } from "./state.ts";
 import { wordsKey } from "./values.ts";
 
 type Passage = { readonly document: Id<string>; readonly extent: JsonValue };
@@ -40,14 +40,6 @@ export type SideWords = { readonly inPart: boolean } & (
   | { readonly words: string; readonly absent: null }
   | { readonly words: null; readonly absent: WordsAbsent }
 );
-
-/** The entities a document names, as a call is told them, each with when it was first read so; and whether a text of it
- *  is kept from the call, which may name others. */
-export type Concerned = {
-  readonly entities: readonly Id<string>[];
-  readonly since: ReadonlyMap<string, number>;
-  readonly isInPart: boolean;
-};
 
 /** A figure by its digits, for a call that isn't given the text it was read from: after `~` where its source calls it
  *  approximate, as `substrate/money` writes one. */
@@ -85,8 +77,7 @@ export class Eyes {
     return this.#whole;
   }
 
-  /** What was asked before in this call is answered as it was then. */
-  once<T>(of: string, key: string, ask: () => T): T {
+  #once<T>(of: string, key: string, ask: () => T): T {
     const name = `${of} ${key}`;
     if (this.#kept.has(name)) return this.#kept.get(name) as T;
     const found = ask();
@@ -97,7 +88,7 @@ export class Eyes {
   // ---- things of the record ----
 
   #held(id: string) {
-    return this.once("held", id, () => {
+    return this.#once("held", id, () => {
       const read = heldAndVisible(this.state.given.record, this.ctx, id as Id<string>);
       return read.ok ? read.value : null;
     });
@@ -124,35 +115,35 @@ export class Eyes {
   /** Whether the call may learn that a project is there. */
   // canon:m8v6tg — A refusal never names a project the caller cannot see
   learnsOf(project: string): boolean {
-    return this.once("fence", project, () => this.state.given.fence(this.ctx, project as Id<string>) === "open");
+    return this.#once("fence", project, () => this.state.given.fence(this.ctx, project as Id<string>) === "open");
   }
   /** Whether the caller takes part in a project. */
   takesPart(project: string): boolean {
-    return this.once("part", project, () => {
+    return this.#once("part", project, () => {
       const held = this.state.given.position(this.ctx, project as Id<string>);
       return held === "joined" || held === "owner";
     });
   }
 
   question(id: string): Question | null {
-    return this.once("question", id, () => {
+    return this.#once("question", id, () => {
       const read = questionOf(this.state.given.inquiries, this.ctx, id);
       return read.ok ? read.value : null;
     });
   }
   version(question: string, version: string): VersionStanding | null {
-    return this.once("version", JSON.stringify([question, version]), () => {
+    return this.#once("version", JSON.stringify([question, version]), () => {
       const read = versionStanding(this.state.given.citing, this.ctx, question as Id<string>, version);
       return read.ok ? read.value : null;
     });
   }
   /** What every project makes of a question. It applies no sight: what it names is told to nobody by itself. */
   drawings(question: string): Drawn {
-    return this.once("drawings", question, () => projectsDrawing(this.state.given.inquiries, question as Id<string>));
+    return this.#once("drawings", question, () => projectsDrawing(this.state.given.inquiries, question as Id<string>));
   }
   /** The questions whose own documents name a thing, by id. */
   dependents(thing: string): readonly QuestionId[] {
-    return this.once("dependents", thing, () => {
+    return this.#once("dependents", thing, () => {
       const read = dependentsOf(this.state.given.record, this.ctx, thing as Id<string>);
       const from = new Set<string>(read.ok ? read.value.map((one) => one.from) : []);
       return [...from].sort().flatMap((id) => this.question(id)?.id ?? []);
@@ -160,7 +151,7 @@ export class Eyes {
   }
   /** Every basis a question holds: its live one and every accepted version. */
   bases(question: string): readonly BasisHeld[] {
-    return this.once("bases", question, () => {
+    return this.#once("bases", question, () => {
       const all: BasisHeld[] = [];
       for (let after: string | null = null; ; ) {
         const page = basesHeld(this.state.given.reading, this.ctx, question as Id<string>, after, 200);
@@ -175,49 +166,54 @@ export class Eyes {
   /** What tells which places of a document hold a text kept from the call, `null` where none does. */
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   keptIn(document: string): ReturnType<ReturnType<typeof keptFrom>> {
-    return this.once("kept in", document, () => {
+    return this.#once("kept in", document, () => {
       this.#keptOf ??= keptFrom(this.state.given.text, this.ctx, this.#forAnyone ? "anyone" : undefined);
       return this.#keptOf(document);
     });
   }
+  /** Whether nothing is kept from the call, told without asking of any document: of a member's own session and of the
+   *  system's call. Where it is `false`, `keptIn` tells. */
+  get #isToldAll(): boolean {
+    return !this.#forAnyone && (isSession(this.ctx) || isSystem(this.ctx));
+  }
   /** The entities a document names by a resolution that is established and that nobody disputes, but for those named in
-   *  a text kept from the call. Whether something may be left out is said by the document alone, never by what was. */
+   *  a text kept from the call. */
   // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-  concerned(document: string): Concerned {
-    return this.once("concerned", document, () => {
+  concerned(document: string): readonly Id<string>[] {
+    return this.#once("concerned", document, () => {
       const isKept = this.keptIn(document);
       const isGiven = (extent: JsonValue): boolean => {
         if (isKept === null) return true;
         const place = readExtent(extent);
         return place.ok && !isKept(place.extent);
       };
-      const since = new Map<Id<string>, number>();
-      for (const one of referencesIn(this.state.given.entities, this.ctx, document as Id<string>)) {
-        if (!("entity" in one) || one.stale !== undefined || one.disputed !== null || !isEstablished(one.grade))
-          continue;
-        if (!isGiven(one.reference.passage.extent)) continue;
-        const entity = one.entity as string as Id<string>;
-        since.set(entity, Math.min(since.get(entity) ?? Number.POSITIVE_INFINITY, Date.parse(one.at)));
-      }
-      return { entities: [...since.keys()].sort(), since, isInPart: isKept !== null };
+      const found = referencesIn(this.state.given.entities, this.ctx, document as Id<string>).flatMap((one) =>
+        "entity" in one &&
+        one.stale === undefined &&
+        one.disputed === null &&
+        isEstablished(one.grade) &&
+        isGiven(one.reference.passage.extent)
+          ? [one.entity as string as Id<string>]
+          : [],
+      );
+      return [...new Set(found)].sort();
     });
   }
   piece(document: string, address: string): Content | null {
-    return this.once("piece", `${document} ${address}`, () => {
+    return this.#once("piece", `${document} ${address}`, () => {
       const [found = null] = contentNamed(this.state.given.contents, this.ctx, [{ document, address } as never]);
       return found;
     });
   }
   fact(id: string): MoneyFact | null {
-    return this.once("fact", id, () => {
+    return this.#once("fact", id, () => {
       const read = factOf(this.state.given.money, this.ctx, id);
       return read.ok ? read.value : null;
     });
   }
   portion(norm: string, path: string): HeldPortion | null {
-    return this.once("portion", `${norm} ${path}`, () => {
+    return this.#once("portion", `${norm} ${path}`, () => {
       const { norms } = this.state.given;
       if (!normOf(norms, this.ctx, norm as never).ok) return null;
       const read = portionOf(norms, this.ctx, norm as never, path as never);
@@ -228,7 +224,7 @@ export class Eyes {
   /** What an amount was read from, `null` where that is nothing the call may see. Of a table's row it is the document
    *  that the table's binding names, as money goes by it. */
   #readFrom(fact: string): ReadFrom | null {
-    return this.once("read from", fact, () => {
+    return this.#once("read from", fact, () => {
       let at = this.fact(fact);
       for (let i = 0; i < SOURCES_MOST && at !== null; i += 1) {
         const { source } = at;
@@ -283,7 +279,7 @@ export class Eyes {
   #tablePlaces(side: Side): readonly Passage[] {
     const table = this.tableOf(side);
     if (table === null) return [];
-    return this.once("table", table, () =>
+    return this.#once("table", table, () =>
       this.state.given.tables(this.ctx, table as never).map(({ passage }) => passage as unknown as Passage),
     );
   }
@@ -293,11 +289,32 @@ export class Eyes {
     return [...new Set(one === null ? others : [one, ...others])];
   }
 
+  /** Whether a document that a side is in holds a text kept from the call. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  isInKept(side: Side): boolean {
+    return !this.#isToldAll && this.documentsOf(side).some((one) => this.keptIn(one) !== null);
+  }
+  /** Whether two claims both rest on a passage of a document that does, by the bases of the versions they are of; none of
+   *  any other two sides. They may be judged on that passage's words beside their own. */
+  // canon:8qveea — Six rules bring two assertions together to be compared
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  shareKept(a: Side, b: Side): boolean {
+    if (this.#isToldAll || !("claim" in a) || !("claim" in b)) return false;
+    const [one = [], other = []] = [a, b].map(({ claim }) => {
+      const legs = this.bases(claim.question).find(({ version }) => version === claim.version)?.legs ?? [];
+      return legs.flatMap(({ target, hunch }) => (target.kind === "content" && !hunch ? [target] : []));
+    });
+    return one.some(
+      ({ document, address }) =>
+        this.keptIn(document) !== null && other.some((each) => each.document === document && each.address === address),
+    );
+  }
+
   /** Whether the call may see a side, held or not. A conclusion is its project's thinking. */
   // canon:gmn2hs — A candidate is shown only to a member who may see both sides
   sees(side: Side): boolean {
     if (this.ctx.class === "stranger") return false;
-    return this.once("sees", sideKey(side), () => {
+    return this.#once("sees", sideKey(side), () => {
       if ("claim" in side) return this.thing(side.claim.question);
       if ("conclusion" in side) return this.reads(side.conclusion.project) && this.thing(side.conclusion.question);
       if ("passage" in side) return this.thing(side.passage.document);
@@ -318,7 +335,7 @@ export class Eyes {
   // canon:7mtpmt — What is never compared
   isHeld(side: Side): boolean {
     if (!this.sees(side)) return false;
-    return this.once("isHeld", sideKey(side), () => {
+    return this.#once("isHeld", sideKey(side), () => {
       if ("claim" in side) {
         const version = this.version(side.claim.question, side.claim.version);
         return version?.state === "accepted" && version.claim !== null;
@@ -345,7 +362,7 @@ export class Eyes {
   /** A side's words exactly as held, or why they cannot be given. */
   // canon:bt5wc0 — A member sees both sides in the record's own words, never a machine verdict
   words(side: Side): SideWords {
-    return this.once("words", sideKey(side), (): SideWords => {
+    return this.#once("words", sideKey(side), (): SideWords => {
       const given = (words: string | null, absent: WordsAbsent = "not_kept", inPart = false): SideWords =>
         words === null ? { words: null, absent, inPart } : { words, absent: null, inPart };
       if (!this.sees(side)) return given(null, "held");
@@ -427,7 +444,7 @@ export class Eyes {
 
   /** The projects a side is limited to, `null` where every member may see it. */
   limitedTo(side: Side): readonly Id<string>[] | null {
-    return this.once("limited", sideKey(side), () => {
+    return this.#once("limited", sideKey(side), () => {
       const { record } = this.state.given;
       if ("conclusion" in side) return [side.conclusion.project];
       if ("claim" in side) return wholeRestriction(record, side.claim.question);

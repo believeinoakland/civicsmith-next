@@ -5,7 +5,15 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { aboutRead, isOf } from "./about.ts";
-import { candidatesOver, isOfKept, type Joining, joins, noConflictOf, type Stretch } from "./candidate.ts";
+import {
+  candidatesOver,
+  isMembersOnly,
+  type Joining,
+  noConflictOf,
+  type Stretch,
+  seesSides,
+  seesThrough,
+} from "./candidate.ts";
 import { MARKED_MAX, TEXT_MAX } from "./limits.ts";
 import { accept, type Judged, refuse, textRead } from "./outcome.ts";
 import { Stated } from "./shown.ts";
@@ -35,6 +43,15 @@ export async function sidesShown(
   return shown;
 }
 
+/** Whether something joins two sides now, as the call may be told: it sees what does, and an entity joins two passages by
+ *  what both documents name to it, by no naming that is disputed or stale. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
+const joins = (eyes: Eyes, through: Joining["through"], a: C.Side, b: C.Side): boolean =>
+  seesThrough(eyes, through) &&
+  (!("entity" in through && "passage" in a && "passage" in b) ||
+    [a, b].every(({ passage }) => eyes.concerned(passage.document).some((one) => one === through.entity)));
+
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
 export function pairsStanding(
   acting: C.CandidatesHold,
@@ -42,7 +59,8 @@ export function pairsStanding(
   about: C.AboutAsked | null,
   forAnyone = false,
 ): ReturnType<typeof C.pairsStanding> {
-  const eyes = new Eyes(ContradictionState.holding(acting), ctx, forAnyone);
+  const state = ContradictionState.holding(acting);
+  const eyes = new Eyes(state, ctx, forAnyone);
   const read = aboutRead(eyes, about);
   if (!read.ok) return refuse("about_unknown");
   return accept((pairs) => {
@@ -51,7 +69,7 @@ export function pairsStanding(
       const [a, b] = [eyes.named(one), eyes.named(other)];
       if (a === null || b === null || !eyes.isHeld(a) || !eyes.isHeld(b) || eyes.areOne(a, b)) return null;
       const through = joined as Joining["through"] | null;
-      if (through !== null && !joins(eyes, through, [a, b])) return null;
+      if (through !== null && !joins(eyes, through, a, b)) return null;
       if (!isOf(eyes, read.value, { a, b, through })) return null;
       const { conflict, none } = candidatesOver(eyes, a, b);
       return {
@@ -59,7 +77,8 @@ export function pairsStanding(
         b,
         turned: inOrder(a, b).turned,
         candidate: conflict?.id ?? null,
-        noConflict: none === null ? null : noConflictOf(eyes, none),
+        noConflict: none === null ? null : noConflictOf(state, none),
+        ...(isMembersOnly(eyes, a, b) && { membersOnly: true }),
       };
     });
   });
@@ -108,14 +127,18 @@ export function raiseCandidate(
   const { a, b, turned } = inOrder(one, other);
   const isMember = ctx.class === "interface";
   const label = judged?.label ?? null;
-  const over = candidatesOver(eyes, a, b);
+  const over = candidatesOver(eyes, a, b, seesSides);
+  // Whether one was there already isn't told where none of it is.
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  const untold = isMembersOnly(eyes, a, b)
+    ? { candidate: null, proposal: null, already: null, membersOnly: true as const }
+    : null;
   // A judgment that there is no conflict, given on text read in part, is given anew once all of it is read.
   // canon:8ghvb1 — Undetermined is a first-class answer
   const none = over.none?.inPart === true && !eyes.areInPart(a, b) ? null : over.none;
   const saysConflict = label !== "precision" && label !== "unrelated";
   const held = over.conflict ?? (isMember && saysConflict ? null : none);
-  if (held !== null)
-    return accept({ candidate: held.id, proposal: isOfKept(eyes, held) ? null : held.proposal, already: true });
+  if (held !== null) return accept(untold ?? { candidate: held.id, proposal: held.proposal, already: true });
 
   const turn = <T>(two: { readonly a: T; readonly b: T }) => (turned ? { a: two.b, b: two.a } : two);
   const places = quoted === null || quoted.a === null || quoted.b === null ? null : { a: quoted.a, b: quoted.b };
@@ -135,5 +158,5 @@ export function raiseCandidate(
     proposal,
     run: runOf(state, ctx),
   });
-  return accept({ candidate, proposal, already: false });
+  return accept(untold ?? { candidate, proposal, already: false });
 }

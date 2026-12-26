@@ -342,6 +342,7 @@ export const Cases = casesObject({
       reason: "Two figures for one office.",
     } as const;
     const { candidate } = await w.done("ann", C.proposeJudgment, { request: null, proposal });
+    if (candidate === null) assert.fail("not told");
     const taken = await w.takeUp(candidate);
     const respects = [{ respect: "subject", accepted: null, shownBy: [] }] as const;
     const turnedOut = { kind: "differ", respects, said: SAID, wrongSubject: ["b"] } as const;

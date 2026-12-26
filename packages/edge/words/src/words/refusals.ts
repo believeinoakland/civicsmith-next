@@ -1967,8 +1967,8 @@ export const REFUSALS = {
     "Take it up as a question, or dismiss it.",
   ],
   pair_members_only: [
-    "What two of these share is named only in text that stays inside your team, so no one can be asked to compare them.",
-    "Compare those two yourself.",
+    "One of these documents holds text that stays inside your team, so no one else can be asked to compare them.",
+    "Compare the two yourself.",
   ],
   pair_unformed: [
     "These two can't be compared now. One of them may have changed, or have no words that can be given.",

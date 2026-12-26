@@ -37,12 +37,12 @@ const about = orNull(
 const USES: Readonly<Record<string, ModelUse>> = {
   read_candidate: {
     purpose:
-      "Reads one candidate contradiction: both sides, where it stands, and what the record holds that bears on it. membersOnly says that a document holds text only members may read: on a fact, that it may name others; elsewhere, that a reason written from it may be left out.",
+      "Reads one candidate contradiction: both sides, where it stands, and what the record holds that bears on it.",
     args: record("Which.", { candidate }),
   },
   candidates: {
     purpose:
-      "Lists candidate contradictions with both sides, and says why where there are none. It never counts what a document names in text that only members may read, nor lists two passages joined by that alone.",
+      "Lists candidate contradictions with both sides, and says why where there are none. It never lists or counts one over a document that holds text only members may read, and membersOnly says that what was asked about is in such a document.",
     args: record("Which candidates.", {
       about,
       weights: orNull(
@@ -64,13 +64,12 @@ const USES: Readonly<Record<string, ModelUse>> = {
     }),
   },
   candidate_history: {
-    purpose:
-      "Lists what was done on a candidate, newest first, with who did it and what they wrote; membersOnly says that this is left out, since it may rest on text only members may read.",
+    purpose: "Lists what was done on a candidate, newest first, with who did it and what they wrote.",
     args: record("Which.", { candidate, after, limit }),
   },
   marks_on: {
     purpose:
-      "Reads what stands beside each of several things said: that it is in tension, was found wrong, or is qualified.",
+      "Reads what stands beside each of several things said: that it is in tension, was found wrong, or is qualified. membersOnly says that it is in a document that holds text only members may read, so what stands beside it isn't told.",
     args: record("Of what.", { sides: list("The things said, in order.", side, { least: 0, most: 200 }) }),
   },
 };
