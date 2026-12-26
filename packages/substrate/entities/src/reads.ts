@@ -21,7 +21,7 @@ import { ENTITY_KINDS, parseDirectory, parsePage, parseSubjects } from "./declar
 import { isGivenAll, isRowKept, type KeptOf, keptIn, notCounted, resolutionsApart, standingOf } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { entitiesOf, entityIdOf, heldEntity } from "./registry.ts";
-import { documentsRemoved } from "./removed.ts";
+import { documentsRemoved, namingRemoved } from "./removed.ts";
 import { reportsOn, resolutionsOfRows } from "./resolve.ts";
 import { documentId, fold } from "./shapes.ts";
 import { type EntitiesState, text } from "./state.ts";
@@ -245,7 +245,7 @@ export async function namingDocumentsRun(
   const items = kept.slice(0, limit);
   const last = items[items.length - 1];
   const next = kept.length > limit && last !== undefined ? `n:${last}` : null;
-  const removed = position === null ? documentsRemoved(state, ctx, entity) : [];
+  const removed = position === null ? namingRemoved(state, ctx, entity) : [];
   return accept({ items, next, ...notCounted(ctx), removed });
 }
 

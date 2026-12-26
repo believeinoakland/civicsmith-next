@@ -2,8 +2,8 @@
 // makes (`whenExpunged`). A connection derived with it goes, as one goes that no longer holds; any other row stays for
 // what points at it, holding of the document its id alone, and so is seen by nobody. A connection to it that a member
 // asserted holds nothing of what it says. Of a file, that goes which was read up to when it gave way, hidden since then
-// by the reads themselves (`standing` of `TiesState`): a derived connection by its mentions' own time, every other row
-// by when it was made. Where it stood, a member is told (`src/removed.ts`); no feed tells of it here:
+// by the reads themselves (`standing` of `TiesState`): every row by when it was made, a
+// derived connection among them. Where it stood, a member is told (`src/removed.ts`); no feed tells of it here:
 // entities' feed tells which entities the document no longer names, and each is derived through again, which tells whoever
 // reads the derivations.
 import { canonicalJson } from "@civicsmith/kernel-grammar";
@@ -52,7 +52,8 @@ const derivedWith = (tx: Transaction, named: string): readonly Row[] =>
     sql`SELECT * FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND (from_id IN (SELECT value FROM json_each(${named})) OR to_id IN (SELECT value FROM json_each(${named})))`,
   );
 
-/** Whether a connection derived with the document goes with what went: with a file, where its mentions are of it. */
+/** Whether a connection derived with the document goes with what went: with a file, where it was derived up to when that
+ *  gave way. */
 const isTaken = (rests: (row: Row) => boolean, went: Went, row: Row): boolean =>
   went.went === "document" || (goesWith(went, row.made_at) && !rests(row));
 
@@ -80,7 +81,7 @@ function heldOf(state: TiesState, tx: Transaction, ctx: CallContext, asked: read
     sql`SELECT e.value AS document, made_at AS at FROM ${DERIVATION_MADE} JOIN json_each(json_array(json_extract(strongest, '$.from'), json_extract(strongest, '$.to'))) e WHERE strongest IS NOT NULL AND e.value IN (SELECT value FROM json_each(${named}))`,
   ].flatMap((statement) => runIn(tx, statement));
   const derived = derivedWith(tx, named);
-  const rests = restingNow(state, ctx);
+  const rests = restingNow(state);
   return asked.filter(
     (went) =>
       held.some((row) => row.document === went.document && goesWith(went, row.at)) ||
@@ -98,10 +99,10 @@ function heldOf(state: TiesState, tx: Transaction, ctx: CallContext, asked: read
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 function takeWords(state: TiesState, tx: Transaction, ctx: CallContext, went: Went): void {
   const { document } = went;
-  const rests = restingNow(state, ctx);
+  const rests = restingNow(state);
   for (const row of derivedWith(tx, canonicalJson([document])))
     if (isTaken(rests, went, row)) {
-      keepConnectionNote(state, tx, ctx, row);
+      keepConnectionNote(state, tx, row);
       runIn(tx, sql`DELETE FROM ${CONNECTION} WHERE seq = ${Number(row.seq)}`);
     }
   // These go with the document's own tables, once this has run.

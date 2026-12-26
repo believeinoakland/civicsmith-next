@@ -146,7 +146,7 @@ export function deriveEntity(state: TiesState, ctx: CallContext, entity: EntityI
   );
   const derivation: Derivation = { method: methodOf(rule.version, entity), asOf: state.today() };
   const memo = new Map<string, boolean>();
-  const rests = restingNow(state, ctx);
+  const rests = restingNow(state);
   const written = transact(state.store, state.attribution(ctx), (tx) => {
     const at = state.readAt(...documents.map((concerned) => concerned.document));
     const waiting = new Set<string>();
@@ -345,7 +345,7 @@ export function derivationCut(state: TiesState, ctx: CallContext, entity: Entity
   const held = new Set(
     state
       .rows(sql`SELECT * FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND through = ${entity}`)
-      .filter(restingNow(state, ctx))
+      .filter(restingNow(state))
       .map((pair) => text(pair.pair_key)),
   );
   const documents = resolving.toSorted();

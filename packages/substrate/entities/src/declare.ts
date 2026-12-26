@@ -428,6 +428,7 @@ export const entityByIdentifier: Op<
   "look"
 > = lookOp("entity_by_identifier", parseByIdentifier, ["interface", "assistant", "scheduler"]);
 
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const referencesRemoved: Op<
   { readonly document: string },
@@ -436,6 +437,7 @@ export const referencesRemoved: Op<
   "look"
 > = lookOp("references_removed", parseDocument);
 
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const resolutionsFor: Op<
   { readonly document: string },
   readonly ((Resolution | Unresolved) & LeftOut)[],

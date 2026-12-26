@@ -13,14 +13,15 @@ import {
   type RemovedNote,
   removedNotes,
 } from "@civicsmith/kernel-passages";
-import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { originalsOf } from "@civicsmith/kernel-record";
+import { type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DocumentId, EntityId } from "../contract.ts";
 import { isGivenAll, keptIn } from "./kept.ts";
-import { type EntitiesState, type Standing, text, textOrNull } from "./state.ts";
-import { EXPUNGED, REFERENCE, RESOLUTION } from "./tables.ts";
+import { type EntitiesState, runIn, type Standing, text, textOrNull } from "./state.ts";
+import { ALIAS, EXPUNGED, REFERENCE, RESOLUTION } from "./tables.ts";
 
 /** What each place on an entity, a relation or a letter is called. */
-export type Noted = "identifiers" | "documents" | "cites" | "references";
+export type Noted = "identifiers" | "documents" | "naming" | "cites" | "references";
 const noted = (of: string, field: Noted): NotePlace => ({ of: of as Id<string>, field });
 
 /** When something was read that was held before its time was kept: before any file could give way. */
@@ -75,6 +76,50 @@ export function documentsRemoved(state: EntitiesState, ctx: CallContext, entity:
     sql`SELECT DISTINCT r.document, f.read_at AS at FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.entity = ${entity}`,
   );
   return toldOf(state, ctx, entity, "documents", gone(state.standing(), rows));
+}
+
+/** Of references that named an entity by an alias, given each with its document, when it was read, and when the alias was
+ *  given and withdrawn: those whose file gave way while the alias stood, so that what is told is the same whether the
+ *  row is kept a while or gone, and whatever comes of the alias after. */
+function namedThen(state: EntitiesState, rows: readonly Row[]): readonly Row[] {
+  const { record } = state;
+  if (record === null) return [];
+  const files = new Map<string, readonly number[]>();
+  return rows.filter(({ document, at, given, withdrawn }) => {
+    const id = text(document);
+    const ends = files.get(id) ?? originalsOf(record, id as Id<string>).gone.map((one) => Date.parse(one.at));
+    files.set(id, ends);
+    const read = Date.parse(textOrNull(at) ?? BEFORE_ANY);
+    const until = ends.find((one) => read <= one);
+    if (until === undefined || Date.parse(text(given)) > until) return false;
+    return withdrawn === null || Date.parse(text(withdrawn)) > until;
+  });
+}
+
+/** The references that an alias of an entity names, and those of a document that one of any entity does. */
+const namedBy = (entity: EntityId): Statement =>
+  sql`SELECT DISTINCT a.entity, a.made_at AS given, a.withdrawn_at AS withdrawn, f.document, f.read_at AS at FROM ${ALIAS} a JOIN ${REFERENCE} f ON (f.text_fold = a.fold OR f.name_fold = a.fold) WHERE a.entity = ${entity}`;
+const namingIn = (document: DocumentId): Statement =>
+  sql`SELECT DISTINCT a.entity, a.made_at AS given, a.withdrawn_at AS withdrawn, f.document, f.read_at AS at FROM ${REFERENCE} f JOIN ${ALIAS} a ON (a.fold = f.text_fold OR a.fold = f.name_fold) WHERE f.document = ${document}`;
+
+/** What the call is told went from the documents that name an entity by an alias, resolved to it or not; nothing, as for
+ *  those that concern it, to a caller that something may be kept from. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function namingRemoved(state: EntitiesState, ctx: CallContext, entity: EntityId): readonly RemovedNote[] {
+  if (!isGivenAll(ctx)) return [];
+  const rows = gone(state.standing(), state.rows(namedBy(entity)));
+  return toldOf(state, ctx, entity, "naming", namedThen(state, rows));
+}
+
+/** Marks on each entity that a reference in a document named by an alias that the reference goes, given which go. */
+export function keepNamingNotes(
+  state: EntitiesState,
+  tx: Transaction,
+  document: DocumentId,
+  isGoing: (row: Row) => boolean,
+): void {
+  for (const row of namedThen(state, runIn(tx, namingIn(document)).filter(isGoing)))
+    keepNote(state, tx, text(row.entity), "naming", [row]);
 }
 
 /** What the call is told went from the references read in a letter: nothing where any of its words are kept from it. */

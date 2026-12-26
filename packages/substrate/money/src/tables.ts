@@ -36,7 +36,9 @@ const table = (
  *  their passage (as JSON), all `null` where nobody said, so that a fact from a table asks the table's at each read. One
  *  whose document was expunged, or whose file gave way, holds a figure of `null`, no parties, and that document alone as
  *  its source and sight; the
- *  position of its withdrawal is then that of its removal, which the feed doesn't tell. */
+ *  position of its withdrawal is then that of its removal, which the feed doesn't tell. A fact from a table holds the
+ *  document that its binding named as it was written (`table_document`), by which it is known to be gone though the
+ *  binding is answered no more: `null` where none was named, or that wasn't kept. */
 // canon:m6baa1 — Money fact
 // canon:1cztmj — The team's money is never marked as the team's, and there is no separate ledger of it
 export const FACT = table(
@@ -68,6 +70,7 @@ export const FACT = table(
       sql`ALTER TABLE ${t} ADD COLUMN standing_words TEXT`,
       sql`ALTER TABLE ${t} ADD COLUMN standing_passage TEXT`,
     ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN table_document TEXT`],
   ),
 );
 

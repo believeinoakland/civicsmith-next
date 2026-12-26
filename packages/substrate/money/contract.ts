@@ -1317,13 +1317,13 @@ export type FigureState = {
 /** The figure that a fact states, as the call sees it (rule: when two facts are one figure): its standing states, the
  *  fact among them unless it is withdrawn, the later first and those out of order last; the facts that a member said
  *  state another figure, with the other states of theirs (`others`); and what members said of any of these, oldest
- *  first. It never says which state counts. */
+ *  first. It never says which state counts. `removed` is of what a member said something of together with a state here. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type StatesHeld = {
   readonly states: readonly FigureState[];
   readonly others: readonly MoneyFactId[];
   readonly said: readonly SameSaid[];
-};
+} & Removed;
 
 /** What `statesOf` answers: for each fact asked, in the order given, the figure it states, or `null` where no such fact
  *  is held or the call may not see it; `unsaid`, the facts asked, but for withdrawn ones, that may state one payment

@@ -53,20 +53,23 @@ export function boundOf(state: MoneyState, ctx: CallContext, row: Row): AdoptedB
   return bound?.ok === true ? bound.value : null;
 }
 
-/** Whether the call may see what a fact rests on, and the document that is, `null` where its table's binding names none. */
+/** Whether the call may see what a fact rests on, and the document that is, `null` where its table's binding names none.
+ *  Where the binding isn't answered, it is the one that the binding named as the fact was written. */
 export type SourceSight = { readonly isSeen: boolean; readonly document: string | null };
 
 /** The sight of a fact's source: the document it rests on, or the binding of the table its source is a row of, and the
- *  document it names the table read from. With no resolver registered, a fact from a table is seen by no one. */
+ *  document it names the table read from. With no resolver registered, a fact from a table is seen by no one, nor is one
+ *  whose binding isn't answered. */
 export function sourceSight(state: MoneyState, ctx: CallContext, row: Row): SourceSight {
   const bound = row.sight_document === null ? boundOf(state, ctx, row) : null;
   const document = textOrNull(row.sight_document) ?? bound?.passage?.document ?? null;
-  return { isSeen: document === null ? bound !== null : state.sees(ctx, document), document };
+  if (document === null && bound === null) return { isSeen: false, document: textOrNull(row.table_document) };
+  return { isSeen: document === null || state.sees(ctx, document), document };
 }
 
 /** How a call stands to a fact: it sees it, or may not; or the fact is gone for everybody with what it was read from,
- *  whether or not its words have been taken out yet. One read from a table whose binding isn't answered is told as unseen,
- *  since only the binding names its document. Facts of one source have one `sight`. */
+ *  whether or not its words have been taken out yet, and whether or not the binding of its table is answered still. Facts
+ *  of one source have one `sight`. */
 // canon:m6svhy — A money fact follows its source's visibility
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export function factSight(

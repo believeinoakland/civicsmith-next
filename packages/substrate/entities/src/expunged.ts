@@ -14,10 +14,16 @@ import {
 import type { RecordHold } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Row, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
-import type { Entities, EntitiesExpungedDespiteHold, EntitiesUnderHoldPosition, EntityId } from "../contract.ts";
+import type {
+  DocumentId,
+  Entities,
+  EntitiesExpungedDespiteHold,
+  EntitiesUnderHoldPosition,
+  EntityId,
+} from "../contract.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { must } from "./outcome.ts";
-import { keepNote } from "./removed.ts";
+import { keepNamingNotes, keepNote } from "./removed.ts";
 import { changed } from "./resolve.ts";
 import { EntitiesState, runIn, text, textOrNull } from "./state.ts";
 import { DISPUTE, EXPUNGED, IDENTIFIER, REFERENCE, RELATION, RESOLUTION, STALE } from "./tables.ts";
@@ -83,8 +89,8 @@ function takeStated(state: EntitiesState, tx: Transaction, went: ExpungedDocumen
   }
 }
 
-/** Marks what goes with the document's own tables: a reference on the document, and what each resolved to on the
- *  entity. */
+/** Marks what goes with the document's own tables: a reference on the document, and on the entity what each resolved to
+ *  and what each named by an alias. */
 // canon:tnxf4b — The removal of cited material is never silent
 function noteReferences(state: EntitiesState, tx: Transaction, went: ExpungedDocument): void {
   const { document } = went;
@@ -93,6 +99,7 @@ function noteReferences(state: EntitiesState, tx: Transaction, went: ExpungedDoc
   keepNote(state, tx, document, "references", runIn(tx, references).filter(isGoing));
   const resolved = sql`SELECT DISTINCT r.entity, r.document, f.read_at AS at FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.document = ${document}`;
   for (const row of runIn(tx, resolved).filter(isGoing)) keepNote(state, tx, text(row.entity), "documents", [row]);
+  keepNamingNotes(state, tx, document as DocumentId, isGoing);
 }
 
 /** The document's rows of a table that were read in the copy: its references by when each was read, and every other row

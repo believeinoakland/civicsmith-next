@@ -5,6 +5,7 @@
 // hidden since then by the reads themselves (`standing` of `MoneyState`); what was read in the copy stays. A fact written
 // from a table follows a document that only `substrate/datasets` knows, which calls for it here.
 import { canonicalJson, instantAt } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type DocumentWent,
   despiteHold,
@@ -16,10 +17,11 @@ import { type ConsumerSpec, parsePhase, registerConsumer, type SchedulerHold } f
 import { expunge, joinTransaction, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { BindingKey, Money, MoneyExpungedDespiteHold, MoneyUnderHoldPosition, TableKey } from "../contract.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
+import { boundOf } from "./facts.ts";
 import { nextPosition, positionAt } from "./feed.ts";
 import { must } from "./outcome.ts";
 import { keepPartyNotes } from "./removed.ts";
-import { text } from "./shapes.ts";
+import { text, textOrNull } from "./shapes.ts";
 import { MoneyState, runIn } from "./state.ts";
 import { EXPUNGED, FACT, FUND_TYPE, GONE, PROPOSAL, STANDING_SAID, WITHDRAWAL } from "./tables.ts";
 
@@ -38,8 +40,26 @@ type Went = DocumentWent | FileWent;
 const untilOf = (went: Went): string | null =>
   went.went === "document" ? null : instantAt(Date.parse(went.until), "millisecond");
 
+/** Keeps with the facts of each table the document that its binding names now, where that is another, or wasn't kept as
+ *  they were written: a table may be declared from another document once the first has gone. */
+// canon:h6t7f0 — Every change to a package's tables ships with its migration
+function keepTableDocuments(state: MoneyState, tx: Transaction, ctx: CallContext): void {
+  for (const group of runIn(
+    tx,
+    sql`SELECT DISTINCT sight_table, sight_binding, table_document FROM ${FACT} WHERE sight_table IS NOT NULL`,
+  )) {
+    const document = boundOf(state, ctx, group)?.passage?.document ?? null;
+    if (document === null || document === group.table_document) continue;
+    runIn(
+      tx,
+      sql`UPDATE ${FACT} SET table_document = ${document} WHERE sight_table = ${text(group.sight_table)} AND sight_binding = ${text(group.sight_binding)} AND table_document IS ${textOrNull(group.table_document)}`,
+    );
+  }
+}
+
 /** Of what went, what money holds anything of. */
-function heldOf(tx: Transaction, asked: readonly Went[]): readonly Went[] {
+function heldOf(state: MoneyState, tx: Transaction, ctx: CallContext, asked: readonly Went[]): readonly Went[] {
+  keepTableDocuments(state, tx, ctx);
   const named = canonicalJson(asked.map(({ document }) => document));
   // Each the document of what a row holds and when that was first read.
   const held = [
@@ -127,7 +147,7 @@ const moneyExpunged = (state: MoneyState): ConsumerSpec =>
     phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
     files: true,
     tables: EXPUNGED,
-    held: (tx, _ctx, went) => heldOf(tx, went),
+    held: (tx, ctx, went) => heldOf(state, tx, ctx, went),
     marks: (tx, _ctx, went) => {
       for (const one of went) tell(state, tx, one);
     },
@@ -172,7 +192,7 @@ export function expungeTableFacts(
   );
   runIn(
     own,
-    sql`UPDATE ${FACT} SET sight_document = ${document}, sight_table = NULL, sight_binding = NULL, row_key = NULL WHERE sight_table = ${table} AND sight_binding = ${binding} AND (${until} IS NULL OR made_at <= ${until})`,
+    sql`UPDATE ${FACT} SET sight_document = ${document}, sight_table = NULL, sight_binding = NULL, table_document = NULL, row_key = NULL WHERE sight_table = ${table} AND sight_binding = ${binding} AND (${until} IS NULL OR made_at <= ${until})`,
   );
   tell(state, own, expunged);
   takeWords(state, own, expunged);

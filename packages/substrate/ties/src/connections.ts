@@ -37,6 +37,7 @@ import type {
 } from "../contract.ts";
 import { CONNECTION_ID } from "./declare.ts";
 import { must } from "./outcome.ts";
+import { choiceRemoved } from "./removed.ts";
 import { boundIn, heldBound, keyOf, uncheckedAt } from "./shapes.ts";
 import { jsonOrNull, runIn, type Standing, type TiesState, text, textOrNull } from "./state.ts";
 import { CHOICE, CONNECTION, FILE_JUDGMENT } from "./tables.ts";
@@ -137,7 +138,8 @@ function choicesOf(state: TiesState, ctx: CallContext, connection: Row): Choices
   )) {
     const side = row.side === "from" ? "from" : "to";
     const document = text(side === "from" ? connection.from_id : connection.to_id) as DocumentId;
-    // One made in a file that gave way isn't there, nor told as lapsed: the reference chosen is that file's words.
+    // One made in a file that gave way isn't there, and is told without the reference chosen, which is that file's words
+    // (`choiceRemoved`).
     const reference = JSON.parse(text(row.reference)) as Reference | null;
     if (reference === null || !stands(document, text(row.made_at) as Instant)) continue;
     const now = mentionAt(state.entities, ctx, document, text(connection.through) as EntityId, reference);
@@ -229,42 +231,29 @@ export const passagesStand = (row: Row, stands: Standing): boolean =>
   );
 
 /** Tells of held connections, by their rows, whether what each was read from still stands (`standing` of `TiesState`):
- *  each passage it cites; or, for one derived through an entity, the mention at
- *  each end, which is found there now though the derivation be older than the document's present file. What a member
- *  asserted on their word alone rests on no passage, and stands. */
+ *  each passage it cites; or, for one derived through an entity, the mention at each end as it was derived. One read
+ *  again in the copy is no part of it: the pair is derived anew, at the grade the copy gives. What a member asserted on
+ *  their word alone rests on no passage, and stands. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-export function restingNow(state: TiesState, ctx: CallContext): (row: Row) => boolean {
+export function restingNow(state: TiesState): (row: Row) => boolean {
   const stands = state.standing();
-  const isGone = mentionGone(state, ctx, stands);
   return (row) => {
     if (row.kind !== "mentioned_together") return passagesStand(row, stands);
     // One set aside as its pair was derived anew.
-    return row.pair_key !== null && !isGone(row, "from") && !isGone(row, "to");
+    return row.pair_key !== null && !mentionGone(row, "from", stands) && !mentionGone(row, "to", stands);
   };
 }
 
-/** Tells of a connection derived through an entity, by its row, whether the mention at an end was read in a file that
- *  gave way and isn't found there now; of one set aside as its pair was derived anew, whether it was read in such a
- *  file. */
-export function mentionGone(
-  state: TiesState,
-  ctx: CallContext,
-  stands: Standing,
-): (row: Row, end: "from" | "to") => boolean {
-  return (row, end) => {
-    const document = text(row[`${end}_id`]) as DocumentId;
-    const reference = jsonOrNull<Reference>(row[`ref_${end}`]);
-    if (reference === null || stands(document, text(row.made_at) as Instant)) return false;
-    if (row.pair_key === null) return true;
-    return mentionAt(state.entities, ctx, document, text(row.through) as EntityId, reference) === null;
-  };
-}
+/** Whether the mention at an end of a connection derived through an entity, by its row, was read in a file that gave
+ *  way. */
+export const mentionGone = (row: Row, end: "from" | "to", stands: Standing): boolean =>
+  !stands(text(row[`${end}_id`]), text(row.made_at) as Instant);
 
 /** Tells of held connections, by their rows, whether the call may see each: both its ends and every document it cites,
  *  where what it was read from still stands. */
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export function seenBy(state: TiesState, ctx: CallContext, memo: Map<string, boolean>): (row: Row) => boolean {
-  const rests = restingNow(state, ctx);
+  const rests = restingNow(state);
   return (row) =>
     state.sees(ctx, text(row.from_id), memo) &&
     state.sees(ctx, text(row.to_id), memo) &&
@@ -360,6 +349,7 @@ function endMentions(
     lapsed: choice !== null && standing === null ? choice.reference : null,
     others: others.slice(0, OTHERS_MAX).map((one) => mentionOf(one.reference, one.grade, one)),
     more: others.length > OTHERS_MAX,
+    removed: choiceRemoved(state, ctx, row, end),
   };
 }
 

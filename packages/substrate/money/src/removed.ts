@@ -16,13 +16,13 @@ import {
 } from "@civicsmith/kernel-passages";
 import { originalsOf } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { sourceSight, withdrawnOf } from "./facts.ts";
+import { concernsOf, type SourceSight, sourceSight, withdrawnOf } from "./facts.ts";
 import { text } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { EXPUNGED, FACT, WITHDRAWAL } from "./tables.ts";
 
 /** What each place on an entity, a fact, a set, a fund or a letter is called. */
-type Noted = "facts" | "standing" | "beside" | "acts" | "basis";
+type Noted = "facts" | "standing" | "beside" | "states" | "acts" | "basis";
 const noted = (of: string, field: Noted): NotePlace => ({ of: of as Id<string>, field });
 const keeps = ({ store, record }: MoneyState): KeepsNotes => ({ store, record, tables: EXPUNGED });
 
@@ -75,42 +75,62 @@ function factsRead(state: MoneyState, ctx: CallContext, rows: readonly Row[]): r
 export const factsRemoved = (state: MoneyState, ctx: CallContext, entity: string, rows: readonly Row[]) =>
   toldOf(state, ctx, entity, "facts", "party", factsRead(state, ctx, rows));
 
-/** What the call is told went from the facts read in a letter. */
+/** What the call is told went from the facts read in a letter, those of a table of it among them. */
 export const letterFactsRemoved = (state: MoneyState, ctx: CallContext, document: string) =>
-  toldOf(
-    state,
-    ctx,
-    document,
-    "facts",
-    "other",
-    state
-      .rows(
-        sql`SELECT DISTINCT made_at FROM ${FACT} WHERE sight_document = ${document} AND id NOT IN (SELECT fact FROM ${WITHDRAWAL})`,
-      )
-      .map((row) => ({ document, at: text(row.made_at) as Instant })),
-  );
+  toldOf(state, ctx, document, "facts", "other", readsWith(state, ctx, document));
+
+/** When each fact that a document states, and that nobody withdrew, was read there. */
+function readsWith(state: MoneyState, ctx: CallContext, document: string): readonly Read[] {
+  const tables = new Map<string, SourceSight>();
+  return state
+    .rows(
+      sql`SELECT DISTINCT made_at, sight_document, sight_table, sight_binding, table_document FROM ${FACT} WHERE (sight_document = ${document} OR (sight_table IS NOT NULL AND coalesce(table_document, ${document}) = ${document})) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL})`,
+    )
+    .flatMap((row) => {
+      const key = `${row.sight_document}|${row.sight_table}|${row.sight_binding}|${row.table_document}`;
+      const source = tables.get(key) ?? sourceSight(state, ctx, row);
+      tables.set(key, source);
+      return source.document === document ? [{ document, at: text(row.made_at) as Instant }] : [];
+    });
+}
 
 /** What the call is told went from a set, given the facts it has acts on. A member's act stands on it still, unseen. */
 export const actsRemoved = (state: MoneyState, ctx: CallContext, set: string, facts: readonly Row[]) =>
   toldOf(state, ctx, set, "acts", "party", factsRead(state, ctx, facts));
 
-/** What a note on a fact stands on: on parties, where the fact names an entity on either side. */
-const factAbout = (row: Row): NotedField["about"] =>
+/** What a note on a fact stands on: on parties, where the fact names an entity on either side, or concerns one, or a
+ *  line, which joins two; an event is none. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+const factAbout = (state: MoneyState, row: Row): NotedField["about"] =>
   [row.payer_entity, row.payer_fund, row.payer_account, row.payee_entity, row.payee_fund, row.payee_account].some(
     (entity) => entity !== null,
-  )
+  ) || concernsOf(state, text(row.id)).some((id) => !id.startsWith("EVT-"))
     ? "party"
     : "other";
 
 /** What the call is told went from beside a fact: the fact it adjusts, and those that adjust it. */
 export function besideRemoved(state: MoneyState, ctx: CallContext, row: Row): readonly RemovedNote[] {
   const beside = state.rows(sql`SELECT * FROM ${FACT} WHERE adjusts = ${text(row.id)} OR id = ${text(row.adjusts)}`);
-  return toldOf(state, ctx, text(row.id), "beside", factAbout(row), factsRead(state, ctx, beside));
+  return toldOf(state, ctx, text(row.id), "beside", factAbout(state, row), factsRead(state, ctx, beside));
 }
 
 /** What the call is told went from a fact's standing, given what was said of it and went later than what governs now. */
 export const saidRemoved = (state: MoneyState, ctx: CallContext, row: Row, gone: readonly Read[]) =>
-  toldOf(state, ctx, text(row.id), "standing", factAbout(row), gone);
+  toldOf(state, ctx, text(row.id), "standing", factAbout(state, row), gone);
+
+/** What the call is told went from the figure a fact states: what acts on its states named beside them, each with what it
+ *  took to see the act. The facts stay, with their documents and their times, so no mark is left. */
+export const statesRemoved = (
+  state: MoneyState,
+  ctx: CallContext,
+  row: Row,
+  rests: readonly ReadThen[],
+): readonly RemovedNote[] =>
+  removedNotes(keeps(state), ctx, noted(text(row.id), "states"), {
+    holds: "several",
+    rests,
+    about: factAbout(state, row),
+  });
 
 /** What the call is told went from what a fund's type now rests on, given where that was read. */
 export const basisRemoved = (state: MoneyState, ctx: CallContext, fund: string, read: Read) =>

@@ -41,6 +41,7 @@ import {
   startEntities,
   strongestByDocument,
   testify,
+  withdrawAlias,
   withdrawIdentifier,
 } from "../../contract.ts";
 import {
@@ -637,6 +638,42 @@ export const Cases = casesObject({
       [],
     );
   },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "that a document named an entity by an alias given later, and that an identifier went, is told alike under a hold and without one, whatever a member withdraws after":
+    async (s) => {
+      for (const isKept of [false, true]) {
+        const w = await world(s, { following: true });
+        assert.ok(w.following !== null);
+        const { document, expunge, givesWay, fire, holds } = w.following;
+        const [letter, gone] = [document(), document()];
+        const [pat, firm] = [await entity(w, "person", "Pat Lee"), await entity(w, "body", "Harbor Supply")];
+        const number = { entity: firm, space: "vendor", value: "V-000012" };
+        const states = async () =>
+          value(await act(w, addIdentifier, { ...number, valid: null, basis: onPage(letter, 6) }));
+        const told = async () => {
+          const naming = value(await act(w, namingDocuments, { entity: pat, after: null, limit: 10 }));
+          const { identifiers, removed } = value(entityOf(w.entities, w.ctx.ann, firm));
+          return [naming.items.length, naming.removed.length, identifiers.length, removed.length];
+        };
+        value(await act(w, resolve, { document: letter, references: [ref(letter, "P. Lee")] }));
+        value(await act(w, addAlias, { entity: pat, alias: "P. Lee" }));
+        await states();
+        assert.deepEqual(await told(), [1, 0, 1, 0]);
+        await expunge(gone, { ground: "confidential" });
+        w.clock.advance(86_400_000);
+        await givesWay(letter, gone);
+        assert.deepEqual(await told(), [0, 1, 0, 1]);
+        if (isKept) holds.add(letter);
+        await fire();
+        w.clock.advance(1000);
+        await states();
+        value(await act(w, withdrawIdentifier, { ...number, reason: "Not theirs." }));
+        value(await act(w, withdrawAlias, { entity: pat, alias: "P. Lee", reason: "Not hers." }));
+        assert.deepEqual(await told(), [0, 1, 0, 1]);
+        await s.storage.deleteAll();
+      }
+    },
 
   // canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it
   "strongestByDocument answers each seen document's strongest resolution, strongest first then by id, at most the limit":

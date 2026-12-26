@@ -118,7 +118,12 @@ export type Judged = OfNow & {
   readonly buys: { readonly what: string; readonly quantity: Figure | null } | null;
   readonly concerns: readonly Id<string>[];
   readonly source: FactSource;
-  readonly sight: { readonly document: string | null; readonly table: string | null; readonly binding: string | null };
+  readonly sight: {
+    readonly document: string | null;
+    readonly table: string | null;
+    readonly binding: string | null;
+    readonly tableDocument: string | null;
+  };
   readonly sourceFact: string | null;
   readonly sourceDocument: string | null;
   /** The document the source rests on in the end, or `null` where none is named. */
@@ -258,7 +263,7 @@ async function readPassageSource(
   const { passage, isOfNow } = cited.value;
   return {
     source: { passage },
-    sight: { document: given.document, table: null, binding: null },
+    sight: { document: given.document, table: null, binding: null, tableDocument: null },
     sourceFact: null,
     sourceDocument: given.document,
     restsOn: given.document,
@@ -293,7 +298,7 @@ async function readSource(state: MoneyState, ctx: CallContext, value: unknown): 
       // Where no document is named, no one can say whether it is in use, and the source says so.
       // canon:8ghvb1 — Undetermined is a first-class answer
       source: { tableRow: document === null ? { ...cited, use: "undetermined" } : cited },
-      sight: { document: null, table, binding },
+      sight: { document: null, table, binding, tableDocument: document },
       sourceFact: null,
       sourceDocument: null,
       restsOn: document,
@@ -312,6 +317,7 @@ async function readSource(state: MoneyState, ctx: CallContext, value: unknown): 
         document: textOrNull(held.sight_document),
         table: textOrNull(held.sight_table),
         binding: textOrNull(held.sight_binding),
+        tableDocument: held.sight_document === null ? document : null,
       },
       sourceFact: text(held.id),
       sourceDocument: null,
@@ -535,7 +541,7 @@ export function holdFact(
   const at = state.readAt(fact.restsOn, standingDocument(fact.standing));
   runIn(
     tx,
-    sql`INSERT INTO ${FACT} (id, figure, currency, kind, phase, stage, adjusts, basis, period, period_start, period_end, fiscal_label, fiscal_body, debt_part, payer, payee, payer_entity, payer_fund, payer_account, payee_entity, payee_fund, payee_account, balance_class, buys, source, source_document, source_fact, sight_document, sight_table, sight_binding, row_key, payer_matched, payee_matched, method, inquiry, author, made_at, machine, position, standing, standing_why, standing_words, standing_passage) VALUES (${id}, ${JSON.stringify(fact.figure)}, ${fact.figure.currency ?? ""}, ${fact.kind}, ${fact.phase}, ${fact.stage}, ${fact.adjusts}, ${fact.basis}, ${JSON.stringify(fact.period.period)}, ${fact.period.start}, ${fact.period.end}, ${fiscal?.label ?? null}, ${fiscal?.body ?? null}, ${fact.debtPart}, ${JSON.stringify(fact.payer)}, ${JSON.stringify(fact.payee)}, ${payerEntity}, ${payerFund}, ${payerAccount}, ${payeeEntity}, ${payeeFund}, ${payeeAccount}, ${fact.balanceClass}, ${fact.buys === null ? null : JSON.stringify(fact.buys)}, ${JSON.stringify(fact.source)}, ${fact.sourceDocument}, ${fact.sourceFact}, ${fact.sight.document}, ${fact.sight.table}, ${fact.sight.binding}, ${rowKey}, ${matched.payer ? 1 : 0}, ${matched.payee ? 1 : 0}, ${fact.method}, ${fact.inquiry}, ${by}, ${at}, ${machine ? 1 : 0}, ${nextPosition(state, tx)}, ${standing}, ${why}, ${words}, ${passage})`,
+    sql`INSERT INTO ${FACT} (id, figure, currency, kind, phase, stage, adjusts, basis, period, period_start, period_end, fiscal_label, fiscal_body, debt_part, payer, payee, payer_entity, payer_fund, payer_account, payee_entity, payee_fund, payee_account, balance_class, buys, source, source_document, source_fact, sight_document, sight_table, sight_binding, row_key, payer_matched, payee_matched, method, inquiry, author, made_at, machine, position, standing, standing_why, standing_words, standing_passage, table_document) VALUES (${id}, ${JSON.stringify(fact.figure)}, ${fact.figure.currency ?? ""}, ${fact.kind}, ${fact.phase}, ${fact.stage}, ${fact.adjusts}, ${fact.basis}, ${JSON.stringify(fact.period.period)}, ${fact.period.start}, ${fact.period.end}, ${fiscal?.label ?? null}, ${fiscal?.body ?? null}, ${fact.debtPart}, ${JSON.stringify(fact.payer)}, ${JSON.stringify(fact.payee)}, ${payerEntity}, ${payerFund}, ${payerAccount}, ${payeeEntity}, ${payeeFund}, ${payeeAccount}, ${fact.balanceClass}, ${fact.buys === null ? null : JSON.stringify(fact.buys)}, ${JSON.stringify(fact.source)}, ${fact.sourceDocument}, ${fact.sourceFact}, ${fact.sight.document}, ${fact.sight.table}, ${fact.sight.binding}, ${rowKey}, ${matched.payer ? 1 : 0}, ${matched.payee ? 1 : 0}, ${fact.method}, ${fact.inquiry}, ${by}, ${at}, ${machine ? 1 : 0}, ${nextPosition(state, tx)}, ${standing}, ${why}, ${words}, ${passage}, ${fact.sight.tableDocument})`,
   );
   for (const target of fact.concerns) must(append(tx, CONCERN, { fact: id, target }), "a fact's concern");
   return accept(id);

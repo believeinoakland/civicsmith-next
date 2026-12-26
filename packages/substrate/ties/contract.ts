@@ -598,7 +598,8 @@ export type MentionUnknown = "mention_unknown";
  *  connection's own pair is never rewritten, and its grade on that end becomes the chosen mention's as it stands at each
  *  read. Once a later reading of the document no longer gives the mention there, the choice has lapsed: the machine's
  *  mention counts again, no other is taken for the one chosen, and `connectionFrom` says so. Given there again by a
- *  reading after, the choice answers again. Rung: reversible, by choosing again. */
+ *  reading after, the choice answers again; but one read in a file of the letter that gave way is gone for good, as
+ *  `removed` of `EndMentions` tells. Rung: reversible, by choosing again. */
 // canon:9rb81p — A connection keeps the reference that determined it on each side
 // canon:jxdmhc — A choice whose place a later reading no longer finds lapses, and never slides to another occurrence
 // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
@@ -990,7 +991,8 @@ export type Mention = {
  *  holds, which nobody chose. `machine`: the machine's, the strongest as last derived, kept beside a choice. `lapsed`:
  *  the reference a member chose, where a later reading no longer gives it, so that the machine's counts again; else
  *  `null`. `others`: every other mention of the entity that the document's readings give now, strongest first, at most
- *  100, with whether there are `more`; empty with no more where the document mentions the entity nowhere else. Who chose
+ *  100, with whether there are `more`; empty with no more where the document mentions the entity nowhere else. `removed`:
+ *  that the mention a member chose here went with a passage removed from the letter, till one is chosen again. Who chose
  *  is not told, as nobody is told who marked a passage. */
 // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
 // canon:jxdmhc — A choice whose place a later reading no longer finds lapses, and never slides to another occurrence
@@ -1003,7 +1005,7 @@ export type EndMentions = {
   readonly lapsed: Reference | null;
   readonly others: readonly Mention[];
   readonly more: boolean;
-};
+} & Removed;
 
 /** One connection read from one of its ends: the connection, which end that is, and the mentions there, `null` for a
  *  connection made otherwise than through an entity, which rests on no mention. */

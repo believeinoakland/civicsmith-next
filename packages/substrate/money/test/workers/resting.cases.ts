@@ -300,7 +300,8 @@ export const Cases = casesObject({
       ...{ open: 0, standing: ["undetermined", 0], adjusting: "undetermined", type: false, outside: "hidden" },
     };
     /** The days on which a call is told that something went: of the facts of the council, which one concerned, and of the
-     *  supplier, which one named; of the standing of a fact read elsewhere, and of what adjusts it; of the set; of what the
+     *  supplier, which one named; of the standing of a fact read elsewhere, of what adjusts it, and of what a member said
+     *  something of together with it; of the set; of what the
      *  fund's type rests on; and of the letter's facts. */
     const notes = async (ctx: CallContext, set: string) => {
       const paid = { period: null, kinds: null, phases: null, withdrawn: false, after: null, limit: 50 };
@@ -311,13 +312,14 @@ export const Cases = casesObject({
         (await looked(w, moneyOf, { ...paid, entity: vendor }, ctx)).removed,
         beside.fact.standingRemoved,
         beside.removed,
+        beside.states.removed,
         (await looked(w, readSet, { set, at: null }, ctx)).removed,
         (await looked(w, fundTypeOf, { fund }, ctx)).removed,
         letters.ok ? letters.value.removed : [],
       ];
       return told.map((of) => of.map((one) => (one.document === letter ? one.on : "another")).join());
     };
-    const UNTOLD = ["", "", "", "", "", "", ""];
+    const UNTOLD = Array(8).fill("");
     const held = (word: string) => ["settled", "Paid", "So"].filter((of) => heldIn(s, `${of} ${word}`).length > 0);
     const until = () => originalsOf(w.docs.hold, letter as Id<string>).gone.at(-1)?.at as Instant;
     const moved = () => moneyMoved(w.money, () => w.ctx.scheduler);
@@ -336,11 +338,12 @@ export const Cases = casesObject({
     w.clock.advance(DAY);
     await w.givesWay(letter, confidence);
     assert.deepEqual(await shown(first), NOTHING);
-    // Whoever could not see the document removed is told of nothing that stands on a party, nor on a payment's set.
+    // Whoever could not see the document removed is told of nothing that stands on a party, nor on a fact that concerns
+    // one, nor on a payment's set.
     const [day1, day2] = ["2026-12-22", "2026-12-23"];
-    const FIRST = [day1, day1, day1, day1, day1, day1, day1];
+    const FIRST = Array(8).fill(day1);
     assert.deepEqual(await notes(w.ctx.ann, first.set), FIRST);
-    assert.deepEqual(await notes(w.ctx.bo, first.set), ["", "", day1, day1, "", day1, day1]);
+    assert.deepEqual(await notes(w.ctx.bo, first.set), [...Array(6).fill(""), day1, day1]);
     for (const id of [first.read, first.under, first.row])
       refusedWith(await act(w, recordFact, factArgs(elsewhere, { source: { fact: id } })), "fact_unknown");
     refusedWith(
@@ -358,8 +361,8 @@ export const Cases = casesObject({
     assert.deepEqual(await shown(second), before);
     assert.deepEqual((await shown(first)).listed, 0);
     // A list read again keeps its note; a standing said since governs, and a later act states the fund's type.
-    assert.deepEqual(await notes(w.ctx.ann, first.set), [day1, day1, "", day1, day1, "", day1]);
-    assert.deepEqual((await notes(w.ctx.ann, second.set))[4], "");
+    assert.deepEqual(await notes(w.ctx.ann, first.set), [day1, day1, "", day1, day1, day1, "", day1]);
+    assert.deepEqual((await notes(w.ctx.ann, second.set))[5], "");
     const again = moved();
     await fire(w.scheduler);
     assert.equal(moved(), again, "once");
@@ -375,7 +378,7 @@ export const Cases = casesObject({
 
     // No hold stops a court's order: what was read in both files goes with the second.
     assert.deepEqual(await shown(second), NOTHING);
-    const LAST = [day2, day2, day2, day2, day2, day2, day2];
+    const LAST = Array(8).fill(day2);
     assert.deepEqual([await notes(w.ctx.ann, second.set), await notes(w.ctx.bo, second.set)], [LAST, LAST]);
     const third = await reads("gamma");
     await forgetTable(w, table.table, table.binding, letter, { until: until(), ground: byOrder });
@@ -383,7 +386,7 @@ export const Cases = casesObject({
     assert.deepEqual([held("alpha"), held("beta"), held("gamma")], [[], [], ["settled", "Paid", "So"]]);
     assert.deepEqual(await shown(third), before);
     assert.deepEqual((await shown(second)).listed, 0);
-    const kept = [day2, day2, "", day2, day2, "", day2];
+    const kept = [day2, day2, "", day2, day2, day2, "", day2];
     assert.deepEqual([await notes(w.ctx.ann, second.set), await notes(w.ctx.bo, second.set)], [kept, kept]);
     assert.equal((await looked(w, readFact, { fact: third.row })).fact.id, third.row, "a row of the copy stays");
     const over = moneyExpungedUnderHold(w.money, null, 10).expunged;
@@ -402,6 +405,63 @@ export const Cases = casesObject({
     assert.deepEqual(held("gamma"), []);
     assert.deepEqual(await notes(w.ctx.ann, second.set), UNTOLD);
   },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "a table's facts are gone with the letter's file and told of though the table's binding is answered no more, and stand where another document gives it":
+    async (s) => {
+      const w = await world(s);
+      const [letter, elsewhere, gone] = [document(w), document(w, true), document(w)];
+      const [council, vendor] = [await entity(w, "body", "Harbor Council"), await entity(w, "body", "Harbor Supply")];
+      await supplier(w, council, "V-000011");
+      await supplier(w, vendor, "V-000022");
+      const table = { table: hex("a"), binding: hex("0") };
+      const bound = (to: string) =>
+        w.bindings.set(`${table.table}:${table.binding}`, {
+          by: "ann",
+          seenBy: ["ann", "scheduler"],
+          passage: whole(to),
+        });
+      bound(letter);
+      const [row] = await wrote(w, writeFactsFromTable, { ...table, rows: [{ row: "1", fields: ledgerRow }] });
+      assert.ok(row !== undefined && "written" in row);
+      const read = async (ctx: CallContext) => {
+        const paid = { period: null, kinds: null, phases: null, withdrawn: false, after: null, limit: 50 };
+        const of = await looked(w, moneyOf, { entity: vendor, ...paid }, ctx);
+        const { unseen } = statesOf(w.money, ctx, [row.written]);
+        const { removed } = await looked(w, factsRemoved, { document: letter }, ctx);
+        return [of.items.length, unseen, of.removed.length, removed.length];
+      };
+      assert.deepEqual(
+        [await read(w.ctx.ann), await read(w.ctx.bo)],
+        [
+          [1, false, 0, 0],
+          [0, true, 0, 0],
+        ],
+      );
+      await expungeDocument(w, gone, { ground: "unlawful_to_hold" });
+      w.clock.advance(86_400_000);
+      await w.givesWay(letter, gone);
+      w.bindings.clear();
+      assert.deepEqual(
+        [await read(w.ctx.ann), await read(w.ctx.bo)],
+        [
+          [0, false, 1, 1],
+          [0, false, 1, 1],
+        ],
+      );
+      // The table is declared from another document meanwhile, which Bo may not see.
+      bound(elsewhere);
+      await expungeDocument(w, document(w), { ground: "unlawful_to_hold" });
+      await fire(w.scheduler);
+      assert.deepEqual(
+        [await read(w.ctx.ann), await read(w.ctx.bo)],
+        [
+          [1, false, 0, 0],
+          [0, true, 0, 0],
+        ],
+      );
+    },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   // canon:m6svhy — A money fact follows its source's visibility

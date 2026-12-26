@@ -253,11 +253,26 @@ export const Cases = casesObject({
       value(
         await act(w, resolve, { document: letter, references: [ref(letter, "Pat Lee"), ref(letter, "Pat Lee", 1)] }),
       );
+      assert.deepEqual(
+        [(await shown()).item, await notes(w.ctx.ann)],
+        [NOTHING.item, TOLD],
+        "nor is the old pair back",
+      );
       value(await act(w, deriveThrough, { entity: person, bound: null }));
-      const read = value(connectionFrom(w.ties, w.ctx.ann, derived, letter));
-      assert.deepEqual([read.mentions?.by, read.mentions?.lapsed], ["machine", null]);
+      const chosen = (ctx: CallContext) => {
+        const { mentions } = value(connectionFrom(w.ties, ctx, derived, letter));
+        return [mentions?.by, mentions?.lapsed, mentions?.removed.map((one) => one.on).join()];
+      };
+      assert.deepEqual(
+        [chosen(w.ctx.ann), chosen(w.ctx.bo)],
+        [
+          ["machine", null, day],
+          ["machine", null, ""],
+        ],
+      );
       await reads();
       assert.deepEqual([await shown(), await notes(w.ctx.ann)], [before, TOLD], "a list read again keeps its note");
+      assert.deepEqual(chosen(w.ctx.ann), ["member", null, ""], "till a member chooses again");
 
       // No hold stops a court's order: what was read in both files goes with the second, and what a member said stays.
       w.clock.advance(86_400_000 / 4);

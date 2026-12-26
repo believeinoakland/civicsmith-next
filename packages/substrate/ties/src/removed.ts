@@ -1,5 +1,5 @@
 // What ties tells of what it read in a letter whose file gave way since: that a connection went, on each of its ends and
-// on the entity it runs through, or a member's placement in a theme, and the day. `kernel/passages` judges who is told
+// on the entity it runs through, a mention that a member chose at an end, or a member's placement in a theme, and the day. `kernel/passages` judges who is told
 // and says it; here is where each is noted. A connection joins two things, a person or an organisation among them, so
 // it is told of as on a party; a theme is neither.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
@@ -17,7 +17,7 @@ import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { mentionGone } from "./connections.ts";
 import { isGivenAll } from "./kept.ts";
 import { placedAt, type TiesState, text } from "./state.ts";
-import { CONNECTION, EXPUNGED, PLACEMENT } from "./tables.ts";
+import { CHOICE, CONNECTION, EXPUNGED, PLACEMENT } from "./tables.ts";
 
 /** An end may be anything the record or the registry holds, so ties' own sight judges it. */
 const keeps = (state: TiesState): KeepsNotes => ({
@@ -31,15 +31,14 @@ const connectionsNoted = (of: unknown): NotePlace => ({ of: text(of) as Id<strin
 
 /** What a held connection that no longer stands was read in: each document of which what it rests on went, or none for
  *  one that stands. Its ends, and what else it cites, are what it takes to see it. */
-function connectionRead(state: TiesState, ctx: CallContext): (row: Row) => readonly ReadThen[] {
+function connectionRead(state: TiesState): (row: Row) => readonly ReadThen[] {
   const stands = state.standing();
-  const isMentionGone = mentionGone(state, ctx, stands);
   return (row) => {
     const at = text(row.made_at) as Instant;
     const cites = JSON.parse(text(row.cites)) as readonly CitedPassage[];
     const isGone =
       row.kind === "mentioned_together"
-        ? [row.from_id, row.to_id].filter((_, end) => isMentionGone(row, end === 0 ? "from" : "to"))
+        ? [row.from_id, row.to_id].filter((_, end) => mentionGone(row, end === 0 ? "from" : "to", stands))
         : cites.filter((one) => one.extent === undefined || !stands(one.document, at)).map((one) => one.document);
     const readIn = [...new Set(isGone.map(text))] as Id<string>[];
     if (readIn.length === 0) return [];
@@ -59,15 +58,40 @@ export function connectionsRemoved(state: TiesState, ctx: CallContext, node: str
   const rows = state.rows(
     sql`SELECT * FROM ${CONNECTION} WHERE withdrawn_at IS NULL AND (from_id = ${node} OR to_id = ${node} OR through = ${node})`,
   );
-  const rests = rows.flatMap(connectionRead(state, ctx));
+  const rests = rows.flatMap(connectionRead(state));
   return removedNotes(keeps(state), ctx, connectionsNoted(node), { holds: "several", rests, about: "party" });
 }
 
 /** Marks that a derived connection goes, given its row: the row of any other stays, and tells it. */
-export function keepConnectionNote(state: TiesState, tx: Transaction, ctx: CallContext, row: Row): void {
-  const rests = connectionRead(state, ctx)(row);
+export function keepConnectionNote(state: TiesState, tx: Transaction, row: Row): void {
+  const rests = connectionRead(state)(row);
   for (const place of [row.from_id, row.to_id, row.through])
     if (place !== null) keepRemovedNote(tx, keeps(state), connectionsNoted(place), rests);
+}
+
+/** What the call is told went from what a member chose at an end of a derived connection, given its row: the mention that
+ *  the latest choice there names, till another is chosen. The choice stays without its reference, and says itself when it
+ *  was made. A caller that something may be kept from is told nothing, as of a connection. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function choiceRemoved(
+  state: TiesState,
+  ctx: CallContext,
+  row: Row,
+  end: "from" | "to",
+): readonly RemovedNote[] {
+  if (!isGivenAll(ctx) || row.pair_key === null) return [];
+  const [here, there] = [row[`${end}_id`], end === "from" ? row.to_id : row.from_id].map(text) as [
+    Id<string>,
+    Id<string>,
+  ];
+  const rests = state
+    .rows(
+      sql`SELECT made_at FROM ${CHOICE} WHERE pair_key = ${text(row.pair_key)} AND side = ${end} AND superseded_at IS NULL`,
+    )
+    .map(({ made_at }): ReadThen => ({ readIn: [here], seenBy: [there], at: text(made_at) as Instant }));
+  const place: NotePlace = { of: text(row.id) as Id<string>, field: "choice" };
+  return removedNotes(keeps(state), ctx, place, { holds: "one", rests, about: "party" });
 }
 
 const membersNoted = (theme: unknown): NotePlace => ({ of: text(theme) as Id<string>, field: "members" });

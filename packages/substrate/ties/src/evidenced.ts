@@ -176,7 +176,7 @@ export async function judgeSharedRun(
       const held = runIn(
         tx,
         sql`SELECT * FROM ${CONNECTION} WHERE kind = 'shared_identifier' AND pair_key = ${pairKey} AND withdrawn_at IS NULL`,
-      ).find(restingNow(state, ctx));
+      ).find(restingNow(state));
       const id =
         held === undefined
           ? writeConnection(state, tx, {
@@ -229,7 +229,7 @@ export async function attachRun(
     const held = runIn(
       tx,
       sql`SELECT * FROM ${CONNECTION} WHERE kind = 'step_source' AND pair_key = ${pairKey} AND withdrawn_at IS NULL`,
-    ).find(restingNow(state, ctx));
+    ).find(restingNow(state));
     if (held !== undefined) return accept(readBack(state, ctx, tx, text(held.id)));
     const id = writeConnection(state, tx, {
       kind: "step_source",
@@ -340,7 +340,7 @@ export async function recordFilesRun(
   const rule = currentRule(state, "file_containment");
   if (!rule.enabled) return accept([]);
   return transact(state.store, state.attribution(ctx), (tx) => {
-    const rests = restingNow(state, ctx);
+    const rests = restingNow(state);
     const out: Connection[] = [];
     for (const [index, held] of memberships.entries()) {
       const unchecked = judged.value.bounds[index] ?? null;

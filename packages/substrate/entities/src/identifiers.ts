@@ -210,15 +210,18 @@ export async function withdrawIdentifierRun(
     const normal = recognized === null ? written : recognized.normal;
     const rows = runIn(
       tx,
-      sql`SELECT normal, form, document, made_at FROM ${IDENTIFIER} WHERE entity = ${entity} AND space = ${space.space} AND (normal = ${normal} OR value = ${written}) AND withdrawn_at IS NULL ORDER BY seq`,
+      sql`SELECT seq, normal, form, document, made_at FROM ${IDENTIFIER} WHERE entity = ${entity} AND space = ${space.space} AND (normal = ${normal} OR value = ${written}) AND withdrawn_at IS NULL ORDER BY seq`,
     );
-    const [held] = stated(state, rows);
+    // One read in a file that gave way, which a hold may keep, isn't withdrawn: that it went is told as once it is removed.
+    const standing = stated(state, rows);
+    const [held] = standing;
     if (held === undefined) return refuse("identifier_absent");
     const reason = memberReason(args.value.reason);
     if (reason === null) return refuse("text_malformed");
+    const its = standing.filter(({ normal, form }) => normal === held.normal && form === held.form);
     runIn(
       tx,
-      sql`UPDATE ${IDENTIFIER} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${state.now()}, withdrawn_reason = ${reason} WHERE entity = ${entity} AND space = ${space.space} AND normal = ${text(held.normal)} AND form = ${text(held.form)} AND withdrawn_at IS NULL`,
+      sql`UPDATE ${IDENTIFIER} SET withdrawn_by = ${ctx.caller}, withdrawn_at = ${state.now()}, withdrawn_reason = ${reason} WHERE seq IN (SELECT value FROM json_each(${canonicalJson(its.map(({ seq }) => Number(seq)))}))`,
     );
     return accept({ entity });
   });
