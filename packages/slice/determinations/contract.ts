@@ -178,6 +178,13 @@ import {
   DETERMINATIONS_PAGE_MAX as PAGE_MAX,
   DETERMINATIONS_TEXT_MAX as TEXT_MAX,
 } from "./src/declare.ts";
+import {
+  breachStands as breach,
+  figureNow as figure,
+  judgeFinding as judge,
+  findingStands as stands,
+} from "./src/for-above.ts";
+import { determinationOf as held, readDetermination as read, determinationWhole as whole } from "./src/reading.ts";
 import { startDeterminations as start } from "./src/start.ts";
 
 // ---- binding ----
@@ -420,12 +427,12 @@ export type ActUnshown = "act_unshown";
 // ---- what it rests on ----
 
 /** A finding a determination is to rest on, unchecked: of a case the team published, at an edition; of a case of the
- *  same project that is checked and held; or of another team, as the team accepted it. */
+ *  same project that is checked and held; or of another team, as the team accepted it, named as a leg names it. */
 // canon:zx7qjw — A determination rests on published, held or accepted findings
 export type FindingAsked =
   | { readonly from: "published"; readonly case: string; readonly edition: number; readonly finding: string }
   | { readonly from: "held"; readonly preparation: string; readonly finding: string }
-  | { readonly from: "accepted"; readonly imported: string; readonly finding: string };
+  | { readonly from: "accepted"; readonly imported: string; readonly edition: number; readonly finding: string };
 /** Nothing is named that the act rests on. */
 export type FindingsMissing = "findings_missing";
 /** The edition is withdrawn, or the case has a newer one; the refusal tells which (`reason`: `withdrawn` or
@@ -792,12 +799,12 @@ export type DeterminationShown = Omit<DeterminationHeld, "rests"> & {
 };
 /** Takes a determination and answers it whole, as far as the call may see. */
 // canon:cyhzyr — Matter
-export declare const readDetermination: Op<
+export const readDetermination: Op<
   { readonly determination: string },
   { readonly determination: DeterminationShown },
   ArgumentsMalformed | DeterminationUnknown,
   "look"
->;
+> = read;
 /** Takes what to list by, each `null` for any (an outcome as the member found it, though it reads undetermined now);
  *  whether superseded ones are listed too; a position (or `null`) and a limit; and answers the determinations the call
  *  may see, newest first. Compliant ones are listed like any other. To list by something the call may not see answers
@@ -1292,14 +1299,14 @@ type AnswersNow<T, Refused extends string> = (
   id: unknown,
 ) => Outcome<T, Refused>;
 /** The determination as it is held (`AnswersNow`). */
-export declare const determinationOf: AnswersNow<DeterminationHeld, DeterminationUnknown>;
+export const determinationOf: AnswersNow<DeterminationHeld, DeterminationUnknown> = held;
 /** Takes the handle, the call's context and an id from outside, and answers as `readDetermination` does. It is a
  *  promise. */
-export declare const determinationWhole: (
+export const determinationWhole: (
   determinations: Determinations,
   ctx: CallContext,
   id: unknown,
-) => Promise<Outcome<DeterminationShown, DeterminationUnknown>>;
+) => Promise<Outcome<DeterminationShown, DeterminationUnknown>> = whole;
 /** One part of a consequence, a replaced one too (`AnswersNow`). */
 export declare const consequenceOf: AnswersNow<ConsequenceShown, ConsequenceUnknown>;
 /** A cure, one that was ended too (`AnswersNow`). */
@@ -1311,21 +1318,21 @@ export declare const cureOf: AnswersNow<CureShown, CureUnknown>;
  *  alike and a held one is `not_held`. It is for `slice/filings`. It is a promise, so whoever writes asks
  *  `findingStands` of the pin once more in the transaction. */
 // canon:zx7qjw — A determination rests on published, held or accepted findings
-export declare const judgeFinding: (
+export const judgeFinding: (
   determinations: Determinations,
   ctx: CallContext,
   project: unknown,
   asked: FindingAsked,
-) => Promise<Outcome<{ readonly rests: RestsOn; readonly pin: FindingPin }, FindingRefused, OffendingItems>>;
+) => Promise<Outcome<{ readonly rests: RestsOn; readonly pin: FindingPin }, FindingRefused, OffendingItems>> = judge;
 /** Takes the handle and a pin, and returns the finding as it is now, a held one at the edition it was published in, and
  *  why it is none to rest on any more, nothing while it stands (rule: a finding pinned). It answers at once. Internal:
  *  it applies no sight. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
-export declare const findingStands: (
+export const findingStands: (
   determinations: Determinations,
   pin: FindingPin,
-) => { readonly rests: RestsOnHeld; readonly because: readonly Unsettled[] };
+) => { readonly rests: RestsOnHeld; readonly because: readonly Unsettled[] } = stands;
 /** What stood of a figure when a member named it or last looked, by the sight of the whole record, whoever they were;
  *  opaque and shown to nobody. */
 export type FigurePin = Branded<string, "FigurePin">;
@@ -1335,13 +1342,13 @@ export type FigurePin = Branded<string, "FigurePin">;
  *  came to read another standing, or was said to have another state: told only where the call sees that, and never
  *  because it sees more than whoever looked. It answers at once. For `slice/success-records` too. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
-export declare const figureNow: (
+export const figureNow: (
   determinations: Determinations,
   ctx: CallContext,
   project: Id<string>,
   from: FigureFrom,
   stood: FigurePin | null,
-) => Outcome<{ readonly figure: FigureRead; readonly moved: boolean; readonly pin: FigurePin }, FigureRefused>;
+) => Outcome<{ readonly figure: FigureRead; readonly moved: boolean; readonly pin: FigurePin }, FigureRefused> = figure;
 /** Takes the handle, a project and questions, and returns the determinations made there that rest on a finding on one
  *  of them, whichever case published it, and whose place none took, with how each stands; `null` for one that rests on
  *  a held finding not yet known to be published, of which nothing is asked, since that case may ask this in turn. It
@@ -1378,7 +1385,7 @@ export type BreachStands =
  *  such. Internal: it applies no sight, for a package whose own record rests on it. */
 // canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
 // canon:7bv7sp — An escalation is opened by a member, never the machine, and is refused without a live noncompliant determination
-export declare const breachStands: (determinations: Determinations, determination: Id<string>) => BreachStands | null;
+export const breachStands: (determinations: Determinations, determination: Id<string>) => BreachStands | null = breach;
 
 /** What shows that a norm once found broken is complied with again: `determination`, that the newest determination of
  *  the line is live and finds the act compliant with it; `cure`, that a cure of the breach stands, whenever it was

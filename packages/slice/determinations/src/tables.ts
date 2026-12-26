@@ -231,6 +231,17 @@ export const IN_COPY = table(
   "about",
   "never",
 );
+/** What the feeds beneath told that moved, by the thing it is about, as far as the consumer or a look read
+ *  each (`moves.ts`). */
+export const MOVED = table(
+  "moved",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, feed TEXT NOT NULL, thing TEXT NOT NULL, position INTEGER NOT NULL, UNIQUE (feed, thing, position))`,
+    sql`CREATE INDEX ${t}_by_feed ON ${t} (feed, n)`,
+  ],
+  null,
+  "never",
+);
 /** How far each feed was read, the last position given in one here, and the secret that positions and
  *  `DeterminationSeen` are made under. */
 export const KEPT = table(
@@ -259,5 +270,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   UNDER_HOLD,
   NOTED,
   IN_COPY,
+  MOVED,
   KEPT,
 ]);

@@ -63,6 +63,7 @@ What each act sets off is one table too: `EFFECTS` (`effects.ts`).
 | whose words, and are they gone                                                              | `writtenIn` (`words.ts`)                                                                                       |
 | are these one finding, norm, event, office, act                                             | `spelling.ts`                                                                                                  |
 | was it superseded, replaced; which look is the latest; what stood then                      | `supersededBy`, `replacedBy`, `latestLook`, `restsAt`, `stoodOf` (`kept.ts`)                                   |
+| what moved since a look, though it was undone                                               | `mark`, `since` (`moves.ts`), over the feeds beneath                                                           |
 | is it a finding to rest on, and since                                                       | `JudgeFinding`, `FindingNow`                                                                                   |
 | the day of the act; what a norm said then; does `determine` refuse it, and so has it fallen | `ActDayOf`, `NormThenOf`, `NormFallsBy`                                                                        |
 | how it stands; what stirred; how it reads to an act that judges it again                    | `StandingOf`, `StirredShown`, `SeenOf`                                                                         |
@@ -79,6 +80,9 @@ The names in capitals are the forms in `forms.ts`, each implemented under its ow
 - **A cure is no edge of the record.** An edge is seen with its holder, and would tell who sees one of the two projects that something was done in the other. The kind `cures` is registered here for the packages whose acts are linked by it.
 - **Positions are made of the clock,** so they go on past the last one given in a copy put back, where the feeds are not.
 - **`acting` gives an act its form:** judge, wait, judge again in the transaction. Within one, nothing is awaited and no other is opened.
+- **A place in a feed is compared with no other:** those of the record's cascades are opaque and in no order. A look keeps in `moved` all that the feeds told by then (`mark`), and what is kept or told after it moved since. In a copy put back, where `moved` is empty, each feed is read on from the place the look kept.
+- **What moved is judged by the sight of the whole record, and told by the call's:** where the two read otherwise of the same thing, the call is told that something is withheld (`readsAsItIs`). Of a figure that moved unseen nothing is told.
+- **A stamp (`seenOf`) has a part of its own and one for each thing that stands of the harm,** and `seenHolds` alone says whether it holds, so that recording or revising a part moves nothing.
 
 ## Dependencies
 

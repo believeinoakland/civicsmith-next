@@ -1,0 +1,258 @@
+// How a determination stands as what it rests on moves and is put back; what a norm said on the day of its act; and how
+// it is read by who may see all of it, some of it and nothing of it.
+import assert from "node:assert/strict";
+import type { HeldFinding, HeldState } from "@civicsmith/slice-case-preparation";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { at, DUES, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { placed as entered } from "@civicsmith/world/editions";
+import { bring, limit } from "@civicsmith/world/intake-capture";
+import { passage } from "@civicsmith/world/slice-content";
+import {
+  breachStands,
+  type DeterminationHeld,
+  determinationOf,
+  type FindingAsked,
+  type FindingRefused,
+  judgeFinding,
+  readDetermination,
+} from "../../contract.ts";
+import type { RowKept } from "../../src/kept.ts";
+import { determinationKept } from "../../src/kept.ts";
+import { State } from "../../src/state.ts";
+import { seenHolds, seenOf } from "../../src/stirred.ts";
+import { adopts, day, determined, entity, event, finding, norm, placed } from "./support.ts";
+import { aboveOf, determinationsOf, world } from "./world.ts";
+
+const held = async (w: World, id: string, who: Who = "ann"): Promise<DeterminationHeld> =>
+  value(determinationOf(determinationsOf(w), await w.as(who), id));
+/** How it stands in short: `live`, or every cause. */
+const stands = async (w: World, id: string): Promise<string> => {
+  const { standing } = await held(w, id);
+  return standing.is === "undetermined" ? standing.because.join(" ") : standing.is;
+};
+const breach = (w: World, id: string) => breachStands(determinationsOf(w), id as never)?.is;
+const judged = async (w: World, asked: FindingAsked, project: string | null = TIPS) => {
+  const got = await judgeFinding(determinationsOf(w), await w.as("ann"), project, asked);
+  return got.ok
+    ? "accepted"
+    : [got.code satisfies FindingRefused, ...(got.facts ?? []).map(({ code }) => code)].join(" ");
+};
+const PREPARED = "PREP-1";
+/** A board that adopted a standard, its breach on a day, and the finding that shows it. */
+async function begun(w: World, over?: readonly [string | null, string | null]) {
+  const office = await entity(w, "office", "Port Ellery Board");
+  const its = await norm(w, "LP 101", over);
+  const withdraw = await adopts(w, its, office);
+  const act = await event(w, day("2024-06-03"));
+  const found = await finding(w);
+  return { office, its, withdraw, act, found };
+}
+
+export const Cases = casesObject({
+  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
+  "one that rests on a held finding stands while its check does, moves to the edition, and falls with it": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { office, its, act, found } = await begun(w);
+    const of = { from: "held", preparation: PREPARED, finding: found.question } as const;
+    let now: HeldState = { is: "held" };
+    const checkedAt = at(w.clock.now());
+    const one = {
+      preparation: PREPARED,
+      as: { case: "CASE-2026-aaaaaaaaaaaaaaaa", edition: 1 },
+      finding: found.question,
+      version: "first",
+      role: "finding",
+      checkedAt,
+    } as unknown as HeldFinding;
+    aboveOf(w).held = {
+      findings: (_ctx, project) => ({
+        held: project === TIPS && now.is === "held" ? [one] : [],
+        untold: now.is === "undetermined",
+      }),
+      stands: (project, preparation) => (project === TIPS && preparation === PREPARED ? now : null),
+      movedAfter: (_project, after) => ({ moved: [], next: after }),
+    };
+    assert.equal(await judged(w, of, null), "not_held");
+    assert.equal(await judged(w, of, DUES), "not_held");
+    const id = await determined(w, {
+      event: act,
+      office,
+      findings: [of],
+      norms: [{ norm: its.norm, outcome: "noncompliant" }],
+    });
+    assert.deepEqual([await stands(w, id), breach(w, id)], ["live", "live"]);
+    now = { is: "undetermined" };
+    assert.deepEqual([await stands(w, id), breach(w, id)], ["check_unread", "undetermined"]);
+    assert.equal(await judged(w, of), "held_untold");
+    now = { is: "void", why: ["ended"], findings: [] };
+    assert.equal(await stands(w, id), "check_void");
+    assert.equal(await judged(w, of), "not_held");
+    now = { is: "held" };
+    assert.equal(await stands(w, id), "live");
+
+    const edition = await found.publish();
+    now = { is: "published", as: edition };
+    assert.deepEqual((await held(w, id)).rests, [
+      { from: "published", at: edition, finding: found.question, checkedAt },
+    ]);
+    assert.equal(await stands(w, id), "live");
+    const withdrawal = { kind: "withdrawal", shelf: "listed", reason: "We misread the minutes." } as const;
+    await entered(w, edition, withdrawal, null);
+    assert.equal(await stands(w, id), "edition_withdrawn");
+    assert.equal((await held(w, id)).norms[0]?.outcome, "undetermined");
+    assert.equal((await held(w, id)).norms[0]?.determined, "noncompliant");
+    const asked = { from: "published", ...edition, finding: found.question } as const;
+    assert.equal(await judged(w, asked), "edition_not_standing withdrawn");
+  },
+
+  // canon:zx7qjw — A determination rests on published, held or accepted findings
+  // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
+  "a newer edition stirs one that stands, and none is begun on the older": async (state, env) => {
+    const w = world(state, env);
+    const { office, its, act, found } = await begun(w);
+    const edition = await found.publish();
+    const asked = { from: "published", ...edition, finding: found.question } as const;
+    assert.equal(await judged(w, asked, null), "accepted");
+    assert.equal(await judged(w, { ...asked, edition: 9 }), "edition_unknown");
+    const id = await determined(w, {
+      event: act,
+      office,
+      findings: [asked],
+      norms: [{ norm: its.norm, outcome: "noncompliant" }],
+    });
+    const before = await w.done("ann", readDetermination, { determination: id });
+    assert.deepEqual([before.determination.stirred, before.determination.withheld], [[], false]);
+    await found.publish({ of: edition.case });
+    assert.equal(await judged(w, asked), "edition_not_standing newer_edition");
+    const after = await w.done("ann", readDetermination, { determination: id });
+    assert.deepEqual([after.determination.standing, after.determination.stirred], [{ is: "live" }, ["newer_edition"]]);
+    assert.notEqual(after.determination.seen, before.determination.seen);
+  },
+
+  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:fn3v54 — A determination of noncompliance is refused against a benchmark, and against a norm whose binding is undetermined
+  "a norm that is found not to bind fells a breach, still once it is put back, and stirs what found no breach": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { office, its, withdraw, act, found } = await begun(w);
+    const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
+    const states = { event: act, office, findings: [asked] };
+    const broke = await determined(w, { ...states, norms: [{ norm: its.norm, outcome: "noncompliant" }] });
+    const kept = await determined(w, { ...states, norms: [{ norm: its.norm, outcome: "compliant" }] });
+    assert.deepEqual([await stands(w, broke), await stands(w, kept)], ["live", "live"]);
+    assert.equal(breach(w, kept), "no_breach");
+    await withdraw();
+    assert.deepEqual([await stands(w, broke), await stands(w, kept)], ["norm_moved", "live"]);
+    const { determination } = await w.done("ann", readDetermination, { determination: kept });
+    assert.deepEqual(determination.stirred, ["norm_reads_otherwise"]);
+    await adopts(w, its, office);
+    assert.equal((await held(w, broke)).norms[0]?.binds.answer, "binds");
+    assert.deepEqual([await stands(w, broke), await stands(w, kept)], ["norm_moved", "live"]);
+  },
+
+  // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a norm is read on the day of the act, at both ends of one dated less exactly, and not at all where it has none":
+    async (state, env) => {
+      const w = world(state, env);
+      const { office, its, found } = await begun(w, ["2024-06-15", "2030-12-31"]);
+      const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
+      const read = async (date: unknown) => {
+        const on = await event(w, date as never);
+        const id = await determined(w, {
+          event: on,
+          office,
+          findings: [asked],
+          norms: [{ norm: its.norm, outcome: "unclear" }],
+        });
+        const [one] = (await held(w, id)).norms;
+        return [one?.inForce.answer, one?.binds.answer, Object.keys(one?.inForce.reason ?? {})[0], await stands(w, id)];
+      };
+      const span = (written: string) => ({ ...day(written), precision: "edtf" });
+      assert.deepEqual(await read(day("2024-06-15")), ["in_force", "binds", "covered", "live"]);
+      assert.deepEqual(await read(day("2024-06-14")), ["not_in_force", "benchmark", "excludedBy", "norm_moved"]);
+      assert.deepEqual((await read(span("2024-05"))).slice(0, 2), ["not_in_force", "benchmark"]);
+      assert.deepEqual((await read(span("2024-06"))).slice(0, 2), ["undetermined", "undetermined"]);
+      assert.deepEqual(await read(null), ["undetermined", "undetermined", "eventUndated", "live"]);
+    },
+
+  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  "an act placed at another day and back again leaves its norms to be looked at": async (state, env) => {
+    const w = world(state, env);
+    const { office, its, act, found } = await begun(w);
+    const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
+    const norms = [{ norm: its.norm, outcome: "noncompliant" }] as const;
+    const id = await determined(w, { event: act, office, findings: [asked], norms });
+    await placed(w, act, day("2024-06-04"));
+    const { determination } = await w.done("ann", readDetermination, { determination: id });
+    assert.deepEqual([determination.standing, determination.stirred], [{ is: "live" }, ["event_moved", "flagged"]]);
+    await placed(w, act, day("2024-06-03"));
+    assert.equal(await stands(w, id), "norm_moved");
+    await w.pass(SECOND);
+    const again = await determined(w, { event: act, office, findings: [asked], norms, inPlaceOf: id });
+    assert.deepEqual([await stands(w, id), await stands(w, again)], ["superseded", "live"]);
+    assert.equal(breach(w, id), "superseded");
+  },
+
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  // canon:m3nb22 — A count is a disclosure
+  "a call is told of what it may not see that something is withheld, and of a project not its own nothing": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { office, its, act, found } = await begun(w);
+    const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
+    const { document } = await bring(w, "The chair wrote to the tenant before any vote.");
+    const did = await passage(w, document);
+    await limit(w, document, [DUES]);
+    const requires = await passage(w, its.document);
+    const row = (reading: RowKept["reading"], piece: typeof did): RowKept =>
+      ({ requires, did: { piece }, reading, noted: false }) as never;
+    const rows = [row("diverges", did), row("aligns", requires)];
+    const id = await determined(w, {
+      event: act,
+      office,
+      findings: [asked],
+      norms: [{ norm: its.norm, outcome: "noncompliant", rows }],
+    });
+    const readings = async (who: Who) => {
+      const read = await held(w, id, who);
+      return [read.withheld, read.norms[0]?.disagrees, read.norms[0]?.rows.map(({ reading }) => reading)];
+    };
+    assert.deepEqual(await readings("ann"), [false, false, ["diverges", "aligns"]]);
+    assert.deepEqual(await readings("bo"), [true, true, ["aligns"]]);
+    for (const who of ["dee", "cy"] as const)
+      assert.equal(await w.refused(who, readDetermination, { determination: id }), "determination_unknown");
+    assert.equal(await w.refused("ann", readDetermination, { determination: "DETR-nothing" }), "determination_unknown");
+  },
+
+  // canon:343836 — A write over a stale base is never silently applied
+  "the stamp of how one read is every reader's, and holds until something under it moves": async (state, env) => {
+    const w = world(state, env);
+    const { office, its, withdraw, act, found } = await begun(w);
+    const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
+    const norms = [{ norm: its.norm, outcome: "compliant" }] as const;
+    const id = await determined(w, { event: act, office, findings: [asked], norms });
+    const own = State.of(determinationsOf(w));
+    const kept = determinationKept(own, id);
+    assert.ok(kept !== null);
+    await w.settle();
+    const seen = (await w.done("bo", readDetermination, { determination: id })).determination.seen;
+    await w.settle();
+    await w.pass(SECOND);
+    assert.equal(seenOf(own, kept), seen);
+    assert.equal(seenHolds(own, kept, seen), true);
+    // Another norm's binding moves nothing here.
+    await (await adopts(w, await norm(w, "LP 202"), office))();
+    assert.equal(seenHolds(own, kept, seen), true);
+    await withdraw();
+    assert.equal(seenHolds(own, kept, seen), false);
+  },
+});

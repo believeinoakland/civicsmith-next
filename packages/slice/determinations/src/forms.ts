@@ -3,9 +3,11 @@
 // `JudgeFinding`, so that they may be asked within a transaction.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { Transaction } from "@civicsmith/kernel-store";
+import type { NormUnknown, PortionUnknown } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import type { Eyes, Showing } from "./eyes.ts";
-import type { DeterminationKept, DeterminationStated, NormKept, Pinned } from "./kept.ts";
+import type { ConsequenceKept, DeterminationKept, DeterminationStated, NormKept, Pinned } from "./kept.ts";
 import type { FindingNamed } from "./spelling.ts";
 import type { State } from "./state.ts";
 
@@ -38,18 +40,20 @@ export type PinAnew = (state: State, pin: C.FindingPin) => C.FindingPin;
 /** The day of an act in the team's zone: both ends of what the event gives, which are equal for a day. */
 export type ActDay = { readonly first: string; readonly last: string } | "undated";
 export type ActDayOf = (state: State, event: string) => ActDay;
-/** What a norm's two owners answer for the day of the act, joined over both ends of it. */
+/** What a norm's two owners answer for the day of the act, joined over both ends of it; or why neither could be asked,
+ *  the call not seeing the norm, or the portion being held no more. */
 export type NormThen = Pick<C.NormShown, "inForce" | "binds">;
 export type NormThenOf = (
   state: State,
   ctx: CallContext,
   norm: { readonly norm: string; readonly portion: C.NormShown["portion"] },
-  office: string,
+  act: { readonly event: string; readonly office: string },
   day: ActDay,
-) => NormThen;
+) => Outcome<NormThen, NormUnknown | PortionUnknown>;
 /** Why `determine` refuses a norm with an outcome, by what its owners answer, or `null`. A norm that stands in a
  *  determination has fallen where this refuses it. */
 export type NormFallsBy = (
+  norm: string,
   then: NormThen,
   outcome: C.NormOutcome,
 ) => C.NormNotInForce | C.NormNotBinding | C.NormBindingUndetermined | null;
@@ -74,18 +78,31 @@ export type StandingOf = (
     };
 /** The same as a call is told it: a cause about a thing the call may not see is left out, and said to be. */
 export type StandingShown = (showing: Showing, kept: DeterminationKept) => C.Standing;
-/** What stirred since the last look at it, or at a part of its harm, as a call is told it. */
-export type StirredShown = (showing: Showing, kept: DeterminationKept) => readonly C.Stirred[];
+/** What stirred since the last look at it, or at a part of its harm, as a call is told it. It waits, since what moved
+ *  under a finding is told only by asking in the reader's own call. */
+export type StirredShown = (showing: Showing, kept: DeterminationKept) => Promise<readonly C.Stirred[]>;
 /** How it reads now, as the stamp that an act judging it again gives back. It is one for every caller. */
 export type SeenOf = (state: State, kept: DeterminationKept) => C.DeterminationSeen;
-/** Everything but its findings that a look pins: each norm's force, binding and date, the event, the figures of its
- *  rows. */
-export type StoodNow = (state: State, stated: DeterminationStated) => readonly Pinned[];
+/** Whether a stamp given back still says how it reads: nothing moved but what is recorded of its harm and its cures. */
+export type SeenHolds = (state: State, kept: DeterminationKept, seen: string) => boolean;
+/** Everything but its findings themselves that a look pins, in the transaction that keeps the look: what each norm's owners answered, the event, the figures of
+ *  its rows, and the question of each finding of ours. */
+export type StoodNow = (
+  state: State,
+  tx: Transaction,
+  stated: Pick<DeterminationStated, "event" | "office" | "norms">,
+  rests: readonly FindingNamed[],
+) => readonly Pinned[];
 /** The last of a line that finds a breach of the norm, under which its harm and its cures are read; or `null`. */
 export type BreachReadUnder = (
   line: readonly DeterminationKept[],
   norm: { readonly norm: string; readonly portion: string | null },
 ) => DeterminationKept | null;
+/** The parts of harm read under a determination, the replaced ones left out: each recorded somewhere in its line, of a
+ *  breach that is read under it. */
+export type HarmReadUnder = (state: State, kept: DeterminationKept) => readonly ConsequenceKept[];
+/** The cures shown on a determination's page: those of its breaches, and those of others' by it. */
+export type CuresShown = (eyes: Eyes, kept: DeterminationKept) => Pick<C.DeterminationHeld, "curedBy" | "cures">;
 
 // ---- a figure (`figures.ts`) ----
 
@@ -99,4 +116,5 @@ export type FigureNow = (
 // ---- as it is read (`reading.ts`) ----
 
 export type HeldShown = (eyes: Eyes, kept: DeterminationKept) => C.DeterminationHeld;
-export type WholeShown = (eyes: Eyes, kept: DeterminationKept) => Promise<C.DeterminationShown>;
+/** `null` where the call came to see the project no more while this waited. */
+export type WholeShown = (eyes: Eyes, kept: DeterminationKept) => Promise<C.DeterminationShown | null>;

@@ -1,0 +1,255 @@
+// A determination as a call reads it. Whatever the call may not see is left out through `Showing`, which says so.
+import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
+import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, LookNature, Op } from "@civicsmith/kernel-ops";
+import { sql } from "@civicsmith/kernel-store";
+import { acceptedWork } from "@civicsmith/slice-import";
+import { eventOf } from "@civicsmith/substrate-time";
+import type * as C from "../contract.ts";
+import { curesShown } from "./cures.ts";
+import { look } from "./declare.ts";
+import { determinationSeen, eyesOn, type Showing } from "./eyes.ts";
+import { calculationRead, calculationUnread } from "./figures.ts";
+import { findingNow } from "./findings.ts";
+import type { HeldShown, NormThen, WholeShown } from "./forms.ts";
+import { type DeterminationKept, latestLook, looksAt, type NormKept, type RowKept, restsAt } from "./kept.ts";
+import { actDaySeen, normThen, untold } from "./norms.ts";
+import { eventNow, officeNow } from "./spelling.ts";
+import { standingOf, standingShown } from "./standing.ts";
+import { State } from "./state.ts";
+import { seenOf, stirredShown } from "./stirred.ts";
+import { COMPARISON_USED } from "./tables.ts";
+import { accept, parser, refuse, text } from "./values.ts";
+import { actKept, noteSlot, reasonedBy, writtenIn, writtenThere } from "./words.ts";
+
+// ---- the act ----
+
+/** What an event's participant did, of those who decided, signed or carried it out. */
+const ACTORS: ReadonlySet<string> = new Set(["actor", "decider", "voted", "signatory", "implementer"]);
+// canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
+function actShown(showing: Showing, kept: DeterminationKept): C.ActShown {
+  const { state, ctx } = showing.eyes;
+  const event = showing.thing(eventNow(state, kept.event));
+  const read = event === null ? null : eventOf(state.given.time, ctx, event);
+  const took = read?.ok ? read.value.participants : [];
+  const actors = took.filter(
+    ({ entity, role }) => ACTORS.has(role) && officeNow(state, entity) !== officeNow(state, kept.office),
+  );
+  return {
+    event,
+    office: kept.office,
+    shownBy: showing.pieces(kept.shownBy),
+    actors: actors.filter(({ entity }) => showing.entity(entity) !== null) as unknown as C.ActShown["actors"],
+  };
+}
+
+// ---- what it rests on ----
+
+/** Each finding it rests on now, as it stands, but for one the call may not see. */
+// canon:pqeqn9 — A determination may rest on findings of a held case, and says so
+// canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
+// canon:baeeyv — Accepted findings are read-only, marked as another team's, and never stronger than their edition
+const restsShown = (showing: Showing, kept: DeterminationKept): readonly C.RestsOnHeld[] => {
+  const { state } = showing.eyes;
+  return restsAt(state, latestLook(state, kept.determination).act).flatMap(({ pin }) => {
+    const { rests } = findingNow(state, pin);
+    const named = rests.from === "accepted" ? rests.finding.imported : rests.finding;
+    return showing.thing<string>(named) === null ? [] : [rests];
+  });
+};
+
+// ---- its norms ----
+
+/** One row as a call reads it, or `null` for one that names a thing it may not see. */
+// canon:rq3rct — Measuring conduct against a norm
+export function rowShown(
+  showing: Showing,
+  { requires, did, reading }: Pick<RowKept, "requires" | "did" | "reading">,
+  binds: NormThen["binds"]["answer"],
+): Omit<C.Row, "note"> | null {
+  const { eyes } = showing;
+  if (showing.piece(requires) === null) return null;
+  const isBelow = reading === "diverges" && binds === "benchmark";
+  const read = { requires, reading: isBelow ? ("below_benchmark" as const) : reading };
+  if (did === null) return { ...read, did };
+  if ("piece" in did) return showing.piece(did.piece) === null ? null : { ...read, did };
+  const { calculation } = did;
+  const found = calculationRead(eyes.state, eyes.ctx, calculation);
+  if (eyes.tellsOfSource(calculation) || (!found.ok && found.code === "calculation_unknown")) return showing.leaveOut();
+  const { value, outOf, chosen, standings, stale } = found.ok ? found.value : calculationUnread();
+  return { ...read, did: { calculation, value, outOf, chosen, standings, stale } };
+}
+/** Whether the rows a call sees point the other way from the outcome. Rows point to a breach where one diverges, and to
+ *  none where every one that is decided aligns; an unclear outcome has no other way. */
+function disagrees(outcome: C.NormOutcome, rows: readonly Pick<RowKept, "reading">[]): boolean {
+  const diverges = rows.some(({ reading }) => reading === "diverges");
+  if (outcome === "compliant") return diverges;
+  return outcome === "noncompliant" && !diverges && rows.some(({ reading }) => reading === "aligns");
+}
+/** What the norm's owners answer the call for the day of the act as the call reads it: of an event it doesn't see, no
+ *  day may be told by them. */
+// canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+function thenShown(showing: Showing, kept: DeterminationKept, one: NormKept): NormThen {
+  const { state, ctx } = showing.eyes;
+  const day = showing.eyes.sees(eventNow(state, kept.event)) ? actDaySeen(state, ctx, kept.event) : null;
+  if (day === null) return untold(one.norm);
+  const then = normThen(state, ctx, one, kept, day);
+  return then.ok ? then.value : untold(one.norm);
+}
+// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+function normShown(
+  showing: Showing,
+  kept: DeterminationKept,
+  one: NormKept,
+  isUndetermined: boolean,
+): readonly C.NormShown[] {
+  const norm = showing.thing(one.norm);
+  if (norm === null) return [];
+  const { inForce, binds } = thenShown(showing, kept, one);
+  const seen = one.rows.flatMap((row, at) => {
+    const read = rowShown(showing, row, binds.answer);
+    const note = writtenIn(showing.eyes, kept.act, noteSlot(one.place, at));
+    return read === null ? [] : [{ row, read: { ...read, note } }];
+  });
+  return [
+    {
+      norm,
+      portion: one.portion,
+      outcome: isUndetermined ? "undetermined" : one.outcome,
+      determined: one.outcome,
+      inForce,
+      binds,
+      rows: seen.map(({ read }) => read),
+      disagrees: disagrees(
+        one.outcome,
+        seen.map(({ row }) => row),
+      ),
+      questions: one.questions.filter((question) => showing.thing(question) !== null),
+    },
+  ];
+}
+/** Its norms as they are listed. */
+export const normsListed = (showing: Showing, kept: DeterminationKept): C.DeterminationListed["norms"] => {
+  const isUndetermined = standingOf(showing.eyes.state, kept).is === "undetermined";
+  return kept.norms.flatMap(({ norm, portion, outcome }) =>
+    showing.thing(norm) === null
+      ? []
+      : [{ norm, portion, outcome: isUndetermined ? "undetermined" : outcome, determined: outcome }],
+  );
+};
+
+// ---- the whole ----
+
+/** The comparison it drew on, and whose work that was. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+function comparisonShown(state: State, { comparison }: DeterminationKept): C.DeterminationHeld["comparison"] {
+  if (comparison === null) return null;
+  const row = state.row(sql`SELECT machine FROM ${COMPARISON_USED} WHERE proposal = ${comparison}`);
+  if (row === null) throw new TypeError("determinations: a comparison drawn on is kept nowhere");
+  return { proposal: comparison, machine: row.machine === 1 };
+}
+const shownBy = (showing: Showing, kept: DeterminationKept): C.DeterminationHeld => {
+  const { eyes } = showing;
+  const { state } = eyes;
+  const made = actKept(state, kept.act);
+  if (made === null) throw new TypeError("determinations: a determination no act made");
+  const standing = standingShown(showing, kept);
+  const { act, norms, rests, cause } = {
+    act: actShown(showing, kept),
+    norms: kept.norms.flatMap((one) => normShown(showing, kept, one, standing.is === "undetermined")),
+    rests: restsShown(showing, kept),
+    cause:
+      kept.causeShownBy === null
+        ? null
+        : { says: writtenThere(eyes, kept.act, "cause"), shownBy: showing.evidence(kept.causeShownBy) },
+  };
+  return {
+    determination: kept.determination,
+    project: kept.project,
+    act,
+    rests,
+    norms,
+    standing,
+    cause,
+    comparison: comparisonShown(state, kept),
+    supersedes:
+      kept.supersedes === null ? null : { determination: kept.supersedes, why: writtenThere(eyes, kept.act, "reason") },
+    lookedAgain: looksAt(state, kept.determination)
+      .filter(({ did }) => did === "reevaluate")
+      .map((again) => reasonedBy(eyes, again.act)),
+    ...curesShown(eyes, kept),
+    withheld: showing.withheld,
+    by: made.by,
+    at: made.at,
+  };
+};
+export const heldShown: HeldShown = (eyes, kept) => shownBy(eyes.showing(), kept);
+/** What has to be waited for is asked first, and all the rest is then read as it stands at one moment. */
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+export const wholeShown: WholeShown = async (eyes, kept) => {
+  const { state, ctx } = eyes;
+  const work = new Map<string, Extract<C.RestsOn, { readonly from: "accepted" }>["work"]>();
+  for (const { pin } of restsAt(state, latestLook(state, kept.determination).act)) {
+    const { rests } = findingNow(state, pin);
+    if (rests.from !== "accepted" || !eyes.sees(rests.finding.imported)) continue;
+    const read = await acceptedWork(state.given.importing, ctx, rests.finding);
+    if (read.ok) work.set(JSON.stringify(rests.finding), read.value as never);
+  }
+  const told = eyes.showing();
+  const stirred = await stirredShown(told, kept);
+  // Sight is asked anew: the call may see less than when it began to wait.
+  const now = eyesOn(state, ctx, kept.project);
+  if (now === null) return null;
+  const showing = now.showing();
+  if (told.withheld) showing.leaveOut();
+  const { rests, ...held } = shownBy(showing, kept);
+  return {
+    ...held,
+    rests: rests.map((one) =>
+      one.from === "accepted" ? { ...one, work: work.get(JSON.stringify(one.finding)) ?? null } : one,
+    ),
+    stirred,
+    seen: seenOf(state, kept),
+  };
+};
+
+// ---- for a call ----
+
+export const determinationOf: typeof C.determinationOf = (handle, ctx, id) => {
+  const seen = determinationSeen(State.of(handle), ctx, id);
+  return seen === null ? refuse("determination_unknown") : accept(heldShown(seen.eyes, seen.kept));
+};
+export const determinationWhole: typeof C.determinationWhole = async (handle, ctx, id) => {
+  const state = State.of(handle);
+  const seen = determinationSeen(state, ctx, id);
+  if (seen === null) return refuse("determination_unknown");
+  const shown = await wholeShown(seen.eyes, seen.kept);
+  return shown === null ? refuse("determination_unknown") : accept(shown);
+};
+
+type Reading = { readonly determination: string };
+type Read = { readonly determination: C.DeterminationShown };
+export const PARSE_READING = parser<Reading>({ determination: text });
+export const readDetermination: Op<Reading, Read, ArgumentsMalformed | C.DeterminationUnknown, LookNature> = look(
+  "read_determination",
+  PARSE_READING,
+  {
+    purpose:
+      "Reads one determination: a member's judgment of a government act against the norms that bind the office. It says how each norm was found, on what findings it rests, how it stands now, and what moved since.",
+    args: {
+      type: "object",
+      description: "Which determination.",
+      properties: { determination: { type: "string", description: "The determination's id." } },
+      required: ["determination"],
+      additionalProperties: false,
+    },
+  },
+);
+export async function runReadDetermination(
+  state: State,
+  ctx: CallContext,
+  { determination }: Reading,
+): Promise<Outcome<Read, C.DeterminationUnknown>> {
+  const read = await determinationWhole(state as unknown as C.Determinations, ctx, determination);
+  return read.ok ? accept({ determination: read.value }) : read;
+}

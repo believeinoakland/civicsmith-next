@@ -11,6 +11,7 @@ import {
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { DETERMINATIONS_TYPES, onlyByItsActs, RENEWED_FIELDS } from "./bundles.ts";
+import { PARSE_READING, readDetermination, runReadDetermination } from "./reading.ts";
 import { idOf, State } from "./state.ts";
 import { ACT } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
@@ -52,7 +53,9 @@ export const startDeterminations: typeof C.startDeterminations = (start) => {
     const done = register();
     if (!done.ok) return refuse("registration_refused", { package: name, packageCode: done.code });
   }
-  const provided: readonly ReturnType<typeof provideOp>[] = [];
+  const provided: readonly ReturnType<typeof provideOp>[] = [
+    provide(state, readDetermination, PARSE_READING, runReadDetermination),
+  ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(handle as C.Determinations);
 };

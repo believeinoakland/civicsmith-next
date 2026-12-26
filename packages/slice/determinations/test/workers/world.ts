@@ -1,5 +1,5 @@
-// The world of this package's tests: what it rests on, started by the shared starters, and itself over it. What stands
-// above it, or beneath it without code, is stood in for here by what a test sets.
+// The world of this package's tests: what it rests on, started by the shared starters, and itself over it. The prepared
+// cases, whose package has no code yet, are stood in for here by what a test sets.
 import type { Id } from "@civicsmith/kernel-grammar";
 import {
   type OpenedReader,
@@ -23,6 +23,7 @@ import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { bindingsOf, normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { DETERMINATIONS_PACKAGE, DETERMINATIONS_TYPES, type HeldCases, startDeterminations } from "../../contract.ts";
+import { importingOf, reevaluatingOf } from "./reevaluating.ts";
 
 /** What stands in for the packages above, which a test changes at any moment: how far a published case opened each
  *  project; what tells of a source that it withholds; and the prepared cases. */
@@ -53,7 +54,7 @@ const stancesFamilyOf = starter("slice-project-stances", (w) => {
       inquiries: inquiriesOf(w),
       reading: questionReadingOf(w),
       citing: citingOf(w),
-      reevaluating: {} as never,
+      reevaluating: reevaluatingOf(w),
       bias: biasOf(w),
       publication: publicationOf(w),
       contribute: authority.contribute,
@@ -95,9 +96,9 @@ export const determinationsOf = starter("slice-determinations", (w) => {
       inquiries: inquiriesOf(w),
       contradictions: contradictionActsOf(w),
       publication: publicationOf(w),
-      reevaluating: {} as never,
+      reevaluating: reevaluatingOf(w),
       stances,
-      importing: {} as never,
+      importing: importingOf(w),
       contents: contentsOf(w),
       norms: normsOf(w),
       bindings: bindingsOf(w),
