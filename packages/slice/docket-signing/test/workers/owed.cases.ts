@@ -109,6 +109,7 @@ export const Cases = casesObject({
       standing: "in_tension",
       otherLimited: false,
       readInPart: false,
+      mayBeDisclosed: false,
     });
     assert.ok(Math.abs(Date.parse(since) - w.clock.now()) < HOUR / 2, "since it was found, not since the case");
     assert.deepEqual(await codesTold(w, "bo"), ["contradiction_found"]);
@@ -179,6 +180,7 @@ export const Cases = casesObject({
       await w.settle();
       const open = async ({ case: of }: typeof whole) => {
         const { items } = await w.done("ann", docketOwes, { case: of, after: null, limit: 50 });
+        assert.ok(items.every((one) => one.owes === "contradiction" && one.mayBeDisclosed === (of === part.case)));
         return items.map((one) => one.owes === "contradiction" && one.candidate);
       };
       assert.deepEqual(await open(whole), [], "both are disclosed");
@@ -262,6 +264,58 @@ export const Cases = casesObject({
       const edition = { case: of, edition: 1 };
       const { conflicts, whole: isWhole } = await undisclosedOf(w.signing, edition, finding.question as never, null);
       assert.deepEqual([conflicts, isWhole], [[], true]);
+    },
+
+  // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a conflict that an edition may disclose, or another in the very same words, is told, and that it can't be told apart":
+    async (state, env) => {
+      const w = await world(state, env);
+      const claim = "The lease was approved without a vote";
+      const other = "The lease was put to a vote";
+      const board = await w.claimed("board", claim, "The Board approved it, and took no vote.\n");
+      const finding = await w.claimed("lease", claim, "The Board approved the lease of pier one.\n");
+      const settled = await inConflict(w, finding.question, other);
+      const open = await inConflict(w, finding.question, other);
+      const at = new Date(w.clock.now()).toISOString().replace(/\.\d+Z/, "Z");
+      const stated = { findings: ["lease"], acknowledged: { by: { level: "team" }, at }, publisherSays: null };
+      const own = { at: { to: "finding", finding: "lease" }, says: claim };
+      const whole = { ...stated, standing: "in_tension", sides: [own, { ...own, says: other }] };
+      const ofTheLeg = { at: { to: "leg", finding: "lease", leg: 1 }, says: claim };
+      w.clock.advance(HOUR);
+      const publishing = (contradictions: readonly unknown[]) =>
+        publish(w, {
+          project: TIPS,
+          findings: [{ ...finding, on: ["board"] }, board],
+          over: () => ({ contradictions }) as never,
+        });
+      const once = await publishing([whole]);
+      const both = await publishing([whole, whole]);
+      const elsewhere = await publishing([{ ...stated, standing: "not_shown", sides: [ofTheLeg] }]);
+      await w.done("ann", sayOneIsWrong, { candidate: settled.candidate, wrong: "b", reason: "No vote was held." });
+      w.clock.advance(HOUR);
+      const since = await inConflict(w, finding.question, other);
+      const undisclosed = async ({ case: of }: typeof once) => {
+        const page = await undisclosedOf(w.signing, { case: of, edition: 1 }, finding.question as never, null);
+        return new Map(page.conflicts.map((one) => [String(one.candidate), one.mayBeDisclosed]));
+      };
+      const [first, later] = [open.candidate, since.candidate];
+      assert.deepEqual(
+        await undisclosed(once),
+        new Map([
+          [first, true],
+          [later, false],
+        ]),
+        "it may be the settled one that was disclosed, and never one found after the signing",
+      );
+      assert.deepEqual(await undisclosed(both), new Map([[later, false]]), "each has a disclosure of its own");
+      const surely = new Map([
+        [first, false],
+        [later, false],
+      ]);
+      assert.deepEqual(await undisclosed(elsewhere), surely, "what is cited is a claim it rests on, in the same words");
+      const said = (await told(w, "bo")).filter((one) => one.subject.id === once.case).map((one) => one.summary.code);
+      assert.deepEqual(said.sort(), ["contradiction_found", "contradiction_unsure"]);
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer

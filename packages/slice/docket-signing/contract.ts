@@ -311,9 +311,11 @@ export const registerLateDisclosures: (
  *    discloses; and how it stands, which the disclosure says. `candidate` is `null` where the owner may not see its
  *    other side, and one entry then answers every conflict of that finding whose other side its signer could not see as
  *    they signed, for every owner alike, and no other: one they could see is answered by its own id, and one that could
- *    not be read then stays owed. A disclosure of the edition that states no other side is taken to be of a conflict
- *    only where it can be told that this stood as the edition was signed, not as it was published, and that it is that
- *    one: where it can't, the conflict is owed. `otherLimited`: the owner sees the other side and not every member may,
+ *    not be read then stays owed. A disclosure of the edition counts for a conflict only where it can be told that it
+ *    is of that one, and, where it states no other side, that this stood as the edition was signed, not as it was
+ *    published. Where it can't, as where it may be of another in the same words, one settled since among them, each
+ *    that it may be of is owed, and `mayBeDisclosed` says that nobody can tell; for those whose other side the owner
+ *    may not see, where that is so of all. `otherLimited`: the owner sees the other side and not every member may,
  *    so that the entry says that the finding rests on a side in conflict with a record not shown, and nothing of what
  *    that is or whose. `readInPart`: more stands at a side the owner may see than was read, or may, so that the words
  *    of the disclosure claim no more. The sides are read at their candidate (`slice/contradiction`);
@@ -348,6 +350,7 @@ export type Owed = { readonly case: Id<"CASE">; readonly since: Instant } & (
       readonly standing: ToDisclose["standing"];
       readonly otherLimited: boolean;
       readonly readInPart: boolean;
+      readonly mayBeDisclosed: boolean;
     }
   | { readonly owes: "late"; readonly edition: number; readonly late: LateDisclosure }
 );
@@ -367,8 +370,9 @@ export const docketOwes: Op<
 
 /** Takes the handle, a published edition, a finding of it and a position or `null`, and returns the conflicts,
  *  unresolved or held irreconcilable, that a signing today would have to disclose of the finding and that neither the
- *  edition nor an entry of its docket discloses, each since when; and `whole`, `false` where any of this page could not
- *  be read, and then none is said to be disclosed for it. `docketOwes` asks the same function. Any edition may be asked
+ *  edition nor an entry of its docket discloses, each since when, one that a disclosure of the edition may be of among
+ *  them where that can't be told, which `mayBeDisclosed` says (`Owed`); and `whole`, `false` where any of this page
+ *  could not be read, and then none is said to be disclosed for it. `docketOwes` asks the same function. Any edition may be asked
  *  of. Internal: it applies no sight, and names a conflict that a reader may not see: whoever tells of one asks
  *  `slice/contradiction` in the reader's own call. */
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
@@ -380,7 +384,11 @@ export const undisclosedOf: (
   finding: Id<"INQ">,
   after: string | null,
 ) => Promise<{
-  readonly conflicts: readonly { readonly candidate: CandidateId; readonly since: Instant }[];
+  readonly conflicts: readonly {
+    readonly candidate: CandidateId;
+    readonly since: Instant;
+    readonly mayBeDisclosed: boolean;
+  }[];
   readonly next: string | null;
   readonly whole: boolean;
 }> = undisclosedOfImpl;
@@ -593,8 +601,9 @@ export type ContactTold = {
  *  - `senderUntold`: whether it lists a response, or that one was received, of which it can't be told whether its
  *    sender withdrew it, since nobody has said who gave it to the team (`slice/docket`'s `mayPublish`): a member can
  *    say so, or ask them, before it is public;
- *  - `persons`, `truncated`: the persons in no public role whom the words the owner wrote may name, and whether more
- *    were possible than were looked for;
+ *  - `persons`, `truncated`: the persons in no public role whom the team's own words in it may name, whoever of the team
+ *    wrote them, as a filing's summary, whom it is from or where it came from, and whether more were possible than were
+ *    looked for. Whether what a sender wrote names one, the member who files it says (`slice/docket`), and it is barred;
  *  - `contacts`: where its words, but those quoted from an edition, read as a telephone number or a street address, by
  *    `found/jurisdictions`' `contactFinder`, and whether streets could be looked for. Words don't say whose they are,
  *    and the owner judges, since an office's may stand and no person's number or home address may;
@@ -1031,8 +1040,8 @@ export const citationsMoved: Op<
 
 /** What an item about the public docket says is to be done: say whether something later was published than a team's
  *  copy put back holds; list a response, a statement, a newer edition or a disclosure the docket owes; say that a
- *  response was withdrawn, or, of one the docket doesn't owe, decline it; disclose a contradiction
- *  or something else found since; or decide on an outcome, or on something a member chose for the public docket. The
+ *  response was withdrawn, or, of one the docket doesn't owe, decline it; disclose a contradiction, one that the edition
+ *  may disclose already among them, where nobody can tell, or something else found since; or decide on an outcome, or on something a member chose for the public docket. The
  *  last says that not all could be looked for, so that more may have to be disclosed. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -1045,6 +1054,7 @@ export type DocketOwesCode =
   | "edition_owed"
   | "disclosure_owed"
   | "contradiction_found"
+  | "contradiction_unsure"
   | "late_disclosure"
   | "listing_chosen"
   | "not_looked_for";

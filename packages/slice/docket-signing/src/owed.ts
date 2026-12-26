@@ -51,7 +51,12 @@ export const registerLateDisclosures: typeof C.registerLateDisclosures = (signin
 export const undisclosedOf: typeof C.undisclosedOf = async (signing, edition, finding, after) => {
   const state = State.of(signing);
   const { conflicts, next, whole } = await undisclosedPage(state, state.given.whole(), edition, finding, after);
-  return { conflicts: conflicts.map(({ told, since }) => ({ candidate: told.candidate, since })), next, whole };
+  const told = conflicts.map(({ told: { candidate }, since, mayBeDisclosed }) => ({
+    candidate,
+    since,
+    mayBeDisclosed,
+  }));
+  return { conflicts: told, next, whole };
 };
 
 // ---- of an edition ----
@@ -106,19 +111,20 @@ type OwedOf<Owes extends C.Owed["owes"]> = Extract<C.Owed, { readonly owes: Owes
 // canon:m3nb22 — A count is a disclosure
 function owedOn(ref: EditionRef, finding: Id<"INQ">, conflicts: readonly Undisclosed[]): readonly C.Owed[] {
   const base = { owes: "contradiction", case: ref.case, edition: ref.edition, finding } as const;
-  const seen = conflicts.flatMap(({ told, since }): readonly OwedOf<"contradiction">[] => {
+  const seen = conflicts.flatMap(({ told, since, mayBeDisclosed }): readonly OwedOf<"contradiction">[] => {
     if (told.standing === "unseen") return [];
     const { candidate, standing, otherLimited, held, other } = told;
-    return [
-      { ...base, candidate, standing, otherLimited, readInPart: held.side.readInPart || other.readInPart, since },
-    ];
+    const readInPart = held.side.readInPart || other.readInPart;
+    return [{ ...base, candidate, standing, otherLimited, readInPart, mayBeDisclosed, since }];
   });
   const [first, ...more] = conflicts.filter(({ told }) => told.standing === "unseen");
   if (first === undefined) return seen;
   const unseen = [first, ...more];
   const since = unseen.reduce((least, one) => (later(least, one.since) === least ? one.since : least), first.since);
   const readInPart = unseen.some(({ told }) => told.held.side.readInPart);
-  return [...seen, { ...base, candidate: null, standing: "unseen", otherLimited: false, readInPart, since }];
+  const mayBeDisclosed = unseen.every((one) => one.mayBeDisclosed);
+  const one = { candidate: null, standing: "unseen", otherLimited: false, readInPart, mayBeDisclosed, since } as const;
+  return [...seen, { ...base, ...one }];
 }
 
 /** All that a signing today would have to disclose of an edition and that nothing public discloses, as an owner is told of
