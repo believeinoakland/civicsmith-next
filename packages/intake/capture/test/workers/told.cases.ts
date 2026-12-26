@@ -455,7 +455,7 @@ export const Cases = casesObject({
     ];
     const told: Instant[] = [];
     for (const [day, [status, served, since, isAnew]] of calls.entries()) {
-      const found = { by: "a watch", ...(served && { served }), ...(isAnew && { isAnew }) };
+      const found = { by: "a watch", ...(served && { served }), ...(isAnew && { isAnew: () => true }) };
       value(w.act(ann, (tx) => recordSourceStatus(w.capturing, tx, ann, document, status, undefined, found)));
       told.push(at(w.now()));
       const [seen] = documentsSeen(w.hold, ann, [document]);
@@ -487,10 +487,17 @@ export const Cases = casesObject({
       assert.deepEqual([tell("watch", null, "flag"), tell("follow", null, "flag")], [1, 0]);
       assert.deepEqual([tell("other", "third"), tell("other", "late")], [0, 1]);
       assert.deepEqual([tell("follow", null), tell("watch", null)], [1, 0]);
-      assert.deepEqual([tell("other", null, undefined, { isAnew: true }), tell("watch", null)], [1, 0]);
+      assert.deepEqual([tell("other", null, undefined, { isAnew: () => true }), tell("watch", null)], [1, 0]);
       assert.deepEqual([tell("watch", "third"), tell("follow", "third"), tell("watch", null)], [1, 0, 1]);
+      // Whether it is another is judged from when its source showed the one told, not from when that was told.
+      const then = at(w.now() - DAY);
+      const isAnew = (last: Instant) => last === then;
+      assert.deepEqual(
+        [tell("follow", "waited", undefined, { at: then }), tell("watch", "waited", undefined, { isAnew })],
+        [1, 1],
+      );
       const flag = value(flagOn(w.start.record, ann, reading));
-      assert.equal(flag?.later.length, 9);
+      assert.equal(flag?.later.length, 11);
     },
 
   // canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting

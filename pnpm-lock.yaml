@@ -8750,6 +8750,9 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../money
+      '@civicsmith/substrate-money-sums':
+        specifier: workspace:*
+        version: link:../money-sums
       '@civicsmith/substrate-norm-binding':
         specifier: workspace:*
         version: link:../norm-binding
