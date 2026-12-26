@@ -33,6 +33,16 @@ export function worded(
   return refuse("text_malformed", { facts });
 }
 
+/** A member's reason that nothing can cut later: it begins with no web address, which may hold what somebody searched
+ *  for. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function reasoned(given: string, field: string): Outcome<string, TextMalformed, OffendingItems> {
+  const said = worded({ words: given, drafted: null }, field);
+  if (!said.ok) return said;
+  const beginsWithAddress = /^[^\p{L}\p{N}]*(?:[a-z][a-z\d+.-]*:\/\/|www\.)/iu.test(given);
+  return beginsWithAddress ? refuse("text_malformed", { facts: [atField(field)] }) : accept(given);
+}
+
 /** What something is held as: a document that the call sees, or the member's account. */
 export type Held = { readonly document: Id<string> | null; readonly account: Wording | null };
 export function heldBy(

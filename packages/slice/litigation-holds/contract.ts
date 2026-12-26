@@ -150,23 +150,37 @@ import type { PersonUnacknowledged, QuestionId } from "@civicsmith/slice-inquiry
 import type { DemandKindReader, ProjectStances } from "@civicsmith/slice-project-stances";
 import type { CaseUnknown } from "@civicsmith/slice-public-docket";
 import {
+  askFromPressure as askFromPressureImpl,
   beforeReleasing as beforeReleasingImpl,
+  expungeFromHolds as expungeFromHoldsImpl,
   HOLD_ID as HOLD_IDImpl,
   LITIGATION_HOLDS_PACKAGE as LITIGATION_HOLDS_PACKAGEImpl,
   litigationHolds as litigationHoldsImpl,
+  markRecordedPressure as markRecordedPressureImpl,
   PRESSURE_ID as PRESSURE_IDImpl,
   placeHold as placeHoldImpl,
+  pressures as pressuresImpl,
   recordHoldNotice as recordHoldNoticeImpl,
+  recordPressure as recordPressureImpl,
   releaseLitigationHold as releaseLitigationHoldImpl,
   sayNoHoldNeeded as sayNoHoldNeededImpl,
 } from "./src/declare.ts";
+import { holdsExpungedUnderHold as holdsExpungedUnderHoldImpl } from "./src/expunging.ts";
 import {
   holdCheck as holdCheckImpl,
   publicationHeld as publicationHeldImpl,
   publishingHeld as publishingHeldImpl,
   registerBundleAction as registerBundleActionImpl,
 } from "./src/held-asked.ts";
+import { LITIGATION_HOLDS_ITEMS as LITIGATION_HOLDS_ITEMSImpl } from "./src/items.ts";
+import { pressureSeen as pressureSeenImpl } from "./src/pressure.ts";
+import {
+  holdsResting as holdsRestingImpl,
+  LITIGATION_HOLDS_READINGS as LITIGATION_HOLDS_READINGSImpl,
+  litigationHoldsRebuild as litigationHoldsRebuildImpl,
+} from "./src/readings.ts";
 import { holdsOver as holdsOverImpl, litigationHoldOf as litigationHoldOfImpl } from "./src/reads.ts";
+import { registerRemovedUnderHold as registerRemovedUnderHoldImpl } from "./src/removed.ts";
 import { startLitigationHolds as startLitigationHoldsImpl } from "./src/start.ts";
 
 // ---- binding ----
@@ -181,7 +195,7 @@ export const LITIGATION_HOLDS_PACKAGE: PackageDeclaration<MeaningScope> = LITIGA
 
 /** What its rows name, for an export. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const LITIGATION_HOLDS_READINGS: OwnerReadings;
+export const LITIGATION_HOLDS_READINGS: OwnerReadings = LITIGATION_HOLDS_READINGSImpl;
 
 /** The id kind of pressure recorded outside any action: prefix `PRSR`, opaque, and a kind of row as an entry is. */
 // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
@@ -283,7 +297,7 @@ export const startLitigationHolds: (
  *  back after the docket and the actions. Every hold stands as it stood. What was owed of telling at the moment of the
  *  copy is lost, and the act itself still says that a hold stood. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const litigationHoldsRebuild: (holds: LitigationHolds) => OwnerRebuild;
+export const litigationHoldsRebuild: (holds: LitigationHolds) => OwnerRebuild = litigationHoldsRebuildImpl;
 
 // ---- pressure ----
 
@@ -292,7 +306,7 @@ export declare const litigationHoldsRebuild: (holds: LitigationHolds) => OwnerRe
  *  seen as its thinking is. Rung: reversible. */
 // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
 // canon:z6r80t — Document pressure against supporters as evidence
-export declare const recordPressure: Op<
+export const recordPressure: Op<
   {
     readonly project: string | null;
     readonly on: string;
@@ -302,7 +316,7 @@ export declare const recordPressure: Op<
   { readonly pressure: PressureId },
   ArgumentsMalformed | NotASession | CapabilityMissing | PositionCode | TextMalformed | DocumentUnknown | DayMalformed,
   "authored"
->;
+> = recordPressureImpl;
 
 /** No such pressure is recorded that the call may see; or, of an entry or a filing, no mark of pressure stands on
  *  it. */
@@ -314,7 +328,7 @@ export type PressureUnknown = "pressure_unknown";
  *  stands. Rung: reversible. */
 // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
 // canon:2ch1t7 — Pressure is evidence
-export declare const markRecordedPressure: Op<
+export const markRecordedPressure: Op<
   {
     readonly recorded: string;
     readonly pressure: PressureAsked | null;
@@ -322,14 +336,14 @@ export declare const markRecordedPressure: Op<
   { readonly marked: PressureShown | null },
   ArgumentsMalformed | NotASession | CapabilityMissing | PositionCode | TextMalformed | PressureUnknown,
   "authored"
->;
+> = markRecordedPressureImpl;
 
 /** Takes pressure recorded outside any action, the words of a question, and the persons in no public role the member
  *  means to name, and opens it as a question of the same project, or of none, linked to the pressure, in one commit.
  *  Rung: reversible. */
 // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
-export declare const askFromPressure: Op<
+export const askFromPressure: Op<
   { readonly pressure: string; readonly asks: Wording; readonly acknowledged: readonly string[] },
   { readonly question: QuestionId },
   | ArgumentsMalformed
@@ -340,7 +354,7 @@ export declare const askFromPressure: Op<
   | PressureUnknown
   | PersonUnacknowledged,
   "authored"
->;
+> = askFromPressureImpl;
 
 /** Where pressure came: a reply to an action; something filed for a case's docket; or outside any action. */
 // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
@@ -369,7 +383,7 @@ export type PressureListed = PressureShown & {
  *  a position (or `null`) and a limit, and answers the pressure recorded wherever it came, newest first. What stands
  *  on an entry or a filing taken back is pressure no more. */
 // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
-export declare const pressures: Op<
+export const pressures: Op<
   {
     readonly project: string | null;
     readonly action: string | null;
@@ -380,17 +394,17 @@ export declare const pressures: Op<
   ActionPage<PressureListed>,
   ArgumentsMalformed | ActionUnknown | PositionCode | PositionMalformed,
   "look"
->;
+> = pressuresImpl;
 
 /** Takes the handle, the call's context and where pressure came, and returns it as `pressures` lists it, or refuses.
  *  It answers at once, so that it may be asked within a transaction. */
 // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const pressureSeen: (
+export const pressureSeen: (
   holds: LitigationHolds,
   ctx: CallContext,
   from: HoldFromAsked,
-) => Outcome<PressureListed, PressureUnknown>;
+) => Outcome<PressureListed, PressureUnknown> = pressureSeenImpl;
 
 // ---- placing and releasing a hold ----
 
@@ -661,7 +675,7 @@ export const publishingHeld: (
  *  some projects (`registerRestingReader`): the pressure recorded outside any action, and the holds by a notice
  *  recorded as sent, seen by somebody outside those projects, that name one of the documents. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export declare const holdsResting: (holds: LitigationHolds) => RestingReader;
+export const holdsResting: (holds: LitigationHolds) => RestingReader = holdsRestingImpl;
 
 // ---- what was removed under a hold ----
 
@@ -694,11 +708,11 @@ export type RemovedUnderHoldSource = (
  *  package that tells of such expungings, going through every project for one that keeps them by project. A package
  *  with none registered is one whose removals nobody is told of. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const registerRemovedUnderHold: (
+export const registerRemovedUnderHold: (
   holds: LitigationHolds,
   name: string,
   source: RemovedUnderHoldSource,
-) => Outcome<true, SourceTaken>;
+) => Outcome<true, SourceTaken> = registerRemovedUnderHoldImpl;
 
 // ---- removing what may not be held ----
 
@@ -716,7 +730,7 @@ export declare const registerRemovedUnderHold: (
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
-export declare const expungeFromHolds: Op<
+export const expungeFromHolds: Op<
   {
     readonly what: readonly (
       | { readonly pressure: string }
@@ -738,22 +752,24 @@ export declare const expungeFromHolds: Op<
   | HoldInPlace
   | HoldUnknown,
   "authored"
->;
+> = expungeFromHoldsImpl;
 
 /** Takes the handle, and returns the source of this package's own expungings that went on under a hold, which it reads
  *  as it reads another package's. `over` is what the hold was asked of: the pressure or the hold whose words went; or,
  *  of a reason that none was needed, the reply, the filing or the pressure of which it was said. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const holdsExpungedUnderHold: (holds: LitigationHolds) => RemovedUnderHoldSource;
+export const holdsExpungedUnderHold: (holds: LitigationHolds) => RemovedUnderHoldSource = holdsExpungedUnderHoldImpl;
 
 // ---- what members are told ----
 
-/** What an item about a legal threat says: that nobody has said whether a hold is needed. */
+/** What an item about a legal threat says: that nobody has said whether a hold is needed. The value that comes with it:
+ *  `by`, who marked the threat. */
 export type HoldUnsaidCode = "hold_unsaid";
 
-/** What an item about a hold says: that it was released; or that something was removed while one stood, as unlawful to
- *  hold, by a member's own judgment. */
-export type HoldToldCode = "hold_released" | "removed_under_hold";
+/** What an item about a hold says: that it was released; that something was removed while one stood, as unlawful to
+ *  hold, by a member's own judgment; or the same where who removed it isn't said. The values that come with a code:
+ *  `by`, who released the hold or removed the thing. */
+export type HoldToldCode = "hold_released" | "removed_under_hold" | "removed_by_unsaid";
 
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each is seen
  *  only by who may see what it is about, and nothing is sent outside the queue.
@@ -769,4 +785,5 @@ export type HoldToldCode = "hold_released" | "removed_under_hold";
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
-export declare const LITIGATION_HOLDS_ITEMS: readonly [ItemKind<HoldUnsaidCode>, ItemKind<HoldToldCode>];
+export const LITIGATION_HOLDS_ITEMS: readonly [ItemKind<HoldUnsaidCode>, ItemKind<HoldToldCode>] =
+  LITIGATION_HOLDS_ITEMSImpl;

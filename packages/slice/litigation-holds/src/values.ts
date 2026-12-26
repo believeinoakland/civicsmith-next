@@ -1,6 +1,7 @@
 // Makers of the shared result shapes, and readers of values from outside. Pure.
 import type { Accepted, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import { parseDraftMark } from "@civicsmith/kernel-work";
+import type { PressureKind } from "@civicsmith/slice-docket";
 
 export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
 export function refuse<C extends string>(code: C): Refused<C>;
@@ -47,6 +48,18 @@ export const parser =
 
 /** A text with the mark of the draft it began as. */
 export const wording: Check = shape({ words: text, drafted: (mark) => parseDraftMark(mark).ok });
+const PRESSURE_KINDS: readonly PressureKind[] = ["legal", "retaliation", "discrediting", "other"];
+export const pressure: Check = shape({ kind: (kind) => PRESSURE_KINDS.some((one) => one === kind), note: wording });
+/** A list that names something. */
+export const listOf =
+  (check: Check, least = 0): Check =>
+  (value) =>
+    Array.isArray(value) && value.length >= least && value.every(check);
+export const ground: Check = either(
+  shape({ ground: (ground) => ground === "unlawful_to_hold" || ground === "confidential" }),
+  shape({ ground: (ground) => ground === "court_order", order: text }),
+  shape({ ground: (ground) => ground === "lawful_demand", demandKind: text, demand: text }),
+);
 export const heldAs: Check = either(shape({ document: text }), shape({ account: wording }));
 export const heldOn: Check = either(
   shape({ action: text }),

@@ -2,7 +2,7 @@
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { ActionActId, ActionId, EntryId } from "@civicsmith/slice-action";
-import type { FilingId } from "@civicsmith/slice-docket";
+import type { FilingId, PressureKind } from "@civicsmith/slice-docket";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
 import { DEED, HOLD, PRESSURE } from "./tables.ts";
@@ -98,25 +98,31 @@ export const anyStands = (state: State): boolean =>
   state.rows(sql`SELECT 1 FROM ${HOLD} WHERE thing NOT IN (SELECT thing FROM ${DEED} WHERE did = 'released') LIMIT 1`)
     .length > 0;
 
-/** Pressure recorded outside any action, as it was recorded; `kind` is what it is marked as now. */
+/** One mark of pressure recorded here: what it was marked as, `null` for none, by which act. */
+export type Mark = Done & { readonly kind: PressureKind | null };
+/** Pressure recorded outside any action, as it was recorded, with the mark it has now. */
 export type HeldPressure = {
   readonly pressure: C.PressureId;
   readonly project: Id<string> | null;
   readonly on: string;
   readonly document: Id<string> | null;
-  readonly kind: string | null;
+  readonly mark: Mark;
 };
 export function pressureHeld(state: State, id: string): HeldPressure | null {
   const [row] = state.rows(sql`SELECT * FROM ${PRESSURE} WHERE thing = ${id}`);
   if (row === undefined) return null;
-  const [marked] = state.rows(
-    sql`SELECT kind FROM ${DEED} WHERE thing = ${id} AND did IN ('recorded', 'marked') ORDER BY write_order DESC LIMIT 1`,
-  );
+  const [mark] = marksOf(state, id);
+  if (mark === undefined) throw new TypeError("litigation-holds: pressure that nobody recorded");
   return {
     pressure: id as C.PressureId,
     project: textOf(row.project) as Id<string> | null,
     on: String(row.on_day),
     document: textOf(row.document) as Id<string> | null,
-    kind: textOf(marked?.kind),
+    mark,
   };
 }
+/** Every mark of pressure recorded here, the newest first; the last is the act that recorded it. */
+export const marksOf = (state: State, id: string): readonly Mark[] =>
+  state
+    .rows(sql`SELECT * FROM ${DEED} WHERE thing = ${id} AND did IN ('recorded', 'marked') ORDER BY write_order DESC`)
+    .map((row) => ({ ...doneOf(row), kind: textOf(row.kind) as PressureKind | null }));

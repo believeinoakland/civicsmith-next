@@ -74,7 +74,7 @@ export async function placeRun(state: State, ctx: CallContext, args: ArgsOf<type
     if (!of.ok) return of;
     const from = args.from === null ? null : pressureFor(state, ctx, args.from, "act");
     // canon:7vkb7r — Litigation hold
-    if (args.from !== null && (from === null || from.kind === null))
+    if (args.from !== null && (from === null || from.mark === null))
       return refuse("pressure_unknown", concerning(idOf(args.from)));
     const why = worded(args.why, "why");
     if (!why.ok) return why;
@@ -135,8 +135,8 @@ export async function noHoldRun(state: State, ctx: CallContext, args: ArgsOf<typ
     if (none !== null) return refuse(none);
     const threat = idOf(args.from);
     const pressure = pressureFor(state, ctx, args.from, "act");
-    if (pressure === null || pressure.kind === null) return refuse("pressure_unknown", concerning(threat));
-    if (pressure.kind !== "legal" || threatReads(state, ctx, threat) === "stands")
+    if (pressure === null || pressure.mark === null) return refuse("pressure_unknown", concerning(threat));
+    if (pressure.mark.kind !== "legal" || threatReads(state, ctx, threat) === "stands")
       return refuse("no_hold_to_decline", concerning(threat));
     const why = worded(args.why, "why");
     if (!why.ok) return why;
