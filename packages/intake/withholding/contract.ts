@@ -117,6 +117,7 @@ import { asItCame as asItCameImpl, removePassage as removePassageImpl } from "./
 import { WITHHOLDING_READINGS as WITHHOLDING_READINGSImpl } from "./src/readings.ts";
 import {
   registerDocumentForgetter as registerDocumentForgetterImpl,
+  registerPassageWords as registerPassageWordsImpl,
   registerPublishedReader as registerPublishedReaderImpl,
   registerRestingReader as registerRestingReaderImpl,
   startWithholding as startWithholdingImpl,
@@ -156,7 +157,7 @@ export type KnownDemand = (kind: string) => boolean;
  *  `intake/captured-files`), capture's handle with its hold (`captureHold` of `intake/capture`), and the handles of
  *  gathering and review; the readers of the contribute capability, of active members, of whether a member has joined a
  *  project, of every project, and of which demands are lawful; the maker of redacted copies, `null` where the runtime
- *  has none; the words that a copy without a passage says of itself (`removePassage`); the packages that keep something of a document and must forget it when it goes
+ *  has none; the packages that keep something of a document and must forget it when it goes
  *  (`registerDocumentForgetter`); those that keep what may rest on a document by something other than an edge of the
  *  record (`registerRestingReader`); the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -180,7 +181,6 @@ export type WithholdingStart = {
   readonly everyProject: EveryProjectReader;
   readonly demandKnown: KnownDemand;
   readonly redactor: Redactor | null;
-  readonly passageWords: PassageWords;
   readonly forgetters: readonly PackageName[];
   readonly resting: readonly PackageName[];
   readonly clock: Clock;
@@ -250,7 +250,7 @@ export const giveWayToCopy: (
 /** What a document says of itself once a passage of another was taken out of it, in the team's words: at its head, that
  *  it is not the file that came, and that one's digest; where a passage stood, that one was removed there, and the day,
  *  as `YYYY-MM-DD` by UTC; and why, as its receipt states it. None says which document the passage was of or what it
- *  said. Given by the composition root, which alone has words. */
+ *  said. Given by the composition root (`registerPassageWords`), which alone has words. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type PassageWords = {
@@ -258,6 +258,17 @@ export type PassageWords = {
   readonly gone: (of: { readonly on: string }) => string;
   readonly removed: string;
 };
+
+/** The words of a copy without a passage are already registered. */
+export type PassageWordsRegistered = "passage_words_registered";
+
+/** Takes the handle and the words that a copy without a passage says of itself, and registers them; there is one set.
+ *  Until it is, no passage is removed: `removePassage` throws. */
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+export const registerPassageWords: (
+  withholding: WithholdingActs,
+  words: PassageWords,
+) => Outcome<true, PassageWordsRegistered> = registerPassageWordsImpl;
 
 /** A passage of an expunged document that is to go from another, which stays: that other, such as the document that holds
  *  a letter as it was sent; and all its words, in order, with the document it was of in the place of each passage. Every

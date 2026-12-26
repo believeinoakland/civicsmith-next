@@ -688,9 +688,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "intake/withholding": {
+    between_packages: ["NotExpunged", "PassageRemoved"],
     starting: [
       "DocumentForgetterRegistered",
       "DocumentForgetterUnexpected",
+      "PassageWordsRegistered",
       "PublishedReaderRegistered",
       "RestingReaderRegistered",
       "RestingReaderUnexpected",
@@ -895,6 +897,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "StandingIntent",
     ],
   },
+  "kernel/record": { between_packages: ["OriginalReplaced"] },
   "kernel/record-declared": {
     starting: [
       "CheckTaken",

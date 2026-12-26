@@ -4,6 +4,7 @@
 //
 // A package is added in two places: its start among the others, with its slots below, and its line in `own.ts`.
 import { listSource, sendToService } from "@civicsmith/dist-ai-list";
+import { say } from "@civicsmith/edge-words";
 import { PASS_MARKS } from "@civicsmith/found-ai-gate";
 import { localDay } from "@civicsmith/found-civil-time";
 import { type ProfileId, publicRegisters } from "@civicsmith/found-jurisdictions";
@@ -93,6 +94,7 @@ import {
   heldInConfidence,
   type RestingReader,
   registerDocumentForgetter,
+  registerPassageWords,
   registerPublishedReader,
   registerRestingReader,
   startWithholding,
@@ -1140,6 +1142,15 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       redactor,
       forgetters,
       resting: RESTING.map(({ name }) => name),
+    }),
+  );
+  // Said in the program's own English, since the copy is a file that is kept and not a page that is shown.
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  kept(
+    registerPassageWords(withholding, {
+      head: ({ document, came }) => say({ key: "screen.removed-passage.head", values: { document, came } }),
+      gone: ({ on }) => say({ key: "screen.removed-passage.gone", values: { on } }),
+      removed: say("screen.removed-passage.why"),
     }),
   );
   // Withholding stands on the log of looks, so the log can't register this itself.

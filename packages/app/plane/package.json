@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@civicsmith/dist-ai-list": "workspace:*",
+    "@civicsmith/edge-words": "workspace:*",
     "@civicsmith/fleet-ai-tester": "workspace:*",
     "@civicsmith/fleet-archive-worker": "workspace:*",
     "@civicsmith/fleet-browser": "workspace:*",

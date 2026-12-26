@@ -31,6 +31,9 @@ importers:
       '@civicsmith/dist-ai-list':
         specifier: workspace:*
         version: link:../../dist/ai-list
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
       '@civicsmith/fleet-ai-tester':
         specifier: workspace:*
         version: link:../../fleet/ai-tester

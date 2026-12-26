@@ -19,6 +19,11 @@ import { accept, refuse } from "./values.ts";
 
 declare const TextEncoder: new () => { encode(text: string): Uint8Array };
 
+/** What a copy says of itself. */
+function wordsOf(state: State): C.PassageWords {
+  if (state.passageWords === null) throw new TypeError("withholding: a copy without a passage has no words yet");
+  return state.passageWords;
+}
 const dayOf = (at: Instant): string => at.slice(0, 10);
 /** When each passage was taken out of a document, by the document it was of. */
 const goneFrom = (state: State, document: string): ReadonlyMap<string, Instant> =>
@@ -37,7 +42,7 @@ function copyText(
   came: Sha256Hex,
   days: ReadonlyMap<string, string>,
 ): Uint8Array {
-  const { head, gone } = state.given.passageWords;
+  const { head, gone } = wordsOf(state);
   const body = words.map((part) => (typeof part === "string" ? part : gone({ on: days.get(part.of) ?? "" }))).join("");
   return new TextEncoder().encode(`${head({ document, came })}\n\n${body}`);
 }
@@ -140,7 +145,7 @@ export const removePassage: typeof C.removePassage = async (withholding, ctx, gi
         forgetFile(state, tx, document, capture, act, hold);
         replaceFile(captureHold, tx, ctx, document, {
           ...{ follows: act.source, file: kept.value, evidence, answer: hold },
-          removed: { class: "other", reason: state.given.passageWords.removed },
+          removed: { class: "other", reason: wordsOf(state).removed },
         });
         for (const { source, ground, by } of going) {
           runIn(

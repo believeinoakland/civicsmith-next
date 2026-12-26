@@ -8,6 +8,8 @@
 // |                       | `collected`              | `verified` by `moveDocument`                                   | a row of `course`             |
 // |                       | `verified`               | `retired` by `moveDocument`                                    | a row of `course`             |
 // |                       | any of the three         | removed by `forgetCaptured`; a purge leaves nothing of it      | its arrivals' names in `gone_arrival`, and its rows of `material`; what other documents have of it (below) |
+// | its file              | the one that came        | a copy without a passage, by `replaceFile`                     | the file that goes, in `gave_way`; the copy's in `document` |
+// |                       | a copy                   | another copy, by the same                                      | the same                      |
 // | its use, as told here | `out_since` an instant   | `null` as `useJudged` finds it in use                          | set as it is filed            |
 // |                       | `out_since` `null`       | an instant as `useJudged` finds it out of use                  | another `useJudged` out of use changes nothing, nor does one by which it can't be told |
 // | its sight             | open                     | limited by `limitDocuments`                                    | the record's; and a row of `holding` |
@@ -36,6 +38,8 @@
 //   (`seesDocument`); whether it is in use: `heldAndVisible` too.
 // - whose it is for a litigation hold: the record's every limit of it, and `material`, as `startCapture` registers.
 // - who holds it: the last row of `holding` (`holderOf`). Who brought it in, for the register of homes: `brought_by`.
+// - how it came, where its file gave way since: the first row of `gave_way` (`captureCame` of `giving-way.ts`), by which
+//   its arrivals' receipts and what is attested of it go; whether bytes are those that gave way: `hasGivenWay`.
 // - which documents hold these bytes: `document`, by its `capture`; which files a document names: `intake/captured-files`.
 // - its letter: `gradeHeld` of `grade.ts`, from its arrivals, and nothing keeps it but as `course` dates it.
 // - what is attested or owed: `intake/attestations`, asked at each reading.

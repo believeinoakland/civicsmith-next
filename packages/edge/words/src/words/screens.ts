@@ -7539,6 +7539,11 @@ export const SCREEN_WORDS = {
   },
   "screen.subject.words-none": { en: "No words were read there." },
   "screen.subject.words-unread": { en: "because its words could not be read just now" },
+  "screen.removed-passage.head": {
+    en: "This is Civicsmith's own copy of document {document}. A passage was removed from it for good, so this is not the file as it was sent or received: that file is no longer held, and these are its words without the passage. The fingerprint (SHA-256) of the file as it was: {came}",
+  },
+  "screen.removed-passage.gone": { en: "[A passage was removed here on {on}.]" },
+  "screen.removed-passage.why": { en: "A passage was removed for good" },
   "screen.subject.zone-needed": {
     en: "A day can't be recorded without a time zone, and none is known for your team's place. An administrator sets it in the team's settings.",
   },

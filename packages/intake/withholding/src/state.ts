@@ -95,6 +95,7 @@ export class State {
   readonly forgetters = new Map<PackageName, C.DocumentForgetter>();
   readonly resting = new Map<PackageName, C.RestingReader>();
   published: C.PublishedReader | null = null;
+  passageWords: C.PassageWords | null = null;
   constructor(given: C.WithholdingStart) {
     this.given = given;
   }
