@@ -39,25 +39,40 @@ test("the federal limit on campaign finance reports is known by the Commission's
         hosts: ["fec.gov"],
         headings: ["contributor_employer", "contributor_occupation", "contribution_receipt_date", "image_number"],
       },
+      {
+        limit: "federal_campaign_finance",
+        law: "52 U.S.C. § 30111(a)(4); 11 C.F.R. § 104.15",
+        hosts: ["fec.gov"],
+        headings: ["EMPLOYER", "OCCUPATION", "TRANSACTION_DT", "IMAGE_NUM"],
+      },
     ],
   );
-  const [federal] = limits;
-  assert.ok(federal);
+  // The bulk file of individual contributions, whose headings the Commission gives in a file apart.
+  const bulk =
+    "CMTE_ID,AMNDT_IND,RPT_TP,TRANSACTION_PGI,IMAGE_NUM,TRANSACTION_TP,ENTITY_TP,NAME,CITY,STATE,ZIP_CODE,EMPLOYER,OCCUPATION,TRANSACTION_DT,TRANSACTION_AMT,OTHER_ID,TRAN_ID,FILE_NUM,MEMO_CD,MEMO_TEXT,SUB_ID";
+  assert.deepEqual(
+    limits.map(({ headings }) => headings.every((heading) => bulk.split(",").includes(heading))),
+    [false, true],
+  );
+  const [federal, ofBulk] = limits;
+  assert.ok(federal && ofBulk);
   const alike = { ...federal, basis: "TEST" };
   const other = { ...alike, law: `Another; ${federal.law}`, words: "Nor for asking.", hosts: ["copies.example"] };
   const { view } = viewOf(town("one", { limits: [limit, other] }), town("two", { limits: [alike] }));
   const { basis: _, ...told } = limit;
-  for (const source of ["uscode.house.gov/us/usc/t52/s30111", "title11-vol1-sec104-15.xml", "fecgov/openFEC/"])
+  for (const source of [
+    "uscode.house.gov/us/usc/t52/s30111",
+    "title11-vol1-sec104-15.xml",
+    "fecgov/openFEC/",
+    "indiv_header_file.csv",
+  ])
     assert.ok(federalLimitBasis.includes(source), source);
-  assert.deepEqual(publicRegisters(view).limits, [
-    {
-      ...federal,
-      law: `${federal.law}; Another`,
-      words: `${federal.words} Nor for asking.`,
-      hosts: ["fec.gov", "copies.example"],
-    },
-    told,
-  ]);
+  const together = {
+    law: `${federal.law}; Another`,
+    words: `${federal.words} Nor for asking.`,
+    hosts: ["fec.gov", "copies.example"],
+  };
+  assert.deepEqual(publicRegisters(view).limits, [{ ...federal, ...together }, { ...ofBulk, ...together }, told]);
 });
 
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
@@ -68,7 +83,7 @@ test("what a profile says of the federal limit in words of its own is told whole
   const beside = (...stated: object[]) => {
     const towns = stated.map((one, at) => town(`town-${at}`, { limits: [{ ...federal, basis: "TEST", ...one }] }));
     const { limits } = publicRegisters(viewOf(...towns).view);
-    assert.equal(limits.length, 1);
+    assert.equal(limits.length, 2);
     return limits[0];
   };
   const worded = (...words: string[]) => beside(...words.map((one) => ({ words: one })))?.words;
@@ -84,10 +99,7 @@ test("what a profile says of the federal limit in words of its own is told whole
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 test("a place under another law, and profiles that say nothing of registers, are told the federal limit and no other", () => {
   const { limits } = publicRegisters(viewOf("oakland-alameda").view);
-  assert.deepEqual(
-    limits.map((one) => one.limit),
-    ["federal_campaign_finance"],
-  );
+  assert.deepEqual([...new Set(limits.map((one) => one.limit))], ["federal_campaign_finance"]);
   assert.deepEqual(publicRegisters(viewOf("test-port-ellery").view).limits, limits);
   assert.deepEqual(publicRegisters(viewOf(town("silent")).view), { limits, words: [] });
   for (const v of [null, {}, { public_registers: "x" }, { public_registers: { limits: [null, {}], words: "x" } }])
