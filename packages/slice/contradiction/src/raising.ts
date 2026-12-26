@@ -52,7 +52,7 @@ export function pairsStanding(
       const [a, b] = [eyes.named(one), eyes.named(other)];
       if (a === null || b === null || !eyes.isHeld(a) || !eyes.isHeld(b) || eyes.areOne(a, b)) return null;
       const through = joined as Joining["through"] | null;
-      if (through !== null && !seesThrough(eyes, through)) return null;
+      if (through !== null && !seesThrough(eyes, through, [a, b])) return null;
       if (!isOf(eyes, read.value, { a, b, through })) return null;
       const { conflict, none } = candidatesOver(eyes, a, b);
       return {

@@ -37,11 +37,12 @@ const about = orNull(
 const USES: Readonly<Record<string, ModelUse>> = {
   read_candidate: {
     purpose:
-      "Reads one candidate contradiction: both sides, where it stands, and what the record holds that bears on it.",
+      "Reads one candidate contradiction: both sides, where it stands, and what the record holds that bears on it. membersOnly on a fact says that the document holds text only members may read, so that it may name others.",
     args: record("Which.", { candidate }),
   },
   candidates: {
-    purpose: "Lists candidate contradictions with both sides, and says why where there are none.",
+    purpose:
+      "Lists candidate contradictions with both sides, and says why where there are none. Asked by an entity, it never counts what a document names in text that only members may read.",
     args: record("Which candidates.", {
       about,
       weights: orNull(

@@ -4,7 +4,7 @@ import { stateReading } from "@civicsmith/intake-interpretation";
 import { setAsideDocuments } from "@civicsmith/intake-review";
 import { openToTeam } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { createEntity } from "@civicsmith/substrate-entities";
+import { createEntity, resolve } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   browse,
@@ -23,6 +23,7 @@ import { FindState } from "../../src/state.ts";
 import { asked, everyPage, hitsOf, idsOf, laneOf, searched, sorted, WHOLE } from "./asks.ts";
 import { type CallerName, DUES, everyRow, id, TIPS, tableOf, value, type World, world } from "./support.ts";
 
+const para = (n: number) => ({ kind: "doc-para", para: n, ref: `paragraph ${n + 1}` });
 const whole = (document: string) => ({ document: document as never, extent: { kind: "document", ref: "whole" } });
 
 /** Everything find tells a caller of a word: each read, but for the instant and the opaque positions. */
@@ -263,6 +264,53 @@ export const Cases = casesObject({
       const notRead = [{ document: code, kinds: ["money"], why: "part", membersOnly: true }];
       assert.deepEqual(await amounts("run"), [[], "none_so_far", notRead]);
       assert.deepEqual(await amounts("ann"), [["$40"], "found", []]);
+    },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a text kept inside the team tells the assistant nobody it names, and each document holding one is alike undetermined":
+    async (state, env) => {
+      const w = await world(state, env);
+      const person = async (label: string) =>
+        String((await w.done("ann", createEntity, { kind: "person", label, aliases: [] })).entity);
+      const [pat, lee] = [await person("Pat Moss"), await person("Lee Hart")];
+      const [naming, silent, open] = [
+        await w.read("Pat Moss wrote it.\n\nLee Hart read it.\n", { name: "naming.txt" }),
+        await w.read("Somebody wrote it.\n\nLee Hart read it.\n", { name: "silent.txt" }),
+        await w.read("Pat Moss sent it.\n\nLee Hart read it.\n", { name: "open.txt" }),
+      ];
+      const named = (document: string, name: string, at: number) =>
+        ({ passage: { document, extent: para(at) }, text: name, key: null, name }) as const;
+      for (const document of [naming, open])
+        await w.done("ann", resolve, {
+          document,
+          references: [named(document, "Pat Moss", 0), named(document, "Lee Hart", 1)],
+        } as never);
+      await w.done("ann", resolve, { document: silent, references: [named(silent, "Lee Hart", 1)] } as never);
+      for (const document of [naming, silent])
+        w.keptIn.set(document, (place) => place.kind !== "doc-para" || place.para === 0);
+      const found = async (query: string, who: CallerName) => {
+        const hits = hitsOf(await searched(w, query, { lanes: ["documents"], join: "all" }, who), "documents");
+        const those = (isSure: boolean) =>
+          sorted(...hits.filter((hit) => (hit.undetermined.length === 0) === isSure).map((hit) => hit.document));
+        return [those(true), those(false)];
+      };
+      assert.deepEqual(await found(`about:${pat}`, "ann"), [sorted(naming, open), []]);
+      assert.deepEqual(await found(`about:${pat}`, "run"), [[open], sorted(naming, silent)]);
+      assert.deepEqual(await found(`-about:${pat}`, "run"), [[], sorted(naming, silent)]);
+      assert.deepEqual(await found(`about:${lee}`, "run"), [sorted(naming, silent, open), []]);
+      const values = async (who: CallerName) => {
+        const ask = asked("name:txt", { lanes: ["documents"], join: "all" });
+        const counted = await w.done(who, countValues, { ask, lane: "documents", field: "about" });
+        return [new Map(counted.values.map((one) => [one.value, one.n])), counted.undetermined];
+      };
+      const byName = (pats: number) =>
+        new Map([
+          [pat, pats],
+          [lee, 3],
+        ]);
+      assert.deepEqual(await values("ann"), [byName(2), 0]);
+      assert.deepEqual(await values("run"), [byName(1), 2]);
     },
 
   // canon:xrdpye — A member's standing question that runs without a member's act only reads

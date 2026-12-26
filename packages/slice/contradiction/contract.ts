@@ -332,7 +332,8 @@ export type SidesOne = "sides_one";
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type Unstated = { readonly undetermined: "not_stated" | "several" | "not_read" };
 
-/** A side as a member meets it: the side; its words exactly as held, `null` with why where they cannot be given, and
+/** A side as a member meets it: the side; its words exactly as held, an amount whose print is not given by its digits,
+ *  after `~` where its source calls it approximate; `null` with why where they cannot be given, and
  *  whether more stands there than was read or is given, or may (`readInPart`), so that no such side is said to be
  *  empty or to agree; what the document it is in is called, and which it is, `null` for what is in none; the date the
  *  document states of itself, with what that date is of; the kind of document; how settled its source says that it is
@@ -424,7 +425,9 @@ export type JudgedNoConflict = {
 
 /** What pairs or candidates are asked for: those with a side that is, or is of, a question, a document, a norm or a
  *  money fact; those with a side that is one passage; those joined through, or concerning, one entity; or those of
- *  what a project draws on. */
+ *  what a project draws on. To a caller that is no member a document concerns no entity by a text kept inside the team
+ *  (`keptFrom` of `intake/text`), and no answer says that one was left out for it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type AboutAsked =
   | { readonly question: string }
   | { readonly document: string }
@@ -551,7 +554,10 @@ export type Respect =
 /** Something the record holds that bears on a respect: which respect; what it is; what it is on each side; whether the
  *  two are the same, `null` where that cannot be told; and what states it. `standing` is that of `SideShown`, by its
  *  code, so there is none of a claim or a conclusion. It is the record's and never machine work, it is shown with its
- *  source, and it answers nothing for the member. */
+ *  source, and it answers nothing for the member. `membersOnly`, on `entities` alone and only to a caller that is no
+ *  member, says that a side's document holds a text kept inside the team: what that names is left out, whether or not it
+ *  names anybody, a side is `not_read` where nobody else is named, and `same` can't be told. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
 export type RespectFact = {
@@ -560,6 +566,7 @@ export type RespectFact = {
   readonly a: { readonly value: string; readonly from: string } | Unstated;
   readonly b: { readonly value: string; readonly from: string } | Unstated;
   readonly same: boolean | null;
+  readonly membersOnly?: true;
 };
 
 /** What shows a respect, as it is kept: a passage; a question the team has concluded; a fact the record fills in for
@@ -877,8 +884,9 @@ export type PairStanding = {
 };
 /** Takes the hold, the call's context, what the pairs must be of (`null` for the whole record) and at most `MARKED_MAX`
  *  pairs, each with what it was joined through, or `null`; and returns how each stands, or `null` for one that is no
- *  pair for the call, without saying why: a side is not held or not the call's to see, or what joined them is not; the
- *  two are one thing (`SidesOne`); or they are of something else than was asked about. */
+ *  pair for the call, without saying why: a side is not held or not the call's to see, or what joined them is not, as
+ *  an entity that a passage's document names only in a text kept from the call; the two are one thing (`SidesOne`); or
+ *  they are of something else than was asked about. */
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
 export const pairsStanding: (
   acting: CandidatesHold,

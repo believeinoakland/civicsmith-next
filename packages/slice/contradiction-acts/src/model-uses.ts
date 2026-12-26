@@ -61,7 +61,7 @@ const recommendation = record("The respects in which the two sides of a candidat
 const USES: Readonly<Record<string, ModelUse>> = {
   pairs_to_compare: {
     purpose:
-      "Lists pairs of things the record says or the team holds that may be worth comparing, with why each was paired and what was already judged of it. It says why where a rule finds none.",
+      "Lists pairs of things the record says or the team holds that may be worth comparing, with why each was paired and what was already judged of it. It says why where a rule finds none. Two documents are never paired by what one names only in text that members alone may read.",
     args: record("Which pairs.", {
       keys: orNull(list("The rules to run, or null for every one.", key, { least: 1, most: 6 })),
       about,

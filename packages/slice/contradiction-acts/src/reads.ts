@@ -13,7 +13,9 @@ import { idOf } from "./values.ts";
 
 export type Passage = Extract<MoneyFact["source"], { readonly passage: unknown }>["passage"];
 
-/** The entities a document names by a resolution that is established and that nobody disputes. */
+/** The entities a document names by a resolution that is established and that nobody disputes, those named in a text kept
+ *  inside the team among them: whether a call may be told of one is for `pairsStanding` to say, which every pair is asked
+ *  of before this. */
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
 export const concernsOf = (state: ActsState, ctx: CallContext, document: string): readonly Id<string>[] => {
   const found = referencesIn(state.given.entities, ctx, idOf(document)).flatMap((one) =>

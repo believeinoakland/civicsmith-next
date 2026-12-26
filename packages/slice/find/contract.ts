@@ -242,7 +242,10 @@ export type LaneTold = {
  *  be read better than it was, by `intake/acquisition`'s words, several where there are several, or `none`. `format`:
  *  what its bytes are. `document_kind`: what kind of document it was recognized as, several where it is several.
  *  `set_aside`: `yes` or `no`. `about` (all): an entity it names or concerns, by id; of a record, one of those it
- *  concerns. */
+ *  concerns. To a caller that is no member a document names nothing by a text kept inside the team (`keptFrom` of
+ *  `intake/text`), and one that holds such a text is undetermined in `about`, whatever that text says, unless the rest of
+ *  it names the entity. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:421g38 — A source's address and authority are searchable
 // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
 // canon:pr6j14 — "No newer version" is said only where the version history was read
@@ -867,7 +870,8 @@ export type FieldUncounted = "field_uncounted";
  *  the most first and then by value, at most `VALUES_MAX`: what a filter offers. The ask is read as `search` reads it,
  *  the wider reading and the lanes it is decided over included, and the answer says how. `counted` is that lane's count
  *  as `countMatches` gives it, or why it was not searched; the values are of the things that match, never of those
- *  undetermined in what was asked, and `undetermined` is how many of the matches leave the field so. A value no match
+ *  undetermined in what was asked, and `undetermined` is how many of the matches leave the field so, whole or in part:
+ *  a document that names some entities, and holds a text kept from the call, counts there too (`about`). A value no match
  *  the call may see holds is not in the answer, rather than at zero, and `more` says that there are others. A thing
  *  with several values counts under each. Admitted to a member's session and to the assistant. */
 // canon:1wby8k — The five things a search surface does

@@ -8,7 +8,6 @@ import { keptFrom, type UnitShown, type UnitsPosition, unitsHeld, unitsNamed } f
 import { FIND_IDS_MAX, recordedAtIn } from "@civicsmith/kernel-dimension";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call as callOp } from "@civicsmith/kernel-ops";
-import { referencesIn } from "@civicsmith/substrate-entities";
 import type {
   DimensionLane,
   FindAsk,
@@ -157,7 +156,7 @@ class Reading {
   #references(): readonly Placed[] {
     const { call, people } = this.#finder;
     const found = new Map<string, Placed>();
-    for (const one of referencesIn(call.state.given.entities, call.ctx, this.#document)) {
+    for (const one of call.facts.references(this.#document).given) {
       if (!("entity" in one) || one.stale !== undefined || people?.has(one.entity) !== true) continue;
       const place = one.reference.passage.extent as unknown as Extent;
       const read: FoundAs = { as: "people", entity: one.entity, name: one.matched, by: "reference" };

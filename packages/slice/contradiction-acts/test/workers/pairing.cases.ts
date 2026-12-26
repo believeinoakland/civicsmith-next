@@ -286,6 +286,40 @@ export const Cases = casesObject({
     assert.deepEqual(several, [{ undetermined: "several" }]);
   },
 
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "two documents that only a text kept inside the team joins are a pair for a member, and for the assistant as if it named nobody":
+    async (state, env) => {
+      const w = await world(state, env);
+      const entity = await w.entity("office", "HARBOR-7");
+      const documents = [
+        await w.read("The harbor office paid 40,000 dollars.\n"),
+        await w.read("The harbor office paid 90,000 dollars.\n"),
+      ] as const;
+      const question = await w.open("What was paid?");
+      for (const document of documents) {
+        await w.names(document, "harbor office", "HARBOR-7");
+        await w.cite(question, { document, place: null });
+      }
+      await w.dated(documents[0], question, "2026-03-01");
+      await w.settle();
+      // What is counted for want of a date tells of a joining as a pair does.
+      const unstated = async (who: CallerName) => (await ask(w, null, who)).report("same_entity").unstated.date;
+      assert.deepEqual([await unstated("ann"), await unstated("run")], [1, 1]);
+      w.here.kept.add(documents[1]);
+      assert.deepEqual([await unstated("ann"), await unstated("run")], [1, 0]);
+      await w.dated(documents[1], question, "2026-04-01");
+      const [pair] = (await ask(w, { entity })).pairs;
+      if (pair === undefined) assert.fail("no pair");
+      const named = { key: pair.key, a: asked(pair.a), b: asked(pair.b) };
+      const read = await ask(w, null, "run");
+      assert.deepEqual([read.pairs, read.report("same_entity").none], [[], "nothing_to_join"]);
+      assert.deepEqual(await w.done("run", C.pairsToJudge, { pairs: [named] }), [null]);
+      const quoted = { a: "It paid", b: "It paid" };
+      const proposal = { pair: named, label: "unrelated", quoted, reason: "They are of two years." } as const;
+      assert.equal(await w.refused("run", C.proposeJudgment, { request: null, proposal }), "pair_unformed");
+    },
+
   // canon:8qveea — Six rules bring two assertions together to be compared
   "two documents about one body that state different kinds are paired without a date, and two of one kind are not":
     async (state, env) => {

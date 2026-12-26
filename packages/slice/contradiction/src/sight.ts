@@ -1,7 +1,9 @@
 // What a call may see of the sides, and whether each is held. One is made for each call, and one more after each write:
 // it remembers what it asked of other packages, since a list names the same few things again and again.
+import type { Figure } from "@civicsmith/found-calc";
 import { type Extent, extentRelation, readExtent } from "@civicsmith/found-passages";
-import { passageParts, passageText } from "@civicsmith/intake-text";
+import { keptFrom, passageParts, passageText } from "@civicsmith/intake-text";
+import { isEstablished } from "@civicsmith/kernel-dimension";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { dependentsOf, heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
@@ -10,6 +12,7 @@ import { type VersionStanding, versionStanding } from "@civicsmith/slice-citing"
 import { type Content, contentNamed, type WordsAbsent } from "@civicsmith/slice-content";
 import { projectsDrawing, type Question, type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { type BasisHeld, basesHeld } from "@civicsmith/slice-question-reading";
+import { referencesIn } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFact } from "@civicsmith/substrate-money";
 import { type HeldPortion, normOf, portionOf } from "@civicsmith/substrate-norms";
 import type { Side, SideAsked } from "../contract.ts";
@@ -37,6 +40,20 @@ export type SideWords = { readonly inPart: boolean } & (
   | { readonly words: string; readonly absent: null }
   | { readonly words: null; readonly absent: WordsAbsent }
 );
+
+/** The entities a document names, as a call is told them, and whether a text of it is kept from the call, which may name
+ *  others. */
+export type Concerned = { readonly entities: readonly Id<string>[]; readonly isInPart: boolean };
+
+/** A figure by its digits, for a call that isn't given the text it was read from: after `~` where its source calls it
+ *  approximate, as `substrate/money` writes one. */
+// canon:y0t5qf — Every amount states its precision: exact, rounded, approximate or a range
+function digitsOf(figure: Figure): string {
+  const isRange = "low" in figure;
+  const isApproximate = isRange ? figure.approximate === true : figure.precision === "approximate";
+  const digits = isRange ? `${figure.low}-${figure.high}` : `${figure.sign === "-" ? "-" : ""}${figure.value}`;
+  return `${isApproximate ? "~" : ""}${figure.currency === undefined ? "" : `${figure.currency} `}${digits}`;
+}
 
 /** How far an amount is followed to the passage it was read from. */
 const SOURCES_MOST = 32;
@@ -145,6 +162,40 @@ export class Eyes {
         if (after === null) return all;
       }
     });
+  }
+  #isKept: ReturnType<typeof keptFrom> | null = null;
+  /** The entities a document names by a resolution that is established and that nobody disputes, but for those named in
+   *  a text kept from the call. Whether something may be left out is said by the document alone, never by what was. */
+  // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  concerned(document: string): Concerned {
+    return this.#once("concerned", document, () => {
+      const { entities, text } = this.state.given;
+      this.#isKept ??= keptFrom(text, this.ctx);
+      const isKept = this.#isKept(document);
+      const isGiven = (extent: JsonValue): boolean => {
+        if (isKept === null) return true;
+        const place = readExtent(extent);
+        return place.ok && !isKept(place.extent);
+      };
+      const found = referencesIn(entities, this.ctx, document as Id<string>).flatMap((one) =>
+        "entity" in one &&
+        one.stale === undefined &&
+        one.disputed === null &&
+        isEstablished(one.grade) &&
+        isGiven(one.reference.passage.extent)
+          ? [one.entity as string as Id<string>]
+          : [],
+      );
+      return { entities: [...new Set(found)].sort(), isInPart: isKept !== null };
+    });
+  }
+  /** Whether the call may be told that a document names an entity that it was once found to name. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  mayTell(document: string, entity: string): boolean {
+    const { entities, isInPart } = this.concerned(document);
+    return !isInPart || entities.some((one) => one === entity);
   }
   piece(document: string, address: string): Content | null {
     return this.#once("piece", `${document} ${address}`, () => {
@@ -305,10 +356,8 @@ export class Eyes {
       if ("amount" in side) {
         const fact = this.fact(side.amount);
         if (fact === null) return given(null, "held");
-        const { figure } = fact;
-        const plainly =
-          "value" in figure ? `${figure.sign === "-" ? "-" : ""}${figure.value}` : `${figure.low}-${figure.high}`;
-        return given(figure.asRead ?? [figure.currency, plainly].filter((one) => one !== undefined).join(" "));
+        const figure = fact.figure as Figure;
+        return given(figure.asRead ?? digitsOf(figure));
       }
       const place = this.placeOf(side);
       if (place === null || !this.inUse(place.document)) return given(null, "held");

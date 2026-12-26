@@ -291,6 +291,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const above = holdOf(ABOVE);
   /** What is true now, which a case may change. */
   const here = {
+    /** The documents whose whole text is kept inside the team. */
+    kept: new Set<string>(),
     idle: new Set<string>(),
     left: new Set<string>(),
     /** Whether a litigation hold stands, on everything or on one project; `null` where that cannot be told. */
@@ -696,6 +698,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     view: () => view,
     contribute,
     position,
+    kept: () => (document) => (here.kept.has(document) ? () => true : null),
     clock,
     randomness,
   });

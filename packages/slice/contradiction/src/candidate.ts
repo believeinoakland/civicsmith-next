@@ -202,17 +202,21 @@ export const noConflictOf = (state: ContradictionState, one: Candidate): JudgedN
   readInPart: one.inPart,
 });
 
-/** Whether the call sees what something was joined through. */
+/** Whether the call sees what two sides were joined through. Two passages are joined through an entity that their
+ *  documents name, which is not told where only a text kept from the call names it. */
 // canon:m3nb22 — A count is a disclosure
-export function seesThrough(eyes: Eyes, through: Joining["through"]): boolean {
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function seesThrough(eyes: Eyes, through: Joining["through"], sides: readonly Side[]): boolean {
   if ("question" in through) return eyes.thing(through.question);
-  return "entity" in through || eyes.piece(through.passage.document, through.passage.address) !== null;
+  if ("entity" in through)
+    return sides.every((side) => !("passage" in side) || eyes.mayTell(side.passage.document, through.entity));
+  return eyes.piece(through.passage.document, through.passage.address) !== null;
 }
 /** What joined two sides, `null` where a member did, or where the call may not see through what. */
 // canon:m3nb22 — A count is a disclosure
 // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim
-export const joiningSeen = (eyes: Eyes, { joined }: Candidate): Joining | null =>
-  joined !== null && seesThrough(eyes, joined.through) ? joined : null;
+export const joiningSeen = (eyes: Eyes, { a, b, joined }: Candidate): Joining | null =>
+  joined !== null && seesThrough(eyes, joined.through, [a, b]) ? joined : null;
 export const joinedShown = ({ key, through, roles }: Joining): JoinedBy => ({ key, through: asData(through), roles });
 
 // ---- what was done ----

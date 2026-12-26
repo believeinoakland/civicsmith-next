@@ -243,7 +243,7 @@ export async function listRun(
   for (const row of newestFirst(state, Number.MAX_SAFE_INTEGER)) {
     const one = candidateRead(row);
     if (!seesWhole(eyes, one)) continue;
-    if (!isOf(eyes, about.value, { ...one, through: one.joined?.through ?? null })) continue;
+    if (!isOf(eyes, about.value, { ...one, through: joiningSeen(eyes, one)?.through ?? null })) continue;
     judged += 1;
     if (isNoConflict(one)) {
       const pair = pairKey(one.a, one.b);

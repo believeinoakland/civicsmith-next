@@ -309,4 +309,47 @@ export const Cases = casesObject({
     const withheld = [null, "held", true];
     assert.deepEqual(await told("run"), [withheld, withheld]);
   },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "whom only a text kept inside the team names is told to a member alone, and an amount read there is still approximate":
+    async (state, env) => {
+      const w = await world(state, env);
+      const office = await w.entity("office", "HARBOR-7");
+      const [open, kept] = [await w.read("The harbor office paid.\n"), await w.read("The harbor office owes.\n")];
+      for (const document of [open, kept]) await w.names(document, "harbor office", "HARBOR-7");
+      const joined = { key: "same_entity", through: { entity: office as never }, roles: null } as const;
+      const sides = { a: await w.passage(open), b: await w.passage(kept) };
+      const candidate = value(
+        await w.together("ann", (tx, ctx) =>
+          C.raiseCandidate(w.acting, tx, ctx, { ...sides, joined, judged: null, reason: "It paid and it owes." }),
+        ),
+      ).candidate;
+      w.here.kept.add(kept);
+      const told = async (who: "ann" | "run") => {
+        const one = await w.shown(candidate, who);
+        const fact = one.facts.find(({ what }) => what === "entities");
+        const pairs = [{ ...sides, through: joined.through }];
+        const standing = value(C.pairsStanding(w.acting, await w.as(who), null, pairs));
+        const { items, none } = await w.listed({ about: { entity: office } }, who);
+        return { one, fact, isPair: standing[0] !== null, listed: items.length, none };
+      };
+      const [member, assistant] = [await told("ann"), await told("run")];
+      assert.deepEqual([member.one.joined?.key, member.fact?.same, member.isPair], ["same_entity", true, true]);
+      assert.equal(member.fact?.membersOnly, undefined);
+      assert.deepEqual([assistant.one.joined, assistant.fact?.same, assistant.isPair], [null, null, false]);
+      assert.equal(assistant.fact?.membersOnly, true);
+      const unread = [assistant.fact?.a, assistant.fact?.b].filter((one) => one !== undefined && "undetermined" in one);
+      assert.deepEqual(unread, [{ undetermined: "not_read" }]);
+      // The open document names it still; with both kept, nothing does.
+      assert.deepEqual([member.listed, assistant.listed], [1, 1]);
+      w.here.kept.add(open);
+      const [all, nothing] = [await told("ann"), await told("run")];
+      assert.deepEqual([all.listed, nothing.listed, nothing.none], [1, 0, "none_judged"]);
+
+      const paid = await w.read("The harbor office paid about $40,000.\n");
+      const amount = { amount: await w.paid(paid, "about $40,000", office, office) } as never;
+      const words = async (who: "ann" | "run") => (await C.sidesShown(w.acting, await w.as(who), [amount]))[0]?.words;
+      assert.deepEqual([await words("ann"), await words("run")], ["about $40,000", "~USD 40000"]);
+    },
 });
