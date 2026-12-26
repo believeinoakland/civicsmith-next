@@ -59,6 +59,7 @@ import type {
   PositionMalformed,
   Reference,
   RelationId,
+  Removed,
   Stale,
   Unchecked,
 } from "@civicsmith/substrate-entities";
@@ -929,7 +930,9 @@ export const themes: Op<
 > = themesImpl;
 
 /** Takes a theme and a limit, and answers it with its memberships and its hunches apart, never mixed, each list
- *  bounded by the limit, and each placement in a document the call cannot see left out uncounted. */
+ *  bounded by the limit, and each placement in a document the call cannot see left out uncounted. `removed` tells of
+ *  the memberships alone, whatever the limit (`Removed` of `substrate/entities`). */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const readTheme: Op<
   { readonly theme: string; readonly limit: number },
@@ -938,7 +941,7 @@ export const readTheme: Op<
     readonly members: readonly Placement[];
     readonly hunches: readonly Placement[];
     readonly truncated: boolean;
-  },
+  } & Removed,
   ArgumentsMalformed | ThemeUnknown,
   "look"
 > = readThemeImpl;
@@ -957,13 +960,15 @@ export const readTheme: Op<
  *  scheduler, for a package that reads the same for everybody: its context sees everything, and a cut list says so to it
  *  as to anyone. `membersOnly` says to every caller that a text may be kept from that a connection through an entity is
  *  left out where only such a text names the entity at an end (`Connection`), whether or not one is: to say it only where
- *  one was would tell whom the text names. */
+ *  one was would tell whom the text names. `removed` tells of the whole list, on the first page alone, and only a caller
+ *  that nothing is ever kept from (`Removed` of `substrate/entities`). */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export const connectionsOf: Op<
   { readonly of: string; readonly after: string | null; readonly limit: number },
-  Page<Connection> & { readonly truncated: boolean; readonly membersOnly?: true },
+  Page<Connection> & Removed & { readonly truncated: boolean; readonly membersOnly?: true },
   ArgumentsMalformed | EndUnknown | PositionMalformed,
   "look"
 > = connectionsOfImpl;

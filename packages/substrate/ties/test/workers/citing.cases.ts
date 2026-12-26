@@ -3,6 +3,7 @@
 // is read whatever became of its document since.
 import assert from "node:assert/strict";
 import { findIn } from "@civicsmith/kernel-dimension";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { standsOutside } from "@civicsmith/kernel-passages";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { tombstones } from "@civicsmith/kernel-store";
@@ -212,6 +213,14 @@ export const Cases = casesObject({
         ...{ item: ["asserted_referential"], relation: 0, placed: [0, 0], strongest: null, found: 0 },
         resting: 1,
       };
+      /** The days on which a call is told that a connection of the item, of Pat and of the letter went, and a placement. */
+      const notes = async (ctx: CallContext) => {
+        const told = [value(await act(w, readTheme, { theme, limit: 10 }, ctx)).removed];
+        for (const of of [item, person, letter])
+          told.push(value(await act(w, connectionsOf, { of, after: null, limit: 10 }, ctx)).removed);
+        return told.map((of) => of.map((one) => (one.document === letter ? one.on : "another")).join());
+      };
+      const UNTOLD = ["", "", "", ""];
       const said = ['page 2"', 'page 3"', 'page 4"', 'page 9"', "C12345"];
       const standing = () => said.filter((text) => heldIn(s, JSON.stringify(text).slice(1, -1)).length > 0);
 
@@ -223,16 +232,22 @@ export const Cases = casesObject({
       const { strongest: derived } = before;
       assert.ok(derived !== null);
       const hunch = value(await act(w, readTheme, { theme, limit: 10 })).hunches[0]?.proposal;
+      assert.deepEqual(await notes(w.ctx.ann), UNTOLD);
       await expungeCapture(w, confidence, { ground: "confidential" });
       await expungeCapture(w, court, { ground: "court_order", order: "Order 14" });
       w.clock.advance(86_400_000 / 4);
       await givesWay(w, letter, confidence);
       assert.deepEqual(await shown(), NOTHING);
+      // Whoever could not see the document removed is told of no connection, for one joins a person to the letter.
+      const day = "2026-12-21";
+      const TOLD = [day, day, day, day];
+      assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [TOLD, [day, "", "", ""]]);
+      assert.deepEqual(await notes(w.ctx.assistant), [day, "", "", ""], "a page of connections says `membersOnly`");
       const up = { proposal: hunch, taken: { uptake: "as_proposed" } };
       refusedWith(await act(w, acceptThemeProposal, up), "proposal_unknown");
       w.holds.add(letter).add("whole");
       await fire(w.scheduler);
-      assert.deepEqual([await shown(), standing()], [NOTHING, said]);
+      assert.deepEqual([await shown(), standing(), await notes(w.ctx.ann)], [NOTHING, said, TOLD]);
 
       // The same is read in the copy, in the very millisecond: held anew beside what waits, and no choice is taken over.
       value(
@@ -242,14 +257,16 @@ export const Cases = casesObject({
       const read = value(connectionFrom(w.ties, w.ctx.ann, derived, letter));
       assert.deepEqual([read.mentions?.by, read.mentions?.lapsed], ["machine", null]);
       await reads();
-      assert.deepEqual(await shown(), before);
+      assert.deepEqual([await shown(), await notes(w.ctx.ann)], [before, TOLD], "a list read again keeps its note");
 
       // No hold stops a court's order: what was read in both files goes with the second, and what a member said stays.
       w.clock.advance(86_400_000 / 4);
       await givesWay(w, letter, court);
       assert.deepEqual(await shown(), NOTHING);
+      assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [TOLD, TOLD]);
       await fire(w.scheduler);
       assert.deepEqual([await shown(), standing(), heldIn(s, derived)], [NOTHING, [], []]);
+      assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [TOLD, TOLD], "told alike once the rows went");
       assert.equal(value(await act(w, connectionsOf, { of: item, after: null, limit: 10 })).items[0]?.id, asserted_);
       const over = tiesExpungedUnderHold(w.ties, null, 100).expunged.map((told) => told.over);
       assert.equal(over.filter((bundle) => bundle === letter).length, 2, "one for each file");
@@ -263,6 +280,11 @@ export const Cases = casesObject({
       assert.deepEqual([stepSourcesOf(w.ties, w.ctx.ann, relation), derivations.at(-1)?.strongest], [[], null]);
       await fire(w.scheduler);
       assert.deepEqual(standing(), []);
+      const [placed, ofItem] = [
+        value(await act(w, readTheme, { theme, limit: 10 })).removed,
+        value(await act(w, connectionsOf, { of: item, after: null, limit: 10 })).removed,
+      ];
+      assert.deepEqual([placed, ofItem], [[], []], "of a letter held no more nobody is told");
     },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict

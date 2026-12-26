@@ -3,8 +3,9 @@
 // what points at it, holding of the document its id alone, and so is seen by nobody. A connection to it that a member
 // asserted holds nothing of what it says. Of a file, that goes which was read up to when it gave way, hidden since then
 // by the reads themselves (`standing` of `TiesState`): a derived connection by its mentions' own time, every other row
-// by when it was made. Nothing is told of it here: entities' feed tells which entities the document no longer names, and each is
-// derived through again, which tells whoever reads the derivations.
+// by when it was made. Where it stood, a member is told (`src/removed.ts`); no feed tells of it here:
+// entities' feed tells which entities the document no longer names, and each is derived through again, which tells whoever
+// reads the derivations.
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -29,6 +30,7 @@ import type { Ties, TiesExpungedDespiteHold, TiesUnderHoldPosition } from "../co
 import { restingNow } from "./connections.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { must } from "./outcome.ts";
+import { keepConnectionNote, keepMemberNote } from "./removed.ts";
 import { placedAt, runIn, TiesState, text } from "./state.ts";
 import { AWAITING_USE, CHOICE, CONNECTION, DERIVATION_MADE, EXPUNGED, PLACEMENT, SHARED } from "./tables.ts";
 
@@ -98,7 +100,13 @@ function takeWords(state: TiesState, tx: Transaction, ctx: CallContext, went: We
   const { document } = went;
   const rests = restingNow(state, ctx);
   for (const row of derivedWith(tx, canonicalJson([document])))
-    if (isTaken(rests, went, row)) runIn(tx, sql`DELETE FROM ${CONNECTION} WHERE seq = ${Number(row.seq)}`);
+    if (isTaken(rests, went, row)) {
+      keepConnectionNote(state, tx, ctx, row);
+      runIn(tx, sql`DELETE FROM ${CONNECTION} WHERE seq = ${Number(row.seq)}`);
+    }
+  // These go with the document's own tables, once this has run.
+  for (const row of runIn(tx, sql`SELECT * FROM ${PLACEMENT} WHERE document = ${document}`))
+    if (goesWith(went, placedAt(row))) keepMemberNote(state, tx, row);
   for (const { id, cites, made_at } of runIn(
     tx,
     sql`SELECT id, cites, made_at FROM ${CONNECTION} WHERE kind <> 'mentioned_together' AND EXISTS (SELECT 1 FROM json_each(cites) c WHERE json_extract(c.value, '$.document') = ${document})`,

@@ -39,7 +39,12 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { type PassageReader, readPassage, registerPassageReader } from "@civicsmith/kernel-passages";
+import {
+  type PassageReader,
+  readPassage,
+  registerPassageReader,
+  registerWentReader,
+} from "@civicsmith/kernel-passages";
 import {
   bindRecordPackage,
   cascade,
@@ -51,6 +56,7 @@ import {
   heldAndVisible,
   type MechanicalOperation,
   onProject,
+  originalsOf,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -300,6 +306,8 @@ export type World = {
   readonly start: TiesStart;
   /** What a litigation hold stands over: a document, or `whole` for the store. */
   readonly holds: Set<string>;
+  /** The ground of each document expunged, and, by the instant a file gave way, of the one it followed. */
+  readonly grounds: Map<string, ExpungeGround["ground"]>;
   /** Purges the whole store, no hold standing. */
   purgeWhole(): Promise<void>;
 };
@@ -335,6 +343,11 @@ export async function world(
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, { fill: (bytes) => crypto.getRandomValues(bytes) });
   value(registerTeamReader(record, () => "harbor-team" as TeamSlug));
+  // What went from a letter as confidential was of a document that Bo could not see.
+  const grounds: World["grounds"] = new Map();
+  value(
+    registerWentReader(record, (ctx, _letter, until) => ctx.caller !== "bo" || grounds.get(until) !== "confidential"),
+  );
   value(
     registerProjectReader(record, (project) =>
       project === PROJECT_A ? { owners: [actor("ann")] } : project === PROJECT_B ? { owners: [actor("bo")] } : null,
@@ -512,6 +525,7 @@ export async function world(
     hypotheses,
     keptPlaces,
     outOfUse,
+    grounds,
     passages,
     texts,
     read,
@@ -674,6 +688,7 @@ export async function expungeCapture(w: World, document: string, ground: Expunge
       }),
     ),
   );
+  w.grounds.set(document, ground.ground);
 }
 
 /** Puts a copy in the place of a captured document's file, as follows the expunging of another document, and tells it. */
@@ -691,6 +706,7 @@ export async function givesWay(w: World, document: string, follows: string): Pro
       }),
     ),
   );
+  w.grounds.set(originalsOf(captures, bundle).gone.at(-1)?.at ?? "", w.grounds.get(follows) ?? "confidential");
 }
 
 /** Registers an entity and answers its id. */

@@ -1,0 +1,94 @@
+// What ties tells of what it read in a letter whose file gave way since: that a connection went, on each of its ends and
+// on the entity it runs through, or a member's placement in a theme, and the day. `kernel/passages` judges who is told
+// and says it; here is where each is noted. A connection joins two things, a person or an organisation among them, so
+// it is told of as on a party; a theme is neither.
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  type KeepsNotes,
+  keepRemovedNote,
+  type NotePlace,
+  type ReadThen,
+  type RemovedNote,
+  removedNotes,
+} from "@civicsmith/kernel-passages";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { CitedPassage } from "@civicsmith/substrate-entities";
+import { mentionGone } from "./connections.ts";
+import { isGivenAll } from "./kept.ts";
+import { placedAt, type TiesState, text } from "./state.ts";
+import { CONNECTION, EXPUNGED, PLACEMENT } from "./tables.ts";
+
+/** An end may be anything the record or the registry holds, so ties' own sight judges it. */
+const keeps = (state: TiesState): KeepsNotes => ({
+  store: state.store,
+  record: state.record,
+  tables: EXPUNGED,
+  sees: (ctx, id) => state.sees(ctx, id),
+});
+
+const connectionsNoted = (of: unknown): NotePlace => ({ of: text(of) as Id<string>, field: "connections" });
+
+/** What a held connection that no longer stands was read in: each document of which what it rests on went, or none for
+ *  one that stands. Its ends, and what else it cites, are what it takes to see it. */
+function connectionRead(state: TiesState, ctx: CallContext): (row: Row) => readonly ReadThen[] {
+  const stands = state.standing();
+  const isMentionGone = mentionGone(state, ctx, stands);
+  return (row) => {
+    const at = text(row.made_at) as Instant;
+    const cites = JSON.parse(text(row.cites)) as readonly CitedPassage[];
+    const isGone =
+      row.kind === "mentioned_together"
+        ? [row.from_id, row.to_id].filter((_, end) => isMentionGone(row, end === 0 ? "from" : "to"))
+        : cites.filter((one) => one.extent === undefined || !stands(one.document, at)).map((one) => one.document);
+    const readIn = [...new Set(isGone.map(text))] as Id<string>[];
+    if (readIn.length === 0) return [];
+    const others = [row.from_id, row.to_id, ...cites.map((one) => one.document)].map(text) as Id<string>[];
+    return [{ readIn, seenBy: [...new Set(others)].filter((id) => !readIn.includes(id)), at }];
+  };
+}
+
+/** What the call is told went from the connections of an entity or a document. A caller that something may be kept from is
+ *  told nothing, as it is always told that a connection may be left out: what went may have rested on such a text, which
+ *  nothing says any more. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function connectionsRemoved(state: TiesState, ctx: CallContext, node: string): readonly RemovedNote[] {
+  if (!isGivenAll(ctx)) return [];
+  const rows = state.rows(
+    sql`SELECT * FROM ${CONNECTION} WHERE withdrawn_at IS NULL AND (from_id = ${node} OR to_id = ${node} OR through = ${node})`,
+  );
+  const rests = rows.flatMap(connectionRead(state, ctx));
+  return removedNotes(keeps(state), ctx, connectionsNoted(node), { holds: "several", rests, about: "party" });
+}
+
+/** Marks that a derived connection goes, given its row: the row of any other stays, and tells it. */
+export function keepConnectionNote(state: TiesState, tx: Transaction, ctx: CallContext, row: Row): void {
+  const rests = connectionRead(state, ctx)(row);
+  for (const of of [row.from_id, row.to_id, row.through])
+    if (of !== null) keepRemovedNote(tx, keeps(state), connectionsNoted(of), rests);
+}
+
+const membersNoted = (theme: unknown): NotePlace => ({ of: text(theme) as Id<string>, field: "members" });
+const placementRead = (row: Row): ReadThen => ({
+  readIn: [text(row.document) as Id<string>],
+  seenBy: [],
+  at: placedAt(row),
+});
+
+/** What the call is told went from what members placed in a theme. A hunch goes untold, since nobody took it up. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function membersRemoved(state: TiesState, ctx: CallContext, theme: string): readonly RemovedNote[] {
+  const rows = state.rows(
+    sql`SELECT document, placed_at FROM ${PLACEMENT} WHERE theme = ${theme} AND standing = 'member' AND ended IS NULL`,
+  );
+  const rests = rows.map(placementRead);
+  return removedNotes(keeps(state), ctx, membersNoted(theme), { holds: "several", rests, about: "other" });
+}
+
+/** Marks that a placement goes, given its row; a hunch, and one that ended, was missed by nobody. */
+export function keepMemberNote(state: TiesState, tx: Transaction, row: Row): void {
+  if (row.standing === "member" && row.ended === null)
+    keepRemovedNote(tx, keeps(state), membersNoted(row.theme), [placementRead(row)]);
+}

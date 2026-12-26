@@ -19,7 +19,7 @@ const theme = text("The theme's id.");
 export const modelUses: Readonly<Record<string, ModelUse>> = {
   connections_of: {
     purpose:
-      "List the connections of an entity or a document, strongest first. Where membersOnly is given, one through an entity that is named at an end only in a text that only members may read is left out, whether or not there is any.",
+      "List the connections of an entity or a document, strongest first. Where membersOnly is given, one through an entity that is named at an end only in a text that only members may read is left out, whether or not there is any, and nothing says whether some were removed since.",
     args: record("Whose connections.", { of: text("The entity's or document's id."), after, limit: limit(5000) }),
   },
   asserted_connections: {
@@ -37,7 +37,8 @@ export const modelUses: Readonly<Record<string, ModelUse>> = {
   },
   connection_rules: { purpose: "Read the rules by which connections are derived.", args: record("Nothing.", {}) },
   read_theme: {
-    purpose: "Read a theme: its name and test, what members placed in it, and, apart, what is only proposed.",
+    purpose:
+      "Read a theme: its name and test, what members placed in it, and, apart, what is only proposed. `removed` names a letter from which something placed there was removed, and the day: say so.",
     args: record("The theme.", { theme, limit: limit(2000) }),
   },
   themes: {

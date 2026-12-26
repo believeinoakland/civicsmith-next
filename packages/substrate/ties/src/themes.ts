@@ -20,6 +20,7 @@ import type {
   CitedPassage,
   Page,
   PositionMalformed,
+  Removed,
   UncheckedBound,
 } from "@civicsmith/substrate-entities";
 import type {
@@ -49,6 +50,7 @@ import {
   type WithdrawPlacementArgs,
 } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { membersRemoved } from "./removed.ts";
 import {
   fold,
   heldBound,
@@ -424,7 +426,7 @@ export async function readThemeRun(
     readonly members: readonly Placement[];
     readonly hunches: readonly Placement[];
     readonly truncated: boolean;
-  },
+  } & Removed,
   ArgumentsMalformed | ThemeUnknown
 > {
   if (!Number.isInteger(args.limit) || args.limit < 1 || args.limit > READ_MAX) return refuse("arguments_malformed");
@@ -446,5 +448,6 @@ export async function readThemeRun(
     members: members.slice(0, args.limit),
     hunches: hunches.slice(0, args.limit),
     truncated: members.length > args.limit || hunches.length > args.limit,
+    removed: membersRemoved(state, ctx, args.theme),
   });
 }

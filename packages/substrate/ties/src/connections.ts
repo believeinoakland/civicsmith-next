@@ -235,19 +235,28 @@ export const passagesStand = (row: Row, stands: Standing): boolean =>
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export function restingNow(state: TiesState, ctx: CallContext): (row: Row) => boolean {
   const stands = state.standing();
+  const isGone = mentionGone(state, ctx, stands);
   return (row) => {
     if (row.kind !== "mentioned_together") return passagesStand(row, stands);
     // One set aside as its pair was derived anew.
-    if (row.pair_key === null) return false;
-    return [
-      [row.from_id, row.ref_from],
-      [row.to_id, row.ref_to],
-    ].every(([end, held]) => {
-      const document = text(end) as DocumentId;
-      const reference = jsonOrNull<Reference>(held);
-      if (reference === null || stands(document, text(row.made_at) as Instant)) return true;
-      return mentionAt(state.entities, ctx, document, text(row.through) as EntityId, reference) !== null;
-    });
+    return row.pair_key !== null && !isGone(row, "from") && !isGone(row, "to");
+  };
+}
+
+/** Tells of a connection derived through an entity, by its row, whether the mention at an end was read in a file that
+ *  gave way and isn't found there now; of one set aside as its pair was derived anew, whether it was read in such a
+ *  file. */
+export function mentionGone(
+  state: TiesState,
+  ctx: CallContext,
+  stands: Standing,
+): (row: Row, end: "from" | "to") => boolean {
+  return (row, end) => {
+    const document = text(row[`${end}_id`]) as DocumentId;
+    const reference = jsonOrNull<Reference>(row[`ref_${end}`]);
+    if (reference === null || stands(document, text(row.made_at) as Instant)) return false;
+    if (row.pair_key === null) return true;
+    return mentionAt(state.entities, ctx, document, text(row.through) as EntityId, reference) === null;
   };
 }
 
