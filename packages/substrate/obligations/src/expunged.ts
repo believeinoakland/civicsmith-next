@@ -1,10 +1,9 @@
 // What obligations does once a document is expunged, by the consumer that `kernel/passages` makes (`whenExpunged`). An
-// obligation is seen only with everything each of its versions names, so one that rests on the document has been seen by
+// obligation is seen only with everything each of its versions names and with the text of its source, so one that rests on the document has been seen by
 // nobody since the document was deleted: whoever rested on it is told once, as of a withdrawal. It stays under its id with
 // who did what to it and when, and what was read from the document goes. A recorded change whose days came from it goes
 // whole, since nothing names one and the next pass derives the occurrence again from what is left.
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
 import { despiteHold, type ExpungedDocument, whenExpunged } from "@civicsmith/kernel-passages";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { append, expunge, type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -17,7 +16,7 @@ import type {
 } from "../contract.ts";
 import { markDue } from "./acts.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
-import { tell } from "./feed.ts";
+import { tell, tellUnanswered } from "./feed.ts";
 import { must } from "./outcome.ts";
 import { canonical, json, text } from "./shapes.ts";
 import { ObligationsState, runIn } from "./state.ts";
@@ -29,10 +28,10 @@ const PHASE = 29;
 
 // ---- what rests on a document ----
 
-/** The versions that cite one of the documents, each with which: a passage or a matter in it, or a clause. One whose
+/** The versions that cite one of the documents, each with which: a passage or a matter in it, or its source, whose text it is. One whose
  *  fields went already is among them, its row holding the document's id. */
 const citing = (documents: readonly string[]): Statement =>
-  sql`SELECT v.obligation, v.version, t.atom AS document, json_type(v.fields, '$.modality') IS NULL AS gone, json_extract(v.fields, '$.trigger.kind') AS trigger FROM ${VERSION} v JOIN json_tree(v.fields) t WHERE t.key = 'document' AND t.atom IN (SELECT value FROM json_each(${canonicalJson(documents)})) UNION SELECT v.obligation, v.version, json_extract(b.value, '$.document'), json_type(v.fields, '$.modality') IS NULL, json_extract(v.fields, '$.trigger.kind') FROM ${OBLIGATION} o JOIN json_each(o.behind) b JOIN ${VERSION} v ON v.obligation = o.id AND v.version = json_extract(b.value, '$.version') WHERE json_extract(b.value, '$.by') = 'clause' AND json_extract(b.value, '$.document') IN (SELECT value FROM json_each(${canonicalJson(documents)}))`;
+  sql`SELECT v.obligation, v.version, t.atom AS document, json_type(v.fields, '$.modality') IS NULL AS gone, json_extract(v.fields, '$.trigger.kind') AS trigger FROM ${VERSION} v JOIN json_tree(v.fields) t WHERE t.key = 'document' AND t.atom IN (SELECT value FROM json_each(${canonicalJson(documents)})) UNION SELECT v.obligation, v.version, json_extract(b.value, '$.document'), json_type(v.fields, '$.modality') IS NULL, json_extract(v.fields, '$.trigger.kind') FROM ${OBLIGATION} o JOIN json_each(o.behind) b JOIN ${VERSION} v ON v.obligation = o.id AND v.version = json_extract(b.value, '$.version') WHERE json_extract(b.value, '$.by') = 'source' AND json_extract(b.value, '$.document') IN (SELECT value FROM json_each(${canonicalJson(documents)}))`;
 
 /** The versions with a passage of the document whose place in it was untold. */
 const untoldIn = (document: string): Statement =>
@@ -54,27 +53,11 @@ function heldOf(tx: Transaction, documents: readonly Id<string>[]): readonly Id<
 
 // ---- telling ----
 
-/** Whether nobody saw the obligation already for want of another document than those named: one whose words went, or that
- *  is held no more. */
-function isHiddenBeside(
-  state: ObligationsState,
-  tx: Transaction,
-  ctx: CallContext,
-  obligation: string,
-  documents: readonly string[],
-): boolean {
-  return runIn(
-    tx,
-    sql`SELECT DISTINCT t.atom AS document FROM ${VERSION} v JOIN json_tree(v.fields) t WHERE v.obligation = ${obligation} AND t.key = 'document' AND t.type = 'text' UNION SELECT json_extract(b.value, '$.document') FROM ${OBLIGATION} o JOIN json_each(o.behind) b WHERE o.id = ${obligation}`,
-  )
-    .map(({ document }) => text(document))
-    .some((document) => !documents.includes(document) && !state.sees(ctx, document));
-}
-
-/** Tells the feed of each obligation that rests on the documents, by a money fact too, as of one withdrawn; and of each
+/** Tells the feed of each obligation that rests on the documents, by a money fact too, as of one withdrawn, unless
+ *  another that it rests on had gone before; and of each
  *  other occurrence of which a recorded change goes. */
 // canon:tnxf4b — The removal of cited material is never silent
-function tellGone(state: ObligationsState, tx: Transaction, ctx: CallContext, documents: readonly string[]): void {
+function tellGone(state: ObligationsState, tx: Transaction, documents: readonly string[]): void {
   const at = state.now();
   const resting = new Set(
     [
@@ -85,9 +68,7 @@ function tellGone(state: ObligationsState, tx: Transaction, ctx: CallContext, do
       ),
     ].map(({ obligation }) => text(obligation) as ObligationId),
   );
-  for (const obligation of [...resting].sort())
-    if (!isHiddenBeside(state, tx, ctx, obligation, documents))
-      tell(state, tx, { obligation, occurrence: null, did: "withdrawn", at });
+  for (const obligation of [...resting].sort()) tellUnanswered(state, tx, obligation);
   const told = new Set<string>();
   for (const row of runIn(tx, datedBy(documents))) {
     const [obligation, occurrence] = [text(row.obligation) as ObligationId, text(row.occurrence) as OccurrenceKey];
@@ -142,7 +123,7 @@ function takeVersions(tx: Transaction, { document, ground, by, hold }: ExpungedD
     took(TRANSITION, { obligation, occurrence, state, as_of } as Row);
   runIn(
     tx,
-    sql`UPDATE ${OBLIGATION} SET behind = (SELECT json_group_array(json(b.value)) FROM json_each(behind) b WHERE json_extract(b.value, '$.document') <> ${document} OR json_extract(b.value, '$.by') <> 'clause') WHERE EXISTS (SELECT 1 FROM json_each(behind) b WHERE json_extract(b.value, '$.document') = ${document})`,
+    sql`UPDATE ${OBLIGATION} SET behind = (SELECT json_group_array(json(b.value)) FROM json_each(behind) b WHERE json_extract(b.value, '$.document') <> ${document} OR json_extract(b.value, '$.by') <> 'source') WHERE EXISTS (SELECT 1 FROM json_each(behind) b WHERE json_extract(b.value, '$.document') = ${document})`,
   );
   // An occurrence of which a recorded change went is derived again.
   markDue(tx);
@@ -152,7 +133,7 @@ function takeVersions(tx: Transaction, { document, ground, by, hold }: ExpungedD
 
 /** Takes the document's words out of the rows that acts change: of an obligation, the clause named where its adoption
  *  cites the document, who owes, is owed and enforces it, its matter and the norm it commits to where its current version
- *  does, and why it was proposed where it was proposed from there; and what the feed tells of its occurrences by keys that
+ *  does, and why it was proposed where what was proposed cites it; and what the feed tells of its occurrences by keys that
  *  a day read there may be told from. Of a proposal, what was proposed and what a member took up in its place each go
  *  where that cites the document: one not decided goes whole, and one decided keeps who decided it, when, and as what. */
 // canon:2fvj3r — Expunging
@@ -201,7 +182,7 @@ function takeWords(tx: Transaction, document: string): void {
   );
   runIn(
     tx,
-    sql`UPDATE ${OBLIGATION} SET proposed_why = NULL WHERE proposal IN (SELECT id FROM ${PROPOSAL} WHERE json_extract(proposal, '$.from.document') = ${document})`,
+    sql`UPDATE ${OBLIGATION} SET proposed_why = NULL WHERE proposal IN (SELECT value FROM json_each(${proposed}))`,
   );
 }
 
@@ -218,7 +199,7 @@ export const obligationsExpunged = (state: ObligationsState): ConsumerSpec =>
     phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
     tables: EXPUNGED,
     held: (tx, _ctx, documents) => heldOf(tx, documents),
-    marks: (tx, ctx, documents) => tellGone(state, tx, ctx, documents),
+    marks: (tx, _ctx, documents) => tellGone(state, tx, documents),
     remove: (tx, _ctx, { document }) => takeWords(tx, document),
     under: [],
     // A version, a match and a recorded change rest on more than one document, and belong to none.

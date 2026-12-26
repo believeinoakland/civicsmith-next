@@ -4,6 +4,7 @@
 
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { bundleHeld } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { type Period as ContractPeriod, clauseAt, periodOf as contractPeriod } from "@civicsmith/substrate-contracts";
 import { factOf } from "@civicsmith/substrate-money";
@@ -21,6 +22,7 @@ import type {
   PassageUndetermined,
   Withdrawal,
 } from "../contract.ts";
+import type { Behind } from "./behind.ts";
 import { judgeMatter, obligorBinding } from "./fields.ts";
 import { idText, json, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState, seesProject } from "./state.ts";
@@ -100,10 +102,18 @@ export function seenBy(
 /** Whether a version's fields are gone with a document that is expunged, of which the row then holds the id alone. */
 export const areGone = (fields: object): boolean => !("modality" in fields);
 
+/** Whether each document still stands in the record that an obligation's source says what it does in. A norm is answered
+ *  whatever became of its text, but an obligation adopted from that text says what it said. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const isSaidStill = ({ record }: ObligationsState, { behind }: Pick<Row, string>): boolean =>
+  json<readonly Behind[]>(behind ?? "[]").every(
+    ({ by, document }) => by !== "source" || bundleHeld(record, document as Id<string>),
+  );
+
 /** The obligation held under the id, where the call may see every version of it; `null` otherwise. */
 export function seenHeld(state: ObligationsState, ctx: CallContext, id: unknown): Held | null {
   const row = obligationRow(state, id);
-  if (row === null) return null;
+  if (row === null || !isSaidStill(state, row)) return null;
   const versions = versionsOf(state, text(row.id));
   return versions.every(({ fields }) => !areGone(fields) && restsOnSeen(state, ctx, fields)) ? { row, versions } : null;
 }

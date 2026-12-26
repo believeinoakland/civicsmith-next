@@ -19,7 +19,15 @@ import { type Behind, behindOf } from "./behind.ts";
 import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";
 import { OBLIGATION_ID, parseDeclare, parseFromRule, parseRevise, parseWithdraw } from "./declare.ts";
 import { tell } from "./feed.ts";
-import { addressGiven, type FieldCode, hypothesisFence, judgeFields, type Reasoned, ruleHeld } from "./fields.ts";
+import {
+  addressGiven,
+  type FieldCode,
+  hypothesisFence,
+  judgeFields,
+  judgeStanding,
+  type Reasoned,
+  ruleHeld,
+} from "./fields.ts";
 import { fieldsOf, matterKey, obligationRow, seenHeld, withdrawalOf } from "./held.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { canonical, idText, isObject, isWords, json, memberReason, memberText, text } from "./shapes.ts";
@@ -116,7 +124,8 @@ export async function judgeForWrite(
   return accept({ fields, passagesUndetermined: [...kept, ...asked.value] });
 }
 
-/** Holds an obligation, adopted by the caller with the clause named, as version 1, in the transaction given. */
+/** Holds an obligation, adopted by the caller with the clause named, as version 1, in the transaction given; or refuses,
+ *  where something it rests on went since it was judged. */
 export function holdObligation(
   state: ObligationsState,
   tx: Transaction,
@@ -124,7 +133,9 @@ export function holdObligation(
   { fields, passagesUndetermined }: Judged,
   clause: string,
   from: FromProposal | null,
-): ObligationId {
+): Outcome<ObligationId, FieldCode> {
+  const gone = judgeStanding(state, ctx, fields);
+  if (gone !== null) return refuse(gone);
   const id = must(allocateId(tx, OBLIGATION_ID, state.year(), null), "an obligation's id") as ObligationId;
   const at = state.now();
   runIn(
@@ -144,7 +155,7 @@ export function holdObligation(
     "an obligation's first version",
   );
   markDue(tx);
-  return id;
+  return accept(id);
 }
 
 /** Takes an obligation's fields and the clause the member names, and holds it as the member's declaration and adoption
@@ -164,7 +175,7 @@ export async function declareRun(
   if (clause === null) return refuse("text_malformed", textTold("clause_named", args.value.clause));
   const judged = await judgeForWrite(state, ctx, args.value.fields, [clause]);
   if (!judged.ok) return judged;
-  const held = inTransaction(state, ctx, (tx) => accept(holdObligation(state, tx, ctx, judged.value, clause, null)));
+  const held = inTransaction(state, ctx, (tx) => holdObligation(state, tx, ctx, judged.value, clause, null));
   return held.ok ? accept({ obligation: held.value, version: 1 as const }) : held;
 }
 
@@ -201,6 +212,8 @@ export async function reviseRun(
   // Another act may have changed the obligation while the passages were asked for: it is then judged as it stands now.
   const now = obligationRow(state, held.row.id);
   if (now?.version !== held.row.version || now?.withdrawn_at !== null) return reviseRun(state, ctx, given);
+  const gone = judgeStanding(state, ctx, judged.value.fields);
+  if (gone !== null) return refuse(gone);
   const { passagesUndetermined } = judged.value;
   const fields = unseen === null ? judged.value.fields : { ...judged.value.fields, focus: unseen };
   const id = text(held.row.id) as ObligationId;

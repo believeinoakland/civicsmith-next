@@ -1,25 +1,45 @@
 // The documents that an obligation, a proposal of one, or a recorded change rests on through what other packages hold,
-// so that nothing in its own row names them: that of a clause, those of money facts, and those a day was read from. They
+// so that nothing in its own row names them: that of a clause, those of a norm's text, those of money facts, and those a day was read from. They
 // are kept as the row is written, since once a document is expunged nothing beneath tells any more what was read from it.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { bundleHeld } from "@civicsmith/kernel-record";
 import { type ClauseRef, clauseAt } from "@civicsmith/substrate-contracts";
 import { factOf } from "@civicsmith/substrate-money";
-import { normOf } from "@civicsmith/substrate-norms";
+import { normOf, portionOf } from "@civicsmith/substrate-norms";
 import { type AttestationId, datedFactOf, eventOf } from "@civicsmith/substrate-time";
-import type { ObligationFields, ObligationsProposal, Occurrence } from "../contract.ts";
+import type { ObligationFields, ObligationsProposal, Occurrence, ProposedSource } from "../contract.ts";
+import { itemOf } from "./named.ts";
 import type { Rests } from "./rests.ts";
 import { isObject } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
-/** A document behind a version: what it states is what the obligation says where it is the clause's, and a figure that
- *  the obligation names where it is a money fact's. */
-export type Behind = { readonly version: number; readonly document: string; readonly by: "clause" | "fact" };
+/** A document behind a version: what it states is what the obligation says where it is the text of its source (a clause's,
+ *  or a norm's), and a figure that the obligation names where it is a money fact's. */
+export type Behind = { readonly version: number; readonly document: string; readonly by: "source" | "fact" };
 
 const clauseIn = (state: ObligationsState, ctx: CallContext, ref: ClauseRef): readonly string[] => {
   const found = clauseAt(state.contracts, ctx, ref);
   return found.ok ? [found.value.clause.passage.document] : [];
 };
+
+/** The documents of what a source says: of a clause, its passage's; of a norm, its portion's where one is named, else
+ *  those of all its text that stand in the record. None for a norm whose text isn't held, or is no more: what is said of
+ *  that is the member's own. */
+function sourceIn(state: ObligationsState, ctx: CallContext, source: ProposedSource): readonly string[] {
+  if (source.kind === "clause") return clauseIn(state, ctx, source.clause);
+  if (source.kind !== "norm" && source.kind !== "court") return [];
+  if (source.path !== null) {
+    const portion = portionOf(state.norms, ctx, source.norm, source.path);
+    return portion.ok ? [portion.value.passage.document] : [];
+  }
+  const norm = normOf(state.norms, ctx, source.norm);
+  return norm.ok
+    ? norm.value.passages
+        .map(({ passage }) => passage.document)
+        .filter((document) => bundleHeld(state.record, document as Id<string>))
+    : [];
+}
 
 /** The document a money fact was read from, or the fact it was taken from; none for one of a table, whose document only
  *  `substrate/datasets` knows. */
@@ -31,23 +51,23 @@ function factIn(state: ObligationsState, ctx: CallContext, id: string): readonly
   return "fact" in source ? factIn(state, ctx, source.fact) : [];
 }
 
-/** The documents behind a version's clause and money facts, each once for each. */
+/** The documents behind a version's source and money facts, each once for each. */
 export function behindOf(
   state: ObligationsState,
   ctx: CallContext,
   { source, performance }: Pick<ObligationFields | ObligationsProposal["fields"], "source" | "performance">,
   version: number,
 ): readonly Behind[] {
-  const clauses = source.kind === "clause" ? clauseIn(state, ctx, source.clause) : [];
+  const said = new Set(sourceIn(state, ctx, source));
   const facts = new Set(performance.moneyFacts.flatMap((fact) => factIn(state, ctx, fact)));
   return [
-    ...clauses.map((document) => ({ version, document, by: "clause" as const })),
+    ...[...said].map((document) => ({ version, document, by: "source" as const })),
     ...[...facts].map((document) => ({ version, document, by: "fact" as const })),
   ];
 }
 
 /** The documents of the passages that a value names, wherever in it they stand. */
-function documentsIn(value: unknown): readonly string[] {
+export function documentsIn(value: unknown): readonly string[] {
   if (Array.isArray(value)) return value.flatMap(documentsIn);
   if (!isObject(value)) return [];
   const own = typeof value.document === "string" ? [value.document] : [];
@@ -69,17 +89,20 @@ function attestedIn(
 }
 
 /** The documents that the days told in an occurrence's derivation were read from, beside those that the obligation itself
- *  names: that of its event's day; and, of whether its source is in force, those of the norm's bounds, of the day it is
+ *  names: that of its event's day, or those that a trigger source names for its item; and, of whether its source is in force, those of the norm's bounds, of the day it is
  *  known through, and of the clauses that state the contract's period. */
 export function daysFrom(
   state: ObligationsState,
   ctx: CallContext,
+  obligation: string,
   { source }: ObligationFields,
   { trigger, derivation }: Pick<Occurrence, "trigger" | "derivation">,
-  { governing }: Pick<Rests, "governing">,
+  { governing, triggerSource }: Pick<Rests, "governing" | "triggerSource">,
 ): readonly Id<string>[] {
   const from: string[] = [];
   if (trigger.kind === "event" && governing != null) from.push(...attestedIn(state, ctx, trigger.ref, governing));
+  if (trigger.kind === "source" && triggerSource !== null)
+    from.push(...(itemOf(state, ctx, obligation, triggerSource, trigger.ref).item?.documents ?? []));
   const { sourceInForce } = derivation;
   if ("answer" in sourceInForce) {
     from.push(...documentsIn(sourceInForce.answer.reason));

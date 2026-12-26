@@ -92,21 +92,28 @@ export const Cases = casesObject({
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
   // canon:p80hn5 — A fact from a public document follows that document's visibility
-  "a parameter keeps its value once the document it cites is expunged, and says that its source is gone to whoever could see it, until it is stated again":
+  "a parameter states nothing once the document it cites is expunged, and says that its source is gone to whoever could see it, until it is stated again":
     async (s) => {
       const w = await world(s);
       const cites = { passage: onPage(document(w, true), 47) };
       const contract = await entity(w, "contract", "Paving contract");
       const check = "change_orders_against_award";
-      const share = (of: unknown) =>
-        wrote(w, stateCheckParameter, { check, name: "share", value: "10%", cites: of, contract: null });
+      const share = (of: unknown, value = "47.17%") =>
+        wrote(w, stateCheckParameter, { check, name: "share", value, cites: of, contract: null });
+      await share({ memberWord: "The charter's earlier limit." }, "10%");
       await share(cites);
-      await wrote(w, defineDetector, detector(cites));
-      const kept = () =>
+      await wrote(w, defineDetector, {
+        ...detector(cites),
+        parameters: [{ name: "share", value: "0.4713", cites }],
+      });
+      const kept = (words = ["page 47", "0.4713", "0.4717"]) =>
         [...s.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'")]
           .map(({ name }) => String(name))
           .filter((name) => name.includes("substrate_money_sums"))
-          .filter((name) => JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes("page 47"));
+          .filter((name) => {
+            const rows = JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]);
+            return words.some((one) => rows.includes(one));
+          });
       const read = async (ctx = w.ctx.ann) => {
         const [found] = await looked(w, detectors, {}, ctx);
         const one = (await looked(w, contractChecks, { contract, chosen: null }, ctx)).find((of) => of.check === check);
@@ -117,11 +124,11 @@ export const Cases = casesObject({
         };
       };
       const [value] = (await read()).parameters?.[0] ?? [];
-      const why = "no_award_held";
-      const gone = { parameters: [[value, { sourceGone: true }]], why, gone: true };
-      const untold = { parameters: [[value, null]], why, gone: undefined };
+      const why = "no_threshold_stated";
+      const gone = { parameters: [[null, { sourceGone: true }]], why, gone: true };
+      const untold = { parameters: [[null, null]], why, gone: undefined };
       await expunged(w, cites.passage.document, { ground: "confidential" });
-      assert.deepEqual(await read(), untold);
+      assert.deepEqual(await read(), { parameters: [[value, null]], why: "no_award_held", gone: undefined });
       w.holds.stands = true;
       await fireOnce(w);
       assert.equal(kept().length, 2);
@@ -133,6 +140,7 @@ export const Cases = casesObject({
       assert.deepEqual([await read(), await read(w.ctx.bo)], [gone, untold]);
       assert.deepEqual(moneySumsExpungedUnderHold(w.sums, null, 10).expunged, []);
       await share({ memberWord: "The charter's limit." });
-      assert.equal((await read()).gone, undefined);
+      const { why: next, gone: said } = await read();
+      assert.deepEqual([next, said], ["no_award_held", undefined]);
     },
 });

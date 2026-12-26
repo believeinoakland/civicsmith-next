@@ -77,6 +77,14 @@ export const goneOf = ({ record, time }: SumsState, document: Id<string>): HeldC
   expunged: { document, limitedTo: purgedBundle(record, document) ? [[]] : limitedTo(time, document) },
 });
 
+/** Whether what a parameter cites is a document since expunged: from when that is marked, whatever keeps the passage here a
+ *  while. The value was read there too, so none is stated any more. */
+// canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
+export const isSourceGone = (state: SumsState, cites: HeldCites): boolean =>
+  "expunged" in cites ||
+  ("passage" in cites &&
+    state.rows(sql`SELECT document FROM ${EXPUNGED.gone} WHERE document = ${cites.passage.document}`).length > 0);
+
 /** What a parameter cites as the call sees it: nothing where it may not see the document, or could not. That the source is
  *  gone is told from when the document is marked, whatever keeps the passage here a while. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
@@ -86,8 +94,7 @@ export function citesSeen(state: SumsState, ctx: CallContext, cites: HeldCites):
   if ("passage" in cites) {
     const document = cites.passage.document as Id<string>;
     if (heldAndVisible(state.record, ctx, document).ok) return cites;
-    const isMarked = state.rows(sql`SELECT document FROM ${EXPUNGED.gone} WHERE document = ${document}`).length > 0;
-    return isMarked ? citesSeen(state, ctx, goneOf(state, document)) : null;
+    return isSourceGone(state, cites) ? citesSeen(state, ctx, goneOf(state, document)) : null;
   }
   const { document, limitedTo: to } = cites.expunged;
   return seenOrGone(state.time, ctx, document, to) ? { sourceGone: true } : null;

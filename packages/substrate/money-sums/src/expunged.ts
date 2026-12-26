@@ -1,7 +1,7 @@
 // What this package does once a document is expunged, by the consumer that `kernel/passages` makes (`whenExpunged`). A
-// parameter keeps its value, which a member stated and a check or a detector goes by, and loses the passage; whoever
-// could see the document is told that its source is gone. What a detector noticed goes by its next run, which money's
-// facts of the document bring on. Nobody is told: no answer moves but that one, which is told as it is read.
+// parameter loses its value and the passage, both read there, and stands as one that states nothing: a check or a detector
+// that goes by it is undetermined for want of a threshold, and whoever could see the document is told that its source is
+// gone. What a detector noticed goes by its next run, which the mark brings on here, and money's facts of the document do.
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import { despiteHold, type ExpungedDocument, whenExpunged } from "@civicsmith/kernel-passages";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
@@ -13,7 +13,7 @@ import type { HeldParameter } from "./detectors.ts";
 import { must } from "./outcome.ts";
 import { json, text } from "./shapes.ts";
 import { runIn, SumsState } from "./state.ts";
-import { CHECK_PARAMETER, DETECTOR_VERSION, EXPUNGED } from "./tables.ts";
+import { CHECK_PARAMETER, DETECTOR_VERSION, DETECTORS_RUN, EXPUNGED } from "./tables.ts";
 
 /** Before money's own (33) and time's (35), and after that of every package that rests on this one. */
 const PHASE = 31;
@@ -29,7 +29,11 @@ const heldOf = (tx: Transaction, documents: readonly Id<string>[]): readonly Id<
 const citedBy = (document: string): Statement =>
   sql`SELECT * FROM ${DETECTOR_VERSION} v WHERE EXISTS (SELECT 1 FROM json_each(v.parameters) p WHERE json_extract(p.value, '$.cites.passage.document') = ${document}) ORDER BY detector, version`;
 
-/** Writes each such version anew under its own key without the passage: its values, who defined it and when stand. */
+/** Makes another run of the detectors due. */
+const runAnew = (tx: Transaction): unknown => runIn(tx, sql`UPDATE ${DETECTORS_RUN} SET defined = 1`);
+
+/** Writes each such version anew under its own key without the passage and what was read there: who defined it, when, and
+ *  its other parameters stand. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:7078en — A detector is data-defined and carries its denominator and its cited derivation
 function takeFromVersions(state: SumsState, tx: Transaction, expunged: ExpungedDocument): void {
@@ -39,7 +43,7 @@ function takeFromVersions(state: SumsState, tx: Transaction, expunged: ExpungedD
     must(expunge(tx, DETECTOR_VERSION, key, ground, by, hold), "an expunging of what a parameter cites");
     const parameters = json<readonly HeldParameter[]>(row.parameters).map((one) =>
       "passage" in one.cites && one.cites.passage.document === document
-        ? { ...one, cites: goneOf(state, document) }
+        ? { ...one, value: null, cites: goneOf(state, document) }
         : one,
     );
     must(
@@ -47,6 +51,8 @@ function takeFromVersions(state: SumsState, tx: Transaction, expunged: ExpungedD
       "a detector's version without what its parameter cited",
     );
   }
+  // One purged by the time it is marked is not asked of as it is.
+  runAnew(tx);
 }
 
 /** The consumer `money-sums-expunged`. */
@@ -62,10 +68,14 @@ export const moneySumsExpunged = (state: SumsState): ConsumerSpec =>
     phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
     tables: EXPUNGED,
     held: (tx, _ctx, documents) => heldOf(tx, documents),
+    // What was found by a threshold that is no more is found anew.
+    marks: (tx, _ctx, documents) => {
+      if (documents.some((document) => runIn(tx, citedBy(document)).length > 0)) runAnew(tx);
+    },
     remove: (tx, _ctx, { document }) => {
       runIn(
         tx,
-        sql`UPDATE ${CHECK_PARAMETER} SET cites = ${canonicalJson(goneOf(state, document) as never)} WHERE json_extract(cites, '$.passage.document') = ${document}`,
+        sql`UPDATE ${CHECK_PARAMETER} SET value = 'null', cites = ${canonicalJson(goneOf(state, document) as never)} WHERE json_extract(cites, '$.passage.document') = ${document}`,
       );
     },
     under: [],

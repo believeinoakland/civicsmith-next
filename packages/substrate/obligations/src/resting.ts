@@ -18,7 +18,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import { factsOutside } from "@civicsmith/substrate-money";
 import { eventsOutside } from "@civicsmith/substrate-time";
 import type { ObligationFields, Obligations, ObligationsProposal, OccurrenceTrigger } from "../contract.ts";
-import { areGone, seenBy } from "./held.ts";
+import { areGone, isSaidStill, seenBy } from "./held.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { ObligationsState } from "./state.ts";
 import { MATCH, OBLIGATION, PROPOSAL, TRANSITION, USE_LINK, VERSION } from "./tables.ts";
@@ -48,6 +48,8 @@ class Outside {
    *  record doesn't find is seen by nobody. */
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   seenBy(obligation: string): readonly (StandsOutside | null)[] {
+    const [row] = this.#state.rows(sql`SELECT behind FROM ${OBLIGATION} WHERE id = ${obligation}`);
+    if (row !== undefined && !isSaidStill(this.#state, row)) return ["hidden"];
     return this.#state
       .rows(sql`SELECT fields FROM ${VERSION} WHERE obligation = ${obligation}`)
       .flatMap((row) => this.#named(json<ObligationFields>(row.fields)));

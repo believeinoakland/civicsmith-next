@@ -304,6 +304,27 @@ export const Cases = casesObject({
         proposal: await proposed(),
         taken: { uptake: "as_proposed" },
       });
+      const other = captured(w);
+      const second = { ...proposal, from: page(other, 1), why: "The frost page tells it." };
+      const { obligation: beside } = await wrote(w, acceptObligationsProposal, {
+        proposal: value(await act(w, proposeToObligations, { request: null, proposal: second }, w.ctx.assistant))
+          .proposal,
+        taken: { uptake: "as_proposed" },
+      });
+      const bylaw = await norm(w, { citation: "P.E.B.L. § 31" });
+      const text = bylaw.passages[0]?.passage.document;
+      assert.ok(text !== undefined);
+      const swept = await declared(w, fields(office, bylaw, { performance: performing("sweep the quay") }));
+      w.fakes.proceedings.set(office, []);
+      const pleaded = await declared(w, fields(office, n, { matter: { proceeding: office } }));
+      const later = captured(w);
+      const twice = await declared(
+        w,
+        fields(office, n, {
+          performance: performing("pay the levy", [await paidIn(w, office, doc)]),
+          exceptions: [{ words: "but in a flood", cites: page(later, 8) }],
+        }),
+      );
       const { document: terms, contract, clause } = await contractClause(w);
       const source = { kind: "clause", clause, contract };
       const under = await declared(w, fields(office, n, { source, performance: performing("keep the berth") }));
@@ -336,7 +357,7 @@ export const Cases = casesObject({
           .filter((name) => name.includes("substrate_obligations"))
           .filter((name) => JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes(words));
       const words = ["page 7", "page 8", "Page eight", "in a frost", "Clause 77", "winter notice", "keep the berth"];
-      words.push("2026-02-05", "2026-02-03", key);
+      words.push("The frost page", "sweep the quay", "2026-02-05", "2026-02-03", key);
       for (const text of words) assert.notDeepEqual(kept(text), [], text);
       const days = async () =>
         (
@@ -347,10 +368,10 @@ export const Cases = casesObject({
       const { next } = obligationsChangedAfter(w.obligations, null, 500);
       const told = () => obligationsChangedAfter(w.obligations, next, 500).changes;
       const withdrawn = () => told().flatMap((one) => (one.did === "withdrawn" ? [one.obligation] : []));
-      for (const one of [doc, terms, minutes]) await expunged(w, one, { ground: "confidential" });
+      for (const one of [doc, terms, minutes, text]) await expunged(w, one, { ground: "confidential" });
       w.litigation.stands = true;
       await firePass(w);
-      const gone = [cited, under, paying].sort();
+      const gone = [cited, beside, swept, twice, under, paying].sort();
       assert.deepEqual(withdrawn(), gone, "told at once, whatever a hold keeps");
       assert.deepEqual(
         told().map((one) => one.obligation),
@@ -362,7 +383,12 @@ export const Cases = casesObject({
       w.clock.set(w.clock.now() + 86_400_000);
       await firePass(w);
       for (const text of words) assert.deepEqual(kept(text), [], text);
-      assert.deepEqual(withdrawn(), gone, "each is told once");
+      await expunged(w, later, { ground: "confidential" });
+      w.fakes.proceedings.delete(office);
+      at(w, "2026-06-03T12:00:00Z");
+      await firePass(w);
+      assert.deepEqual(kept("in a flood"), []);
+      assert.deepEqual(withdrawn(), [...gone, pleaded], "each once, and one whose matter alone is held no more");
       assert.notDeepEqual(kept("It froze that day."), [], "a member's own reason stays");
       assert.deepEqual(await days(), ["2026-02-10"], "recorded anew from what is left");
       const asked = { entity: office, as: "obligor", modalities: null, at: "2026-06-01", withdrawn: true };

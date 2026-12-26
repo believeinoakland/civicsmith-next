@@ -9,7 +9,7 @@ import { must } from "./outcome.ts";
 
 const created = (statements: Migration["statements"]): readonly Migration[] => [{ step: 1, statements }];
 
-/** A step that adds one column of text. */
+/** A step that adds columns. */
 const adding = (step: number, statements: Migration["statements"]): Migration => ({ step, statements });
 
 const table = (
@@ -26,8 +26,9 @@ const table = (
 
 /** Every obligation: its id; its current version; the columns its reads look it up by (modality, obligor, obligee,
  *  enforcer, the matter and the norm it commits its obligor to, kept to the current version); who adopted it, when and the clause they named; the
- *  proposal it was adopted from, with who proposed it, whether the machine did and why; its withdrawal; and the documents
- *  its versions rest on without naming them (`behind`, as `Behind` of `behind.ts` in JSON). */
+ *  proposal it was adopted from, with who proposed it, whether the machine did and why; its withdrawal; the documents
+ *  its versions rest on without naming them (`behind`, as `Behind` of `behind.ts` in JSON); and whether the feed told that
+ *  nobody is answered it any more (`gone`). */
 // canon:bkq93g — There is one obligation object, and no second home for the same idea exists anywhere
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
 export const OBLIGATION = table(
@@ -42,7 +43,12 @@ export const OBLIGATION = table(
     sql`CREATE INDEX ${t}_by_enforcer ON ${t} (enforcer, id)`,
     sql`CREATE INDEX ${t}_by_matter ON ${t} (matter, id)`,
     sql`CREATE INDEX ${t}_by_commits_to ON ${t} (commits_to, id)`,
-  ]).concat(adding(2, (t) => [sql`ALTER TABLE ${t} ADD COLUMN behind TEXT`])),
+  ]).concat(
+    adding(2, (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN behind TEXT`,
+      sql`ALTER TABLE ${t} ADD COLUMN gone INTEGER NOT NULL DEFAULT 0`,
+    ]),
+  ),
 );
 
 /** Every version of every obligation, kept whole: its fields (as JSON), the passages it cites that the record could not

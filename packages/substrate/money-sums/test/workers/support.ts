@@ -624,9 +624,9 @@ export const onPage = (document: string, page = 1): CitedPassage =>
 /** A period of one day in the town's zone. */
 export const day = (value: string) => ({ period: { value, precision: "day", zone: ZONE }, fiscal: null });
 
-/** A single figure's value, or `null` for a range. */
-export const valueOf = (figure: { readonly value?: string } | object): string | null =>
-  "value" in figure && typeof figure.value === "string" ? figure.value : null;
+/** A single figure's value, or `null` for a range, or for none. */
+export const valueOf = (figure: { readonly value?: string } | object | null): string | null =>
+  figure !== null && "value" in figure && typeof figure.value === "string" ? figure.value : null;
 
 /** A fact's arguments: a paid actual payment of $1,000.00 on the cash basis, in March 2026's first day, from page 1 of
  *  the document given, typed by a member; the fields given replace these. */

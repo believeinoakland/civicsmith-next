@@ -10,7 +10,7 @@ import { type AsJson, entityOf } from "@civicsmith/substrate-entities";
 import { type CitationRefused, hypothesisNamed } from "@civicsmith/substrate-money";
 import type { CheckParameter, Detector, DetectorId, Population } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
-import { citesSeen, documentsInUse, type HeldCites, readCites } from "./citations.ts";
+import { citesSeen, documentsInUse, type HeldCites, isSourceGone, readCites } from "./citations.ts";
 import {
   MONEY_KINDS,
   oneOf,
@@ -73,7 +73,11 @@ const detectorView = (state: SumsState, ctx: CallContext, row: Row): Detector =>
   label: text(row.label),
   population: json<Population>(row.population),
   condition: json<AsJson<Recipe>>(row.condition),
-  parameters: json<HeldParameter[]>(row.parameters).map((one) => ({ ...one, cites: citesSeen(state, ctx, one.cites) })),
+  parameters: json<HeldParameter[]>(row.parameters).map((one) => ({
+    ...one,
+    value: isSourceGone(state, one.cites) ? null : one.value,
+    cites: citesSeen(state, ctx, one.cites),
+  })),
   denominator: text(row.denominator),
   derivation: text(row.derivation),
   shipped: Number(row.shipped) === 1,

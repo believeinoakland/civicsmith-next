@@ -243,8 +243,9 @@ export type RegistrationRefused = "registration_refused";
  *  any number of events is whole and no firing is long; an event it has not come to yet, or could not read, gets no
  *  transition, no "Noticed" and no live deadline until it does, while members' reads still derive it, and
  *  `occurrencesOf` says so as `transitions` unread) and `obligations-expunged` (once a document is expunged, it takes out
- *  what was read from it, which nobody is shown by then: of an obligation that cites it, by a passage, its matter or its
- *  clause, all but who did what to it, when and why; and each recorded change with a day read there); registers its work kinds (a proposed obligation, a proposed power)
+ *  what was read from it, which nobody is shown by then: of an obligation that cites it, by a passage or its matter, or
+ *  whose source's text it is, a clause's or a norm's, all but who did what to it, when and why; and each recorded change
+ *  with a day read there); registers its work kinds (a proposed obligation, a proposed power)
  *  with `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:7sqce2 — An office's powers are among what the one exploration walks, each hop cited and graded
@@ -322,12 +323,15 @@ export type TriggerAsk = {
 };
 
 /** One item of a trigger source that sets an occurrence running: its id (the source's own), its date (`null` when
- *  placed nowhere), its label and, where the source states one, the grade of how that date was established. */
+ *  placed nowhere), its label and, where the source states one, the grade of how that date was established. `documents`
+ *  names each document that the date or the label was read from, left out only where there is none: a change recorded with
+ *  them goes once one of these is expunged. */
 export type TriggerItem = {
   readonly ref: Id<string>;
   readonly when: AsJson<DateTime> | null;
   readonly label: string | null;
   readonly grade?: Grade;
+  readonly documents?: readonly Id<string>[];
 };
 
 /** A source of triggers: takes the call's context and what is asked, and answers its items in the window, or the one
@@ -521,7 +525,8 @@ export type FocusRefused = "focus_refused";
 export type HypothesesUnreadable = "hypotheses_unreadable";
 /** The caller is not a member acting in their own session; a machine is refused here. */
 export type NotAMember = "not_a_member";
-/** No obligation has that id, or the call's sight may not see it. */
+/** No obligation has that id, or the call's sight may not see it, or the document that the text of its source stood in is
+ *  held no more: a norm is still answered then, and an obligation adopted from that text says what it said. */
 export type ObligationUnknown = "obligation_unknown";
 /** The obligation is withdrawn. */
 export type ObligationWithdrawn = "obligation_withdrawn";
@@ -1022,10 +1027,9 @@ export const overdueNow: (
 export type ObligationPosition = Branded<number, "ObligationPosition">;
 
 /** What was done to an obligation, and when: it was revised or withdrawn, or a change of an occurrence's state was
- *  recorded, `occurrence` being that occurrence's key and else `null`. One that nobody is answered any more, since a
- *  document it rests on was expunged, is told once as withdrawn, but where it rests on that by a table's money fact alone,
- *  whose document only `substrate/datasets` knows; and an occurrence as a change recorded, where one recorded before went
- *  so. */
+ *  recorded, `occurrence` being that occurrence's key and else `null`. One that nobody is answered any more, since
+ *  something it rests on is held no more, is told once as withdrawn, whether or not it was withdrawn before; and an
+ *  occurrence as a change recorded, where one recorded before went with a document that was expunged. */
 export type ObligationChanged = {
   readonly position: ObligationPosition;
   readonly obligation: ObligationId;

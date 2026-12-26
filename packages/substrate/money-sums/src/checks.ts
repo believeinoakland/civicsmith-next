@@ -32,7 +32,7 @@ import type {
 } from "../contract.ts";
 import { contractOf, inTransaction, isMember } from "./acts.ts";
 import { readChosen } from "./chosen.ts";
-import { citesSeen, documentsInUse, readCites } from "./citations.ts";
+import { citesSeen, documentsInUse, type HeldCites, isSourceGone, readCites } from "./citations.ts";
 import { contractFacts, together } from "./contract-money.ts";
 import { parseContractChecks, parseFlowChecks, parseStateParameter } from "./declare.ts";
 import { eventsRelated } from "./events.ts";
@@ -61,7 +61,8 @@ const CHECK_PARAMETERS: Readonly<Record<AmountCheckName, readonly string[]>> = O
 // ---- parameters ----
 
 /** A parameter's governing statement as the call sees it: the contract's own latest, else the latest for every contract;
- *  never a default. */
+ *  never a default. One whose source is gone governs still, stating nothing, so that none it took the place of comes back
+ *  unsaid. */
 function parameterOf(
   state: SumsState,
   ctx: CallContext,
@@ -83,15 +84,18 @@ function parameterOf(
   return row === undefined ? null : parameterView(state, ctx, row);
 }
 
-const parameterView = (state: SumsState, ctx: CallContext, row: Row): CheckParameter => ({
-  check: text(row.check_name),
-  name: text(row.name),
-  value: json(row.value),
-  cites: citesSeen(state, ctx, json(row.cites)),
-  contract: row.contract === "" ? null : (text(row.contract) as EntityId),
-  by: text(row.author) as CheckParameter["by"],
-  at: text(row.made_at) as Instant,
-});
+function parameterView(state: SumsState, ctx: CallContext, row: Row): CheckParameter {
+  const cites = json<HeldCites>(row.cites);
+  return {
+    check: text(row.check_name),
+    name: text(row.name),
+    value: isSourceGone(state, cites) ? null : json(row.value),
+    cites: citesSeen(state, ctx, cites),
+    contract: row.contract === "" ? null : (text(row.contract) as EntityId),
+    by: text(row.author) as CheckParameter["by"],
+    at: text(row.made_at) as Instant,
+  };
+}
 
 /** A share as stated, as a proportion: `10%` reads as 0.1, `0.1` as itself; for anything else, what is wrong with it. */
 function shareFigure(value: string): Outcome<Figure, "figure_malformed", OffendingItems> {
@@ -196,7 +200,7 @@ const idsIn = ({ facts }: FactsGiven): readonly MoneyFactId[] => facts.map(({ id
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 function judged(
   { check, subject, sides: [first, second], notice }: Asked,
-  share: CheckParameter | null | undefined,
+  share: Figure | null | undefined,
   sums: readonly [Outcome<Figure, AmountCheckUndetermined>, Outcome<Figure, AmountCheckUndetermined>],
   read: readonly MoneyFactId[],
 ): Outcome<Noticed | null, AmountCheckUndetermined> {
@@ -206,7 +210,7 @@ function judged(
   const refused = (share === undefined ? [one, other] : [other, one]).find((sum) => !sum.ok);
   if (refused?.ok === false) return refused;
   if (!one.ok || !other.ok) throw new TypeError("money-sums: a sum was neither given nor refused");
-  const limit = share === undefined ? other.value : multiply(other.value, share.value as Figure);
+  const limit = share === undefined ? other.value : multiply(other.value, share);
   if ("ok" in limit) return refuse(limit.code);
   const relation = relate(one.value, limit);
   if (typeof relation !== "string") {
@@ -246,8 +250,9 @@ const readFor = (state: SumsState, ctx: CallContext, asked: readonly Asked[]): r
 // canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
 function answerOf(state: SumsState, ctx: CallContext, { asked, reading }: Read, chosen: SumChosen): AmountCheck {
   const { check, sides, cut, shareOf } = asked;
-  const share = shareOf === undefined ? undefined : parameterOf(state, ctx, check, "share", shareOf.contract);
-  const isGone = share?.cites != null && "sourceGone" in share.cites;
+  const stated = shareOf === undefined ? undefined : parameterOf(state, ctx, check, "share", shareOf.contract);
+  const share = stated == null ? stated : (stated.value as Figure | null);
+  const isGone = stated?.cites != null && "sourceGone" in stated.cites;
   const measured = { check, chosen, ...(isGone ? { shareSourceGone: true as const } : {}) };
   const none = { ...measured, counted: [], leftOut: [] };
   if (cut) return { ...none, undetermined: "concerning_events_cut", waitsOn: [], suggested: null };
