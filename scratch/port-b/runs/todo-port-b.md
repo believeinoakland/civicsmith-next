@@ -31,3 +31,14 @@
 - g2: last mend (event_moved; notes back as on main, flaw n21zcw8gs to be mended after S by its norms item: assign to S's follow-up). Then I read the diff, push, PR. S must NOT wait for g2 if g2 is late (it only shares the tools/world file).
 - 876 landed (E+N). Offered Arch: U nrbh5qnw7 (slice/docket-signing), V n21zcw8gs (slice/determinations, after S)
 - Arch assigned both: V n21zcw8gs right after S; U nrbh5qnw7 (small-u, claude/sm-22-u) started 15:48. Max 5 workers.
+- g2 read by me OK (1957f6061); needs a notice on Stirred (moved-and-back corner), then PR after 880 (Port 22, substrate/time) is in; merge main first and recheck
+- notice on Stirred: nn1h913mj, in body.md. Waiter b86mt8ibe: way free -> merge main, check, push, PR for g2
+- Arch 15:54: (1) the six flaws of 15:50 (interpretation 4, citing 1, datasets 1) + n21zcw8gs: ONE unit V after S, one rule one place, list every reader first. (2) small-r2 build cache, started
+- Q=881 waits for 880 (hold.sh). Question q6r65kz10 raised.
+- Arch: X = FEC headings into found/jurisdictions (sp-5.md 'found/jurisdictions, data'), after T lands (same package); OWED.md line on fec.gov out
+- ORDER (Arch, Bob's word to it): what is ready goes; a PR with failed ci or waiting for a mend holds nobody up. Port 22's main chain before ours when both ready; ours: what something waits for, what exposes (S, V), build cache, rest. 881 on its way.
+- 881 merged. g2 = PR 883 on its way
+- V started 16:20: six notices + n21zcw8gs, small-v, claude/sm-22-v on claude/sm-22-s. 882, 883 on their way (m882.log)
+- 883 HELD (Arch): mend nn1h913mj in it: flagged only where the call sees every attestation, else withheld
+- 883: f5d76b884 local; mender tries exact 'between' witnesses to end two leftover limits; then push, PATCH body, auto-merge, merged.sh 883 nn1h913mj
+- 886 (T) held: worker builds signs + FEC headings (X) into it; body-new.md; then I read, push, land, merged.sh 886 nr107z9pb. Q for Bob qa6bjj7rd raised
