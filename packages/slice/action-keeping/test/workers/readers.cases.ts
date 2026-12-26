@@ -166,6 +166,34 @@ export const Cases = casesObject({
       [sent, again],
     );
   },
+  // canon:yref5t — A body's duty to respond is triggered by the team's own request
+  "a duty to decide an appeal is started by the appeal, and one that names no rule by a request of any kind": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env, { jurisdiction: "oakland-alameda" });
+    const office = await entity(w, "office", "Harbour Master");
+    const { document } = await bring(w, "The office answers each request.");
+    const cites = { document, extent: paragraph(0) };
+    const started = async (due: unknown) => {
+      const fields = {
+        ...{ modality: "duty", obligor: office, obligee: null, actingFor: null, commitsTo: null },
+        source: { kind: "recommendation", cites, by: null },
+        performance: { act: "answer", moneyFacts: [], reaches: [] },
+        ...{ due, trigger: { kind: "source", source: "requests_sent" } },
+        ...{ exceptions: [], enforcer: null, observers: [], matter: null, reported: [], delegation: null },
+        ...{ reviews: null, focus: null },
+      };
+      const { obligation } = await w.done("ann", declareObligation, { fields, clause: "each request" });
+      const ask = { obligation, from: "2026-05-01", to: "2026-05-31", ref: null };
+      return value(requestsSent(heldOf(w))(await w.as("bo"), ask)).map(({ ref }) => ref);
+    };
+    const action = await opened(w, office, { kind: "federal_records_request" as never });
+    const request = await recorded(w, action, "sent", "2026-05-01");
+    const appeal = await recorded(w, action, "sent", "2026-05-20", { stage: "reconsideration" });
+    assert.deepEqual(await started({ basis: "rule", rule: "foia_appeal_response", office: null }), [appeal]);
+    assert.deepEqual(await started({ basis: "commitment", date: day("2026-05-30"), cites }), [request]);
+  },
   // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
   // canon:z0917b — Pursuit record
   // canon:htx6k7 — A confidential act is seen inside the team and never in anything published

@@ -1,22 +1,20 @@
-// Whom a case names. A person the record knows is found by any name it holds of them, wherever the case's own words
+// Whom a case names. A person the record knows is found by any name it holds of them, wherever the team's own words
 // stand; what a document says in words quoted from it is that document's.
 import type { CaseDocument } from "@civicsmith/slice-case-document";
-import { entitiesNamed } from "@civicsmith/substrate-entities";
+import { type Entity, entitiesNamed } from "@civicsmith/substrate-entities";
 import type { State } from "./state.ts";
 import { textsOf, type Where } from "./texts.ts";
 
 type Ctx = Parameters<typeof entitiesNamed>[1];
-/** How many words a name has at most: in whatever case it is written, and where its first and last begin as a name does;
- *  and how many signs, in a script that sets no space between words. */
-const NAME = { anyCase: 5, words: 12, signs: 12 } as const;
+/** How many words a name has at most; and how many signs, in a script that sets no space between words. */
+const NAME = { words: 12, signs: 12 } as const;
 /** How many names the registry is asked of at once. */
 const ASKED = 1_000;
 /** The fields of a case in which it doesn't name somebody by its own words: a member credited as they chose, those
- *  named with their basis, what is quoted from a document, a side of a conflict among it, and what a document says of
- *  itself. A claim that is such a side stands in the chain too, and is looked through there. */
+ *  named with their basis, what is quoted from a document, and a side of a conflict among it. A claim that is such a side
+ *  stands in the chain too, and is looked through there. */
 const NOT_ITS_WORDS: ReadonlySet<string> = new Set([
   "people",
-  "materials",
   "passages",
   "sides",
   "publisher",
@@ -25,85 +23,191 @@ const NOT_ITS_WORDS: ReadonlySet<string> = new Set([
   "by",
   "acceptedBy",
 ]);
+/** What the team itself says of a document: why it relies on one that nothing confirms, how a source it withholds knows,
+ *  what shows a document genuine, and why members released a file. The rest is the document's own, or the record's. */
+const SAID_OF_A_DOCUMENT: ReadonlySet<string> = new Set([
+  "selfAttested.reason",
+  "source.knows.words",
+  "source.genuine.who",
+  "source.genuine.how",
+  "releases.reasons",
+]);
 /** Whether a text is the case's own words: not one of those fields, nor what a team is called, nor what is quoted of a
  *  standard. What the team has at stake it says itself. */
 // canon:jvqnp3 — "Never name an individual except in official role" binds only Civicsmith's own voice and published surfaces
 const isItsWords = (path: readonly string[]): boolean =>
-  !path.some((field) => NOT_ITS_WORDS.has(field)) &&
-  (path[0] === "stakes" || !path.includes("team")) &&
-  !(path.at(-1) === "text" && path.includes("standard"));
+  path[0] === "materials"
+    ? SAID_OF_A_DOCUMENT.has(path.slice(1).join("."))
+    : !path.some((field) => NOT_ITS_WORDS.has(field)) &&
+      (path[0] === "stakes" || !path.includes("team")) &&
+      !(path.at(-1) === "text" && path.includes("standard"));
+
+// ---- how a name is written ----
+
 /** A word by its letters alone, so that a possessive's ending, a hyphen and an apostrophe end one. */
 const WORD = /[\p{L}\p{M}\p{N}]+/gu;
 const UNSPACED =
   /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]+$/u;
-/** Whether a word begins as a name does: with a capital, or in a script that has none. */
+const isCapital = (word: string): boolean => /^[\p{Lu}\p{Lt}]/u.test(word);
+/** Whether a word begins as a name does: with a capital, or in a script that has none, or, as Georgian, has them for
+ *  headings alone. */
 const isNamely = (word: string): boolean =>
-  /^\p{Lu}/u.test(word) || (/\p{L}/u.test(word) && word.toLowerCase() === word.toUpperCase());
+  isCapital(word) ||
+  /^\p{Script=Georgian}/u.test(word) ||
+  (/\p{L}/u.test(word) && word.toLowerCase() === word.toUpperCase());
+const wordsOf = (text: string): readonly string[] => text.match(WORD) ?? [];
+/** A name's letters alone, by which two spellings of it are known for one, as the registry knows them: without case,
+ *  spacing and punctuation. An accent tells two names apart, as it does there. */
+const folded = (text: string): string =>
+  text
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "");
 
-/** Every run of words in a text that may be somebody's name, at each place the longest first. One word alone may be
- *  anything's, so it is one only where it begins as a name does. */
+/** Whether a run of words is written as the registry writes a name: each word that begins there with a capital does here
+ *  too. A spelling all in capitals, as a payroll has, says nothing of that, so its last word must. */
+function isWrittenAs(run: string, name: string): boolean {
+  const [words, its] = [wordsOf(run), wordsOf(name)];
+  const isShouted = its.some(isCapital) && name === name.toUpperCase();
+  if (isShouted || words.length !== its.length) return isNamely(words.at(-1) ?? "");
+  return its.every((word, at) => !isCapital(word) || isCapital(words[at] ?? ""));
+}
+
+/** One run of words that may be somebody's name, where it stands in its text, and whether it can be a name as written. */
+type Run = { readonly name: string; readonly from: number; readonly to: number; readonly counts: boolean };
+/** Every run of words in a text that may be somebody's name, at each place the longest first: those that count, with a
+ *  capital among them or in a script that has none; and, with `small`, every other of two words or more. One word alone
+ *  may be anything's, so it is one only where it begins as a name does. */
 // canon:0pq0q9 — The check covers every place a case names someone
-function* namesIn(text: string): Generator<string> {
-  const words = [...text.matchAll(WORD)].map((found) => ({ word: found[0], at: found.index }));
-  for (const [place, { word: first, at }] of words.entries()) {
+function* runsIn(text: string, small: boolean): Generator<Run> {
+  const words = [...text.matchAll(WORD)].map(({ 0: word, index }) => ({ word, at: index, isNamely: isNamely(word) }));
+  for (const [place, first] of words.entries()) {
+    const from = first.at;
     for (let many = NAME.words; many > 1; many--) {
       const last = words[place + many - 1];
-      if (last === undefined || (many > NAME.anyCase && !(isNamely(first) && isNamely(last.word)))) continue;
-      const end = last.at + last.word.length;
-      const run = text.slice(at, end).replace(/\s+/g, " ");
-      yield run;
-      if (text[end] === ".") yield `${run}.`;
+      if (last === undefined) continue;
+      const counts = words.slice(place, place + many).some((one) => one.isNamely);
+      if (!small && !counts) continue;
+      const to = last.at + last.word.length;
+      const name = text.slice(from, to).replace(/\s+/g, " ");
+      yield { name, from, to, counts };
+      if (text[to] === ".") yield { name: `${name}.`, from, to, counts };
     }
-    if (isNamely(first)) yield first;
-    if (UNSPACED.test(first)) {
-      const signs = [...first];
-      for (let from = 0; from < signs.length; from++)
-        for (let many = Math.min(NAME.signs, signs.length - from); many > 1; many--)
-          yield signs.slice(from, from + many).join("");
+    if (first.isNamely) yield { name: first.word, from, to: from + first.word.length, counts: true };
+    if (UNSPACED.test(first.word)) {
+      const signs = [...first.word];
+      const starts = [from];
+      for (const sign of signs) starts.push((starts.at(-1) ?? from) + sign.length);
+      for (let begin = 0; begin < signs.length; begin++)
+        for (let many = Math.min(NAME.signs, signs.length - begin); many > 1; many--)
+          yield {
+            name: signs.slice(begin, begin + many).join(""),
+            from: starts[begin] ?? from,
+            to: starts[begin + many] ?? from,
+            counts: true,
+          };
     }
   }
 }
-const personsNamed = (state: State, ctx: Ctx, names: readonly string[]): readonly string[] =>
-  entitiesNamed(state.given.entities, ctx, names).flatMap(({ id, kind }) => (kind === "person" ? [id] : []));
-/** Each person the record holds under one of these names, with the first of the names that is theirs. */
-function firstNamed(state: State, ctx: Ctx, names: readonly string[]): ReadonlyMap<string, string> {
-  const named = new Map<string, string>();
-  for (let from = 0; from < names.length; from += ASKED) {
-    const page = names.slice(from, from + ASKED);
-    for (const id of personsNamed(state, ctx, page)) {
-      if (named.has(id)) continue;
-      // The registry says whom it holds and not by which text, so the page is halved until one is left.
-      let [low, high] = [0, page.length];
-      while (high - low > 1) {
-        const middle = (low + high) >> 1;
-        if (personsNamed(state, ctx, page.slice(low, middle)).includes(id)) high = middle;
-        else low = middle;
+
+// ---- whom the registry knows by it ----
+
+const personsNamed = (state: State, ctx: Ctx, names: readonly string[]): readonly Entity[] =>
+  entitiesNamed(state.given.entities, ctx, names).filter(({ kind }) => kind === "person");
+/** One person whom a run may mean, and whether it is written as the registry writes them. */
+type Meant = { readonly id: string; readonly isWritten: boolean };
+/** The runs among these that name a person the registry knows, each with whom it may mean. It is asked a page at a time,
+ *  and nothing is kept of a run that names nobody. */
+function namesKnown(state: State, ctx: Ctx, runs: Iterable<string>): ReadonlyMap<string, readonly Meant[]> {
+  const known = new Map<string, readonly Meant[]>();
+  const ask = (page: readonly string[]): void => {
+    for (const { id, label, aliases } of page.length === 0 ? [] : personsNamed(state, ctx, page)) {
+      const names = [label, ...aliases];
+      for (const [run, its] of theirs(state, ctx, page, id, names)) {
+        const isWritten = its.some((name) => isWrittenAs(run, name));
+        known.set(run, [...(known.get(run) ?? []), { id, isWritten }]);
       }
-      named.set(id, page[low] ?? "");
+    }
+  };
+  let page = new Set<string>();
+  for (const run of runs) {
+    if (known.has(run)) continue;
+    page.add(run);
+    if (page.size < ASKED) continue;
+    ask([...page]);
+    page = new Set();
+  }
+  ask([...page]);
+  return known;
+}
+
+/** Which runs of a page are a person's, each with the names it spells. The registry says whom it holds and not by which
+ *  text; where no spelling of theirs tells, each run is asked for by itself, so that nobody it found is passed over. */
+function theirs(state: State, ctx: Ctx, page: readonly string[], id: string, names: readonly string[]) {
+  const spelled = names.map((name) => ({ name, as: folded(name) }));
+  const found = page.flatMap((run): (readonly [string, readonly string[]])[] => {
+    const as = folded(run);
+    const its = spelled.flatMap((one) => (one.as === as ? [one.name] : []));
+    return its.length === 0 ? [] : [[run, its]];
+  });
+  if (found.length > 0) return found;
+  return page
+    .filter((run) => personsNamed(state, ctx, [run]).some((one) => one.id === id))
+    .map((run) => [run, names] as const);
+}
+
+type Named = { readonly name: string; readonly at: Partial<Where> };
+/** Each person whom the case names in its own words, once, where first, and not among those it gives a basis for: those
+ *  whose name is written as the registry writes it, and, with `small`, those of whom it is written in no place so. A name
+ *  that may mean several people is borne out where one of them is; and one within a longer name of somebody's is a part
+ *  of that. */
+function named(state: State, ctx: Ctx, document: CaseDocument, small: boolean) {
+  const texts = textsOf(document).filter(({ path }) => isItsWords(path));
+  const known = namesKnown(state, ctx, eachRun(texts, small));
+  const based = new Set(basedIn(state, ctx, document));
+  const written = new Map<string, Named>();
+  const otherwise = new Map<string, Named>();
+  if (known.size === 0) return { written, otherwise };
+  for (const { text, at } of texts) {
+    // The longest name so far: whatever begins within it and ends no later is a part of it.
+    let whole = { from: -1, to: -1 };
+    for (const { name, from, to, counts } of runsIn(text, small)) {
+      const meant = (known.get(name) ?? []).map((one) => ({ ...one, isWritten: counts && one.isWritten }));
+      const isPart = to < whole.to || (to === whole.to && from > whole.from);
+      if (meant.length === 0 || isPart) continue;
+      const isWritten = meant.some((one) => one.isWritten);
+      if (isWritten && to > whole.to) whole = { from, to };
+      if (meant.some(({ id }) => based.has(id))) continue;
+      for (const { id, isWritten: is } of meant) {
+        const found = is ? written : otherwise;
+        if ((is || !isWritten) && !found.has(id)) found.set(id, { name, at });
+      }
     }
   }
-  return named;
+  return { written, otherwise };
+}
+function* eachRun(texts: readonly { readonly text: string }[], small: boolean): Generator<string> {
+  for (const { text } of texts) for (const { name } of runsIn(text, small)) yield name;
+}
+/** Everyone the names may mean that the case gives a basis for. */
+function basedIn(state: State, ctx: Ctx, { people }: CaseDocument): readonly string[] {
+  const names = people.map(({ name }) => name);
+  const pages = Array.from({ length: Math.ceil(names.length / ASKED) }, (_, at) =>
+    names.slice(at * ASKED, (at + 1) * ASKED),
+  );
+  return pages.flatMap((page) => personsNamed(state, ctx, page).map(({ id }) => id));
 }
 
 /** Each person whom the case names in its own words and not among those it gives a basis for, once, where first. */
 // canon:0pq0q9 — The check covers every place a case names someone
 // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
-export function namedWithoutBasis(
-  state: State,
-  ctx: Ctx,
-  document: CaseDocument,
-): readonly { readonly name: string; readonly at: Partial<Where> }[] {
-  const places = new Map<string, Partial<Where>>();
-  for (const { text, at, path } of textsOf(document)) {
-    if (!isItsWords(path)) continue;
-    for (const name of namesIn(text)) if (!places.has(name)) places.set(name, at);
-  }
-  const based = firstNamed(
-    state,
-    ctx,
-    document.people.map(({ name }) => name),
-  );
-  return [...firstNamed(state, ctx, [...places.keys()])].flatMap(([id, name]) =>
-    based.has(id) ? [] : [{ name, at: places.get(name) ?? {} }],
-  );
+export const namedWithoutBasis = (state: State, ctx: Ctx, document: CaseDocument): readonly Named[] => [
+  ...named(state, ctx, document, false).written.values(),
+];
+/** Each person whom the case may name in words that don't count as their name, as in small letters, and whom it names
+ *  nowhere else: whether it does, a reader judges. */
+// canon:277yj4 — Every person a case names has a recorded basis, checked before publication
+export function smallNames(state: State, ctx: Ctx, document: CaseDocument): readonly Named[] {
+  const { written, otherwise } = named(state, ctx, document, true);
+  return [...otherwise].flatMap(([id, one]) => (written.has(id) ? [] : [one]));
 }

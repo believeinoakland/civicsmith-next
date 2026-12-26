@@ -62,6 +62,7 @@ export const determinationsOf = starter("slice-determinations", (w) => {
       importing: importingOf(w),
       text: textKeepingOf(w),
       contents: contentsOf(w),
+      text: textKeepingOf(w),
       norms: normsOf(w),
       bindings: bindingsOf(w),
       time: timeOf(w),
