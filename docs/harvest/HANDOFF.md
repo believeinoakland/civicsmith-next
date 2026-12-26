@@ -1,83 +1,69 @@
 # Civicsmith re-architecture: handoff
 
-As of 26 December 2026, 08:35 UTC, by Port #21 (`session_01RAN5ejo7mHJp7qf4ztwgAs`, depth 15), the last porting session of its account. Bob, typed to it that day at about 06:45 UTC: "Complete the development work that has already started then stop so that development can be moved to another account." The next is Port #22, on another account. **This is one page, replaced whole each time;** never add a second "Now" section. It carries where the work stands and the queue, and no rule of process (488).
+As of 26 December 2026, 17:25 UTC, by Port #22 (`session_018Bhceer4LJ92To82zpmQx6`, depth 16). Bob asked for a refresh while Port #22 finishes what it runs: Port #23 starts beside it, in its own container. **This is one page, replaced whole each time;** never add a second "Now" section. It carries where the work stands and the queue, and no rule of process (488).
 
-**Nothing runs, and nothing is left to land by itself.** No other pull request of the port's was open when this was written. Every branch is on GitHub. Newer than this page, where it says something else, is `scratch/p21/runs/todo-p21.md` on the branch `claude/p21-scratch`; `todo-p20.md` and `graph.md` there are older than both.
+Newer than this page, where it says something else, is `scratch/p22/runs/todo-p22.md` on the branch `claude/p22-scratch`, saved every 20 minutes.
 
 ## Where the work stands
 
-`main` holds every pull request up to 862, but 407 and 410, the old docket's, which are closed unmerged. **Waves 1 to 11 are complete. Of the 38 pieces of waves 8 to 14, 29 are on `main` and 9 are written on branches. Of the ten pieces beside them, 3 are on `main`, 3 are written, and 4 aren't begun:** `counsel-packets`, `plans`, `plan-replies`, `assistant`. What each wave holds: [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md).
+`main` holds every pull request up to 895 but 883 and 888, which are Port B's and open. Waves 1 to 12 are complete. Landed by Port #22: 868 (determinations), 870, 871, 873, 875, 880 (units A, C, F, D, I), 887 (projects), 895 (case-checks).
 
-**Every branch that is written and not on `main`.** "Joined" means started in `app/plane`, with nothing standing in for a package beneath; "checked", read blind and mended. All commands run in `runs/`; "`land`" is `python3 land.py <run> <unit> land`, "`join <n>`" is `python3 pieces-on.py <run> <unit> build <n>`, which goes on to the check by itself. Each needs its worktree first ("To take the runs over").
+**Port #22 still runs these, and Port #23 touches none of them until it is handed over.** Each is handed over when `todo-p22.md` says `HANDED OVER: <branch>`; what Port #22 lands itself, GitHub shows as merged.
 
-| Branch, commit | State | Waits for | Goes on by |
-|---|---|---|---|
-| `claude/six-determinations` `0f972954c` | joined, checked | nothing | `land`: `six-pieces-3-determinations` `six-determinations` |
-| `claude/six-success-records` `ead1ea4e4` | joined, checked | determinations, unit B | `land`: `six-pieces-3b-success-records` `six-success-records` |
-| `claude/dt-1` `e62b4b4f7` | checked, but its last commit is read by nobody | unit B, made on it | lands within success-records |
-| `claude/w14-action-keeping` `2779d651d` | joined, checked | success-records | `land`: `wave14-pieces-2-action-keeping` `w14-action-keeping` |
-| `claude/w14-action` `4fda46c29` | joined, checked | action-keeping, unit A | `land`: `wave14-pieces-3-action` `w14-action` |
-| `claude/w13-case-checks` `746e7b9d4` | not joined, not checked | nothing | `SAY="$(cat say-w13-checks.txt say-w13-checks-2.txt say-w13-checks-3.txt say-w13-checks-4.txt)" python3 start.py wave13-pieces-4-join` |
-| `claude/w13-case-preparation` `18f292a86` | not joined, not checked | case-checks joined | `join 2`: `wave13-pieces-5-case-preparation` `w13-case-preparation` |
-| `claude/w12-projects` `c45df1b5d` | joined, not checked | nothing | `SAY="…" python3 land.py wave12-pieces-5-projects w12-projects check` |
-| `claude/w14-litigation-holds` `5b7ea5d33` | not joined, not checked | case-preparation joined; to land, action and unit C | `join 2`: `wave14-pieces-4-litigation-holds` `w14-litigation-holds` |
-| `claude/w14-action-dates` `41a9f7828` | not joined, not checked | litigation-holds joined, unit A | `join 2`: `wave14-pieces-5-action-dates` `w14-action-dates` |
-| `claude/six-case-signing` `871002810` | not joined, not checked | case-preparation joined, projects checked | `join 2`: `six-pieces-4-case-signing` `six-case-signing` |
-| `claude/six-escalation` `f9121bbee` | not joined, not checked | action-dates joined, determinations | `join 3`: `six-pieces-6-escalation` `six-escalation` |
-| `claude/six-filings` `b451e6147` | not joined, not checked | action-dates joined | `join 5`: `six-pieces-5-filings` `six-filings` |
+| Branch | What runs | Then |
+|---|---|---|
+| `claude/w13-case-preparation` | its landing | Port #22 lands it |
+| `claude/six-success-records`, with `claude/sm-22-b` and `claude/dt-1` in it | meets case-checks, mends `nhycx3q0h`; blind check; landing | Port #22 lands it, after case-preparation or before |
+| `claude/sm-22-k` | unit K with unit Q (`nqfe2g4ne`); its landing | Port #22 lands it |
+| `claude/sm-22-l` | unit L: being mended after its check | handed over for M |
+| `claude/w14-action-dates` | being mended after its check | handed over |
+| `claude/six-case-signing` | being joined, then checked and mended | handed over |
+| `claude/six-escalation` | the same | handed over |
+| `claude/six-filings` | the same, checked in halves | handed over |
 
-What each still needs, step by step, is in its `left.md`: `scratch/p21/wave<N>-pieces/<unit>/` or `scratch/p21/six-pieces/<unit>/`; of `dt-1`, `scratch/p21/units/small-p20-10/dt-1/`. Read the first page before each start.
+**Port #23's from the start:** `claude/w14-action-keeping`, `claude/w14-action`, `claude/w14-litigation-holds` (joined, checked, mended, pushed; `pr.md` ready), `claude/sm-22-j` (unit J, finished, 6e2a7ee8e), unit M, and the four pieces that aren't begun.
 
 ## The order of work
 
 A technical order, which the dependencies force; what is built when is Bob's to say.
 
-**1. Side by side, at once.** Six jobs:
+**The load.** Port #22 ran nine units at once on four processors and 16 GB: the load stood at 20 to 34, Biome was killed for memory eight times, tests failed falsely on storage timeouts, and jobs of twenty minutes took an hour. So: **at most five units at once, of which at most two are joining, mending or landing** (those run suites); the others write or read. Start the next only when one ends. Look at `uptime` and `free -g` before each start: at a load above 10, or with less than 5 GB free, start nothing.
 
-- **Unit A, first of all,** in `substrate/calendar`: an item `progressionOf(calendar, key)` that answers a flow's current stages at once, or refuses `progression_unknown`. Without it `slice/action` refuses every proposal of what a request seeks.
-- **Unit B,** made from `claude/dt-1` with `main` merged in: `n0cd7hk4d` (`slice/import`: nothing tells that a publisher's stake was read otherwise, then as before) and `nehfdky7q` (`substrate/norm-binding`: nor whose binding was withdrawn). In `slice/determinations` it also puts the office's mark, one line ([`fl21-1.md`](../engineering/slices/port/owed/fl21-1.md)), and sees to the pin of a norm. Its blind checker also reads `e62b4b4f7`.
-- **Unit C,** which litigation-holds needs before it lands: `nqry8tjqm`, `nh3fz228s`, `nmk948zbq` (`intake/capture`, `slice/register-list` and `substrate/contracts` register no focus reader, so nothing can be removed as confidential while any hold stands).
-- **The landing of determinations.** First take `bc48dffa8` of `claude/w14-action` onto it with `git cherry-pick`: without that it doesn't compile over `main`. It needn't wait for unit B, whose faults show only through the mark that `dt-1` adds.
-- **The joining and check of case-checks.** It also mends `n0txc87x1`, `n2w78vzyw` and `n9fr7r48z`; without the first no test of case-preparation passes.
-- **The check of projects,** in halves. First merge `main` in, with the newest journal. Its SAY: an instance whose amount is known to lie outside a need's bounds is no instance of that need; where none is left the need is unmet: one sentence before `ProgressState`, one line of `src/instances.ts`, a case. Its landing also closes `np0pkbn1t`, `naxd8gcr2`, `neq4s5kca` and `nz0kstk0h`, which its `left.md` doesn't name, once each is read as met.
+**1. Beside Port #22's last runs:**
 
-**2. Success-records** lands with `dt-1` and unit B merged in.
+- **Counsel-packets** (`six-pieces-5b-counsel-packets`): writing needs contracts alone. It starts from `claude/six-filings` as pushed.
+- **Plans** (`six-pieces-7-plans`): likewise, from `claude/six-escalation` as pushed, with filings merged in. After it, **plan-replies** (`six-pieces-8-plan-replies`).
+- **Action-keeping made ready:** `main` merged in, then `git cherry-pick` of `3e9684029` and `24d8cb227` of `claude/w14-action`. It lands once success-records is on `main`: `python3 land.py wave14-pieces-2-action-keeping w14-action-keeping land`. The first commit closes `nt86ycmd0`.
 
-**3. Action-keeping** lands. First take `3e9684029`, then `24d8cb227`, of `claude/w14-action` onto it with `git cherry-pick`; the first closes `nt86ycmd0`. Its landing also mends `nt33ek19d` (the note of a reply's first mark of pressure can't be read).
+**2. The chain of landings,** one after the other, each by its `left.md`:
 
-**4. Action** lands, and its lander takes up unit A. **Beside 2 to 4: case-preparation** is joined and checked, once case-checks is, and lands after it.
+| | Lands after | What to add |
+|---|---|---|
+| action-keeping | success-records | `nt33ek19d` is mended on litigation-holds' branch: leave it to that one, or take its commit |
+| action | action-keeping | takes the stand-in `NO_FLOW` away by [`fl22-a.md`](../engineering/slices/port/owed/fl22-a.md) (done already on action-dates' branch: take it from there) |
+| litigation-holds | action, case-preparation, K | `SAY` from `say-w14-holds-land.txt`; not before `nqfe2g4ne` (K) and `nhycx3q0h` (success-records) are met; closes `n5fpf425m`; Arch retires `8tgk19` |
+| action-dates | litigation-holds | closes `n3kma7qzs` |
+| case-signing | case-preparation, projects | closes `n3ktxn40b` |
+| escalation, filings | action-dates | Arch retires `pwvwan` with escalation; `nmv8bna9w` is escalation's |
 
-**5. Side by side,** once case-preparation is joined: **litigation-holds,** which merges the newest action in; and **case-signing,** once projects is checked too. Case-signing lands after both; its landing closes `n3ktxn40b`, which its script doesn't name.
+**3. Unit M,** once K and L are done and success-records is on `main`: `SAY="$(cat say-m.txt)" python3 start.py small-p22-m`. It takes in `claude/sm-22-j`, `claude/sm-22-l` and Port B's branch for it, `claude/sm-b2-x`; it touches many packages, so it lands when no piece of the chain is ready. Until then nothing that the dimensions keep of an expunged document is removed for people, entities and money (`nskt0cra0`).
 
-**6. Action-dates,** once litigation-holds is joined. Its joining mends `n3kma7qzs`: asked where a held case stands, it can ask itself without end. Before its check decide the four gaps on its page ([`w14-action-dates.md` on its branch](https://github.com/believeinoakland/civicsmith-next/blob/claude/w14-action-dates/docs/engineering/slices/port/owed/w14-action-dates.md)), each with a recommendation. It lands after litigation-holds.
+**4. Last, the assistant** (`six-pieces-10-assistant`), after plan-replies and `net9gvh81` (`slice/answer-check`, Port B's). Its `SAY` names `ndqvncn7g` (what an answer may offer) and `n62nveayj` (an AI that says something was done).
 
-**7. Escalation and filings, side by side,** once action-dates is joined; both land after it.
+**Landings go one after the other,** in Arch's order: what is ready goes; the main chain before repairs; a pull request whose `ci` failed has its auto-merge off until it is mended. Late mends that nobody but their writer has read are read by another before the merge: turn auto-merge off first.
 
-**8. Not begun:** `six-pieces-5b-counsel-packets` after filings; beside it `six-pieces-7-plans`, after filings and escalation; then `six-pieces-8-plan-replies`.
-
-**9. Last, `six-pieces-10-assistant`,** after **unit D:** `nv5kt4fz5` (`slice/answer-check`: a true sentence withheld with a wrong code; a broken end passes), whose blind checker reads `33ce251a5`. The assistant's SAY names `ndqvncn7g` (what an answer may offer) and `n62nveayj` (an AI that says something was done).
-
-**Small units that nothing waits for,** in places left free, all before the first installation (531):
-
-- **Unit E:** `nf4ymd91k` (`slice/docket-signing` `docketOwes`: a listed response can stand as owed after a copy is put back), with the row of [`OWED.md`](../engineering/slices/port/OWED.md) on `slice/docket` and a response that was withdrawn once.
-- **Unit F:** `ntw3924qd` (`substrate/time`: an expunged document changes an event's date and tells nobody).
-- **Unit G:** two comments, `nrwqxkb0h` (`substrate/organisations`) and `nw709wcjr` (`found/jurisdictions`); and in `tools/world` a kind of standard whose text is kept, with its case in `slice/determinations`, once that is on `main`.
-- **Unit H:** what is left of court orders in `kernel/store`, `kernel/record` and `kernel/record-forms`: seven notices, all in one unit, since each change there raises a notice for every user.
-
-The small units have no script. Make one after `small-p21-1-build.py`, each with `check: 'blind'`, but the comments of G.
-
-**Landings go one after the other,** since nearly all change `app/plane` and `edge/words`. Writing, joining and checking go beside them; ten workers are the most.
+**Records,** a light job for a quiet hour: `port/OWED.md` and `faults-now.md` stand as at 862.
 
 **After the waves:** the other screens (493), in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md); the installer; the trial installation and its walks (454, 457); the full development release (457); real AIs (459).
 
-## Decisions of Port #21 that stand
+## Decisions of Port #22 that stand
 
-- Action doesn't merge while `changeIn` refuses `seeks`: unit A comes first (481, 525).
-- `FilingsStart` takes `analysis` and `obligations`, so that a figure of a finding not yet published, by a calculation or an occurrence, reads as borne out. The writer who joins filings adds them.
-- An asking to sign whose draft is set aside is told to nobody, and stands again when the draft is taken up.
-- The contract of case-checks stays whole at 91,137 bytes.
+- Of a document that is expunged its words go everywhere, an identifier read from it too; a norm's citation, a proceeding's number and a member's typed description stay.
+- The four gaps of action-dates' contract, as in `say-w14-dates-join.txt`.
+- J, L and M land as one; K alone, since Port B waits for `substrate/norms`.
+- From Port #21: `FilingsStart` takes `analysis` and `obligations`; an asking to sign whose draft is set aside is told to nobody, and stands again when the draft is taken up.
 
-Each is numbered as its package lands, with Port #20's on `slice/projects`.
+Each is numbered as its package lands.
 
 ## Holds
 
@@ -85,11 +71,11 @@ Each is numbered as its package lands, with Port #20's on `slice/projects`.
 - **Nothing removes a whole follow, watch, request or sweep** (item [716](rulings/716.md)), nor a whole import from a register (item [799](rulings/799.md)).
 - **Two canon entries go as their code lands:** `8tgk19` with litigation-holds, `pwvwan` with escalation. Tell the discussion session.
 - **Packages near the limit of 100,000 bytes:** [`splits/README.md`](../engineering/slices/splits/README.md), "What is near the limit".
-- **Never start** a whole run (`waveNN-pieces.js`, `six-pieces.js`), nor `small-p21-1-time`, whose flaw is mended.
+- **Never start** a whole run (`waveNN-pieces.js`, `six-pieces.js`), nor a script of units A to H, N, O or R, which are done or another session's.
 
 ## With Bob
 
-**No question is open in the viewer.** What he typed on usage and on pace on 24 to 26 December was for the account that ends here: ask him how fast to go on the new one.
+**No question is open in the viewer.** Bob, typed to Port #22 on 26 December, on the pace of this account: "Full pace". Later that day, asking for Port #23: "perhaps the refresh session should create more balanced and sustainable load."
 
 - **Only he can do:** allow `www.fec.gov` in the environment's network settings, or give the file `indiv_header_file.csv` from there. The rest: [`OWED.md`](../engineering/slices/port/OWED.md), "Only Bob can do".
 - **Mentioned to him, not decided:** files handed in at the doorbell are limited to 8 megabytes; whether clearing one's own standing question for good asks the password (462 says yes); where he sees the marks against AIs on the published list; whether one reading for what can't be undone is made across all packages before a first team.
@@ -99,11 +85,12 @@ Each is numbered as its package lands, with Port #20's on `slice/projects`.
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. The discussion session numbers them from the pull requests' descriptions; items up to 858 cover 855. **Next free: 859,** for what 857 to 862 decided |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. The discussion session numbers them from the pull requests' descriptions; the discussion session gives the next free number |
 | What is owed; the job of each open flaw | [`OWED.md`](../engineering/slices/port/OWED.md) and the pages in `port/owed/`; [`faults-now.md`](../engineering/slices/port/faults-now.md), section 8 (70 stand at 862) |
 | How a contract, a package and a unit are made | [`RULES.md`](../engineering/slices/contracts/RULES.md); [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
-| **To take the runs over** | From `claude/p21-scratch`, never merged. (1) Under your own scratchpad `S`, put what stands in `scratch/p21/` into `S/p18`, but its `units/` into `S/p19`. (2) In the `.json`, `.py`, `.md`, `.sh`, `.txt` and `.mjs` files, but not in the lists `todo-*.md`, replace with `sed` `/tmp/claude-0/s/053059964164/scratchpad` by `S`, and `session_01RAN5ejo7mHJp7qf4ztwgAs` by your session's id. (3) In `save.sh` change the branch and the folder to your number, and start `saveloop.sh` with `setsid`, again after each restart. (4) Bring the first paragraph of `later.md` up to `main`: every run is given it. (5) No worktree comes along. Make each anew, at the path that its script names in `wt`: `git branch --no-track <branch> origin/<branch>`, `git worktree add <wt> <branch>`, then `pnpm install` in it. The `.js` files are made anew right before each start |
-| Its small programs, in `runs/` | `start.py <run>`, `land.py` and `pieces-on.py` make a run's `.js`, which Workflow then starts with `scriptPath`. All three take `SAY`, what the coordinator adds, from the environment. `land.py` also goes on from `build`, `check` or `mend <pr>`. `status.py`: who is at work. `lands.py`: what each landing returned. `push.sh`: pushes running branches that have no open pull request. `stuck.sh`: tests that stand still. Run Python as `python3 -I` where a script imports `copy` |
-| The limit on whole checks | [`pnpm-limit.sh`](../engineering/substrate/workflows/pnpm-limit.sh): copy it to `/root/.local/bin/pnpm`, executable, before pnpm's own in `PATH`, with the real pnpm in its line `R=` |
+| **To take the runs over** | From `claude/p22-scratch`, never merged. (1) Under your own scratchpad `S`, put what stands in `scratch/p22/` into `S/p18`, but its `units/` into `S/p19`. (2) In the `.json`, `.py`, `.md`, `.sh`, `.txt` and `.mjs` files, but not in the lists `todo-*.md`, replace with `sed` `/tmp/claude-0/s/742684486284/scratchpad` by `S`, and `session_018Bhceer4LJ92To82zpmQx6` by your session's id. (3) In `save.sh` change the branch and the folder to your number, and start `saveloop.sh` with `setsid`, again after each restart. (4) Bring the first paragraphs of `later.md` up to `main`: every run is given it. (5) `runs/tree.sh <branch without claude/>` makes a worktree at `/home/user/<name>`; make one only of a branch that is yours. (6) Once a branch is handed over, take that unit's folder (its `left.md`, `account.md`, `pr.md`) anew from `claude/p22-scratch`, in the same way: what you copied first is older |
+| Its small programs, in `runs/` | `start.py <run>`, `land.py` and `pieces-on.py` make a run's `.js`, which Workflow then starts with `scriptPath`. All three take `SAY`, what the coordinator adds, from the environment. `land.py` also goes on from `build`, `check` or `mend <pr>`. `status.py`: who is at work. `lands.py`: what each landing returned. `push.sh`: pushes running branches that have no open pull request. `stuck.sh`: tests that stand still. `cifail.sh <pr>`: what failed in `ci`. Run Python as `python3 -I` where a script imports `copy` |
+| The limit on whole checks | `runs/pnpm-limit-p22.sh`: copy it to `/root/.local/bin/pnpm`, executable, with the real pnpm in its line `R=`. It lets a second `pnpm check` run only with 6 GB of memory free, a third with 9 |
 | After a landing | `bash docs/engineering/substrate/workflows/merged.sh <pr> <ids>`, in the background, closes the notices that the description lists |
-| The discussion session | Arch #14, `session_01RAN5ekVz9tdMj8r4f1MeQU`, on the account that ends here. On another it can't be reached: ask Bob who it is. Its handoff is [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md), its brief [`DISCUSSION.md`](DISCUSSION.md) |
+| The discussion session | Arch #15, `session_018BhcecBZ1pkGVq7eACfatw`. It numbers decisions, makes folds, and orders the merges by Bob's word ("You make the decisions about what to merge first"). It alone watches both porting sessions. Its handoff is [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md), its brief [`DISCUSSION.md`](DISCUSSION.md) |
+| The other porting session | Port B #2, `session_018BhcedE2NdB7SmU4kW4U9S`, in its own container: small repairs that Arch assigns, on branches `claude/sm-b2-<x>` (its forerunner's: `claude/sm-22-` with `e`, `g1`, `g2`, `h`, `n`, `s`, `t`, `v`). The two porting sessions never write to each other; repairs that touch none of your running packages can go to it through Arch |
