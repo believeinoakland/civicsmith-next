@@ -3,6 +3,7 @@
 // not be told of leaves by `isTold`, there and nowhere else.
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { purgedBundle } from "@civicsmith/kernel-record";
 import {
   type FrozenStrength,
   freezeStrength,
@@ -10,7 +11,7 @@ import {
   gradeFinding,
   type LegTarget,
 } from "@civicsmith/slice-basis";
-import { MARKED_MAX, type Side, tensionsOn } from "@civicsmith/slice-contradiction";
+import { MARKED_MAX, type SideRestedOn, tensionsOn } from "@civicsmith/slice-contradiction";
 import { type FilingId, readFiling } from "@civicsmith/slice-docket";
 import { type ImportedEditionId, movesOf } from "@civicsmith/slice-import";
 import { type Question, questionOf } from "@civicsmith/slice-inquiry";
@@ -27,14 +28,16 @@ import {
 } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { basesOf, legsOf } from "./bases.ts";
-import { isNewer, mayWeaken } from "./causes.ts";
+import { causeId, isNewer, mayWeaken } from "./causes.ts";
 import { type AllClosings, closingsOf } from "./closed.ts";
+import { seesBoth, thingOfConflict, undisclosedIn, unseenOn } from "./conflicts.ts";
 import { editionsNow, editionsOf, readsNow, signedAt } from "./editions.ts";
-import { type EventKey, flagRead } from "./events.ts";
+import { type EventKey, eventKey, flagRead } from "./events.ts";
 import { openFlags } from "./flags.ts";
 import { Gathered, type HeldCause, held, type LegHeld, newestFirst, thingOf } from "./found.ts";
 import { actsSince, contestsOf } from "./heard.ts";
-import { actedAt, heldBackAtLastLook, metSince } from "./met.ts";
+import { actedAt, heldBackAtLastLook, metSince, seenByNobody } from "./met.ts";
+import { isOwnSession, takesPart } from "./sight.ts";
 import type { State } from "./state.ts";
 import { AXES, fallNow, isWeaker, type Letter, strongestOf } from "./strengths.ts";
 import { accept, isAfter, latestOf, refuse } from "./values.ts";
@@ -63,12 +66,15 @@ export type Look = {
   readonly flag: {
     readonly stamp: FlagStamp;
     readonly events: readonly { readonly key: EventKey; readonly by: C.CauseId | null }[];
+    /** For the consumer: the events that not even it is told of, since everything they happened to was purged. */
+    readonly nobodys: readonly EventKey[];
   } | null;
   readonly strengths: readonly StrengthRead[];
   /** Whether what moved beneath it is its own to look at first: a cause stands on it by which it may read weaker, newer
    *  than the last act of a member there, or will once a question beneath was looked at. */
   readonly heldBack: boolean;
-  /** Every side found wrong, closed or not, that may still be told as `found_wrong_unseen` to whoever sees one side. */
+  /** Every side found wrong and every conflict not disclosed, closed or not, that may still be told by the code for it
+   *  that ends in `_unseen` to whoever sees one side. */
   readonly unseen: readonly HeldCause[];
 };
 
@@ -206,9 +212,14 @@ export class Reading {
     const { causes: falls, strengths, unread: beneath, waiting } = await this.#restsOnWeaker(id, bases, legs, chains);
     unread.push(...beneath);
     const weaker = falls.filter(({ cause }) => !waiting.has(cause));
+    const kept = isSystem(ctx)
+      ? (raised?.events ?? []).filter(({ seen }) => !seen).map(eventKey)
+      : seenByNobody(state, id);
+    const nobodys = new Set(kept);
     const read = flagRead(id, raised?.events ?? [], [...conditions, ...weaker], legs, {
       ...closings,
       isFlaggedAlone: (thing) => metSince(state, id, "record_flagged", thing) !== null,
+      isSeenByNobody: ({ source }, key) => nobodys.has(key) || purgedBundle(state.given.record, source as Id<string>),
     });
     const standing = [...conditions, ...read.causes, ...weaker].filter(({ cause }) => !closings.has(cause));
     const lastAct = latestOf([this.#actedOn(id), closings.lastAct]);
@@ -224,7 +235,7 @@ export class Reading {
       standing,
       unread,
       strengths,
-      flag: raised === null ? null : { stamp: raised.stamp, events: read.events },
+      flag: raised === null ? null : { stamp: raised.stamp, events: read.events, nobodys: kept },
       heldBack: isToCome || standing.some((one) => mayWeaken(one) && isNewer(one.since, lastAct)),
     };
   }
@@ -380,19 +391,23 @@ function couldNotRead(chain: Chain, question: string, leg: LegHeld): boolean {
 // ---- what is told beside the legs' own conditions ----
 
 /** The sides that a leg rests on, as `slice/contradiction` names one. */
-function sideOf(state: State, chains: ReadonlyMap<string | null, Chain>, { target, version }: LegHeld): Side | null {
+function sideOf(
+  state: State,
+  chains: ReadonlyMap<string | null, Chain>,
+  { target, version }: LegHeld,
+): SideRestedOn | null {
   switch (target.kind) {
     case "content":
       return { passage: { document: target.document, address: target.address } };
     case "standard":
-      return target.portion === null ? null : ({ rule: { norm: target.norm, portion: target.portion } } as Side);
+      return { rule: { norm: target.norm, portion: target.portion } } as SideRestedOn;
     case "inquiry": {
       const read = chains.get(version)?.findings.get(target.inquiry)?.version ?? null;
-      return read === null ? null : ({ claim: { question: target.inquiry, version: read } } as Side);
+      return read === null ? null : ({ claim: { question: target.inquiry, version: read } } as SideRestedOn);
     }
     case "published_case": {
       const read = signedAt(state, target)?.chain.get(target.finding);
-      return read === undefined ? null : ({ claim: { question: target.finding, version: read } } as Side);
+      return read === undefined ? null : ({ claim: { question: target.finding, version: read } } as SideRestedOn);
     }
     default:
       return null;
@@ -515,6 +530,66 @@ async function weakened({ state, ctx }: Reading, question: string, editions: rea
   return { causes, unread, strengths };
 }
 
+/** The conflicts that the published editions don't disclose of the finding, the call being told of each by both sides or
+ *  by its own alone. */
+// canon:ar00xf — A tension found after publication leaves the signed edition as it is
+async function conflicted(
+  { state, ctx }: Reading,
+  question: string,
+  { legs, chains, closings }: Moved,
+  published: readonly FindingPublished[],
+) {
+  const causes: HeldCause[] = [];
+  const unread: HeldUnread[] = [];
+  const unseen: HeldCause[] = [];
+  for (const { at, project } of editionsNow(published)) {
+    const edition = { case: at.case, edition: at.edition };
+    const about = signedAt(state, at)?.chain.get(question) ?? null;
+    const before = published
+      .flatMap((one) => (one.at.case === at.case && one.at.edition < at.edition ? [one.at] : []))
+      .sort((one, other) => other.edition - one.edition);
+    const found = await undisclosedIn(state, edition, before, question);
+    if (found === null) unread.push({ of: "edition", edition, about });
+    // The project that published it rests on the finding by what it signed, whether or not it draws on it now.
+    const isTheirs = isOwnSession(ctx) && takesPart(state, ctx, project);
+    const its = legs.filter(({ version }) => version === about);
+    // Asked whether or not anything was found, so that a side with too many marks to tell by says nothing of what was.
+    const theirs =
+      about === null || isTheirs || !isOwnSession(ctx)
+        ? null
+        : unseenOn(
+            state,
+            ctx,
+            { claim: { question, version: about } } as SideRestedOn,
+            its.flatMap((leg) => sideOf(state, chains, leg) ?? []),
+          );
+    if (theirs?.hasMore === true) unread.push({ of: "edition", edition, about });
+    // Whether one that was closed has begun again can't be said where an earlier edition couldn't be read.
+    let isInDoubt = false;
+    const add = (one: HeldCause, isSure: boolean) => {
+      if (isSure || closings.has(one.cause) || closings.of(one.code, one.thing).times === 0) causes.push(one);
+      else isInDoubt = true;
+    };
+    for (const { candidate, since, isSure } of found ?? []) {
+      const thing = thingOfConflict(candidate, edition);
+      if (isSystem(ctx) || (await seesBoth(state, ctx, candidate))) {
+        const says = { edition, candidate };
+        const cause = held(question, "conflict_found", { thing, move: since, since, says, about });
+        add(cause, isSure);
+        if (!closings.has(causeId(question, "conflict_found_unseen", thing, since))) unseen.push(cause);
+        continue;
+      }
+      const theirProject = isTheirs ? project : theirs?.projects.get(candidate);
+      if (theirProject === undefined) continue;
+      // When it began says something of the other side.
+      const says = { edition, project: theirProject };
+      add(held(question, "conflict_found_unseen", { thing, move: since, since: null, says, about }), isSure);
+    }
+    if (isInDoubt) unread.push({ of: "edition", edition, about });
+  }
+  return { causes, unread, unseen };
+}
+
 /** Of a look, what comes through some of the legs alone, and what is about the finding itself where it is asked for. */
 export function narrowed(
   look: Look,
@@ -555,8 +630,15 @@ export async function lookAt(
   const wrong = foundWrong(reading, id, its);
   const flags = await flagged(reading, id, its);
   const reads = await weakened(reading, id, editionsNow(published));
+  const conflicts = await conflicted(reading, id, its, published);
   const beside = new Gathered();
-  for (const one of [...wrong.causes, ...flags.causes, ...(await contested(reading, id, published)), ...reads.causes])
+  for (const one of [
+    ...wrong.causes,
+    ...flags.causes,
+    ...(await contested(reading, id, published)),
+    ...reads.causes,
+    ...conflicts.causes,
+  ])
     beside.add(one);
   const { bases, legs, closings, flag, heldBack } = its;
   return accept({
@@ -567,8 +649,8 @@ export async function lookAt(
     flag,
     heldBack,
     causes: [...its.standing, ...beside.all().filter(({ cause }) => !closings.has(cause))].sort(newestFirst),
-    unread: [...its.unread, ...wrong.unread, ...flags.unread, ...reads.unread],
+    unread: [...its.unread, ...wrong.unread, ...flags.unread, ...reads.unread, ...conflicts.unread],
     strengths: [...its.strengths, ...reads.strengths],
-    unseen: wrong.unseen,
+    unseen: [...wrong.unseen, ...conflicts.unseen],
   });
 }

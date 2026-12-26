@@ -55,6 +55,9 @@
       "path": "../../slice/docket"
     },
     {
+      "path": "../../slice/docket-signing"
+    },
+    {
       "path": "../../slice/import"
     },
     {

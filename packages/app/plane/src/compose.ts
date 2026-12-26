@@ -1868,6 +1868,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       publication,
       published: publicDocket,
       docket,
+      signing,
       importing,
       contents,
       withholding,

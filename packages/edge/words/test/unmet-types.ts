@@ -1412,6 +1412,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["ProjectStancesConsumer"],
     // The last four become a member's own refusals, or a flag's own words, with the ops of `slice/projects`.
     between_packages: [
+      "FlagEventSeen",
+      "FlagLookSeen",
       "LifeReader",
       "OpenedTo",
       "ProjectChanged",

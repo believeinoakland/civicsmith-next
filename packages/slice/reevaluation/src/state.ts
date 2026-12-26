@@ -16,6 +16,7 @@
 //     standing    another event                                            standing, with one more to answer
 //     standing    the act that answers the last event (`settleFlag`)       none
 //     standing    the same act, where another event came meanwhile         standing, and the act stands
+//     An event that nobody may be told of any more has nothing to answer (`nobodys`).
 //
 //   A strength (`strengths.ts`), its last letter seen and how many times it fell (`fall`)
 //     as cited or frozen, or stronger   it reads weaker                    fallen, one more
@@ -33,6 +34,7 @@
 //   whether an event under the flag was answered               `answered`, the same
 //   which published editions speak for a finding now           `editionsNow` (`editions.ts`)
 //   how many falls a strength had                              `fallNow` (`strengths.ts`)
+//   which conflicts a published finding doesn't disclose       `undisclosedIn` (`conflicts.ts`)
 //   which filings contest an edition                           `contestsOf` (`heard.ts`): `contesting`, and the feed since
 //   which questions something reaches                          `questionsOn` (`rests.ts`)
 //   when a finding was last looked at whole                    `looked`

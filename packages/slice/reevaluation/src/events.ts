@@ -2,14 +2,16 @@
 //
 //   an event                                              is
 //   that an act answered                                  closed
+//   that nobody may be told of any more, everything it    nothing: it is told to nobody, and holds no flag back
+//     happened to having been purged
 //   that tells of what a condition of a leg tells, or     that cause: it says it, standing or closed
 //     that a question beneath reads weaker
 //   of a thing a leg still names, by its own kind         `source_moved`, `annotated`, `date_moved`,
 //                                                         `participant_corrected`; closed where that cause was
 //   none of these, as where a question beneath stands     `record_flagged`
 //     again as it did when it was cited
-//   the newest, where every one is closed and the flag    `record_flagged` again, since nothing else could clear it
-//     stands all the same
+//   the newest that somebody may be told of, where every  `record_flagged` again, since nothing else could clear it
+//     one is closed and the flag stands all the same
 import type { FlagEvent } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { type HeldCause, held, idsOf, type LegHeld } from "./found.ts";
@@ -53,14 +55,18 @@ export type Closings = {
   readonly flaggedBefore: (thing: string) => number;
 };
 
-/** Whether the consumer, which sees every leg, met an event as one that reaches none. A call that may not see what the event
- *  happened to is given no leg either way. */
-type MetAs = { readonly isFlaggedAlone: (thing: EventKey) => boolean };
+/** What the consumer, which sees everything, met an event as: one that reaches no leg, where a call that may not see
+ *  what the event happened to is given none either way; or one that nobody may be told of any more. */
+type MetAs = {
+  readonly isFlaggedAlone: (thing: EventKey) => boolean;
+  readonly isSeenByNobody: (event: FlagEvent, key: EventKey) => boolean;
+};
 
 export type FlagRead = {
   /** The causes that events are by themselves, closed ones among them. */
   readonly causes: readonly HeldCause[];
-  /** Each event, and the cause that tells of it: closing that answers it. `null` where an act has answered it. */
+  /** Each event, and the cause that tells of it: closing that answers it. `null` where an act has answered it, or
+   *  nobody may be told of it. */
   readonly events: readonly { readonly key: EventKey; readonly by: C.CauseId | null }[];
 };
 
@@ -91,6 +97,7 @@ export function flagRead(
 ): FlagRead {
   const causes: HeldCause[] = [];
   const spent = new Set(closed.answering);
+  const isNobodys = (event: FlagEvent): boolean => !event.seen && closed.isSeenByNobody(event, eventKey(event));
   const recordFlagged = (event: FlagEvent, move: string): HeldCause => {
     const { cause, source, edition } = event;
     const says = { event: { cause, source, edition } };
@@ -106,7 +113,7 @@ export function flagRead(
   };
   const tells = (event: FlagEvent): C.CauseId | null => {
     const key = eventKey(event);
-    if (closed.answered.has(key)) return null;
+    if (closed.answered.has(key) || isNobodys(event)) return null;
     const known = told.filter((one) => isToldBy(one, event) && (one.code !== "out_of_use" || !spent.has(one.cause)));
     const teller = known.find((one) => !closed.has(one.cause)) ?? known[0];
     if (teller !== undefined) {
@@ -133,11 +140,11 @@ export function flagRead(
     return one.cause;
   };
   const read = events.map((event) => ({ key: eventKey(event), by: tells(event) }));
-  const newest = events.at(-1);
+  const at = events.findLastIndex((event) => !isNobodys(event));
+  const newest = events[at];
   if (newest !== undefined && read.every(({ by }) => by === null || closed.has(by))) {
     const again = recordFlagged(newest, `again ${closed.flaggedBefore(eventKey(newest))}`);
-    const last = read.at(-1);
-    if (last !== undefined) read[read.length - 1] = { key: last.key, by: again.cause };
+    read[at] = { key: eventKey(newest), by: again.cause };
   }
   return { causes, events: read };
 }
