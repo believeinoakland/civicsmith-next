@@ -48,3 +48,30 @@ D1. The assistant is given `requires` {document, address} of rows against a kept
 - Decision (2), that binding is no part of the text, makes F3 and F4 inconsistent with it.
 - Decision (3), the assistant's comparison refused by one code whatever the passage: fits "a thing hidden is refused as one not held". No fault.
 - Decision (4), the one kind in the world: no fault. The body doesn't mention D1.
+
+# Second read: 499d23710
+
+One temporary case was run, and removed.
+
+## (A) Faults
+
+S1. src/bundles.ts:209-211 (`determinationDocument`) - the note of a row now kept from the assistant is still in the bundle's document, which the assistant may read and a search reads.
+  Input: a determination on a kept standard, its row noted "NOTEWORDS quoting the code". `determinationOf` as the assistant: rows [], withheld true. `readBundle` as the assistant: "## Notes - member > NOTEWORDS quoting the code".
+  The file's head and `TeamText` of slice/find ask the owner to leave out what fewer may see. `isOpen` asks `openToAll` alone, which is of members, and not whether the row's norm has a kept text. Opened by this mend: before it the assistant saw the row and its note. The search itself was not run.
+
+S2. src/norms.ts `normTold` - an outsider's answer changes when something hidden is added.
+  Input: norm LP 401, nobody adopts it; determination found compliant. bo (in TIPS, not in DUES) reads binds benchmark, withheld false. Then ann records an adoption whose act is a policy restricted to DUES. bo reads binds NULL, withheld TRUE. In 3d96f4181 bo's answer didn't move (by reading).
+  Breaks jppjc8 (such a policy is answered "exactly as an absent norm, and is counted nowhere"), 8vc2p7, m3nb22, and norm-binding's head ("each answer is worked out as if it were not held"). The determination doesn't name the adopting policy, so the rule of what is withheld doesn't call for it. By reading, a hidden overriding norm or hidden version does the same through inForce, and a date by a limited attestation too.
+  Mend: `null` only where it is a text kept from the CLASS of caller (F1) or the portion named that is kept; else what the call reads. `stirredShown` and `standingShown` told such a difference before this commit, and the contract says so of `stirred`; that is older, and wants the same look.
+
+## (A) Right
+
+- F1, F2, F3 are met by `normTold`; F4 by `fallTold`, which tells a cause only by an answer that is told.
+- The scheduler reads as a member does. An adoption hidden beside an open one changes nothing for bo (run).
+- D1: rows, evidence, harm and comparisons go through the same Eyes, so document and address of a kept text of a named norm are left out and said to be withheld. An open comparison left out fits its contract ("that name nothing the call may not see").
+- The keeping is by document, not by passage: a row on another part of the same document is left out too. That is the contract's new wording, and is said to be withheld.
+
+## (B)
+
+- `readContent` of slice/content: a flaw. Shown by a run; notice raised on it.
+- A piece of a kept text in a determination that doesn't name that standard: seen as said (run: shownBy tells document and address). No flaw of slice/determinations: its contract keeps only the text of norms the record names, 5cajqx speaks of the text's words, none are answered here, and nothing tells that the piece is a standard's. What makes it lead to words is `readContent`. No notice.

@@ -13,3 +13,14 @@
 - g2: blind read found 3-4 faults, being mended (blind/mend.md). g1: 9e7f03848 read by me, OK, ready to land after H.
 - 15:12 H landing started (871 open but its auto-merge is off, no shared file). E is in its landing: hold its auto-merge until H is in.
 - 874 = H, auto-merge on, merged.sh running (closes its 7 notices). Then E, then 869, then g2.
+- 15:17 unit R (Arch): tools/build-cache relay.ts, small-r, lands first when ready; tell Arch when merged
+- 876 = E, held: its nqc19yxcy mend (unit N, done within E) is being read blind. Unit N needs no run of its own.
+- H landed (874), notices closed. 869 on its way in, merged.sh running
+- unit Q (Arch): net9gvh81, slice/answer-check, small-q, branch claude/sm-22-q; its lander waits while another auto-merge is on
+- 876: W1, W2 (blind2/findings.md) being mended, not pushed; then body.md, push, auto-merge, merged.sh 876 nf4ymd91k,nqc19yxcy
+- g2 mended 499d23710 (not pushed), being re-read; the checker raises flaw notices on slice/content readContent if real
+- 869 landed, notices closed. 877 = R, auto-merge on, merged.sh running; then tell Arch (869+877). Then 876, then g2.
+- g2: second read found 2 (hidden adoption moves a member's answer; bundle doc has kept row's note), mended by abcabf...; notice n41ymbjzx raised on slice/content readContent
+- 877 landed
+- unit S (Arch): n41ymbjzx, small-s, claude/sm-22-s, lands after Port 22's claude/sm-22-k (substrate/norms) and after g2; tell Arch
+- unit T (Arch): nr107z9pb found/jurisdictions contactFinder, small-t, claude/sm-22-t, last in order. q3d2dba66 is put to Bob by Arch
