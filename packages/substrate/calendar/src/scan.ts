@@ -89,9 +89,10 @@ function hold(state: CalendarState, tx: Transaction, day: string, finding: Findi
   const id = must(allocateId(tx, RAISED_ID, state.year(), null), "a raised stage's id");
   const first = observed.anchors.find((one) => !wasOff(one, () => true));
   const overdue = first?.passed === true && observed.held.length === 0 && !observed.excused;
-  const derivation = overdue
-    ? { from: first.item, fromWhen: first.when, timing: observed.timing, due: first.due }
-    : null;
+  const derivation =
+    overdue && first.when !== null
+      ? { from: first.item, fromWhen: first.when, timing: observed.timing, due: first.due }
+      : null;
   runIn(
     tx,
     sql`INSERT INTO ${RAISED} (id, progression, entity, stage, counted, day, derivation, observed) VALUES (${id}, ${progression}, ${entity}, ${stage}, ${id}, ${day}, ${canonicalJson(derivation as unknown as JsonValue)}, ${canonicalJson(observed as unknown as JsonValue)})`,

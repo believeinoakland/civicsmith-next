@@ -1,8 +1,10 @@
 // Time's tables in the meaning scope, under no project. Dated facts name the document they were read from as their
 // bundle column, so purging that document takes them (the whens resting on them are then rebuilt by `when-rebuild`), and
-// `when-expunged` removes them once it is expunged; every other row is team data a whole-store purge clears. A withdrawal or a correction is written beside what it ends,
-// never in its place, save a source's row: it stands for the row as the source now publishes it, so a re-import writes
-// the date the row now states over the one it stated, the earlier date kept in the event's history.
+// `when-expunged` removes them once it is expunged; every other row is team data a whole-store purge clears. A withdrawal
+// or a correction is written beside what it ends, never in its place, save a source's row: it stands for the row as the
+// source now publishes it, so a re-import writes the date the row now states over the one it stated, the earlier date
+// kept in the event's history.
+import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
@@ -160,29 +162,13 @@ export const PASSAGE_ON = table(
   ["attestation", RECORD_PACKAGE.name],
 );
 
-/** Each document the record holds no more by an expunging, while time's rows of it stand: what rests on it counts for
- *  nobody, as though a purge had taken it, and what that moved has been told. `again_at` is when removing its rows is next
- *  tried; the mark goes with them, by an expunging too. */
-// canon:tnxf4b — The removal of cited material is never silent
-export const GONE = table(
-  "gone_document",
-  "exported",
-  "mutable",
-  [],
-  "document",
-  created((t) => [sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, again_at TEXT NOT NULL)`]),
-);
+/** How time follows the documents that are expunged (`declareExpungedTables` of `kernel/passages`). */
+export const EXPUNGED = declareExpungedTables();
 
-/** How far time has read the record's feed of cascades in the corpus, in one row. It stays here, so a copy put back
- *  reads the feed from its start, whether or not the copy brought the key that places in it are read by. */
-export const DELETIONS_READ = table(
-  "deletions_read",
-  "never",
-  "mutable",
-  [],
-  null,
-  created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY, position INTEGER NOT NULL)`]),
-);
+/** Each document the record holds no more by an expunging, while time's rows of it stand: what rests on it counts for
+ *  nobody, as though a purge had taken it, and what that moved has been told. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const GONE = EXPUNGED.gone;
 
 /** Every choice of an event's governing attestation, in the order made, with its reason; the latest still on the
  *  event governs. */
@@ -402,7 +388,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ATTESTATION,
   PASSAGE_ON,
   GONE,
-  DELETIONS_READ,
+  EXPUNGED.read,
   CHOICE,
   WHEN,
   CONCERN,

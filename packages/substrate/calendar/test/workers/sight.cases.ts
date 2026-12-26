@@ -1,18 +1,20 @@
 // Sight in what is placed and expected: an instance's stages are read from the items and dates the call may see, and an
 // item it may not see is as one never placed.
 import assert from "node:assert/strict";
-import { neighbours } from "@civicsmith/kernel-dimension";
+import { findIn, neighbours } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { run, sql } from "@civicsmith/kernel-store";
+import { run, sql, tombstones } from "@civicsmith/kernel-store";
 import { attest, holdEvent, mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   CALENDAR_PACKAGE,
   declareProgression,
+  dischargeStage,
   expectedMeetings,
   holdRecurrence,
   instancesFor,
+  overdueRaised,
   placeInStage,
   placingsIn,
   placingsOf,
@@ -26,10 +28,14 @@ import {
 import { PLACEMENT, RECURRENCE } from "../../src/tables.ts";
 import {
   act,
+  DAY,
   datedFact,
   document,
   entity,
   event,
+  expungeDocument,
+  fireOnce,
+  heldApart,
   onPage,
   refusedWith,
   value,
@@ -159,6 +165,95 @@ export const Cases = casesObject({
       const { definition, wrote: written } = await wrote(w, declareProgression, again, w.ctx.bo);
       assert.deepEqual([definition.basis, written], [{ withheld: true }, false]);
     },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "what was read out of an expunged document is gone once no hold keeps it, and what stands on it still stands": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [council, board, excused] = [
+      await entity(w, "body", "Harbor Council"),
+      await entity(w, "body", "Harbor Board"),
+      await entity(w, "body", "Harbor Panel"),
+    ];
+    const [doc, other] = [document(w), document(w)];
+    const basis = { statement: "The rules on their fourth page.", cites: onPage(doc, 4) };
+    await wrote(w, declareProgression, { ...MEETINGS, basis });
+    const meetingOf = async (entity: string, on: string) => {
+      const attestation = { datedFact: (await datedFact(w, doc, on)).id, passage: null };
+      const given = { kind: "meeting", status: "scheduled", where: null, concerns: [], within: null };
+      const { id } = await wrote(w, holdEvent, { ...given, attestation });
+      const reason = "It is so.";
+      await wrote(w, placeInStage, { progression: "meetings", entity, stage: "meeting", item: id, reason });
+      return id;
+    };
+    await meetingOf(council, "2026-11-04");
+    const stated = { datedFact: (await datedFact(w, other, "2026-11-05")).id, passage: null };
+    await wrote(w, attest, { event: await meetingOf(board, "2026-11-05"), attestation: stated });
+    const skipped = { progression: "meetings", entity: excused, stage: "minutes", document: onPage(doc, 5) };
+    await wrote(w, dischargeStage, { ...skipped, reason: "None were taken." });
+    const meets = { body: council, rule: "FREQ=WEEKLY;BYDAY=WE", start: "2026-01-07", zone: "America/Los_Angeles" };
+    await wrote(w, holdRecurrence, { ...meets, from: { observed: onPage(doc, 6) } });
+    await fireOnce(w);
+    const raised = value(overdueRaised(w.calendar, w.ctx.ann, null, 10));
+    const { next: first } = value(overdueRaised(w.calendar, w.ctx.ann, null, 1));
+    assert.deepEqual(
+      raised.items.map((one) => [one.entity, one.derivation.fromWhen.value, one.derivation.due.value]),
+      [
+        [council, "2026-11-04", "2026-11-14"],
+        [board, "2026-11-05", "2026-11-15"],
+      ],
+    );
+
+    /** The rows of calendar's tables in which a text stands. */
+    const standing = (text: string) =>
+      s.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%substrate%calendar%'")
+        .toArray()
+        .flatMap(({ name }) => s.storage.sql.exec(`SELECT * FROM "${name}"`).toArray())
+        .filter((row) => JSON.stringify(row).includes(text)).length;
+    const read = async () => {
+      const [flow, instance] = [
+        value(await act(w, readProgression, { key: "meetings", version: null })),
+        value(await act(w, readInstance, { progression: "meetings", entity: excused })),
+      ];
+      return [flow.version, flow.by, flow.stages.length, flow.basis, instance.stages[1]?.state];
+    };
+    const basisGone = [1, "ann", 2, { withheld: true }, "skipped_with_exception"];
+    await expungeDocument(w, doc, { ground: "confidential" });
+    w.holds.add(other);
+    await fireOnce(w);
+    assert.deepEqual(["page 5", "page 6", "BYDAY=WE", "2026-11-04", "2026-11-14"].map(standing), [0, 0, 0, 0, 0]);
+    assert.ok(standing("page 4") > 0, "a definition belongs to no document, so any hold keeps it");
+    assert.deepEqual(await read(), basisGone, "and it is shown to nobody meanwhile");
+
+    w.holds.clear();
+    w.clock.advance(DAY);
+    await fireOnce(w);
+    assert.deepEqual(["page 4", "fourth page"].map(standing), [0, 0]);
+    assert.deepEqual(await read(), basisGone);
+    const found = findIn(w.reader, w.ctx.ann, CALENDAR_PACKAGE.name, {
+      ...{ types: null, terms: null, entities: null, documents: null, fields: [], on: null },
+      ...{ order: null, after: null, limit: 10 },
+    });
+    assert.deepEqual(value(found).items, [], "a search answers neither anew");
+    assert.deepEqual(
+      [raised.next, first, null].map((after) => value(overdueRaised(w.calendar, w.ctx.ann, after, 10)).items),
+      [[], raised.items.slice(1), raised.items.slice(1)],
+      "what was raised is read on from, and stands as it was where another document gives the day",
+    );
+    const left = tombstones(heldApart(s), 0, 100).tombstones.filter(({ owner }) => owner === CALENDAR_PACKAGE.name);
+    assert.deepEqual(
+      left.map(({ table, key, ground, by }) => [table, key, ground.ground, by]),
+      [
+        ["recurrence", { document: doc }],
+        ["definition", { progression: "meetings", version: 1 }],
+        ["gone_document", { document: doc }],
+      ].map((one) => [...one, "confidential", w.ctx.admin.caller]),
+    );
+  },
 
   // canon:dcw5xt — An id carries no count and is never issued again
   "a recurrence and a placement are named by ids that tell nothing of those made before": async (s) => {

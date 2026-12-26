@@ -37,6 +37,10 @@ Every act that cites asks first `kernel/record` whether the document is in use a
 
 A search (`src/searched.ts`; `CalendarRecordType`, `CalendarField` and `CalendarPart` in the contract) is answered with the recurrences and progressions the call may see, and with which of them cite a passage. `found/query`'s one judge judges conditions, pages and counts over them, through `kernel/dimension`'s `searchOver`.
 
+**A definition's basis** is shown by `definitionShown` (`src/progressions.ts`) alone, which withholds it, statement and all, where the call may not see what it cites; `progressionOf` gives it whole, to packages.
+
+**A document expunged** (`src/expunged.ts`, the consumer `calendar-expunged`, made by `whenExpunged` of `kernel/passages`) takes with it what was read out of it here. A recurrence observed in it goes whole, by its bundle column. An excused stage stays excused, by the document's id alone. A definition's version is expunged and added again with a basis that is withheld, by the hold's answer for the whole store, since it belongs to no document. In `overdue_raised` the day it gave goes from every column, unless the event still holds that day by another source; a number stands for it (`Anchor.gone`), so that `readAs` still tells what was raised and what ended. Nothing is told, since every reader lost all of it with the document. A column that comes to hold what was read from a document is emptied there, and `heldOf` finds it.
+
 **Limiting a document afterward** (`src/resting.ts`): `stagesResting` tells `intake/withholding` what a member placed, excused or based a definition on that rests on it, by the entity followed or the progression's key, since neither a placement nor a definition has an id. What was taken out of a stage rests there no more. A table that comes to name a document or an event is added there.
 
 Export classes: every table is exported. `settled_stage` is derivable from the progressions and travels as that rule: `calendarRebuild` (`src/put-back.ts`) does nothing at once, and the next scan judges the stages. `CALENDAR_READINGS` (`src/readings.ts`) states what the other rows name: each progression's versions, as its history. A table added is stated there.
@@ -47,4 +51,4 @@ What each op that admits the assistant tells a model, its purpose and its argume
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages`, `kernel/provenance` (whether a reason begins with a web address), `kernel/dimension`, `kernel/scheduler`, `kernel/notice` (what is put before a member), `found/civil-time`, `found/passages`, `found/query`, `found/jurisdictions` (`rereadDue`), `substrate/entities`, `substrate/time`, `substrate/traverse` (an office's governing lines). No third-party dependency. Tests also use `kernel/work`.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages` (whether a passage may be cited, and what follows an expunging), `kernel/provenance` (whether a reason begins with a web address), `kernel/dimension`, `kernel/scheduler`, `kernel/notice` (what is put before a member), `found/civil-time`, `found/passages`, `found/query`, `found/jurisdictions` (`rereadDue`), `substrate/entities`, `substrate/time`, `substrate/traverse` (an office's governing lines). No third-party dependency. Tests also use `kernel/work`.

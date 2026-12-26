@@ -170,10 +170,13 @@ export type CalendarStart = {
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what calendar is given; registers its relationship kind (`stageKinds`), its read and what it answers to a
- *  search (`CalendarRecordType`, `CalendarField`) with `kernel/dimension`, and the consumer `overdue-scan` with
+ *  search (`CalendarRecordType`, `CalendarField`) with `kernel/dimension`, and the consumers `overdue-scan` with
  *  `kernel/scheduler` (it raises, once each, the stages and expected documents that came overdue on the local day since
- *  its last firing, idempotently); provides every op below; and returns the handle, or refuses. Called once, at
- *  startup, after `substrate/time`'s `startTime`. */
+ *  its last firing, idempotently) and `calendar-expunged` (it removes what was read here out of a document that is
+ *  expunged, a stage it excuses staying excused, and what was raised by a day it gave staying raised with no day);
+ *  provides every op below; and returns the handle, or refuses. Called once, at startup, after `substrate/time`'s
+ *  `startTime`. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const startCalendar: (
   start: CalendarStart,

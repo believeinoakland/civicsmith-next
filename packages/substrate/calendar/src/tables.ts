@@ -1,5 +1,8 @@
-// Calendar's tables in the meaning scope, under no project: each is team data a whole-store purge clears, and none is
-// keyed to a document. A withdrawal is written beside what it ends, never in its place.
+// Calendar's tables in the meaning scope, under no project: each is team data a whole-store purge clears. A recurrence
+// observed in a document has that as its bundle column, so purging or expunging the document takes it; what the other
+// rows read out of one is taken out of them once it is expunged (`src/expunged.ts`), and a table or a column that comes
+// to hold any joins there. A withdrawal is written beside what it ends, never in its place.
+import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -20,7 +23,8 @@ const table = (
   );
 
 /** Every version of every progression's definition: its key, version, name, the kinds it follows, its stages and
- *  basis (as JSON), who wrote it and when. */
+ *  basis (as JSON), who wrote it and when. A version whose basis cited a document since expunged stands with a basis that
+ *  is withheld. */
 // canon:1re6ad — A revision writes a new version with author, date and basis, and is refused without both parts of the basis
 export const DEFINITION = table(
   "definition",
@@ -64,7 +68,8 @@ export const TAKEN_OUT = table(
   ]),
 );
 
-/** Every exception document that discharges a stage's skip, with the bound its passage went unchecked at, or `null`,
+/** Every exception document that discharges a stage's skip (as JSON: a passage, or the document's id where none was
+ *  cited or the document was expunged since), with the bound its passage went unchecked at, or `null`,
  *  and its reason. */
 // canon:7t12ha — A skipped stage is a finding only without an exception document
 export const DISCHARGE = table(
@@ -107,18 +112,24 @@ export const FACT_ACT = table(
 );
 
 /** Every body's recurrence held: its id, body, rule, start, zone, where it comes from (as JSON, with the bound its
- *  passage went unchecked at, or `null`), who held it and when, and its withdrawal. */
+ *  passage went unchecked at, or `null`), the document it was observed in, who held it and when, and its withdrawal. */
 // canon:960hvr — A shipped profile names bodies by its own names, and a recurrence observed on a copy resolves to that copy's entity
 export const RECURRENCE = table(
   "recurrence",
   "exported",
   "mutable",
   [],
-  null,
+  "document",
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, body TEXT NOT NULL, rule TEXT NOT NULL, start TEXT NOT NULL, zone TEXT NOT NULL, origin TEXT NOT NULL, unchecked TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL, withdrawn_by TEXT, withdrawn_at TEXT, withdrawn_reason TEXT)`,
     sql`CREATE INDEX ${t}_by_body ON ${t} (body, seq)`,
-  ]),
+  ]).concat({
+    step: 2,
+    statements: (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN document TEXT`,
+      sql`UPDATE ${t} SET document = json_extract(origin, '$.observed.document')`,
+    ],
+  }),
 );
 
 /** What the overdue scan found of each stage that has come overdue to anyone, a row whenever that changed (`observed`,
@@ -128,7 +139,9 @@ export const RECURRENCE = table(
  *  how the stage read overdue to a sight that sees everything (`derivation`; JSON's `null` where it did not).
  *  A row raised before `observed` was held has only that derivation, what it was counted from and to (`counted`; in a
  *  later row its own id), and the attestation that gave the when it was counted from (`governing`; `null` where its
- *  event was given another when before that was held).
+ *  event was given another when before that was held). Once a document is expunged that gave a day the stage was counted
+ *  from, the row stands without it: `derivation` is JSON's `null`, `counted` its own id, and `day` empty, unless another
+ *  event left in it can still tell the stage by that day.
  *  A row's id is drawn at random and says nothing of its place among them; one raised before this table had ids has none
  *  until the scan's next run gives it one, since a migration is given no randomness and no ledger of ids. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -192,6 +205,9 @@ export const SCANNED = table(
   created((t) => [sql`CREATE TABLE ${t} (day TEXT PRIMARY KEY)`]),
 );
 
+/** How calendar follows the documents that are expunged. */
+export const EXPUNGED = declareExpungedTables();
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DEFINITION,
   PLACEMENT,
@@ -203,4 +219,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   RAISED,
   SETTLED,
   SCANNED,
+  EXPUNGED.read,
+  EXPUNGED.gone,
 ]);
