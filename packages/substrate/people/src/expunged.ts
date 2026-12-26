@@ -35,9 +35,18 @@ function heldOf(tx: Transaction, documents: readonly Id<string>[]): readonly Id<
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 function takeFacts(state: PeopleState, tx: Transaction, { document, ground, by, hold }: ExpungedDocument): void {
   for (const table of PERSON_FACTS)
-    for (const { id, person } of runIn(tx, sql`SELECT id, person FROM ${table} WHERE document = ${document} ORDER BY seq`)) {
+    for (const { id, person } of runIn(
+      tx,
+      sql`SELECT id, person FROM ${table} WHERE document = ${document} ORDER BY seq`,
+    )) {
       must(expunge(tx, table, { id: text(id) } as Row, ground, by, hold), "an expunging of a person fact");
-      const kept = { item: text(id), what: "person_fact", person: text(person), documents: [document], events: [] } as const;
+      const kept = {
+        item: text(id),
+        what: "person_fact",
+        person: text(person),
+        documents: [document],
+        events: [],
+      } as const;
       keepRemoved(state, tx, table === CONTACT ? KEPT_OF_CONTACT : KEPT, kept);
     }
 }

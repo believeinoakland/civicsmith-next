@@ -152,7 +152,10 @@ export const Cases = casesObject({
       await fireOnce(w);
       assert.deepEqual(standing(texts), texts, "a hold keeps the rows");
       const after = marks();
-      assert.ok(after.every((mark, i) => mark !== before[i]), "and the marks tell of it at once");
+      assert.ok(
+        after.every((mark, i) => mark !== before[i]),
+        "and the marks tell of it at once",
+      );
       refusedWith(await act(w, readLine, { line: id }, w.ctx.admin), "line_unknown");
 
       held.clear();
@@ -176,7 +179,11 @@ export const Cases = casesObject({
       held.add(other);
       await fireOnce(w);
       assert.deepEqual(standing(["page 9"]), []);
-      assert.deepEqual(linesExpungedUnderHold(w.organisations, null, 9).expunged, [], "it is told of with the document");
+      assert.deepEqual(
+        linesExpungedUnderHold(w.organisations, null, 9).expunged,
+        [],
+        "it is told of with the document",
+      );
     },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

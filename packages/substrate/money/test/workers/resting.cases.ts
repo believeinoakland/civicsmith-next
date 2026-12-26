@@ -160,7 +160,15 @@ export const Cases = casesObject({
       assert.equal(moved(), after, "once");
       for (const ctx of [w.ctx.ann, w.ctx.admin])
         refusedWith(await act(w, readFact, { fact: read }, ctx), "fact_unknown");
-      const paid = { entity: council, period: null, kinds: null, phases: null, withdrawn: true, after: null, limit: 10 };
+      const paid = {
+        entity: council,
+        period: null,
+        kinds: null,
+        phases: null,
+        withdrawn: true,
+        after: null,
+        limit: 10,
+      };
       assert.deepEqual((await looked(w, moneyOf, paid)).items, []);
       const beside = await looked(w, readFact, { fact: other });
       assert.deepEqual([beside.fact.standing, beside.standings], [{ standing: "undetermined", why: "not_read" }, []]);

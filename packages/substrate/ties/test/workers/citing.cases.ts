@@ -115,7 +115,7 @@ export const Cases = casesObject({
       value(await act(w, acceptThemeProposal, { proposal, taken: { uptake: "edited", content: instead } }));
       const judged = { space: "project", first: one, second: two, reading: "agrees" };
       const { connection } = value(await act(w, judgeSharedIdentifier, judged)).written;
-      const said = ["page 1\"", "page 2\"", "page 3\"", "page 4\"", "page 6\"", "C12345", "Here instead."];
+      const said = ['page 1"', 'page 2"', 'page 3"', 'page 4"', 'page 6"', "C12345", "Here instead."];
       const standing = () => said.filter((text) => heldIn(s, JSON.stringify(text).slice(1, -1)).length > 0);
       assert.deepEqual(standing(), said);
       await fire(w.scheduler);

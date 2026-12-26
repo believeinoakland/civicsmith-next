@@ -86,7 +86,9 @@ export function linesAboveMark(organisations: Organisations, body: Id<string>): 
     )
     .map((row) => [text(row.id), Number(row.withdrawn) === 1]);
   const removed = state
-    .rows(sql`SELECT line FROM ${LINE_REMOVED} WHERE entity = ${body} UNION SELECT id FROM ${LINE} WHERE from_entity = ${body} AND document IN (SELECT document FROM ${GONE}) ORDER BY line`)
+    .rows(
+      sql`SELECT line FROM ${LINE_REMOVED} WHERE entity = ${body} UNION SELECT id FROM ${LINE} WHERE from_entity = ${body} AND document IN (SELECT document FROM ${GONE}) ORDER BY line`,
+    )
     .map((row) => text(row.line));
   return sha256(JSON.stringify([body, lines, removed]));
 }

@@ -621,9 +621,7 @@ export async function expungeDocument(w: World, document: string, ground: Expung
   const by = { producedBy: { component: pkg("slice-docs"), version: "1.0.0" }, actor: w.ctx.admin.caller };
   await askHold(store, { form: "bundle", bundle }, (hold) =>
     value(
-      transact(store, by, (tx) =>
-        expungeHistory(docs, tx, w.ctx.admin, { bundle, versions: "every", ground, hold }),
-      ),
+      transact(store, by, (tx) => expungeHistory(docs, tx, w.ctx.admin, { bundle, versions: "every", ground, hold })),
     ),
   );
 }
