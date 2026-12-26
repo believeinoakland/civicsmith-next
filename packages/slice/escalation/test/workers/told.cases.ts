@@ -16,8 +16,8 @@ import {
   readEscalation,
   takeUpEscalation,
 } from "../../contract.ts";
-import { answered, attached, breathe, judged, recorded, said, started, takenBack } from "./actions.ts";
-import { breach, changed, ended, harmless, judgedAnew, open, wrote } from "./breaches.ts";
+import { answered, attached, judged, recorded, said, started, takenBack } from "./actions.ts";
+import { breach, breathe, changed, ended, harmless, judgedAnew, open, wrote } from "./breaches.ts";
 import { escalationsOf, world } from "./world.ts";
 
 /** The case that the held finding is of is published, or a check of it is held once more. */

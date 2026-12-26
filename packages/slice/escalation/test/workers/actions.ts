@@ -23,7 +23,7 @@ import {
   evaluateResponse,
   type Stage,
 } from "../../contract.ts";
-import { type Breach, wrote } from "./breaches.ts";
+import { type Breach, breathe, wrote } from "./breaches.ts";
 import { keptOf } from "./family.ts";
 
 export const day = (text: string) => ({ value: text, precision: "day", zone: "America/Halifax" }) as const;
@@ -35,6 +35,7 @@ const SILENT = {
 type Answer = { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly code: string };
 /** Runs an act as the package that writes actions does, in a transaction of its own. */
 async function acting<R extends Answer>(w: World, who: Who, work: (tx: Transaction, ctx: never) => R): Promise<R> {
+  await breathe();
   const ctx = await w.as(who);
   const by = { producedBy: { component: ACTION_PACKAGE.name, version: "0.1.0" }, actor: ctx.caller };
   return transact(
@@ -114,9 +115,6 @@ export const settled = (w: World, clock: ClockId, as: Settling) =>
   w.done("ann", settleClock, { clock, as, why: wrote("So it is.") });
 
 // ---- moving an escalation ----
-
-/** The platform ends a storage operation that never yields, as acts one after the other in a case are. */
-export const breathe = () => new Promise((go) => setTimeout(go, 0));
 
 export const attaching = (one: EscalationShown, action: string, given: Partial<AttachAsked> = {}): AttachAsked => ({
   ...{ escalation: one.escalation, action, purpose: null, norms: [] },

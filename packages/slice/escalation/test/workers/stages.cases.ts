@@ -17,7 +17,6 @@ import {
   answering,
   attached,
   attaching,
-  breathe,
   dated,
   judged,
   judging,
@@ -27,7 +26,7 @@ import {
   started,
   takenBack,
 } from "./actions.ts";
-import { breach, change, changed, ended, harmless, judgedAnew, open } from "./breaches.ts";
+import { breach, breathe, change, changed, ended, harmless, judgedAnew, open } from "./breaches.ts";
 import { world } from "./world.ts";
 
 const STAGES = Object.keys(STAGE_EDGES) as readonly Stage[];

@@ -92,8 +92,12 @@ export async function breach(w: World, project: Id<string> = TIPS, who: Who = "a
   const both = { ...one, ...pieces };
   return { ...both, determination: await judgedAnew(w, both, { publish: "noncompliant", vote: "noncompliant" }, who) };
 }
+/** The platform ends a storage operation that never yields, as acts one after the other in a case are. */
+export const breathe = () => new Promise((go) => setTimeout(go, 0));
+
 /** A member judges the act anew, and the determination takes the place of the last. */
 export async function judgedAnew(w: World, one: Breach, finds: Finds, who: Who = "ann", place = one.determination) {
+  await breathe();
   const { determination } = await w.done(who, supersede, {
     determination: place,
     by: {
@@ -108,6 +112,7 @@ export async function judgedAnew(w: World, one: Breach, finds: Finds, who: Who =
 }
 /** A later act of the office, found in a project to comply with both rules. */
 export async function laterAct(w: World, one: Breach, project: Id<string>, who: Who = "ann"): Promise<DeterminationId> {
+  await breathe();
   const event = await w.done(who, holdEvent, {
     ...{ kind: "discretion", status: "scheduled", where: null, concerns: [one.office], within: null },
     attestation: { testimony: { basis: "I was there too.", date: day("2026-05-20") } },
@@ -142,17 +147,23 @@ export const harmless = (w: World, determination: string, norm: string, who: Who
 
 // ---- escalations ----
 
-export const open = async (w: World, determination: string, who: Who = "ann"): Promise<EscalationShown> =>
-  (await w.done(who, openEscalation, { determination, reason: WHY })).escalation;
+export async function open(w: World, determination: string, who: Who = "ann"): Promise<EscalationShown> {
+  await breathe();
+  return (await w.done(who, openEscalation, { determination, reason: WHY })).escalation;
+}
 export const change = (one: EscalationShown, to: PursuitChange) => ({
   ...{ escalation: one.escalation, seen: one.seen, change: to },
   reason: wrote(`So we ${to} it.`),
 });
-export const changed = async (w: World, one: EscalationShown, to: PursuitChange, who: Who = "ann") =>
-  (await w.done(who, changePursuit, change(one, to))).escalation;
+export async function changed(w: World, one: EscalationShown, to: PursuitChange, who: Who = "ann") {
+  await breathe();
+  return (await w.done(who, changePursuit, change(one, to))).escalation;
+}
 export const ending = (one: EscalationShown, as: EscalationEnding) => ({
   ...{ escalation: one.escalation, seen: one.seen, ending: as },
   reason: wrote("It is over."),
 });
-export const ended = async (w: World, one: EscalationShown, as: EscalationEnding, who: Who = "ann") =>
-  (await w.done(who, endEscalation, ending(one, as))).escalation;
+export async function ended(w: World, one: EscalationShown, as: EscalationEnding, who: Who = "ann") {
+  await breathe();
+  return (await w.done(who, endEscalation, ending(one, as))).escalation;
+}
