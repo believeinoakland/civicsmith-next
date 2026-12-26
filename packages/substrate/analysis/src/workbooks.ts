@@ -11,6 +11,7 @@ import {
   sameCell,
 } from "@civicsmith/found-calc";
 import { readWorkbook as readEnvelope, type WorkbookRead } from "@civicsmith/found-formats";
+import { contactCutter, hasLeftOut } from "@civicsmith/found-jurisdictions";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import { canonicalJson, type Instant, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
@@ -79,7 +80,8 @@ const WORKBOOK_METHOD: GradeFacts["method"] = "bio-calc/1";
 // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
 const AGREE_WITHIN = 1e-9;
 
-/** A workbook as captured, as analysis keeps it. A formula's `stored` is what the file holds behind a cached date, its
+/** A workbook as captured, as analysis keeps it, a telephone number and a street address left out of each text it holds
+ *  (`withoutContacts`). A formula's `stored` is what the file holds behind a cached date, its
  *  number or an ISO date, `null` for any other value; its `kind` is what the file cached, a date being a number. A
  *  constant says whether it is a number, one the file stores as text included (`numberAsText`), and never a text that
  *  only reads as a figure (`2019-2020`, `5%`) nor an identifier of digits. */
@@ -631,6 +633,22 @@ const formulasOf = (read: WorkbookRead): Envelope["formulas"] =>
     volatile,
   }));
 
+/** A workbook with the telephone numbers and street addresses left out of every text its file holds in a cell, constant
+ *  or cached, a number kept as text among them. A number, a day, a yes-or-no and an error stay as they are, and so does
+ *  a formula, which is its author's own writing. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+function withoutContacts(state: AnalysisState, envelope: Envelope, texts: readonly boolean[]): Envelope {
+  const { cut } = contactCutter(state.jurisdiction().view);
+  return {
+    ...envelope,
+    formulas: cachedWithout(envelope.formulas, cut),
+    constants: envelope.constants.map((one, i) => (texts[i] ? { ...one, value: cut(one.value) } : one)),
+  };
+}
+
+const cachedWithout = (formulas: Envelope["formulas"], cut: (text: string) => string): Envelope["formulas"] =>
+  formulas.map((one) => (one.kind === "text" && one.cached !== null ? { ...one, cached: cut(one.cached) } : one));
+
 /** The cells the file types as errors, constant or cached: a text that reads as one, such as `#N/A`, is none. */
 const errorsOf = (read: WorkbookRead): readonly { readonly sheet: string; readonly cell: string }[] => [
   ...read.constants.filter((one) => one.kind === "error"),
@@ -709,8 +727,13 @@ export async function addWorkbookRun(
   if (!state.sees(ctx, document)) return refuse("capture_unknown");
   const waiting = heldOutOfUse(state, ctx, [document]);
   if (waiting !== null) return waiting;
+  // The findings go by the file's own cells, so that nothing left out of one changes them.
   const lint = lintOf(envelope, errorsOf(read));
-  const grade = gradeOf(state, ctx, envelope, [], ctx.caller);
+  const texts = read.constants.map(
+    ({ kind, value, numberAsText }) => kind === null && (numberAsText || !WRITTEN_NUMBER.test(value.trim())),
+  );
+  const kept = withoutContacts(state, envelope, texts);
+  const grade = gradeOf(state, ctx, kept, [], ctx.caller);
   const now = state.now();
   const results = {
     value: { undetermined: { undetermined: true, why: "input_undetermined" } },
@@ -738,7 +761,7 @@ export async function addWorkbookRun(
     hold(tx, heldAs.results(made), results);
     hold(tx, heldAs.grade(made), grade);
     hold(tx, heldAs.passages(made), []);
-    hold(tx, heldAs.envelope(made), envelope);
+    hold(tx, heldAs.envelope(made), kept);
     hold(tx, heldAs.lint(made), lint);
     return made;
   });
@@ -796,12 +819,23 @@ export async function bindRun(
   });
   const calculation = text(held.calc.id);
   if (formulas) return refuse("range_refused");
+  // What is left of a cell agrees with nothing and differs from nothing, so neither end of a binding takes one in.
+  const cut = envelope.constants.some((one) => {
+    const at = one.sheet === args.value.sheet && hasLeftOut(one.value) ? cellAt(one.cell) : null;
+    return at !== null && within(rect, at);
+  });
+  if (cut) return refuse("range_refused");
   if ("table" in source) {
     const read = tableWhole(state.datasets, ctx, source.table);
     if (!read.ok) return refuse("table_unknown");
-    const { columns, rows } = read.value.table;
+    const { columns, rows, leftOut } = read.value.table;
     const range = rectOf(source.range);
     if (range === null || range.right > columns.length || range.bottom > rows + 1) return refuse("range_refused");
+    // A table's first row is its header, and its rows stand from the second on.
+    const taken =
+      leftOut?.cells.length === 0 ? [] : read.value.rows().slice(Math.max(range.top - 2, 0), range.bottom - 1);
+    if (taken.some(({ cells }) => cells.slice(range.left - 1, range.right).some((cell) => hasLeftOut(cell ?? ""))))
+      return refuse("range_refused");
   }
   const cited = "table" in source ? null : await judgePassage(state, ctx, source.cites as CitedPassage);
   if (cited !== null && !cited.ok) return cited;
@@ -956,7 +990,12 @@ export async function workedOut(
     return { recompute: notHere("over_bound"), unread: null };
   const { engine, cells } = await state.sheets.recompute(capture);
   if (!cells.ok) return { recompute: notHere("worker_refused", cells.code, engine), unread: null };
-  const recompute = { ...compared(formulas, cells.value), why: null, engine, ...asked };
+  // Both sides are cut under the profiles as they stand now, which may tell more streets than when the file was read.
+  const { cut } = contactCutter(state.jurisdiction().view);
+  const computed = cells.value.map((one) =>
+    one.kind === "text" && one.value !== null ? { ...one, value: cut(one.value) } : one,
+  );
+  const recompute = { ...compared(cachedWithout(formulas, cut), computed), why: null, engine, ...asked };
   return { recompute, unread: null };
 }
 

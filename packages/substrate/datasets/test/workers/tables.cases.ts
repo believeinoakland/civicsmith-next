@@ -45,6 +45,17 @@ const vintage = (key: string, from: string | null, to: string | null) => ({
   valid: { valid: { from, to, precision: "day", zone: "America/Halifax" } },
 });
 
+const PHONE = "[telephone number left out]";
+const ADDRESS = "[street address left out]";
+
+/** Every row that this package's tables hold, as text. */
+const everyRow = ({ storage: { sql } }: DurableObjectState): string =>
+  sql
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%datasets%'")
+    .toArray()
+    .map(({ name }) => JSON.stringify(sql.exec(`SELECT * FROM "${name}"`).toArray()))
+    .join("\n");
+
 export const Cases = casesObject({
   // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
   // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
@@ -115,6 +126,82 @@ export const Cases = casesObject({
         ],
       );
     },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
+  "a telephone number and a home address are left out of a table before it is keyed, and a number given as one stays":
+    async (s) => {
+      const w = await world(s);
+      const payroll = [
+        ["name", "home address", "cell phone", "note", "pay"],
+        ["Ada Park", "12 Oak Street", "510-555-0123", "Call (510) 555-0147 after five", "5105550123"],
+        ["Ben Cole", "", "", "On leave", "510-555-0188"],
+      ];
+      const columns = [
+        ...["name", "home address", "cell phone", "note"].map((name) => column(name)),
+        column("pay", "number"),
+      ];
+      const csv = (mark: string) => payroll.map((row) => `${row.join(mark)}\r\n`).join("");
+      const held = value(await table(w, csv(","), columns)).written;
+      assert.equal(value(await table(w, csv(";"), columns)).written.key, held.key);
+      const rows = async (key: string) =>
+        (await looked(w, readTable, { table: key, after: null, limit: 9 })).rows.items.map((one) => one.cells);
+      assert.deepEqual(await rows(held.key), [
+        ["Ada Park", ADDRESS, PHONE, `Call ${PHONE} after five`, "5105550123"],
+        ["Ben Cole", null, null, "On leave", PHONE],
+      ]);
+      assert.deepEqual(held.leftOut, {
+        cells: ["home address", "cell phone", "note", "pay"].map((column) => ({ column, count: 1 })),
+        streetsSought: true,
+      });
+      assert.equal(held.undetermined.count, 0);
+      const budget = value(
+        await table(w, "line,Telephone\r\nCity Hall,1200.50\r\nLibrary,800\r\n", [
+          column("line"),
+          column("Telephone", "number"),
+        ]),
+      ).written;
+      assert.deepEqual(await rows(budget.key), [
+        ["City Hall", "1200.50"],
+        ["Library", "800"],
+      ]);
+      assert.deepEqual(budget.leftOut?.cells, []);
+      const all = everyRow(s);
+      assert.ok(all.includes("Ada Park"));
+      for (const one of ["Oak", "555-0", "0147"]) assert.ok(!all.includes(one), one);
+    },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a column whose addresses a member says are nobody's home keeps them, however it is read again": async (s) => {
+    const w = await world(s);
+    const csv = "site,address\r\nDepot,40 Mill Road\r\n";
+    const given = {
+      capture: capture(w, csv),
+      vintage: vintage("sites", "2025-01-01", "2025-12-31"),
+    };
+    const cells = async (key: string) => (await looked(w, readTable, { table: key, after: null, limit: 9 })).rows.items;
+    const cut = value(await table(w, csv, [column("site"), column("address")], given)).written;
+    assert.deepEqual(await cells(cut.key), [{ row: 2, cells: ["Depot", ADDRESS] }]);
+    const kept = value(
+      await table(w, csv, [column("site"), column("address", "string", { contacts: "not_personal" })], given),
+    ).written;
+    assert.deepEqual(await cells(kept.key), [{ row: 2, cells: ["Depot", "40 Mill Road"] }]);
+    assert.deepEqual([kept.leftOut?.cells, kept.columns[1]?.contacts], [[], "not_personal"]);
+    const { table: earlier } = await looked(w, readTable, { table: cut.key, after: null, limit: 1 });
+    assert.equal(earlier.supersededBy, kept.key);
+    const typed = await takeUpTable(w.datasets, w.ctx.ann, {
+      makes: { types: { table: kept.key, columns: [column("site"), column("address", "string", { unit: "place" })] } },
+      open: () => null,
+      mark: () => ({ ok: true, value: true }),
+    });
+    const { made } = value(typed);
+    assert.notEqual(made, kept.key);
+    assert.deepEqual(await cells(made), await cells(kept.key));
+    refusedWith(
+      await table(w, csv, [column("site"), column("address", "string", { contacts: "mine" })]),
+      "schema_refused",
+    );
+  },
 
   "two members who declare one table at once hold it once, as whoever was first": async (s) => {
     const w = await world(s);

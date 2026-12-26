@@ -313,6 +313,7 @@ export const READ_AS: Readonly<
     // What a member reads of a table or a sample has its words beside those of what is worked out from it.
     analysis: [
       "CellWhy",
+      "Column",
       "Estimate",
       "FigureLocale",
       "Finding",

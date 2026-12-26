@@ -1325,7 +1325,8 @@ export type WorkbookOver = "workbook_over";
  *  withheld whole, as absent. */
 // canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
 export type WorkbookUnknown = "workbook_unknown";
-/** The range holds formulas, overlaps a standing binding, or is not a rectangle of the workbook. */
+/** The range holds formulas, overlaps a standing binding, or is not a rectangle of the workbook; or a cell of it, or of
+ *  the table's range, is one that a telephone number or a street address was left out of. */
 export type RangeRefused = "range_refused";
 /** No standing binding has that id. */
 export type BindingWithdrawn = "binding_withdrawn";
@@ -1337,9 +1338,11 @@ export type WorkbookGiven = Pick<Calculation, "period"> & Pick<WorkbookBinding, 
 
 /** Takes a captured spreadsheet, its question and period, and a project as focus (or `null`), and holds it as a
  *  calculation whose engine is that workbook, keyed by the captured file, as the caller's act. A live cloud
- *  spreadsheet is never an engine: only a capture is. It carries no rung, on the ground of an observation. */
+ *  spreadsheet is never an engine: only a capture is. Of a text in a cell, or one the engine gives, what `contactCutter`
+ *  of `found/jurisdictions` takes out is not held, nor compared; lint goes by the file's own cells. It carries no rung, on the ground of an observation. */
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:88xr2y — A live cloud spreadsheet is never an engine
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const addWorkbook: Op<
   { readonly capture: string; readonly question: string; readonly period: unknown; readonly focus: string | null },
   { readonly calculation: CalculationId },
