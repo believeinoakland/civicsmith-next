@@ -165,7 +165,21 @@ function sample(): any {
     locale: { value: "en-CA", basis: "2026-10-01 source 10" },
     time_zone: { value: "America/Toronto", status: "researched", basis: "2026-10-01 source 14" },
     search_terms: [{ term: "sample", basis: "UNMEASURED" }],
-    records_laws: [{ level: "state", name: "Records Law", citation: "RL § 1", basis: "entry d00001" }],
+    records_laws: [
+      {
+        level: "state",
+        name: "Records Law",
+        citation: "RL § 1",
+        binds: {
+          levels: ["state", "city"],
+          text: "every public body",
+          citation: "RL § 2",
+          status: "ruled",
+          basis: "entry d00001",
+        },
+        basis: "entry d00001",
+      },
+    ],
     standard_sources: [
       {
         source: "Sample Town Code",
@@ -199,6 +213,7 @@ function sample(): any {
         tier: 1,
         laws: ["Records Law"],
         venue: {
+          bodies: ["city"],
           name: "clerk",
           how: "email",
           basis: "2026-10-01 source 8",
@@ -212,7 +227,7 @@ function sample(): any {
         label: "complaint",
         tier: 3,
         laws: ["Sample Town Code"],
-        venue: { name: "court", how: "court", basis: "2026-10-01 source 8" },
+        venue: { name: "court", how: "court", bodies: ["city"], basis: "2026-10-01 source 8" },
         evidence: {
           standard: "Evidence Rule 902: self-authenticating records",
           accepts: [{ grade: "A", coattested: true }, { grade: "B" }],
@@ -234,6 +249,7 @@ function sample(): any {
       {
         rule: "answer",
         applies_to: "records_request",
+        bodies: ["city"],
         days: 10,
         count: "calendar",
         starts: "received",
@@ -1987,6 +2003,7 @@ test("The first profile's action sections: the product's earlier action kinds, t
   const f: any = get(FIRST);
   const renamed: any = [
     "records_request",
+    "federal_records_request",
     "grand_jury",
     "controller_referral",
     "public_comment",
@@ -2007,6 +2024,7 @@ test("The first profile's action sections: the product's earlier action kinds, t
   const tiers = Object.fromEntries(f.action_kinds.map((k: any) => [k.kind, k.tier]));
   assert.deepEqual(Object.fromEntries(Object.entries(tiers).filter(([k]) => renamed.includes(k))), {
     records_request: 1,
+    federal_records_request: 1,
     grand_jury: 1,
     controller_referral: 1,
     public_comment: 1,
@@ -2157,7 +2175,10 @@ test("Labels and citations joined with '; ', laws unioned, an extension one valu
   b.id = "sample-two";
   b.name = "Two";
   b.covers = ["Two"];
-  b.records_laws.push({ level: "city", name: "Open Town Bylaw", citation: "OTB § 1", basis: "2026-10-01 source 1" });
+  b.records_laws.push({
+    ...{ level: "city", name: "Open Town Bylaw", citation: "OTB § 1", basis: "2026-10-01 source 1" },
+    binds: { ...b.records_laws[0].binds, levels: ["city"] },
+  });
   b.action_kinds[0].label = "request for records";
   b.action_kinds[0].laws = ["Open Town Bylaw", "Records Law"];
   b.deadlines[0].citation = "RL § 2(a)";
