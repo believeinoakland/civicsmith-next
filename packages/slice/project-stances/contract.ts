@@ -99,6 +99,7 @@ import type {
   LegKey,
   QuestionAside,
   QuestionDivided,
+  QuestionEarlier,
   QuestionId,
   QuestionOver,
   QuestionState,
@@ -835,6 +836,7 @@ export declare const conclude: Op<
   | ActRefused
   | QuestionUnknown
   | QuestionDivided
+  | QuestionEarlier
   | NotDrawnOn
   | Moved
   | StanceAside
@@ -1048,8 +1050,9 @@ export type StanceNow = {
 
 /** Takes the handle, a project and questions, or `null` for every one it ever drew on, and returns where it stands on
  *  each, in the order drawn; one it never drew on is left out. It is for `slice/project-journal` and `slice/projects`:
- *  what a milestone waits for, the stage, the counts of a page, what the team concluded and when. Internal: it applies
- *  no sight, so whoever tells of one has asked the gate of the project and `thingsSeen` of the question. */
+ *  what a milestone waits for, the stage, the counts of a page, what the team concluded and when; and for
+ *  `slice/determinations`, for the project's own answer to a question. Internal: it applies no sight, so whoever tells
+ *  of one has asked the gate of the project and `thingsSeen` of the question. */
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
 export declare const stancesNow: (
   stances: ProjectStances,

@@ -468,6 +468,29 @@ test("an act felt outside, or never undone, opens the dialog whatever its rung, 
   await done(tab);
 });
 
+// canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
+test("an act that is for good only as things stand weighs so while they do, and its screen is told of a refusal", async () => {
+  offer([onThing("undoable", {})]);
+  here.answers.set("undoable", () => no("handle_taken"));
+  const tab = await opened("/app/thing/one");
+  const [weight, second] = [`${button("undoable")} .w`, "label + label input[name=field-one]"];
+  await tab.until(q(button("undoable")));
+  assert.equal(await tab.run(q(weight)), null);
+  await tab.run(press(second));
+  await tab.until(`${q(weight)}?.innerText.trim() === ${JSON.stringify(word("weight.irreversible.name"))}`);
+  await tab.run(press(button("undoable")));
+  await tab.until(shows(word("screen.shell.sorts"), "[role=dialog]"));
+  assert.ok(await tab.run(shows(word("weight.irreversible.means"), "[role=dialog]")));
+  assert.equal(sent("undoable").length, 0);
+  await tab.run(press(confirms("undoable")));
+  await tab.until(shows("told: handle_taken"));
+  here.answers.set("undoable", () => receipt(MADE));
+  await tab.run(press(confirms("undoable")));
+  await tab.until(q(`${button("undoable")}[data-done]`));
+  assert.equal(await tab.run(`${q(button("undoable"))}.disabled`), false);
+  await done(tab);
+});
+
 // canon:26aehp — The system publishes what each act needs; where a refusal turns on unseen state, the act has a dry run
 test("an act with a dry run says what it would refuse before it is sent", async () => {
   offer([onThing("create_project", { rung: "reasoned" }, { dryRun: true })]);

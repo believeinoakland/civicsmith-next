@@ -1,6 +1,6 @@
 # `fg-money-contracts`: the contracts of `substrate/money` and `substrate/money-sums`, with the rule on figures, on paper
 
-The papers are [`substrate-money.ts`](../../splits/contracts/substrate-money.ts) and [`substrate-money-sums.ts`](../../splits/contracts/substrate-money-sums.ts), made from the contract of `substrate/money` as `main` had it at `0c7e7ad82` (last changed there at `5e6a762c5`), by the drawing ([`money.md`](../../splits/money.md), `qcy604rqg`, item 770). No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers were `substrate-money.ts` and `substrate-money-sums.ts` of `splits/contracts/`, taken out since the contracts of the two packages have replaced them (778); git keeps them. They were made from the contract of `substrate/money` as `main` had it at `0c7e7ad82` (last changed there at `5e6a762c5`), by the drawing ([`money.md`](../../splits/money.md), `qcy604rqg`, item 770). No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound | At most | The drawing expected |
 |---|---|---|---|---|
