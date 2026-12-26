@@ -1,0 +1,130 @@
+// The record's flag on a question. Each event under it is one of the causes there are, or a cause of its own. Pure.
+//
+//   an event                                              is
+//   that an act answered                                  closed
+//   that tells of what a condition of a leg tells, or     that cause: it says it, standing or closed
+//     that a question beneath reads weaker
+//   of a thing a leg still names, by its own kind         `source_moved`, `annotated`, `date_moved`,
+//                                                         `participant_corrected`; closed where that cause was
+//   none of these, as where a question beneath stands     `record_flagged`
+//     again as it did when it was cited
+//   the newest, where every one is closed and the flag    `record_flagged` again, since nothing else could clear it
+//     stands all the same
+import type { FlagEvent } from "@civicsmith/slice-question-reading";
+import type * as C from "../contract.ts";
+import { type HeldCause, held, idsOf, type LegHeld } from "./found.ts";
+import { apart, digestOf } from "./values.ts";
+
+/** What a question beneath may have come to by the act that flagged this one: how it stands, or how it reads. */
+const OF_A_QUESTION: readonly C.CauseCode[] = ["set_aside", "reopened", "concluded_anew", "rests_on_weaker"];
+/** The causes by which an event of each kind may already be told. */
+const TELLS: Readonly<Record<FlagEvent["cause"], readonly C.CauseCode[]>> = {
+  gated_deletion: ["gone"],
+  source_status: ["out_of_use", "account_withdrawn", "gone", ...OF_A_QUESTION],
+  upstream_retraction: ["later_edition", "edition_withdrawn", ...OF_A_QUESTION],
+  substantive_annotation: OF_A_QUESTION,
+  date_moved: [],
+  participant_corrected: [],
+};
+/** The cause an event is by itself, where no condition tells of it and a leg still names what it happened to. */
+const ITSELF: Readonly<Partial<Record<FlagEvent["cause"], C.CauseCode>>> = {
+  source_status: "source_moved",
+  substantive_annotation: "annotated",
+  date_moved: "date_moved",
+  participant_corrected: "participant_corrected",
+};
+/** A document goes out of use and its publisher changes it by events of one kind. Its going out of use is told in one run
+ *  of one consumer, so that event and the instant it is out of use from lie close together, and any other apart. */
+const ONE_RUN_MILLISECONDS = 60 * 60_000;
+
+export type EventKey = string;
+export const eventKey = ({ cause, source, at, edition }: FlagEvent): EventKey =>
+  digestOf("event", cause, source, at, edition?.became ?? null, edition?.at.edition ?? null);
+
+/** What is known of the causes that were closed, as the flag needs it. */
+export type Closings = {
+  readonly has: (cause: C.CauseId) => boolean;
+  /** The events that acts have answered. */
+  readonly answered: ReadonlySet<EventKey>;
+  /** How many times an event was told as `record_flagged` and closed. */
+  readonly flaggedBefore: (thing: string) => number;
+};
+
+export type FlagRead = {
+  /** The causes that events are by themselves, closed ones among them. */
+  readonly causes: readonly HeldCause[];
+  /** Each event, and the cause that tells of it: closing that answers it. `null` where an act has answered it. */
+  readonly events: readonly { readonly key: EventKey; readonly by: C.CauseId | null }[];
+};
+
+/** Whether a cause that a leg tells of is about the very thing an event happened to, moving in the same way. A move of an edition
+ *  is told by a leg on that edition; one superseded, by a leg on it or on any before it. */
+function isToldBy(one: HeldCause, event: FlagEvent): boolean {
+  if (!TELLS[event.cause].includes(one.code)) return false;
+  const { edition } = event;
+  if (edition !== null) {
+    const became = one.code === "later_edition" ? "superseded" : one.code === "edition_withdrawn" ? "withdrawn" : null;
+    return edition.became === became && one.legs.some(({ target }) => isOnEdition(target, edition));
+  }
+  if (!one.legs.some(({ target }) => idsOf(target).includes(event.source))) return false;
+  return one.code !== "out_of_use" || one.since === null || apart(one.since, event.at) <= ONE_RUN_MILLISECONDS;
+}
+const isOnEdition = (target: LegHeld["target"], { at, became }: NonNullable<FlagEvent["edition"]>): boolean =>
+  target.kind === "published_case" &&
+  target.case === at.case &&
+  (became === "superseded" ? target.edition <= at.edition : target.edition === at.edition);
+
+export function flagRead(
+  question: string,
+  events: readonly FlagEvent[],
+  told: readonly HeldCause[],
+  legs: readonly LegHeld[],
+  closed: Closings,
+): FlagRead {
+  const causes: HeldCause[] = [];
+  const recordFlagged = (event: FlagEvent, move: string): HeldCause => {
+    const { cause, source, edition } = event;
+    const says = { event: { cause, source, edition } };
+    const one = held(question, "record_flagged", {
+      thing: eventKey(event),
+      move,
+      since: event.at,
+      says,
+      told: event.seen,
+    });
+    causes.push(one);
+    return one;
+  };
+  const tells = (event: FlagEvent): C.CauseId | null => {
+    const key = eventKey(event);
+    if (closed.answered.has(key)) return null;
+    const known = told.filter((one) => isToldBy(one, event));
+    const teller = known.find((one) => !closed.has(one.cause)) ?? known[0];
+    if (teller !== undefined) return teller.cause;
+    const through = new Set(event.through.map(({ leg, version }) => `${version ?? ""}\n${leg}`));
+    const reached = legs.filter(({ leg, version }) => through.has(`${version ?? ""}\n${leg}`));
+    const code = ITSELF[event.cause];
+    // A question it rests on that no condition speaks of stands again as it did. And of an event that the call may not be
+    // told of, no leg is given, whether or not it reaches one.
+    const isBack = reached.some(({ target }) => target.kind === "inquiry" && target.inquiry === event.source);
+    if (code === undefined || isBack || (reached.length === 0 && event.seen)) return recordFlagged(event, "told").cause;
+    const one = held(question, code, {
+      thing: event.source,
+      move: key,
+      since: event.at,
+      says: {} as never,
+      legs: reached,
+      told: event.seen,
+    });
+    causes.push(one);
+    return one.cause;
+  };
+  const read = events.map((event) => ({ key: eventKey(event), by: tells(event) }));
+  const newest = events.at(-1);
+  if (newest !== undefined && read.every(({ by }) => by === null || closed.has(by))) {
+    const again = recordFlagged(newest, `again ${closed.flaggedBefore(eventKey(newest))}`);
+    const last = read.at(-1);
+    if (last !== undefined) read[read.length - 1] = { key: last.key, by: again.cause };
+  }
+  return { causes, events: read };
+}
