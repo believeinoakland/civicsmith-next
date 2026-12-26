@@ -1,6 +1,6 @@
 # `slice/action-keeping`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w14-action-contracts.md` and `w14-contracts.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/action.md`.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w14-action-contracts.md` and `w14-contracts.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/action.md`.
 
 ## Keys this package implements
 
@@ -38,6 +38,39 @@ The rules a change must keep are in the head of the contract, by name: who sees 
 2. A reader that answers at once does so from an index, by office, document, determination, act or state, never by going through every action.
 3. Whether an action is confidential or a counsel matter's is judged by `mayGoOut` alone, and what can't be read is withheld.
 
+## How it is built
+
+**One place answers each fact.** Whoever needs one asks there.
+
+| Fact                                                                                                | Answered by                                                                                                      |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| How a call sees an action, and whether it takes part                                                | `sightInto`, `takesPart` (`src/state.ts`)                                                                        |
+| What a call sees of what an action names and of what was written, and whether anything was withheld | `Eyes` (`src/eyes.ts`), one for an action and a call                                                             |
+| How an action stands, and where a member may move it                                                | the two tables of `src/fold.ts`, read by `stateAfter` and `mayMove`; the bundle's legal moves are made from them |
+| Which entries count; which sending one answers; how a sending stands                                | `lettersOf` (`src/held.ts`); `answeredBy`, `sendingStands` (`src/fold.ts`)                                       |
+| Whether a reply is the addressee's own                                                              | `saidBy` is `addressee`: `Letter.own`                                                                            |
+| Whose words a text is, and whether they are gone                                                    | its slot in `words` (`src/parts.ts`, `src/held.ts`)                                                              |
+| What a profile says of a kind; which risk governs                                                   | `kindNow`, `tierShown` (`src/kinds.ts`)                                                                          |
+| What an action names, and which actions name a thing                                                | `named`, written by `derive` alone (`src/derive.ts`)                                                             |
+| The office that a corrected one reads as                                                            | `readAs` (`src/letters.ts`), over `officeReadAs`                                                                 |
+
+**What goes through states.** An action: the head of the contract, "how an action stands", which `src/fold.ts` holds as data. The rest is read off what was stated, and kept nowhere:
+
+| Thing                         | States                                                                | Moved by                                                                            |
+| ----------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| an entry                      | stands; taken back, for good. Expunged is apart, and either may be so | `entry`; `take_back`; an expunging                                                  |
+| a sending that stands         | waits; unanswered; answered, a reply counting before a silence        | the addressee's own reply, or a silence, that answers it; the taking back of either |
+| a promise                     | stands; ended, for good                                               | `promise`; `promise_ended`                                                          |
+| a mark of pressure on a reply | of a kind; none                                                       | the entry, or `pressure`, the latest governing; none once the entry is taken back   |
+
+**The tables** (`src/tables.ts`). What members did is only added to: `action`, `deed`, `said`, `entry`, `under_hold`; and `words`, from which alone rows are taken. `standing`, `named`, `addressed`, `marked` and `feed` are worked out from those by `derive`, in the commit that writes them, and by the rebuild; a reader that answers at once finds its actions there.
+
+A write does five things in this order, in its caller's transaction: what it was judged by is read again (`heldAction`); its words are put away (`Keeping`), which leaves words that stood already where they were; its rows are added; `derive`; then `writeBundle.follow`, which makes a version only where the bundle would hold something else. The bundle comes first when an action is made, since the record gives the id.
+
+The bundle holds a copy of three texts, the name, what it asks and what came of it, since a search reads the bundle alone. So whoever expunges one of them has the versions before it removed too.
+
+A list by office reads each entity addressed as it reads now, since no feed tells that an office was corrected.
+
 ## Dependencies
 
-`slice/aspirations`, `case-facts`, `determinations`, `docket`, `find`, `guides`, `inquiry`, `project-stances`, `projects`, `steps`, `success-records`; `substrate/calendar`, `entities`, `norms`, `obligations`, `organisations`, `policies`, `time`; `intake/capture`, `withholding`; `found/civil-time`, `jurisdictions`; `kernel/authority`, `grammar`, `ops`, `record`, `store`, `work`. All types as yet. No third-party dependency.
+`slice/aspirations`, `case-facts`, `determinations`, `docket`, `find`, `guides`, `inquiry`, `project-stances`, `projects`, `steps`, `success-records`; `substrate/calendar`, `entities`, `norms`, `obligations`, `organisations`, `policies`, `time`; `intake/capture`, `withholding`; `found/civil-time`, `jurisdictions`; `kernel/authority`, `grammar`, `ops`, `record`, `store`, `work`. No third-party dependency.

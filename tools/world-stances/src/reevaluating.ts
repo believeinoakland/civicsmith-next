@@ -93,8 +93,11 @@ const started = starter("slice-reevaluation", (w) => {
       analysis: analysisOf(w),
     }),
   );
-  return { reevaluating, importing: importing.importing };
+  return { reevaluating, importing: importing.importing, docket, steps };
 });
 export const reevaluatingOf = (w: World) => started(w).reevaluating;
 /** Other teams' cases, and how this team stands to each. */
 export const importingOf = (w: World) => started(w).importing;
+/** A published case's docket, and the steps, whose handles the packages above take as well. */
+export const docketOf = (w: World) => started(w).docket;
+export const stepsOf = (w: World) => started(w).steps;

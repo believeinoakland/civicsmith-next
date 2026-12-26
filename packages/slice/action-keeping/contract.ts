@@ -109,6 +109,17 @@ import type { TriggerSource } from "@civicsmith/substrate-obligations";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { TextOriginCheck } from "@civicsmith/substrate-policies";
 import type { TimelineSource } from "@civicsmith/substrate-time";
+import { ACTION_TEAM_TEXTS as ACTION_TEAM_TEXTSImpl } from "./src/bundle.ts";
+import {
+  ACTION_ID as ACTION_IDImpl,
+  ACTION_KEEPING_PACKAGE as ACTION_KEEPING_PACKAGEImpl,
+  ACTION_TYPES as ACTION_TYPESImpl,
+  correspondence as correspondenceImpl,
+  ENTRY_ID as ENTRY_IDImpl,
+  PAGE_MAX,
+  responsesOf as responsesOfImpl,
+} from "./src/declare.ts";
+import { kindNow as kindNowImpl, startActionKeeping as startActionKeepingImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -118,7 +129,7 @@ import type { TimelineSource } from "@civicsmith/substrate-time";
  *  who gave the team something, so none is a source's. A purge clears what belongs to the bundle purged. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
-export declare const ACTION_KEEPING_PACKAGE: PackageDeclaration<MeaningScope>;
+export const ACTION_KEEPING_PACKAGE: PackageDeclaration<MeaningScope> = ACTION_KEEPING_PACKAGEImpl;
 
 /** What its rows name, for an export. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -126,7 +137,7 @@ export declare const ACTION_KEEPING_READINGS: OwnerReadings;
 
 /** An action's id kind: prefix `ACTN`, opaque, so that no gap tells of one somebody may not see. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const ACTION_ID: IdKind<"ACTN">;
+export const ACTION_ID: IdKind<"ACTN"> = ACTION_IDImpl;
 
 /** An action's id. */
 export type ActionId = Id<"ACTN">;
@@ -135,7 +146,7 @@ export type ActionId = Id<"ACTN">;
  *  kind of row, seen as its action is, so that an edge, a timeline or an obligation's trigger can name the entry. */
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const ENTRY_ID: IdKind<"CORR">;
+export const ENTRY_ID: IdKind<"CORR"> = ENTRY_IDImpl;
 
 /** The id of an entry of an action's correspondence. */
 export type EntryId = Id<"CORR">;
@@ -149,12 +160,12 @@ export type ActionState = "planned" | "active" | "awaiting" | "resolved" | "aban
  *  either way, from any of the three to an end, from an end back to `active`, and back to `planned` when the one thing
  *  sent is taken back. */
 // canon:59z3wa — An action's states
-export declare const ACTION_TYPES: readonly BundleType[];
+export const ACTION_TYPES: readonly BundleType[] = ACTION_TYPESImpl;
 
 /** What of an action a search of the team's texts may find (`registerTeamText`): its name, what it asks and what
  *  came of it. An entry, a promise, a stake and a reporter's name are read on their pages alone. */
 // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
-export declare const ACTION_TEAM_TEXTS: readonly TeamText[];
+export const ACTION_TEAM_TEXTS: readonly TeamText[] = ACTION_TEAM_TEXTSImpl;
 
 /** The hold by which held actions are read. `slice/action`'s handle is one, so that whoever is given that reads by
  *  it. */
@@ -202,13 +213,13 @@ export type RegistrationRefused = "registration_refused";
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 // canon:trykz1 — Asking and asserting
-export declare const startActionKeeping: (
+export const startActionKeeping: (
   start: ActionKeepingStart,
 ) => Outcome<
   { readonly held: HeldActions; readonly writing: HeldActionsWriter },
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startActionKeepingImpl;
 
 /** Takes the hold, and returns what this package does over its own rows once a team's copy is put back: the feeds go
  *  on past the last position given, and what is worked out from the entries is made again. Every action, entry,
@@ -218,7 +229,7 @@ export declare const actionKeepingRebuild: (held: HeldActions) => OwnerRebuild;
 
 /** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
  *  number as 1. */
-export declare const ACTION_PAGE_MAX: 200;
+export const ACTION_PAGE_MAX: 200 = PAGE_MAX;
 
 /** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more that
  *  the call may see follows. */
@@ -316,7 +327,7 @@ export type KindShown = {
  *  same, with its tier and its stages undetermined. Nothing else compares a kind's word, `records_request` included. */
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
-export declare const kindNow: (
+export const kindNow: (
   held: HeldActions,
   kind: string,
 ) =>
@@ -325,7 +336,7 @@ export declare const kindNow: (
       readonly stages: readonly string[] | null;
       readonly statuses: readonly string[] | null;
     })
-  | null;
+  | null = kindNowImpl;
 
 /** The kinds whose rules the product keeps itself. What a package above asks of a kind it asks of `kindNow`: whether it
  *  is one of these (`own`), and whether it seeks evidence. */
@@ -630,12 +641,12 @@ export type EntryShown = {
 
 /** Takes an action, a position (or `null`) and a limit, and answers its correspondence in the order things happened. */
 // canon:svwcqz — Record correspondence: sent, received, no response, fee quotes
-export declare const correspondence: Op<
+export const correspondence: Op<
   { readonly action: string; readonly after: string | null; readonly limit: number },
   ActionPage<EntryShown>,
   ArgumentsMalformed | ActionUnknown | PositionMalformed,
   "look"
->;
+> = correspondenceImpl;
 
 /** One reply as it stands among those of an office: its entry and action, when the team asked and when it came, what it
  *  decided, the fee it quoted, and what arose from it. */
@@ -658,7 +669,7 @@ export type ResponseShown = {
 // canon:ypzfpq — Responses to one body are shown as facts, and a pattern is never a verdict
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 // canon:5we7sp — A fee quote is held as evidence and stays the team's correspondence
-export declare const responsesOf: Op<
+export const responsesOf: Op<
   { readonly office: string; readonly after: string | null; readonly limit: number },
   ActionPage<ResponseShown> & {
     readonly replies: number;
@@ -668,7 +679,7 @@ export declare const responsesOf: Op<
   },
   ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
->;
+> = responsesOfImpl;
 
 // ---- reading an action ----
 
