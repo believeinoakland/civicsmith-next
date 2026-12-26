@@ -17,6 +17,7 @@
 //   whether it is flagged, and by what        the record; which edition moved, the table `edition_moved`
 //   what a state is                            `STATES`, here
 //   what an act did, and what was removed      `act`, and whether its `act_words` still stand
+//   what an act was on, and who is told of it  the table `act_on`, by `acts.ts`
 import type * as C from "../contract.ts";
 
 type Told = C.QuestionChanged["what"];
@@ -50,6 +51,9 @@ export type ActRow = {
   readonly endsWaits: boolean;
   /** Which fields of `HeldNext` it may give. */
   readonly changes: readonly (keyof C.HeldNext)[];
+  /** Whether its line in the history is about the legs or subjects it was on, and is told to whoever sees one of them;
+   *  any other is about the question, and is told to whoever sees that. */
+  readonly onThings: boolean;
   /** What is told: always, or where that part changed by it. */
   readonly tells: Readonly<Partial<Record<Told, "always" | "if_changed">>>;
   /** What flags each question that rests on this one: the act itself, or what is told; `own` where a conclusion of the
@@ -65,6 +69,7 @@ const NOTHING: ActRow = {
   asks: false,
   endsWaits: false,
   changes: [],
+  onThings: false,
   tells: {},
   flags: [],
   published: null,
@@ -73,6 +78,7 @@ const flags = (...on: readonly ("act" | Told)[]): ActRow["flags"] => on.map((one
 const LEGS: ActRow = {
   ...NOTHING,
   changes: ["live", "structure", "withdrawn", "cleared"],
+  onThings: true,
   tells: { basis: "if_changed" },
   flags: [{ on: "basis", unless: "own_conclusion" }],
 };
@@ -106,7 +112,13 @@ export const ACTS: Readonly<Record<C.HeldAct["did"], ActRow>> = {
     flags: flags("act"),
     published: "locked",
   },
-  subjects_tied: { ...NOTHING, changes: ["about"], tells: { subjects: "always" }, flags: flags("act") },
+  subjects_tied: {
+    ...NOTHING,
+    changes: ["about"],
+    onThings: true,
+    tells: { subjects: "always" },
+    flags: flags("subjects"),
+  },
   made_team_question: {
     ...NOTHING,
     changes: ["limitedTo"],
