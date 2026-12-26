@@ -13,7 +13,7 @@ Branch claude/gd-1, worktree /home/user/gd-1; holds main up to 843. Not pushed.
 - `slice/answer-check`, `slice/assistant`: the comment of `guideRules`. None must act.
 
 ## Notices to close at the merge
-`nbz7kvd21`, `nfedkhy7s` (cg7pwa), `nt5r6xn71`. For the paper, the page names `n9em5y4f9`.
+`nbz7kvd21`, `nfedkhy7s` (cg7pwa), `nt5r6xn71`. For the paper of `slice/assistant`, `bob-25-dec-late.md` names `n9em5y4f9`.
 
 ## Decisions, technical
 - A guide's language is told by its own words: nothing names it to the check. Each text of two words or more tells it alone (half its words known; a quarter in a citation; no more than four unknown in a row; no function word of another language but in a name; no letters set apart; no other script). So one Spanish line in an English guide withholds it. Tradeoff: a short text of rare words, or "Los Angeles contracts", withholds an English guide until reworded; the checklist words keep that rare.
@@ -23,7 +23,7 @@ Branch claude/gd-1, worktree /home/user/gd-1; holds main up to 843. Not pushed.
 - `slice/renditions`: seven digits parted by a point alone ("555.0100") are still taken for a decimal, as before.
 
 ## Tests
-One case in slice/guides (text.cases), one in slice/renditions (covering.cases), two in slice/answer-check (guides.test: what is unread and what passes; every held profile's guide). TESTLINE
+One case in slice/guides (text.cases), one in slice/renditions (covering.cases), two in slice/answer-check (guides.test: what is unread and what passes; every held profile's guide). `pnpm check` of the five packages passed on main at 843, and slice/renditions again after one more row in its case; one run in between was killed by the machine for memory, and told nothing.
 
 ## Possible questions for Bob
 None: 837 settles the product question.
