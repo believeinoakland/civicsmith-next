@@ -70,32 +70,30 @@ import type {
   Actions,
   ActionUnknown,
   BreachUngrounded,
-  ClockId,
-  ClockUnknown,
   DemandKindUnlisted,
-  Disclosure,
   DocumentUnknown,
   EntryId,
   EntryUnknown,
   HeldAs,
   HeldAsAsked,
   KindUnknown,
-  LitigationHold,
-  LitigationHoldUnknown,
   NothingThere,
   PositionMalformed,
-  PressureAt,
-  PressureUnknown,
-  ProposalUnknown,
   RegistrationRefused,
-  RemovedUnderHoldSource,
-  SentAsked,
-  SentRefused,
   SlotFilled,
   TextMalformed,
   TooMany,
   Wording,
 } from "@civicsmith/slice-action";
+import type {
+  ActionDates,
+  ClockId,
+  ClockUnknown,
+  Disclosure,
+  ProposalUnknown,
+  SentRefused,
+  SentWithNext,
+} from "@civicsmith/slice-action-dates";
 import type { Credit, RiskTier } from "@civicsmith/slice-case-facts";
 import type { SentenceFault } from "@civicsmith/slice-case-judging";
 import type { Contents, PieceNamed } from "@civicsmith/slice-content";
@@ -112,6 +110,14 @@ import type { TeamText } from "@civicsmith/slice-find";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
 import type { Importing } from "@civicsmith/slice-import";
 import type { Inquiries, QuestionId, QuestionUnknown } from "@civicsmith/slice-inquiry";
+import type {
+  LitigationHold,
+  LitigationHolds,
+  LitigationHoldUnknown,
+  PressureAt,
+  PressureUnknown,
+  RemovedUnderHoldSource,
+} from "@civicsmith/slice-litigation-holds";
 import type { OwnWordsChecker } from "@civicsmith/slice-project-journal";
 import type { DemandKindReader, OpenedReader } from "@civicsmith/slice-project-stances";
 import type { StakeUnread } from "@civicsmith/slice-projects";
@@ -177,6 +183,8 @@ export type FilingsStart = {
   readonly work: WorkHold;
   readonly items: ItemHold;
   readonly actions: Actions;
+  readonly dates: ActionDates;
+  readonly holds: LitigationHolds;
   readonly determinations: Determinations;
   readonly inquiries: Inquiries;
   readonly publication: Publication;
@@ -914,8 +922,8 @@ export declare const takeBackApproval: Op<
   "authored"
 >;
 /** Takes the version of a text the caller approved and sent, the document that holds what was sent, captured first,
- *  and what else `slice/action` asks of a sending; and records that they sent it, in one commit with the action's own
- *  entry. That a later version was written since, or that what the text rests on moved, does not refuse it: it
+ *  and what else `slice/action-dates` asks of a sending; and records that they sent it, in one commit with the action's
+ *  own entry. That a later version was written since, or that what the text rests on moved, does not refuse it: it
  *  happened. Nor does a document whose words can't be told to be those approved, which the text then says (`sent`).
  *  Rung: reversible. */
 // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
@@ -926,7 +934,7 @@ export declare const recordTextSent: Op<
     readonly text: string;
     readonly version: number;
     readonly document: string;
-    readonly sent: Omit<SentAsked, "action" | "held">;
+    readonly sent: Omit<SentWithNext, "action" | "held">;
   },
   { readonly text: TextShown },
   ActRefused | TextUnknown | NotApproved | TextSent | ActionUnknown | SentRefused,
@@ -955,7 +963,7 @@ export type HoldOver = "hold_over";
  *  `null` for none yet, their language and how the caller is credited; and answers the hold, from which the words are
  *  put together, and, for words, the file to send, stamped, with the mark of the machine's draft they began as, `null`
  *  for none, which its text states too. It keeps nothing: the member sends it by their own hand and says so
- *  (`slice/action`'s `recordHoldNotice`). */
+ *  (`slice/litigation-holds`' `recordHoldNotice`). */
 // canon:9sq2hv — A notice of what to keep outside Civicsmith is sent by a member's own hand, and nothing records who read it
 // canon:c0p1qh — Hold notice
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
@@ -1355,14 +1363,14 @@ export type TextOfAction = {
  *  once. */
 export declare const textsOfAction: (filings: Filings, ctx: CallContext, action: ActionId) => readonly TextOfAction[];
 /** Takes the handle and a bundle, and returns the action a text or a packet of that id is for, or `null`, for the check
- *  by which a hold on the action keeps it from a purge too (`slice/action`'s `registerBundleAction`). Internal: it
- *  applies no sight. */
+ *  by which a hold on the action keeps it from a purge too (`slice/litigation-holds`' `registerBundleAction`).
+ *  Internal: it applies no sight. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 // canon:rtryvj — Nothing named in a hold is purged, published on a schedule, or cleared through the doorbell while it stands
 export declare const actionOfFiling: (filings: Filings, bundle: Id<string>) => ActionId | null;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns this package's own
- *  expungings that went on under a hold, for `slice/action` (`registerRemovedUnderHold`). Internal: it applies no
- *  sight. */
+ *  expungings that went on under a hold, for `slice/litigation-holds` (`registerRemovedUnderHold`). Internal: it
+ *  applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export declare const filingsExpungedUnderHold: (
   filings: Filings,

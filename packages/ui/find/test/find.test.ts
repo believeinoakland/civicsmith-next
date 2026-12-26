@@ -350,11 +350,11 @@ test("watching and flagging are offered only for a kind that a mark can be set o
     const view = onPicked({ remember: () => {} }, kinds.map(listed), kinds);
     return { acts: actsIn(view), keys: keysIn(view) as readonly string[] };
   };
-  const [document, question] = [picked("document"), picked("inquiry")];
-  assert.ok(document.acts.includes("mark_watched") && document.acts.includes("flag_second_look"));
-  assert.deepEqual(question.acts, ["hold_selection"]);
+  for (const { acts } of [picked("document"), picked("inquiry")])
+    assert.ok(acts.includes("mark_watched") && acts.includes("flag_second_look"));
+  assert.deepEqual(picked("plan").acts, ["hold_selection"]);
   // Nor is a member sent to pick one of several, where none can be marked.
-  assert.ok(!picked("inquiry", "plan").keys.includes("screen.find.mark-one"));
+  assert.ok(!picked("plan", "action").keys.includes("screen.find.mark-one"));
 });
 
 // canon:2fvj3r — Expunging
