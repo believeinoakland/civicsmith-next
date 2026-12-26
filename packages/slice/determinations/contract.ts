@@ -48,9 +48,9 @@
 //
 // Rule: how a determination stands. It is worked out at each read, asks no caller and waits for nothing. A norm falls
 // once `determine` would refuse it with the outcome found, and until a member looks, though it was put back: one that
-// reads as it did counts as fallen where, since the last look, what such a refusal turns on (its force, whom it binds,
-// the date of an event) was changed more than once, by the feeds of the norms, of whom they bind and of the record's
-// cascades. What the member found stays beside it, and only a member's act changes that.
+// reads as it did counts as fallen where, since the last look, what such a refusal turns on (its force, whether it binds
+// the office, the date of an event) was changed more than once; and a breach, where the office was corrected and
+// confirmed again. What the member found stays beside it, and only a member's act changes that.
 //
 // | It is | When | Moved on by |
 // |---|---|---|
@@ -1389,9 +1389,9 @@ export const figureNow: (
   from: FigureFrom,
   stood: FigurePin | null,
 ) => Outcome<{ readonly figure: FigureRead; readonly moved: boolean; readonly pin: FigurePin }, FigureRefused> = figure;
-/** How determinations read to the whole record: opaque, and shown to nobody. In one copy of it that changes when one
- *  of these does, though put back if what is beneath tells it: what `determinationOf` tells but the cures; the act's
- *  day and kind; an open question's words; what is said of another team's work. Another office's binding may count. */
+/** How determinations read to the whole record: opaque, and shown to nobody. In one copy of it that changes when one of
+ *  these does, though it is put back: what `determinationOf` tells but the cures; the act's day and kind; an open
+ *  question's words; what is said of another team's work. An act that only confirms the office may change it too. */
 export type DeterminationMark = Branded<string, "DeterminationMark">;
 /** Takes the handle, a project and questions, and returns the determinations made there that rest on a finding on one
  *  of them, whichever case published it, and whose place none took, with how each stands and its mark; both `null` for

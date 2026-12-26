@@ -326,4 +326,56 @@ export const Cases = casesObject({
       [[found, first?.mark]],
     );
   },
+
+  // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "that a publisher says otherwise of itself or its stake is told of each edition, though it says as before again":
+    async (state, env: CasesEnv) => {
+      const w = await world(state, env);
+      const { key, first, at } = await brought(w);
+      const second = await w.kept(await pack(caseOf({}, first.document), key), key);
+      const { says } = await w.shown(at);
+      assert.ok(says !== null && "team" in says.identity);
+      const { identity, readAt } = says;
+      const editions = await Promise.all([at, second].map(async (one) => (await w.shown(one)).id));
+      const history = await w.history(at);
+      let heard = w.changes().length;
+      /** What the feed tells since it was last asked. */
+      const told = () => {
+        const all = w.changes();
+        const since = all.slice(heard);
+        heard = all.length;
+        return since.map(({ happened, edition, findings }) => [happened, edition, findings]);
+      };
+      assert.ok(
+        !w.changes().some(({ happened }) => happened === "publisher_said"),
+        "a first page says nothing otherwise",
+      );
+      const each = editions.map((edition) => ["publisher_said", edition, null]);
+      const page = async (over: Parameters<typeof w.pageSays>[1]) => {
+        await w.pageSays(at, { identity, ...over });
+        return told().sort();
+      };
+      const { seen } = await w.shown(at);
+      const stake = { says: "One of us, Jo Park, rents there", since: readAt };
+      const before = new Date(Date.parse(readAt) - DAY).toISOString() as typeof readAt;
+      assert.deepEqual(await page({}), []);
+      assert.deepEqual(await page({ matterStake: stake, readAt: before }), [], "a later page said otherwise already");
+      assert.deepEqual(await page({ matterStake: "stake_untold" }), []);
+      assert.equal((await w.shown(at)).seen, seen);
+      assert.deepEqual(await page({ matterStake: stake }), each);
+      assert.notEqual((await w.shown(at)).seen, seen, "a member who accepts reads it first");
+      assert.deepEqual(await page({}), each);
+      assert.deepEqual(await page({ identity: { ...identity, stake: null } }), each);
+      assert.deepEqual(await w.history(at), history, "which is no act of anybody's");
+
+      await w.done("ann", C.expungeImported, {
+        at: { imported: at.imported, edition: null },
+        what: { at: "publisher_says" },
+        ground: { ground: "unlawful_to_hold" },
+        reason: "We may not hold it.",
+      } as never);
+      assert.deepEqual(told().sort(), each);
+      assert.deepEqual(await page({ identity: { ...identity, stake: null } }), [], "it is expunged still");
+    },
 });

@@ -2,6 +2,7 @@
 // it is read by who may see all of it, some of it and nothing of it.
 import assert from "node:assert/strict";
 import type { HeldFinding, HeldState } from "@civicsmith/slice-case-preparation";
+import { confirmOffices, correctOffice } from "@civicsmith/substrate-organisations";
 import { holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DUES, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
@@ -22,7 +23,20 @@ import {
 import { determinationKept } from "../../src/kept.ts";
 import { State } from "../../src/state.ts";
 import { seenHolds, seenOf } from "../../src/stirred.ts";
-import { adopts, day, determined, entity, event, finding, looked, norm, placed, stated, stating } from "./support.ts";
+import {
+  adopts,
+  day,
+  determined,
+  entity,
+  event,
+  finding,
+  imposes,
+  looked,
+  norm,
+  placed,
+  stated,
+  stating,
+} from "./support.ts";
 import { determinationsOf, preparedOf, world } from "./world.ts";
 
 const held = async (w: World, id: string, who: Who = "ann"): Promise<DeterminationHeld> =>
@@ -159,6 +173,29 @@ export const Cases = casesObject({
     assert.deepEqual(determination.stirred, ["norm_reads_otherwise"]);
     await adopts(w, its, office);
     assert.equal((await held(w, broke)).norms[0]?.binds?.answer, "binds");
+    assert.deepEqual([await stands(w, broke), await stands(w, kept)], ["norm_moved", "live"]);
+
+    // By a law that imposes it, which no answer names, put out of force on the day and back.
+    const [imposed, passed] = [await norm(w, "LP 505"), await event(w, day("2024-01-10"))];
+    await imposes(w, imposed, office, passed);
+    const byLaw = await determined(w, { ...states, norms: [{ ...imposed, outcome: "noncompliant" }] });
+    const elsewhere = await entity(w, "office", "Port Quay Board");
+    await (await adopts(w, imposed, elsewhere))();
+    assert.equal(await stands(w, byLaw), "live", "whether it binds another office is nothing to this one");
+    for (const later of ["2024-09-10", "2024-01-10"]) await placed(w, passed, day(later));
+    assert.equal((await held(w, byLaw)).norms[0]?.binds?.answer, "binds");
+    assert.equal(await stands(w, byLaw), "norm_moved");
+
+    // By the office, which was another for a while.
+    await adopts(w, its, elsewhere);
+    assert.ok((await looked(w, broke)).ok);
+    await w.done("ann", correctOffice, { office, to: elsewhere });
+    assert.deepEqual(
+      [await stands(w, broke), await stands(w, byLaw)],
+      ["live", "norm_moved"],
+      "that one adopted it too",
+    );
+    await w.done("ann", confirmOffices, { offices: [office] });
     assert.deepEqual([await stands(w, broke), await stands(w, kept)], ["norm_moved", "live"]);
   },
 

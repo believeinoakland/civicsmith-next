@@ -1,9 +1,10 @@
 // What a publisher's pages say beside anything signed: of the team itself and its stake in the matter, and which editions
 // they list, each with what they stamp it with. Such a page moves nothing.
 import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
-import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { MatterStake, TeamIdentity } from "@civicsmith/slice-public-read";
 import type { ImportId, PageSaid, PublisherSays, WordsExpunged } from "../contract.ts";
+import { editionsOf } from "./editions.ts";
 import { entryUnsaid, WITHDRAWAL } from "./moves.ts";
 import { type HeldState, runIn } from "./state.ts";
 import { LISTED, LISTED_REASON, LISTED_STAMP, PAGES, SAYS, UNSAID } from "./tables.ts";
@@ -15,7 +16,8 @@ const isLater = (now: Instant, before: string | null): boolean =>
   before === null || Date.parse(now) >= Date.parse(before);
 /** Keeps what a page said, in place of what was said before, but where a later page said otherwise already: pages are
  *  not always kept in the order they were read. Of an identity or a stake that still gives words expunged here, only
- *  that they were is kept. Its caller tells of what then stands otherwise (`comparing`). */
+ *  that they were is kept. Its caller tells of what then stands otherwise (`comparing`); that its words are others is
+ *  told here. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export function keepPage(state: HeldState, tx: Transaction, imported: ImportId, said: PageSaid): void {
   const { readAt, editions, laterMissing } = said;
@@ -40,13 +42,33 @@ export function keepPage(state: HeldState, tx: Transaction, imported: ImportId, 
   // A page that does not give the case's own stake says nothing against what one that does gave before.
   const stakeAt = textOrNull<Instant>(held?.stake_at);
   const isStakes = said.matterStake !== "stake_untold" && isLater(readAt, stakeAt);
-  writeSays(tx, imported, {
+  const now = {
     identity,
     matterStake: isStakes ? saidOr(state, imported, said.matterStake) : (before?.matterStake ?? "stake_untold"),
     address,
     readAt: before === null || isLater(readAt, before.readAt) ? readAt : before.readAt,
     stakeAt: isStakes ? readAt : stakeAt,
-  });
+  };
+  writeSays(tx, imported, now);
+  if (before !== null) tellSaid(state, tx, imported, null, before, now);
+}
+type Stated = Pick<PublisherSays, "identity" | "matterStake">;
+/** Tells of each edition held that its publisher's word on itself or its stake is held in other words than before. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+function tellSaid(
+  state: HeldState,
+  tx: Transaction,
+  imported: ImportId,
+  by: Actor | null,
+  before: Stated,
+  now: Stated,
+): void {
+  // Words expunged are none, whichever act took them.
+  const wordsOf = ({ identity, matterStake }: Stated) =>
+    written([identity, matterStake].map((said) => (isUnsaid(said) ? null : said)));
+  const reached = editionsOf(state, imported).map(({ id }) => id);
+  if (reached.length > 0 && wordsOf(before) !== wordsOf(now))
+    state.tell(tx, { imported, by, happened: "publisher_said", reached });
 }
 function writeSays(tx: Transaction, imported: string, says: PublisherSays & { readonly stakeAt: string | null }): void {
   runIn(
@@ -54,16 +76,27 @@ function writeSays(tx: Transaction, imported: string, says: PublisherSays & { re
     sql`INSERT OR REPLACE INTO ${SAYS} (imported, identity, stake, address, read_at, stake_at) VALUES (${imported}, ${written(says.identity)}, ${written(says.matterStake)}, ${says.address}, ${says.readAt}, ${says.stakeAt})`,
   );
 }
-/** Keeps, in the place of a row just expunged, that what it said was, but of what was expunged before or never told. */
+/** Keeps, in the place of a row just expunged, that what it said was, but of what was expunged before or never told; and
+ *  tells of it. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export function keepUnsaid(tx: Transaction, imported: string, row: Row, gone: WordsExpunged): void {
-  const { identity, matterStake, ...rest } = saysRead(row);
-  writeSays(tx, imported, {
-    ...rest,
+export function keepUnsaid(
+  state: HeldState,
+  tx: Transaction,
+  imported: ImportId,
+  row: Row,
+  gone: WordsExpunged,
+  by: Actor,
+): void {
+  const before = saysRead(row);
+  const { identity, matterStake } = before;
+  const now = {
+    ...before,
     identity: isUnsaid(identity) ? identity : gone,
     matterStake: isUnsaid(matterStake) || matterStake === "stake_untold" ? matterStake : gone,
     stakeAt: textOrNull(row.stake_at),
-  });
+  };
+  writeSays(tx, imported, now);
+  tellSaid(state, tx, imported, by, before, now);
 }
 function keepListed(
   state: HeldState,

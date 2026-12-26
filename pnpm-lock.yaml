@@ -6189,6 +6189,9 @@ importers:
       '@civicsmith/slice-case-document':
         specifier: workspace:*
         version: link:../case-document
+      '@civicsmith/slice-case-judging':
+        specifier: workspace:*
+        version: link:../case-judging
       '@civicsmith/slice-docket':
         specifier: workspace:*
         version: link:../docket
@@ -6231,6 +6234,9 @@ importers:
       '@civicsmith/world':
         specifier: workspace:*
         version: link:../../../tools/world
+      '@civicsmith/world-imported':
+        specifier: workspace:*
+        version: link:../../../tools/world-imported
       '@civicsmith/world-stances':
         specifier: workspace:*
         version: link:../../../tools/world-stances

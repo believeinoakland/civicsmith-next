@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import type { HeldFinding, HeldState } from "@civicsmith/slice-case-preparation";
 import { rewordQuestion } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
+import { confirmOffices, correctOffice } from "@civicsmith/substrate-organisations";
 import { addParticipant, attest, correctParticipant, readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DUES, TIPS, type Who, type World } from "@civicsmith/world";
@@ -28,6 +29,7 @@ import {
   determined,
   entity,
   event,
+  imposes,
   looked,
   norm,
   partOf,
@@ -37,6 +39,7 @@ import {
   seenBy,
   stated,
 } from "./support.ts";
+import { theirs } from "./theirs.ts";
 import { determinationsOf, preparedOf, world } from "./world.ts";
 
 const MINUTE = 60 * 1000;
@@ -182,11 +185,12 @@ export const Cases = casesObject({
     const w = world(state, env);
     const { office, its, found, edition, of } = await begun(w);
     const other = await norm(w, "LP 202");
+    const harbor = await theirs(w);
     const norms = [
       { ...its, outcome: "compliant" as const },
       { ...other, outcome: "unclear" as const },
     ];
-    const id = await determined(w, { ...of, norms });
+    const id = await determined(w, { ...of, findings: [...of.findings, harbor.finding], norms });
     let last: string | null = null;
     /** How it stands, and whether its mark is another than at the last asking. */
     const now = () => {
@@ -269,6 +273,30 @@ export const Cases = casesObject({
       ],
       "the norm bound the office for a while",
     );
+
+    const elsewhere = await entity(w, "office", "Port Quay Board");
+    await (await adopts(w, other, elsewhere))();
+    assert.deepEqual(now(), ["live", false], "that it bound another office for a while is nothing to this one");
+    await w.done("ann", correctOffice, { office, to: elsewhere });
+    await w.done("ann", confirmOffices, { offices: [office] });
+    assert.deepEqual(
+      [now(), now()],
+      [
+        ["live", true],
+        ["live", false],
+      ],
+      "it was read as another office's act for a while",
+    );
+    for (const stake of [{ says: "One of us rents there", since: at(w.clock.now()) }, "stake_none"] as const)
+      await harbor.pageSays(stake);
+    assert.deepEqual(
+      [now(), now()],
+      [
+        ["live", true],
+        ["live", false],
+      ],
+      "the other team declared a stake for a while",
+    );
     // What is kept of all this by the consumer changes nothing.
     await w.pass(DAY);
     assert.deepEqual(now(), ["live", false]);
@@ -284,6 +312,8 @@ export const Cases = casesObject({
     const its = await norm(w, "LP 404");
     const start = await event(w, day("2024-01-10"));
     await adopts(w, its, office, { event: start });
+    const passed = await event(w, day("2024-01-10"));
+    await imposes(w, its, office, passed);
     const elsewhere = await adopts(w, its, await entity(w, "office", "Port Quay Board"));
     const id = await determined(w, { ...of, norms: [{ ...its, outcome: "compliant" }] });
     const now = () => {
@@ -298,7 +328,10 @@ export const Cases = casesObject({
     const second = now();
     assert.notEqual(second, first, "it began to bind only after the act for a while");
     for (const status of ["postponed", "scheduled"] as const) await stated(w, start, status);
-    assert.notEqual(now(), second, "from when it binds was not known for a while");
+    const third = now();
+    assert.notEqual(third, second, "from when it binds was not known for a while");
+    for (const later of ["2024-09-10", "2024-01-10"]) await placed(w, passed, day(later));
+    assert.notEqual(now(), third, "the law that imposes it was not in force for a while");
   },
 
   // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture

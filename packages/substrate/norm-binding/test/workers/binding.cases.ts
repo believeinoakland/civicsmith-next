@@ -6,6 +6,7 @@ import { declareNorm, type Norm, roleKinds, writeRelation } from "@civicsmith/su
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   adoptionsOf,
+  bindingTurnsOn,
   binds,
   bindsAt,
   declareBenchmark,
@@ -562,4 +563,48 @@ export const Cases = casesObject({
         restsOn: [by(there, one, [by(back, two, null), by(relation, bylaw, [{ issued: true }])])],
       });
     },
+
+  // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+  "on what it turns whether a norm binds is told of the bodies meant alone, by each norm that leads there": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const { board, code } = await chain(w);
+    const other = await entity(w);
+    const [asked, near, far] = [await code("MHS 300"), await code("MHS 301"), await code("MHS 302")];
+    await takesIn(w, near, asked);
+    await takesIn(w, far, near);
+    await takesIn(w, asked, far);
+    const doc = captured(w);
+    const law = await norm(w, { kind: "statute", citation: "Harbour Act s. 4" }, doc);
+    const [cites, reason] = [whole(doc), "It says so."];
+    await wrote(w, recordImposition, { norm: far.id, body: board, by: { norm: law.id, path: null }, cites, reason });
+    const { id: start } = await attestedEvent(w, doc, "2024-02-01");
+    const { id: vote } = await attestedEvent(w, doc, "2024-01-10", "vote");
+    const adopted = (norm: Norm, body: string) =>
+      wrote(w, recordAdoption, {
+        norm: norm.id,
+        body,
+        act: { event: vote },
+        cites,
+        from: { event: start },
+        detail: null,
+        reason,
+      });
+    await adopted(near, board);
+    const elsewhere = await adopted(asked, other);
+    const turns = (...bodies: readonly string[]) =>
+      value(bindingTurnsOn(w.bindings, w.ctx.ann, asked.id, (body) => bodies.includes(body)));
+    const on = ({ id }: Norm, laws: readonly string[] = [], events: readonly string[] = []) => ({
+      norm: id,
+      laws,
+      events,
+    });
+    const boards = [on(near, [], [start, vote]), on(far, [law.id])];
+    assert.deepEqual(turns(board), [on(asked), ...boards]);
+    assert.deepEqual(turns(other), [on(asked, [], [start, vote]), on(near), on(far)]);
+    assert.deepEqual(turns(board, other), [on(asked, [], [start, vote]), ...boards]);
+    await wrote(w, withdrawBinding, { fact: elsewhere.id, reason });
+    assert.deepEqual(turns(board, other), [on(asked), ...boards]);
+  },
 });

@@ -117,8 +117,10 @@ const started = starter("slice-reevaluation", (w) => {
       analysis: analysisOf(w),
     }),
   );
-  return { reevaluating, importing: importing.importing };
+  return { reevaluating, importing: importing.importing, keeping: writing };
 });
 export const reevaluatingOf = (w: World) => started(w).reevaluating;
 /** Other teams' cases, and how this team stands to each. */
 export const importingOf = (w: World) => started(w).importing;
+/** What keeps an edition of another team's, and what its pages say, for a test that has one. */
+export const keepingImportsOf = (w: World) => started(w).keeping;

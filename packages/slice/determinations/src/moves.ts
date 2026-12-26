@@ -17,13 +17,13 @@ import { must } from "./values.ts";
  *  - `norms`: a fact that bears on when a norm was in force, by each norm it names. That a norm was declared, superseded
  *    or released, that a portion was held, and what force its words have, change by themselves nothing that a
  *    determination would be refused for.
- *  - `bindings`: a fact of whom a norm binds, by each norm it names.
+ *  - `bindings`: a fact of whom a norm binds, by the norm it is of with the body it is about (`bindingThing`).
  *  - `dates`: that an event was placed at another date, by the event.
  *  - `questions`: that something under a finding moved, by the question.
- *  - `unbound`: that a fact of whom a norm binds was withdrawn, by each norm it names: one recorded anew is another fact.
+ *  - `unbound`: that one of these was withdrawn, by the same: one recorded anew is another fact.
  *  - `words`: that a question was reworded, by the question.
  *  - `work`: that what this team accepted of another's edition, checked or flagged in it changed, by the edition, or by
- *    each finding it concerns (`workThing`). What the publisher did is told by how the finding stands.
+ *    each finding it concerns (`workThing`), or that its publisher says otherwise of itself or its stake. What else the publisher did is told by how the finding stands.
  *
  *  The last three make no determination fall, and tell only that one read otherwise for a while (`markOf`). */
 export type Feed = "norms" | "bindings" | "dates" | "questions" | "unbound" | "words" | "work";
@@ -32,6 +32,8 @@ export const WAKING: readonly Feed[] = Object.freeze(["norms", "bindings", "date
 export const FEEDS: readonly Feed[] = Object.freeze([...WAKING, "unbound", "words", "work"]);
 /** One finding of another team's edition, as `work` names it. */
 export const workThing = (edition: string, finding: string): string => `${edition} ${finding}`;
+/** A norm with a body, as `bindings` and `unbound` name them. */
+const bindingThing = (norm: string, body: string): string => `${norm} ${body}`;
 /** What one entry of a feed is about, at its position, and when it was; nothing for one that doesn't bear on a
  *  determination. */
 type Told = { readonly position: number; readonly at: string; readonly things: readonly string[] };
@@ -43,8 +45,9 @@ const bindingsMoved =
   (isTold: (did: "recorded" | "withdrawn") => boolean): Reader =>
   (state, after, limit) => {
     const { changes, next } = bindingsChangedAfter(state.given.bindings, after as never, limit);
-    const told = changes.map(({ position, at, norms, did }) => ({ position, at, things: isTold(did) ? norms : [] }));
-    return { told, next };
+    const about = ({ norms, body, did }: (typeof changes)[number]) =>
+      isTold(did) ? norms.slice(0, 1).map((norm) => bindingThing(norm, body)) : [];
+    return { told: changes.map((one) => ({ position: one.position, at: one.at, things: about(one) })), next };
   };
 const READERS: Readonly<Record<Feed, Reader>> = Object.freeze({
   norms: (state, after, limit) => {
@@ -131,8 +134,9 @@ export function mark(state: State, tx: Transaction): Mark {
 
 /** What a feed told since a mark, read once and then asked of any number of things. */
 export type Since = {
-  /** The places in the feed at which any of the things moved, each once. */
-  readonly of: (things: ReadonlySet<string>) => readonly number[];
+  /** The places in the feed at which any of the things moved, each once; or, of `bindings` and `unbound`, at which any
+   *  of the norms did for a body that `isBody` takes. */
+  readonly of: (things: ReadonlySet<string>, isBody?: (body: string) => boolean) => readonly number[];
   /** Whether anything moved at all. */
   readonly any: boolean;
 };
@@ -150,14 +154,22 @@ export function since(state: State, feed: Feed, from: Mark): Since {
   const kept = state.row(sql`SELECT 1 AS one FROM ${MOVED} WHERE feed = ${feed} AND n > ${n} AND at > ${at} LIMIT 1`);
   return {
     any: kept !== null || tail.some(({ things }) => things.length > 0),
-    of(things) {
+    of(things, isBody) {
+      const isAsked = (told: string): boolean => {
+        if (isBody === undefined) return things.has(told);
+        const [norm = "", body = ""] = told.split(" ");
+        return things.has(norm) && isBody(body);
+      };
       const found = new Set<number>();
-      for (const thing of kept === null ? [] : things)
+      for (const thing of kept === null ? [] : things) {
+        const [first, last] =
+          isBody === undefined ? [thing, thing] : [bindingThing(thing, ""), bindingThing(thing, "~")];
         for (const row of state.rows(
-          sql`SELECT position FROM ${MOVED} WHERE feed = ${feed} AND thing = ${thing} AND n > ${n} AND at > ${at}`,
+          sql`SELECT thing, position FROM ${MOVED} WHERE feed = ${feed} AND thing BETWEEN ${first} AND ${last} AND n > ${n} AND at > ${at}`,
         ))
-          found.add(Number(row.position));
-      for (const one of tail) if (one.things.some((thing) => things.has(thing))) found.add(one.position);
+          if (isAsked(String(row.thing))) found.add(Number(row.position));
+      }
+      for (const one of tail) if (one.things.some(isAsked)) found.add(one.position);
       return [...found].sort((a, b) => a - b);
     },
   };

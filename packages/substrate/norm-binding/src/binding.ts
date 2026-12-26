@@ -22,13 +22,13 @@ import {
 import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { parseBindsAt, parseNormArgs } from "./declare.ts";
-import { adoptionFrom, benchmarkFrom, impositionFrom, rowSeen, TABLE_OF } from "./facts.ts";
+import { adoptionFrom, benchmarkFrom, impositionFrom, rowSeen } from "./facts.ts";
 import type { FactKind } from "./feed.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { proposalRow } from "./proposal-sight.ts";
 import { calendarDate, dayBand, json, text } from "./shapes.ts";
 import { BindingState } from "./state.ts";
-import { CHANGE, WITHDRAWAL } from "./tables.ts";
+import { CHANGE, TABLE_OF, WITHDRAWAL } from "./tables.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -127,6 +127,16 @@ function* groundsOf(
   }
 }
 
+/** The standing relations the call sees by which others incorporate a norm. */
+function incorporating(state: BindingState, ctx: CallContext, norm: NormId): readonly Relation[] {
+  const { norms } = state.given;
+  const { incorporates } = roleKinds(norms);
+  if (incorporates === undefined) return [];
+  return must(relationsAt(norms, ctx, norm, "referential"), "a norm's relations").filter(
+    (one) => one.kind === incorporates && one.to.norm === norm,
+  );
+}
+
 /** Gathers the norm asked about and every norm that leads to it by standing incorporations, each once. */
 function gathered(state: BindingState, ctx: CallContext, ask: Ask): ReadonlyMap<NormId, Lead> {
   const { norms } = state.given;
@@ -138,7 +148,6 @@ function gathered(state: BindingState, ctx: CallContext, ask: Ask): ReadonlyMap<
     versions.set(norm, known);
     return known;
   };
-  const incorporates = roleKinds(norms).incorporates;
   const leads = new Map<NormId, Lead>();
   const waiting = [ask.norm];
   for (let id = waiting.pop(); id !== undefined; id = waiting.pop()) {
@@ -153,12 +162,7 @@ function gathered(state: BindingState, ctx: CallContext, ask: Ask): ReadonlyMap<
       bound = ground.holds && own === "in_force";
       if (bound) break;
     }
-    const incorporated =
-      bound || incorporates === undefined
-        ? []
-        : must(relationsAt(norms, ctx, id, "referential"), "a norm's relations").filter(
-            (one) => one.kind === incorporates && one.to.norm === id,
-          );
+    const incorporated = bound ? [] : incorporating(state, ctx, id);
     leads.set(id, { own, grounds, incorporated, binds: bound ? 0 : null, undetermined: null });
     waiting.push(...incorporated.map((one) => one.from.norm));
   }
@@ -281,6 +285,32 @@ export async function bindsAtRun(
   const args = parseBindsAt(given);
   if (!args.ok) return args;
   return bindsOf(state, ctx, args.value);
+}
+
+/** What it turns on whether a norm binds a body, each norm that leads to it once. */
+// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+export function bindingTurnsOn(
+  bindings: C.NormBindings,
+  ctx: CallContext,
+  norm: NormId,
+  isBody: (body: C.Adoption["body"]) => boolean,
+): Outcome<readonly C.BindingTurnsOn[], NormUnknown> {
+  const state = BindingState.of(bindings).serve();
+  if (state.norm(ctx, norm) === null) return refuse("norm_unknown");
+  const leading = new Set([norm]);
+  const found: C.BindingTurnsOn[] = [];
+  // Those found on the way are gone through too: a set gives what is added to it while it is read.
+  for (const id of leading) {
+    const its = (kind: FactKind) =>
+      standing(state, ctx, kind, id, null).filter((row) => isBody(text(row.body) as C.Adoption["body"]));
+    const laws = its("imposition").map((row) => text(row.by_norm) as NormId);
+    const events = its("adoption").flatMap(({ start, act }) =>
+      [start, act].flatMap((one) => json<{ readonly event?: EventId }>(one).event ?? []),
+    );
+    found.push({ norm: id, laws: [...new Set(laws)], events: [...new Set(events)] });
+    for (const { from } of incorporating(state, ctx, id)) leading.add(from.norm);
+  }
+  return accept(found);
 }
 
 /** Whom a norm the call sees binds: its standing adoptions, impositions and benchmark declarations, and apart, the

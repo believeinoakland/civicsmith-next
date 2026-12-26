@@ -2,7 +2,7 @@
 // as a member states one.
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { recordFact } from "@civicsmith/substrate-money";
-import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
+import { recordAdoption, recordImposition, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { attest, chooseGoverning, holdEvent, readEvent, setStatus } from "@civicsmith/substrate-time";
 import { type DUES, TIPS, type Who, type World } from "@civicsmith/world";
@@ -55,6 +55,27 @@ export const stated = (w: World, its: string, status: "scheduled" | "canceled" |
 
 const bound = (date: string | null, document: string) =>
   date === null ? { stated: false } : { stated: true, date: day(date), cites: { document, extent: paragraph(0) } };
+/** Has a law, in force from an event on, impose a policy on an office. */
+export async function imposes(w: World, its: { readonly norm: string }, office: string, from: string): Promise<void> {
+  const { document } = await bring(w, "Harbour Act: every port keeps to the league's policy.");
+  const cites = { document, extent: paragraph(0) };
+  const { id } = await w.done("ann", declareNorm, {
+    citation: "Harbour Act s. 4",
+    kind: "statute",
+    issuer: { name: "The Legislature" },
+    held: { state: "text", text: [cites] },
+    copy: { declared: "official", saysOfItself: [], currentThrough: null },
+    period: { start: { stated: true, event: from }, end: bound("2030-12-31", document) },
+    basis: null,
+    supersedes: null,
+    reason: "It binds the ports.",
+    inquiry: null,
+    restrictedTo: null,
+    detail: null,
+  } as never);
+  const by = { norm: id, path: null };
+  await w.done("ann", recordImposition, { norm: its.norm, body: office, by, cites, reason: "The Act says so." });
+}
 /** A policy whose text is a document of the team's, in force over the days given, of a league of ports or of the office
  *  given; limited to a project where one is named. */
 export async function norm(

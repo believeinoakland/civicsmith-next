@@ -238,8 +238,9 @@ export type ImportStart = {
  *  `slice/import-arrivals` and `slice/import-lens`; each fills its slot.
  *
  *  **As it is told,** in the same commit, it has an act that judges an edition reached read it again (`EditionSeen`),
- *  and writes the case's history and the feed (`importChangesAfter`), but where the publisher's pages alone read
- *  otherwise (`publisher_read` of `ImportsHeldChange`), which is no act of anybody's. As a check ends it suspends the
+ *  and writes the case's history and the feed (`importChangesAfter`). Where the publisher's pages alone read otherwise,
+ *  which is no act of anybody's, it writes in neither (`publisher_read` of `ImportsHeldChange`), or, of the publisher's
+ *  word on itself or its stake, in the feed alone (`publisher_said`). As a check ends it suspends the
  *  acceptances of what did not recreate, and brings back those it had suspended of what recreated again. Of a document
  *  gone while a litigation hold stood it tells the package that keeps the holds.
  *
@@ -1000,8 +1001,9 @@ export const workNamed: (
 /** One thing that happened to an imported edition that work resting on it must hear of: its publisher moved, or took
  *  back a new edition it had announced, the move being told again with the entry that did; what a finding came to, what
  *  it lacks, or whether it is shown to be that team's, by a later check; an acceptance given, withdrawn, suspended or
- *  in force again; a flag raised or cleared; or the edition expunged. `edition` is the id a leg names, and `findings`
- *  are those it concerns, `null` for all. */
+ *  in force again; a flag raised or cleared; what the publisher says of itself or of its stake (`workNamed`) held in
+ *  other words than before, by a page read since the first or by an expunging; or the edition expunged. `edition` is the
+ *  id a leg names, and `findings` are those it concerns, `null` for all. */
 // canon:4k6wt1 — If the source withdraws or revises, the acceptance is raised for re-evaluation
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
@@ -1027,6 +1029,7 @@ export type ImportChange = {
         | "acceptance_kept"
         | "flagged"
         | "flag_cleared"
+        | "publisher_said"
         | "expunged";
     }
 );
