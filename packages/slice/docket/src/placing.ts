@@ -4,7 +4,7 @@
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { docketEntryAt } from "@civicsmith/slice-public-docket";
+import { docketEntryAt, takenBackBy } from "@civicsmith/slice-public-docket";
 import type * as C from "../contract.ts";
 import { barsOf, copiesFor } from "./bars.ts";
 import { writeAct } from "./filing.ts";
@@ -65,9 +65,8 @@ function waitsSince(state: State, held: Held): Instant {
   let since: Instant = held.at;
   for (const { did, at, entry, goes_on } of moves) {
     if (did !== "filed" && did !== "restated") {
-      const placed = docketEntryAt(state.given.docket, held.case, Number(entry));
-      const by = placed.ok ? placed.value.takenBack?.by : undefined;
-      const back = by === undefined ? null : docketEntryAt(state.given.docket, held.case, by);
+      const taken = takenBackBy(state.given.docket, { case: held.case, entry: Number(entry) });
+      const back = taken === null ? null : docketEntryAt(state.given.docket, held.case, taken.by);
       return back?.ok ? back.value.publishedAt : since;
     }
     if (enters(goes_on as string | null) === "record_only") return since;

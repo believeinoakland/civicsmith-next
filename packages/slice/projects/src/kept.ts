@@ -7,7 +7,8 @@ import { KEPT, READING } from "./tables.ts";
 
 /** What is kept of a project by a consumer: its position in a feed, when it last ran or looked there, or since when the
  *  stake it last showed was declared; and when its tables were made again in a copy put back (`copied`). */
-export type KeptName = "steps" | "questions" | "news" | "stances" | "moves_at" | "flag_at" | "stake" | "copied";
+export type KeptName =
+  "steps" | "questions" | "news" | "stages" | "stances" | "moves_at" | "flag_at" | "stake" | "copied";
 export function keptAt(state: State, project: Id<string>, name: KeptName): string | null {
   const [row] = state.rows(project, sql`SELECT value FROM ${KEPT} WHERE project = ${project} AND name = ${name}`);
   return row === undefined ? null : String(row.value);

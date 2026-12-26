@@ -17,9 +17,23 @@ import {
   readInstance,
   readProgression,
   registerInForceResolver,
+  stagesChangedAfter,
   takeOutOfStage,
 } from "../../contract.ts";
-import { act, document, entity, event, onPage, refusedWith, testimony, value, whole, world, wrote } from "./support.ts";
+import {
+  act,
+  DAY,
+  document,
+  entity,
+  event,
+  onPage,
+  refusedWith,
+  testimony,
+  value,
+  whole,
+  world,
+  wrote,
+} from "./support.ts";
 
 const stage = (key: string, after: readonly string[], timing: unknown = null, extra: Record<string, unknown> = {}) => ({
   key,
@@ -740,6 +754,73 @@ export const Cases = casesObject({
     refusedWith(await act(w, dischargeStage, args({ reason: "" })), "text_malformed");
     refusedWith(await act(w, dischargeStage, args({}), w.ctx.sessionless), "not_a_member");
   },
+
+  // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+  "each act that moves a stage is told once and in order, and nothing that changed nothing, or changed elsewhere, is":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      const told: unknown[] = [];
+      let after: Parameters<typeof stagesChangedAfter>[1] = null;
+      const read = async () => value(await act(w, instancesFor, { over: [council], after: null, limit: 10 }));
+      /** Does what is given, and says whether the instances read otherwise after it, and what the feed told of it. */
+      const step = async (does: () => unknown) => {
+        const before = await read();
+        await does();
+        const isMoved = JSON.stringify(await read()) !== JSON.stringify(before);
+        const { changes, next } = stagesChangedAfter(w.calendar, after, 10);
+        assert.equal(next, changes.at(-1)?.position ?? after);
+        told.push(...changes);
+        after = next;
+        return [isMoved, changes.map(({ progression, entity: of, stage: at, did }) => [progression, of, at, did])];
+      };
+      const meeting = await event(w, "meeting", "2026-12-15");
+      const at = (key: string, more: object) =>
+        ({ progression: "meetings", entity: council, stage: key, reason: "It is so.", ...more }) as never;
+      const inStage = (did: string, key: string) => ["meetings", council, key, did];
+      const declared = ["meetings", null, null, "declared"];
+      const first = () => wrote(w, declareProgression, declare("meetings", MEETING));
+      assert.deepEqual(await step(first), [false, [declared]]);
+      const place = () => wrote(w, placeInStage, at("meeting", { item: meeting.id }));
+      assert.deepEqual(await step(place), [true, [inStage("placed", "meeting")]]);
+      assert.deepEqual(await step(place), [false, []]);
+      const minutes = document(w);
+      assert.deepEqual(await step(() => wrote(w, placeInStage, at("minutes", { item: minutes }))), [
+        true,
+        [inStage("placed", "minutes")],
+      ]);
+      const takeOut = () => act(w, takeOutOfStage, at("minutes", { item: minutes }));
+      assert.deepEqual(await step(takeOut), [true, [inStage("taken_out", "minutes")]]);
+      assert.deepEqual(await step(takeOut), [false, []]);
+      const excuse = () => wrote(w, dischargeStage, at("agenda", { document: whole(document(w)) }));
+      assert.deepEqual(await step(excuse), [true, [inStage("discharged", "agenda")]]);
+      const basis = { statement: "The open meetings act.", cites: onPage(document(w), 2) };
+      const same = () => wrote(w, declareProgression, declare("meetings", MEETING, basis, 1));
+      assert.deepEqual(await step(same), [false, []]);
+      const longer = [...MEETING, stage("video", ["meeting"])];
+      const revised = () => wrote(w, declareProgression, declare("meetings", longer, basis, 1));
+      assert.deepEqual(await step(revised), [true, [declared]]);
+      // What time tells of an event, and a day gone by, are no act here.
+      const status = (to: string) => () =>
+        wrote(w, setStatus, { event: meeting.id, status: to, attestation: testimony("The notice.") } as never);
+      assert.deepEqual(await step(status("canceled")), [true, []]);
+      assert.deepEqual(await step(status("scheduled")), [true, []]);
+      assert.deepEqual(await step(() => w.clock.advance(10 * DAY)), [true, []]);
+      // Read from the start, a page at a time, the same is told, at positions that only increase.
+      const paged: ReturnType<typeof stagesChangedAfter>["changes"][number][] = [];
+      for (let from: Parameters<typeof stagesChangedAfter>[1] = null; ; ) {
+        const { changes, next } = stagesChangedAfter(w.calendar, from, 2);
+        if (changes.length === 0) break;
+        paged.push(...changes);
+        from = next;
+      }
+      assert.deepEqual(paged, told);
+      const positions = paged.map(({ position }) => Number(position));
+      assert.deepEqual(
+        positions,
+        [...new Set(positions)].sort((a, b) => a - b),
+      );
+    },
 
   // canon:drcy2j — Derived questions are gathered one per progression and stage
   // canon:p7atyb — A decision records the definition's version the member saw, and is refused if that version is not current
