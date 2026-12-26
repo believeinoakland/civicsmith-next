@@ -481,7 +481,9 @@ export type EditionForeseen = readonly { readonly refused: EditionRefusal; reado
 
 /** Takes the handle, the text of a case nobody has signed yet and the member who would sign it, and returns everything
  *  `clearEdition` would refuse it for if it were signed now, by the same functions, and not the first alone; or refuses
- *  what `verifyEdition` would refuse of the text by itself. It waits for nothing and stores nothing. By it an owner is
+ *  what `verifyEdition` would refuse of the text by itself. `case_not_drawn` alone it leaves out: an id is drawn for
+ *  good, and whoever prepares the case drew it. It waits for nothing, stores nothing and opens no transaction, so it can
+ *  be asked within any. By it an owner is
  *  told before the first step of signing. A member who doesn't own the project is told that alone. A deletion is named
  *  by its docket entry, and what the case brings as the case states it: never by which other document or fingerprint
  *  the thing was named there, nor what else that entry deleted. Internal: a refusal may tell that two fingerprints are

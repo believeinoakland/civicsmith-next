@@ -229,12 +229,7 @@ import {
   registerWorkProducts,
   startBias,
 } from "@civicsmith/slice-bias";
-import {
-  CASE_CHECKS_PACKAGE,
-  registerDeterminations,
-  registerOutwardActs,
-  startCaseChecks,
-} from "@civicsmith/slice-case-checks";
+import { CASE_CHECKS_PACKAGE, registerOutwardActs, startCaseChecks } from "@civicsmith/slice-case-checks";
 import {
   CASE_DRAFTS_PACKAGE,
   type CaseDrafts,
@@ -245,6 +240,12 @@ import {
   startCaseDrafts,
 } from "@civicsmith/slice-case-drafts";
 import { CASE_EVIDENCE_ITEMS, CASE_EVIDENCE_PACKAGE, startCaseEvidence } from "@civicsmith/slice-case-evidence";
+import {
+  CASE_PREPARATION_ITEMS,
+  CASE_PREPARATION_PACKAGE,
+  preparationsResting,
+  startCasePreparation,
+} from "@civicsmith/slice-case-preparation";
 import { bindQuestionOpener, CITING_ITEMS, CITING_PACKAGE, startCiting, VERSION_WORK } from "@civicsmith/slice-citing";
 import {
   CONTENT_PACKAGE,
@@ -353,7 +354,13 @@ import {
   registerFrontierSource,
   startLooks,
 } from "@civicsmith/slice-looks";
-import { gatherWorked, NETWORK_PACKAGE, type RowsWorked, startNetwork } from "@civicsmith/slice-network";
+import {
+  gatherWorked,
+  NETWORK_PACKAGE,
+  type PreparationsWorked,
+  type RowsWorked,
+  startNetwork,
+} from "@civicsmith/slice-network";
 import {
   actsResting,
   OPERATIONS_ITEMS,
@@ -665,6 +672,7 @@ import { aboveReader, instanceNamer, nameReader } from "./above.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
+import { heldCasesOf, preparationsWorked } from "./prepared.ts";
 import { jurisdictionOf } from "./profiles.ts";
 import { archivesHolding, digestsOfDocuments } from "./published.ts";
 import { Strangers } from "./strangers.ts";
@@ -1490,6 +1498,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   let stepsMade: Steps | null = null;
   let draftsMade: CaseDrafts | null = null;
+  let casesMade: Parameters<typeof preparationsWorked>[0] | null = null;
   let understandingMade: Understanding | null = null;
   let aspiringMade: Aspiring | null = null;
   let determiningMade: Determinations | null = null;
@@ -1501,6 +1510,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       worked: {
         steps: later(() => (stepsMade === null ? undefined : stepsWorked(stepsMade))),
         drafts: (project) => later(() => (draftsMade === null ? undefined : draftsWorked(draftsMade, project))),
+        preparations: (project) => {
+          const of = (which: keyof PreparationsWorked) =>
+            later(() => (casesMade === null ? undefined : preparationsWorked(casesMade, project)[which]));
+          return { evidence: of("evidence"), checks: of("checks"), prepared: of("prepared") };
+        },
         understanding: later(() => (understandingMade === null ? undefined : understandingWorked(understandingMade))),
         aspirations: later(() => (aspiringMade === null ? undefined : aspirationsWorked(aspiringMade))),
         cures: later(() => (determiningMade === null ? undefined : curesWorked(determiningMade))),
@@ -1955,11 +1969,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       defaultBar: teamDefaultBarReader(instance),
     }),
   );
-  // `slice/case-preparation` has no code yet, so no case was ever prepared, and there is none to rest on.
+  const heldNow = () => (casesMade === null ? undefined : heldCasesOf(casesMade.preparing));
   const heldCases: HeldCases = {
-    findings: () => ({ held: [], untold: false }),
-    stands: () => null,
-    movedAfter: (_project, after) => ({ moved: [], next: after }),
+    findings: later(() => heldNow()?.findings),
+    stands: later(() => heldNow()?.stands),
+    movedAfter: later(() => heldNow()?.movedAfter),
   };
   const determining = kept(
     startDeterminations({
@@ -2124,7 +2138,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       team,
     }),
   );
-  // Until the packages that keep a team's outward acts and its determinations are here, there are none of either.
+  // This build has no `slice/action-dates`, so no act is recorded of which a case could be silent. Determinations are
+  // recorded, and nobody gives them to a case until `slice/success-records` does: that slot stays empty, and by that no
+  // case can be prepared which would leave one out unsaid.
+  // canon:8ghvb1 — Undetermined is a first-class answer
   const unmoved = () => ({ moved: false, expunged: false, next: "0" });
   const unseen = (_ctx: unknown, _project: unknown, named: readonly unknown[]) => named.map(() => false);
   kept(
@@ -2134,17 +2151,17 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       movedAfter: unmoved,
     }),
   );
-  kept(
-    registerDeterminations(checking, {
-      read: async () => ({
-        ...{ determinations: [], outcomes: [], undetermined: [], ended: [], waiting: [], carried: [], drafted: [] },
-        unseen: false,
-      }),
-      sees: unseen,
-      published: () => undefined,
-      movedAfter: unmoved,
+  const preparing = kept(
+    startCasePreparation({
+      ...holds(CASE_PREPARATION_PACKAGE),
+      ...common,
+      ...{ evidencing, checking, publication, everyProject },
+      items: itemsOf(CASE_PREPARATION_PACKAGE, CASE_PREPARATION_ITEMS),
+      caseDrafts: drafts,
+      copies: reviewCopies,
     }),
   );
+  casesMade = { evidencing, checking, preparing };
   const guides = kept(
     startGuides({
       ...holds(GUIDES_PACKAGE),
@@ -2240,6 +2257,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [DOCKET_PACKAGE.name]: docketResting(docket),
     [CASE_DRAFTS_PACKAGE.name]: draftsResting(drafts),
     [REVIEW_COPIES_PACKAGE.name]: copiesResting(reviewCopies),
+    [CASE_PREPARATION_PACKAGE.name]: preparationsResting(preparing),
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -2420,6 +2438,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     evidencing,
     checking,
     journal,
+    preparing,
     pursued,
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));
