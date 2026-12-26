@@ -70,6 +70,7 @@ export const NORMS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
     named("@civicsmith/kernel-record"),
     named("@civicsmith/kernel-dimension"),
     named("@civicsmith/kernel-provenance"),
+    named("@civicsmith/kernel-scheduler"),
     named("@civicsmith/substrate-entities"),
     named("@civicsmith/substrate-time"),
   ]),

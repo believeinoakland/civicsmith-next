@@ -24,7 +24,7 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { DocumentNotInUse, PassagesUnreadable, RestingReader } from "@civicsmith/kernel-passages";
+import type { DocumentNotInUse, despiteHold, PassagesUnreadable, RestingReader } from "@civicsmith/kernel-passages";
 import type { Provenance } from "@civicsmith/kernel-provenance";
 import type {
   BundleType,
@@ -33,6 +33,7 @@ import type {
   ReleaseNotOwner,
   ReleaseUnrestricted,
 } from "@civicsmith/kernel-record";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
@@ -84,6 +85,10 @@ import {
   withdrawFact as withdrawFactImpl,
 } from "./src/declare.ts";
 import { BODY_KINDS as BODY_KINDSImpl } from "./src/declare-norm.ts";
+import {
+  followExpunged as followExpungedImpl,
+  normsExpungedUnderHold as normsExpungedUnderHoldImpl,
+} from "./src/expunged.ts";
 import { normsChangedAfter as normsChangedAfterImpl } from "./src/feed.ts";
 import { FIND_SCAN_MAX as FIND_SCAN_MAXImpl } from "./src/find.ts";
 import {
@@ -158,7 +163,7 @@ export const NORMS_READINGS: OwnerReadings = NORMS_READINGSImpl;
 /** The norm's record bundle type, `norm`, named by `NORM_ID`: given by the composition root to `kernel/record`'s
  *  `bindRecordPackage` when it binds the core. A norm bundle holds its declaration, but for the kind's detail, which
  *  the core holds beside it so that a part naming a passage is answered only to a caller who may see it; it is never
- *  revised. */
+ *  revised, but to take out what an expunged document said. */
 // canon:2g8cqe — A norm is a record object of its own type, with history, audit and export
 export const NORM_BUNDLE: BundleType = NORM_BUNDLEImpl;
 
@@ -210,6 +215,26 @@ export const startNorms: (
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly kernel?: string; readonly kernelCode?: string }
 > = startNormsImpl;
+
+/** Takes the handle and the core's hold on the scheduler, and registers what takes out of norms, once a document is
+ *  expunged, what was read from it, which nobody is shown by then: its passages, the dates they state and each part of a
+ *  detail resting on one. A portion so emptied is unknown, never one that requires nothing. Called once, at startup. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const followExpunged: (
+  norms: Norms,
+  scheduler: SchedulerHold,
+) => Outcome<true, RegistrationRefused, { readonly kernelCode?: string }> = followExpungedImpl;
+
+/** A position in what `normsExpungedUnderHold` tells. */
+export type NormsUnderHold = Branded<number, "NormsUnderHold">;
+
+/** What so went though a hold stood, for the package that keeps the holds: `despiteHold` of `kernel/passages`. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const normsExpungedUnderHold: (
+  norms: Norms,
+  after: NormsUnderHold | null,
+  limit: number,
+) => ReturnType<typeof despiteHold<NormsUnderHold>> = normsExpungedUnderHoldImpl;
 
 // ---- what a layer registers ----
 

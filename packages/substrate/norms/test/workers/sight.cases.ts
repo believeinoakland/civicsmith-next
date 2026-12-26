@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { type NeighboursCursor, neighbours } from "@civicsmith/kernel-dimension";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
-import { heldAndVisible } from "@civicsmith/kernel-record";
+import { heldAndVisible, readFile } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   declareNorm,
@@ -14,6 +14,7 @@ import {
   type LayerHold,
   NORMS_PACKAGE,
   type Norm,
+  normsExpungedUnderHold,
   normsIn,
   portionOf,
   recordForce,
@@ -29,6 +30,7 @@ import {
   act,
   captured,
   declaration,
+  expunged,
   hiddenEvent,
   norm,
   on,
@@ -342,4 +344,94 @@ export const Cases = casesObject({
     assert.equal(value(await act(w, normsIn, { ...ask, path: "2" })).items.length, 1);
     assert.equal(value(await act(w, normsIn, { ...ask, path: "1" }, w.ctx.bo)).items.length, 1);
   },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "what norms read from an expunged document goes once no hold keeps it, and every reader is answered as before it went":
+    async (s) => {
+      const w = await world(s);
+      const [doc, other] = [captured(w), captured(w)];
+      const [gone, stays] = [page(doc, 6), page(other, 2)];
+      w.passages.of = (document) => (document === doc ? null : true);
+      const n = await norm(w, {
+        ...{ kind: "policy", citation: "Harbour notice 9", held: { state: "text", text: [stays, gone] } },
+        copy: { declared: "official", saysOfItself: [gone], currentThrough: { date: "2031-01-01", cites: gone } },
+        period: { start: on("2031-01-02", gone), end: on("2032-01-01", stays) },
+        basis: { enactment: gone },
+        detail: { lone: gone, list: [gone, stays], own: "stays" },
+      });
+      const law = await norm(w, { citation: "Harbour law 1" });
+      const held = (path: string, passage: object, requires: readonly object[]) =>
+        wrote(w, holdPortion, { norm: n.id, path, passage, requires });
+      await held("1", stays, [stays]);
+      await held("2", stays, [gone]);
+      const forced = async (detail: object) => {
+        const given = { norm: n.id, path: "1", force: "mandatory", cites: stays, reason: "It says shall." };
+        return wrote(w, recordForce, { ...given, detail } as never);
+      };
+      const first = await forced({ lone: gone });
+      await wrote(w, withdrawFact, { fact: first.id, reason: "It was read too fast." });
+      await forced({ lone: stays });
+      const known = { norm: n.id, through: "2031-01-03", source: gone, reason: "Read that day." };
+      await wrote(w, recordKnownThrough, known);
+      const kind = roleKinds(w.norms).implements;
+      if (kind === undefined) assert.fail("the role is claimed");
+      const related = (cites: typeof gone, detail: object) =>
+        writeRelation(w.layers.policies, w.ctx.ann, {
+          ...{ kind, from: { norm: n.id, path: null }, to: { norm: law.id, path: null }, reason: "It says so." },
+          ...{ cites, effective: { date: "2031-01-04" }, detail: detail as never, proposal: null },
+        });
+      for (const [cites, detail] of [
+        [stays, { lone: gone }],
+        [stays, { lone: stays }],
+        [gone, {}],
+      ] as const)
+        value(await related(cites, detail));
+
+      const standing = (text: string) =>
+        [...s.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'")]
+          .map(({ name }) => String(name))
+          .filter((name) => !name.startsWith("_cf") && JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes(text));
+      const words = ["page 7", "2031-01-01", "2031-01-02", "2031-01-03"];
+      const reads = async () => ({
+        norm: await readOf(w, n.id),
+        relations: value(
+          await act(w, relationsOf, {
+            ...{ norm: n.id, set: "referential", side: "both", withdrawn: true, after: null, limit: 10 },
+          }),
+        ),
+        listed: value(
+          await act(w, normsIn, {
+            ...{ kind: null, instrument: null, path: null, citation: "Harbour", at: null, after: null, limit: 10 },
+          }),
+        ),
+        inForce: value(inForce(w.norms, w.ctx.ann, { norm: n.id, path: null, date: "2031-06-01" })),
+        file: readFile(w.intake.hold, w.ctx.ann, n.id as Id<string>, "norm.json").ok,
+      });
+      await expunged(w, doc, { ground: "confidential" });
+      const before = await reads();
+      assert.equal(before.norm.portions.length, 1);
+      assert.equal(before.file, false);
+
+      w.holds.stands = true;
+      await w.fireOnce();
+      for (const text of words) assert.notDeepEqual(standing(text), [], text);
+      w.holds.stands = false;
+      w.clock.advance(86_400_000);
+      await w.fireOnce();
+      for (const text of words) assert.deepEqual(standing(text), [], text);
+      assert.deepEqual(await reads(), before);
+      refusedWith(portionOf(w.norms, w.ctx.ann, n.id, "2" as never), "portion_unknown", "never as requiring nothing");
+      assert.deepEqual(normsExpungedUnderHold(w.norms, null, 10).expunged, []);
+
+      w.holds.stands = true;
+      await expunged(w, other, { ground: "unlawful_to_hold" });
+      await w.fireOnce();
+      assert.deepEqual(standing("page 3"), []);
+      const under = normsExpungedUnderHold(w.norms, null, 100).expunged;
+      assert.deepEqual(
+        [...new Set(under.map(({ over, ground, by, hold }) => [over, ground, by, hold].join(" ")))].sort(),
+        [` unlawful_to_hold ${w.ctx.ann.caller} in_place`, `${n.id} unlawful_to_hold ${w.ctx.ann.caller} in_place`],
+      );
+    },
 });

@@ -52,6 +52,7 @@ import {
   createRecord,
   declareBundleType,
   deleteBundle,
+  expungeHistory,
   heldAndVisible,
   type Promoted,
   promote,
@@ -65,14 +66,17 @@ import {
 import {
   bindSchedulerPackage,
   createScheduler,
+  fire,
   SCHEDULER_PACKAGE,
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
   type Attribution,
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   openStore,
   type PackageDeclaration,
   type PackageStore,
@@ -107,6 +111,7 @@ import {
 import {
   type DetailPart,
   declareNorm,
+  followExpunged,
   forcesOf,
   holdPortion,
   type KindRegistration,
@@ -406,6 +411,10 @@ export type World = {
    *  `null` where the address's history cannot be read. */
   readonly recaptures: Map<string, readonly Id<string>[] | null>;
   readonly start: NormsStart;
+  /** Whether a litigation hold stands in the team, over everything. */
+  readonly holds: { stands: boolean };
+  /** Fires the scheduler once, as its alarm would. */
+  readonly fireOnce: () => ReturnType<typeof fire>;
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
 };
@@ -440,7 +449,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const ids = { fill: options.draws ?? randomness.fill };
   const store = value(openStore(state.storage, value(parseStoreName("ellery-team")), clock, ids));
-  value(registerHoldCheck(store, async () => false));
+  const holds = { stands: false };
+  value(registerHoldCheck(store, async () => holds.stands));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
@@ -549,6 +559,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     clock,
   };
   const norms = value(startNorms(start));
+  value(followExpunged(norms, value(bindSchedulerPackage(scheduler, NORMS_PACKAGE))));
   options.before?.(norms, start);
   let layers = {} as Layers;
   if (options.unopened !== true) {
@@ -596,6 +607,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     withdrawn,
     recaptures,
     start,
+    holds,
+    fireOnce: () => fire(scheduler),
     setJurisdiction(j) {
       current = j;
     },
@@ -665,6 +678,22 @@ export function removed(w: World, document: string): void {
       deleteBundle(w.intake.hold, tx, w.ctx.ann, { bundle, base, reason: "It was filed in error." }),
     ),
   );
+}
+
+/** Deletes a captured document and expunges its history on the ground given, as Ann, a hold standing or not. */
+export async function expunged(w: World, document: string, ground: ExpungeGround): Promise<void> {
+  const bundle = document as Id<string>;
+  const { stands } = w.holds;
+  w.holds.stands = false;
+  removed(w, document);
+  await askHold(w.intake.store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(w.intake.store, attribution(), (tx) =>
+        expungeHistory(w.intake.hold, tx, w.ctx.ann, { bundle, versions: "every", ground, hold }),
+      ),
+    ),
+  );
+  w.holds.stands = stands;
 }
 
 /** A captured document, created by intake as Ann, or as the context given (its sight restricted to the projects given, if any); with

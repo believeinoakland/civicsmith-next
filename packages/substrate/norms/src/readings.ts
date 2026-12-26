@@ -5,6 +5,7 @@ import { PACKAGE_NAME } from "./declare.ts";
 import {
   CHANGE,
   DETAIL_NAMES,
+  EXPUNGED,
   FACT,
   FORCE,
   KNOWN,
@@ -13,6 +14,7 @@ import {
   PLACE_UNDETERMINED,
   PORTION,
   RELATION,
+  REWRITTEN,
   WITHDRAWAL,
 } from "./tables.ts";
 
@@ -31,6 +33,8 @@ export const NORMS_READINGS: OwnerReadings = Object.freeze({
     [DETAIL_NAMES.name]: SAYS_NOTHING,
     [PLACE_UNDETERMINED.name]: SAYS_NOTHING,
     [CHANGE.name]: SAYS_NOTHING,
+    [EXPUNGED.gone.name]: SAYS_NOTHING,
+    [REWRITTEN.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });
