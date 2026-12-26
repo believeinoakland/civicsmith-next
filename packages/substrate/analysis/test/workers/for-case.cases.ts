@@ -191,6 +191,12 @@ export const Cases = casesObject({
       const acts = await joined("enactment", ["act 1234", "act 1300", "1400"], ["Act No. 1234", "bylaw 1300", "1400"]);
       assert.deepEqual(acts.results.value, { figure: figure("1") });
       const [space, ...more] = value(carried(w, vendors.id)).settings.spaces;
+      // What a case carries of how each was read, by which its reader joins the same rows.
+      const formOf = new Map(space?.readings.map(({ written, normal }) => [written, normal]));
+      assert.deepEqual([...formOf.keys()].sort(), ["Acme", "V-000500", "V-501", "v 500"]);
+      assert.equal(formOf.get("V-000500"), formOf.get("v 500"));
+      assert.notEqual(formOf.get("V-000500"), formOf.get("V-501"));
+      assert.equal(formOf.get("Acme"), null);
       assert.deepEqual([space?.space, space?.profiles, more], ["vendor", ["test-port-ellery"], []]);
       const [other] = value(carried(w, acts.id)).settings.spaces;
       assert.notEqual(space?.version, other?.version);

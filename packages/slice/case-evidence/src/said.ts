@@ -2,7 +2,7 @@
 // waits for nothing, so that the turn that states a case can ask it again.
 
 import { arrivalsOf, arrivalsUntold } from "@civicsmith/intake-capture";
-import { type Attribution, arrivalsGiven, attributionOf, restsOf } from "@civicsmith/intake-sources";
+import { type Attribution, attributionOf, daysGiven as daysTold, restsOf } from "@civicsmith/intake-sources";
 import { citedFacts } from "@civicsmith/intake-text";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -127,18 +127,14 @@ function waysOf(state: State, document: Id<string>): readonly Id<string>[] {
   return found;
 }
 /** The days, by UTC, on which a person gave a document, or what it was made from: when it came in, and when it reached
- *  the team. Of what the call may not see the second isn't told. */
-export function daysGiven(state: State, ctx: CallContext, document: Id<string>): readonly CaseDay[] {
+ *  the team, whatever the call may see of it. */
+export function daysGiven(state: State, document: Id<string>): readonly CaseDay[] {
   const { sources, capturing } = state.given;
-  const given = arrivalsGiven(sources, ctx, document);
-  const told = given.ok
-    ? given.value.arrivals.flatMap(({ at, reached }) => [at, ...(reached === null ? [] : [reached])])
-    : [];
-  const isWhole = given.ok && given.value.whole;
-  const held = (isWhole ? [] : waysOf(state, document)).flatMap((one) =>
-    arrivalsOf(capturing, one).flatMap(({ came, at }) => (came === "given" || came === "pulled" ? [at] : [])),
+  const { days, whole } = daysTold(sources, document);
+  const held = (whole ? [] : waysOf(state, document)).flatMap((one) =>
+    arrivalsOf(capturing, one).flatMap(({ came, at }) => (came === "given" || came === "pulled" ? [dayOf(at)] : [])),
   );
-  return unique([...told, ...held].map((at) => dayOf(at)));
+  return unique([...(days as readonly unknown[] as readonly CaseDay[]), ...held]);
 }
 
 /** The days, by UTC, on which material came in from a source that a case doesn't name, whatever the call may see. Of a
@@ -154,12 +150,12 @@ export function daysOf(state: State, ctx: CallContext, id: Id<string>): readonly
   const told = attributionOf(sources, ctx, id, "public");
   if (!told.ok) {
     const rests = restsOf(sources, whole(), id, "public");
-    return rests.ok && rests.value === "no_source" ? [] : daysGiven(state, ctx, id);
+    return rests.ok && rests.value === "no_source" ? [] : daysGiven(state, id);
   }
   // Where one who gave it may be named and another may not, only the timestamps say so.
   if (!isUntold(told.value.rests) && told.value.timestamps !== "day_end") return [];
   const receipts = told.value.sources.flatMap((one) => one.receipts.map(({ day }) => day as unknown as CaseDay));
-  return unique([...daysGiven(state, ctx, id), ...receipts]);
+  return unique([...daysGiven(state, id), ...receipts]);
 }
 
 // ---- what is covered in it ----

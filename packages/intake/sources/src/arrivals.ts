@@ -10,18 +10,23 @@ import { Consents } from "./history.ts";
 import { arrivalBy, type Behind, type ByCopy, originOf } from "./origin.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idOf, SourcesState } from "./state.ts";
-import { msOf } from "./values.ts";
+import { dayOf, msOf } from "./values.ts";
 import { ownSession, seesHeld, senderHeld, View } from "./view.ts";
 
+const isGiven = ({ arrival, gave }: Behind): boolean => arrival !== null && gave !== "no_one";
+/** When an arrival reached the team: a knock's, as it came in; `null` for one whose item isn't kept. */
+const reachedOf = ({ item, throughInbox, at }: Behind): Instant | null =>
+  item !== null ? item.received : throughInbox ? null : at;
+
 const givenIn = (ctx: CallContext, one: Behind, fromCopy: ByCopy): readonly ArrivalGiven[] =>
-  one.arrival === null || one.gave === "no_one"
+  !isGiven(one)
     ? []
     : [
         {
           arrival: one.arrival as ArrivalId,
           of: idOf<"INFO">(one.document),
           at: one.at,
-          reached: one.item !== null ? one.item.received : one.throughInbox ? null : one.at,
+          reached: reachedOf(one),
           throughInbox: one.throughInbox,
           own: one.broughtBy === ctx.caller,
           fromCopy,
@@ -46,6 +51,19 @@ export function arrivalsGiven(
       .flatMap((one) => givenIn(ctx, one, byCopy.get(one.document) ?? null)),
     whole: whole && origins.every((origin) => view.document(origin)),
   });
+}
+
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+export function daysGiven(
+  sources: Sources,
+  document: Id<string>,
+): { readonly days: readonly string[]; readonly whole: boolean } {
+  const { arrivals, whole } = originOf(SourcesState.of(sources), document, { untold: true });
+  const days = arrivals
+    .filter(isGiven)
+    .flatMap((one) => [one.at, reachedOf(one)])
+    .flatMap((at) => (at === null ? [] : [dayOf(at)]));
+  return { days: [...new Set(days)].sort(), whole };
 }
 
 /** The instant from which an arrival was given, in milliseconds. An item's file was given when the item came; what a

@@ -52,8 +52,8 @@ type Found = { readonly by: Set<By>; reliedOn: boolean; seen: boolean };
 /** The documents behind what a leg names, and whether something of it could not be read. */
 type Behind = { readonly documents: readonly Id<string>[]; readonly unread: EvidencePart | null };
 
-/** The documents that a calculation's inputs were read from. An input that may rest on others is unread: nothing tells
- *  one attested by somebody's word alone from one of which a document couldn't be told. */
+/** The documents that a calculation's inputs were read from. An input that may rest on another that can't be told is
+ *  unread; one that rests besides on somebody's word alone, in no document, is not. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 function ofCalculation(state: State, who: CallContext, id: Id<"CALC">): Behind | null {
   const facts = gradeFactsOf(state.given.analysis, who, id);
@@ -61,7 +61,7 @@ function ofCalculation(state: State, who: CallContext, id: Id<"CALC">): Behind |
   const rests = facts.value.restsOn();
   return {
     documents: unique(rests.flatMap(({ documents }) => documents)),
-    unread: rests.every(({ whole }) => whole) ? null : "calculations",
+    unread: rests.every((one) => one.whole || one.why === "word_alone") ? null : "calculations",
   };
 }
 /** The documents that hold an occurrence's rule and the date that set it running. */

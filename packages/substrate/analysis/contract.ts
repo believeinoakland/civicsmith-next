@@ -987,17 +987,18 @@ export const exportCalculation: Op<
  *  `substrate/obligations`); a norm's, those its text is in, or that of the passage citing one that is only cited. A
  *  frozen table of uses has those of its acts and its powers.
  *
- *  `whole` is `false` for an event that a source's row or a member's testimony attests, which is somebody's word and
- *  in no document; for an event refused as stale (`when_stale` of `substrate/time`), of which no document is told
- *  until its when is rebuilt; for an obligation whose source is such a word; for a norm not found, one whose text or
- *  citing passage the call isn't shown, and one that is the threshold and whose text was not kept with the
- *  calculation; for anything else a set or a visit names (an entity, a line, a participant, a finding); and so for
- *  whatever is taken from one of these. */
+ *  Where `whole` is `false`, `why` says of what else. `word_alone`: what else it rests on is somebody's word and in no
+ *  document, so that the documents told are all there are: an event that a source's row or a member's testimony
+ *  attests, and an obligation whose source is such a word. `untold`: a document may stand behind it that can't be
+ *  told: an event refused as stale (`when_stale` of `substrate/time`), of which no document is told until its when is
+ *  rebuilt; a norm not found, one whose text or citing passage the call isn't shown, and one that is the threshold and
+ *  whose text was not kept with the calculation; and anything else a set or a visit names (an entity, a line, a
+ *  participant, a finding). Whatever is taken from one of these is told as it is; of both, `untold`. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type InputDocuments = {
   readonly name: string;
   readonly documents: readonly DocumentId[];
-  readonly whole: boolean;
-};
+} & ({ readonly whole: true } | { readonly whole: false; readonly why: "word_alone" | "untold" });
 
 /** Takes the handle, the call's context and a calculation's id from outside, and answers its grade facts, its status
  *  and whether it is accepted; one the call may not see whole is refused exactly as one not held. Read by the slices
@@ -1005,7 +1006,7 @@ export type InputDocuments = {
  *
  *  `restsOn` answers the documents each input was taken from, read only when it is asked for, in the same turn. No
  *  document is named that the call may not see: a calculation is answered only to who may see all it was computed
- *  over, and where a document behind an input is still out of the call's sight, `whole` is `false` for that input. The
+ *  over, and where a document behind an input is still out of the call's sight, that input is `untold`. The
  *  scheduler's context sees every document, so a package that judges by it, as whether a source is withheld, is told
  *  all of them, and itself keeps from its own caller any that this one may not see. To any other call a table's document
  *  is that of the declaration it sees; that there are others is told to the scheduler's alone, even where a visit to a
@@ -1044,7 +1045,9 @@ export type ComputedRow = { readonly [field: string]: JsonValue };
  *  read it: which inputs' rows are people, whom no composed value may order; for business days, the days that were not
  *  working days; for rows combined over weeks, the day a week begins on; for rows combined over fiscal years, each
  *  body's, as the step names it (`*` for every body's); and each identifier space a join ran through, with the
- *  profiles it was read from and its version, the digest of what they say of it.
+ *  profiles it was read from, its version, the digest of what they say of it, and its readings: each value the join
+ *  asked of, once, as the inputs have it (`written`), and the one form it stands for in that space (`normal`), by which
+ *  two values are the same identifier, `null` where it is none of the space's.
  *
  *  Business days: `from` and `to` are the first and last year the inputs' dates fall in (`null` for none). `weekend` is
  *  the days of the week closed (`null` where the profiles hold none, and then nothing was counted). `closures` are the
@@ -1074,6 +1077,7 @@ export type EvaluationSettings = {
     readonly space: string;
     readonly profiles: readonly string[];
     readonly version: Sha256Hex;
+    readonly readings: readonly { readonly written: string; readonly normal: string | null }[];
   }[];
 };
 

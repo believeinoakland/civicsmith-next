@@ -84,7 +84,7 @@ async function stampSeal(state: State, ctx: CallContext, project: string, one: M
   // Whether every day on which somebody gave it had ended is told now, before the service is asked, and of every
   // arrival a person gave, since a source who may be named today may not be so later.
   const asked = state.instant();
-  const isEnded = !daysGiven(state, ctx, one.material).includes(dayOf(asked));
+  const isEnded = !daysGiven(state, one.material).includes(dayOf(asked));
   const made = await timestampMade(state.given.attesting, bytesOfSeal(one, seal.value.secret));
   if (!made.ok) return;
   const { service, states, token } = made.value;

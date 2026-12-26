@@ -99,10 +99,11 @@ export const lapsed = async (
     .lapsed.map(({ why }) => why)
     .sort();
 
-/** Has somebody with no account hand words over at the doorbell, and a member pull them in as a document. */
-export async function pulled(w: World, words: string, who: Who, limitedTo: readonly Id<string>[] | null) {
+/** Has somebody with no account hand words over at the doorbell, and a member pull them in as a document, at once or later. */
+export async function pulled(w: World, words: string, who: Who, limitedTo: readonly Id<string>[] | null, waits = 0) {
   const { receipt } = await knocks(w, words);
   await w.settle();
+  if (waits > 0) await w.pass(waits);
   const { filed } = await w.done(who, pullItem, {
     item: receipt,
     stated: {

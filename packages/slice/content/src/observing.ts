@@ -19,6 +19,7 @@ import {
   promote,
   type ReleaseJudge,
   readBundle,
+  readFile,
   releaseRestriction,
 } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -273,6 +274,20 @@ export function readObservation(
 ): Outcome<ObservationShown, ObservationUnknown> {
   const seen = new Viewer(state, ctx).observation(observation);
   return seen === null ? refuse("observation_unknown") : accept(shownObservation(state, ctx, seen.document));
+}
+
+// canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+export function observationFile(
+  contents: Contents,
+  ctx: CallContext,
+  observation: Id<string>,
+): Outcome<string, ObservationUnknown> {
+  const state = ContentState.of(contents);
+  const seen = new Viewer(state, ctx).observation(observation);
+  if (seen === null) return refuse("observation_unknown");
+  const held = readFile(state.given.record, ctx, seen.document, ACCOUNT_PATH);
+  if (!held.ok) throw new TypeError(`content: the file of an account that is seen was not read (${held.code})`);
+  return accept(held.value.text);
 }
 
 export function observationsNamed(

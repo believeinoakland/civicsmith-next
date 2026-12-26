@@ -30,17 +30,25 @@ import { json, text } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
 import { CALCULATION, WORKBOOK } from "./tables.ts";
 
-/** Documents, and whether they are all of them. */
-type Told = { readonly documents: readonly DocumentId[]; readonly whole: boolean };
+/** Why more may stand behind a thing than the documents told: only somebody's word, or what can't be told. */
+type Why = Extract<InputDocuments, { readonly whole: false }>["why"];
+/** Documents, and why they may not be all that a thing rests on, `null` where they are. */
+type Told = { readonly documents: readonly DocumentId[]; readonly why: Why | null };
 
-const UNTOLD: Told = Object.freeze({ documents: Object.freeze([]), whole: false });
+const UNTOLD: Told = Object.freeze({ documents: Object.freeze([]), why: "untold" });
+/** What a thing rests on that is in no document. */
+const WORD: Told = Object.freeze({ documents: Object.freeze([]), why: "word_alone" });
 /** What is told of a thing that the call may not see at all, or that isn't held: known by being this very value. */
 const UNSEEN: Told = Object.freeze({ ...UNTOLD });
-const only = (document: string): Told => ({ documents: [document as DocumentId], whole: true });
+const only = (document: string): Told => ({ documents: [document as DocumentId], why: null });
+/** The two reasons together are the second: what can't be told may be a document. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 const together = (all: readonly Told[]): Told => ({
   documents: [...new Set(all.flatMap((one) => one.documents))],
-  whole: all.every((one) => one.whole),
+  why: (["untold", "word_alone"] as const).find((why) => all.some((one) => one.why === why)) ?? null,
 });
+const input = (name: string, { documents, why }: Told): InputDocuments =>
+  why === null ? { name, documents, whole: true } : { name, documents, whole: false, why };
 
 /** The name a workbook's own file is told under, which no binding's id is. */
 const WORKBOOK_NAME = "workbook";
@@ -150,8 +158,9 @@ class Behind {
       if (!event.ok) return event.code === "when_stale" ? UNTOLD : UNSEEN;
       if (!documents.ok) return UNTOLD;
       const { attestations } = event.value;
-      const stated = attestations.length > 0 && attestations.every(({ by }) => "datedFact" in by);
-      return { documents: documents.value, whole: stated };
+      if (attestations.length === 0) return { documents: documents.value, why: "untold" };
+      const isStated = attestations.every(({ by }) => "datedFact" in by);
+      return { documents: documents.value, why: isStated ? null : "word_alone" };
     });
   }
 
@@ -161,7 +170,7 @@ class Behind {
       const rests = obligationRests(this.#state.obligations, this.#ctx, id);
       if (!rests.ok) return UNSEEN;
       const told = together(rests.value.on.map((one) => this.#named(one)));
-      return { ...told, whole: told.whole && rests.value.all };
+      return rests.value.all ? told : together([told, WORD]);
     });
   }
 
@@ -172,7 +181,7 @@ class Behind {
     return this.#once(id, () => {
       const documents = normDocuments(this.#state.norms, this.#ctx, id);
       if (!documents.ok) return UNSEEN;
-      return documents.value.length === 0 ? UNTOLD : { documents: documents.value, whole: true };
+      return documents.value.length === 0 ? UNTOLD : { documents: documents.value, why: null };
     });
   }
 
@@ -219,13 +228,15 @@ class Behind {
     const kept = heldOrNone<EvaluationRead>(this.#state, heldAs.read(text(row.id)))?.normText ?? null;
     if (kept === null) return UNTOLD;
     const seen = kept.filter((document) => this.#state.sees(this.#ctx, document));
-    return { ...together(seen.map(only)), whole: seen.length === kept.length };
+    return together([...seen.map(only), ...(seen.length === kept.length ? [] : [UNTOLD])]);
   }
 
   #calculation(id: string): Told {
     return this.#once(id, () => {
       const [row] = this.#state.rows(sql`SELECT * FROM ${CALCULATION} WHERE id = ${id}`);
-      return row === undefined ? UNTOLD : together(this.inputs(row));
+      if (row === undefined) return UNTOLD;
+      const inputs = this.inputs(row);
+      return together(inputs.map((one) => ({ documents: one.documents, why: one.whole ? null : one.why })));
     });
   }
 
@@ -239,11 +250,11 @@ class Behind {
     const told = heldOf<GradeFacts>(this.#state, heldAs.grade(id)).inputs.map(({ name }) => {
       const ref = refs.get(name);
       if (ref !== undefined && "moneyFacts" in ref)
-        return { name, ...together(factsUnder(this.#state, id, { name, ref }).map((fact) => this.#fact(fact))) };
-      return { name, ...(ref === undefined ? file : this.#ref(ref)) };
+        return input(name, together(factsUnder(this.#state, id, { name, ref }).map((fact) => this.#fact(fact))));
+      return input(name, ref === undefined ? file : this.#ref(ref));
     });
-    if (book !== undefined) told.push({ name: WORKBOOK_NAME, ...file });
-    if (row.threshold !== null) told.push({ name: THRESHOLD_NAME, ...this.#threshold(row) });
+    if (book !== undefined) told.push(input(WORKBOOK_NAME, file));
+    if (row.threshold !== null) told.push(input(THRESHOLD_NAME, this.#threshold(row)));
     return told;
   }
 }

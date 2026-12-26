@@ -120,12 +120,12 @@ const AGAINST = {
 const difference = (w: World, one: string, other: string, over: Record<string, unknown> = {}) =>
   count(w, [{ calculation: one }, { calculation: other }], { kind: "difference", recipe: null, ...over });
 
-/** The documents behind each input of a calculation, and "in part" where they are not all; to the scheduler unless said
+/** The documents behind each input of a calculation, and why where they are not all it rests on; to the scheduler unless said
  *  otherwise. */
 const behind = (w: World, calculation: string, ctx = w.ctx.scheduler) =>
   value(gradeFactsOf(w.analysis, ctx, calculation))
     .restsOn()
-    .map(({ name, documents, whole }) => [name, documents.toSorted(), ...(whole ? [] : ["in part"])]);
+    .map((one) => [one.name, one.documents.toSorted(), ...(one.whole ? [] : [one.why])]);
 
 export const Cases = casesObject({
   // canon:0ntazy — A confidential source's grade in a published case cannot equal a named source's
@@ -287,13 +287,13 @@ export const Cases = casesObject({
       const every = [...seen, secret.document].toSorted();
       assert.deepEqual(behind(w, over), [
         ["n0", every],
-        ["n1", every, "in part"],
+        ["n1", every, "word_alone"],
       ]);
       assert.deepEqual(
         behind(w, over, w.ctx.bo),
         [
           ["n0", seen.toSorted()],
-          ["n1", seen.toSorted(), "in part"],
+          ["n1", seen.toSorted(), "word_alone"],
         ],
         "that another document attests the event is not told to who may not see it",
       );
@@ -534,7 +534,7 @@ export const Cases = casesObject({
     assert.deepEqual(behind(w, seven), [["n0", [away.document, open.document].toSorted()]]);
     assert.deepEqual(
       behind(w, seven, w.ctx.bo),
-      [["n0", [open.document], "in part"]],
+      [["n0", [open.document], "word_alone"]],
       "no document is named to who may not see it",
     );
   },

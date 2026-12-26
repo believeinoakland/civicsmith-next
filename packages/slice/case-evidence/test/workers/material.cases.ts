@@ -4,7 +4,10 @@ import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import { writeCalculationInput } from "@civicsmith/slice-case-facts";
 import { drawOn } from "@civicsmith/slice-project-stances";
+import { calculationForCase, createCalculation } from "@civicsmith/substrate-analysis";
+import { declareTable } from "@civicsmith/substrate-datasets";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, MINE, TIPS, type Who, type World } from "@civicsmith/world";
@@ -12,6 +15,7 @@ import { bring, capture } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
+import { analysisOf } from "@civicsmith/world/substrate-analysis";
 import { draftOn, findingsOf } from "@civicsmith/world-drafts";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import * as C from "../../contract.ts";
@@ -70,8 +74,7 @@ export const Cases = casesObject({
       assert.deepEqual(whole.files.map(({ is }) => is).sort(), ["original", "text"]);
       const theirs = await told(w, draft, seen);
       assert.deepEqual([theirs.is, theirs.sealed, theirs.source.withheld], ["observation", false, false]);
-      for (const file of [...whole.files, ...theirs.files.filter(({ is }) => is === "text")])
-        assert.equal(await bytesOf(w, file), file.sha256, file.is);
+      for (const file of [...whole.files, ...theirs.files]) assert.equal(await bytesOf(w, file), file.sha256, file.is);
 
       // Another copy is never given in the place of the one asked for.
       const file = whole.files.find(({ is }) => is === "original") ?? assert.fail();
@@ -225,5 +228,58 @@ export const Cases = casesObject({
       assert.equal(await w.refused("ann", C.sayHowTheyKnow, knows), "source_not_withheld");
       await w.done("ann", C.sayHowTheyKnow, { ...knows, material: given.document });
       assert.deepEqual((await told(w, draft, given.document)).source.howTheyKnow, { notSafeToSay: true });
+    },
+
+  // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+  // canon:fp4kz9 — What the case file holds
+  "how a calculation read the identifiers it joined on is given by its digest, as the table a stranger reads it from":
+    async (state, env) => {
+      const w = world(state, env);
+      const column = { name: "vendor", type: "string", role: null, resolves: null, unit: null, combinedMeasure: false };
+      const listed = async (name: string, numbers: readonly string[]) => {
+        const { bytes } = await bring(w, `vendor\r\n${numbers.join("\r\n")}\r\n`, { name, mediaType: "text/csv" });
+        const { key } = await w.done("ann", declareTable, {
+          capture: sha256(bytes),
+          extent: { whole: "file" },
+          columns: [{ ...column, locale: null }],
+          header: ["vendor"],
+          vintage: null,
+          focus: null,
+        });
+        return { table: key };
+      };
+      const inputs = [
+        { name: "a", ref: await listed("paid.csv", ["V-000500", "V-501"]) },
+        { name: "b", ref: await listed("billed.csv", ["v 500", "Acme"]) },
+      ];
+      const { id: calculation } = await w.done("ann", createCalculation, {
+        question: "How many were paid?",
+        terms: { counts: "vendors", population: null, definition: null, measuresOn: null },
+        period: { value: "2025", precision: "edtf", zone: "America/Los_Angeles" },
+        kind: "count",
+        inputs,
+        recipe: {
+          method: "bio-calc/1",
+          inputs: inputs.map(({ name }) => ({ name, kind: "table" })),
+          steps: [
+            { as: "met", op: "join", left: "a", right: "b", on: { left: "vendor", right: "vendor" }, space: "vendor" },
+            { as: "n", op: "count", from: "met" },
+          ],
+          output: "n",
+        },
+        threshold: null,
+        methodNote: null,
+        evidenceOf: [],
+        focus: null,
+      } as never);
+      const held = calculationForCase(analysisOf(w), await w.as("ann"), calculation);
+      const { readings } = (held.ok && held.value.settings.spaces[0]) || assert.fail("no space was read");
+      const table = {
+        fields: ["written", "normal"].map((name) => ({ name, type: "text" })),
+        rows: readings.map((one) => ({ written: one.written, normal: one.normal ?? "" })),
+      };
+      const digest = sha256(writeCalculationInput(table as never));
+      assert.equal(await bytesOf(w, { calculation, is: "readings", sha256: digest }), digest);
+      assert.equal(await bytesOf(w, { calculation, is: "input", sha256: digest }), "file_absent");
     },
 });

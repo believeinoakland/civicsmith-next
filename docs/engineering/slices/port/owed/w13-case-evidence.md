@@ -9,19 +9,20 @@ Written in two parts: what is reached, how a document is told, what confirms it 
 - `tools/world-drafts`: starters of `slice/renditions`, `slice/case-drafts` and `slice/review-copies` over `tools/world`, for the worlds of the three pieces, `slice/case-signing` and `slice/litigation-holds`. `slice/case-evidence` rests on `tools/world` too: nothing in it rests on this package, so there is no circle.
 - `slice/case-preparation` `nhg82s7ke` (`k8jkfx`): one cleaned copy of a member's document, that of `slice/renditions`' `carry`. `nqety7pt7` (`vkn739`): nothing here reads the lists of what an agenda names; a street printed in a document a case carries is covered until a member says that it is no person's.
 
+- Four flaws beneath, mended here since no job held their packages: `slice/content` gives the file an observation is kept in (`observationFile`, `n344h1a9j`); `substrate/analysis` keeps how each identifier of a join was read (`EvaluationSettings.spaces`, `n6pntc9rk`), and says why an input is not whole (`InputDocuments`, `nn4vka7ja`); `intake/sources` tells the days on which a document was given with no sight applied (`daysGiven`, `nw38hr10m`). So a case carries the original of an observation and the readings of a join; one over an event that somebody's word alone attests isn't unread; and the day of a knock counts whatever the preparer may see.
+
 ## Owed by others
 
-- `slice/content`: a flaw notice stands on `ObservationShown` (`n344h1a9j`). `capture` is the digest of the account's own file, which no item gives, so `bytesOf` answers `file_absent` for the original of an observation, and a case that rests on one can't travel whole. Once an item gives the file, `original` of `src/files.ts` takes it.
+- `slice/case-checks`, with its code: `IdentifierReadings.sha256` is of the table that `readingsTable` of `src/files.ts` here makes of a space's `readings`, rows in their order, `normal` empty for `null`. `bytesOf` gives a file only by that digest.
 - `slice/case-checks`, with its code: the screens need to say which document a member's word is for, and `CreditedFor` gives the word's id alone. See "Decided".
-- `substrate/analysis`: a flaw notice stands on `EvaluationSettings` (`n6pntc9rk`). No item gives the readings of the identifiers a calculation joins on, so `bytesOf` answers `file_absent` for its `readings`.
-- `substrate/analysis`: a flaw notice stands on `InputDocuments` (`nn4vka7ja`). `whole` is `false` alike for an input attested by somebody's word alone and for one whose documents couldn't be told, so every calculation over such an input reads as unread here, and a case that rests on one waits.
-- `intake/sources`: a flaw notice stands on `arrivalsGiven` (`nw38hr10m`). Of a document the caller may not see, nothing tells the day on which its knock reached the team; the day it was pulled counts, and the knock's, where that is another, doesn't yet.
 
 ## Decided
 
 - `slice/case-evidence`: a member's word for a document is that of each member behind an arrival in which a person gave it, only where the document came off the record (`restsOf` other than `no_source`). Its id is made under the project's secret from the document and the member. *Tradeoff:* another id in a team's copy put back, where every request and pin has ended anyway; the rows go by document and member.
 - `slice/case-evidence`: an act's number follows the clock, so the feed goes on past the last position in a copy put back with nothing kept for it.
 - `slice/case-evidence`: on a day whose hours a case may not tell, no service is asked: a timestamp of a day's end is owed where the record can owe one that the case may show, and an archive's copy, a timestamp over a sealed fingerprint, and one of a document that also came from nobody are put off. Once the day has ended the document reads as not asked for, so that no case goes on without the asking, and the next `readyEvidence` asks.
+- `substrate/analysis`: an input that rests on somebody's word alone is `word_alone`, and `untold` wherever a document may stand behind it that can't be told, a line, a participant or a finding in a set among them. *Tradeoff:* a case over such a set can't be prepared, since none is to be taken for nothing.
+- `substrate/analysis`: the readings of a join are what the evaluator asked and was answered, noted as it ran. A calculation made before they were kept is refused as stale (`calculation_stale`), as one is whose settings weren't kept.
 - `slice/case-evidence`: which timestamp is asked for goes by `timestamps` of `intake/sources`, which alone says what a case may show, and not by whether the source is withheld.
 - `slice/case-evidence`: where an owner left out the archived copy, one that the archive made on a day without such material is shown in its place, so that asking an archive again has a purpose.
 - `slice/case-evidence`: everything a case reaches is read with the scheduler's own context (`whole`), and what of it the call sees with the call's. A hidden finding's chain is not in `chains`, since it says of each part that it is seen.
@@ -47,4 +48,8 @@ Written in two parts: what is reached, how a document is told, what confirms it 
 
 ## Must act
 
+- `slice/content` `observationFile` -> none: new; `slice/case-evidence` alone reads it.
+- `intake/sources` `daysGiven` -> none: new; `slice/case-evidence` alone reads it.
+- `substrate/analysis` `InputDocuments`, `gradeFactsOf` -> none: `slice/case-evidence` alone reads the documents behind an input, and is brought into step here.
+- `substrate/analysis` `EvaluationSettings` -> none: whoever made one makes it as before, and `slice/case-checks` has no code yet ("Owed by others").
 - `slice/case-evidence` * -> none: bound as it was promised; `CaseEvidenceStart` is `app/plane`'s alone, brought into step here.

@@ -3,11 +3,11 @@
 import { timestampToken } from "@civicsmith/intake-attestations";
 import { readForUse } from "@civicsmith/intake-file-safety";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import { type CallContext, call } from "@civicsmith/kernel-ops";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { writeCalculationInput } from "@civicsmith/slice-case-facts";
 import { writeExtractedText } from "@civicsmith/slice-case-judging";
-import { readObservation } from "@civicsmith/slice-content";
+import { observationFile } from "@civicsmith/slice-content";
 import { coveredText, readCopy } from "@civicsmith/slice-renditions";
 import { calculationForCase } from "@civicsmith/substrate-analysis";
 import type * as C from "../contract.ts";
@@ -38,9 +38,16 @@ const written = (text: string | null | "unread", digest: string, range: Range): 
 async function original(state: State, ctx: CallContext, id: Id<string>, digest: string, range: Range): Promise<Answer> {
   if (ownDigest(state, ctx, id) !== digest) return refuse("file_absent");
   if (!isObservation(id)) return passed(await readForUse(state.given.safety, ctx, id, null, range));
-  const read = await call(state.given.ops, ctx, readObservation, { observation: id });
-  return written(read.ok ? read.value.words : null, digest, range);
+  const file = observationFile(state.given.contents, ctx, id);
+  return written(file.ok ? file.value : null, digest, range);
 }
+
+/** How a join read the identifiers of a space, as the table a case carries: as each is written, and the one form it
+ *  stands for, empty for none. */
+const readingsTable = (readings: readonly { readonly written: string; readonly normal: string | null }[]) => ({
+  fields: ["written", "normal"].map((name) => ({ name, type: "text" })),
+  rows: readings.map(({ written, normal }) => ({ written, normal: normal ?? "" })),
+});
 
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 export async function bytesIn(state: State, ctx: CallContext, file: C.FileBehind, range: Range): Promise<Answer> {
@@ -53,11 +60,14 @@ export async function bytesIn(state: State, ctx: CallContext, file: C.FileBehind
       if (workbook === null) return refuse("file_absent");
       return passed(await readCopy(state.given.renditions, ctx, workbook.document, digest, range));
     }
-    // An input is the text that writes it, made again from what the calculation was computed over.
-    for (const input of file.is === "input" ? held.value.inputs : []) {
-      const text = writeCalculationInput(
-        ("table" in input ? input.table : input.figure) as Parameters<typeof writeCalculationInput>[0],
-      );
+    // Each is the text that writes it, made again from what the calculation was computed over.
+    const { inputs, settings } = held.value;
+    const over =
+      file.is === "input"
+        ? inputs.map((input) => ("table" in input ? input.table : input.figure))
+        : settings.spaces.map(({ readings }) => readingsTable(readings));
+    for (const one of over) {
+      const text = writeCalculationInput(one as Parameters<typeof writeCalculationInput>[0]);
       if (sha256(text) === digest) return written(text, digest, range);
     }
     return refuse("file_absent");

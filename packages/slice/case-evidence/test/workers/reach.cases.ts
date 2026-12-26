@@ -9,6 +9,7 @@ import { recordDisclosure, recordGiver, sourcesOf } from "@civicsmith/intake-sou
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { acceptCalculation, createCalculation } from "@civicsmith/substrate-analysis";
 import { freezeSet } from "@civicsmith/substrate-datasets";
+import { holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bytesOf, DAY, MINE, SECOND, TIPS, type World } from "@civicsmith/world";
 import { attestingOf } from "@civicsmith/world/intake-attestations";
@@ -91,6 +92,23 @@ export const Cases = casesObject({
     assert.deepEqual(await daysFor("bo", bo), days);
   },
 
+  // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+  "the day a knock came in is kept though it was pulled later, for whoever may not see its document too": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const knocked = new Date(w.clock.now()).toISOString().slice(0, 10);
+    const { document } = await pulled(w, "Nobody voted on the lease.", "ann", [MINE], 2 * DAY);
+    const draft = await draftOn(w, [{ question: await finding(w, [document], "Who voted?", MINE) }]);
+    const reach = await reachOf(w, draft, "ann");
+    for (const who of ["ann", "bo"] as const) {
+      const { days } = await C.materialOf(evidenceOf(w), await w.as(who), reach, null);
+      assert.equal(days.length, 2, who);
+      assert.ok(days.map(String).includes(knocked), who);
+    }
+  },
+
   // canon:8ghvb1 — Undetermined is a first-class answer
   "a calculation of which not every document can be told is said to be read in part": async (state, env) => {
     const w = world(state, env);
@@ -121,6 +139,16 @@ export const Cases = casesObject({
     };
     assert.deepEqual(await counted([document]), [[], false, [[document, ["calculation"]]]]);
     assert.deepEqual((await counted([document, other]))[0], ["calculations"]);
+    // One that a member's testimony alone attests stands in no document, and hides none.
+    const { id: event } = await w.done("ann", holdEvent, {
+      kind: "waiver",
+      status: "scheduled",
+      attestation: { testimony: { basis: "I was there.", date: "2026-02-12" } },
+      where: null,
+      concerns: [],
+      within: null,
+    } as never);
+    assert.deepEqual(await counted([document, event]), [[], false, [[document, ["calculation"]]]]);
   },
 
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
