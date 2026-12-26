@@ -19,6 +19,7 @@ import { editionsOf } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import type { Named } from "./door.ts";
 import { moveFilesOf } from "./files.ts";
+import type { Mark } from "./marks.ts";
 import { runIn, type State } from "./state.ts";
 import { ASKING, GIVEN, OWING, REFERENCE, SESSION, SIGNATURE, SIGNING, STOPPED, WITHHELD } from "./tables.ts";
 import { accept } from "./values.ts";
@@ -149,7 +150,7 @@ export type ToRecord = Omit<Signing, "place" | "stoppedAt"> & {
   readonly session: string;
   readonly given: Sha256Hex;
   readonly signatures: C.Signatures;
-  readonly withheld: readonly Sha256Hex[];
+  readonly withheld: readonly Mark[];
   readonly references: readonly Held[];
 };
 /** Writes a signing in a transaction, all but its files, and ends what asked for one of its draft. */
@@ -163,8 +164,8 @@ export function record(state: State, tx: Transaction, made: ToRecord): Signing {
   );
   runIn(tx, sql`INSERT INTO ${SESSION} (project, place, session) VALUES (${project}, ${place}, ${made.session})`);
   runIn(tx, sql`INSERT INTO ${GIVEN} (project, place, digest) VALUES (${project}, ${place}, ${made.given})`);
-  for (const digest of made.withheld)
-    runIn(tx, sql`INSERT INTO ${WITHHELD} (project, place, digest) VALUES (${project}, ${place}, ${digest})`);
+  for (const mark of made.withheld)
+    runIn(tx, sql`INSERT INTO ${WITHHELD} (project, place, mark) VALUES (${project}, ${place}, ${mark})`);
   for (const { finding, other, as: linkAs } of made.references)
     runIn(
       tx,
@@ -215,11 +216,11 @@ export function isGiven(state: State, { project, place }: Signing, digest: Sha25
   const [row] = state.rows(project, sql`SELECT digest FROM ${GIVEN} WHERE project = ${project} AND place = ${place}`);
   return row !== undefined && String(row.digest) === digest;
 }
-/** What the case of a signing withholds the source of. */
-export const withheldBy = (state: State, { project, place }: Signing): readonly Sha256Hex[] =>
+/** What the case of a signing withholds the source of, by its marks. */
+export const withheldBy = (state: State, { project, place }: Signing): readonly Mark[] =>
   state
-    .rows(project, sql`SELECT digest FROM ${WITHHELD} WHERE project = ${project} AND place = ${place}`)
-    .map((row) => String(row.digest) as Sha256Hex);
+    .rows(project, sql`SELECT mark FROM ${WITHHELD} WHERE project = ${project} AND place = ${place}`)
+    .map((row) => String(row.mark) as Mark);
 
 /** Why a signing is stopped: the code; what had changed, where its check no longer held; and which checks failed or
  *  what was wanted, by their codes. */

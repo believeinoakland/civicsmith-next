@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import * as store from "@civicsmith/kernel-store";
 import { setDraftAside, startDraft, takeUpDraft } from "@civicsmith/slice-case-drafts";
-import { casePreparationRebuild, endHold } from "@civicsmith/slice-case-preparation";
+import { casePreparationRebuild, endHold, preparedWithheld } from "@civicsmith/slice-case-preparation";
 import { divideQuestion } from "@civicsmith/slice-citing";
 import { rewordQuestion } from "@civicsmith/slice-inquiry";
 import { gate, tellsOfSource } from "@civicsmith/slice-project-stances";
@@ -148,6 +148,14 @@ export const Cases = casesObject({
     assert.deepEqual(await judges(w, second, { "st-1": false }), ["tells_of_none"]);
     assert.equal(isKept(w, "st-1"), false);
     assert.equal((await told(w, "ann", first, ["st-1"]))[0]?.stands, "tells_of_none");
+    // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+    const names = preparedWithheld(preparationOf(w), await w.as("ann"), TIPS, second.preparation);
+    const digests = (names.ok && names.value.withheld) || [];
+    const { rows } = takeCopy(store as never, state, w.store, C.CASE_SIGNING_PACKAGE.name);
+    const own = Object.entries(rows).filter(([name]) => name.includes("/slice-case-signing/"));
+    assert.ok(own.some(([name, all]) => name.includes("withheld") && all.length > 0));
+    assert.ok(digests.length > 0 && digests.every((digest) => !JSON.stringify(own).includes(digest)));
+
     // Judged to tell and then not to, only what it was cleared of since counts.
     await judges(w, second, { "st-1": true });
     assert.deepEqual(await judges(w, second, { "st-1": false }), ["not_judged"]);

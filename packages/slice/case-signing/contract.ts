@@ -22,8 +22,10 @@
 // the fingerprint that the prepared text states of it, which is a sealed one where a copy travels in its place. What a
 // case withholds is named by the record's own digest instead, since the same bytes under another id would slip past an
 // id, and a sealed fingerprint never matches the record's. This package has those digests from `preparedWithheld` of
-// `slice/case-preparation`, keeps them with a signing and with a judgment, and compares them. It gives one to nobody:
-// no answer, item, refusal, count or log line has one.
+// `slice/case-preparation`, and keeps none: with a signing and with a judgment it keeps a mark of each, which is that
+// digest keyed by a secret of the project's, and it compares marks. So once a document is expunged, nobody without the
+// team's own copy can show by its file that the team held it. It gives a digest, a mark or the secret to nobody: no
+// answer, item, refusal, count or log line has one. What an edition that is public states keeps its own fingerprints.
 //
 // Rule: where a signing stands. The first row that fits, at each read. A prepared case, and an edition, has at most one
 // signing that is live, which is one that reads `publishing`.
@@ -210,8 +212,8 @@ import {
 
 /** What this package declares to the store and to ops: its name, a project's scope, its tables, no id kind and its
  *  dependencies. Who signed what, when, in which session, what came of it, what is held to be linked, and what was
- *  judged of a project's thinking are exported; the session, why one was stopped, what is withheld by its digests, and
- *  what was judged, for administrators only. A signature over an edition that is not public never travels, nor does how
+ *  judged of a project's thinking are exported; the session, why one was stopped, what is withheld by its marks, with
+ *  the secret that keys them, and what was judged, for administrators only. A signature over an edition that is not public never travels, nor does how
  *  far its files were carried, nor the digest by which the same signatures are known again. None of its tables is a
  *  source's: which documents a case withholds the source of says nothing of who gave them. */
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking

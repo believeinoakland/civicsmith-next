@@ -45,11 +45,12 @@ export const SESSION = table("session", OF_SIGNING, "administrators_only", (t) =
 export const STOPPED = table("stopped", OF_SIGNING, "administrators_only", (t) => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, place INTEGER NOT NULL, why TEXT NOT NULL, changed TEXT NOT NULL, failed TEXT NOT NULL, PRIMARY KEY (project, place))`,
 ]);
-/** What the signed case withholds the source of, by the record's own digest. It goes as the signing is stopped, and is
+/** What the signed case withholds the source of, by its mark (`marks.ts`). It goes as the signing is stopped, and is
  *  kept for good of one published, withdrawn since or not. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
-export const WITHHELD = table("withheld", [...OF_SIGNING, "digest"], "administrators_only", (t) => [
-  sql`CREATE TABLE ${t} (project TEXT NOT NULL, place INTEGER NOT NULL, digest TEXT NOT NULL, PRIMARY KEY (project, place, digest))`,
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const WITHHELD = table("withheld", [...OF_SIGNING, "mark"], "administrators_only", (t) => [
+  sql`CREATE TABLE ${t} (project TEXT NOT NULL, place INTEGER NOT NULL, mark TEXT NOT NULL, PRIMARY KEY (project, place, mark))`,
 ]);
 /** A reference held back: of a finding of the signed case, by its question, the question it was divided from (`parent`)
  *  or one divided beside it (`sibling`), not published as it was signed; and when it became a link. It goes as the
@@ -71,10 +72,17 @@ export const JUDGMENT = table("judgment", OF_SIGNING, "administrators_only", (t)
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, place INTEGER NOT NULL, thing TEXT NOT NULL, version TEXT, tells INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, lapsed INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (project, place))`,
   sql`CREATE INDEX ${t}_by_thing ON ${t} (project, thing, place)`,
 ]);
-/** What a judgment that clears a thing covers, by the record's own digest: what the case it was made over withholds,
+/** What a judgment that clears a thing covers, by its mark: what the case it was made over withholds,
  *  with what every such judgment covered since the thing was last judged to tell. */
-export const COVERED = table("covered", [...OF_SIGNING, "digest"], "administrators_only", (t) => [
-  sql`CREATE TABLE ${t} (project TEXT NOT NULL, place INTEGER NOT NULL, digest TEXT NOT NULL, PRIMARY KEY (project, place, digest))`,
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const COVERED = table("covered", [...OF_SIGNING, "mark"], "administrators_only", (t) => [
+  sql`CREATE TABLE ${t} (project TEXT NOT NULL, place INTEGER NOT NULL, mark TEXT NOT NULL, PRIMARY KEY (project, place, mark))`,
+]);
+/** The secret of a project by which those marks are keyed. It goes wherever they go, in the team's own copy, or they would
+ *  tell nothing there; and no read, item, refusal or log line gives it. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const MARK_KEY = table("mark_key", ["project"], "administrators_only", (t) => [
+  sql`CREATE TABLE ${t} (project TEXT PRIMARY KEY, secret TEXT NOT NULL)`,
 ]);
 
 /** The digest by which the same signatures sent again are known, kept for good. */
@@ -113,6 +121,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ASKING,
   JUDGMENT,
   COVERED,
+  MARK_KEY,
   GIVEN,
   SIGNATURE,
   CARRIED,

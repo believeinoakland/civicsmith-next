@@ -38,6 +38,7 @@ import {
   unread,
 } from "./faults.ts";
 import { moveFilesOf } from "./files.ts";
+import { type Mark, marksOf, marksToKeep } from "./marks.ts";
 import {
   asItIs,
   clearSignatures,
@@ -104,21 +105,24 @@ export async function checked(state: State, ctx: CallContext, prepared: Prepared
   const again = await recheck(state.given.preparing, ctx, prepared);
   return again.ok ? ({ ok: true, value: true } as const) : fails(ofPrepared(state, prepared, again));
 }
-/** What the case withholds the source of, by the record's own digest. */
+/** What the case withholds the source of, by its marks: those to be compared alone, or to be kept with a signing. */
 export function withheldOf(
   state: State,
   ctx: CallContext,
   { project, preparation }: PreparedCase,
-): Judged<readonly Sha256Hex[], NotHeld> {
+  to: "compare" | "keep",
+): Judged<readonly Mark[], NotHeld> {
   const told = preparedWithheld(state.given.preparing, ctx, project, preparation);
   const withheld = told.ok ? told.value.withheld : null;
-  return withheld === null ? fails(unread()) : { ok: true, value: withheld };
+  if (withheld === null) return fails(unread());
+  const value = to === "keep" ? marksToKeep(state, ctx, project, withheld) : marksOf(state, project, withheld);
+  return { ok: true, value };
 }
 /** What must still hold in the very turn in which the case is signed or published, waiting for nothing: whether what it
  *  opens to the public has moved, and, last, whether a source withdrew. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:f5684r — A consent covers one entry for one audience
-export function stillStands(state: State, ctx: CallContext, prepared: PreparedCase, withheld: readonly Sha256Hex[]) {
+export function stillStands(state: State, ctx: CallContext, prepared: PreparedCase, withheld: readonly Mark[]) {
   const last = lastLook(state.given.preparing, ctx, prepared);
   if (!last.ok) return fails(ofPrepared(state, prepared, last));
   return movedSince(state, prepared, withheld) ? fails(THINKING_MOVED) : ({ ok: true, value: true } as const);

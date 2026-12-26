@@ -1,19 +1,13 @@
 // What was judged of a project's thinking, and what its published cases withhold the source of (rule: what was judged of
 // a thing). Whatever is asked of it is asked here.
-import {
-  canonicalJson,
-  compareInstants,
-  type Id,
-  type Instant,
-  type Sha256Hex,
-  sha256,
-} from "@civicsmith/kernel-grammar";
+import { canonicalJson, compareInstants, type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, onProject, readBundle } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { PreparedCase } from "@civicsmith/slice-case-preparation";
 import type { OpenedReader, OpenedTo } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
+import { type Mark, marksOf } from "./marks.ts";
 import { publicSince, signingsOf, withheldBy } from "./signings.ts";
 import { runIn, type State } from "./state.ts";
 import { COVERED, JUDGMENT } from "./tables.ts";
@@ -24,7 +18,7 @@ import { accept } from "./values.ts";
 export type Published = {
   readonly at: Instant;
   readonly opens: PreparedCase["opens"];
-  readonly withheld: readonly Sha256Hex[];
+  readonly withheld: readonly Mark[];
 };
 /** Every edition of a project that is public, by the published record. */
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
@@ -36,14 +30,10 @@ export const publishedOf = (state: State, project: Id<string>): readonly Publish
 
 /** Whether what a case opens to the public has moved since the instant it was prepared, by which its text was composed
  *  over what stood before: a thing was judged to tell of a source, in that very instant included, or an edition was
- *  published that withholds one which this case, by the digests given, does not. */
+ *  published that withholds one which this case, by the marks given, does not. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 // canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
-export function movedSince(
-  state: State,
-  { project, opens, at }: PreparedCase,
-  withheld: readonly Sha256Hex[],
-): boolean {
+export function movedSince(state: State, { project, opens, at }: PreparedCase, withheld: readonly Mark[]): boolean {
   if (opens !== "public") return false;
   const since = (then: Instant) => compareInstants(then, at) >= 0;
   const judged = state.rows(
@@ -52,7 +42,7 @@ export function movedSince(
   );
   if (judged.some((row) => since(String(row.at) as Instant))) return true;
   const its = new Set(withheld);
-  return publishedOf(state, project).some((one) => since(one.at) && one.withheld.some((digest) => !its.has(digest)));
+  return publishedOf(state, project).some((one) => since(one.at) && one.withheld.some((mark) => !its.has(mark)));
 }
 
 // ---- how one thing stands ----
@@ -98,10 +88,10 @@ function lastOf(state: State, project: Id<string>, thing: string): Judgment | nu
   );
   return row === undefined ? null : judgmentOf(row);
 }
-const coveredBy = (state: State, project: Id<string>, { place }: Judgment): readonly Sha256Hex[] =>
+const coveredBy = (state: State, project: Id<string>, { place }: Judgment): readonly Mark[] =>
   state
-    .rows(project, sql`SELECT digest FROM ${COVERED} WHERE project = ${project} AND place = ${place}`)
-    .map((row) => String(row.digest) as Sha256Hex);
+    .rows(project, sql`SELECT mark FROM ${COVERED} WHERE project = ${project} AND place = ${place}`)
+    .map((row) => String(row.mark) as Mark);
 
 /** How a thing stands by its last judgment, against all that is withheld: the one place that says so. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
@@ -110,17 +100,17 @@ function standsAs(
   project: Id<string>,
   { version }: Judgeable,
   last: Judgment | null,
-  withheld: ReadonlySet<Sha256Hex>,
+  withheld: ReadonlySet<Mark>,
 ): C.ThinkingJudged["stands"] {
   if (last === null || last.version !== version) return "not_judged";
   if (last.tells) return "tells";
   if (last.lapsed) return "not_judged";
   const covered = new Set(coveredBy(state, project, last));
-  return [...withheld].every((digest) => covered.has(digest)) ? "tells_of_none" : "not_judged";
+  return [...withheld].every((mark) => covered.has(mark)) ? "tells_of_none" : "not_judged";
 }
 /** All that the published editions of a project withhold the source of, with what one case more does. */
-const withheldWith = (published: readonly Published[], digests: readonly Sha256Hex[]): ReadonlySet<Sha256Hex> =>
-  new Set([...published.flatMap((one) => one.withheld), ...digests]);
+const withheldWith = (published: readonly Published[], more: readonly Mark[]): ReadonlySet<Mark> =>
+  new Set([...published.flatMap((one) => one.withheld), ...more]);
 
 /** Another once the thing was judged again or has a newer version. Of what the call isn't given it is one and the same,
  *  so that it tells nothing. */
@@ -135,9 +125,9 @@ export function judgedOf(
   ctx: CallContext,
   project: Id<string>,
   things: readonly string[],
-  digests: readonly Sha256Hex[],
+  more: readonly Mark[],
 ): readonly C.ThinkingJudged[] {
-  const withheld = withheldWith(publishedOf(state, project), digests);
+  const withheld = withheldWith(publishedOf(state, project), more);
   return things.map((thing) => {
     const as = judgeable(state, ctx, project, thing);
     const last = as === null ? null : lastOf(state, project, thing);
@@ -159,14 +149,14 @@ export function judge(
   ctx: CallContext,
   project: Id<string>,
   things: readonly ToJudge[],
-  digests: readonly Sha256Hex[],
+  more: readonly Mark[],
 ): void {
   const made = things.flatMap(({ thing, tells }) => {
     const as = judgeable(state, ctx, project, thing);
     if (as === null) return [];
     const before = lastOf(state, project, thing);
     const isSame = before !== null && !before.tells && before.version === as.version;
-    const covers = tells ? [] : new Set([...(isSame ? coveredBy(state, project, before) : []), ...digests]);
+    const covers = tells ? [] : new Set([...(isSame ? coveredBy(state, project, before) : []), ...more]);
     return [{ thing, tells, version: as.version, covers: [...covers] }];
   });
   if (made.length === 0) return;
@@ -179,8 +169,8 @@ export function judge(
         tx,
         sql`INSERT INTO ${JUDGMENT} (project, place, thing, version, tells, by_actor, at) VALUES (${project}, ${place}, ${thing}, ${version}, ${tells ? 1 : 0}, ${ctx.caller}, ${at})`,
       );
-      for (const digest of covers)
-        runIn(tx, sql`INSERT INTO ${COVERED} (project, place, digest) VALUES (${project}, ${place}, ${digest})`);
+      for (const mark of covers)
+        runIn(tx, sql`INSERT INTO ${COVERED} (project, place, mark) VALUES (${project}, ${place}, ${mark})`);
     }
     return accept(true);
   });
@@ -202,7 +192,7 @@ export const openedReader =
       tellsOfSource(what, composing) {
         const as = judgeable(state, state.given.whole(), project, what);
         if (as === null) return true;
-        const withheld = withheldWith(published, composing);
+        const withheld = withheldWith(published, marksOf(state, project, composing));
         return standsAs(state, project, as, lastOf(state, project, what), withheld) !== "tells_of_none";
       },
     };

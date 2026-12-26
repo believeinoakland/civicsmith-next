@@ -1,10 +1,11 @@
 // The act of an owner who judges what of their project's thinking would tell of a source, and the read of it.
-import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
 import { preparedWithheld } from "@civicsmith/slice-case-preparation";
 import type * as C from "../contract.ts";
 import { doorFor } from "./door.ts";
 import { notHeld, refusedBy, unread } from "./faults.ts";
+import { type Mark, marksOf, marksToKeep } from "./marks.ts";
 import type { State } from "./state.ts";
 import { judge, judgedOf, type ToJudge } from "./thinking.ts";
 import { accept, refuse } from "./values.ts";
@@ -22,9 +23,10 @@ function thingsIn(things: readonly string[]) {
   return wrong === -1 ? null : malformed({ name: "place", value: wrong });
 }
 
-/** Admits an owner who may read all of a case that is held or published, and answers what it withholds. */
+/** Admits an owner who may read all of a case that is held or published, and answers what it withholds, by its
+ *  marks: those to be compared alone, or to be kept with a judgment. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
-function caseOver(state: State, ctx: CallContext, args: C.PreparationNamed) {
+function caseOver(state: State, ctx: CallContext, args: C.PreparationNamed, to: "compare" | "keep") {
   const door = doorFor(state, ctx, args);
   if (!door.ok) return door;
   const { project, preparation } = door.value;
@@ -34,7 +36,8 @@ function caseOver(state: State, ctx: CallContext, args: C.PreparationNamed) {
   if (unseen) return refuse("case_unseen");
   if (stands.is !== "held" && stands.is !== "published") return refusedBy(notHeld(stands));
   if (withheld === null) return refusedBy(unread());
-  const over: { readonly project: Id<string>; readonly withheld: readonly Sha256Hex[] } = { project, withheld };
+  const marks = to === "keep" ? marksToKeep(state, ctx, project, withheld) : marksOf(state, project, withheld);
+  const over: { readonly project: Id<string>; readonly withheld: readonly Mark[] } = { project, withheld: marks };
   return accept(over);
 }
 
@@ -43,7 +46,7 @@ export async function thinkingJudgedRun(
   ctx: CallContext,
   args: C.PreparationNamed & { readonly things: readonly string[] },
 ) {
-  const its = caseOver(state, ctx, args);
+  const its = caseOver(state, ctx, args, "compare");
   if (!its.ok) return its;
   const { project, withheld } = its.value;
   return thingsIn(args.things) ?? accept(judgedOf(state, ctx, project, args.things, withheld));
@@ -54,7 +57,7 @@ export async function judgeThinkingRun(
   ctx: CallContext,
   args: C.PreparationNamed & { readonly things: readonly (ToJudge & { readonly stamp: string })[] },
 ) {
-  const its = caseOver(state, ctx, args);
+  const its = caseOver(state, ctx, args, "keep");
   if (!its.ok) return its;
   const { project, withheld } = its.value;
   const things = args.things.map(({ thing }) => thing);

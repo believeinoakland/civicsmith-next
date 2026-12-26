@@ -239,7 +239,7 @@ export const Cases = casesObject({
         .map((one) => [one.table, one.exportClass]),
     );
     for (const name of ["signature", "given", "carried", "owing"]) assert.equal(classes[name], "never");
-    for (const name of ["session", "withheld", "judgment", "covered", "stopped"])
+    for (const name of ["session", "withheld", "judgment", "covered", "mark_key", "stopped"])
       assert.equal(classes[name], "administrators_only");
 
     await state.storage.deleteAll();

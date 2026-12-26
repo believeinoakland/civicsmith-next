@@ -27,7 +27,7 @@ An owner signs the case they prepared, once, and the edition is published as soo
 
 The rules a change must keep are the named rules in the contract's head: who may act, by what a document is named, where a signing stands, from the signature to the public edition, a file carried, what follows publishing, what was judged of a thing, what a refusal tells. Two more:
 
-1. No words of a case, a source or a member are kept: codes, ids, digests, dates and signatures alone.
+1. No words of a case, a source or a member are kept: codes, ids, digests, dates and signatures alone. What a case withholds the source of is kept by no digest of its own, but by a mark keyed by a secret of the project's (`src/marks.ts`), so that nothing tells of it once it is expunged.
 2. A signature not yet public, and what is held to be linked, leave by no read, count, item or log line. The first leaves by no export either.
 
 ## How it is built

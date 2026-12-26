@@ -100,7 +100,7 @@ export async function whatToSignRun(state: State, ctx: CallContext, args: C.Prep
   // From here on nothing waits, so that all of it is told as it stands at one instant.
   const last = lastLook(given.preparing, ctx, prepared);
   if (!last.ok) return inTheWay(last);
-  const withheld = withheldOf(state, ctx, prepared);
+  const withheld = withheldOf(state, ctx, prepared, "compare");
   if (!withheld.ok) return refusedBy(withheld.fault);
   if (references === null) return refusedBy(unread());
   if (movedSince(state, prepared, withheld.value)) return refusedBy(THINKING_MOVED);
@@ -171,7 +171,7 @@ export async function signRun(
   const signedAt = state.instant();
   const cleared = clearedAt(state, prepared, edition.value, signedAt);
   if (!cleared.ok) return waited(cleared.fault);
-  const withheld = withheldOf(state, ctx, prepared);
+  const withheld = withheldOf(state, ctx, prepared, "keep");
   if (!withheld.ok) return waited(withheld.fault);
   if (references === null) return waited(unread());
   const still = stillStands(state, ctx, prepared, withheld.value);

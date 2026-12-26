@@ -14,11 +14,18 @@ The contract is the paper of [`six-case-signing-contracts.md`](six-case-signing-
 - *`tools/world-stances`:* `leaveOpened`, for a world whose package fills `registerOpened` itself.
 
 - *`app/plane`:* `startCaseSigning` with the handles of the three packages it joins, its package, readings, rebuild and items. `registerOpened` of `slice/project-stances` is filled by the start. Nothing else there calls `publishEdition` or what leads to it.
+- *`slice/action-dates`,* "Owed by others" of [`w14-action-dates.md`](w14-action-dates.md): `openRequestsFor` is given to `registerOpenRequests` (`src/dates.ts` of `app/plane`), so `ToSign.requests` tells the requests for comment still open.
+- *Harvest map item [925](../../../../harvest/rulings/925.md), the rule `qx9bnd`:* what a case withholds the source of, with a signing and with a judgment, was kept by the record's plain digest, for good. It is kept by a mark now, that digest keyed by a secret of the project's (`src/marks.ts`). The secret goes wherever the marks go, for administrators alone (item [936](../../../../harvest/rulings/936.md)), and no answer gives it. What a public edition states keeps its own fingerprints.
+- *A text that is sold never travels whole* (item [940](../../../../harvest/rulings/940.md)): nothing to add here. This package carries only the files that the prepared text states, which `slice/case-checks` holds to the passages; and a case prepared before such a text was known is void by `standard_changed`, which `recheck` and `lastLook` find before the signing is recorded and again in the turn that publishes. Files carried until then are dropped.
+- *A finding against an office that cites no rule* (`none_cited`, item [938](../../../../harvest/rulings/938.md)): nothing to add here. The statement a key signs over a finding is made by `writeFinding` of `slice/case-document`, which writes it.
 - *The tests* run over `slice/case-evidence`, `slice/case-checks`, `slice/case-preparation` and `slice/projects` for real, so a case is prepared, signed and published in them by the acts a member makes.
+
+## Owed by others
+
+- `slice/case-preparation`, `preparedWithheld`: it keeps the same plain digests of what a case withholds for good, of a void case too, against `qx9bnd`. Notice: `nwkk4nxer`.
 
 ## Owes
 
-- *`slice/action-dates`:* `registerOpenRequests`, which `app/plane` leaves empty since that package has no code on `main` yet. Whichever of the two lands second fills it: `kept(registerOpenRequests(signingCases, (ctx, findings) => openRequestsFor(<its handle>, ctx, findings)))`. Until then `ToSign.requests` is `null`, which says that they can't be read.
 - *Publishing at a set time* is out (item 82), and nothing is made ready for it; [`six-case-signing-contracts.md`](six-case-signing-contracts.md) keeps the list for the day it comes back.
 
 ## Decided
@@ -35,6 +42,9 @@ Technical (harvest map §6 items 208 and 243), each with its tradeoff.
 - *What is judged is an id of at most 200 characters with no space,* so that no words are kept. *Tradeoff:* none known.
 - *A question that was divided can be in no case after it,* since `slice/citing` closes it for good and refuses to divide one that is published. So a link to the question a finding was divided from comes about only where that question was published by another road, and what is held of one is, as things stand, held for good, told to nobody. The findings beside it are linked. *Tradeoff:* a row for each such finding is looked at after each edition; leaving them out would break the contract the day a divided question can be published.
 - *What was published before what follows it was noted* is found by `case-publishing` within the hour, and at once by its signer's next call. *Tradeoff:* a call cut off in that very instant leaves the prepared case open for that long, though its edition is public and reads so.
+
+- *The digest of a signed case's whole text* stays with a signing that was stopped, as `slice/case-preparation` keeps and shows it of the prepared case. It is of the text the team wrote, not of what was removed from it. *Tradeoff:* whoever has that very text, never public, could show with a copy of the team's record that it was once signed.
+- *The files of a signing under way, and its signatures,* name each file by the plain digest that the text states, since the public store and the signature do. Both go with the publishing or the stop, a file's as soon as the store gave it up. *Tradeoff:* a file expunged meanwhile is named here until then.
 
 ## Must act
 
