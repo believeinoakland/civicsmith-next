@@ -38,3 +38,8 @@
 - 914 auto-merge on, merged.sh runs. small-r5 started 18:40. 913 read by me, OK.
 - 912 merged. 913: main merged in (checks passed); worker shortens norms contract (100,114 B) to <=98,300; then I check, push, PATCH body (add a line), auto-merge, merged.sh. ntcysax42: feasibility worker -> p19/design/ntcysax42.md, then tell Arch
 - 18:55: 917 (cache), 918 (test on one host), 914, 913 all on auto-merge with merged.sh. Started small-e5 (ntcysax42), small-h5 (nn54fvwh1). small-kept has nec5t75vb too; waits for V (915). small-y2 waits for V and small-h5.
+- X written at 6f22950ef (pushed), being read blind once more (p19/small-x/read2/findings.md). Clean -> tell Arch: Port #23's M may take it; pr text = runs/HANDOVER-unit-x-pr.md on my scratch branch
+- 18:47 ARCH IS NOW #16: session_018BhceetqmC1yjDNhG3iEyb (announced by #15). qxpa8yp9k answered as recommended (item 911).
+- X: second read, 4 findings (no leak in the four reads); a worker mends in sm-b2-x; I read that small diff, then tell Arch it stands
+- 913 CI FAILED (case-preparation test over 30 s storage limit): worker mends in sm-b2-c2; then read, push, merged.sh 913 with its notices
+- 921 (M) auto-merge, merged.sh runs. V merged. small-kept: worktree made; START when a worker ends (then small-y2 after small-h5)
