@@ -14,9 +14,6 @@
 
 ## Owes
 
-- `slice/following`, at its job of wave 8: `intake-acquisition` goes from `dependsOn`, where it stood for `compareCaptures` alone.
-- `slice/content`, in wave 7: `test/workers/time.ts` stays, since its world wasn't opened.
-- `slice/contradiction`, in wave 9: `JudgedNoConflict.readInPart`, what `not_judged` means, and `through` and `throughInPart` of `PairToJudge` came after its papers (`slice-contradiction.ts`, `slice-contradiction-acts.ts`), which have them since `fg-contradiction-papers.md`; the pieces keep them.
 - `slice/contradiction`: that a pair judged on text read in part is judged anew once all is read is held by its code alone: no engine reads a picture in reach of its tests.
 - `slice/find`: a key that is `null` is held to by its types and code; no reader in reach of its tests gives a thing a key that holds a telephone number.
 

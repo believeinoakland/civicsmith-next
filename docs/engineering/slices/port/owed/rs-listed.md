@@ -14,7 +14,7 @@
 - `ui/intake`: on the list of what a run passed over, `gathering.held-later` with the `{words}` told, and the way to the document, where `held` isn't `null`; and else `sweeps.later_held`. A field for the reason on Add, by the acts that take one, saying before it is written that whoever reads the document reads it (claude/rs-shown). None for a redacted copy of a member's own (`spendUpload`), which files no document here: a reason given for such an upload ends with it.
 - `intake/inbox`: `PullStated` doesn't pick `reason` of `Pulled`, so a member who pulls a file can't give one yet. The pull's own reason, why it was pulled, is another thing.
 - `slice/registers`: hands its member's reason to `admitRegisterPart`, as its last argument.
-- `slice/follow-readings`: asks `heldLater` for an entry of a portal that is followed, before it fetches. `slice/assistant`: hands `requestCapture` the words by which it found an address.
+- `slice/assistant`: hands `requestCapture` the words by which it found an address.
 
 ## For the canon
 
@@ -26,7 +26,7 @@
 - `intake/gathering` `requestCapture`, `forgetRequestsUnder` -> none: nobody uses them.
 - `intake/gathering` `captureAddress`, `askForCapture`, `FileStated`, `Pulled`, `admitRegisterPart` -> none: a field that may be left out, and one more refusal, `words_malformed`, only of what is given in it.
 - `intake/gathering` `cutGathered`, `requestsEnded` -> none: the reason of a request cut back goes with it, and nothing is said of one forgotten.
-- `intake/gathering` `heldLater` -> none: new; `slice/follow-readings` and `slice/assistant` take it by their own jobs.
+- `intake/gathering` `heldLater` -> none: new; `slice/assistant` takes it by its own job.
 - `intake/gathering` * -> none: what is new is in step here, and the rest are comments.
 - `intake/interpretation` `statesOfData`, `declineReading` -> none: a third form of the question, and one more refusal, whose words are here.
 - `intake/interpretation` * -> none: comments that name the additions.
