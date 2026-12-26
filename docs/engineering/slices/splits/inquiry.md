@@ -1,6 +1,6 @@
 # Splitting `slice/inquiry`
 
-> **The contracts are in [`contracts/`](contracts/)** (591), and they hold where this drawing says otherwise. The question as it is held is a fourth piece beneath, `slice/question-keeping`, since `slice/inquiry` came to 99.6 KB: what this page gives to the keeper is there, and `slice/inquiry` keeps asking, setting aside, waits and drawings. The cascades and the flag are the keeper's, not `question-reading`'s; `standingNow` and `strengthOfHeld` are `citableStill` and `basisRead`: see [`w8-inquiry-contracts.md`](../port/owed/w8-inquiry-contracts.md).
+> **All four pieces have landed (710, 788),** and their contracts, in their packages, hold where this drawing says otherwise. The question as it is held is a fourth piece beneath, `slice/question-keeping`, since `slice/inquiry` came to 99.6 KB: what this page gives to the keeper is there, and `slice/inquiry` keeps asking, setting aside, waits and drawings. The cascades and the flag are the keeper's, not `question-reading`'s; `standingNow` and `strengthOfHeld` are `citableStill` and `basisRead`: see [`w8-inquiry-contracts.md`](../port/owed/w8-inquiry-contracts.md).
 
 **In short.** Yes, into three, and nothing in it resists. `slice/inquiry` keeps the questions and is the only one that writes them, about 73 KB; `slice/question-reading` says what legs earn, what a question is worth and what a member reads, about 66 KB; `slice/citing` changes legs and accounts, concludes and divides, about 66 KB. Today 170 KB in one. Two pieces would come to about 95 KB each, too close to the limit.
 

@@ -17,6 +17,7 @@ What goes, about 2,000 lines of source by an estimate:
 - `slice/case-document`: `WithheldByOrder`, `orderedWords`, the earlier edition stated as deleted, and their words; `slice/case-facts`: `OrderRef`. The format changes in place.
 - `slice/case-drafts`, `slice/review-copies`: covering a sentence because an order withholds it (`by_order`), and the stamp of an edition deleted whole. Covering for a source's withdrawal, for a limit and for what was destroyed stays.
 - `slice/inquiry` (`edition_withheld`, `edition_deleted`, `q990ap`) and `slice/import` (`withheld_there`, an edition deleted by its publisher): both are written anew in waves 8 and 9 by papers that no longer have it. Only what is still there when this unit starts is taken out.
+- `slice/network`: a naming ("working on" notices) is asked for no order any more, in its comments, its code and its tests. This page didn't name it at first.
 - `ui/published`: what an order did, on the case, its docket, the list of cases and a review copy. `edge/words`: the words of all of the above, and `enter_court_order`, `order_to_enter`, `ordered_still_held`. The sentences that a court can require what is *not* public to be shown stay (`6skcb0`).
 - `tool/case-checker`: the specification's lines on orders and deleted editions. `app/plane`: comments, and what it hands on for orders.
 - `kernel/store`, `kernel/record`: `deletePublishedFile` takes an order as its ground, and comments speak of an edition deleted whole. It changes when either contract is next opened, not for this.

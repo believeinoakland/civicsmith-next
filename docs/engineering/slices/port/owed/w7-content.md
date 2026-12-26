@@ -27,15 +27,12 @@ The papers are the packages' contracts now, and left `splits/contracts/`. Bound 
 
 ## Owed by others
 
-- `slice/contradiction`, in wave 9: what was said of a side whose observation is expunged goes by `observationsChangedAfter` (`np4yqcjs2`).
 - `slice/case-preparation`, at its job: `readonly renditions: Renditions` in its start; and the comments on `readyEvidence`, `homeDetails` and `readOwedFile` name `slice/renditions` for `originalSeal`, `photoMarks` and `coveredText`, which they still call `slice/content`'s. Each of the four comments has its flaw notice: `ny1ws3e3g` and `n2vew06pb`, `ng0jzntfn`, `n6x14482q`.
 - `slice/assistant`, at its job: `registerTranslator` takes `renditions`, and the comment on `translator` names `slice/renditions`; on `main` it still says `slice/content`. Until then the composition root registers no translator, and `translate_content` answers `no_translator`.
 - `ui/document`: the words of `useLimit` beside a translation and beside a picture.
 
 ## Must act
 
-- `slice/content` `Content` -> `slice/inquiry`: in wave 8, with its new contract, `since` of the condition `read_again` is given from `earlierSince`.
-- `slice/content` `observationsChangedAfter` -> `slice/contradiction`: in wave 9, its consumer reads the feed and removes what was said of an expunged observation, as `w9-contradiction-contracts.md` has it.
 - `slice/content` `ContentStart`, `startContent` -> none: `app/plane`, `slice/standing` and `slice/renditions` are in step, and every other world gave the fields that went no longer.
 - `slice/content` * -> none: an item that moved is taken from `slice/renditions` already, under the name it had; of the others the comments alone are clearer.
 - `slice/renditions` `Translated`, `Carried`, `PictureShown` -> `ui/document`: shows `useLimit` beside a translation, and that of its document beside a picture.
