@@ -3,36 +3,41 @@ import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { acting, actOn, clearFlag, makeDetermination, onRecord } from "./acts.ts";
+import { acting, actOn, makeDetermination, onRecord } from "./acts.ts";
 import { renewBundle } from "./bundles.ts";
+import { leftByLook } from "./changed.ts";
 import { copiesAtLook, piecesOfOwn } from "./copies.ts";
 import { tellCures } from "./cures.ts";
 import { type ArgsOf, act, type RunOf } from "./declare.ts";
 import { EFFECTS } from "./effects.ts";
-import { allOf, type Pieces } from "./evidence.ts";
-import { actingIn, determinationSeen, type Eyes } from "./eyes.ts";
+import { allOf } from "./evidence.ts";
+import { actingIn, determinationSeen, type Eyes, wholeEyes } from "./eyes.ts";
 import { takeEditions } from "./feed.ts";
-import { figureName, figurePin } from "./figures.ts";
 import { findingNow, judgeFinding, pinAnew } from "./findings.ts";
+import { leftUnderFlag, settleFlag } from "./flags.ts";
 import type { FindingJudged } from "./forms.ts";
 import {
+  type Asked,
   eachOnce,
   findingFallen,
   judgeAct,
   judgeStated,
+  type Prepared,
   prepare,
   type Rests,
   restNow,
   type StatedNow,
   tooMany,
 } from "./judging.ts";
-import { type DeterminationKept, keepStood, latestLook, lineOf, restsAt } from "./kept.ts";
+import { type DeterminationKept, keepStood, latestLook, lineOf, restsAt, stoodOf } from "./kept.ts";
 import { actDay, normRefused } from "./norms.ts";
+import { type QuestionPin, Questions } from "./questions.ts";
 import { wholeShown } from "./reading.ts";
+import { copiesTakenOver, figuresSettled, settledFrom } from "./shown.ts";
 import { findingKey, findingNamed, isOurs, sameAct } from "./spelling.ts";
-import { harmReadUnder, stoodNow } from "./standing.ts";
+import { harmReadUnder, pinIn, pinOf, stoodNow } from "./standing.ts";
 import { idOf, type State } from "./state.ts";
-import { figuresOf, seenHolds } from "./stirred.ts";
+import { seenHolds } from "./stirred.ts";
 import {
   accept,
   either,
@@ -96,12 +101,45 @@ function recorded(
   eyes: Eyes,
   tx: Transaction,
   { stated, rests, texts }: StatedNow,
-  pieces: Pieces,
+  { pieces, questions }: PreparedWith,
   inPlaceOf: DeterminationKept | null,
 ): C.DeterminationId {
-  const stood = [...stoodNow(eyes.state, tx, stated, rests), ...pieces.pinsOf(piecesOfOwn(stated))];
-  return makeDetermination(eyes.state, tx, eyes, stated, { texts, rests, stood, inPlaceOf });
+  const { state } = eyes;
+  const whole = wholeEyes(state, eyes.project);
+  // What the one before it left to be told to others is told of this one too.
+  const left = inPlaceOf === null ? [] : leftByLook(eyes, whole, inPlaceOf, stated.norms);
+  const was = inPlaceOf?.determination ?? null;
+  const pins = settledFrom(eyes, was, [
+    ...stoodNow(eyes, tx, stated, rests, questions),
+    ...pieces.pinsOf(piecesOfOwn(stated)),
+  ]);
+  const stood = (names: ReadonlySet<string>) => [
+    ...[...pins, ...left],
+    ...(was === null ? [] : leftUnderFlag(eyes, whole, was, names)),
+  ];
+  const made = makeDetermination(state, tx, eyes, stated, { texts, rests, stood, inPlaceOf });
+  if (was !== null) copiesTakenOver(state, tx, was, made, pins);
+  return made;
 }
+type PreparedWith = Prepared & { readonly questions: Questions };
+/** Takes what only waiting answers, that of the questions it is to rest on among it. */
+async function preparedWith(eyes: Eyes, asked: Asked, inPlaceOf: DeterminationKept | null) {
+  const prepared = await prepare(eyes, asked);
+  if (!prepared.ok) return prepared;
+  const pinned = pinnedOf(eyes.state, inPlaceOf);
+  return accept({ ...prepared.value, questions: await Questions.taken(eyes, pinned, questionsIn(asked.findings)) });
+}
+/** What a determination pinned of a question, `null` for nothing, as of one there is none of. */
+const pinnedOf =
+  (state: State, kept: DeterminationKept | null) =>
+  (question: string): QuestionPin | null => {
+    const pins = kept === null ? [] : (stoodOf(state, kept.determination)?.pins ?? []);
+    const pin = pinOf(pins, "question", question);
+    return pin === null ? null : pinIn<QuestionPin>(pin);
+  };
+/** The questions of the findings of ours among those asked for. */
+const questionsIn = (asked: readonly C.FindingAsked[]): readonly string[] =>
+  asked.filter((one) => isOurs(findingNamed(one))).map((one) => one.finding);
 
 // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
 // canon:h7kqz5 — A determination is always made by a member of the team itself
@@ -111,12 +149,12 @@ export const runDetermine: RunOf<typeof C.determine> = (state, ctx, { project, .
     state,
     ctx,
     () => actingIn(state, ctx, project),
-    (eyes) => prepare(eyes, asked),
+    (eyes) => preparedWith(eyes, asked, null),
     (tx, eyes, prepared) => {
       const judgedAct = judgeAct(eyes, asked.act);
       if (!judgedAct.ok) return judgedAct;
       const judged = judgeStated(eyes, tx, judgedAct.value, asked, prepared, null);
-      return judged.ok ? accept({ determination: recorded(eyes, tx, judged.value, prepared.pieces, null) }) : judged;
+      return judged.ok ? accept({ determination: recorded(eyes, tx, judged.value, prepared, null) }) : judged;
     },
   );
 
@@ -140,7 +178,7 @@ export const runSupersede: RunOf<typeof C.supersede> = (state, ctx, { determinat
     state,
     ctx,
     () => onNewest(state, ctx, determination),
-    ({ eyes }) => prepare(eyes, by),
+    ({ eyes, kept }) => preparedWith(eyes, by, kept),
     (tx, { kept, eyes }, prepared) => {
       const why = textOf(reason, "reason", "statement");
       if (!why.ok) return why;
@@ -151,7 +189,7 @@ export const runSupersede: RunOf<typeof C.supersede> = (state, ctx, { determinat
       if (!judged.ok) return judged;
       judged.value.texts.set("reason", why.value);
       takeEditions(state, tx, kept);
-      const made = recorded(eyes, tx, judged.value, prepared.pieces, kept);
+      const made = recorded(eyes, tx, judged.value, prepared, kept);
       if (EFFECTS.supersede.ofCured) tellCures(state, tx, kept.line);
       return accept({ determination: made });
     },
@@ -172,7 +210,7 @@ const isSeen = (eyes: Eyes, { named }: PinnedNow): boolean => eyes.sees(isOurs(n
 /** A finding kept, pinned anew. It is refused only for what would leave the determination undetermined still. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 function keptAnew(eyes: Eyes, one: PinnedNow): Judged<Rests, C.FindingRefused> {
-  const pin = pinAnew(eyes.state, one.pin);
+  const pin = pinAnew(eyes.state, one.pin, isSeen(eyes, one));
   const fallen = findingFallen(eyes.state, pin);
   if (fallen === null) return accept({ ...one.named, pin });
   return isSeen(eyes, one) ? { ...fallen, items: [idOf(one.named.finding)] } : fallen;
@@ -229,7 +267,7 @@ export const runReevaluate: RunOf<typeof C.reevaluate> = async (state, ctx, args
     ctx,
     () => {
       const on = onNewest(state, ctx, args.determination);
-      return !on.ok || seenHolds(state, on.value.kept, args.seen) ? on : refuse("determination_moved");
+      return !on.ok || seenHolds(on.value.eyes, on.value.kept, args.seen, null) ? on : refuse("determination_moved");
     },
     async ({ kept, eyes }) => {
       const sized = tooMany({ findings: args.findings ?? [], norms: [] });
@@ -238,9 +276,17 @@ export const runReevaluate: RunOf<typeof C.reevaluate> = async (state, ctx, args
       const judged = new Map<C.FindingAsked, Judged<FindingJudged, C.FindingRefused>>();
       for (const one of args.findings ?? [])
         if (pinnedAs(eyes, pinned, one) === null) judged.set(one, await judgeFinding(state, ctx, kept.project, one));
-      return accept(judged);
+      const questions = [
+        ...pinned.filter(({ named }) => isOurs(named)).map(({ named }) => named.finding),
+        ...questionsIn(args.findings ?? []),
+      ];
+      const taken = await Questions.taken(eyes, pinnedOf(state, kept), questions);
+      // What the look settles of them is what it takes here, so that has to be what was read.
+      return seenHolds(eyes, kept, args.seen, taken.under())
+        ? accept({ judged, questions: taken })
+        : refuse("determination_moved");
     },
-    (tx, { kept, eyes }, judged) => {
+    (tx, { kept, eyes }, { judged, questions }) => {
       const why = textOf(args.reason, "reason", "statement");
       if (!why.ok) return why;
       const rests = restsAnew(eyes, kept, args.findings, judged);
@@ -252,21 +298,16 @@ export const runReevaluate: RunOf<typeof C.reevaluate> = async (state, ctx, args
       takeEditions(state, tx, kept);
       const texts: Texts = new Map([["reason", why.value]]);
       const more = { rests: rests.value };
+      const whole = wholeEyes(state, kept.project);
+      const left = leftByLook(eyes, whole, kept);
+      const copies = copiesAtLook(eyes, kept);
+      const figures = harm.map((part) => [part, figuresSettled(eyes, part)] as const);
+      const pins = settledFrom(eyes, determination, stoodNow(eyes, tx, kept, rests.value, questions));
       const look = actOn(state, tx, eyes, "reevaluate", determination, determination, texts, more);
-      keepStood(tx, look, determination, stoodNow(state, tx, kept, rests.value));
-      for (const [about, pins] of copiesAtLook(state, kept)) keepStood(tx, look, about, pins);
-      for (const part of harm)
-        keepStood(
-          tx,
-          look,
-          part,
-          figuresOf(state, part).map(({ from }) => ({
-            what: "figure",
-            name: figureName(from),
-            pin: figurePin(state, from),
-          })),
-        );
-      for (const bundle of [determination, ...harm]) clearFlag(eyes, tx, bundle, look);
+      for (const [about, pins] of copies) keepStood(tx, look, about, pins);
+      for (const [about, pins] of figures) keepStood(tx, look, about, pins);
+      keepStood(tx, look, determination, [...pins, ...left]);
+      for (const bundle of [determination, ...harm]) settleFlag(eyes, whole, tx, bundle, look);
       renewBundle(state, tx, ctx, determination);
       if (EFFECTS.reevaluate.ofCured) tellCures(state, tx, kept.line);
       return accept({ eyes, kept });

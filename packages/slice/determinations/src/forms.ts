@@ -8,6 +8,7 @@ import type { NormUnknown, PortionUnknown } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import type { Eyes, Showing } from "./eyes.ts";
 import type { ConsequenceKept, DeterminationKept, DeterminationStated, NormKept, Pinned } from "./kept.ts";
+import type { Questions, UnderQuestions } from "./questions.ts";
 import type { FindingNamed } from "./spelling.ts";
 import type { State } from "./state.ts";
 
@@ -32,8 +33,8 @@ export type FindingNow = (
   readonly because: readonly C.Unsettled[];
   readonly newerEdition: boolean;
 };
-/** The pin of a finding as it stands now, for a look that keeps it. */
-export type PinAnew = (state: State, pin: C.FindingPin) => C.FindingPin;
+/** The pin of a finding as it stands now, for a look that keeps it; `isSeen`, whether the member who looks sees it. */
+export type PinAnew = (state: State, pin: C.FindingPin, isSeen: boolean) => C.FindingPin;
 
 // ---- the day of the act, and what a norm said then (`norms.ts`) ----
 
@@ -87,22 +88,28 @@ export type StandingOf = (
       readonly is: "superseded";
       readonly by: C.DeterminationId;
     };
-/** The same as a call is told it: a cause about a thing the call may not see is left out, and said to be. */
+/** The same as a call is told it: every cause, but for one about a finding or a norm that the call may not see. */
 export type StandingShown = (showing: Showing, kept: DeterminationKept) => C.Standing;
-/** What stirred since the last look at it, or at a part of its harm, as a call is told it. It waits, since what moved
- *  under a finding is told only by asking in the reader's own call. */
-export type StirredShown = (showing: Showing, kept: DeterminationKept) => Promise<readonly C.Stirred[]>;
-/** How it reads now, as the stamp that an act judging it again gives back. It is one for every caller. */
-export type SeenOf = (state: State, kept: DeterminationKept) => C.DeterminationSeen;
-/** Whether a stamp given back still says how it reads: nothing moved but what is recorded of its harm and its cures. */
-export type SeenHolds = (state: State, kept: DeterminationKept, seen: string) => boolean;
-/** Everything but its findings themselves that a look pins, in the transaction that keeps the look: what each norm's owners answered, the event, the figures of
- *  its rows, and the question of each finding of ours. */
+/** Of each norm by its place, the names of what was changed since the last look that bears on whether it applies, and
+ *  that the eyes may be told of (`changed.ts`); none for a norm of which there is nothing. */
+export type NormChanges = (eyes: Eyes, kept: DeterminationKept) => ReadonlyMap<number, readonly string[]>;
+/** What stirred since the last look at it, or at a part of its harm, as a call is told it. What it is told of
+ *  its questions is given (`underPins`), since that alone has to be waited for. */
+export type StirredShown = (eyes: Eyes, kept: DeterminationKept, under: UnderQuestions) => readonly C.Stirred[];
+/** How it reads now, as the stamp that an act judging it again gives back: how it is for everybody, and what of it these
+ *  eyes are told moved, which alone their look settles. */
+export type SeenOf = (eyes: Eyes, kept: DeterminationKept, under: UnderQuestions) => C.DeterminationSeen;
+/** Whether a stamp given back still says how it reads: nothing moved but what is recorded of its harm and its cures. With
+ *  `null` it isn't judged by what stands under its questions, which has to be waited for. */
+export type SeenHolds = (eyes: Eyes, kept: DeterminationKept, seen: string, under: UnderQuestions | null) => boolean;
+/** Everything but its findings themselves that a look pins, in the transaction that keeps the look: what each norm's
+ *  answers turn on, the figures of its rows, and the question of each finding of ours, as `questions` took it. */
 export type StoodNow = (
-  state: State,
+  eyes: Eyes,
   tx: Transaction,
   stated: Pick<DeterminationStated, "event" | "office" | "norms">,
   rests: readonly FindingNamed[],
+  questions: Questions,
 ) => readonly Pinned[];
 /** The last of a line that finds a breach of the norm, under which its harm and its cures are read; or `null`. */
 export type BreachReadUnder = (

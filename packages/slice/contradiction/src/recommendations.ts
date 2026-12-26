@@ -9,7 +9,9 @@ import {
   type Act,
   actsSeen,
   type Candidate,
+  candidateHeld,
   candidateSeen,
+  isMembersOnly,
   seesRecommendation,
   standingOf,
   takes,
@@ -124,8 +126,13 @@ export function recommendationsOpen(
 ): ReturnType<typeof C.recommendationsOpen> {
   const state = ContradictionState.holding(acting);
   const eyes = new Eyes(state, ctx);
-  const after =
-    args.after === null ? null : state.row(sql`SELECT n FROM ${RECOMMENDATION} WHERE proposal = ${args.after}`);
+  const from =
+    args.after === null
+      ? null
+      : state.row(sql`SELECT n, candidate FROM ${RECOMMENDATION} WHERE proposal = ${args.after}`);
+  const on = from === null ? null : candidateHeld(state, String(from.candidate));
+  // One on a pair that is for members alone is no more to the call than an id that names nothing.
+  const after = on !== null && isMembersOnly(eyes, on.a, on.b) ? null : from;
   const most = limitOf(args.limit, 200);
   const found: OpenProposal<{ candidate: C.CandidateId; respects: C.RecommendationShown["respects"] }>[] = [];
   const rows = state.rows(

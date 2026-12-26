@@ -44,8 +44,11 @@ export async function oneOfEach(
     ...{ preparation, as: { case: id("CASE-2026-aaaaaaaaaaaaaaaa"), edition: 1 }, finding: id(question) },
     ...{ version: "first", role: "finding", checkedAt },
   };
+  // Each question is answered with its own finding, those of whatever was made before among them.
+  const before = preparedOf(w).held.findings;
   preparedOf(w).held = {
-    findings: () => ({ held: [finding as never], untold: false }),
+    findings: (ctx, of, asked) =>
+      asked === question ? { held: [finding as never], untold: false } : before(ctx, of, asked),
     stands: () => ({ is: "held" }),
     movedAfter: (_project, after) => ({ moved: [], next: after }),
   };
