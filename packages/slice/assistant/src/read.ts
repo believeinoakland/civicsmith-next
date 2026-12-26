@@ -135,7 +135,11 @@ export function counted(state: State, ctx: CallContext, run: Run, answer: number
 /** Whether a run's AI may have a document's words as things stand now: it is held; it is limited to no project but with
  *  the run's own among them; and no project it is limited to keeps it from AI. One that can't be told is not had. */
 // canon:hjk254 — The assistant never reads material under a keep-away limit
-export function aiMayHave(state: State, run: Run, documents: readonly Id<string>[]): ReadonlySet<string> {
+export function aiMayHave(
+  state: State,
+  run: Pick<Run, "project">,
+  documents: readonly Id<string>[],
+): ReadonlySet<string> {
   const may = new Set<string>();
   for (let at = 0; at < documents.length; at += 200) {
     const asked = documents.slice(at, at + 200);

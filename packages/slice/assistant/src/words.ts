@@ -9,6 +9,10 @@ import { runIn, type State } from "./state.ts";
 import { WORDS } from "./tables.ts";
 import { asText, type Json, readBack, written } from "./values.ts";
 
+/** How long the words of an answer are held after it was over, if no device takes them first. */
+// canon:7z23py — Transcripts are internal notes, never in the record
+export const KEPT_FOR = 24 * 60 * 60_000;
+
 /** What the words of each kind are. `asked` is the whole of what was asked, a request's own among it; `used` what a use
  *  of a tool was asked and answered, by its id; `answered` a step's answer as its AI gave it, by the step's id; `sent` a
  *  proposal as it goes out, by its id; `address` where a sign-in is asked for. A standing question's own words are
@@ -23,6 +27,14 @@ export type Words = {
   readonly result: RunResult;
 };
 export type WordsKind = keyof Words;
+
+/** What the member asked or typed themselves, in the words of what they ask for. */
+export function typedIn(asked: AskedFor | null): readonly string[] {
+  if (asked === null) return [];
+  const said = "before" in asked ? asked.before.filter(({ by }) => by === "member").map(({ words }) => words) : [];
+  const typed = asked.is === "draft" ? [asked.typed, asked.wants] : "words" in asked ? [asked.words] : [];
+  return [...said, ...typed].filter((words) => words !== null);
+}
 
 /** Keeps words, in place of any of that kind and id. */
 export function putWords<K extends WordsKind>(

@@ -5,7 +5,7 @@ import type { RunContext } from "@civicsmith/kernel-credentials";
 import type { RunId } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { beginAnswer } from "./moves.ts";
-import { type Run, runAt } from "./runs.ts";
+import { type Run, runAt, type Work } from "./runs.ts";
 import { runIn, type State } from "./state.ts";
 import { RUN, WORK } from "./tables.ts";
 import { accept, type Json, must, refuse, written } from "./values.ts";
@@ -34,7 +34,7 @@ export type Beginning = Pick<
   readonly question: string | null;
   readonly allowed: Bounds;
   readonly agreed: Json;
-  readonly replyIn: string | null;
+  readonly replyIn: Work["replyIn"];
   readonly words: Words["asked"];
 };
 
@@ -53,7 +53,7 @@ export function begin(state: State, tx: Transaction, of: Beginning): Run {
   const answer = of.openedBy === "standing" ? 0 : 1;
   runIn(
     tx,
-    sql`INSERT INTO ${WORK} (n, project, state, since, answer, taken_up, pass, silences, agreed, reply_in, chosen_again) VALUES (${n}, ${project}, 'opening', ${now}, ${answer}, 0, 1, 0, ${written(of.agreed)}, ${of.replyIn}, 0)`,
+    sql`INSERT INTO ${WORK} (n, project, state, since, answer, taken_up, pass, silences, agreed, reply_in, chosen_again) VALUES (${n}, ${project}, 'opening', ${now}, ${answer}, 0, 1, 0, ${written(of.agreed)}, ${of.replyIn === null ? null : written(of.replyIn)}, 0)`,
   );
   const run = begun(state, n);
   if (answer === 1) beginAnswer(state, tx, run, 1, null, now);
@@ -71,11 +71,11 @@ const begun = (state: State, n: number): Run => {
   return must(run === null ? refuse("absent") : accept(run), "a run just begun");
 };
 
-/** How many runs a member has open, those that wait among them and those that read for a standing question not. Asked in
- *  the transaction that begins another. */
+/** How many runs a member has open, those that wait among them, and not those that read for a standing question, nor one
+ *  that a stop cut short as it was opened. Asked in the transaction that begins another. */
 export const openRunsOf = (state: State, member: string): number =>
-  Number(
-    state.rows(
-      sql`SELECT count(*) AS open FROM ${RUN} r JOIN ${WORK} w ON w.n = r.n WHERE r.member = ${member} AND r.opened_by != 'standing'`,
-    )[0]?.open,
-  );
+  state
+    .rows(
+      sql`SELECT w.n, w.state FROM ${RUN} r JOIN ${WORK} w ON w.n = r.n WHERE r.member = ${member} AND r.opened_by != 'standing'`,
+    )
+    .filter((row) => row.state !== "opening" || state.opening.has(Number(row.n))).length;

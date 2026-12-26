@@ -9,6 +9,7 @@ import {
   type Weight,
 } from "@civicsmith/kernel-ops";
 import { type HeadScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
+import type { WorkProductKind } from "@civicsmith/slice-bias";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
 import { must } from "./values.ts";
@@ -17,6 +18,8 @@ const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`),
 export const PACKAGE_NAME = nameOf("slice-assistant");
 /** What every write names as its producer. */
 export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
+/** Runs as work made under a lens, by the kind that `slice/bias` knows them by. */
+export const RUN_KIND = "ai_run" as string as WorkProductKind;
 /** Opaque, with no slug: an id tells nothing, not even how many there are. */
 export const FIND_ID: IdKind<"AFIND"> = must(declareIdKind("AFIND", "opaque", null, false), "the id kind of a find");
 

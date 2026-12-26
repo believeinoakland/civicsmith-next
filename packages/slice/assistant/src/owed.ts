@@ -6,18 +6,21 @@
 import { closeRun } from "@civicsmith/kernel-credentials";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { admitPackageCaller, call, type ForeignCode } from "@civicsmith/kernel-ops";
+import { arm } from "@civicsmith/kernel-scheduler";
 import { parseActor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { UseHoldId } from "@civicsmith/slice-ai-use";
 import { endRunLooks } from "@civicsmith/slice-looks";
+import { showMembers } from "@civicsmith/slice-run-web";
 import { runLeft } from "@civicsmith/slice-steps";
 import { move } from "./moves.ts";
 import { type Run, runAt } from "./runs.ts";
 import { runIn, type State } from "./state.ts";
 import { LOGIN, OWED, PROPOSAL, WORK } from "./tables.ts";
 import { accept, asText, must, orNothing } from "./values.ts";
+import { typedIn, wordsOf } from "./words.ts";
 
 /** What may be owed, in the order it is told where a run ends. */
-export type Owed = "stretch" | "room" | "proposals" | "close" | "sign_ins" | "looks" | "step";
+export type Owed = "members" | "stretch" | "room" | "proposals" | "close" | "sign_ins" | "looks" | "step";
 
 export function owe(
   tx: Transaction,
@@ -36,6 +39,13 @@ export function owe(
 /** Tells one thing, and answers whether it was taken. Each may be told again, and is then done once. */
 type Tell = (state: State, run: Run, of: string | null) => Promise<boolean>;
 const TELL: { readonly [W in Owed]: Tell } = {
+  // The addresses in what its member asked or typed are shown to the run before its AI is asked anything.
+  async members(state, run) {
+    const words = wordsOf(state, run, run.openedBy === "standing" ? 0 : (run.work?.answer ?? 1), "asked");
+    if (run.run !== null && words !== null)
+      for (const typed of typedIn(words.asked)) showMembers(state.given.web, run.run, typed);
+    return true;
+  },
   // One that works again has a later stretch, which ended this one.
   async stretch(state, run) {
     if (run.run === null || run.work?.state === "working") return true;
@@ -131,6 +141,12 @@ export const owing = (
       at: asText(row.at) as Instant,
       tried: orNothing(row.tried, asText) as Instant | null,
     }));
+
+/** Has the rest done of what a member's act or this package's own work moved, and the alarm set for what now waits. */
+export async function settle(state: State, n: number): Promise<void> {
+  await carryOn(state, n);
+  await arm(state.given.scheduler);
+}
 
 /** Gives the worker a stretch that began and that it doesn't have yet, with a bearer of the run's own credential. A
  *  worker that can't be reached is asked again by the consumer, as one that is silent is. */

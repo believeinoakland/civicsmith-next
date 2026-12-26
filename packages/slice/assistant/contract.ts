@@ -147,6 +147,7 @@ import type {
   MaterialForAi,
   NotASession,
   PositionReader,
+  ProjectId,
   ProjectReader,
 } from "@civicsmith/kernel-authority";
 import type {
@@ -250,7 +251,15 @@ import {
   FIND_ID as FIND_IDImpl,
 } from "./src/declare.ts";
 import { ASSISTANT_READINGS as ASSISTANT_READINGSImpl } from "./src/exported.ts";
+import {
+  assistantRoute as assistantRouteImpl,
+  replyRuns as replyRunsImpl,
+  runOfRequest as runOfRequestImpl,
+} from "./src/handed.ts";
+import { quoteRun as quoteRunImpl } from "./src/quote.ts";
 import { startAssistant as startAssistantImpl } from "./src/start.ts";
+import { startRun as startRunImpl } from "./src/starting.ts";
+import { answerRunWait as answerRunWaitImpl, stopRun as stopRunImpl } from "./src/waiting.ts";
 
 // ---- binding ----
 
@@ -288,7 +297,9 @@ export type Door = (
  *  door; the worker; `accountsForWork` of `slice/ai-use`; what issues a run's bearers, opens the runs that explore and
  *  tells whether a session is live; what work serves (`serves`); the ops an AI may use, the kinds of work it takes and
  *  the fields it may draft for; the acts it may offer a member (`offers`), none of them attested or beyond undoing, as
- *  an expunging is; what finds a telephone number or a street (`contacts`); and the kinds of lawful demand. */
+ *  an expunging is; what finds a telephone number or a street (`contacts`); the kinds of lawful demand; and, of a thing
+ *  that a package's request concerns, a plan among them, the project whose work it is, `null` for none, and every
+ *  project that it or what it is about is limited to, or `null` for one the call may not see (`concerns`). */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type AssistantStart = {
   readonly store: PackageStore;
@@ -327,6 +338,10 @@ export type AssistantStart = {
   readonly offers: readonly AnyOp[];
   readonly contacts: ContactFinder;
   readonly demandKinds: DemandKindReader;
+  readonly concerns: (
+    ctx: CallContext,
+    thing: Id<string>,
+  ) => { readonly project: ProjectId | null; readonly limitedTo: readonly Id<string>[] } | null;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -497,31 +512,33 @@ export type StartCode =
 
 /** Takes what a run would be, and answers what it would take. It opens nothing and sends nothing. */
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
-export declare const quoteRun: Op<AssistantAsked, RunQuoted, ArgumentsMalformed | NotASession, "look">;
+export const quoteRun: Op<AssistantAsked, RunQuoted, ArgumentsMalformed | NotASession, "look"> = quoteRunImpl;
 
 /** Takes what a run is to be and what the member was shown, mints a credential for it, opens it for the member and has
  *  the worker take it up; or refuses. It answers at once: `runProgress` tells how it goes. It keeps the conditions it
  *  is formed under, and the credential lasts `ASSISTANT_LIMITS.days`. One `shown` starts one run: given again for the
- *  same thing asked, it answers that run and opens no other, and for anything else it is `shown_changed`. It is the
- *  member's act, and starts nothing in the record. Rung: reversible, by `stopRun`. */
+ *  same thing asked, it answers that run and opens no other, and for anything else it is `shown_changed`. With its
+ *  provider down it starts all the same and waits (`RunWait`'s `provider_down`), as its quote says in `takes`. It is
+ *  the member's act, and starts nothing in the record. Rung: reversible, by `stopRun`. */
 // canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
 // canon:b9vgvb — Minting a credential for the assistant is a member's act, never an AI's
 // canon:n2q6py — A run is a recorded object that keeps the conditions it was formed under
 // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
-export declare const startRun: Op<
+export const startRun: Op<
   AssistantAsked & { readonly shown: string },
   { readonly run: RunId },
   ArgumentsMalformed | NotASession | ShownChanged | StartCode,
   "authored"
->;
+> = startRunImpl;
 
 // ---- a run ----
 
 /** The conditions a run was formed under: its part, and the version of the instructions its AI was told, one but where
  *  the main program was renewed while the run went on, and then each in turn, with the digest of what an asking package
  *  had its AI told in their place; the lens in force; the question as it stood, for a run over one, by a digest of its
- *  words that only this copy can make again, so that two runs show whether it was the same; the bar of the project, `null` where it has none, and `withheld` from a member who may no longer read the
- *  project; the run it does again; and the credential it was opened under. */
+ *  words that only this copy can make again, so that two runs show whether it was the same; the bar of the project,
+ *  `null` where it has none, and `withheld` from a member who may no longer read the project; the run it does again; and
+ *  the credential it was opened under. */
 // canon:n2q6py — A run is a recorded object that keeps the conditions it was formed under
 // canon:mfjdra — An AI run records the lens it was formed under
 export type RunConditions = {
@@ -801,12 +818,12 @@ export declare const answerTaken: Op<
  *  what was asked of an AI already may still be charged. No one else ends it, an administrator included. Rung:
  *  terminal. */
 // canon:r5nsz0 — A run is driven and closed only by its principal
-export declare const stopRun: Op<
+export const stopRun: Op<
   { readonly run: string },
   RunShown,
   ArgumentsMalformed | NotASession | RunAbsent | RunClosed,
   "authored"
->;
+> = stopRunImpl;
 
 /** What a member answers a run that waits: `accept` what it would take, as `quoteRun` showed it for the request;
  *  `agree` that an owner pays; `told`, once they were told of a recipient (`slice/ai-accounts` keeps that); `pick`
@@ -824,12 +841,12 @@ export type WaitAnswered =
 export type NotWaited = "not_waited";
 /** Takes a run of the caller's own that waits, and the answer, and goes on with it where that answers the wait. Rung:
  *  reversible. */
-export declare const answerRunWait: Op<
+export const answerRunWait: Op<
   { readonly run: string; readonly answer: WaitAnswered },
   RunShown,
   ArgumentsMalformed | NotASession | RunAbsent | RunClosed | NotWaited | ShownChanged | ChooseCode,
   "authored"
->;
+> = answerRunWaitImpl;
 
 /** The caller is not signed in at that place, or may not use it. */
 export type LoginNotCallers = "login_not_callers";
@@ -1262,7 +1279,8 @@ export declare const assistantGate: (assistant: Assistant) => AssistantGate<Gate
  *  with the run. Beside this, the one act that starts a run for work a package asks for is a member's recording a reply
  *  (`replyRuns`). */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const assistantRoute: (assistant: Assistant) => Extract<Route, { readonly route: "assistant" }>;
+export const assistantRoute: (assistant: Assistant) => Extract<Route, { readonly route: "assistant" }> =
+  assistantRouteImpl;
 
 /** Takes the handle, and returns what starts a run for options on a plan within a member's act of recording a reply,
  *  for `slice/plan-replies` (`registerReplyRuns`), as `ReplyRuns` has it. `on` is what the account's owner has set, as
@@ -1273,16 +1291,16 @@ export declare const assistantRoute: (assistant: Assistant) => Extract<Route, { 
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
 // canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const replyRuns: (assistant: Assistant) => ReplyRuns;
+export const replyRuns: (assistant: Assistant) => ReplyRuns = replyRunsImpl;
 
 /** Takes a request's id, and answers the run that does it, or `null`: for the member's own list of work. One whose
  *  start was cut short, so that nobody was told of it, is found too. */
-export declare const runOfRequest: Op<
+export const runOfRequest: Op<
   { readonly request: string },
   { readonly run: RunId | null; readonly request: WorkRequestId },
   ArgumentsMalformed | NotASession | WorkRequestAbsent,
   "look"
->;
+> = runOfRequestImpl;
 
 // ---- what it fills for others ----
 

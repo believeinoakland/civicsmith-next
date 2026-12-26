@@ -91,6 +91,8 @@ export function move(state: State, tx: Transaction, n: number, did: RunEvent): O
   if (at.to === "ended") {
     if (did.event === "over" && run.openedBy === "standing") readingOver(state, tx, run, work, did.end, now);
     else ended(state, tx, run, work, did.event === "cut_short" ? { why: "credential_ended" } : endGiven(did), now);
+    // One cut short was started by nobody: its quote may be given again.
+    if (did.event === "cut_short") runIn(tx, sql`UPDATE ${RUN} SET cut_short = 1, shown = NULL WHERE n = ${n}`);
     runIn(tx, sql`UPDATE ${RUN} SET moved = ${now} WHERE n = ${n}`);
     return accept(must(found(state, n), "a run that moved"));
   }
@@ -99,13 +101,15 @@ export function move(state: State, tx: Transaction, n: number, did: RunEvent): O
   const answer = did.event === "news" ? work.answer + 1 : work.answer;
   if (did.event === "news") beginAnswer(state, tx, run, answer, did.news, now);
   // From here its addresses are judged; a run that reads for a standing question has a web for each reading.
-  if (did.event === "opened" || did.event === "handed_over" || did.event === "news")
+  if (did.event === "opened" || did.event === "handed_over" || did.event === "news") {
     beginRunWeb(state.given.web, tx, {
       run: must(run.run === null ? refuse("unopened") : accept(run.run), "a run that begins"),
       answer,
       member: run.member,
       over: run.project,
     });
+    owe(tx, run, now, "members", null);
+  }
   const step = at.step === "first" ? first(run) : did.event === "step_done" ? did.next : null;
   if (step !== null && (at.step === "first" || step.pass > work.pass)) spend(tx, run, answer, "passes", 1);
   const stepId = at.step === "same" ? work.step : at.to === "between" ? null : state.drawn();

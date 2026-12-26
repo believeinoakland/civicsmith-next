@@ -26,6 +26,10 @@ export class State {
   readonly given: C.AssistantStart;
   /** Which of the proposals a package received were cited, by its name. */
   readonly cited = new Map<PackageName, C.ProposalsCitedReader>();
+  /** The runs being opened now, by their number. One that is opening and isn't here was cut short. */
+  readonly opening = new Set<number>();
+  /** What is being started now, by the name of its quote or its request, so that a second press waits for the first. */
+  readonly starting = new Map<string, Promise<unknown>>();
   constructor(given: C.AssistantStart) {
     this.given = given;
   }

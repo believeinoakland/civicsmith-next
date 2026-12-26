@@ -12,6 +12,7 @@
   "dependencies": {
     "@civicsmith/fleet-agent": "workspace:*",
     "@civicsmith/found-ai-gate": "workspace:*",
+    "@civicsmith/found-calc": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/intake-acquisition": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",

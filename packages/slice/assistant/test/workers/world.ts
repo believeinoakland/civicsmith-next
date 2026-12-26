@@ -3,13 +3,42 @@
 
 import type { Agent } from "@civicsmith/fleet-agent";
 import { contactFinder } from "@civicsmith/found-jurisdictions";
-import { type AiCredentialId, CREDENTIALS_PACKAGE, closeRun, type RunContext } from "@civicsmith/kernel-credentials";
-import { type CallContext, provideOp, type RunId } from "@civicsmith/kernel-ops";
-import type { AccountsForWork } from "@civicsmith/slice-ai-use";
+import {
+  type AiCredentialId,
+  CREDENTIALS_PACKAGE,
+  closeRun,
+  mintAiCredential,
+  openRun,
+  type RunContext,
+  revokeAiCredential,
+} from "@civicsmith/kernel-credentials";
+import type { JsonValue } from "@civicsmith/kernel-grammar";
+import { type CallContext, type Nature, type Op, provideOp, type RunId } from "@civicsmith/kernel-ops";
+import {
+  type AccountLine,
+  type AccountOwner,
+  AI_ACCOUNTS_PACKAGE,
+  type AiAccountId,
+  agreeToRecipient,
+} from "@civicsmith/slice-ai-accounts";
+import type { AiId, Estimate, Recipient } from "@civicsmith/slice-ai-catalog";
+import {
+  type AccountsForWork,
+  AI_USE_PACKAGE,
+  type ChooseCode,
+  type ChooseDetail,
+  type Chosen,
+  myAi,
+  type UseAsked,
+  type UseHoldId,
+} from "@civicsmith/slice-ai-use";
+import { rewordQuestion } from "@civicsmith/slice-inquiry";
+import { PLAN_WORK } from "@civicsmith/slice-plan-replies";
+import type { DraftField, WorkTaken } from "@civicsmith/slice-run-kinds";
 import { RUN_WEB_PACKAGE, startRunWeb } from "@civicsmith/slice-run-web";
 import { startWebSearch, WEB_SEARCH_PACKAGE } from "@civicsmith/slice-web-search";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { actor, at, world as begin, HOUR, starter, value, type Who } from "@civicsmith/world";
+import { actor, at, world as begin, HOUR, id, starter, value, type Who } from "@civicsmith/world";
 import { capturingOf, gatheringOf, withholdingOf } from "@civicsmith/world/intake-capture";
 import { fetchingOf } from "@civicsmith/world/intake-fetch";
 import { signInsOf } from "@civicsmith/world/intake-member-sign-ins";
@@ -23,33 +52,77 @@ import { ASSISTANT_PACKAGE, type AssistantStart, startAssistant } from "../../co
 /** The team's credentials for runs, by their contract: a run each, its live bearer, and whether either is over. */
 const credentialsOf = starter("the credentials of runs", (w) => {
   type One = { member: string; over: RunContext; closed: boolean; isOver: boolean; bearer: Who | null };
+  type Minted = { by: string; days: number; run: string | null; revoked: boolean };
   const runs = new Map<string, One>();
+  const minted = new Map<string, Minted>();
   const issued: string[] = [];
-  value(
-    provideOp(
-      w.holds(CREDENTIALS_PACKAGE).ops,
-      closeRun,
-      async (ctx: CallContext, { run }) => {
-        const one = runs.get(run);
-        if (one === undefined || ctx.run?.id !== run) return { ok: false, code: "run_absent" };
-        if (one.closed) return { ok: false, code: "run_closed" };
-        one.closed = true;
-        return {
-          ok: true,
-          value: {
-            id: run,
-            credential: `AIC-${run}` as AiCredentialId,
-            principal: actor(one.member),
-            context: one.over,
-            opened: at(w.clock.now()),
-            closed: at(w.clock.now()),
-          },
-        };
+  const now = {
+    /** What a call to it does next, once: it is cut off by a stop before it answers, or it is refused. */
+    fails: null as null | "mint" | "open" | { readonly refuses: "context_absent" },
+  };
+  const { ops } = w.holds(CREDENTIALS_PACKAGE);
+  const provides = <A, T extends JsonValue, K extends string, N extends Nature>(
+    op: Op<A, T, K, N>,
+    run: (ctx: CallContext, args: A) => { ok: true; value: T } | { ok: false; code: K },
+  ) => value(provideOp(ops, op, async (ctx, args) => run(ctx, args) as never, null, null));
+  const credential = (id: string, { by, revoked }: Minted) => ({
+    id: id as AiCredentialId,
+    principal: actor(by),
+    mintedBy: actor(by),
+    scope: "ask",
+    expires: at(w.clock.now()),
+    revoked,
+  });
+  provides(closeRun, (ctx, { run }) => {
+    const one = runs.get(run);
+    if (one === undefined || ctx.run?.id !== run) return { ok: false, code: "run_absent" };
+    if (one.closed) return { ok: false, code: "run_closed" };
+    one.closed = true;
+    return {
+      ok: true,
+      value: {
+        id: run,
+        credential: `AIC-${run}` as AiCredentialId,
+        principal: actor(one.member),
+        context: one.over,
+        opened: at(w.clock.now()),
+        closed: at(w.clock.now()),
       },
-      null,
-      null,
-    ),
-  );
+    };
+  });
+  provides(mintAiCredential, (ctx, { days }) => {
+    const id = `AIC-RUN-${minted.size + 1}`;
+    const one = { by: String(ctx.caller), days, run: null, revoked: false };
+    minted.set(id, one);
+    if (now.fails === "mint") throw new Error("a stop");
+    return { ok: true, value: credential(id, one) };
+  });
+  provides(openRun, (ctx, { credential: id, context }) => {
+    const one = minted.get(id);
+    if (one === undefined || one.by !== ctx.caller || one.revoked) return { ok: false, code: "ai_credential_absent" };
+    if (one.run !== null) return { ok: false, code: "ai_credential_used" };
+    const { fails } = now;
+    if (fails === "open") throw new Error("a stop");
+    if (typeof fails === "object" && fails !== null) return { ok: false, code: fails.refuses };
+    one.run = open(one.by, context);
+    return {
+      ok: true,
+      value: {
+        id: one.run as RunId,
+        credential: id,
+        principal: actor(one.by),
+        context,
+        opened: at(w.clock.now()),
+        closed: null,
+      },
+    };
+  });
+  provides(revokeAiCredential, (ctx, { credential: id }) => {
+    const one = minted.get(id);
+    if (one === undefined || one.by !== ctx.caller) return { ok: false, code: "ai_credential_absent" };
+    one.revoked = true;
+    return { ok: true, value: credential(id, one) };
+  });
   const bearers: AssistantStart["bearers"] = {
     issue: (run) => {
       const one = runs.get(run);
@@ -67,17 +140,113 @@ const credentialsOf = starter("the credentials of runs", (w) => {
       return { ok: true, value: true };
     },
   };
-  return {
-    runs,
-    issued,
-    bearers,
-    /** Opens a run, as a member's act does. */
-    open: (member: string, over: RunContext): RunId => {
-      const run = `RUN-${runs.size + 1}` as RunId;
-      runs.set(run, { member, over, closed: false, isOver: false, bearer: null });
-      return run;
-    },
+  /** Opens a run, as a member's act does. */
+  const open = (member: string, over: RunContext): RunId => {
+    const run = `RUN-${runs.size + 1}` as RunId;
+    runs.set(run, { member, over, closed: false, isOver: false, bearer: null });
+    return run;
   };
+  return { runs, minted, issued, bearers, now, open };
+});
+
+/** The accounts, by the contract of `slice/ai-use`: which one serves a step, or why none does, as a test has it. */
+const accountsOf = starter("the accounts", (w) => {
+  const team: AccountOwner = { kind: "team" };
+  const line = (account: string, owner: AccountOwner): AccountLine => ({
+    account: account as AiAccountId,
+    owner,
+    name: account,
+    plan: "plan" as AccountLine["plan"],
+    ais: ["ai-1" as AiId],
+    on: true,
+  });
+  const OWN: Recipient = { provider: "maker" as Recipient["provider"], host: "maker" as Recipient["host"] };
+  const estimate = (calls: number, tokens: number, money: string): Estimate => ({
+    known: true,
+    from: "list",
+    calls: { low: 1, high: calls },
+    tokens: { low: 1, high: tokens },
+    money: [{ low: { amount: "0", currency: "USD" }, high: { amount: money, currency: "USD" } }],
+    callsWithoutMoney: { low: 0, high: 0 },
+  });
+  const now = {
+    owner: team as AccountOwner,
+    recipient: OWN,
+    refuses: null as null | ((asked: UseAsked) => ({ readonly code: ChooseCode } & ChooseDetail) | null),
+    takes: estimate(10, 1000, "0.50"),
+    others: [] as Awaited<ReturnType<AccountsForWork["others"]>>,
+    falseAlarms: null as Chosen["falseAlarms"],
+  };
+  const chosen: UseAsked[] = [];
+  const held = new Set<string>();
+  const ended: string[] = [];
+  const told: Recipient[] = [];
+  const accounts: Pick<AccountsForWork, "choose" | "others" | "estimate" | "end" | "costOf"> = {
+    choose: async (_ctx, asked) => {
+      chosen.push(asked);
+      const refusal = now.refuses?.(asked) ?? null;
+      if (refusal !== null) return { ok: false, ...refusal };
+      const hold = `hold-${chosen.length}` as UseHoldId;
+      held.add(hold);
+      return {
+        ok: true,
+        value: {
+          hold,
+          account: "AIACCT-team" as AiAccountId,
+          payer: now.owner,
+          ai: "ai-1" as AiId,
+          aiName: "one",
+          model: "one",
+          adapter: { name: "form", settings: {} as Chosen["adapter"]["settings"] },
+          address: null,
+          door: null,
+          recipient: now.recipient,
+          endUser: null,
+          partLimits: [],
+          falseAlarms: now.falseAlarms,
+          room: { ...asked.room, money: null },
+          lapses: at(w.clock.now() + HOUR),
+          movedFrom: null,
+        },
+      };
+    },
+    others: async () => now.others,
+    estimate: async (_ctx, steps) => {
+      const refused = steps.map(({ asked }) => now.refuses?.(asked)?.code ?? null);
+      return {
+        estimate: refused.every((code) => code !== null) ? { known: false } : now.takes,
+        notEstimated: [],
+        notServed: refused.flatMap((code, step) => (code === null ? [] : [{ step, code }])),
+      };
+    },
+    end: (hold) => {
+      held.delete(hold);
+      ended.push(hold);
+    },
+    costOf: () => [],
+  };
+  value(
+    provideOp(
+      w.holds(AI_USE_PACKAGE).ops,
+      myAi,
+      async () => ({ ok: true, value: { paying: [line("AIACCT-team", now.owner)] } as never }),
+      null,
+      null,
+    ),
+  );
+  value(
+    provideOp(
+      w.holds(AI_ACCOUNTS_PACKAGE).ops,
+      agreeToRecipient,
+      async (_ctx, recipient) => {
+        told.push(recipient);
+        return { ok: true, value: recipient };
+      },
+      null,
+      null,
+    ),
+  );
+  return { accounts: accounts as AccountsForWork, now, line, estimate, chosen, held, ended, told };
 });
 
 /** The assistant's worker, which a test has ask the desk in any order: what it was given, and whether it answers. */
@@ -93,7 +262,13 @@ const workerOf = starter("the assistant's worker", () => {
       : worker.is === "worker_absent"
         ? ({ ok: false, code: "worker_absent" } as const)
         : ({ ok: false, code: "worker_unreachable", status: null } as const);
-  const agent: Pick<Agent, "takeUp" | "drop"> = {
+  const agent: Pick<Agent, "version" | "takeUp" | "drop"> = {
+    version: async () => {
+      const answer = answered();
+      return answer.ok
+        ? ({ ok: true, build: null, adapters: [], bound: { federated: [], references: [] } } as never)
+        : answer;
+    },
     takeUp: async (held) => {
       const answer = answered();
       if (answer.ok) worker.took.push(held);
@@ -142,9 +317,13 @@ export const assistantOf = starter("slice-assistant", (w) => {
   const own = w.holds(ASSISTANT_PACKAGE);
   const credentials = credentialsOf(w);
   const { worker, agent } = workerOf(w);
-  /** What the team or a project keeps from AI, and the room that was given back. */
-  const now = { keptAway: null as null | "team_kept_away" | "keep_away_unreadable", roomEnded: [] as string[] };
-  const accounts: Pick<AccountsForWork, "end"> = { end: (hold) => void now.roomEnded.push(hold) };
+  const paying = accountsOf(w);
+  /** What the team or a project keeps from AI; who has suggestions on; and what stands in whose work, by its id. */
+  const now = {
+    keptAway: null as null | "team_kept_away" | "keep_away_unreadable" | { readonly project: string },
+    suggestions: new Set<string>(),
+    concerns: new Map<string, ReturnType<AssistantStart["concerns"]>>(),
+  };
   const start: AssistantStart = {
     store: own.store,
     ops: own.ops,
@@ -152,17 +331,24 @@ export const assistantOf = starter("slice-assistant", (w) => {
     items: null as never,
     door: async () => ({ ok: false, code: "no_door" as never }),
     agent,
-    accounts: accounts as AccountsForWork,
+    accounts: paying.accounts,
     bearers: credentials.bearers,
     exploring: null as never,
     sessionLive: () => true,
-    materialForAi: () => (now.keptAway === null ? { ok: true, value: true } : { ok: false, code: now.keptAway }),
+    materialForAi: (projects) => {
+      const { keptAway } = now;
+      if (keptAway === null) return { ok: true, value: true };
+      if (typeof keptAway === "string") return { ok: false, code: keptAway };
+      return projects.includes(id(keptAway.project))
+        ? { ok: false, code: "material_kept_away" }
+        : { ok: true, value: true };
+    },
     contribute: w.authority.contribute,
     position: w.authority.position,
     owners: w.authority.owners,
     activeMember: w.authority.activeMember,
     activeProject: w.authority.activeProject,
-    suggestions: null as never,
+    suggestions: (member) => now.suggestions.has(member),
     serves: null as never,
     inquiries: inquiriesOf(w),
     stances: stancesOf(w),
@@ -177,18 +363,20 @@ export const assistantOf = starter("slice-assistant", (w) => {
     gathering: gatheringOf(w),
     withholding: withholdingOf(w),
     tools: [],
-    takes: [],
-    drafts: [],
+    takes: [{ kind: PLAN_WORK as unknown as WorkTaken["kind"], part: "investigate", told: null, only: null }],
+    drafts: [{ op: rewordQuestion as unknown as DraftField["op"], field: "question", part: "draft" }],
     offers: [],
     contacts: contactFinder(w.jurisdiction().view),
     demandKinds: w.demandKnown,
+    concerns: (_ctx, thing) => now.concerns.get(thing) ?? null,
     clock: w.clock,
     randomness: w.randomness,
   };
-  return { assistant: value(startAssistant(start)), start, credentials, worker, now };
+  return { assistant: value(startAssistant(start)), start, credentials, worker, paying, now };
 });
 
 export function world(state: DurableObjectState, env: CasesEnv) {
   const w = begin(state, env);
-  return { ...w, ...assistantOf(w) };
+  // The same object, by which every starter knows what it started.
+  return Object.assign(w, assistantOf(w));
 }

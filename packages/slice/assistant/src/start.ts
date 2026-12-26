@@ -1,51 +1,20 @@
 // Starting: what the composition root gives is judged, what each part of this package registers and provides is taken in,
 // and the handle is made. A part adds itself to `PARTS` and nothing here changes.
-import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
-import {
-  type CallContext,
-  describeOp,
-  type Nature,
-  type OffendingItems,
-  type Op,
-  type OpDescription,
-  type PackageOps,
-  provideOp,
-} from "@civicsmith/kernel-ops";
+import { describeOp, type OpDescription } from "@civicsmith/kernel-ops";
 import type { ConsumerSpec } from "@civicsmith/kernel-scheduler";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
-import type { Parser } from "./declare.ts";
+import { ASKING } from "./asked.ts";
+import type { Provides } from "./provides.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
-type Provided = ReturnType<typeof provideOp>;
-/** An op, its arguments read by its own parser, so that a package's call is held to what a request is. */
-export const provides =
-  <A, T extends JsonValue, K extends string, N extends Nature>(
-    op: Op<A, T, K, N>,
-    parse: Parser<A>,
-    run: (state: State, ctx: CallContext, args: A) => Promise<Outcome<NoInfer<T>, NoInfer<K>, OffendingItems>>,
-  ) =>
-  (state: State, ops: PackageOps): Provided & { readonly op: string } => ({
-    op: describeOp(op).name,
-    ...provideOp(
-      ops,
-      op,
-      async (ctx, given) => {
-        const args = parse(given);
-        return args.ok ? run(state, ctx, args.value) : (args as unknown as Outcome<T, K, OffendingItems>);
-      },
-      null,
-      null,
-    ),
-  });
-
 /** What one part of this package brings at the start. */
 type Part = {
-  readonly ops: readonly ReturnType<typeof provides>[];
+  readonly ops: readonly Provides[];
   readonly consumers: readonly ((state: State) => ConsumerSpec)[];
 };
-const PARTS: readonly Part[] = [];
+const PARTS: readonly Part[] = [ASKING];
 
 /** Why an op cannot be what it is given as, by a code of this package's own, for whoever composes the program. */
 function misgiven(start: C.AssistantStart): { readonly of: string; readonly packageCode: string } | null {

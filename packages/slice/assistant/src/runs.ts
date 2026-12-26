@@ -44,6 +44,7 @@ export type Run = {
   readonly opened: Instant;
   readonly moved: Instant;
   readonly end: { readonly at: Instant; readonly end: C.RunEnd } | null;
+  readonly remade: C.RunShown["remade"];
   readonly work: Work | null;
 };
 /** How far a run has come that has not ended. */
@@ -69,7 +70,8 @@ export type Work = {
   readonly agreed: C.AssistantAsked["agreed"];
   readonly picked: AiAccountId | null;
   readonly moves: { readonly at: Instant; readonly to: AiAccountId } | null;
-  readonly replyIn: Id<string> | null;
+  /** That the run began at a reply, and the project whose account it is chosen for, that of the action replied to. */
+  readonly replyIn: { readonly project: Id<string> | null } | null;
   readonly chosenAgain: boolean;
 };
 /** What a run waits for, as its row holds it: a sign-in's address is a word of the run's, and stands with them. */
@@ -116,7 +118,7 @@ const runFrom = (row: Row): Run => {
             row.moves_at === null
               ? null
               : { at: asText(row.moves_at) as Instant, to: asText(row.moves_to) as AiAccountId },
-          replyIn: typed(row.reply_in),
+          replyIn: orNothing(row.reply_in, readBack<Work["replyIn"]>),
           chosenAgain: Number(row.chosen_again) === 1,
         };
   const moved = asText(row.moved) as Instant;
@@ -150,6 +152,7 @@ const runFrom = (row: Row): Run => {
     opened: asText(row.opened) as Instant,
     moved,
     end,
+    remade: orNothing(row.remade, readBack<NonNullable<C.RunShown["remade"]>>),
     work,
   };
 };
@@ -166,6 +169,11 @@ export const runKept = (state: State, run: string): Run | null => load(state, { 
 
 /** What a run may use and be over, and whether it is shared, as `slice/run-kinds` alone says it. */
 export const kindOf = (run: Pick<Run, "openedBy" | "part">): RunKind => runKind(run.openedBy, run.part);
+/** The uses a run has now: its kind's, but for words drafted for a member whose suggestions are off, which are made from
+ *  what they typed alone. */
+// canon:7rprh4 — "Help me write this" never adds a fact, is never offered in a reason or on a refused or irreversible act
+export const usesOf = (state: State, run: Pick<Run, "openedBy" | "part" | "member">): RunKind["uses"] =>
+  run.openedBy === "draft" && (run.member === null || !state.given.suggestions(run.member)) ? [] : kindOf(run).uses;
 
 // ---- who sees a run ----
 

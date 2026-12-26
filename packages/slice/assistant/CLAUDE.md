@@ -57,8 +57,13 @@ Beside the rules of the contract's head, three a change must keep:
 | where the words are                                              | `src/words.ts`, one table                                                                                          |
 | which answer a mark is of                                        | `answerOf` (`src/runs.ts`)                                                                                         |
 | what is still to be told of an end                               | `src/owed.ts`                                                                                                      |
+| what is asked, and why it can't be                               | `judged` (`src/asking.ts`), for the quote, the start and what is handed over; the uses a run has now, `usesOf`     |
+| may a turn said before be told                                   | `tellable` (`src/asking.ts`), asked anew at each step                                                              |
+| is what a member was shown still so                              | `changedSince` (`src/quote.ts`)                                                                                    |
 | was an address shown                                             | `addressStands` of `slice/run-web`                                                                                 |
-| who pays, and what it cost                                       | `slice/ai-use`, by the `act` of each answer (`ANSWER`)                                                             |
+| who pays, and what it cost                                       | `slice/ai-use`, by the `act` of each answer (`ANSWER`), asked in one form (`useAsked`, `src/choosing.ts`)          |
+| what a refusal to choose makes of a run                          | `BECOMES`, by `chooses` (`src/choosing.ts`)                                                                        |
+| how a run is shown                                               | `shownRun` (`src/shown.ts`), for every read and act that answers one                                               |
 
 **What goes through states.** A run: the contract's head (rule: how a run stands), as data `MOVES` of `src/moves.ts`, where `move` alone writes its state and its end; a caller writes beside it, in the same transaction, what else the event brings, and then has `carryOn` tell the rest. What a refusal to choose becomes, a call and a use against a bound, proposing, and a run's words: the head too. The others:
 
@@ -75,10 +80,12 @@ Beside the rules of the contract's head, three a change must keep:
 
 **A run in a team's copy that was put back.** `run`, `spent`, `draft`, `find` and `find_words` travel; `work` doesn't. A run with neither an end nor a row of `work` came so, and reads as ended, `credential_ended`, when it last moved. None of its uses came along, so of its looks, pages and proposals nobody is told a number (`counted`).
 
+**What is being opened now** is held by the handle, in memory (`State.opening`, `State.starting`): a second press waits for the first, and a run that is opening and isn't there was cut short by a stop. Its member's next start clears it away (`clearCutShort`), since only their session revokes its credential.
+
 **Digests.** Marks, positions and the digest of a run's question are keyed by a secret of this copy, drawn as it starts, so nobody outside can test a guess. A draft's words alone have a plain one, which its holder compares, and it goes as they are expunged.
 
 **Another part's work** is added to `PARTS` in `src/start.ts`: its ops with their parsers, and its consumers.
 
 ## Dependencies
 
-`fleet/agent`; `found/ai-gate` and `found/jurisdictions` (types); `intake/fetch`, `capture`, `gathering`, `acquisition`, `member-sign-ins`, `withholding` and `file-safety` (a type); `kernel/authority`, `credentials`, `grammar`, `notice`, `ops`, `provenance` (a type), `scheduler`, `store`, `work`; `slice/answer-check`, `run-kinds` and `run-web`, cut from it; `slice/ai-accounts` and `ai-catalog` (types), `ai-use` (its seam), `basis` (a type), `bias`, `contradiction-acts`, `understanding`, `renditions`, `litigation-holds`, `plan-replies` and `standing` (each a slot's types), `guides`, `inquiry`, `looks`, `project-stances` (who may read a project, and what is seen), `projects` (whether one is open), `steps`. No third-party dependency.
+`fleet/agent`; `found/ai-gate` and `found/jurisdictions` (types); `found/calc` (whether an estimate is above the one shown); `intake/fetch`, `capture`, `gathering`, `acquisition`, `member-sign-ins`, `withholding` and `file-safety` (a type); `kernel/authority`, `credentials`, `grammar`, `notice`, `ops`, `provenance` (a type), `scheduler`, `store`, `work`; `slice/answer-check`, `run-kinds` and `run-web`, cut from it; `slice/ai-accounts` (that a member was told of a recipient) and `ai-catalog` (types), `ai-use` (its seam), `basis` (a type), `bias`, `contradiction-acts`, `understanding`, `renditions`, `litigation-holds`, `plan-replies` and `standing` (each a slot's types), `guides`, `inquiry`, `looks`, `project-stances` (who may read a project, and what is seen), `projects` (whether one is open), `steps`. No third-party dependency.

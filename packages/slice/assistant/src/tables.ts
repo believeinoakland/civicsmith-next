@@ -31,12 +31,12 @@ const TRAVELS = { exportClass: "administrators_only" } as const;
 
 /** A run, what it was formed under and what it was allowed, for good; and its end, once it has one, which `move` alone
  *  writes. `run` is `null` until its credential has opened it. `shown` is the random name of the quote it was started
- *  by. `moved` is when it last moved. `false_alarms` is what `Chosen.falseAlarms` said. No word that was asked, read or
+ *  by. `moved` is when it last moved. `cut_short` says that it was ended as it was being opened. `false_alarms` is what `Chosen.falseAlarms` said. No word that was asked, read or
  *  answered stands here, nor an address. */
 export const RUN = table(
   "run",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, run TEXT UNIQUE, credential TEXT, opened_by TEXT NOT NULL, part TEXT NOT NULL, member TEXT, minted_by TEXT NOT NULL, over_kind TEXT NOT NULL, item TEXT, project TEXT, shown TEXT, request TEXT, work_kind TEXT, step TEXT, remakes TEXT, instructions TEXT NOT NULL, told TEXT, lens TEXT NOT NULL, question TEXT, bar TEXT, allowed TEXT NOT NULL, false_alarms TEXT, opened TEXT NOT NULL, moved TEXT NOT NULL, ended_at TEXT, why TEXT, bound TEXT, at_step TEXT, code TEXT, remade TEXT, UNIQUE (member, shown))`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, run TEXT UNIQUE, credential TEXT, opened_by TEXT NOT NULL, part TEXT NOT NULL, member TEXT, minted_by TEXT NOT NULL, over_kind TEXT NOT NULL, item TEXT, project TEXT, shown TEXT, request TEXT, work_kind TEXT, step TEXT, remakes TEXT, instructions TEXT NOT NULL, told TEXT, lens TEXT NOT NULL, question TEXT, bar TEXT, allowed TEXT NOT NULL, false_alarms TEXT, opened TEXT NOT NULL, moved TEXT NOT NULL, ended_at TEXT, why TEXT, bound TEXT, at_step TEXT, code TEXT, cut_short INTEGER NOT NULL DEFAULT 0, remade TEXT, UNIQUE (member, shown))`,
     sql`CREATE INDEX ${t}_by_item ON ${t} (item, n)`,
     sql`CREATE INDEX ${t}_by_member ON ${t} (member, n)`,
     sql`CREATE INDEX ${t}_by_request ON ${t} (request)`,
@@ -48,7 +48,8 @@ export const RUN = table(
  *  span; `taken_up` says that the worker has it. `step` is the id of the step to do, `done` that of the last one done.
  *  `wait` names what it waits for, and never an address. `hold` is the room held on the account chosen; `heard` when the
  *  worker last asked something; `attended` when its member was last known to be there; `agreed` whom they agreed may
- *  pay; `picked` the account they picked; `reply_in` the project whose account a run at a reply is chosen for. */
+ *  pay; `picked` the account they picked; `reply_in` that the run began at a
+ *  reply, with the project whose account it is chosen for. */
 export const WORK = table("work", (t) => [
   sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT, state TEXT NOT NULL, since TEXT NOT NULL, answer INTEGER NOT NULL, stretch TEXT, begun TEXT, bearer_ends TEXT, taken_up INTEGER NOT NULL, step TEXT, step_name TEXT, pass INTEGER NOT NULL, did TEXT, done TEXT, silences INTEGER NOT NULL, heard TEXT, wait TEXT, hold TEXT, attended TEXT, agreed TEXT NOT NULL, picked TEXT, moves_at TEXT, moves_to TEXT, reply_in TEXT, chosen_again INTEGER NOT NULL)`,
   sql`CREATE INDEX ${t}_by_state ON ${t} (state, since)`,
