@@ -574,11 +574,12 @@ export type EntryBody =
       readonly captured: EntryCapture & { readonly copy: null; readonly archived: string; readonly carried: false };
       readonly summary: string;
     }
-  /** A reply received that names a private person, or gives a person's home address or telephone number, the sender's
-   *  own too: that it came, from whom and why its text is not shown. It states no digest or origin of the reply
+  /** A reply received that names a private person, gives a person's home address or telephone number, the sender's own
+   *  too, or has a whole copy of a standard that is sold in it: that it came, from whom and why its text is not shown. It states no digest or origin of the reply
    *  either, which stay in the team's record. */
   // canon:yq4kcs — Only the submitter redacts its own material
   // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+  // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
   | {
       readonly kind: "receipt";
       readonly shelf: "listed";

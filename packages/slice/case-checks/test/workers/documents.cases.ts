@@ -231,7 +231,7 @@ export const Cases = casesObject({
       assert.ok(archive !== undefined && !JSON.stringify(before.made.pins).includes(String(archive)));
       const { cutFrom } = await w.done("ann", heldDocument, { document: cover });
       const asked = [earlier, copy, paid.document, cover, cutFrom ?? assert.fail("cut from an archive")];
-      const mayNot = async () => (await textsKnown(w, asked)).map(([heldBack]) => heldBack);
+      const mayNot = async () => textsKnown(w, asked).map(([heldBack]) => heldBack);
       assert.deepEqual(await mayNot(), [false, false, false, false, false]);
 
       const norm = await normIn(w, code, standard());
@@ -401,7 +401,7 @@ export const Cases = casesObject({
         const { travels, sha256: stated } = documentOf(made);
         const { texts } = made.pins as unknown as { readonly texts: string };
         const files = made.files.flatMap(({ is }) => (is === "attestation" ? [] : [is]));
-        return { travels, stated, texts, files, mayNot: (await textsKnown(w, [archive]))[0]?.[0] };
+        return { travels, stated, texts, files, mayNot: textsKnown(w, [archive])[0]?.[0] };
       };
       const before = await travelling();
       assert.deepEqual([before.travels.as, before.files, before.mayNot], ["whole", ["original"], false]);
@@ -449,7 +449,7 @@ export const Cases = casesObject({
       const { items: unread } = await w.done("ann", unreadOf, { document: held, after: null, limit: 9 });
       assert.deepEqual(unread, []);
       const nothing = [false, false];
-      assert.deepEqual(await textsKnown(w, documents), [nothing, nothing, nothing, nothing]);
+      assert.deepEqual(textsKnown(w, documents), [nothing, nothing, nothing, nothing]);
 
       const { document: code } = await capture(w, "https://institute.example/pc-7", "Pier Code 7.\n\nAll.\n\nEnd.");
       await normIn(w, code, standard());
@@ -458,7 +458,7 @@ export const Cases = casesObject({
       const now = await standing();
       assert.deepEqual([now.open, now.texts === before.texts], [wanted, false]);
       const untold = [null, null];
-      assert.deepEqual(await textsKnown(w, documents), [untold, untold, untold, nothing]);
+      assert.deepEqual(textsKnown(w, documents), [untold, untold, untold, nothing]);
       const say = async (document: string, says: SoldText) => {
         const { capture: looked } = await w.done("ann", soldTextSaid, { document });
         await w.done("ann", saySoldText, { document, capture: looked ?? assert.fail("no file"), says });
@@ -473,9 +473,9 @@ export const Cases = casesObject({
       const opened = await standing();
       assert.deepEqual([opened.how, opened.open], [["whole", "passages_only", "whole", "whole"], []]);
       assert.notEqual(opened.texts, now.texts);
-      assert.deepEqual(await textsKnown(w, documents), [nothing, [true, false], nothing, nothing]);
+      assert.deepEqual(textsKnown(w, documents), [nothing, [true, false], nothing, nothing]);
       await say(held, "whole");
-      assert.deepEqual((await textsKnown(w, [held]))[0], [true, true]);
+      assert.deepEqual(textsKnown(w, [held])[0], [true, true]);
 
       await w.pass(SECOND);
       const { document: next } = await capture(w, "https://institute.example/lc-3", "Lamp Code 3.\n\nAll.\n\nEnd.");
@@ -505,7 +505,7 @@ export const Cases = casesObject({
       const { document } = await w.done("ann", fileOnItsOwn, { page: page.document, part, weighing });
       const mayNot = async () => {
         const [held] = [await w.done("bo", heldDocument, { document })];
-        return [held.servedWith, (await textsKnown(w, [document], "bo"))[0]?.[0]];
+        return [held.servedWith, textsKnown(w, [document])[0]?.[0]];
       };
       assert.deepEqual(await mayNot(), [page.document, false]);
       await normIn(w, page.document, standard(), 2);

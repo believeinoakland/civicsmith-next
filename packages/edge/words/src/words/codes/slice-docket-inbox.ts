@@ -60,6 +60,8 @@ export const docketInbox = vocabulary<Met, Record<never, never>, typeof ELSEWHER
       "If your response names a private person, it is listed as received, with its date, your name and the reason, and without its text. You can send it again without that name.",
     home_details:
       "If a person's home address or phone number is in it, yours too, your response is listed as received, without its text. An office's is fine. You can send it again without that.",
+    sold_standard:
+      "If a whole copy of a standard that is sold is in it or attached to it, your response is listed as received, without its text. Quoting from one is fine. You can send it again without the copy.",
     photo_details:
       "If it is published, what you send goes just as you send it. A photo may tell where and when it was taken, and a document who wrote it.",
     contact_stays: "How to reach you is seen by the team's members and never published.",

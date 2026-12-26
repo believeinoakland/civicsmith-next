@@ -5,8 +5,8 @@
 // no such text: it is a public body's own words, and a policy that is not public is to a case as one that isn't held.
 //
 // What is known of a file comes from its own words, and then from the word of a member who opened it, which answers
-// for what can't be told and undoes nothing. One function says it (`Texts`), for a case, for its last look, and for
-// whoever else publishes a document (`gatherTexts`, `judgeTexts`).
+// for what can't be told and undoes nothing. One function says it (`Texts`), for a case, for its last look, and for a
+// docket, which asks by a slot of its own (`soldTextOf`).
 //
 // | What is known of a document | A case would hold it back | A whole copy is in it |
 // |---|---|---|
@@ -19,13 +19,14 @@
 // | the same: `quoted` | yes, where it couldn't be told | no |
 // | a member's word `whole`, whatever its own words say | yes | yes |
 
-import { archiveEntries } from "@civicsmith/intake-gathering";
+import { type ArchiveEntry, archiveEntries, filesInArchive } from "@civicsmith/intake-gathering";
 import { heldDocument } from "@civicsmith/intake-review";
 import { besideOf, passageParts, type TextHeld, textsHeld } from "@civicsmith/intake-text";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
-import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { call } from "@civicsmith/kernel-ops";
 import { materialBehind } from "@civicsmith/slice-case-evidence";
 import type { StandardAccess, Travels } from "@civicsmith/slice-case-facts";
+import type { SoldTextKnown, SoldTextReader } from "@civicsmith/slice-docket";
 import { type SoldText, soldTextWords } from "@civicsmith/slice-renditions";
 import {
   keptTexts,
@@ -268,7 +269,7 @@ class Texts {
    *  that can't be told and no member's word answers. */
   // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
-  known(reached: Reached): TextKnown {
+  known(reached: Reached): SoldTextKnown {
     const { material, inside } = reached;
     const untold = this.untold(reached);
     const own = heldToIn(this.standards, reached);
@@ -289,9 +290,6 @@ class Texts {
     return { heldBack, whole: wholes.some(([whole, said]) => whole === null && said === null) ? null : false };
   }
 }
-/** What is known of a document's text for whoever would publish it: whether a case would hold it back, and whether a
- *  whole copy of a standard not known to be free is in it; each `null` where it can't be told. */
-export type TextKnown = { readonly heldBack: boolean | null; readonly whole: boolean | null };
 
 /** The mark of how each document of a case is held to such texts, and each archive with them, and of what can't be told
  *  of a file in it, with the member's word that answers: it moves with what came in or was read since too, of which no
@@ -345,12 +343,12 @@ async function archiveOf(
   const { capture } = travels.container;
   for (const document of behind)
     if ((await heldAs(making, document))?.capture === capture) {
-      const files = await filesIn(making, document, opened);
+      const files = await filesTold(making, document, opened);
       return files === null ? null : { document, files };
     }
   return null;
 }
-/** What the files of a document that is an archive itself are held as (`filesIn`). It is asked of whatever would go along
+/** What the files of a document that is an archive itself are held as (`filesTold`). It is asked of whatever would go along
  *  with its own file, or a copy of it; of any other nothing goes that could hold a text. */
 const insideOf = async (
   making: Making,
@@ -360,41 +358,60 @@ const insideOf = async (
   (travels.as === "whole" && travels.is === "document") ||
   travels.as === "cleaned_copy" ||
   travels.as === "covered_copy"
-    ? filesIn(making, material, opened)
+    ? filesTold(making, material, opened)
     : [];
 type Archive = NonNullable<MaterialPin["archive"]>;
 /** In whose sight something is asked. */
 type Asking = Pick<Making, "state" | "ctx">;
 /** The most entries of an archive listed at once. */
 const LISTED = 200;
+/** A page of an archive's files, as it is asked for and as it is answered. */
+type PageAsked = { readonly document: string; readonly after: string | null };
+type PageListed = ReturnType<typeof filesInArchive> | Awaited<ReturnType<typeof listedTo>>;
 /** The documents that an archive's files are held as, and those in an archive among them; none for what is no archive,
- *  and `null` where one isn't told, or where an archive holds itself. Each that is one is put into `opened`. */
-async function filesIn(
-  asking: Asking,
+ *  and `null` where one isn't told, or where an archive holds itself. Each that is one is put into `opened`. Whoever
+ *  goes through it answers each page, by waiting or not. */
+function* filesIn(
   archive: string,
   opened: Set<string>,
   above: readonly string[] = [],
-): Promise<readonly string[] | null> {
+): Generator<PageAsked, readonly string[] | null, PageListed> {
   if (above.includes(archive)) return null;
   const files: string[] = [];
-  const { given } = asking.state;
-  const listedAfter = (after: string | null) =>
-    call(given.ops, asking.ctx, archiveEntries, { document: archive, state: null, after, limit: LISTED });
   for (let after: string | null = null; ; ) {
-    const listed: Awaited<ReturnType<typeof listedAfter>> = await listedAfter(after);
+    const listed: PageListed = yield { document: archive, after };
     if (!listed.ok) return listed.code === "not_an_archive" ? [] : null;
     if (listed.value.refused !== null || listed.value.waits !== null) return null;
     opened.add(archive);
-    const { items, next } = listed.value.entries;
+    const { items, next }: { readonly items: readonly ArchiveEntry[]; readonly next: string | null } =
+      listed.value.entries;
     for (const { state } of items) {
       if (state.entry === "no_file") continue;
       const document = "document" in state ? state.document : null;
-      const inside = document === null ? null : await filesIn(asking, document, opened, [...above, archive]);
+      const inside = document === null ? null : yield* filesIn(document, opened, [...above, archive]);
       if (document === null || inside === null) return null;
       files.push(document, ...inside);
     }
     if (next === null) return files;
     after = next;
+  }
+}
+/** A page of an archive's files as a call is told of them. */
+const listedTo = ({ state, ctx }: Asking, page: PageAsked) =>
+  call(state.given.ops, ctx, archiveEntries, { ...page, state: null, limit: LISTED });
+/** The files of an archive that a call is told of. */
+async function filesTold(asking: Asking, archive: string, opened: Set<string>): Promise<readonly string[] | null> {
+  const files = filesIn(archive, opened);
+  for (let page = files.next(); ; page = files.next(await listedTo(asking, page.value)))
+    if (page.done) return page.value;
+}
+/** The files of an archive as it is held, for no caller. */
+function filesHeld({ given }: State, archive: string, opened: Set<string>): readonly string[] | null {
+  const files = filesIn(archive, opened);
+  for (let page = files.next(); ; ) {
+    if (page.done) return page.value;
+    const { document, after } = page.value;
+    page = files.next(filesInArchive(given.gathering, document as Id<string>, after, LISTED));
   }
 }
 
@@ -479,50 +496,25 @@ async function heldAs({ state, ctx }: Asking, document: string) {
   return read.ok ? read.value : null;
 }
 
-// ---- for whoever else publishes a document ----
+// ---- for a docket ----
 
-/** What stands behind some documents, and within each, as `gatherTexts` found it. */
-export type GatheredTexts = ReadonlyMap<string, Reached>;
-/** Gathers what is to be judged of these documents (`judgeTexts`), which waits: what stands behind each, whether or not
- *  the call may see that or it is held still, as of a case's own documents; and the files of one that is an archive. One
- *  the call may not see is left out. */
-export async function gatherTexts(
-  state: State,
-  ctx: CallContext,
-  documents: readonly Id<string>[],
-): Promise<GatheredTexts> {
-  const asking = { state, ctx };
-  const gathered = new Map<string, Reached>();
-  for (const material of new Set(documents)) {
-    if ((await heldAs(asking, material)) === null) continue;
-    const opened = new Set<string>();
-    const inside = await filesIn(asking, material, opened);
-    const behind = materialBehind(state.given.evidencing, material);
-    gathered.set(material, { material, behind, inside, archive: null, opened: [...opened], goes: "itself" });
-  }
-  return gathered;
-}
-/** What is known of each document's text, in the order asked, waiting for nothing: by the judgment a case is held to,
- *  the texts and the members' words as they stand now. `itself` is whether the document's own file would go and not a
- *  copy of it. Of one that wasn't gathered nothing can be told. */
+/** What fills the slot of `slice/docket`: what is known of each document's text, by the judgment a case is held to, the
+ *  texts and the members' words as they stand now. What stands behind a document tells of it whoever may see that, and
+ *  whether or not it is held still, as of a case's own. */
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
 // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
-// canon:8ghvb1 — Undetermined is a first-class answer
-export function judgeTexts(
-  state: State,
-  gathered: GatheredTexts,
-  asked: readonly { readonly document: Id<string>; readonly itself: boolean }[],
-): readonly TextKnown[] {
-  const reached = asked.map(({ document, itself }) => {
-    const one = gathered.get(document);
-    return one === undefined ? null : { ...one, goes: itself ? ("itself" as const) : ("copy" as const) };
-  });
-  const texts = new Texts(
-    state,
-    reached.filter((one) => one !== null),
-  );
-  return reached.map((one) => (one === null ? { heldBack: null, whole: null } : texts.known(one)));
-}
+export const soldTextOf =
+  (state: State): SoldTextReader =>
+  (asked) => {
+    const reached = asked.map(({ document: material, itself }): Reached => {
+      const opened = new Set<string>();
+      const inside = filesHeld(state, material, opened);
+      const behind = materialBehind(state.given.evidencing, material);
+      return { material, behind, inside, archive: null, opened: [...opened], goes: itself ? "itself" : "copy" };
+    });
+    const texts = new Texts(state, reached);
+    return reached.map((one) => texts.known(one));
+  };
 
 /** Whether a norm declared since a case was prepared bears on how a document of it travels, a file in it, or an
  *  archive that travels with one: it is a standard, and its text lies in it, or may. That may be free no more, or free

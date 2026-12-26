@@ -74,6 +74,17 @@
 // That its words were expunged is no state: it stands as it stood. Whoever has something to do about it is told by
 // `slice/docket-signing`.
 //
+// Rule: a standard that is sold. What a document holds of a standard whose text isn't known to be free goes by one
+// judgment, that a published case is held to too (`registerSoldTexts`). It can't be told of a file whose words aren't all
+// read, or that has other files in it, until a member who opened it says (`saySoldText` of `slice/renditions`).
+//
+// | The document of | Barred | Goes |
+// |---|---|---|
+// | a response, a statement | where a whole copy of one is in it (`holds_whole_standard`): a receipt is fitting | with a quotation or any part of one, as it was sent |
+// | an outcome, a disclosure, or an owner's own | where a case would hold it to passages (`holds_unfree_text`) | with none |
+// | any of these | where that can't be told and no member's word answers (`standard_not_looked_for`) | |
+// | a reaction | never by this | nothing of it does |
+//
 // Rule: what a refusal tells. Beyond its code each says what it concerns, and nothing that the caller may not see: the
 // filing, the document and the item by their ids; and as facts (`RefusalFact` of `kernel/ops`) which field of what was
 // given is wrong (`field`), a text's length and its bound where it is too long (`size`, `bound`), and the case's
@@ -171,7 +182,12 @@ import {
   filingsOwed as filingsOwedImpl,
   registerPlacings as registerPlacingsImpl,
 } from "./src/placing.ts";
-import { mayPublish as mayPublishImpl, weigh as weighImpl } from "./src/publishing.ts";
+import {
+  mayPublish as mayPublishImpl,
+  receiptFits as receiptFitsImpl,
+  registerSoldTexts as registerSoldTextsImpl,
+  weigh as weighImpl,
+} from "./src/publishing.ts";
 import { DOCKET_READINGS as DOCKET_READINGSImpl } from "./src/readings.ts";
 import { startDocket as startDocketImpl } from "./src/start.ts";
 
@@ -238,9 +254,9 @@ export type DocketStart = {
 };
 
 /** Takes what the docket is given; provides every op below; and returns the handle, or refuses. Called once by the
- *  composition root, at startup, before `slice/docket-inbox` and `slice/docket-signing`, which fill its two slots as
- *  they start (`registerFilingExpunged`, `registerPlacings`). It has no consumer, and raises no
- *  item.
+ *  composition root, at startup, before `slice/docket-inbox`, `slice/docket-signing` and `slice/case-checks`, which
+ *  fill its three slots as they start (`registerFilingExpunged`, `registerPlacings`, `registerSoldTexts`). It has no
+ *  consumer, and raises no item.
  *
  *  **Who may call.** Every look admits a member's session, and those that say so the assistant; every authored op
  *  admits a session of a member who holds contribute, or, where it says so, of an owner of the case's project alone,
@@ -660,6 +676,13 @@ export const filingOfItem: (
  *    member has checked for areas to cover, the copy is still being made, or none can be made, so that another file of
  *    the same is the way on. A link alone, and a file that no case would carry whole or as a copy, as the file kept of
  *    a register, are `copy_impossible` too;
+ *  - `holds_whole_standard`: it is a response or a statement, and a whole copy of a standard whose text isn't known to
+ *    be free is in its document, so that a receipt alone may be placed;
+ *  - `holds_unfree_text`: it is a document the team adds, and a published case would hold it to the passages relied on,
+ *    since the text of such a standard is in it, or may be: another file, or none, is the way on;
+ *  - `standard_not_looked_for`: it can't be told whether what bars its kind of the two stands in it, and no member has
+ *    opened it and said (rule: a standard that is sold). It isn't said beside `document_not_in_use` or
+ *    `copy_impossible`;
  *  - `archive_copy_missing`, `summary_missing`: it is a reaction with no copy in a public archive, or with no summary;
  *  - `origin_missing`: it has nothing to say where it came from;
  *  - `expunged`: it states nothing any more;
@@ -670,7 +693,8 @@ export const filingOfItem: (
  *  told either: `document_gone` holds it, a receipt too.
  *
  *  A receipt is held back by `document_limited`, `document_gone`, `source_protected`, `sender_withdrew` and `expunged`
- *  alone; the entry that a response was withdrawn by `not_withdrawn` alone. A letter or an email has no archive copy,
+ *  alone, and is placed only where it is fitting (`receiptFits`); the entry that a response was withdrawn by
+ *  `not_withdrawn` alone. A letter or an email has no archive copy,
  *  and a response is listed without one. That the document was deleted as unlawful to hold is not among these:
  *  `PublishBar` has it, and an owner is told as they prepare its entry. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -687,6 +711,8 @@ export const filingOfItem: (
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 // canon:eft97f — A response whose sender nobody recorded may be published, and the owner is told first that a withdrawal couldn't be seen
+// canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
 export type PlacingBar =
   | "document_not_in_use"
   | "document_limited"
@@ -700,6 +726,9 @@ export type PlacingBar =
   | "photo_unchecked"
   | "copy_being_made"
   | "copy_impossible"
+  | "holds_whole_standard"
+  | "holds_unfree_text"
+  | "standard_not_looked_for"
   | "archive_copy_missing"
   | "summary_missing"
   | "origin_missing"
@@ -1102,6 +1131,42 @@ export type MayPublish =
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
 export const mayPublish: (docket: Docket, ctx: CallContext, weighed: WeighedToPublish) => MayPublish = mayPublishImpl;
 
+/** Takes the handle, a call's context and a filing weighed as a receipt, and answers whether a receipt is for it as things
+ *  stand: it names a private person or tells of a home what is not to be shown, or a whole copy of a standard whose text
+ *  isn't known to be free is in it (rule: a standard that is sold). `null` where it does neither of the first and nobody
+ *  can tell of the last until a member has looked: a receipt is not fitting then. `false` too of what the call sees no
+ *  more, and of a filing that states nothing. What bars one that is fitting `mayPublish` says. It waits for nothing. */
+// canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+// canon:yq4kcs — Only the submitter redacts its own material
+// canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+export const receiptFits: (docket: Docket, ctx: CallContext, weighed: WeighedToPublish) => boolean | null =
+  receiptFitsImpl;
+
+/** What is known of the text of a standard that isn't known to be free in a document: `heldBack`, whether a published
+ *  case would hold the document to the passages relied on; and `whole`, whether a whole copy of one is in it. Each is
+ *  `null` where it can't be told and no member's word answers. Both are `false` where the team never held such a
+ *  standard. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type SoldTextKnown = { readonly heldBack: boolean | null; readonly whole: boolean | null };
+
+/** Takes documents that are held, each with whether its own file would go, or a copy of it, and answers what is known of
+ *  each now, in that order. It waits for nothing, so that what is weighed is judged anew in the turn that places it, and
+ *  applies no sight: the docket asks of nothing that the call may not see. */
+export type SoldTextReader = (
+  documents: readonly { readonly document: Id<string>; readonly itself: boolean }[],
+) => readonly SoldTextKnown[];
+
+/** What tells of a standard's text in documents is already registered. */
+export type SoldTextsRegistered = "sold_texts_registered";
+
+/** Takes the handle and what tells of a standard's text in documents, and registers it; there is one. It is for
+ *  `slice/case-checks`, so that a docket and a case go by one judgment. Until it is registered nothing can be told, so no
+ *  document goes but a reaction's. */
+// canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+export const registerSoldTexts: (docket: Docket, reads: SoldTextReader) => Outcome<true, SoldTextsRegistered> =
+  registerSoldTextsImpl;
+
 /** A filing as it stands now, for the package that writes its entry: what it states, `null` where that was expunged or
  *  the call isn't told it (rule: who sees a filing), the id of a filing it stands in place of that the call may not see
  *  being `null`; the document in force, `null` too for one that a purge took; how it stands, and how it stood when
@@ -1196,7 +1261,8 @@ export const entryMoved: (
 
 /** How a filing fits an entry of the public docket: all that the entry carries is as the filing stated it (`as_stated`);
  *  what is held of it is, and the rest is gone, as words expunged, or as the day of a withdrawal that no member has
- *  recorded anew in a team's copy put back (`as_far_as_held`); or it rests on the entry's document, or states what that
+ *  recorded anew in a team's copy put back, or isn't kept, as whether a standard stood in the document of one listed as
+ *  received (`as_far_as_held`); or it rests on the entry's document, or states what that
  *  says, and is otherwise in something else, as where it was restated and the copy doesn't tell (`stated_otherwise`). */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type FilingFits = "as_stated" | "as_far_as_held" | "stated_otherwise";

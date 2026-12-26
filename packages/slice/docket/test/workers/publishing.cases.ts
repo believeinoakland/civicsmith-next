@@ -23,6 +23,7 @@ import {
   filingsFitting,
   type MayPublish,
   mayPublish,
+  receiptFits,
   restateFiling,
   type ToPublish,
   type WeighedToPublish,
@@ -300,6 +301,42 @@ export const Cases = casesObject({
       const going = { document: archive, ground: { ground: "unlawful_to_hold" }, reason: "it may not be held" };
       await w.done("ann", expungeDocument, going as never);
       assert.equal(await signedIn(), true);
+    },
+
+  // canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  "what is known of a standard that is sold is asked anew as a filing is placed, and says whether a receipt is for it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { filing } = await w.file(w.states("response"), w.on(await w.read(w.letter())));
+      const document = await w.read(w.letter());
+      const { filing: other } = await w.file(w.states("response"), w.on(document));
+      const [whole, receipt] = [
+        await weighing(w, { filing: other, as: "whole" }),
+        await weighing(w, { filing: other, as: "receipt" }),
+      ];
+      const page = await w.fetched("stake", w.letter());
+      const owners = await weighing(w, { document: page, origin: null, printed: none });
+      const now = async () => [
+        ...[whole, receipt, owners].map(async (one) => whyNot(await judging(w, one)).join()),
+        receiptFits(w.docket, await w.as("bo"), receipt),
+      ];
+      const told = async () => Promise.all(await now());
+      assert.deepEqual(await told(), ["", "", "", false]);
+      for (const one of [document, page]) w.sold(one, { heldBack: null, whole: null });
+      const untold = "standard_not_looked_for";
+      assert.deepEqual(await told(), [untold, "", untold, null]);
+      for (const one of [document, page]) w.sold(one, { heldBack: true, whole: true });
+      assert.deepEqual(await told(), ["holds_whole_standard", "", "holds_unfree_text", true]);
+
+      // Listed as received, it goes on fitting its entry once the text is free, and what never was may be it too.
+      const { from, received } = w.states("response");
+      const reason = "A standard that is sold came with it.";
+      const entry = await w.placed({ kind: "receipt", shelf: "listed", from, received, reason });
+      w.sold(document, { heldBack: false, whole: false });
+      const { fit } = filingsFitting(w.docket, await w.as("bo"), w.edition.case, entry);
+      const as = (one: string) => ({ filing: one, fits: "as_far_as_held" });
+      assert.deepEqual(fit, [as(filing), as(other)]);
     },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict

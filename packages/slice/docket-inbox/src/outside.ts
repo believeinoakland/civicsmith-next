@@ -34,6 +34,7 @@ const SENDER_TOLD = told<C.SenderTold>({
   only_you_redact: true,
   private_person: true,
   home_details: true,
+  sold_standard: true,
   photo_details: true,
   contact_stays: true,
   not_evidence: true,

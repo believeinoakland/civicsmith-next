@@ -22,6 +22,7 @@ export const PROTECTED_KEYS: readonly string[] = [
   "docket-inbox.listed_whole",
   "docket-inbox.photo_details",
   "docket-inbox.private_person",
+  "docket-inbox.sold_standard",
   "docket-inbox.stays_listed",
   "docket-inbox.subject_is_listed",
   "docket-inbox.tell_us_to_take_back",
