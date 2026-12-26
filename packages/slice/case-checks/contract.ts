@@ -194,6 +194,7 @@ import {
   registerDeterminations as registerDeterminationsImpl,
   registerOutwardActs as registerOutwardActsImpl,
 } from "./src/state.ts";
+import { heldToPassages as heldToPassagesImpl } from "./src/unfree.ts";
 
 // ---- starting ----
 
@@ -1090,7 +1091,7 @@ export type CaseComposed = Pick<Composed, "evidence" | "cites" | "absent"> & {
  *  It reads every feed's position first, then what the case reaches (`reachOf` of `slice/case-evidence`), its material
  *  (`materialOf`) and its credits (`creditOf`), and the rest from its owners, and states each part from what it was
  *  answered. It writes nothing, draws no id and asks no outside service; but that the first time a project is asked of,
- *  the secrets are drawn by which what is shown is known again (`AsShown`), which say nothing of a case or a check.
+ *  its secret is drawn, by which what is shown is known again (`AsShown`), and which says nothing of a case or a check.
  *
  *  It is judged in that member's sight: of a finding they may not see in full it states nothing and wants
  *  `in_your_sight`. It waits for the project's stances, the chains, the copies, other teams' work, conflicts, a
@@ -1245,6 +1246,15 @@ export const seenOfCase: (
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const caseStates: (checking: Checking, pins: CasePins, documents: readonly Id<string>[]) => boolean | null =
   caseStatesImpl;
+
+/** Takes the handle, the call's context and a document, and returns whether it may not be published whole: `true` where
+ *  it holds the text of a standard not known to be free to publish, or may, in whatever copy; where a file in it does,
+ *  if it is an archive, however deep; and where any of that can't be told, as of one the call may not see. For whoever
+ *  else publishes a document: a case is held to the same by `composeCase`. It names no standard. */
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const heldToPassages: (checking: Checking, ctx: CallContext, document: Id<string>) => Promise<boolean> =
+  heldToPassagesImpl;
 
 // ---- once it is published ----
 

@@ -35,6 +35,7 @@ import {
   withdrawFact,
   writeRelation,
 } from "../../contract.ts";
+import { lettersOf, readBack, runsIn, sealOf } from "../../src/likeness.ts";
 import { NORM } from "../../src/tables.ts";
 import {
   act,
@@ -506,6 +507,7 @@ export const Cases = casesObject({
           value(
             registerTextsRead(norms, {
               whole: () => w.ctx.scheduler,
+              isAllText: () => true,
               randomness: { fill: (bytes) => crypto.getRandomValues(bytes) },
               readingOf: (document) => (texts.has(document) ? "first" : null),
               wordsOf: (document) => (texts.has(document) ? [texts.get(document) ?? ""] : null),
@@ -548,6 +550,103 @@ export const Cases = casesObject({
       assert.deepEqual(told(), untold);
       await w.fireOnce();
       assert.deepEqual(told(), untold);
+    },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  "where a sold text was never read before its document went, every document may hold it but one that a free norm names whole, until the standard is declared again":
+    async (s) => {
+      const texts = new Map<string, string>();
+      const w: World = await world(s, {
+        before: (norms) =>
+          value(
+            registerTextsRead(norms, {
+              whole: () => w.ctx.scheduler,
+              isAllText: () => true,
+              randomness: { fill: (bytes) => crypto.getRandomValues(bytes) },
+              readingOf: (document) => (texts.has(document) ? "first" : null),
+              wordsOf: (document, place) => {
+                const says = texts.get(document);
+                return says === undefined ? null : [place?.kind === "pdf-page" ? says.slice(0, 13) : says];
+              },
+            }),
+          ),
+      });
+      const [doc, other, part, open, fresh] = [captured(w), captured(w), captured(w), captured(w), captured(w)];
+      const standard = { kind: "standard", citation: "MHS 101", detail: { access: null } };
+      const code = await norm(w, standard, doc);
+      await norm(w, { held: { state: "text", text: [page(part, 0)] } }, part);
+      await norm(w, {}, open);
+      for (const [one, says] of [
+        [other, "Every lamp is lit."],
+        [part, "An ordinance, and what else is in the file."],
+        [open, "An ordinance."],
+      ] as const)
+        texts.set(one, says);
+      const asked = [other, part, open];
+      const untold = () => {
+        const told = normsByDocument(w.norms, w.ctx.scheduler, asked);
+        return asked.filter((one) => told.get(one)?.some(({ id, by }) => id === code.id && by === "undetermined"));
+      };
+      await w.fireOnce();
+      assert.deepEqual(untold(), []);
+      await expunged(w, doc, { ground: "confidential" });
+      await w.fireOnce();
+      assert.deepEqual(untold(), [other, part]);
+      await norm(w, { ...standard, citation: "MHS 102" }, other);
+      assert.deepEqual(untold(), [other, part]);
+      await norm(w, { ...standard, supersedes: code.id }, fresh);
+      assert.deepEqual(untold(), []);
+    },
+
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  "of a sold text no two runs that are kept have a letter in common, over every norm and every reading of its document":
+    async (s) => {
+      const letters = (length: number) =>
+        Array.from({ length }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join("");
+      const pages = Array.from({ length: 4 }, () => letters(700));
+      let reading = "first";
+      const w: World = await world(s, {
+        before: (norms) =>
+          value(
+            registerTextsRead(norms, {
+              whole: () => w.ctx.scheduler,
+              isAllText: () => true,
+              randomness: { fill: (bytes) => crypto.getRandomValues(bytes) },
+              readingOf: () => reading,
+              wordsOf: (_, place) => (place?.kind === "pdf-page" ? [pages[place.page] ?? ""] : pages),
+            }),
+          ),
+      });
+      const doc = captured(w);
+      const code = (citation: string, ...of: number[]) => ({
+        ...{ kind: "standard", citation, detail: { access: "reading_room" } },
+        held: { state: "text", text: of.map((one) => page(doc, one)) },
+      });
+      await norm(w, code("MHS 101", 0, 1), doc);
+      await norm(w, code("MHS 102", 1, 2), doc);
+      // One letter is read otherwise.
+      pages[1] = `${pages[1]?.slice(0, 350)}-é${pages[1]?.slice(351)}`;
+      reading = "second";
+      await w.fireOnce();
+      await norm(w, code("MHS 103", 2, 3), doc);
+      const { sql } = s.storage;
+      const [table] = sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%text_mark'").toArray();
+      const [held] = sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%text_key'").toArray();
+      const rows = sql.exec(`SELECT runs FROM "${table?.name}" WHERE runs <> ''`).toArray();
+      assert.equal(rows.length, 3);
+      const kept = new Set(rows.flatMap(({ runs }) => [...readBack(String(runs)).runs]));
+      // Whoever has the secret too finds each run by trying every one of the text.
+      const secret = String(sql.exec(`SELECT secret FROM "${held?.name}"`).one().secret);
+      const all = lettersOf(pages).join("");
+      const seal = sealOf(sha256(`${secret}\nruns`));
+      const begins = Array.from({ length: all.length - 15 }, (_, at) => at).filter(
+        (at) => runsIn([all.slice(at, at + 16)], seal, kept).size > 0,
+      );
+      assert.equal(begins.length, kept.size, "each is a run of the text as it was last read");
+      assert.ok(kept.size > 40);
+      for (const [at, begin] of begins.entries()) assert.ok(begin - (begins[at - 1] ?? -24) >= 24);
     },
 
   // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing

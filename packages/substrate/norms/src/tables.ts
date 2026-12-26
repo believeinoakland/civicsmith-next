@@ -188,7 +188,8 @@ export const CHANGE = table(
 /** What tells the text of a norm's document again, kept once the document is expunged (`src/marks.ts`): by document, each
  *  mark of its kind, a digest or an address keyed by the secret of `TEXT_KEY`; `under` says which that was. Beside a mark
  *  of the text stands that of the reading it was made of; and `norm`, where it is of what one norm names there, with the
- *  numbers of that text's runs of letters, sealed by the secret (`src/likeness.ts`). Each is `''` in any other row. An
+ *  numbers of some runs of that text's letters, sealed by the secret (`src/likeness.ts`): in all rows together no two
+ *  of one document have a letter in common, and so only the last reading's stay. Each is `''` in any other row. An
  *  expunging of the document leaves its rows. They leave for administrators alone, in the team's own copy, since beside
  *  the secret they tell whoever has a file whether the team had held it. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -197,7 +198,7 @@ export const CHANGE = table(
 export const TEXT_MARK = table(
   "text_mark",
   "administrators_only",
-  "append-only",
+  "mutable",
   ["document", "norm", "kind", "mark", "reading"],
   created((t) => [
     sql`CREATE TABLE ${t} (document TEXT NOT NULL, norm TEXT NOT NULL, kind TEXT NOT NULL, mark TEXT NOT NULL, reading TEXT NOT NULL, runs TEXT NOT NULL, under TEXT NOT NULL)`,

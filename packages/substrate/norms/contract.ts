@@ -1397,16 +1397,18 @@ export const normDocuments: (
 export const keptTexts: (norms: Norms) => ((document: string) => ((place: Extent) => boolean) | null) | null =
   kept.keptTexts;
 
-/** A norm whose text a document holds, or may. `by`: it was declared from that `document`; the document holds the `text`
- *  of one it was declared from, being of the same bytes, a redacted copy, its original or another copy of that, an
- *  archive that has it or a file of one, or read as the same text or as what the norm names of it; half of the one's
- *  text or more lies in the other's (`likeness`, of a text not known to be free, to the scheduler's call alone); or both
- *  were served at one `address`. The last two only may be the norm's text, and aren't told of what a free norm was
- *  declared from. Where the document it was declared from is gone, `undetermined` is all that is said of any other: it is
- *  one of these, or nothing kept of the one gone can be read, as where a copy was put back without it, so that nobody
- *  can tell. `kept`: whether the text is kept inside the team, `null` where nobody knows. `stands` is `false` where a
- *  later norm answers for what lies there: one that corrects it, whatever was expunged since, or, of a text not known to
- *  be kept, one of its line that holds the same passages, which can't be told of a document that is gone. */
+/** A norm whose text a document holds, or may. `by`: it was declared from that `document`; the document holds the
+ *  `text` of one it was declared from, being of the same bytes, a redacted copy, its original or another copy of that,
+ *  an archive that has it or a file of one, or read as the same text or as what the norm names of it; half of the one's
+ *  text or somewhat less lies in the other's (`likeness`, of a text not known to be free and of some 200 letters or
+ *  more, to the scheduler's call alone; what is declared free there isn't counted); or both were served at one
+ *  `address`. The last two only may be the norm's text, and the last isn't told of what a free norm names whole. Where
+ *  the document it was declared from is gone, `undetermined` is all that is said of any other: it is one of these; or
+ *  nothing kept of the norm's text can be read, which is said of all but what a free norm names whole, until a norm of
+ *  the same citation, kind and issuer names a document whole, or is free. `kept`: whether the text is kept inside the
+ *  team, `null` where nobody knows. `stands` is `false` where a later norm answers for what lies there: one that
+ *  corrects it, whatever was expunged since, or, of a text not known to be kept, one of its line that holds the same
+ *  passages, which can't be told of one that is gone. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
 export type TextIn = Pick<Norm, "id" | "kind"> & {
@@ -1415,11 +1417,11 @@ export type TextIn = Pick<Norm, "id" | "kind"> & {
   readonly stands: boolean;
 };
 
-/** Takes the handle, the context, and documents or captured files by their digests, and answers of each every norm
- *  whose text it holds, or may, as far as the call may see it (`TextIn`); one that holds none is left out. The
- *  scheduler's call is told of a document expunged and a norm purged too, by marks kept from the declaring on, keyed by a
- *  secret that goes with them in the team's own copy; no read answers either. In that call `slice/case-checks` alone
- *  asks, to check a case, and tells nobody that a file matches one expunged. */
+/** Takes the handle, the context, and documents or files by their digests, and answers every norm whose text each
+ *  holds, or may, as far as the call may see (`TextIn`); one that holds none is left out. The scheduler's call is told
+ *  of a document expunged and a norm purged too, by marks kept from the declaring on, keyed by a secret that goes with
+ *  them in the team's own copy; no read answers either. In that call `slice/case-checks` alone asks, and tells nobody
+ *  that a file matches one expunged. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export const normsByDocument: (
@@ -1429,13 +1431,14 @@ export const normsByDocument: (
 ) => ReadonlyMap<string, readonly TextIn[]> = kept.normsByDocument;
 
 /** What tells of documents' texts, for `normsByDocument` alone: the context over the whole record; what the secret is
- *  drawn from; which reading of a document stands; and what it says itself at a place, or in all for `null`, in pieces
- *  and without its pictures' words: `null` where nothing is read. */
+ *  drawn from; which reading of a document stands; what it says itself at a place, or in all for `null`, in pieces and
+ *  without its pictures' words, `null` where nothing is read; and whether that is all of it. */
 export type TextsRead = {
   readonly whole: () => CallContext;
   readonly randomness: Randomness;
   readonly readingOf: (document: DocumentId) => string | null;
   readonly wordsOf: (document: DocumentId, place: Extent | null) => Iterable<string> | null;
+  readonly isAllText: (document: DocumentId) => boolean;
 };
 
 /** Takes the handle and what tells of documents' texts, and registers it. Filled once, by `slice/case-checks`' start;

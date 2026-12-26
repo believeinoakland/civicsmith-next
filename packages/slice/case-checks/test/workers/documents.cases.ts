@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { releaseHold, standingHolds } from "@civicsmith/intake-file-safety";
 import { beginUpload, captureAddress, filesInArchive, putUploadPart } from "@civicsmith/intake-gathering";
+import { heldDocument } from "@civicsmith/intake-review";
 import { recordDisclosure } from "@civicsmith/intake-sources";
 import {
   approveRedaction,
@@ -24,6 +25,7 @@ import { threatsOf } from "@civicsmith/world/intake-file-safety";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { cited, opened } from "@civicsmith/world/slice-inquiry";
+import { heldToPassages } from "../../contract.ts";
 import {
   calculated,
   column,
@@ -39,7 +41,7 @@ import {
   standard,
   wants,
 } from "./support.ts";
-import { world } from "./world.ts";
+import { checksOf, world } from "./world.ts";
 
 /** A picture of one point. */
 const PIXEL = Uint8Array.from(
@@ -144,6 +146,7 @@ async function policyFinding(w: World, norm: string): Promise<string> {
 export const Cases = casesObject({
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
   "a document that holds a text that is sold goes along as its passages, whatever brings it in and whichever copy it is, though no leg names the standard":
     async (state, env) => {
       const w = world(state, env);
@@ -182,6 +185,15 @@ export const Cases = casesObject({
       const before = await travelling();
       assert.deepEqual(before.how, ["whole", "whole", "whole", "whole"]);
       assert.ok(before.made.files.some(({ is }) => is === "container"));
+      const archive = before.materials.flatMap(({ travels }) =>
+        travels.as === "whole" && travels.container !== null ? [travels.container] : [],
+      )[0];
+      assert.ok(archive !== undefined && !JSON.stringify(before.made.pins).includes(String(archive)));
+      const { cutFrom } = await w.done("ann", heldDocument, { document: cover });
+      const asked = [earlier, copy, paid.document, cover, cutFrom ?? assert.fail("cut from an archive")];
+      const ctx = await w.as("ann");
+      const mayNot = () => Promise.all(asked.map((one) => heldToPassages(checksOf(w), ctx, one)));
+      assert.deepEqual(await mayNot(), [false, false, false, false, false]);
 
       const norm = await normIn(w, code, standard());
       const text = [{ document: paid.document, extent: { kind: "document", ref: "the whole document" } }];
@@ -189,6 +201,7 @@ export const Cases = casesObject({
       await normIn(w, inside, standard(null));
       await w.pass(SECOND);
       const { made, materials, how } = await travelling();
+      assert.deepEqual(await mayNot(), [true, true, true, false, true]);
       assert.deepEqual(how, ["passages_only", "passages_only", "passages_only", "whole"]);
       // The archive holds the third text, so that the document cut from it goes without it.
       assert.deepEqual(
@@ -219,6 +232,15 @@ export const Cases = casesObject({
         [copy, "PC 7-2020", "paywalled"],
         [paid.document, "PC 7-2020", "reading_room"],
       ]);
+
+      // What tells which of these texts each document holds can be tried by nobody without the project's secret.
+      const textsOf = ({ pins }: typeof made) => (pins as unknown as { readonly texts: string }).texts;
+      assert.equal(textsOf((await travelling()).made), textsOf(made));
+      const [secrets] = state.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%checks%kept'")
+        .toArray();
+      state.storage.sql.exec(`DELETE FROM "${secrets?.name}" WHERE name = 'secret'`);
+      assert.notEqual(textsOf((await travelling()).made), textsOf(made));
 
       // Once the mark is corrected each copy goes along as it did.
       await normIn(w, code, { ...standard("free"), supersedes: norm, corrects: true });

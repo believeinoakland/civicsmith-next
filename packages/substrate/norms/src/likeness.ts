@@ -1,5 +1,7 @@
-// How much of one text lies in another, told without keeping a word of either: from the numbers of its runs of letters,
-// sealed by a secret, since whoever could number a run themselves could test what the text says.
+// How much of one text lies in another, told without keeping a word of either: from the numbers of some of its runs of
+// letters, sealed by a secret, since whoever could number a run themselves could test what the text says. Whoever has
+// the secret too can test a guess, but only of a whole run: no two that are kept have a letter in common, and letters
+// lie between them of which nothing is kept, so none is won by trying one letter after another.
 // Two files of one text differ in page numbers, running heads, line breaks and what stands around it, and yet have most
 // of their runs in common, which two texts written apart never have. Pure.
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
@@ -66,8 +68,8 @@ export function sealOf(secret: Sha256Hex): Seal {
 
 const [GONE, ALL] = [Array.from({ length: RUN }).reduce((n: number) => Math.imul(n, BASE), 1), 0xffffffff];
 
-/** Gives the number of every run of a text, in order, each begun one character after the one before. */
-function eachRun(letters: readonly string[], seal: Seal, take: (run: number) => void): void {
+/** Gives the number of every run of a text with where it begins, each one character after the one before. */
+function eachRun(letters: readonly string[], seal: Seal, take: (run: number, from: number) => void): void {
   const last = new Uint16Array(RUN);
   let [rolling, at] = [0, 0];
   for (const piece of letters)
@@ -75,51 +77,117 @@ function eachRun(letters: readonly string[], seal: Seal, take: (run: number) => 
       const [came, went] = [piece.charCodeAt(i) + 1, last[at % RUN] ?? 0];
       last[at % RUN] = came;
       rolling = (Math.imul(rolling, BASE) + came - Math.imul(went, GONE)) | 0;
-      if (at >= RUN - 1) take(seal(rolling));
+      if (at >= RUN - 1) take(seal(rolling), at - RUN + 1);
     }
 }
 
-/** The runs of a text by their numbers, each once: all of them, or, of a long text, the lowest, up to `below`. A run's
- *  number is as good as drawn at random, so that these stand for all. */
+/** Some runs of a text by their numbers, which stand for all of it: of every one chosen (`chosenOf`), those up to
+ *  `below`. A run's number is as good as drawn at random, so what share of them another text has tells what share it has
+ *  of the text. */
 export type Sample = { readonly runs: ReadonlySet<number>; readonly below: number };
-/** The most runs that stand for a text. */
-const MOST = 4096;
-const sampled = (runs: ReadonlySet<number>): Sample => {
-  if (runs.size < MOST) return { runs, below: ALL };
-  const lowest = Uint32Array.from(runs).sort().subarray(0, MOST);
-  return { runs: new Set(lowest), below: lowest.at(-1) ?? ALL };
-};
-export function sampleOf(letters: readonly string[], seal: Seal): Sample {
-  let [runs, below] = [new Set<number>(), ALL];
-  eachRun(letters, seal, (run) => {
-    if (run > below) return;
-    runs.add(run);
-    if (runs.size === 2 * MOST) ({ runs, below } = sampled(runs) as { runs: Set<number>; below: number });
+/** How far apart two chosen runs begin at the least: one's letters, and half as many again of which nothing is kept. */
+const APART = RUN + RUN / 2;
+/** How far from a run kept of another document a new one begins at the least. Where two texts differ, a run kept of the
+ *  one may not be found in the other and yet have letters in common with a new one there. The runs beside it are found,
+ *  and begin less than twice `APART` from it, so that what keeps this far from them keeps clear of it. */
+const CLEAR = 3 * APART - 1;
+/** The runs kept already: of the text itself, or of another document's. */
+export type Kept = ReadonlyMap<number, "here" | "elsewhere">;
+/** Of a text of more letters than this only the runs with the lowest numbers are looked at, about so many. */
+const LOOKED_AT = 1 << 20;
+
+/** The runs chosen of a text, by their numbers alone, so that two files of one text have the same: the lowest, then the
+ *  next that stands clear of it wherever either is found, and so on. A run of `kept` comes before any other, so that
+ *  what is kept of several texts together has no letter twice either. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export function chosenOf(letters: readonly string[], seal: Seal, kept: Kept = new Map()): Sample {
+  const length = letters.reduce((sum, { length }) => sum + length, 0);
+  const below = length <= LOOKED_AT ? ALL : Math.floor((ALL / length) * LOOKED_AT);
+  // Each run with where it begins in one number, the run's in its higher half, so that they sort by that.
+  const found = new BigUint64Array(Math.min(length, 2 * LOOKED_AT));
+  const halves = new Uint32Array(found.buffer);
+  let count = 0;
+  eachRun(letters, seal, (run, from) => {
+    if (count === found.length || (run > below && !kept.has(run))) return;
+    [halves[2 * count], halves[2 * count + 1]] = [from, run];
+    count++;
   });
-  return sampled(runs);
+  found.subarray(0, count).sort();
+  const taken = new Uint8Array(length);
+  const runs = new Set<number>();
+  const choose = (isKept: boolean): void => {
+    for (let first = 0, next = 0; first < count; first = next) {
+      const run = halves[2 * first + 1] ?? 0;
+      let isClear = true;
+      for (next = first; next < count && halves[2 * next + 1] === run; next++)
+        isClear &&= taken[halves[2 * next] ?? 0] === 0;
+      if (kept.has(run) !== isKept || !(isKept || isClear)) continue;
+      runs.add(run);
+      const reach = kept.get(run) === "elsewhere" ? CLEAR : APART;
+      for (let one = first; one < next; one++) {
+        const from = halves[2 * one] ?? 0;
+        taken.fill(1, Math.max(0, from - reach + 1), from + reach);
+      }
+    }
+  };
+  if (kept.size > 0) choose(true);
+  choose(false);
+  return { runs, below };
 }
-/** A sample as it is kept, in no order of the text's, and read back. */
-export const written = ({ runs }: Sample): string =>
-  [...Uint32Array.from(runs).sort()].map((run) => run.toString(36)).join(" ");
-export const readBack = (kept: string): Sample =>
-  sampled(new Set(kept === "" ? [] : kept.split(" ").map((run) => Number.parseInt(run, 36))));
+
+/** The most runs that stand for a text, and the fewest: a shorter text, of some 200 letters, is known by the digest of
+ *  the whole alone. */
+const [MOST, FEWEST] = [4096, 5];
+const standing = ({ runs, below }: Sample): Sample => {
+  const lowest = Uint32Array.from(runs)
+    .sort()
+    .filter((run) => run <= below)
+    .subarray(0, MOST);
+  return { runs: new Set(lowest), below: lowest.length < MOST ? below : (lowest.at(-1) ?? below) };
+};
+export const sampleOf = (letters: readonly string[], seal: Seal): Sample => standing(chosenOf(letters, seal));
+/** Of the runs chosen of a whole document, what stands for a part of it; none where the part is too short. */
+export function sampleIn(chosen: Sample, letters: readonly string[], seal: Seal): Sample {
+  const { runs, below } = standing({ ...chosen, runs: runsIn(letters, seal, chosen.runs) });
+  return { runs: runs.size < FEWEST ? new Set() : runs, below };
+}
+/** A sample as it is kept, in no order of the text's, and read back; `''` for one of no runs. */
+export const written = ({ runs, below }: Sample): string =>
+  runs.size === 0 ? "" : [below, ...Uint32Array.from(runs).sort()].map((run) => run.toString(36)).join(" ");
+export function readBack(kept: string): Sample {
+  const [below = ALL, ...runs] = kept === "" ? [] : kept.split(" ").map((run) => Number.parseInt(run, 36));
+  return { runs: new Set(runs), below };
+}
 
 /** Of these runs, those that a text has. */
 export function runsIn(letters: readonly string[], seal: Seal, among: ReadonlySet<number>): ReadonlySet<number> {
   const found = new Set<number>();
+  if (among.size === 0) return found;
   eachRun(letters, seal, (run) => {
     if (among.has(run)) found.add(run);
   });
   return found;
 }
 
-/** Whether at least half of the one text lies in the other, or half of that in it: `common` is each run of the first's
- *  sample that the other has. */
-export function isLike(one: Sample, other: Sample, common: ReadonlySet<number>): boolean {
-  const shared = [...one.runs].filter((run) => common.has(run));
-  if (one.runs.size === 0 || shared.length === 0) return false;
-  if (shared.length * 2 >= one.runs.size) return true;
-  const below = Math.min(one.below, other.below);
-  const both = [...other.runs].filter((run) => run <= below);
-  return both.filter((run) => common.has(run) && one.runs.has(run)).length * 2 >= both.length && both.length > 0;
+/** Whether so many of a text's runs may be half of it or more. Those that stand for it never fall evenly, so it takes
+ *  fewer than half, and the fewer there are the fewer: what is wrongly taken for half is held back, and no more. */
+const isHalf = (shared: number, of: number): boolean => shared > 0 && shared >= 0.4 * of - 1;
+/** Whether at least half of a norm's text lies in another, or half of that in it: `common` is each run of the norm's
+ *  sample that the other has. What is free, by its runs, counts for neither: not in what they share, nor in what that
+ *  is measured against. */
+export function isLike(
+  norm: Sample,
+  other: Sample,
+  common: ReadonlySet<number>,
+  free: ReadonlySet<number> = new Set(),
+): boolean {
+  const count = (runs: ReadonlySet<number>, below: number) =>
+    [...runs].filter((run) => run <= below && !free.has(run)).length;
+  const shared = new Set([...norm.runs].filter((run) => common.has(run)));
+  // Both are chosen as thickly, so that the runs of the norm's that the other has stand for as much of the other's.
+  const below = Math.min(norm.below, other.below);
+  return (
+    isHalf(count(shared, norm.below), count(norm.runs, norm.below)) ||
+    isHalf(count(shared, below), count(other.runs, below))
+  );
 }

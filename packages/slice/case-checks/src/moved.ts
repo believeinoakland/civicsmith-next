@@ -430,7 +430,7 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
   }
   if (pins.grounds !== null) {
     const { documents, mark } = pins.grounds;
-    const now = looking.ask(() => groundsMark(state, documents), null);
+    const now = looking.ask(() => groundsMark(state, project, documents), null);
     // That something they turn on changed may have changed nothing: only judging the case again tells.
     looking.untold ||= now === null || now !== (after?.marks.grounds ?? mark);
     looking.marks.grounds = now;
