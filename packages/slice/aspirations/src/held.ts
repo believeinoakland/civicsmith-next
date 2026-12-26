@@ -165,10 +165,12 @@ export const departed = (state: State, project: string): ReadonlyMap<string, Act
   );
 
 /** Whether an aspiration counts in a project: the team's, unless the project departs from it; the project's own; and a
- *  member's own, in whatever that member works at. */
+ *  member's own, where that member has joined the project. */
 // canon:h0msnz — An aspiration is scoped to the team, a project or a member
-export const countsIn = (held: Held, project: string, departures: ReadonlyMap<string, Act>): boolean =>
-  held.member !== null || (held.project === null ? !departures.has(held.aspiration) : held.project === project);
+export function countsIn(state: State, held: Held, project: Id<string>, departures: ReadonlyMap<string, Act>): boolean {
+  if (held.member !== null) return state.given.joined(project, held.member);
+  return held.project === null ? !departures.has(held.aspiration) : held.project === project;
+}
 
 /** Where, and whose, aspirations are asked for: in a project, outside any (`null`), or wherever they are (`any`); and
  *  no member's own, one member's, or every member's. */
@@ -185,7 +187,7 @@ export function inForce(state: State, { project, members, retired = false }: Whe
   return every(state, retired).filter((held) => {
     if (held.member !== null) return members === "every" || (members !== "none" && members.member === held.member);
     if (project === null) return held.project === null;
-    return typeof project === "string" ? countsIn(held, project, departures) : true;
+    return typeof project === "string" ? countsIn(state, held, project as Id<string>, departures) : true;
   });
 }
 
@@ -217,14 +219,14 @@ export const directs = (held: Held, targets: Targets): boolean =>
 /** Every act on a thing, or on a pair it is in, the last first. */
 export const actsOn = (state: State, thing: string): readonly Act[] =>
   state.rows(sql`SELECT * FROM ${ACT} WHERE thing = ${thing} OR other = ${thing} ORDER BY n DESC`).map(actOf);
-/** Whether the call sees an act: a pair's, whoever sees both; a departure and a dead end, whoever may read the thinking
- *  of the project too; a link, whoever may learn of the project; what else was done on a goal, whoever is inside. */
+/** Whether the call sees an act: a pair's, whoever sees both; that, a departure and a dead end, where one was done in a
+ *  project, whoever may read its thinking too; a link, whoever may learn of the project; what else was done on a goal, whoever is inside. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export function seesAct(state: State, ctx: CallContext, act: Act): boolean {
   const { on } = DIDS[act.did];
   if (on === "goal") return isInside(ctx);
   if (on === "objective_link") return isInside(ctx) && act.project !== null && mayLearn(state, ctx, act.project);
   if (aspirationSeen(state, ctx, act.thing) === null) return false;
-  if (on === "contact") return aspirationSeen(state, ctx, act.other) !== null;
+  if (on === "contact" && aspirationSeen(state, ctx, act.other) === null) return false;
   return act.project === null || readsThinking(ctx, act.project);
 }

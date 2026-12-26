@@ -162,6 +162,7 @@ function toChange(state: State, ctx: CallContext, asked: string) {
   const held = aspirationSeen(state, ctx, asked);
   if (held === null) return aspirationUnknown(asked);
   const refused = mayChange(state, ctx, scopeOf(held));
+  if (refused?.code === "not_your_aspiration") return refuse(refused.code, { items: [held.aspiration] });
   if (refused !== null) return refused;
   return accept(held);
 }

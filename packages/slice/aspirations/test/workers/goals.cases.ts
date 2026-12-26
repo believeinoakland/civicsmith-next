@@ -223,4 +223,33 @@ export const Cases = casesObject({
       const partly = await w.done("bo", pursuit, asked);
       assert.deepEqual([partly.unread, what(partly.items).includes("request_made")], [["requests"], false]);
     },
+
+  // canon:7wj7d7 — An aspiration keeps a pursuit record, dead ends included, that survives its retirement
+  "a page of a pursuit passes over nothing, though a source that told some can't be read by the next": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    let isRead = true;
+    const { aspiration } = await aspired(w, TEAM, "Clean water.");
+    const dead = (note: string) => w.done("bo", recordDeadEnd, { aspiration, project: null, note: say(note) });
+    await dead("The first.");
+    w.clock.advance(1000);
+    const at = new Date(w.clock.now()).toISOString();
+    await dead("The second.");
+    value(
+      registerPursuitSource(aspiringOf(w), "requests", async (_ctx, { before }) => {
+        if (!isRead) return null;
+        const made = { at, by: null, project: null, what: "request_made", of: "ACT-1", source: "requests" };
+        return (before === null || at < before ? [made] : []) as never;
+      }),
+    );
+    const paged = { aspiration, limit: 2 };
+    const noteOf = (one: PursuitEntry) => (one.what === "dead_end" ? one.note.words : one.what);
+    const first = await w.done("bo", pursuit, { ...paged, after: null });
+    assert.deepEqual(first.items.map(noteOf), ["The second.", "request_made"]);
+    isRead = false;
+    const second = await w.done("bo", pursuit, { ...paged, after: first.next });
+    assert.deepEqual([second.items.map(noteOf), second.next], [["The first.", "declared"], null]);
+  },
 });

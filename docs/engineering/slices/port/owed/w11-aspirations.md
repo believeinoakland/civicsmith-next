@@ -23,8 +23,10 @@ The package is whole, with what joins it to the program: its start, readings, re
 - `reviseAspiration`, `reviseGoal`: `was` may be `null`, for a member who read that the words were expunged. The act that wrote them stays the same when they go, so by its id alone a revision wrote them back.
 - `startAspirations`, a comment: the consumer also removes a dead end met on a purged project's aspiration in another project. Nobody could be shown one, and a purge clears by one project.
 - `recordDeadEnd`, a comment: with no project named, one on a project's own aspiration was met in that project. It is seen by those who may read its thinking, and goes with it in a purge.
+- `AspirationsStart`: `joined`, the `JoinedReader` of `kernel/authority`. `Contact`, a comment: a member's own aspiration counts in the projects its member has joined. By the caller's sight alone it counted in every project the caller sees, and pairs were told that don't meet.
+- `Contact` and `judgeContact`, comments: a judgment of two that meet only by the order of a project's questions is done in that project, or in each such project the member sees, and is seen by those who may read its thinking. Otherwise its words told an outsider that the two meet somewhere they can't see.
 
 ## Must act
 
-- `slice/aspirations` * -> none: nobody starts it but `app/plane`, which does so in the same pull request, and what `slice/projects` and `slice/action` take of it stands as it was.
+- `slice/aspirations` * -> none: nobody starts it but `app/plane`, which does so in the same pull request and gives every package `joined` already, and what `slice/projects` and `slice/action` take of it stands as it was.
 - `slice/network` * -> none: `NetworkStart.worked` has one reader more, which `app/plane` and the tests of `slice/restore` and `slice/review-copies` give in the same pull request.

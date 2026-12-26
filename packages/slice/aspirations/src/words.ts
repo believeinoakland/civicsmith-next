@@ -31,11 +31,10 @@ export async function wordsRun(state: State, ctx: CallContext, args: ArgsOf<"asp
     const [aspiration, goal] = [parseId(ASPIRATION_ID, args.of), parseId(GOAL_ID, args.of)];
     return refuse("thing_unknown", aspiration.ok || goal.ok ? { items: [args.of as Id<string>] } : {});
   }
-  const acts = actsOn(state, thing);
+  // What stands is told by the acts the call sees, so that one it doesn't see shows in nothing.
+  const acts = actsOn(state, thing).filter((act) => seesAct(state, ctx, act));
   const standing = new Set(lastOf(acts).map((act) => act.act));
-  const found = acts
-    .filter((act) => seesAct(state, ctx, act))
-    .flatMap((act) => act.texts.map((text, place) => ({ act, text, place })));
+  const found = acts.flatMap((act) => act.texts.map((text, place) => ({ act, text, place })));
   const asked = { after: args.after, limit: limitOf(args.limit, UNDERSTANDING_PAGE_MAX) };
   const page = pageOf(
     state,
@@ -85,7 +84,7 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<"e
     (ground.ground === "lawful_demand" && (ground.demandKind.trim() === "" || ground.demand.trim() === ""));
   if (incomplete) return refuse("ground_incomplete");
   if (ground.ground === "lawful_demand" && !state.given.demandKinds().includes(ground.demandKind))
-    return refuse("demand_kind_unlisted");
+    return refuse("demand_kind_unlisted", { facts: [{ name: "kind", value: ground.demandKind }] });
   const reason = textOf("reason", { words: args.reason, drafted: null }, TEXT_MAX.reason);
   if (!reason.ok) return reason;
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer

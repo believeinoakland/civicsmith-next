@@ -1,6 +1,6 @@
 // What pursuing an aspiration left: its own acts, what was done on the goals under it, and what other packages keep of
 // the projects whose objectives serve those, or have served one.
-import { compareInstants, type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Instant, instantAt, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
@@ -129,6 +129,23 @@ async function sourceOn(
   return found;
 }
 
+/** An entry with the mark by which a position names it: the same whenever the entry is found, whatever is beside it. */
+type Left = { readonly entry: C.PursuitEntry; readonly mark: number };
+const left = (entry: C.PursuitEntry, ...id: readonly unknown[]): Left => ({
+  entry,
+  mark: Number.parseInt(sha256(JSON.stringify([entry.what, entry.at, entry.project, ...id])).slice(0, 12), 16),
+});
+const momentOf = ({ entry }: Left): number => Date.parse(entry.at);
+/** What of the entries found was not given yet: of the last instant given, each whose mark the position doesn't hold. */
+function notGiven(found: readonly Left[], until: number | null, given: readonly number[]): readonly Left[] {
+  const marks = [...given];
+  return found.filter((one) => {
+    const at = momentOf(one) === until ? marks.indexOf(one.mark) : -1;
+    if (at >= 0) marks.splice(at, 1);
+    return at < 0;
+  });
+}
+
 // canon:7wj7d7 — An aspiration keeps a pursuit record, dead ends included, that survives its retirement
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export async function pursuitRun(state: State, ctx: CallContext, args: ArgsOf<"pursuit">) {
@@ -136,14 +153,15 @@ export async function pursuitRun(state: State, ctx: CallContext, args: ArgsOf<"p
   if (held === null) return aspirationUnknown(args.aspiration);
   const { aspiration } = held;
   const list = JSON.stringify(["pursuit", aspiration]);
-  // A position holds an instant, in milliseconds, and how many of that instant were given.
-  const after = args.after === null ? null : orderAfter(state, list, args.after, 2);
+  // A position holds an instant, in milliseconds, and the mark of each entry of that instant that was given: what is
+  // found of it may differ by the next page, when a source can't be read or the caller has left a project.
+  const after = args.after === null ? null : orderAfter(state, list, args.after, null);
   if (after !== null && !after.ok) return after;
-  const [until, given] = after === null ? [null, 0] : [after.value[0] ?? 0, after.value[1] ?? 0];
+  const [until = null, ...given] = after === null ? [] : after.value;
   const limit = limitOf(args.limit, UNDERSTANDING_PAGE_MAX);
   // What is of the last instant given is read whole again, and what of it was given is passed over.
   const before = until === null ? null : instantAt(until + 1, "millisecond");
-  const needed = limit + given + 1;
+  const needed = limit + given.length + 1;
 
   const goals = state.rows(sql`SELECT * FROM ${GOAL} WHERE under = ${aspiration}`).map(goalOfRow);
   const links = goals.flatMap(({ goal }) => linksOf(state, goal));
@@ -162,27 +180,33 @@ export async function pursuitRun(state: State, ctx: CallContext, args: ArgsOf<"p
     .sort((a, b) => b.n - a.n);
   const decided = readOn(before, needed, (from, most) =>
     decisionsBy(state.given.understanding, ctx, projects, from, most),
-  ).map(({ at, by, project, did, finding }): C.PursuitEntry => ({ at, by, project, what: FOUND[did], finding }));
+  ).map(({ at, by, project, did, finding }) => left({ at, by, project, what: FOUND[did], finding }, finding, by));
 
   const unread: string[] = [];
-  const told: C.PursuitEntry[] = [];
+  const told: Left[] = [];
   for (const [name, source] of state.sources) {
     const some = await sourceOn(before, needed, (from, most) =>
       source(ctx, { aspiration, projects, before: from, limit: most }),
     );
     if (some === null) unread.push(name);
-    else told.push(...some);
+    else told.push(...some.map((entry) => left(entry, name, "of" in entry ? entry.of : null)));
   }
   // Each part comes newest first, and a sort keeps the order of what is of one instant.
-  const found = [...own.map((act) => entryOf(state, act)), ...decided, ...told].sort((a, b) =>
-    compareInstants(b.at, a.at),
+  const found = [...own.map((act) => left(entryOf(state, act), act.act)), ...decided, ...told].sort((a, b) =>
+    compareInstants(b.entry.at, a.entry.at),
   );
-  const items = found.slice(given, given + limit);
-  const last = items.at(-1);
-  if (last === undefined || found.length <= given + limit) return accept({ items, next: null, unread });
-  const at = Date.parse(last.at);
-  const ofIt = found.slice(0, given + limit).filter((entry) => Date.parse(entry.at) === at).length;
-  return accept({ items, next: positionAt(state, list, [at, ofIt]), unread });
+  const rest = notGiven(found, until, given);
+  const page = rest.slice(0, limit);
+  const items = page.map(({ entry }) => entry);
+  const last = page.at(-1);
+  if (last === undefined || rest.length <= limit) return accept({ items, next: null, unread });
+  const at = momentOf(last);
+  const ofIt = page.filter((one) => momentOf(one) === at).map(({ mark }) => mark);
+  return accept({
+    items,
+    next: positionAt(state, list, [at, ...(at === until ? given : []), ...ofIt]),
+    unread,
+  });
 }
 
 export const registerPursuitSource: typeof C.registerPursuitSource = (handle, name, source) => {

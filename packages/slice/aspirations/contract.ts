@@ -31,6 +31,7 @@ import type {
   CapabilityMissing,
   ContributeReader,
   CustodyReader,
+  JoinedReader,
   NotAnAdministrator,
   NotAParticipant,
   NotASession,
@@ -153,9 +154,10 @@ export type GoalId = Id<"GOAL">;
 export type Aspiring = Branded<object, "Aspiring">;
 
 /** What this package is given at startup: its store handle; its holds on ops, the record and the scheduler; the handles
- *  of the packages it reads; authority's readers, by which it is told who may declare for the team; the kinds of lawful
- *  demand; the clock and the randomness; and the scheduler's own context, admitted by the composition root once the
- *  whole Durable Object is started, under which `workServes` reads what a question is about, and nothing is shown. */
+ *  of the packages it reads; authority's readers, by which it is told who may declare for the team and in which
+ *  projects a member's own aspirations count; the kinds of lawful demand; the clock and the randomness; and the
+ *  scheduler's own context, admitted by the composition root once the whole Durable Object is started, under which
+ *  `workServes` reads what a question is about, and nothing is shown. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type AspirationsStart = {
   readonly store: PackageStore;
@@ -168,6 +170,7 @@ export type AspirationsStart = {
   readonly calendar: Calendar;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
+  readonly joined: JoinedReader;
   readonly fence: ProjectFence;
   readonly custody: CustodyReader;
   readonly demandKinds: DemandKindReader;
@@ -387,8 +390,9 @@ export const readAspiration: Op<
 > = readAspirationImpl;
 
 /** Two aspirations in force that meet: which; what they share, that is, the entries and the progressions both direct
- *  work at, and the projects, of those the call may see, in which they put different questions first; and each
- *  member's judgment, where one gave any, of whether the two contradict. Meeting is all the system says. */
+ *  work at, and the projects, of those the call may see, in which they put different questions first, a member's own
+ *  counting where that member has joined; and each member's judgment, where one gave any that the call may see, of
+ *  whether the two contradict. Meeting is all the system says. */
 // canon:rjpqyc — Contact between aspirations is detected and shown; whether it is a contradiction is a member's judgment
 // canon:9f1kdg — There is no arbiter and no precedence among aspirations
 export type Contact = {
@@ -416,8 +420,10 @@ export const contacts: Op<
 /** The two do not meet, or not any more. */
 export type NoContact = "no_contact";
 /** Takes two aspirations that meet, in either order, whether they contradict, or `null` to take the member's own
- *  judgment back, and why, or `null`; and records it as theirs, beside any other member's. It changes neither. Rung:
- *  reversible. */
+ *  judgment back, and why, or `null`; and records it as theirs, beside any other member's. It changes neither. Of
+ *  two that share no entry and no progression, it is done in each project the call may see in which they put different
+ *  questions first, and is part of its thinking: to whoever may not read that, it is not there, and what was judged
+ *  before stands. Rung: reversible. */
 // canon:rjpqyc — Contact between aspirations is detected and shown; whether it is a contradiction is a member's judgment
 // canon:yhmvfc — A contradiction between aspirations is a different construct, and its rule is never carried over to claims
 export const judgeContact: Op<

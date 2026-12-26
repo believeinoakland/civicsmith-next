@@ -91,7 +91,11 @@ export const Cases = casesObject({
     const link = { ...all, reason: "example.org/paid?q=marta" };
     assert.equal(await w.refused("bo", expungeFromAspirations, link), "text_malformed");
     const demand = { ground: "lawful_demand", demandKind: "no_such_kind", demand: "D-1" } as const;
-    assert.equal(await w.refused("bo", expungeFromAspirations, { ...all, ground: demand }), "demand_kind_unlisted");
+    const unlisted = await w.ask("bo", expungeFromAspirations, { ...all, ground: demand });
+    assert.deepEqual(unlisted.ok ? null : [unlisted.code, unlisted.facts], [
+      "demand_kind_unlisted",
+      [{ name: "kind", value: "no_such_kind" }],
+    ]);
     await w.done("bo", expungeFromAspirations, all);
     assert.deepEqual(w.keeps(ASPIRATIONS_PACKAGE, "Marta"), []);
     const gone = [...(await wordsOf(w, "bo", aspiration)), ...(await wordsOf(w, "bo", goal))];

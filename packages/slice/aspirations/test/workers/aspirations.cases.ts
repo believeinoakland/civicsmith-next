@@ -9,6 +9,8 @@ import { entity } from "@civicsmith/world/substrate-entities";
 import {
   AIMS_MAX,
   aspirations,
+  aspirationsChangedAfter,
+  aspirationWords,
   contacts,
   declareAspiration,
   declareGoal,
@@ -112,7 +114,8 @@ export const Cases = casesObject({
     const { aspiration, statement } = held;
     assert.deepEqual(held.scope, { of: "member", member: "eve" });
     const other = { ...args, aspiration, reason: say("Mine."), was: statement.act };
-    assert.equal(await w.refused("ann", reviseAspiration, other), "not_your_aspiration");
+    const refused = await w.ask("ann", reviseAspiration, other);
+    assert.deepEqual(refused.ok ? null : [refused.code, refused.items], ["not_your_aspiration", [aspiration]]);
     assert.equal(await w.refused("ann", retireAspiration, { aspiration, taught: say("No.") }), "not_your_aspiration");
     const dead = { aspiration, project: null, note: say("The clerk was away.") };
     assert.equal(await w.refused("bo", recordDeadEnd, dead), "not_your_aspiration");
@@ -232,6 +235,11 @@ export const Cases = casesObject({
     // A question of each, in one project: each of these two puts first what the other doesn't.
     const about = async (one: string) => opened(w, "What was paid?", { about: [{ entity: one }] }, "bo");
     for (const one of [board, port]) await draws(w, TIPS, await about(one));
+    // Cy has no part in that project, so cy's own puts nothing first there.
+    assert.equal((await seen("bo")).length, 1);
+    const apart = { a: wide.aspiration, b: ports.aspiration, contradict: true, why: null };
+    assert.equal(await w.refused("bo", judgeContact, apart), "no_contact");
+    w.here.projects.get(TIPS)?.joined.add("cy");
     const differing = (await seen("bo")).filter((one) => one.orderedDifferently.length > 0);
     assert.deepEqual(
       differing.map((one) => [[one.a.aspiration, one.b.aspiration].sort(), one.orderedDifferently]),
@@ -263,6 +271,44 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", judgeContact, itself), "no_contact");
     await w.done("bo", retireAspiration, { aspiration: tips.aspiration, taught: say("They need no help.") });
     assert.equal(await w.refused("bo", judgeContact, { ...pair, contradict: true, why: null }), "no_contact");
+  },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:2x4bv8 — Why the evidence is shared and the thinking is not
+  "a judgment of two that meet only by a project's questions is told to those alone who may read its thinking": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    w.here.projects.get(MINE)?.joined.add("cy");
+    const [board, port] = [await entity(w, "body", "The Water Board"), await entity(w, "body", "The Port")];
+    const wide = await aspired(w, TEAM, "Watch the board.", { entities: [board] });
+    const ports = await aspired(w, ME, "Watch the port.", { entities: [port] }, "cy");
+    for (const one of [board, port])
+      await draws(w, MINE, await opened(w, "What was paid?", { about: [{ entity: one }] }));
+    const pair = { a: wide.aspiration, b: ports.aspiration };
+    const outside = async () => [
+      (await w.done("bo", contacts, { aspiration: null, after: null, limit: 50 })).items,
+      (await w.done("bo", aspirationWords, { of: wide.aspiration, after: null, limit: 50 })).items,
+      (await w.done("bo", aspirationWords, { of: ports.aspiration, after: null, limit: 50 })).items,
+    ];
+    const before = await outside();
+    const { contact } = await w.done("ann", judgeContact, {
+      ...pair,
+      contradict: true,
+      why: say("Both can't be first."),
+    });
+    assert.deepEqual([contact.orderedDifferently, contact.judged.length], [[MINE], 1]);
+    assert.deepEqual(await outside(), before);
+    const inside = (await w.done("cy", aspirationWords, { of: wide.aspiration, after: null, limit: 50 })).items;
+    assert.deepEqual(
+      inside.map((one) => [one.on, one.stands]),
+      [
+        ["contact", true],
+        ["aspiration", true],
+      ],
+    );
+    assert.equal(aspirationsChangedAfter(aspiringOf(w), null, 50).changes.at(-1)?.project, MINE);
   },
 
   // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves

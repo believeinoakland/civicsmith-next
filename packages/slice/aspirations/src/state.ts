@@ -16,7 +16,8 @@
 //     a goal                     serves    unlinked                          apart      link_unchanged
 //
 // A member judges a pair again and again, and may take that back, at any time while the two meet; of a pair one of
-// which is retired nothing is judged (`no_contact`).
+// which is retired nothing is judged (`no_contact`). A judgment is of the projects where the two meet, if they meet by
+// the order of their questions alone (`judgedIn`), and each call sees the last of those it may see.
 //
 // The one place that answers each fact:
 //
@@ -286,7 +287,7 @@ function unread(state: State, ctx: CallContext, project: string, position: strin
 // ---- positions of a page ----
 
 /** An opaque position: the order of the last thing answered, sealed, so that it tells no count of what was passed
- *  over. It is good for the list it was made for alone. */
+ *  over. It is good for the list it was made for alone. One read back is of as many `parts`, or of any for `null`. */
 // canon:m3nb22 — A count is a disclosure
 export function positionAt(state: State, list: string, order: readonly number[]): string {
   const plain = order.map((part) => part.toString(16).padStart(14, "0")).join("");
@@ -298,17 +299,20 @@ export function orderAfter(
   state: State,
   list: string,
   position: string,
-  parts: number,
+  parts: number | null,
 ): Outcome<readonly number[], "position_malformed"> {
-  if (!/^[0-9a-f]+$/.test(position) || position.length !== 16 + 14 * parts) return refuse("position_malformed");
+  const holds = (position.length - 16) / 14;
+  if (!/^[0-9a-f]+$/.test(position) || !Number.isInteger(holds) || holds < 1) return refuse("position_malformed");
+  if (parts !== null && holds !== parts) return refuse("position_malformed");
   const plain = crossed(state.secret(), position.slice(0, 16), position.slice(16));
-  const order = Array.from({ length: parts }, (_, i) => Number.parseInt(plain.slice(14 * i, 14 * (i + 1)), 16));
+  const order = Array.from({ length: holds }, (_, i) => Number.parseInt(plain.slice(14 * i, 14 * (i + 1)), 16));
   if (!order.every(Number.isSafeInteger)) return refuse("position_malformed");
   return positionAt(state, list, order) === position ? accept(order) : refuse("position_malformed");
 }
-/** Hexadecimal text of at most 64 digits crossed with a stream that only the secret gives. */
+/** Hexadecimal text crossed with a stream that only the secret gives. */
 function crossed(secret: string, mark: string, hex: string): string {
-  const stream = sha256(`${secret}\n${mark}`);
+  const blocks = Array.from({ length: Math.ceil(hex.length / 64) }, (_, i) => sha256(`${secret}\n${mark}\n${i}`));
+  const stream = blocks.join("");
   return [...hex]
     .map((digit, i) => (Number.parseInt(digit, 16) ^ Number.parseInt(stream[i] ?? "0", 16)).toString(16))
     .join("");

@@ -38,7 +38,7 @@ What goes through states, and which one place answers each fact, stand in the he
 
 What the code can't say:
 
-- A table has one column by which a purge clears it, the project. What a purge can't reach so, a judgment of a pair, a dead end met in another project, and what a goal is under, hides itself at once, since the aspiration it names is gone, and is removed by the consumer.
+- A table has one column by which a purge clears it, the project. What a purge can't reach so, a judgment of a pair that shares an entry or a progression, a dead end met in another project, and what a goal is under, hides itself at once, since the aspiration it names is gone, and is removed by the consumer.
 - An act's id stays when its words go, so `was` is `null` for whoever read that they were expunged (`wasRead`).
 - The feeds never leave, and the last position each gave does (`GIVEN`): so in a copy put back, and after a purge of the newest acts, no reader is given a position it has passed.
 - Whoever may read a project's thinking is whoever has it in their sight, for an administrator every discoverable project too; a place in it (`placeRefused`) is asked for an act alone.
