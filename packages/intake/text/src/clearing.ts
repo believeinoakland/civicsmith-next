@@ -1,11 +1,11 @@
 // What goes of a text: some of its units, all of it, and what is told of that. Nothing here goes without the index
 // being told; what another text of the document has too, under the same numbers, stays there.
-import { copiesOf } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { keptCopies } from "./asking.ts";
+import { extentKept, keptBy, keptCopies } from "./asking.ts";
 import { accountOf, BATCH, producersOf, wordsRead } from "./held.ts";
+import { along, leaveLine, lineOf } from "./line.ts";
 import { completeOf } from "./missing.ts";
 import { type Body, LandingHold, State, Writing } from "./state.ts";
 import {
@@ -111,25 +111,35 @@ export const voidText: typeof C.voidText = (landing, tx, document) => {
 };
 
 /** Writes down, before anything of a document goes, which other held copies of its file have a text of it that is kept
- *  inside the team. */
+ *  inside the team; the line it stood in; and which held documents of that line would not be kept, or less of them, once
+ *  a team's copy is put back, which has no word of the line. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 function handOnKept(w: Writing): void {
   const { state, document } = w;
   const copies = keptCopies(state);
   const had = copies.get(document);
+  const line = lineOf(state, null);
+  const { same } = line(document);
+  const [now, then] = [keptBy(state, line), keptBy(state, lineOf(state, null, document))];
+  const extentOf = (kept: typeof now, one: string): number => extentKept(kept?.(one) ?? null);
+  // What is kept of another by a line through this document is kept of this one too.
+  const others = extentOf(now, document) === 0 ? same : [...same, ...along(line, document)];
   // Until the slot is filled nothing says which texts are kept, so all are.
   const isKept = state.kept === null || (state.kept()?.(document) ?? null) !== null;
-  if (had === undefined && !isKept) return;
   // Whose text a copy has is untold where it is for the document that goes, and stays so where it was for the copy.
   const isUntold = had?.length === 0;
-  const gone = [...(had ?? []), ...(isKept ? [document] : [])];
-  for (const copy of copiesOf(state.given.capturing, document as Id<string>)) {
-    if (copies.get(copy)?.length === 0) continue;
-    w.run(sql`INSERT OR IGNORE INTO ${KEPT_COPY} (document) VALUES (${copy})`);
-    if (isUntold) w.run(sql`DELETE FROM ${KEPT_COPY_OF} WHERE document = ${copy}`);
+  for (const one of new Set(others)) {
+    if (one === null || one === document || !state.isHeld(one as Id<string>)) continue;
+    const isCopy = same.includes(one) && (had !== undefined || isKept);
+    if (!isCopy && extentOf(now, one) <= extentOf(then, one)) continue;
+    if (copies.get(one)?.length === 0) continue;
+    w.run(sql`INSERT OR IGNORE INTO ${KEPT_COPY} (document) VALUES (${one})`);
+    if (isUntold) w.run(sql`DELETE FROM ${KEPT_COPY_OF} WHERE document = ${one}`);
     else
-      for (const id of gone) w.run(sql`INSERT OR IGNORE INTO ${KEPT_COPY_OF} (document, gone) VALUES (${copy}, ${id})`);
+      for (const id of same.includes(one) ? [...(had ?? []), document] : [document])
+        w.run(sql`INSERT OR IGNORE INTO ${KEPT_COPY_OF} (document, gone) VALUES (${one}, ${id})`);
   }
+  leaveLine(w, same, had ?? []);
 }
 
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

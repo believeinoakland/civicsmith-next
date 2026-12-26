@@ -50,7 +50,7 @@ Rules a change must keep:
 - `declare.ts`, `tables.ts`, `readings.ts`: the declaration, the tables, and a reading for each table that travels.
 - `state.ts`: the handle, the hold and the slots; which text of a document is told; the writing of one call.
 - `held.ts`: the rows of one text, read back and written. `missing.ts`: what of it was not read, whole (`missingOf`, `judged`), at a place (`readAt`), or of what stands beside it (`mayMiss`).
-- `asking.ts`: whether a call may be given a text (`textFor`), what of it is kept from the call (`keptFor`), the place it names, and the page it is answered. `stands.ts`: where a text stands. `unread.ts`: the reads of what was not read, of pages, pictures and past readings.
+- `asking.ts`: whether a call may be given a text (`textFor`), what of it is kept from the call (`keptFor`), the place it names, and the page it is answered. `line.ts`: which documents may hold the text of another, and by which ways that is followed, in a table at its head. `stands.ts`: where a text stands. `unread.ts`: the reads of what was not read, of pages, pictures and past readings.
 - `gate.ts`: what may land now, and whether a landing goes on. `pieces.ts`: a batch of units as it lands, in whichever text.
 - `landing.ts`: a reading begun and landed, how each page stands, and what a search answers from. `ending.ts`: how it ends.
 - `in-place.ts`: some pages read again in the text held, from their first words to their end. `carrying.ts`: what a text is given of the one whose place it takes.
@@ -76,6 +76,8 @@ Whom a reading asked for pages (`triedBy`, those that `stood` in vain too) is ke
 A text that a new landing takes the place of is not taken away as that begins, since the index may not be told then. The next call that lands or ends does it (`clearLeftOver`).
 
 A copy of an expunged document whose text is kept inside the team is known by ids alone (`KEPT_COPY`, `KEPT_COPY_OF`), written before anything of the document goes. Which other documents are copies of its file, read or not, and no archive or page that has it inside, `copiesOf` of `intake/capture` says. Whether anything of it is still kept is asked of the slot each time, so a correction needs no write here. A copy with no id beside it is kept whole; so it is in a team's copy put back, where the second table has no rows. No digest is kept for this.
+
+`madeFrom` of `intake/capture` answers of a document expunged, and `Arrived.from` still names it; its own arrivals and bytes go. So what it was made from and who has its bytes are written down in `GONE_LINE`, itself always among the last, by which it is known that its line stands there. That table never travels: `handOnKept` therefore judges the line twice as a document goes, as it stands and as a team's copy put back will have it, and marks in `KEPT_COPY` whatever would be kept less. Where no text at all is kept nothing of a line is read; else what stands next to a document is read once in a call.
 
 ## Dependencies
 

@@ -6,6 +6,7 @@ import { DAY, keepTime, MINUTE, START, timeless } from "@civicsmith/clock";
 import type { FileScanner, Verdict } from "@civicsmith/fleet-file-scanner";
 import type { Extent } from "@civicsmith/found-passages";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
+import { arrivalsOf, captureHold, fileDocument, readyFile } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
   FILE_SAFETY_ITEMS,
@@ -17,9 +18,9 @@ import {
   TOOL_KEY,
   useReader,
 } from "@civicsmith/intake-file-safety";
-import { beginUpload, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
+import { admitRegisterPart, beginUpload, finishUpload, putUploadPart, uploadReady } from "@civicsmith/intake-gathering";
 import { MEMBER_SIGN_INS_PACKAGE, startMemberSignIns } from "@civicsmith/intake-member-sign-ins";
-import { expungeDocument } from "@civicsmith/intake-withholding";
+import { approveRedaction, expungeDocument, redactDocument } from "@civicsmith/intake-withholding";
 import { AUTHORITY_PACKAGE, startAuthority } from "@civicsmith/kernel-authority";
 import { bindSecretsPackage, CREDENTIALS_PACKAGE, startCredentials } from "@civicsmith/kernel-credentials";
 import {
@@ -464,6 +465,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     ),
   );
   await startScheduler(scheduler);
+  /** Runs the work in one transaction of the package that reads; what it refuses, or throws, is undone. */
+  const inTx = <T, C extends string>(work: (tx: Transaction) => Outcome<T, C>): Outcome<T, C> =>
+    transact(
+      readerStore,
+      { producedBy: { component: READER.name, version: "1.0.0" }, actor: actor("scheduler") },
+      work,
+    );
 
   /** The context of a call by a caller; a member's own comes through the door. */
   async function as(who: CallerName): Promise<CallContext> {
@@ -495,12 +503,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     for (let i = 0; i < 12 && alarm !== null && alarm <= clock.now(); i += 1)
       assert.deepEqual((await fire(scheduler)).threw, [], "a consumer threw");
   }
-  /** A file brought in and scanned, so in use. */
-  async function brought(
+  /** A file sent whole and not filed yet. */
+  async function uploaded(
     given: string | Uint8Array,
     who: CallerName = "ann",
     limitedTo: readonly Id<string>[] | null = null,
-  ): Promise<Id<string>> {
+  ): Promise<string> {
     const bytes = typeof given === "string" ? new TextEncoder().encode(given) : given;
     const { upload } = await done(who, beginUpload, {
       sha256: sha256(bytes),
@@ -515,10 +523,107 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       limitedTo,
     });
     await done(who, putUploadPart, { upload, index: 0, bytes });
-    const { document } = await done(who, finishUpload, { upload });
+    return upload;
+  }
+  /** A file brought in and scanned, so in use. */
+  async function brought(
+    given: string | Uint8Array,
+    who: CallerName = "ann",
+    limitedTo: readonly Id<string>[] | null = null,
+  ): Promise<Id<string>> {
+    const { document } = await done(who, finishUpload, { upload: await uploaded(given, who, limitedTo) });
     await settle();
     return document;
   }
+  /** The redacted copy of a document that a member made with a tool of their own, approved. */
+  async function redacted(document: Id<string>, given: string | Uint8Array): Promise<Id<string>> {
+    const removals = [{ place: { at: "page", page: 0 }, class: "other", reason: "It names others." }] as const;
+    const copy = { made: "by_member", upload: await uploaded(given) } as const;
+    const { redaction } = await done("ann", redactDocument, { document, removals, copy });
+    await settle();
+    const { approved } = await done("ann", approveRedaction, { redaction, copyTo: "team", reason: "I looked at it." });
+    await settle();
+    return approved?.document ?? assert.fail("the copy is no document");
+  }
+  /** The part kept of a register's file that is a document. */
+  async function partOfRegister(document: Id<string>, words: string): Promise<Id<string>> {
+    const part = {
+      route: "register_part",
+      locator: { locator: "address", address: "https://city.example.org/gifts.csv" },
+      fetch: null,
+      servedBy: null,
+      fromDocument: document,
+      file: sha256("the register's file"),
+      fileOf: "file",
+      inside: null,
+      fileAt: now(),
+      dropped: [],
+    } as const;
+    const file = new Blob([words]).stream();
+    const filed = value(
+      await admitRegisterPart(family.gathering, await as("scheduler"), part, file, "gifts.csv", actor("ann")),
+    );
+    await settle();
+    return filed.document;
+  }
+  /** A file filed as it was observed to come, with the letter that is computed. */
+  async function filed(words: string, observed: Parameters<typeof fileDocument>[4]["observed"]): Promise<Id<string>> {
+    const ctx = await as("ann");
+    const hold = captureHold(capturing);
+    const kept = value(await uploadReady(family.gathering, ctx, await uploaded(words)));
+    const ready = value(await readyFile(hold, kept, null));
+    const outcome = inTx((tx) =>
+      fileDocument(hold, tx, ctx, ready, {
+        name: null,
+        mediaType: null,
+        note: null,
+        observed,
+        transport: null,
+        evidence: "document",
+        letter: null,
+        weighing: null,
+        purpose: { question: null, project: null },
+        asked: null,
+        member: null,
+        limitedTo: observed.route === "with_page" ? "as_source" : null,
+        heldOpenly: "refuse",
+        archiveSave: "declined",
+        place: null,
+        copy: null,
+      }),
+    );
+    await settle();
+    return value(outcome).document;
+  }
+  const HOST = "city.example.org";
+  /** A page fetched from its address. */
+  const fetched = (words: string): Promise<Id<string>> => {
+    const address = `https://${HOST}/${sha256(words)}`;
+    return filed(words, {
+      route: "direct",
+      locator: { locator: "address", address },
+      fetch: { retrievedFrom: address, onBehalfOf: actor("ann"), directedBy: { directed: "none" }, signedInAs: null },
+      servedBy: HOST,
+      hostAlone: true,
+      otherOrigins: [],
+    });
+  };
+  /** A part of a page made a document of its own. */
+  const partOfPage = (page: Id<string>, of: string, words: string): Promise<Id<string>> => {
+    const address = `https://${HOST}/${sha256(words)}`;
+    const [came] = arrivalsOf(capturing, page);
+    return filed(words, {
+      route: "with_page",
+      page: sha256(of),
+      pageDocument: page,
+      pageArrival: { by: actor("ann"), at: came?.at ?? now() },
+      locator: { locator: "address", address },
+      retrievedFrom: address,
+      servedBy: HOST,
+      servedAt: now(),
+      archivedAt: null,
+    });
+  };
   /** Expunges a document through the door, which alone asks for the member's password. */
   async function expunged(document: Id<string>): Promise<void> {
     const removal = { document, ground: { ground: "court_order", order: "24-117" }, reason: "the court ordered it" };
@@ -576,6 +681,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     done,
     settle,
     brought,
+    redacted,
+    partOfRegister,
+    fetched,
+    partOfPage,
     expunged,
     alter,
     mend,
@@ -592,12 +701,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       };
     },
     indexed: (document: Id<string>) => [...indexOf(document).units.values()].map(({ unit }) => unit),
-    /** Runs the work in one transaction of the package that reads; what it refuses, or throws, is undone. */
-    inTx: <T, C extends string>(work: (tx: Transaction) => Outcome<T, C>): Outcome<T, C> =>
-      transact(
-        readerStore,
-        { producedBy: { component: READER.name, version: "1.0.0" }, actor: actor("scheduler") },
-        work,
-      ),
+    inTx,
   };
 }

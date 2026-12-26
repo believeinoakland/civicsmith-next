@@ -105,7 +105,8 @@ export const ENDED = table("ended", ["position"], (t) => [
   sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, document TEXT NOT NULL, reading TEXT, before TEXT, at TEXT NOT NULL, asked TEXT)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
 ]);
-/** The held copies of an expunged document whose text was kept inside the team. Where `KEPT_COPY_OF` names no such
+/** The held copies of an expunged document whose text was kept inside the team, and what else was kept by a line that ran
+ *  through it alone. Where `KEPT_COPY_OF` names no such
  *  document for one, as in a team's copy put back, nobody can tell what has become of that text, and the copy is kept
  *  whole. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -115,7 +116,7 @@ export const KEPT_COPY = table(
   (t) => [sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY) WITHOUT ROWID`],
   { exportClass: "administrators_only" },
 );
-/** Which expunged documents (`gone`) each of those copies has the bytes of. It never travels, since no team's copy says
+/** Which expunged documents (`gone`) each of those copies has the bytes of, or was in the line of. It never travels, since no team's copy says
  *  that the bytes of a document removed as confidential are held elsewhere. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const KEPT_COPY_OF = table(
@@ -125,6 +126,19 @@ export const KEPT_COPY_OF = table(
     sql`CREATE TABLE ${t} (document TEXT NOT NULL, gone TEXT NOT NULL, PRIMARY KEY (document, gone)) WITHOUT ROWID`,
   ],
   { exportClass: "never" },
+);
+/** What an expunged document (`gone`) was made from, by the way of its arrival or `untold`, and who had the `same` bytes,
+ *  by ids alone: by it a line of copies holds where one between goes. It goes with no document, and never travels, for
+ *  the reason above. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const GONE_LINE = table(
+  "gone_line",
+  ["gone", "other", "way"],
+  (t) => [
+    sql`CREATE TABLE ${t} (gone TEXT NOT NULL, other TEXT NOT NULL, way TEXT NOT NULL, PRIMARY KEY (gone, other, way)) WITHOUT ROWID`,
+  ],
+  { exportClass: "never", bundleColumn: null },
 );
 /** The last number given to a unit of each document. */
 export const NUMBERED = table("numbered", ["document"], (t) => [
@@ -150,6 +164,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ENDED,
   KEPT_COPY,
   KEPT_COPY_OF,
+  GONE_LINE,
   NUMBERED,
   COUNT,
 ]);

@@ -971,14 +971,32 @@ export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = s
  *  Nothing is kept from a member's own session, from a member who is away, or from the scheduler's own call, which
  *  answers nobody: what it keeps is kept, in its turn, from whoever may not read it. It applies no sight, and is good for
  *  that call alone. What was declared from another document of the same bytes is kept in this one too, though the call
- *  may not see that other: it isn't told which of them it was declared from.
+ *  may not see that other: it isn't told which of them it was declared from, nor that there is another.
  *
- *  It stays so once that other is expunged: in each copy of its file held then, and in one captured later for as long
- *  as one of those is held. What of it is kept is still for what tells of kept texts (`KeptTexts`) to say, of the
+ *  A document is judged with those it was made from and those made from it, up and down the line (`Arrived.from`,
+ *  `arrivalsUntold` and `madeFrom` of `intake/capture`). No place in one of these is told to be the same place in
+ *  another, so where a text was declared from one, the others are kept whole.
+ *  - A redacted copy and the kept part of a register's file go by their original, it by them, and so by each other.
+ *  - A page's part and an archive's file go by the page or the archive they came out of, and that goes by them. Two of
+ *    one page or one archive don't go by each other, since each has a text of its own; but a file of an archive's
+ *    redacted copy goes by each file of the original that isn't in the copy as it was, and that by it, as it may be the
+ *    same file covered. So it is of a page.
+ *  - A line of more than 500 documents is not followed further, and the document is kept whole wherever any text of the
+ *    team's is kept.
+ *  - A copy whose bytes the record held already as it was made is kept by its original, and doesn't keep it, since
+ *    `madeFrom` goes by first arrivals.
+ *  All this holds once any of them is expunged, the original that gave way to its copy or one between two others.
+ *
+ *  What can't be known: that another file has the same text, which came from no document held, as a second download with
+ *  a watermark of its own. It is read like any other until the text is declared from it too.
+ *
+ *  What is kept in a document of the same bytes stays so once that other is expunged: in each copy of its file held then,
+ *  and in one captured later for as long as one of those is held. What of it is kept is still for what tells of kept texts (`KeptTexts`) to say, of the
  *  expunged document's id. Once an entry holds that id alone and no place in the document, each copy is kept whole, a
  *  place that a correction had opened too, until that says that nothing of the expunged document is kept. In a team's
  *  copy put back such a copy is kept whole, and no correction opens it, since no team's copy tells which document was
- *  expunged. Where no such copy is left as the same file comes again, the file isn't known for what it is, and is read
+ *  expunged; so is each document that was kept, as one was expunged, by a line through that one alone, and what is
+ *  declared later is not looked for past a document expunged before. Where no such copy is left as the same file comes again, the file isn't known for what it is, and is read
  *  like any other until the text is declared from it: to know it, the expunged document's digest would have to be kept,
  *  by which whoever has the file could show that the team had held it. A purge of one document tells nothing here, so
  *  what was known by that one alone is known no more.
@@ -988,7 +1006,7 @@ export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = s
  *
  *  Whoever writes, in a call, what others read later without asking here, as the document that a search reads, asks with
  *  `anyone`: then what is kept from any caller is kept, whoever's the call is, and the call says only whose sight finds
- *  the documents of the same bytes. */
+ *  a page that has the document's file as a part, where no arrival says it came so. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -1162,7 +1180,7 @@ export const readingsAfter: (
  *  of it, leaving a tombstone for each table: its text and that text's place in the index, and its readings past and
  *  present. Where a text kept inside the team was declared from it, or it was itself such a copy, the ids of the other
  *  held copies of its file, read or not, are written down first, with its own beside each, so that `keptFrom` keeps the
- *  text in them. `startText` gives it to `registerDocumentForgetter` of `intake/withholding`, where a refusal is
+ *  text in them; and what it was made from, and who has its bytes, by ids alone, so that the line it stood in holds. `startText` gives it to `registerDocumentForgetter` of `intake/withholding`, where a refusal is
  *  thrown, so that nothing is removed; `intake/interpretation` and `intake/acquisition` give their own, called in the
  *  same transaction. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
