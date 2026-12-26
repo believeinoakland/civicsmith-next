@@ -6,7 +6,6 @@ import type { Actor } from "@civicsmith/kernel-store";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
-import type { Look, Named } from "./named.ts";
 import type { Did, Kept, Part, State } from "./state.ts";
 import { ACT, WORDS } from "./tables.ts";
 import { accept, textJudged, textOrNull } from "./values.ts";
@@ -45,13 +44,13 @@ export function actHeld(state: State, act: string): ActHeld | null {
 }
 
 /** A text of an act, as it may be shown: `null` where the act wrote none; without its words once they were expunged,
- *  and from the moment a document is gone that what they are of names (`of`). */
+ *  and while they are withheld, though not removed yet. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
-export function writtenIn(look: Look, act: ActHeld, part: Part, of: readonly Named[]): C.Written | null {
+export function writtenIn(state: State, act: ActHeld, part: Part, isWithheld: boolean): C.Written | null {
   const drafted = act.wrote[part];
   if (drafted === undefined) return null;
-  const [row] = look.withholds(act.at, of)
+  const [row] = isWithheld
     ? []
-    : look.state.rows(sql`SELECT words FROM ${WORDS} WHERE owner = ${act.act} AND part = ${part}`);
+    : state.rows(sql`SELECT words FROM ${WORDS} WHERE owner = ${act.act} AND part = ${part}`);
   return { act: act.act, words: row === undefined ? null : String(row.words), drafted };
 }

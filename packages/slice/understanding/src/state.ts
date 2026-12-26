@@ -15,7 +15,8 @@
 //   a judgment     from       act                                to
 //   of bearing     none       `bearing`                          stands
 //                  stands     the same member's next, same pair  replaced, or taken back where that says nothing
-//   One made before the hypothesis last said something else is marked so, and stands.
+//   One made before the hypothesis last said something else is marked so, and stands. A leg and what it is on are one
+//   pair, whatever becomes of the leg.
 //
 //   a private note: kept, revised in place, deleted; no earlier state is told.
 //
@@ -24,7 +25,8 @@
 //
 // Which one place answers each fact:
 //   who may see something named; what a purge or a removal does to it      `Look.sees` (`named.ts`)
-//   whether words may still be shown, as their document stands             `Look.gone` (`named.ts`)
+//   whether words may still be shown, as their document stands             `Look.gone`, `restingOn` (`named.ts`)
+//   whether words expunged in one place are still to go from another       `isLeft` (`hypotheses.ts`)
 //   what an act wrote, by whom, and what is left of it                     `writtenIn` (`texts.ts`)
 //   whether this call may see a hypothesis, and how it stands              `hypothesisFor` (`hypotheses.ts`)
 //   whether this call may see a proposal, and what it may be told of it    `proposalFor` (`proposals.ts`)

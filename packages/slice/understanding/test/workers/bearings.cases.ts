@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { changeLeg, withdrawLeg } from "@civicsmith/slice-citing";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
@@ -6,13 +8,14 @@ import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { cited, opened } from "@civicsmith/world/slice-inquiry";
 import {
   type Bears,
+  hypothesisWords,
   readHypothesis,
   reviseHypothesis,
   sayBearing,
   weighSideBySide,
   withdrawHypothesis,
 } from "../../contract.ts";
-import { held, row, said, stated, world } from "./world.ts";
+import { held, row, rowsOf, said, stated, world } from "./world.ts";
 
 const PAGE = { after: null, limit: 50 };
 const bears = (
@@ -98,6 +101,48 @@ export const Cases = casesObject({
       );
     },
 
+  "what was said of a leg stays said of what it is on, once it moves to the other side or is withdrawn": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const question = await opened(w, "Who was paid for the lease?");
+    const { document } = await bring(w, "The Board approved the lease.\n\nThe clerk was paid.\n");
+    const leg = await cited(w, question, { document, place: paragraph(0) }, { role: "supports" });
+    await cited(w, question, { document, place: paragraph(1) }, { role: "supports" });
+    const piece = await passage(w, document, 0);
+    const id = await held(w, question);
+    /** What was said, each with what it is told of and that one's role. */
+    const told = async () =>
+      (await w.done("dee", weighSideBySide, { question, hypotheses: [id], ...PAGE })).items.flatMap(
+        ({ bearings, role, weighed }) => bearings.map((one) => [weighed, role, one.by, one.bears]),
+      );
+    await bears(w, "ann", id, { leg }, "for");
+    await bears(w, "bo", id, { leg }, "for");
+    const { basis } = await w.done("ann", readQuestion, { question });
+    const was = basis.legs.find((one) => one.leg === leg)?.at ?? assert.fail("the leg is not in the basis");
+    w.clock.advance(1000);
+    const moved = await w.done("ann", changeLeg, {
+      ...{ question, leg, was, role: "cuts_against", stated: { capture: null, connection: null } },
+      ...{ hunch: false, note: null, drafted: null, reason: "It cuts the other way." },
+    });
+    const now = moved.leg.leg;
+    assert.notEqual(now, leg);
+    assert.deepEqual(await told(), [
+      [{ leg: now }, "cuts_against", "ann", "for"],
+      [{ leg: now }, "cuts_against", "bo", "for"],
+    ]);
+    // Another judgment of the same thing is in its place.
+    await bears(w, "ann", id, { leg: now }, "against");
+    await w.done("ann", withdrawLeg, { question, leg: now, reason: "The wrong page." });
+    assert.deepEqual(await told(), [
+      [{ piece }, null, "bo", "for"],
+      [{ piece }, null, "ann", "against"],
+    ]);
+    await bears(w, "bo", id, { piece }, null);
+    assert.deepEqual(await told(), [[{ piece }, null, "ann", "against"]]);
+  },
+
   "a judgment is each member's own, replaced or taken back by them, and marked once the hypothesis says something else":
     async (state, env) => {
       const w = world(state, env);
@@ -148,6 +193,24 @@ export const Cases = casesObject({
     };
     assert.deepEqual(await ask(secret), ["matter_unknown", [{ name: "place", value: 0 }]]);
     assert.deepEqual(await ask({ record: "ROW-2026-none" }), ["matter_unknown", [{ name: "place", value: 0 }]]);
+    // Reading on goes from where the page ended, though what stood there may be seen no more.
+    const open = row(w, "open");
+    for (const why of ["First.", "Second.", "Third."])
+      await bears(
+        w,
+        "bo",
+        id,
+        { record: why === "Second." ? open : row(w, why.slice(0, 1).toLowerCase()) },
+        "for",
+        why,
+      );
+    const page = await w.done("dee", hypothesisWords, { hypothesis: id, after: null, limit: 2 });
+    rowsOf(w).set(open, { limited: [[MINE]] });
+    const rest = await w.done("dee", hypothesisWords, { hypothesis: id, after: page.next, limit: 2 });
+    assert.deepEqual(
+      [...page.items, ...rest.items].map(({ written }) => written.words),
+      ["Third.", "Second.", "First.", "The money went to somebody at the port."],
+    );
     assert.deepEqual(await ask({ leg: "none" }), ["leg_unknown", [{ name: "leg", value: "none" }]]);
   },
 });

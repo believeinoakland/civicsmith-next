@@ -9,8 +9,18 @@ import type * as C from "../contract.ts";
 import { ABOUT_MAX, type ArgsOf, HYPOTHESIS_ID, TEXT_MAX, UNDERSTANDING_PAGE_MAX } from "./declare.ts";
 import { Look, mattersEqual, mattersOf, type NamedAs, namedBy, type Role, writeNamed } from "./named.ts";
 import { findingSeen, noticedNow, restsOf, writeFinding } from "./noticed.ts";
-import { actRefused, type Kept, keptTo, positionRefused, projectOpen, runIn, State, writeAct } from "./state.ts";
-import { ACT, DECIDED, HYPOTHESIS, NAMED, PROPOSAL } from "./tables.ts";
+import {
+  actRefused,
+  type Kept,
+  keptTo,
+  type Part,
+  positionRefused,
+  projectOpen,
+  runIn,
+  State,
+  writeAct,
+} from "./state.ts";
+import { ACT, DECIDED, HYPOTHESIS, LEFT, NAMED, PROPOSAL } from "./tables.ts";
 import { type ActHeld, actIn, wordingJudged, writtenIn } from "./texts.ts";
 import { accept, fact, limitOf, must, overBound, refuse, textOrNull } from "./values.ts";
 
@@ -33,6 +43,14 @@ export type Held = {
   readonly from: readonly NamedAs[];
   /** Everything that any form of it named. */
   readonly named: readonly NamedAs[];
+  /** The proposal it was taken up from, or `null`. */
+  readonly taken: Taken | null;
+};
+/** How a hypothesis was taken up, from which proposal, and whether that was the system's. */
+type Taken = {
+  readonly proposal: WorkProposalId;
+  readonly uptake: "as_proposed" | "edited" | "own_words";
+  readonly isMachine: boolean;
 };
 const SAYS: ReadonlySet<string> = new Set(["held", "revised"]);
 const isMatter = ({ role }: NamedAs): boolean => role === "from" || role === "to" || role === "about";
@@ -77,25 +95,45 @@ export function heldIn(look: Look, row: Row): Held | null {
     forms: acts.filter(({ did }) => SAYS.has(did)).map((act) => ({ act, named: (by.get(act) ?? []).filter(isMatter) })),
     from: all.filter((one) => !isMatter(one)),
     named,
+    taken: takenFrom(state, id),
+  };
+}
+function takenFrom(state: State, id: C.HypothesisId): Taken | null {
+  const [row] = state.rows(
+    sql`SELECT d.proposal, d.uptake, p.machine FROM ${DECIDED} d JOIN ${PROPOSAL} p ON p.proposal = d.proposal WHERE d.hypothesis = ${id}`,
+  );
+  if (row === undefined) return null;
+  return {
+    proposal: String(row.proposal) as WorkProposalId,
+    uptake: String(row.uptake) as Taken["uptake"],
+    isMachine: Number(row.machine) === 1,
   };
 }
 
-/** How one that came from the system was taken up, and from which proposal, or `null`. */
-function fromSystem(state: State, id: C.HypothesisId): C.Hypothesis["fromSystem"] {
-  const [row] = state.rows(
-    sql`SELECT d.proposal, d.uptake FROM ${DECIDED} d JOIN ${PROPOSAL} p ON p.proposal = d.proposal WHERE d.hypothesis = ${id} AND p.machine = 1`,
-  );
-  if (row === undefined) return null;
-  return { proposal: String(row.proposal) as WorkProposalId, taken: String(row.uptake) as "as_proposed" };
+/** Whether a text of a hypothesis is withheld, though its words are still held: a document it names is gone, or, of
+ *  what it said as it was held, one that the proposal rested on whose very words those are; or those words were
+ *  expunged from the proposal and are still to go from here. */
+function isWithheld(look: Look, { named, taken }: Held, { at, did }: ActHeld, part: Part): boolean {
+  if (look.withholds(at, named)) return true;
+  if (part !== "statement" || did !== "held" || taken?.uptake !== "as_proposed") return false;
+  return isLeft(look.state, taken.proposal) || look.withholds(at, namedBy(look.state, NAMED, taken.proposal));
 }
+/** Whether words that a proposal shares with what was taken up from it were expunged in one place and are still to go
+ *  from another (`LEFT`). */
+export const isLeft = (state: State, proposal: string): boolean =>
+  state.rows(sql`SELECT proposal FROM ${LEFT} WHERE proposal = ${proposal}`).length > 0;
+/** A text of one of a hypothesis' own acts, as it may be shown. */
+export const writtenOf = (look: Look, held: Held, act: ActHeld, part: Part): C.Written | null =>
+  writtenIn(look.state, act, part, isWithheld(look, held, act, part));
 const statedBy = (look: Look, held: Held, { act, named }: Form) => ({
   kind: act.kind as C.HypothesisKind,
-  statement: writtenIn(look, act, "statement", held.named) as C.Written,
+  statement: writtenOf(look, held, act, "statement") as C.Written,
   ...mattersOf(named),
 });
 // canon:46z4a8 — A hypothesis is held inside an inquiry, labeled as a hypothesis and as the member's, with no grade
 export function shown(look: Look, held: Held): C.Hypothesis {
   const { state } = look;
+  const { taken } = held;
   return {
     hypothesis: held.id,
     is: "hypothesis",
@@ -105,7 +143,7 @@ export function shown(look: Look, held: Held): C.Hypothesis {
     state: stateOf(held),
     at: (held.acts[0] as ActHeld).at,
     changedAt: (held.acts.at(-1) as ActHeld).at,
-    fromSystem: fromSystem(state, held.id),
+    fromSystem: taken?.isMachine === true ? { proposal: taken.proposal, taken: taken.uptake } : null,
     fromFinding:
       held.finding !== null && findingSeen(look, held.finding, held.from) ? (held.finding as C.NoticedKey) : null,
     keptTo: keptTo(state, held.project),
@@ -284,7 +322,10 @@ export async function reviseRun(state: State, ctx: CallContext, args: ArgsOf<typ
     const look = new Look(state, ctx);
     const held = changeable(state, ctx, look, args.hypothesis, (one) => holderOf(one) === ctx.caller);
     if (!held.ok) return held;
-    if (standsNow(held.value).act.act !== args.was) return refuse("moved");
+    // What they read is told by the act that wrote it, and, once its words were expunged, by none.
+    const { act } = standsNow(held.value);
+    const isThere = writtenOf(look, held.value, act, "statement")?.words != null;
+    if (args.was !== (isThere ? act.act : null)) return refuse("moved");
     const stated = statedJudged(look, args);
     if (!stated.ok) return stated;
     const why = wordingJudged(args.reason, TEXT_MAX.reason, "reason");
@@ -389,7 +430,7 @@ export async function readRun(state: State, ctx: CallContext, args: ArgsOf<typeo
       did: act.did as C.HypothesisAct["did"],
       by: act.by,
       at: act.at,
-      why: writtenIn(look, act, "why", held.named),
+      why: writtenOf(look, held, act, "why"),
       said: form === undefined ? null : statedBy(look, held, form),
     };
   });

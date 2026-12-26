@@ -100,16 +100,19 @@ export const restingReader =
     const inside = new Set<string>(within);
     const look = new Look(state, whole());
     let isUnknown = false;
-    /** Whether somebody who sees none of the projects sees all of these; one that can't be told makes nothing sure. */
-    const seenOutside = (things: readonly Named[]): boolean =>
-      things.every(({ limited, record: id }) => {
-        if (limited === "purged") return false;
-        const isHeld = asked.has(id) || heldAndVisible(record, whole(), id as Id<string>).ok || id.startsWith("ENT-");
-        if (!isHeld) return limited === null || limited.some((set) => !set.some((one) => inside.has(one)));
-        const how = outside(id as Id<string>);
-        isUnknown ||= how === null;
-        return how !== "hidden";
-      });
+    /** Whether somebody who sees none of the projects sees a thing; `null` where that can't be told. */
+    const seenBy = ({ limited, record: id }: Named): boolean | null => {
+      if (limited === "purged") return false;
+      const isHeld = asked.has(id) || heldAndVisible(record, whole(), id as Id<string>).ok || id.startsWith("ENT-");
+      if (!isHeld) return limited === null || limited.some((set) => !set.some((one) => inside.has(one)));
+      const how = outside(id as Id<string>);
+      return how === null ? null : how !== "hidden";
+    };
+    /** Whether they see all of these: one that they don't settles it, whatever can't be told of the others. */
+    const seenOutside = (things: readonly Named[]): boolean | null => {
+      const seen = things.map(seenBy);
+      return seen.includes(false) ? false : seen.includes(null) ? null : true;
+    };
     const rests: Id<string>[] = [];
     const naming = documents.flatMap((document) =>
       state.rows(
@@ -128,13 +131,16 @@ export const restingReader =
         namedBy(state, NAMED, String(act)).filter(({ role }) => !role.startsWith("finding/")),
       );
       const itself = { held: "bundle", record: question, address: null, limited: null } as const;
-      if (!seenOutside([itself, ...named])) continue;
+      const seen = seenOutside([itself, ...named]);
+      if (seen === false) continue;
       const isNamed = (things: readonly Named[]) => things.some((one) => asked.has(one.record));
       const weighs = () =>
-        standing(judgedOn(state, legsOf(look, question), id)).some(
-          (one) => isNamed(one.named) && seenOutside(one.named),
-        );
-      if (isNamed(named) || weighs()) rests.push(id);
+        standing(judgedOn(state, legsOf(look, question), id))
+          .filter((one) => isNamed(one.named))
+          .map((one) => seenOutside(one.named));
+      const names = isNamed(named) ? [true] : weighs();
+      if (seen === true && names.includes(true)) rests.push(id);
+      else isUnknown ||= names.some((one) => one !== false);
     }
     return isUnknown ? null : rests;
   };

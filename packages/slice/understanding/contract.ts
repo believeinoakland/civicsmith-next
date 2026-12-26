@@ -276,8 +276,9 @@ export type RegistrationRefused = "registration_refused";
  *  **A document expunged** (`documentsGone` of `intake/withholding`; this package lives in another scope, and is no
  *  forgetter of a document): `understanding-orphans` removes, on its ground and in the name of the member who expunged
  *  it, the words of every hypothesis, bearing and proposal that names the document or a passage of it, and of every
- *  decision on something noticed that rests on it, with what the finding said, since any may repeat it; leaving a
- *  tombstone for each, written last. A proposal still open closes, as `expungeFromHypotheses` has it. From the moment
+ *  decision on something noticed that rests on it, or on something drawn from it, with what the finding said, since any
+ *  may repeat it; and those of a hypothesis taken up from such a proposal as it was proposed; leaving a tombstone for
+ *  each, written last. A proposal still open closes, as `expungeFromHypotheses` has it. From the moment
  *  the document is gone nobody is answered any of those words, since every read asks the record. Where it was
  *  confidential and a litigation hold stands by then, the removal waits for the hold's release. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -467,8 +468,8 @@ export type NotTheHolder = "not_the_holder";
 /** The hypothesis was withdrawn. One like it is held anew. */
 export type HypothesisWithdrawn = "hypothesis_withdrawn";
 
-/** Takes a hypothesis the member holds, what they suppose now, why, and the act that wrote the words they read; and
- *  appends the revision, the earlier ones staying in its history. What was said to bear on it stays, each marked as
+/** Takes a hypothesis the member holds, what they suppose now, why, and the act that wrote the words they read (`was`),
+ *  or `null` where they read that its words were expunged; and appends the revision, the earlier ones staying in its history. What was said to bear on it stays, each marked as
  *  said before the change. A revision that drops what somebody may not see does not open it to them: one like it is
  *  held anew. Rung: reversible. */
 // canon:va61b6 — A hypothesis is never edited in place; revising and withdrawing are appended
@@ -476,7 +477,7 @@ export const reviseHypothesis: Op<
   HypothesisSaid & {
     readonly hypothesis: string;
     readonly reason: Wording;
-    readonly was: string;
+    readonly was: string | null;
   },
   { readonly hypothesis: Hypothesis },
   | ActRefused
@@ -552,7 +553,9 @@ export const HYPOTHESIS_FIND_FIELDS: readonly FindField[] = HYPOTHESIS_FIND_FIEL
 // canon:7016j9 — Six forms present a contradiction, one per purpose
 export type Bears = "for" | "against" | "neither";
 /** What is weighed: a leg of the question the hypothesis is held in; or something the record holds that is no leg. A
- *  passage that is a leg of the question is always the leg. */
+ *  passage that is a leg of the question is always the leg. What was said of a leg is said of what that leg is on: of
+ *  the leg that is on it now, where the question let that one go or moved it to the other side; of the thing itself,
+ *  where none is; and where that is no one record or passage, it is told in no row until a leg is on it again. */
 export type Weighed = { readonly leg: LegKey } | Matter;
 /** What is weighed, named as an op is given it, unchecked. */
 export type WeighedAsked = { readonly leg: string } | MatterAsked;
@@ -938,7 +941,8 @@ export type NoticedInstance = {
 /** What was decided of a noticed finding, by one project or outside any: adopted into the project's objective; made a
  *  question; deferred; or set aside; by whom, when and why; the question it became, or `null`; and whether more was
  *  found since, which puts it before members again with this beside it: whether the check has now, for this call, an
- *  instance that it didn't have for the member who decided. For that every one it had is kept by its key, however many.
+ *  instance that it didn't have for the member who decided, or one that its source tells was found anew since, as where
+ *  it came back, or answers otherwise over the same things. For that every one it had is kept by its key, however many.
  */
 // canon:19phqh — Discovery loop
 // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
@@ -956,7 +960,11 @@ export type NoticedDecision = {
  *  occurrence of it being an instance; the project the check ran for, or `null`; what it found alike, at most 200,
  *  the newest first, and whether there is more; how it was derived, and out of what it counts; the share of false
  *  alarms its check was measured at, `null` for one that is a plain derivation; its grade, `null` for a signal,
- *  which carries none; the level it looked at; and the last decision of the project asked for, or `null`. */
+ *  which carries none, and for something overdue, whose source states none; the level it looked at; and the last
+ *  decision of the project asked for, or `null`. The derivation is in its source's words, but for an interest check,
+ *  whose name stands there and whose condition is data that `interestChecks` of `substrate/interest-checks` answers;
+ *  and for something overdue, of which it is the code of what sets the due day (`DueBasis` of
+ *  `substrate/obligations`). */
 // canon:a3vyxk — A finding nobody asked for is first-class, and arrives as a proposal with its grade and basis
 // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
 // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
@@ -1107,7 +1115,7 @@ export const decideNoticed: Op<
  *  project: neither the check's nor the one that asked. Where a question was already made of the finding in the same
  *  project, or outside any where none is named, that the member may see, that one is answered with `already`, and
  *  nothing given is written but the project's decision `asked`, naming that question, where its last decision isn't
- *  that already; the member who wants their own words asks by `openQuestion`. One that the assistant surfaced and no
+ *  that already or more was found since; the member who wants their own words asks by `openQuestion`. One that the assistant surfaced and no
  *  member has asked stays so, until `takeUpQuestion` of `slice/inquiry` asks it, or, for one held to a hidden project,
  *  `takeUpForTeam`, which opens it to the team. What any other project asked of the same finding or check is neither
  *  answered nor told of, and a second question stands beside it. Rung: reversible. */
@@ -1153,7 +1161,9 @@ export const surfaceNoticed: Op<
 
 /** What a package above offers as noticed, each answer under the call's own sight, and `null` where it cannot be read:
  *  what its checks found for a project, or for none, that the call may see all of, each check once, or one check at one
- *  version where `only` names it; and every instance of one check, a page at a time, the newest first. */
+ *  version where `only` names it; and every instance of one check, a page at a time, the newest first. An instance rests
+ *  on at least one thing, each held by the record or an entity, and what states a rate says out of what it counts: any
+ *  that doesn't is left out, and its source is told as unread. */
 export type NoticedReader = {
   readonly findings: (
     ctx: CallContext,
@@ -1189,8 +1199,9 @@ export const registerNoticedSource: (
 // ---- what members are told ----
 
 /** What an item about something noticed says: from what kind of source it comes, with what the `check` is called and the
- *  `count` of its instances; and how it was derived, with the `derivation`, the `denominator` and the `false_alarms`,
- *  either of the last two `null` where its source gives none. What is overdue says its source alone. */
+ *  `count` of its instances; and how it was derived: the `derivation` alone; with the `denominator`; with that and the
+ *  `false_alarms` measured; or, for an interest check, that its condition says it, with what the `check` is called, its
+ *  `version`, the `denominator` and the `false_alarms`. What is overdue says its source alone. */
 export type NoticedCode =
   | "money_detector"
   | "interest_check"
@@ -1198,6 +1209,9 @@ export type NoticedCode =
   | "overdue_obligation"
   | "registered"
   | "by_derivation"
+  | "by_counted_derivation"
+  | "by_measured_derivation"
+  | "by_condition"
   | "date_untold";
 /** What an item about a hypothesis of the system's says: what kind it is, with its `statement`; and that it was worked
  *  out from what the record holds, with `how` and the `false_alarms`. */
@@ -1266,7 +1280,10 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 
 /** Takes the acts whose words are to go, on a hypothesis, on what bears on one or on something noticed, and proposals,
  *  open or decided on, or else the id of something purged; the ground; and why; and removes those words for good
- *  wherever they show, leaving that the act was done, by whom and when, and a tombstone. A proposal loses with its
+ *  wherever they show, leaving that the act was done, by whom and when, and a tombstone. A proposal and what was taken
+ *  up from it as it was proposed say the same words: where one of them is held for what the caller may not see, those
+ *  are answered to nobody from then on and are removed too, on the same ground, once no hold there keeps them; that
+ *  there was one is not told. A proposal loses with its
  *  words the reason it was set aside with, and one still open closes: nobody takes it up or sets it aside. A hypothesis
  *  whose present words went has none until it is revised. Words written in `slice/reevaluation` or `slice/aspirations`
  *  go by an act there. A private note is no part of this: its author deletes it.

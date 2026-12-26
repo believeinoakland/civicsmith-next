@@ -3,6 +3,7 @@
 // alone, by its owner's own word of its rate. A source that doesn't answer is said to be unread, never empty.
 import { type Id, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type CheckId, checkNoticedBy, interestChecks } from "@civicsmith/substrate-interest-checks";
 import { type DetectorId, detectorNoticedBy, detectors } from "@civicsmith/substrate-money-sums";
 import { type ObligationId, type OverdueOccurrence, overdueNow } from "@civicsmith/substrate-obligations";
@@ -12,8 +13,9 @@ import { FALSE_ALARMS_MAX } from "./declare.ts";
 import { State } from "./state.ts";
 import { accept, partsOf, refuse, shareText } from "./values.ts";
 
-/** One thing a check found, with a key that stays the same while it is that thing. */
-export type Instance = C.NoticedInstance & { readonly key: string };
+/** One thing a check found, with a key that stays the same while it is that thing, and since when at the latest it is
+ *  found as it stands, `null` where that isn't told. */
+export type Instance = C.NoticedInstance & { readonly key: string; readonly foundBy: Instant | null };
 /** What one check of one source, at one version, found for one project or for none, that the call may see: every
  *  instance, the newest first. */
 export type Found = Omit<C.NoticedFinding, "finding" | "instances" | "more" | "decision"> & {
@@ -44,13 +46,14 @@ export function newestFirst(a: Dated, b: Dated): number {
   if (a.at !== b.at) return a.at === null || (b.at !== null && a.at > b.at) ? -1 : 1;
   return a.key < b.key ? -1 : a.key === b.key ? 0 : 1;
 }
-/** An instance's key is what it is about and what it rests on, never when it was found: some sources tell that anew. */
+/** An instance's key is what it is about and what it rests on, never when it was found: an interest check tells that by
+ *  who asks. */
 const instanceOf = (
   subject: Id<string> | null,
   rests: readonly Id<string>[],
   at: Instant | null,
   apart: string | number = "",
-): Instance => ({ key: sha256(JSON.stringify([subject, [...rests].sort(), apart])), subject, rests, at });
+): Instance => ({ key: sha256(JSON.stringify([subject, [...rests].sort(), apart])), subject, rests, at, foundBy: at });
 
 // ---- the gate ----
 
@@ -113,7 +116,7 @@ const CHECKED: Readonly<Record<CheckedName, Checked>> = {
     async list({ given }, ctx) {
       const all = await call(given.ops, ctx, interestChecks, {});
       if (!all.ok) return null;
-      // Its condition is data, and its name is all that its definer says of it in words.
+      // Its condition is data, read with the check, and its name is all that its definer says of it in words.
       return all.value.map((one) => ({
         ...one,
         check: one.id,
@@ -219,7 +222,7 @@ async function readOverdue(state: State, ctx: CallContext, only: Only | null): P
     return {
       key: keyOf(source, { check: obligation, version: null }, null),
       ...{ source, check: obligation, version: null, project: null, label: null },
-      // What its due day is counted by, one of four codes; the day itself is read on the obligation.
+      // What its due day is counted by, a code of obligations'; the day itself is read on the obligation.
       ...{ derivation: derivation.basis, denominator: null, falseAlarms: null, grade: null, level: derivation.level },
       instances: instances.sort(newestFirst),
     };
@@ -265,6 +268,10 @@ async function readRegistered(
   const found: Found[] = [];
   const closed = new Set<string>();
   let isUnread = false;
+  /** Whether an instance names what it rests on by things that are held; whether the call sees them is asked apart. */
+  const isHeld = ({ rests }: C.NoticedInstance): boolean =>
+    rests.length > 0 &&
+    rests.every((id) => id.startsWith("ENT-") || heldAndVisible(state.given.record, state.given.whole(), id).ok);
   for (const one of listed) {
     const { check, falseAlarms, version } = one;
     const key = keyOf(source, one, project);
@@ -278,12 +285,14 @@ async function readRegistered(
     const all = one.more
       ? await everyRead((after) => reader.instances(ctx, { project, check, version, after, limit }))
       : one.instances;
-    if (all === null) {
+    const { denominator, derivation, grade, level } = one;
+    if (all === null || (falseAlarms !== null && denominator === null)) {
       isUnread = true;
       continue;
     }
-    const { denominator, derivation, grade, level } = one;
-    const instances = all.map(({ at, rests, subject }) => instanceOf(subject, rests, at)).sort(newestFirst);
+    const whole = all.filter(isHeld);
+    isUnread ||= whole.length < all.length;
+    const instances = whole.map(({ at, rests, subject }) => instanceOf(subject, rests, at)).sort(newestFirst);
     if (instances.length > 0)
       found.push({
         ...{ key, source, check, version, project, label: null, derivation, denominator, falseAlarms, grade, level },
@@ -309,7 +318,19 @@ export async function readSource(
   project: string | null,
   only: Only | null,
 ): Promise<SourceRead> {
-  const of = project as Id<string> | null;
+  const began = state.instant();
+  const read = await readAny(state, ctx, source, project as Id<string> | null, only);
+  // A check that no run has read as the call sees it is told as found at the present, which says nothing of when.
+  const settled = (one: Instance): Instance => (one.at !== null && one.at >= began ? { ...one, foundBy: null } : one);
+  return { ...read, found: read.found.map((one) => ({ ...one, instances: one.instances.map(settled) })) };
+}
+async function readAny(
+  state: State,
+  ctx: CallContext,
+  source: C.NoticedSource,
+  of: Id<string> | null,
+  only: Only | null,
+): Promise<SourceRead> {
   if (typeof source === "object") {
     // What a package above does wrong is its own: here its source is unread, and the others are answered.
     try {

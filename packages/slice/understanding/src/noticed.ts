@@ -3,7 +3,6 @@
 // alone.
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { openFor } from "@civicsmith/slice-citing";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
@@ -80,30 +79,43 @@ export async function noticedNow(
 
 /** The newest instances that a page or a decision holds. */
 const SHOWN = 200;
-/** The instances whose every part the call may still name, and what each rests on, as a thing named; `null` where it may
- *  name no instance whole. What no package but the source knows is limited to nobody, since nobody could say who sees
- *  it once the source is silent. */
+/** The instances whose every part the call may still see, and what each rests on, as a thing named; `null` where it may
+ *  see no instance whole. */
 export function restsOf(look: Look, instances: readonly Instance[], roleOf: (place: number) => Role) {
-  const { record, whole } = look.state.given;
   const kept: Instance[] = [];
   const rests: NamedAs[] = [];
   for (const one of instances.slice(0, SHOWN)) {
     const role = roleOf(kept.length);
     const named = one.rests.map((id): NamedAs | null => {
-      const thing = look.name({ record: id });
-      if (thing !== null) return { ...thing, role };
-      if (heldAndVisible(record, whole(), id).ok) return null;
-      return { held: "row", record: id, address: null, limited: [], role };
+      const thing = look.rest(id);
+      return thing === null ? null : { ...thing, role };
     });
     if (named.includes(null)) continue;
     kept.push(one);
-    const subject = one.subject === null ? null : look.name({ record: one.subject });
+    const subject = one.subject === null ? null : look.rest(one.subject);
     rests.push(...(named as readonly NamedAs[]), ...(subject === null ? [] : [{ ...subject, role }]));
   }
   if (kept.length === 0) return null;
   const seen = new Set<string>();
   const once = rests.filter(({ record: id, role }) => seen.size < seen.add(`${role}\n${id}`).size);
   return { kept, rests: once };
+}
+
+/** What each instance is told by, one id for each: what it is about, or the first it rests on, that no other has, so that
+ *  many are not taken for one. Where another has all of them it adds none that isn't told already. */
+// canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
+export function toldApart(instances: readonly Instance[], isTold: (id: string) => boolean = () => true) {
+  const all = instances.map(({ rests, subject }) =>
+    [...new Set([...(subject === null ? [] : [subject]), ...rests])].filter(isTold),
+  );
+  const times = new Map<string, number>();
+  for (const id of all.flat()) times.set(id, (times.get(id) ?? 0) + 1);
+  const told = new Set<string>();
+  for (const ids of all) {
+    const id = ids.find((one) => times.get(one) === 1) ?? ids.find((one) => !told.has(one));
+    if (id !== undefined) told.add(id);
+  }
+  return [...told];
 }
 
 /** Keeps what a finding's key is a digest of, once a member does something with it. */
@@ -162,10 +174,11 @@ const lastOf = (state: State, side: string | null, finding: string): Decided | n
   for (const one of decisionsOf(state, side, finding)) return one;
   return null;
 };
-/** Whether the check has now an instance that it didn't have for the member who decided. */
+/** Whether the check has now an instance that it didn't have for the member who decided, or one that its source found
+ *  anew since, as where it came back or answers otherwise over the same things. */
 function isFoundSince(state: State, { act }: Decided, instances: readonly Instance[]): boolean {
   const had = new Set(state.rows(sql`SELECT instance FROM ${HAD} WHERE act = ${act.act}`).map((row) => row.instance));
-  return instances.some(({ key }) => !had.has(key));
+  return instances.some(({ foundBy, key }) => !had.has(key) || (foundBy !== null && foundBy > act.at));
 }
 function decisionShown(look: Look, one: Decided, found: Found | null): C.NoticedDecision {
   const { ctx, state } = look;
@@ -175,7 +188,7 @@ function decisionShown(look: Look, one: Decided, found: Found | null): C.Noticed
     did,
     by: act.by,
     at: act.at,
-    why: writtenIn(look, act, "why", namedBy(state, NAMED, act.act)),
+    why: writtenIn(state, act, "why", look.withholdsNoticed(act.at, namedBy(state, NAMED, act.act))),
     question: isSeen ? (question as QuestionId) : null,
     foundSince: found !== null && isFoundSince(state, one, found.instances),
   };
@@ -319,7 +332,7 @@ function saidOf(look: Look, { act }: Decided, now: Now): C.NoticedDecided["said"
   const [row] = state.rows(sql`SELECT said FROM ${SAID} WHERE act = ${act.act}`);
   if (row === undefined) return null;
   const rests = namedBy(state, NAMED, act.act);
-  if (look.withholds(act.at, rests) || !rests.every((one) => look.sees(one))) return null;
+  if (look.withholdsNoticed(act.at, rests) || !rests.every((one) => look.sees(one))) return null;
   const said = JSON.parse(String(row.said)) as NonNullable<C.NoticedDecided["said"]>;
   const isKept = now.now === "unread" || (now.now === "no_longer" && now.isClosed);
   return said.falseAlarms !== null && isKept ? null : said;
@@ -572,8 +585,8 @@ export async function askRun(state: State, ctx: CallContext, args: ArgsOf<typeof
     );
     if (!opened.ok) return opened;
     const { already, question } = opened.value;
-    const last = lastOf(state, project, found.key);
-    if (last?.did !== "asked" || last.question !== question)
+    const { isOpen, last } = sideOf(state, project, found);
+    if (isOpen || last?.did !== "asked" || last.question !== question)
       writeDecision(state, tx, ctx.caller, found, rests, { project, did: "asked", why: null, question });
     return accept({ question, already });
   });
@@ -590,14 +603,8 @@ export async function surfaceRun(state: State, ctx: CallContext, args: ArgsOf<ty
   const found = noticed.value;
   return state.act(ctx, (tx) => {
     const look = new Look(state, ctx);
-    const rests =
-      positionRefused(state, ctx, found.project) === null ? restsOf(look, found.instances, () => "rests") : null;
-    // Each instance is told by one thing the record knows: what it is about, or else the first it rests on.
-    const instances = (rests?.kept ?? []).flatMap((one) =>
-      [...(one.subject === null ? [] : [one.subject]), ...one.rests]
-        .filter((id) => look.name({ record: id }))
-        .slice(0, 1),
-    );
+    const rests = restsNow(state, ctx, found);
+    const instances = toldApart(rests?.kept ?? [], (id) => look.rest(id) !== null);
     if (instances.length === 0) return refuse("noticed_unknown");
     const opened = openOf(
       state,
@@ -610,7 +617,7 @@ export async function surfaceRun(state: State, ctx: CallContext, args: ArgsOf<ty
         project,
         about: args.about as Opening["about"],
         acknowledged: [],
-        surfaced: { instances: [...new Set(instances)], why: sourceCode(found.source) },
+        surfaced: { instances, why: sourceCode(found.source) },
       },
       BY_MACHINE,
     );

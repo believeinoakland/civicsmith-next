@@ -960,7 +960,7 @@ export const ACTS = {
   propose_hypothesis: ["Propose a hypothesis", "It is nobody's until a member takes it up."],
   take_up_hypothesis: [
     "Take up this hypothesis",
-    "It becomes yours. It stays marked as having come from the assistant.",
+    "It becomes yours. One that the assistant proposed stays marked as having come from it.",
   ],
   write_note: ["Write a private note", "Only you ever read it."],
   revise_note: ["Change this note", "The earlier text is kept nowhere."],

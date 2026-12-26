@@ -22,7 +22,16 @@ import {
   TEXT_MAX,
   UNDERSTANDING_PAGE_MAX,
 } from "./declare.ts";
-import { given, holdIn, hypothesisFor, personsUnsaid, questionRefused, reread, statedJudged } from "./hypotheses.ts";
+import {
+  given,
+  holdIn,
+  hypothesisFor,
+  isLeft,
+  personsUnsaid,
+  questionRefused,
+  reread,
+  statedJudged,
+} from "./hypotheses.ts";
 import { Look, matterOf, mattersOf, type NamedAs, namedBy, writeNamed } from "./named.ts";
 import { actRefused, keptTo, positionRefused, projectOpen, runIn, State } from "./state.ts";
 import { OFFERED, type ProposalTables, RUN, TAKEN } from "./tables.ts";
@@ -42,7 +51,6 @@ export type Decided = {
   readonly hypothesis: C.HypothesisId | null;
   readonly by: Actor;
   readonly at: Instant;
-  readonly hasReason: boolean;
 };
 /** A proposal as it is held, which the call may see. */
 export type ProposalSeen = {
@@ -63,7 +71,8 @@ export type ProposalSeen = {
   readonly keptTo: string | null;
   /** What was decided of it, of what the call may see, oldest first. */
   readonly decided: readonly Decided[];
-  /** Its texts by their parts; `null` once they were expunged, and from the moment a document it names is gone. */
+  /** Its texts by their parts; `null` once they were expunged, from the moment a document it names is gone, and once the
+   *  same words were expunged from what was taken up from it. */
   readonly words: ReadonlyMap<string, string> | null;
   /** Whether a member may still take it up or set it aside, as far as the call may see. */
   readonly open: boolean;
@@ -96,7 +105,7 @@ export function proposalIn(look: Look, tables: ProposalTables, row: Row): Propos
   const at = String(row.at) as Instant;
   const held = state.rows(sql`SELECT part, words FROM ${tables.words} WHERE owner = ${id}`);
   const words = new Map(held.map((one) => [String(one.part), String(one.words)]));
-  const isTold = words.has("statement") && !look.withholds(at, named);
+  const isTold = words.has("statement") && !look.withholds(at, named) && !isLeft(state, id);
   return {
     id,
     tables,
@@ -124,7 +133,6 @@ const decidedIn = (row: Row): Decided => ({
   hypothesis: textOrNull(row.hypothesis) as C.HypothesisId | null,
   by: String(row.by_actor) as Actor,
   at: String(row.at) as Instant,
-  hasReason: Number(row.has_reason) === 1,
 });
 
 /** A proposal as it is shown; `null` once its words were expunged. */
@@ -384,21 +392,22 @@ function decide(
   const reason = "reason" in did ? did.reason : null;
   runIn(
     tx,
-    sql`INSERT INTO ${tables.decided} (proposal, n, question, did, side, for_team, uptake, hypothesis, by_actor, at, has_reason) VALUES (${seen.id}, ${n}, ${seen.question}, ${taken === null ? "set_aside" : "taken_up"}, ${side}, ${opens ? 1 : 0}, ${taken?.uptake ?? null}, ${taken?.hypothesis ?? null}, ${by}, ${at}, ${reason === null ? 0 : 1})`,
+    sql`INSERT INTO ${tables.decided} (proposal, n, question, did, side, for_team, uptake, hypothesis, by_actor, at) VALUES (${seen.id}, ${n}, ${seen.question}, ${taken === null ? "set_aside" : "taken_up"}, ${side}, ${opens ? 1 : 0}, ${taken?.uptake ?? null}, ${taken?.hypothesis ?? null}, ${by}, ${at})`,
   );
   if (reason !== null) writeWords(tx, tables, seen.id, asideOf(n), reason, seen.question);
 }
-/** Moves a proposal, with all that is held of it, into the tables that travel, at its first taking up. */
+/** Moves a proposal, with all that is held of it: into the tables that travel at its first taking up, and out of them
+ *  once all that was taken up from it went with the projects it was for. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-function moveToTaken(tx: Transaction, id: WorkProposalId): void {
-  runIn(tx, sql`INSERT INTO ${TAKEN.proposal} SELECT * FROM ${OFFERED.proposal} WHERE proposal = ${id}`);
-  runIn(tx, sql`INSERT INTO ${TAKEN.words} SELECT * FROM ${OFFERED.words} WHERE owner = ${id}`);
-  runIn(tx, sql`INSERT INTO ${TAKEN.named} SELECT * FROM ${OFFERED.named} WHERE owner = ${id}`);
-  runIn(tx, sql`INSERT INTO ${TAKEN.decided} SELECT * FROM ${OFFERED.decided} WHERE proposal = ${id}`);
-  runIn(tx, sql`DELETE FROM ${OFFERED.proposal} WHERE proposal = ${id}`);
-  runIn(tx, sql`DELETE FROM ${OFFERED.words} WHERE owner = ${id}`);
-  runIn(tx, sql`DELETE FROM ${OFFERED.named} WHERE owner = ${id}`);
-  runIn(tx, sql`DELETE FROM ${OFFERED.decided} WHERE proposal = ${id}`);
+export function moveProposal(tx: Transaction, id: string, from: ProposalTables, to: ProposalTables): void {
+  runIn(tx, sql`INSERT INTO ${to.proposal} SELECT * FROM ${from.proposal} WHERE proposal = ${id}`);
+  runIn(tx, sql`INSERT INTO ${to.words} SELECT * FROM ${from.words} WHERE owner = ${id}`);
+  runIn(tx, sql`INSERT INTO ${to.named} SELECT * FROM ${from.named} WHERE owner = ${id}`);
+  runIn(tx, sql`INSERT INTO ${to.decided} SELECT * FROM ${from.decided} WHERE proposal = ${id}`);
+  runIn(tx, sql`DELETE FROM ${from.proposal} WHERE proposal = ${id}`);
+  runIn(tx, sql`DELETE FROM ${from.words} WHERE owner = ${id}`);
+  runIn(tx, sql`DELETE FROM ${from.named} WHERE owner = ${id}`);
+  runIn(tx, sql`DELETE FROM ${from.decided} WHERE proposal = ${id}`);
 }
 
 /** Takes a proposal up as the member's own. `refused` says why the call may not make the act at all. */
@@ -440,7 +449,7 @@ async function takeUp<A extends "take_up" | "take_up_for_team", K extends string
     const { stated, to, why } = now.value;
     const { id, question, tables } = to.seen;
     const hypothesis = holdIn(state, tx, ctx, { question, project, stated, why, finding: null });
-    if (tables === OFFERED) moveToTaken(tx, id);
+    if (tables === OFFERED) moveProposal(tx, id, OFFERED, TAKEN);
     decide(tx, TAKEN, to, ctx.caller, state.instant(), { uptake: args.taken.uptake, hypothesis });
     return accept({ hypothesis: reread(state, ctx, hypothesis) });
   });

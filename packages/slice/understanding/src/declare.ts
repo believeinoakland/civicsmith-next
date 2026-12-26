@@ -212,7 +212,7 @@ export const PARSE = {
     ...said,
     hypothesis: text,
     reason: wording,
-    was: text,
+    was: orNull(text),
   }),
   withdrawHypothesis: parser<ArgsOf<typeof C.withdrawHypothesis>>({ hypothesis: text, reason: wording }),
   hypotheses: parser<ArgsOf<typeof C.hypotheses>>({ question: text, withdrawn: flag, ...paged }),

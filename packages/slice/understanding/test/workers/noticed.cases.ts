@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { recordFact } from "@civicsmith/substrate-money";
 import { defineDetector, recordDetectorGate } from "@civicsmith/substrate-money-sums";
@@ -117,6 +118,11 @@ export const Cases = casesObject({
       ],
     );
     assert.deepEqual(await told(), [false, true, true]);
+    // So is what its source finds anew over the same things, as where it answers otherwise.
+    w.clock.advance(3 * DAY);
+    check.instances[0] = instance([row(w, "one")], at(START + 2 * DAY));
+    assert.deepEqual(await told(), [true, true, true]);
+    assert.equal((await only(w, "bo", TIPS)).decision?.foundSince, true);
 
     // A version replaced is noticed no longer: no item, and the decisions stay.
     check.version = 2;
@@ -174,6 +180,20 @@ export const Cases = casesObject({
     assert.deepEqual([named("others").ok, named("pattern").ok], [false, false]);
     const all = await listed(w, "bo", null);
     assert.deepEqual([all.items.length, all.unread], [1, [{ registered: "others" }]]);
+
+    // An instance that rests on nothing the record holds is left out, and isn't passed over in silence.
+    const loose = { ...all.items[0], check: "loose", version: 1, project: null, falseAlarms: null };
+    const findings = { ...loose, instances: [instance(["ROW-2026-none"])], more: false } as never;
+    const reader = {
+      findings: async (_: unknown, asked: { readonly project: string | null }) => ({
+        items: asked.project === null ? [findings] : [],
+        next: null,
+      }),
+      instances: async () => null,
+    };
+    assert.equal(registerNoticedSource(understandingOf(w), "loose", reader).ok, true);
+    const both = await listed(w, "bo", null);
+    assert.deepEqual([both.items.length, both.unread], [1, [{ registered: "others" }, { registered: "loose" }]]);
   },
 
   // canon:m3nb22 — A count is a disclosure
@@ -214,6 +234,12 @@ export const Cases = casesObject({
     const fromFor = async (who: Who) =>
       (await w.done(who, readHypothesis, { hypothesis: hypothesis.hypothesis, ...PAGE })).hypothesis.fromFinding;
     assert.deepEqual([await fromFor("bo"), await fromFor("cy")], [own.finding, null]);
+
+    // A source may rest on what a package above keeps, a hypothesis among them, and is decided on like any other.
+    source.checks.push({ ...bids, check: "hunches", project: MINE, instances: [instance([hypothesis.hypothesis])] });
+    const hunch = await only(w, "ann", MINE);
+    assert.equal(await decide(w, "ann", hunch.finding, MINE, "adopted"), "accepted");
+    assert.notEqual((await decided(w, "ann", MINE)).items[0]?.said, null);
   },
 
   // canon:19phqh — Discovery loop
@@ -231,6 +257,12 @@ export const Cases = casesObject({
     // Asked again in the same project it is that question, and nothing more is written; in another it is a second.
     assert.deepEqual(await w.done("ann", askOfNoticed, ask(finding, TIPS)), { ...first, already: true });
     assert.equal((await decided(w, "bo", TIPS)).items.length, 1);
+    // Once more was found it is decided again, by the same question.
+    instances.push(instance([row(w, "one"), row(w, "three")]));
+    assert.equal((await only(w, "bo", TIPS)).decision?.foundSince, true);
+    assert.deepEqual(await w.done("ann", askOfNoticed, ask(finding, TIPS)), { ...first, already: true });
+    assert.equal((await only(w, "bo", TIPS)).decision?.foundSince, false);
+    assert.equal((await decided(w, "bo", TIPS)).items.length, 2);
     const second = await w.done("cy", askOfNoticed, ask(finding, DUES));
     assert.deepEqual([second.already, second.question === first.question], [false, false]);
 
@@ -243,12 +275,20 @@ export const Cases = casesObject({
     const { next } = named.instances;
     assert.ok(next !== null);
     const rest = await w.done("dee", readNoticed, { finding, project: null, after: next, limit: 1 });
-    assert.deepEqual([rest.instances.items.length, rest.instances.next], [1, null]);
+    assert.equal(rest.instances.items.length, 1);
 
     // The assistant surfaces one in its run, and decides nothing; the member who asks it then decides.
     const surface = { finding, words: "Do the bidders share an owner?", about: [] };
     const surfaced = await w.done(aiIn(MINE), surfaceNoticed, surface);
     assert.equal(surfaced.already, false);
+    // Each instance is told by a thing that no other has, though they share the first.
+    const { origin: from } = await w.done("ann", readQuestion, { question: surfaced.question });
+    assert.deepEqual(
+      from.from === "package" && [...(from.raised?.instances ?? [])].sort(),
+      ["one", "three", "two"].map((one) => row(w, one)),
+    );
+    const [item] = await w.items("dee", UNDERSTANDING_PACKAGE);
+    assert.equal(item?.instances.length, 3);
     assert.deepEqual((await decided(w, "ann", MINE)).items, []);
     assert.deepEqual(await w.done("ann", askOfNoticed, ask(finding, MINE)), { ...surfaced, already: true });
     assert.deepEqual(
@@ -400,5 +440,18 @@ export const Cases = casesObject({
     assert.deepEqual(money?.instances[0]?.rests, [fact]);
     assert.equal(money?.derivation, "Payments of one payer, out of all.");
     assert.equal(money?.project, TIPS);
+
+    // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+    // What was decided of it rests on the document the figure was read from, though it names the figure alone.
+    assert.equal(await decide(w, "bo", money?.finding ?? "", TIPS, "deferred", "Kay Quillwort was paid."), "accepted");
+    assert.equal(await decide(w, "bo", overdue.finding, null, "deferred", "After the audit."), "accepted");
+    const ground = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", expungeDocument, { document, ground, reason: "It may not be held." });
+    const [gone] = (await decided(w, "bo", TIPS)).items;
+    assert.deepEqual([gone?.said, gone?.decision.why?.words], [null, null]);
+    await w.settle();
+    assert.deepEqual(w.keeps(UNDERSTANDING_PACKAGE, "Quillwort"), []);
+    const [other] = (await decided(w, "bo", null)).items;
+    assert.deepEqual([other?.said === null, other?.decision.why?.words], [false, "After the audit."]);
   },
 });

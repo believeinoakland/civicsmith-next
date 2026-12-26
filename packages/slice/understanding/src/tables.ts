@@ -3,8 +3,9 @@
 // with the question, and what a project decided with the project.
 //
 // A proposal lives in one of two sets of tables. Until a member takes it up it stands in those that never leave
-// (`OFFERED`); the first taking up moves it whole into those that travel (`TAKEN`), in the act's own transaction, so
-// that it is always held once and a copy carries none that nobody took up.
+// (`OFFERED`); the first taking up moves it whole into those that travel (`TAKEN`), in the act's own transaction, and it
+// goes back once everything taken up from it went with the projects it was for, so that it is always held once and a
+// copy carries none that nobody took up.
 import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./values.ts";
 
@@ -65,10 +66,11 @@ export const NAMED = named("named", "exported");
 export const OFFERED_NAMED = named("offered_named", "never");
 
 /** What a member said of how something bears on a hypothesis, beside the act: the leg, or `null` where what is weighed
- *  is the thing the act names; how, `null` where they took back what they had said; and the act by which the
+ *  is no leg; what that leg is on, or what is weighed itself, in one spelling (`thing`), by which it is found again once
+ *  the question holds the leg no more; how, `null` where they took back what they had said; and the act by which the
  *  hypothesis said what it said then. */
 export const BEARING = table("bearing", "exported", ["act"], "bundle", (t) => [
-  sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, leg TEXT, bears TEXT, form TEXT NOT NULL, bundle TEXT NOT NULL)`,
+  sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, leg TEXT, thing TEXT NOT NULL, bears TEXT, form TEXT NOT NULL, bundle TEXT NOT NULL)`,
 ]);
 
 // ---- the system's own hypotheses ----
@@ -86,7 +88,7 @@ export const OFFERED_PROPOSAL = proposal("offered_proposal", "never");
 
 const decided = (name: string, exportClass: Export) =>
   table(name, exportClass, ["proposal", "n"], "question", (t) => [
-    sql`CREATE TABLE ${t} (proposal TEXT NOT NULL, n INTEGER NOT NULL, question TEXT NOT NULL, did TEXT NOT NULL, side TEXT, for_team INTEGER NOT NULL, uptake TEXT, hypothesis TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, has_reason INTEGER NOT NULL, PRIMARY KEY (proposal, n))`,
+    sql`CREATE TABLE ${t} (proposal TEXT NOT NULL, n INTEGER NOT NULL, question TEXT NOT NULL, did TEXT NOT NULL, side TEXT, for_team INTEGER NOT NULL, uptake TEXT, hypothesis TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (proposal, n))`,
     sql`CREATE INDEX ${t}_by_hypothesis ON ${t} (hypothesis)`,
   ]);
 /** What was decided of a proposal, the first with `n` 0: `did`, `taken_up` or `set_aside`; the project it was decided
@@ -151,6 +153,13 @@ export const UNDER_HOLD = table("under_hold", "never", ["position"], null, (t) =
 export const EXPUNGED = table("expunged", "administrators_only", ["n"], "project", (t) => [
   sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT, ground TEXT NOT NULL, reason TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
 ]);
+/** A proposal and what was taken up as it was proposed share their words. Where those were expunged in one place, and
+ *  another holds them still for a project that whoever expunged them doesn't see, or that a hold covers, they are
+ *  withheld there from then on, and `understanding-orphans` removes them on the same ground and in the same name;
+ *  `tried` says when that was last tried. */
+export const LEFT = table("left_words", "administrators_only", ["proposal"], "question", (t) => [
+  sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, question TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, tried TEXT)`,
+]);
 /** The last position each feed gave, which leaves with a copy, so that a feed there goes on past it. */
 export const LAST = table("last", "exported", ["feed"], null, (t) => [
   sql`CREATE TABLE ${t} (feed TEXT PRIMARY KEY, position INTEGER NOT NULL)`,
@@ -203,6 +212,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CHANGED,
   UNDER_HOLD,
   EXPUNGED,
+  LEFT,
   LOOKED,
   LAST,
   KEPT,

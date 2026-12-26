@@ -755,6 +755,11 @@ export const ITEMS = {
       overdue_obligation: "An obligation is past its date. Overdue: {count}.",
       registered: "Noticed by a check: {count}.",
       by_derivation: "How it was worked out: {derivation}",
+      by_counted_derivation: "Counted out of “{denominator}”. How it was worked out: {derivation}",
+      by_measured_derivation:
+        "Share of false alarms, as measured: {false_alarms}. Counted out of “{denominator}”. How it was worked out: {derivation}",
+      by_condition:
+        "Share of false alarms, as measured: {false_alarms}. Counted out of “{denominator}”. It was worked out by the condition of the check “{check}”, version {version}, which you can read with the check.",
       date_untold: "It isn't known when this was noticed.",
     },
   },
@@ -766,7 +771,7 @@ export const ITEMS = {
       relation: "Two may be connected: {statement}",
       flow: "Something may have gone from one to the other: {statement}",
       other: "It may be so: {statement}",
-      worked_out_from: "How it was worked out: {how}",
+      worked_out_from: "Share of false alarms, as measured: {false_alarms}. How it was worked out: {how}",
     },
   },
 } satisfies Readonly<Record<string, ItemKindWords>>;

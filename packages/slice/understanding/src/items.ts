@@ -22,9 +22,9 @@ import {
   takeUpHypothesisForTeam,
 } from "./declare.ts";
 import { Look, type Named } from "./named.ts";
-import { allNoticed, datedOf, isPut, joinedBy, pageAfter, sourceCode } from "./noticed.ts";
+import { allNoticed, datedOf, isPut, joinedBy, pageAfter, sourceCode, toldApart } from "./noticed.ts";
 import { openAfter, type ProposalSeen } from "./proposals.ts";
-import { type Found, type Instance, newestFirst } from "./sources.ts";
+import { type Found, newestFirst } from "./sources.ts";
 import { type State, sessionRefused } from "./state.ts";
 import { accept, KINDS, must, refuse } from "./values.ts";
 
@@ -45,6 +45,9 @@ const FINDING = must(
       "overdue_obligation",
       "registered",
       "by_derivation",
+      "by_counted_derivation",
+      "by_measured_derivation",
+      "by_condition",
       "date_untold",
     ],
   }),
@@ -62,44 +65,69 @@ const OFFERED = must(
 );
 export const UNDERSTANDING_ITEMS: typeof C.UNDERSTANDING_ITEMS = Object.freeze([FINDING, OFFERED] as const);
 
-/** What a thing is, by the letters its id begins with; a document and the rest of the record's bundles say it by one. */
+/** What a thing is, by the letters its id begins with; `record`, of anything held, where they say none of these. */
 const KIND_OF: Readonly<Record<string, string>> = {
+  ASP: "aspiration",
   CALC: "calculation",
+  CASE: "published_case",
+  CHK: "interest_check",
+  CNX: "connection",
+  CTD: "contradiction",
+  CTR: "contract",
+  DRW: "draw",
   DUT: "obligation",
   ENT: "entity",
   EVT: "event",
+  GOAL: "goal",
+  HYP: "hypothesis",
+  IDC: "identity_claim",
+  INFO: "document",
   INQ: "question",
   LIN: "line",
   MNY: "money_fact",
+  MSR: "money_set",
   NBF: "binding_fact",
   NRF: "norm_fact",
+  OBS: "observation",
   OCC: "occurrence",
   PAR: "participant",
+  PFA: "person_fact",
+  STD: "norm",
+  STEP: "step",
+  THEME: "theme",
 };
-const refOf = (id: string): ItemRef => ({ kind: KIND_OF[id.split("-", 1)[0] as string] ?? "document", id });
+const refOf = (id: string): ItemRef => ({ kind: KIND_OF[id.split("-", 1)[0] as string] ?? "record", id });
 const untitled = (id: string) => ({ ...refOf(id), title: null });
 const doorOf = (on: ItemRef, first: AnyOp, ...rest: AnyOp[]): readonly [ItemAct<AnyOp>, ...ItemAct<AnyOp>[]] => [
   { op: first, on },
   ...rest.map((op) => ({ op, on })),
 ];
 
-/** The most instances an item names; how many there are it says as a number. */
-const TOLD = 20;
-/** One instance as a thing an item can name: what it is about, or the first it rests on. */
-const thingOf = ({ rests, subject }: Instance): string | null => subject ?? rests[0] ?? null;
+/** How a finding was derived, with the rate its check was measured at where it has one. An interest check says it by its
+ *  condition, which is data, so its item leads to the check. */
+// canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
+function derivedAs({ check, denominator, derivation, falseAlarms, label, source, version }: Found) {
+  const rate = { denominator, false_alarms: falseAlarms };
+  if (source === "interest_check")
+    return { code: "by_condition", values: { check: label ?? check, version, ...rate } } as const;
+  if (falseAlarms !== null) return { code: "by_measured_derivation", values: { derivation, ...rate } } as const;
+  return denominator === null
+    ? ({ code: "by_derivation", values: { derivation } } as const)
+    : ({ code: "by_counted_derivation", values: { derivation, denominator } } as const);
+}
 function noticedItem(found: Found): Item<C.NoticedCode> {
-  const { check, denominator, derivation, falseAlarms, instances, key, label, project } = found;
+  const { check, instances, key, label, project } = found;
   const about = { kind: "noticed", id: key };
   const newest = instances[0]?.at ?? null;
   const code = sourceCode(found.source);
   const said = { code, values: { check: label ?? check, count: instances.length } };
-  const things = [...new Set(instances.slice(0, TOLD).flatMap((one) => thingOf(one) ?? []))];
-  const rests = [...new Set(instances.slice(0, TOLD).flatMap((one) => one.rests))].map(refOf);
+  const own = code === "interest_check" ? [check] : [];
+  const rests = [...new Set([...own, ...instances.flatMap((one) => one.rests)])].map(refOf);
   return {
     kind: FINDING,
     key,
     subject: { ...about, title: label },
-    instances: things.map(untitled),
+    instances: toldApart(instances).map(untitled),
     case: project === null ? null : { kind: "project", id: project },
     summary: said,
     detail: said,
@@ -108,10 +136,7 @@ function noticedItem(found: Found): Item<C.NoticedCode> {
       derivation: {
         shown: true,
         // What is overdue is told by itself: its due day is counted on the obligation, and stands there.
-        how:
-          code === "overdue_obligation"
-            ? said
-            : { code: "by_derivation", values: { derivation, denominator, false_alarms: falseAlarms } },
+        how: code === "overdue_obligation" ? said : derivedAs(found),
       },
     },
     door: doorOf(about, decideNoticed, askOfNoticed, holdHypothesis),

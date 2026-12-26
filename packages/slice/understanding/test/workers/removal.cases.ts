@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { followQuestion } from "@civicsmith/slice-steps";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { type ArgsOf, at, DAY, DUES, START, TIPS, type Who, type World } from "@civicsmith/world";
+import { type ArgsOf, aiIn, at, DAY, DUES, START, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { opened } from "@civicsmith/world/slice-inquiry";
 import {
@@ -26,7 +26,7 @@ import {
   understandingExpungedUnderHold,
   withdrawHypothesis,
 } from "../../contract.ts";
-import { held, idOf, instance, noticing, row, said, stated, understandingOf, world } from "./world.ts";
+import { held, idOf, instance, noticing, row, rowsOf, said, stated, understandingOf, world } from "./world.ts";
 
 const PAGE = { after: null, limit: 50 };
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
@@ -225,7 +225,8 @@ export const Cases = casesObject({
     w.clock.advance(1000);
     const was = (await wordsOn(w, id))[0]?.written.act ?? "";
     const next = { ...stated({ statement: said("Somebody was.") }), hypothesis: id, reason: said("Anew.") };
-    await w.done("ann", reviseHypothesis, { ...next, was });
+    assert.equal(await w.refused("ann", reviseHypothesis, { ...next, was }), "moved");
+    await w.done("ann", reviseHypothesis, { ...next, was: null });
     await w.settle();
     assert.deepEqual(kept(w), []);
     const now = await w.done("ann", readHypothesis, { hypothesis: id, ...PAGE });
@@ -245,6 +246,95 @@ export const Cases = casesObject({
     w.here.hold = false;
     await w.pass(2 * DAY);
     assert.deepEqual(kept(w), []);
+  },
+
+  // canon:343836 — A write over a stale base is never silently applied
+  "words expunged meanwhile are written back by no revision": async (state, env) => {
+    const w = world(state, env);
+    const question = await opened(w, "Who was paid for the lease?");
+    const statement = said(`The ${WORD} was paid.`);
+    const id = await held(w, question, { statement });
+    const was = (await wordsOn(w, id))[0]?.written.act ?? "";
+    await w.done("bo", expungeFromHypotheses, expunging({ acts: [was], proposals: [] }));
+    const again = { ...stated({ statement }), hypothesis: id, reason: said("Clearer.") };
+    assert.equal(await w.refused("ann", reviseHypothesis, { ...again, was }), "moved");
+    assert.deepEqual(kept(w), []);
+    // Whoever read that they are gone says something else.
+    const anew = { ...again, ...stated({ statement: said("Somebody was paid.") }) };
+    assert.equal(await w.refused("ann", reviseHypothesis, { ...anew, was: null }), "accepted");
+    assert.equal(await w.refused("ann", reviseHypothesis, { ...anew, was: null }), "moved");
+  },
+
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "the same words go from what a hidden project took up, and from what was taken up from an expunged document": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const question = await opened(w, "Who was paid for the lease?");
+    const tips = w.here.projects.get(TIPS);
+    assert.ok(tips);
+    tips.hidden = true;
+    const taking = { taken: { uptake: "as_proposed" }, acknowledged: [] } as const;
+    const shown = async (who: Who, hypothesis: string) =>
+      (await w.done(who, readHypothesis, { hypothesis, ...PAGE })).hypothesis.statement.words;
+    /** Has bo take up in the hidden project what cy, who isn't in it, proposed from another, and cy expunge that. */
+    const expunged = async (ground: Expunging["ground"]) => {
+      const id = await proposed(w, "cy", proposal(question, row(w, "paid"), { project: DUES }));
+      const { hypothesis } = await w.done("bo", takeUpHypothesis, { ...taking, proposal: id, project: TIPS });
+      assert.notEqual(await shown("bo", hypothesis.hypothesis), null);
+      await w.done("cy", expungeFromHypotheses, expunging({ acts: [], proposals: [id] }, { ground }));
+      return hypothesis.hypothesis;
+    };
+    assert.equal(await shown("bo", await expunged(UNLAWFUL)), null);
+    assert.deepEqual(kept(w), []);
+    // A hold on the hidden project keeps them there, told to nobody, and cy is told of neither.
+    w.here.hold = TIPS;
+    assert.equal(await shown("bo", await expunged(CONFIDENTIAL)), null);
+    assert.notDeepEqual(kept(w), []);
+    w.here.hold = false;
+    await w.pass(2 * DAY);
+    assert.deepEqual(kept(w), []);
+
+    // What was proposed out of a document is taken up without naming it, and goes with it all the same.
+    const { document } = await bring(w, "The Board approved the lease.\n");
+    const id = await proposed(w, "bo", proposal(question, document));
+    const { hypothesis } = await w.done("ann", takeUpHypothesis, { ...taking, proposal: id, project: null });
+    await w.done("ann", expungeDocument, { document, ground: UNLAWFUL, reason: "It may not be held." });
+    assert.equal(await shown("dee", hypothesis.hypothesis), null);
+    await w.settle();
+    assert.deepEqual(kept(w), []);
+  },
+
+  // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "a project purged takes what was proposed in it, and leaves whose a hypothesis taken up from it was": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    assert.equal(registerFalseAlarms(understandingOf(w), () => FALSE_ALARMS_MAX).ok, true);
+    const question = await opened(w, "Who was paid for the lease?");
+    const taking = { taken: { uptake: "as_proposed" }, acknowledged: [] } as const;
+    const id = await proposed(w, aiIn(DUES), proposal(question, row(w, "paid")));
+    const { hypothesis } = await w.done("dee", takeUpHypothesis, { ...taking, proposal: id, project: null });
+    // A member's own, which a member of the project alone took up, for it.
+    const teams = await proposed(w, "bo", proposal(question, row(w, "paid")));
+    await w.done("cy", takeUpHypothesis, { ...taking, proposal: teams, project: DUES });
+    w.here.projects.delete(DUES);
+    await w.pass(2 * DAY);
+    const now = await w.done("ann", readHypothesis, { hypothesis: hypothesis.hypothesis, ...PAGE });
+    assert.deepEqual(now.hypothesis.fromSystem, { proposal: id, taken: "as_proposed" });
+    const read = await w.done("ann", readHypothesisProposal, { proposal: id });
+    assert.deepEqual([read.proposed, read.decided.map(({ did }) => did)], [null, ["taken_up"]]);
+    // Nobody has taken the other up any more, so it is open again, and stands in no table that travels.
+    const other = await w.done("ann", readHypothesisProposal, { proposal: teams });
+    assert.deepEqual([other.proposed?.id, other.decided], [teams, []]);
+    assert.deepEqual(
+      w.keeps(UNDERSTANDING_PACKAGE, teams).filter((table) => !table.includes("offered")),
+      [],
+    );
   },
 
   // canon:arfayn — Purging one record item leaves its observations, withheld from every member
@@ -312,6 +402,11 @@ export const Cases = casesObject({
     const plain = await held(w, question);
     const weigh = { hypothesis: plain, weighed: { record: document }, why: null };
     await w.done("bo", sayBearing, { ...weigh, bears: "for" });
+    assert.deepEqual(resting(), [named, plain]);
+    // One that names what nobody outside sees is no matter to them, whatever can't be told of the rest it names.
+    const untold = row(w, "untold");
+    await held(w, question, { about: [{ record: untold }, ...about, { record: other }] });
+    rowsOf(w).set(untold, { limited: null, isUntold: true });
     assert.deepEqual(resting(), [named, plain]);
     // One withdrawn, and a judgment taken back, rest on nothing.
     await w.done("bo", sayBearing, { ...weigh, bears: null });

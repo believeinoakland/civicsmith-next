@@ -52,6 +52,7 @@ export class Look {
   readonly ctx: CallContext;
   #gone: ReadonlyMap<string, Instant> | null = null;
   readonly #seen = new Map<string, boolean>();
+  readonly #under = new Map<string, (id: string) => boolean>();
   constructor(state: State, ctx: CallContext) {
     this.state = state;
     this.ctx = ctx;
@@ -70,6 +71,10 @@ export class Look {
       return { ...at, held: "piece", address };
     }
     return NEVER_NAMED.test(asked.record) ? null : this.#held(asked.record);
+  }
+  /** What a finding rests on: anything held that the call may see, of whatever kind. */
+  rest(id: string): Named | null {
+    return this.#held(id);
   }
   #held(id: string): Named | null {
     const { entities, record } = this.state.given;
@@ -143,8 +148,11 @@ export class Look {
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   gone(named: Named): Instant | null {
     if (named.held !== "bundle" && named.held !== "piece") return null;
+    return this.#goneNow().get(named.record) ?? null;
+  }
+  #goneNow(): ReadonlyMap<string, Instant> {
     this.#gone ??= goneSince(this.state);
-    return this.#gone.get(named.record) ?? null;
+    return this.#gone;
   }
   /** Whether words written at an instant on something that names these are withheld, a document among them being gone. */
   withholds(at: Instant, named: readonly Named[]): boolean {
@@ -153,6 +161,34 @@ export class Look {
       return gone !== null && compareInstants(at, gone) <= 0;
     });
   }
+  /** The same of words on something noticed, which a document stands behind too that what it rests on was drawn from. */
+  withholdsNoticed(at: Instant, rests: readonly Named[]): boolean {
+    if (this.withholds(at, rests)) return true;
+    return [...this.#goneNow()].some(([document, gone]) => {
+      if (compareInstants(at, gone) > 0) return false;
+      const isUnder = this.#under.get(document) ?? restingOn(this.state, document);
+      this.#under.set(document, isUnder);
+      return rests.some(({ record }) => isUnder(record));
+    });
+  }
+}
+
+/** Whether something rests on a document, in whole or in part, as its owner tells, though the document is gone: how it
+ *  would stand were that limited says it. What its owner can't tell rests on none that is known. */
+export function restingOn(state: State, document: string): (id: string) => boolean {
+  const { everyProject, stands } = state.given;
+  const projects = everyProject() as readonly Id<string>[];
+  const how = stands({ documents: [document as Id<string>], within: projects, projects });
+  const told = new Map<string, boolean>();
+  return (id) => {
+    let rests = told.get(id);
+    if (rests === undefined) {
+      const stood = id === document ? "goes" : ENTITY.test(id) ? "apart" : how(id as Id<string>);
+      rests = stood === "goes" || stood === "loses";
+      told.set(id, rests);
+    }
+    return rests;
+  };
 }
 
 /** Whether a bundle named here was purged: the record says so where the purge ran, and in a copy put back, that it has

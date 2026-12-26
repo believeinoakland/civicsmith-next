@@ -4,6 +4,7 @@
 import type { Id, Instant, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
+import { arm } from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
   askHold,
@@ -14,10 +15,10 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type Judged, judgedOn, legsOf, standing, weighedSeen } from "./bearings.ts";
+import { type Judged, judgedOn, legsOf, standing, weighedSeen, whyOf } from "./bearings.ts";
 import { type ArgsOf, TEXT_MAX, UNDERSTANDING_PAGE_MAX } from "./declare.ts";
-import { hypothesisFor, standsNow } from "./hypotheses.ts";
-import { isPurged, Look } from "./named.ts";
+import { hypothesisFor, standsNow, writtenOf } from "./hypotheses.ts";
+import { isPurged, Look, restingOn } from "./named.ts";
 import { proposalFor } from "./proposals.ts";
 import { actRefused, nextPosition, type Part, positionRefused, runIn, type State } from "./state.ts";
 import {
@@ -26,6 +27,7 @@ import {
   DECISION,
   EXPUNGED,
   HYPOTHESIS,
+  LEFT,
   NAMED,
   OFFERED,
   SAID,
@@ -33,7 +35,7 @@ import {
   UNDER_HOLD,
   WORDS,
 } from "./tables.ts";
-import { type ActHeld, actHeld, writtenIn } from "./texts.ts";
+import { type ActHeld, actHeld } from "./texts.ts";
 import { accept, fact, fieldFact, limitOf, refuse, textJudged, textOrNull } from "./values.ts";
 
 // ---- every text kept ----
@@ -58,20 +60,25 @@ export async function hypothesisWordsRun(state: State, ctx: CallContext, args: A
   ]
     .sort((a, b) => b.act.n - a.act.n)
     .flatMap((one) => PARTS.filter((part) => part in one.act.wrote).map((part) => ({ ...one, part })));
-  const placeOf = ({ act, part }: Kept) => JSON.stringify([act.n, part]);
-  const from = after.value === null ? 0 : all.findIndex((one) => placeOf(one) === after.value) + 1;
-  const page = all.slice(from, from + limitOf(args.limit, UNDERSTANDING_PAGE_MAX));
+  // By what comes after a place, and not by what stood there, which the call may see no more.
+  const place = after.value === null ? null : (JSON.parse(after.value) as readonly [number, number]);
+  const placeOf = ({ act, part }: Kept) => [act.n, PARTS.indexOf(part)] as const;
+  const isAfter = ([n, part]: readonly [number, number]) =>
+    place === null || n < place[0] || (n === place[0] && part > place[1]);
+  const left = all.filter((one) => isAfter(placeOf(one)));
+  const page = left.slice(0, limitOf(args.limit, UNDERSTANDING_PAGE_MAX));
   const last = page.at(-1);
   return accept({
     items: page.map(({ act, bearing, part, stands }) => ({
       on: bearing === null ? ("hypothesis" as const) : ("bearing" as const),
       text: part,
-      written: writtenIn(look, act, part, bearing?.named ?? held.named) as C.Written,
+      written: (bearing === null ? writtenOf(look, held, act, part) : whyOf(look, bearing)) as C.Written,
       by: act.by,
       at: act.at,
       stands,
     })),
-    next: last !== undefined && from + page.length < all.length ? state.positionAt(list, placeOf(last)) : null,
+    next:
+      last !== undefined && page.length < left.length ? state.positionAt(list, JSON.stringify(placeOf(last))) : null,
   });
 }
 
@@ -97,6 +104,10 @@ const cutsOfProposal = (state: State, proposal: string, project: string | null):
 const cutsOfSaid = (state: State, act: string, project: string | null): readonly Cut[] =>
   state.rows(sql`SELECT act FROM ${SAID} WHERE act = ${act}`).map(() => ({ table: SAID, key: { act }, project }));
 
+/** Each once, wherever it was found. */
+const each = (cuts: readonly Cut[]): readonly Cut[] => [
+  ...new Map(cuts.map((one) => [JSON.stringify([one.table.name, one.key]), one])).values(),
+];
 /** The project for which all that goes was made, or `null`, by which it is said what a hold is asked of. */
 function madeFor(cuts: readonly Cut[]): string | null {
   const [first] = cuts;
@@ -173,8 +184,9 @@ export async function removeAsking<J extends Refused<string, object>>(
 /** The words of whatever names a thing, written until an instant: of a hypothesis, where any form of it names it; of
  *  what is judged to bear, by what it weighs; of every proposal; and what a finding decided on said that rests on it.
  *  With `isWithheld`, that nobody sees the thing any more, a hypothesis takes with it all that was said to bear on it,
- *  since nobody can name that either; without, a decision loses its reason too, which may repeat what the finding
- *  said. */
+ *  since nobody can name that either. Without, for a document that was expunged, what may repeat it goes too: the reason
+ *  of a decision; the words of a hypothesis taken up from such a proposal as it was proposed; and all this of a finding
+ *  that rests on something drawn from the document, though it names the document nowhere. */
 export function cutsNaming(state: State, record: string, until: Instant | null, isWithheld: boolean): readonly Cut[] {
   const isMatter = sql`SELECT DISTINCT a.hypothesis, h.project FROM ${NAMED} n JOIN ${ACT} a ON a.act = n.owner JOIN ${HYPOTHESIS} h ON h.hypothesis = a.hypothesis WHERE n.record = ${record} AND n.role IN ('from', 'to', 'about')`;
   const acts = new Map<string, string | null>();
@@ -189,24 +201,35 @@ export function cutsNaming(state: State, record: string, until: Instant | null, 
   );
   for (const { act, at, project } of weighing)
     if (until === null || String(at) <= until) acts.set(String(act), textOrNull(project));
-  const deciding = state
-    .rows(
-      sql`SELECT DISTINCT d.act, a.at, d.project FROM ${NAMED} n JOIN ${DECISION} d ON d.act = n.owner JOIN ${ACT} a ON a.act = d.act WHERE n.record = ${record}`,
+  const isUnder = isWithheld ? (id: string) => id === record : restingOn(state, record);
+  const behind = state
+    .rows(sql`SELECT DISTINCT n.record FROM ${NAMED} n JOIN ${DECISION} d ON d.act = n.owner`)
+    .map((row) => String(row.record))
+    .filter(isUnder);
+  const deciding = behind
+    .flatMap((one) =>
+      state.rows(
+        sql`SELECT DISTINCT d.act, a.at, d.project FROM ${NAMED} n JOIN ${DECISION} d ON d.act = n.owner JOIN ${ACT} a ON a.act = d.act WHERE n.record = ${one}`,
+      ),
     )
     .filter(({ at }) => until === null || String(at) <= until);
   const proposals = [TAKEN, OFFERED].flatMap(({ named, proposal }) =>
     state.rows(
-      sql`SELECT DISTINCT p.proposal, p.project FROM ${named} n JOIN ${proposal} p ON p.proposal = n.owner WHERE n.record = ${record}`,
+      sql`SELECT DISTINCT p.proposal FROM ${named} n JOIN ${proposal} p ON p.proposal = n.owner WHERE n.record = ${record}`,
     ),
   );
-  return [
+  return each([
     ...[...acts].flatMap(([act, project]) => cutsOfAct(state, act, project)),
     ...deciding.flatMap(({ act, project }) => [
       ...cutsOfSaid(state, String(act), textOrNull(project)),
       ...(isWithheld ? [] : cutsOfAct(state, String(act), textOrNull(project))),
     ]),
-    ...proposals.flatMap(({ project, proposal }) => cutsOfProposal(state, String(proposal), textOrNull(project))),
-  ];
+    ...proposals.flatMap(({ proposal }) => {
+      const { own, taken } = cutsShared(state, String(proposal));
+      const theirs = taken.filter(({ at }) => !isWithheld && (until === null || at <= until));
+      return [...own, ...theirs.flatMap(({ cuts }) => cuts)];
+    }),
+  ]);
 }
 
 // ---- a member's act ----
@@ -232,25 +255,91 @@ function cutsAsked(look: Look, asked: string): readonly Cut[] {
   }
   return cutsOfAct(state, act.act, held.project);
 }
-/** The other place where the same words show: a proposal taken up as it was proposed is the hypothesis' words too, each
- *  way, as far as the caller may see the other. */
-function sameWords(look: Look, acts: readonly string[], proposals: readonly string[]): readonly Cut[] {
-  const { state } = look;
-  const taken = (column: "act" | "proposal", id: string) =>
-    column === "act"
-      ? sql`SELECT d.proposal, d.hypothesis, a.act FROM ${DECIDED} d JOIN ${ACT} a ON a.hypothesis = d.hypothesis AND a.did = 'held' WHERE d.uptake = 'as_proposed' AND a.act = ${id}`
-      : sql`SELECT d.proposal, d.hypothesis, a.act FROM ${DECIDED} d JOIN ${ACT} a ON a.hypothesis = d.hypothesis AND a.did = 'held' WHERE d.uptake = 'as_proposed' AND d.proposal = ${id}`;
-  const from = acts
-    .flatMap((act) => state.rows(taken("act", act)))
-    .flatMap(({ proposal }) => {
-      const seen = proposalFor(look, proposal);
-      return seen === null ? [] : [seen];
-    });
-  const of = [...proposals, ...from.map(({ id }) => id)]
-    .flatMap((proposal) => state.rows(taken("proposal", proposal)))
-    .flatMap(({ act }) => cutsAsked(look, String(act)).filter(({ key }) => key.part === "statement"));
-  return [...from.flatMap(({ id, project }) => cutsOfProposal(state, id, project)), ...of];
+/** The proposals whose very words are among those of the acts named, each taken up as it was proposed by one of them. */
+const sharedWith = (state: State, acts: readonly string[]): readonly string[] =>
+  acts.flatMap((act) =>
+    state
+      .rows(
+        sql`SELECT d.proposal FROM ${DECIDED} d JOIN ${ACT} a ON a.hypothesis = d.hypothesis AND a.did = 'held' WHERE d.uptake = 'as_proposed' AND a.act = ${act}`,
+      )
+      .map(({ proposal }) => String(proposal)),
+  );
+/** Every place where a proposal's words still show: its own, and what each hypothesis said that was taken up from it as
+ *  it was proposed. */
+function cutsShared(state: State, proposal: string) {
+  const [own] = [TAKEN, OFFERED].flatMap((tables) =>
+    state.rows(sql`SELECT project FROM ${tables.proposal} WHERE proposal = ${proposal}`),
+  );
+  const taken = state.rows(
+    sql`SELECT a.act, a.at, h.project FROM ${DECIDED} d JOIN ${ACT} a ON a.hypothesis = d.hypothesis AND a.did = 'held' JOIN ${HYPOTHESIS} h ON h.hypothesis = d.hypothesis WHERE d.uptake = 'as_proposed' AND d.proposal = ${proposal}`,
+  );
+  return {
+    own: cutsOfProposal(state, proposal, textOrNull(own?.project)),
+    taken: taken.map(({ act, at, project }) => ({
+      act: String(act),
+      at: String(at),
+      cuts: cutsOfAct(state, String(act), textOrNull(project)).filter(({ key }) => key.part === "statement"),
+    })),
+  };
 }
+/** What of the same words the caller may see the place of, which goes in their act. */
+function sameWords(look: Look, acts: readonly string[], proposals: readonly string[]): readonly Cut[] {
+  const shared = [...new Set([...proposals, ...sharedWith(look.state, acts)])];
+  return shared.flatMap((proposal) => {
+    const { own, taken } = cutsShared(look.state, proposal);
+    const seen = taken.filter(({ act }) => cutsAsked(look, act).length > 0);
+    return [...(proposalFor(look, proposal) === null ? [] : own), ...seen.flatMap(({ cuts }) => cuts)];
+  });
+}
+/** Notes which of the proposals still show their words somewhere once a member's act removed what it could, so that they
+ *  are withheld there from then on, and go. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+function noteLeft(state: State, tx: Transaction, shared: Iterable<string>, ground: ExpungeGround, by: Actor): void {
+  for (const proposal of new Set(shared)) {
+    const { own, taken } = cutsShared(state, proposal);
+    if ([...own, ...taken.flatMap(({ cuts }) => cuts)].length === 0) continue;
+    const question = sql`SELECT question FROM ${TAKEN.proposal} WHERE proposal = ${proposal}`;
+    runIn(
+      tx,
+      sql`INSERT INTO ${LEFT} (proposal, question, ground, by_actor, tried) VALUES (${proposal}, ${String(runIn(tx, question)[0]?.question)}, ${JSON.stringify(ground)}, ${by}, NULL) ON CONFLICT (proposal) DO NOTHING`,
+    );
+  }
+}
+/** Removes what is left of words expunged elsewhere, each project's own as its own hold lets, and none waiting for
+ *  another; answers whether anything was due. */
+export async function removeLeft(state: State, isDue: (tried: string | null) => boolean): Promise<boolean> {
+  const due = state
+    .rows(sql`SELECT * FROM ${LEFT} ORDER BY proposal`)
+    .filter(({ tried }) => isDue(textOrNull(tried)))
+    .slice(0, LEFT_BATCH);
+  for (const row of due) {
+    const proposal = String(row.proposal);
+    const all = () => {
+      const { own, taken } = cutsShared(state, proposal);
+      return [...own, ...taken.flatMap(({ cuts }) => cuts)];
+    };
+    const as = {
+      ground: JSON.parse(String(row.ground)) as ExpungeGround,
+      by: String(row.by_actor) as Actor,
+      isWholeTeam: false,
+    };
+    for (const project of new Set(all().map((one) => one.project))) {
+      const judge = () => accept(all().filter((one) => one.project === project));
+      await removeAsking(state, null, as, judge, () => undefined);
+    }
+    state.transact(null, (tx) => {
+      runIn(
+        tx,
+        all().length === 0
+          ? sql`DELETE FROM ${LEFT} WHERE proposal = ${proposal}`
+          : sql`UPDATE ${LEFT} SET tried = ${state.instant()} WHERE proposal = ${proposal}`,
+      );
+      return accept(true);
+    });
+  }
+  return due.length > 0;
+}
+const LEFT_BATCH = 20;
 function cutsNamed(
   look: Look,
   { acts, proposals }: { readonly acts: readonly string[]; readonly proposals: readonly string[] },
@@ -271,7 +360,7 @@ function cutsNamed(
   }
   if (missing.length > 0) return refuse("nothing_there", { facts: missing });
   cuts.push(...sameWords(look, acts, proposals));
-  return accept([...new Map(cuts.map((one) => [JSON.stringify([one.table.name, one.key]), one])).values()]);
+  return accept(each(cuts));
 }
 /** Why a ground says too little, or names a kind of demand that no active profile lists. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -309,13 +398,20 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
     (tx, over, cuts) => {
       if (cuts.length === 0) return;
       const kept = [over, JSON.stringify(ground), args.reason.trim(), ctx.caller, state.instant()] as const;
+      if ("acts" in what) noteLeft(state, tx, [...what.proposals, ...sharedWith(state, what.acts)], ground, ctx.caller);
       runIn(
         tx,
         sql`INSERT INTO ${EXPUNGED} (project, ground, reason, by_actor, at) VALUES (${kept[0]}, ${kept[1]}, ${kept[2]}, ${kept[3]}, ${kept[4]})`,
       );
     },
   );
-  if (!isPurge) return done.ok ? accept({ expunged: true as const }) : done;
+  if (!isPurge) {
+    if (!done.ok) return done;
+    // What is left where the caller doesn't see it goes at once, or, where a hold there keeps it, by the consumer.
+    await removeLeft(state, (tried) => tried === null);
+    await arm(state.given.scheduler);
+    return accept({ expunged: true as const });
+  }
   // Neither a hold nor that there was nothing is told of something purged.
   if (done.ok || done.code === "hold_in_place" || done.code === "hold_unknown")
     return accept({ expunged: "not_said" as const });

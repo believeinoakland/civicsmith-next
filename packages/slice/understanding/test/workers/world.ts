@@ -124,8 +124,9 @@ const ROWS: PackageDeclaration<"meaning"> = {
   idKinds: [ROW],
   dependsOn: [],
 };
-/** A row held elsewhere: every set of projects any one of which, seen whole, shows it; `null`, that everybody sees it. */
-type RowHeld = { limited: readonly (readonly string[])[] | null };
+/** A row held elsewhere: every set of projects any one of which, seen whole, shows it; `null`, that everybody sees it;
+ *  and whether its owner can't tell how it stands with whoever sees none of some projects. */
+type RowHeld = { limited: readonly (readonly string[])[] | null; isUntold?: boolean };
 export const rowsOf = starter("test rows", (w) => {
   const rows = new Map<string, RowHeld>();
   value(
@@ -152,7 +153,8 @@ const rowsOutside =
   (w: World): OutsideReader =>
   ({ within }) =>
   (id) => {
-    const limited = rowsOf(w).get(id)?.limited ?? null;
+    const { isUntold = false, limited = null } = rowsOf(w).get(id) ?? {};
+    if (isUntold) return null;
     const isSeen =
       limited === null || limited.some((set) => set.every((one) => !(within as readonly string[]).includes(one)));
     return isSeen ? "apart" : "hidden";

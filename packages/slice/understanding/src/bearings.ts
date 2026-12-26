@@ -1,6 +1,7 @@
-// What bears for and against a hypothesis, in each member's judgment. A leg of the question and the thing that leg names
-// are one: `legsOf` says which, for what is judged now and for what was judged before.
-import type { Instant } from "@civicsmith/kernel-grammar";
+// What bears for and against a hypothesis, in each member's judgment. A leg of the question and the thing that leg is on
+// are one: `legsOf` says which, for what is judged now and for what was judged before, so that a judgment stays the
+// same one where its leg is withdrawn, moved to the other side or cited anew.
+import { canonicalJson, type Instant, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { LegRole, LegTarget } from "@civicsmith/slice-basis";
@@ -23,8 +24,8 @@ type Leg = {
   readonly seen: boolean;
   /** Whether it is in the live basis; one that only an accepted version holds is a leg of the question too. */
   readonly live: boolean;
-  /** What it rests on, as a thing named, or `null` where that is more than one record or passage. */
-  readonly thing: string | null;
+  /** What it is on, in the one spelling of a thing. */
+  readonly thing: string;
   readonly target: LegTarget;
 };
 /** Every leg a question holds that the call may be told of or not (`seen`): its live basis first, in the order cited. */
@@ -42,14 +43,17 @@ export function legsOf(look: Look, question: QuestionId): ReadonlyMap<string, Le
   }
 }
 const thingKey = ({ record, address }: Pick<Named, "record" | "address">): string => JSON.stringify([record, address]);
-/** The record or passage a leg is on, where it is on just one. */
-function thingOf(target: LegTarget): string | null {
+/** What a leg is on, whatever its role: the record or passage, where it is on just one; else a digest of its target. */
+function thingOf(target: LegTarget): string {
   const of = (record: string, address: string | null = null) => thingKey({ record, address });
   if (target.kind === "content") return of(target.document, target.address);
   if (target.kind === "inquiry") return of(target.inquiry);
   if (target.kind === "calculation") return of(target.calculation);
-  return target.kind === "standard" && target.portion === null ? of(target.norm) : null;
+  if (target.kind === "standard" && target.portion === null) return of(target.norm);
+  return sha256(canonicalJson(target as unknown as JsonValue));
 }
+/** Whether a thing is one record or passage, which can be told by itself once no leg is on it. */
+const isTellable = (thing: string): boolean => thing.startsWith("[");
 /** The ids a leg's target names, by which it is judged who may see it once the question holds it no longer. */
 function idsIn(target: LegTarget): readonly C.MatterAsked[] {
   if (target.kind === "content") return [{ piece: { document: target.document, address: target.address } }];
@@ -71,29 +75,29 @@ export type Judged = {
   /** The act by which the hypothesis said what it said then. */
   readonly form: string;
   readonly named: readonly NamedAs[];
-  /** What it weighs, spelled the one way: the leg, where the thing is one. */
+  /** What it weighs, spelled the one way: the leg, where the question has one on the thing; else the thing. */
   readonly on: string;
 };
 const LEG = "leg/";
-/** The one spelling of what is weighed: a thing that is a leg of the question is always the leg. */
-function spelled(legs: ReadonlyMap<string, Leg>, leg: string | null, thing: Named | undefined): string {
-  if (leg !== null || thing === undefined) return `${LEG}${leg}`;
-  const key = thingKey(thing);
-  const own = [...legs.values()].find((one) => one.thing === key);
-  return own === undefined ? key : `${LEG}${own.key}`;
+/** The one spelling of what is weighed: a thing that is a leg of the question is always the leg, a live one before one
+ *  that only an accepted version holds; and of two legs on one thing, that which was weighed. */
+function spelled(legs: ReadonlyMap<string, Leg>, leg: string | null, thing: string): string {
+  if (leg !== null && legs.get(leg)?.live === true) return `${LEG}${leg}`;
+  const own = [...legs.values()].find((one) => one.thing === thing);
+  return own === undefined ? thing : `${LEG}${own.key}`;
 }
 /** Every judgment ever written on a hypothesis, oldest first, whoever may see it. */
 export function judgedOn(state: State, legs: ReadonlyMap<string, Leg>, hypothesis: C.HypothesisId): readonly Judged[] {
   return state
     .rows(
-      sql`SELECT a.*, b.leg, b.bears, b.form FROM ${ACT} a JOIN ${BEARING} b ON b.act = a.act WHERE a.hypothesis = ${hypothesis} ORDER BY a.n`,
+      sql`SELECT a.*, b.leg, b.thing, b.bears, b.form FROM ${ACT} a JOIN ${BEARING} b ON b.act = a.act WHERE a.hypothesis = ${hypothesis} ORDER BY a.n`,
     )
     .map((row) => {
       const act = actIn(row);
       const named = namedBy(state, NAMED, act.act);
       const leg = textOrNull(row.leg);
       const bears = textOrNull(row.bears) as C.Bears | null;
-      return { act, leg, bears, form: String(row.form), named, on: spelled(legs, leg, named[0]) };
+      return { act, leg, bears, form: String(row.form), named, on: spelled(legs, leg, String(row.thing)) };
     });
 }
 /** The judgments that stand: each member's last on each thing, but where they took it back. */
@@ -109,8 +113,13 @@ export function weighedSeen(look: Look, legs: ReadonlyMap<string, Leg>, one: Jud
   const leg = one.on.startsWith(LEG) ? legs.get(one.on.slice(LEG.length)) : undefined;
   return leg === undefined ? one.named.every((thing) => look.sees(thing)) : leg.seen;
 }
+/** Whether what a judgment weighs can be told: a leg, or one record or passage. */
+const isToldOf = ({ on }: Judged): boolean => on.startsWith(LEG) || isTellable(on);
 const weighedOf = (one: Judged): C.Weighed =>
   one.on.startsWith(LEG) ? { leg: one.on.slice(LEG.length) as LegKey } : matterOf(one.named[0] as Named);
+/** Why something was judged to bear, as it may be shown. */
+export const whyOf = (look: Look, { act, named }: Judged): C.Written | null =>
+  writtenIn(look.state, act, "why", look.withholds(act.at, named));
 function bearingOf(look: Look, held: Held, one: Judged): C.Bearing {
   return {
     hypothesis: held.id,
@@ -118,7 +127,7 @@ function bearingOf(look: Look, held: Held, one: Judged): C.Bearing {
     bears: one.bears as C.Bears,
     by: one.act.by as Actor,
     at: one.act.at as Instant,
-    why: writtenIn(look, one.act, "why", one.named),
+    why: whyOf(look, one),
     beforeRevision: one.form !== standsNow(held).act.act,
   };
 }
@@ -138,11 +147,11 @@ export async function sayBearingRun(state: State, ctx: CallContext, args: ArgsOf
     if (!weighed.ok) return weighed;
     const why = wordingJudged(args.why, TEXT_MAX.reason, "why");
     if (!why.ok) return why;
-    const { leg, named, on } = weighed.value;
+    const { leg, named, on, thing } = weighed.value;
     const own = standing(judgedOn(state, legs, held.id)).some((one) => one.act.by === ctx.caller && one.on === on);
     // Nothing to take back leaves nothing to write.
     if (args.bears === null && !own) return accept({ bearing: null });
-    return accept(writeBearing(state, tx, ctx, held, { leg, named, bears: args.bears, why: why.value }));
+    return accept(writeBearing(state, tx, ctx, held, { leg, thing, named, bears: args.bears, why: why.value }));
   });
 }
 /** What is given to be weighed: a leg of the question that the call may see; or a thing it may see that is no leg. */
@@ -151,11 +160,14 @@ function weighedNow(look: Look, legs: ReadonlyMap<string, Leg>, asked: C.Weighed
   if ("leg" in asked) {
     leg = legs.get(asked.leg);
     if (leg === undefined || !leg.seen) return refuse("leg_unknown", { facts: [fact("leg", asked.leg)] });
+    leg = legs.get(spelled(legs, leg.key, leg.thing).slice(LEG.length)) ?? leg;
   } else {
     const thing = look.name(asked);
     if (thing === null) return refuse("matter_unknown", { facts: [fact("place", 0)] });
-    const on = spelled(legs, null, thing);
-    if (!on.startsWith(LEG)) return accept({ leg: null, on, named: [{ ...thing, role: "weighed" } as NamedAs] });
+    const key = thingKey(thing);
+    const on = spelled(legs, null, key);
+    if (!on.startsWith(LEG))
+      return accept({ leg: null, on, thing: key, named: [{ ...thing, role: "weighed" } as NamedAs] });
     leg = legs.get(on.slice(LEG.length)) as Leg;
   }
   // What can't be named by itself, as another team's finding, is limited to nobody once the question lets go of it.
@@ -163,7 +175,7 @@ function weighedNow(look: Look, legs: ReadonlyMap<string, Leg>, asked: C.Weighed
     const unnamed = { held: "row", record: "record" in asked ? asked.record : asked.piece.document } as const;
     return { ...(look.name(asked) ?? { ...unnamed, address: null, limited: [] }), role: "leg" };
   });
-  return accept({ leg: leg.key as string, on: `${LEG}${leg.key}`, named });
+  return accept({ leg: leg.key as string, on: `${LEG}${leg.key}`, thing: leg.thing, named });
 }
 function writeBearing(
   state: State,
@@ -172,6 +184,7 @@ function writeBearing(
   held: Held,
   said: {
     readonly leg: string | null;
+    readonly thing: string;
     readonly named: readonly NamedAs[];
     readonly bears: C.Bears | null;
     readonly why: Parameters<typeof writeAct>[3]["texts"]["why"] | null;
@@ -183,7 +196,7 @@ function writeBearing(
   const form = standsNow(held).act.act;
   runIn(
     tx,
-    sql`INSERT INTO ${BEARING} (act, leg, bears, form, bundle) VALUES (${act}, ${said.leg}, ${said.bears}, ${form}, ${question})`,
+    sql`INSERT INTO ${BEARING} (act, leg, thing, bears, form, bundle) VALUES (${act}, ${said.leg}, ${said.thing}, ${said.bears}, ${form}, ${question})`,
   );
   writeNamed(state, tx, NAMED, act, question, said.named);
   if (said.bears === null) return { bearing: null };
@@ -216,7 +229,7 @@ export async function sideBySideRun(state: State, ctx: CallContext, args: ArgsOf
   // The order in which each thing was first weighed, by the acts, which are numbered as they were written.
   const first = new Map<string, { readonly n: number; readonly one: Judged }>();
   const by = held.map((hypothesis) => {
-    const all = judgedOn(state, legs, hypothesis.id).filter((one) => weighedSeen(look, legs, one));
+    const all = judgedOn(state, legs, hypothesis.id).filter((one) => isToldOf(one) && weighedSeen(look, legs, one));
     for (const one of all) {
       const before = first.get(one.on);
       if (before === undefined || one.act.n < before.n) first.set(one.on, { n: one.act.n, one });
