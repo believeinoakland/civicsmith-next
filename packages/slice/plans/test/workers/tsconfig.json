@@ -418,6 +418,12 @@
     },
     {
       "path": "../../../../slice/escalation"
+    },
+    {
+      "path": "../../../../../tools/world-following"
+    },
+    {
+      "path": "../../../../../tools/world-standing-acts"
     }
   ]
 }

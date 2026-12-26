@@ -1,12 +1,20 @@
 // The world of this package's tests: what it rests on, started by the shared starters, and itself over it.
 import assert from "node:assert/strict";
-import { AUTHORITY_PACKAGE, projectMarks } from "@civicsmith/kernel-authority";
+import {
+  AUTHORITY_PACKAGE,
+  ownProjects,
+  type ProjectHistoryEntry,
+  participants,
+  projectHistory,
+  projectMarks,
+} from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { provideOp } from "@civicsmith/kernel-ops";
+import { type CallContext, provideOp } from "@civicsmith/kernel-ops";
 import type { ActionId } from "@civicsmith/slice-action";
+import { registerPlanReader } from "@civicsmith/slice-watches";
 import { ENTITIES_PACKAGE, registerEntityRows } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { type ArgsOf, world as begin, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { type ArgsOf, actor, world as begin, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { inquiriesOf } from "@civicsmith/world/slice-inquiry";
 import { calendarOf } from "@civicsmith/world/substrate-calendar";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
@@ -14,6 +22,8 @@ import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { determinationsOf, stancesOf } from "@civicsmith/world-actions";
+import { FOLLOWING_FAMILY_FORGETTERS } from "@civicsmith/world-following";
+import { STANDING_ACTS_FAMILY_FORGETTERS } from "@civicsmith/world-standing-acts";
 import {
   type Disposition,
   decideOptions,
@@ -23,36 +33,36 @@ import {
   type OptionShown,
   openPlan,
   type PhaseAsked,
+  PLAN_ITEMS,
   PLAN_TYPES,
   PLANS_PACKAGE,
   type PlanId,
   type PlanShown,
+  planReader,
+  readActionPlan,
+  recordReview,
   type ScenarioShown,
   startOption,
   startPlans,
   writeOption,
 } from "../../contract.ts";
-import { actOn, type Working } from "../../src/acting.ts";
-import { settleReviewed } from "../../src/marks.ts";
-import { planShown } from "../../src/shown.ts";
-import { doorOf } from "../../src/sight.ts";
-import { State } from "../../src/state.ts";
 import { breathe } from "./deeds.ts";
-import { absent, actionsOf, datesOf, escalationsOf, filingsOf, holdsOf } from "./family.ts";
+import { actionsOf, datesOf, escalationsOf, filingsOf, holdsOf, journalOf, watchesOf } from "./family.ts";
 
 export const plansOf = starter("slice-plans", (w: World) => {
   const own = w.holds(PLANS_PACKAGE);
   const { authority } = w;
   value(registerEntityRows(entitiesOf(w), w.holds(ENTITIES_PACKAGE).record()));
-  return value(
+  const watches = watchesOf(w);
+  const plans = value(
     startPlans({
       store: own.store,
       ops: own.ops,
       record: own.record(PLAN_TYPES),
       scheduler: own.scheduler,
-      items: absent("the kinds of item"),
+      items: own.items(PLAN_ITEMS),
       stances: stancesOf(w),
-      journal: absent("slice/project-journal"),
+      journal: journalOf(w).journal,
       actions: actionsOf(w),
       dates: datesOf(w),
       holds: holdsOf(w),
@@ -60,7 +70,7 @@ export const plansOf = starter("slice-plans", (w: World) => {
       escalations: escalationsOf(w),
       filings: filingsOf(w),
       inquiries: inquiriesOf(w),
-      watches: absent("slice/watches"),
+      watches,
       obligations: obligationsOf(w),
       norms: normsOf(w),
       time: timeOf(w),
@@ -79,28 +89,54 @@ export const plansOf = starter("slice-plans", (w: World) => {
       randomness: w.randomness,
     }),
   );
+  value(registerPlanReader(watches, planReader(plans)));
+  return plans;
 });
 
-/** The kinds of work each project declares, which authority's own read tells. This stands in for it, since the world
- *  starts no authority. */
-const marksOf = starter("the marks of projects", (w: World) =>
-  value(
-    provideOp(
-      w.holds(AUTHORITY_PACKAGE).ops,
-      projectMarks,
-      async (_ctx, { project }) => ({
-        ok: true as const,
-        value: { project, counselMatter: false, kinds: ["fixing"] as const, stake: null, history: [] },
-      }),
-      null,
-      null,
-    ),
-  ),
-);
+/** Authority's own reads of a project, of who took part in it and of the caller. These stand in for them, since the
+ *  world starts no authority: a test says who left in `left`. */
+export const authorityOf = starter("the reads of authority", (w: World) => {
+  const { ops } = w.holds(AUTHORITY_PACKAGE);
+  const left = new Map<string, readonly ProjectHistoryEntry[]>();
+  const of = (project: string) => w.here.projects.get(project);
+  const told = <T>(answer: T) => ({ ok: true as const, value: answer });
+  const marks = { counselMatter: false, kinds: ["fixing"] as const, stake: null, history: [] };
+  value(provideOp(ops, projectMarks, async (_ctx, { project }) => told({ project, ...marks }), null, null));
+  value(provideOp(ops, projectHistory, async (_ctx, { project }) => told(left.get(project) ?? []), null, null));
+  const parts = async (_ctx: unknown, { project }: { readonly project: string }) =>
+    told(
+      [...(of(project)?.owners ?? []), ...(of(project)?.joined ?? [])].map((member) => ({
+        ...{ member: actor(member), owner: of(project)?.owners.has(member) === true, joined: true, leaving: null },
+      })),
+    );
+  value(provideOp(ops, participants, parts, null, null));
+  const projects = async (ctx: CallContext) =>
+    told(
+      [...w.here.projects].flatMap(([project, one]) =>
+        one.owners.has(ctx.caller) || one.joined.has(ctx.caller)
+          ? [
+              {
+                ...{
+                  project,
+                  name: `The project ${project.slice(-1)}`,
+                  administrator: false,
+                  sight: null,
+                  active: true,
+                },
+                position: one.owners.has(ctx.caller) ? ("owner" as const) : ("joined" as const),
+              },
+            ]
+          : [],
+      ) as never,
+    );
+  value(provideOp(ops, ownProjects, projects, null, null));
+  return { left };
+});
 export function world(state: DurableObjectState, env: CasesEnv): World {
-  const w = begin(state, env, { jurisdiction: "test-port-ellery" });
+  const forgetters = [...STANDING_ACTS_FAMILY_FORGETTERS, ...FOLLOWING_FAMILY_FORGETTERS];
+  const w = begin(state, env, { jurisdiction: "test-port-ellery", standsBehind: true, forgetters });
   plansOf(w);
-  marksOf(w);
+  authorityOf(w);
   return w;
 }
 
@@ -134,12 +170,9 @@ export const opening = ({
 export const opens = async (w: World, given: Parameters<typeof opening>[0], who: Who = "ann") =>
   w.done(who, openPlan, opening(given));
 
-/** A plan as a member reads it. It stands in for `readActionPlan`. */
-export async function reads(w: World, plan: string, who: Who = "ann"): Promise<PlanShown> {
-  const door = doorOf(State.of(plansOf(w)), await w.as(who), plan);
-  assert.ok(door);
-  return planShown(door);
-}
+/** A plan as a member reads it. */
+export const reads = async (w: World, plan: string, who: Who = "ann"): Promise<PlanShown> =>
+  (await w.done(who, readActionPlan, { plan })).plan;
 
 // ---- options ----
 
@@ -217,17 +250,11 @@ export async function started(
   await breathe();
   return (await w.done("ann", startOption, await starting(w, plan, id, to, says))).action;
 }
-/** A member looks the plan over as they read it, or as it read before. It stands in for `recordReview` as far as that
- *  settles marks, until that op has its code. */
-export async function reviews(w: World, plan: string, over: string | null = null, who: Who = "ann"): Promise<void> {
+/** A member looks the plan over as they read it, or as it read before. */
+export async function reviews(w: World, plan: string, over: string | null = null, who: Who = "ann") {
+  await breathe();
   const seen = over ?? (await reads(w, plan, who)).seen;
-  const write = ({ tx, door, stillSo, begin }: Working) => {
-    const act = begin();
-    const review = act.done("reviewed", { on: null, said: {}, why: act.write("decided", words("We go on.")) });
-    if (stillSo) settleReviewed(tx, door, review);
-    return { ok: true as const, value: true };
-  };
-  value(await actOn(State.of(plansOf(w)), await w.as(who), { plan, seen, overStale: true, write }));
+  return (await w.done(who, recordReview, { plan, seen, decided: words("We go on.") })).review;
 }
 
 // ---- scenarios ----

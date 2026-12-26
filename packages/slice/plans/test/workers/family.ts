@@ -28,14 +28,24 @@ import {
   LITIGATION_HOLDS_PACKAGE,
   startLitigationHolds,
 } from "@civicsmith/slice-litigation-holds";
+import {
+  PROJECT_JOURNAL_ITEMS,
+  PROJECT_JOURNAL_PACKAGE,
+  PROJECT_JOURNAL_TYPES,
+  startProjectJournal,
+} from "@civicsmith/slice-project-journal";
 import { registerOwnActs } from "@civicsmith/slice-success-records";
 import { registerTriggerSource } from "@civicsmith/substrate-obligations";
-import { actor, starter, value } from "@civicsmith/world";
-import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
+import { actor, at, START, starter, value, type World } from "@civicsmith/world";
+import { acquiringOf, interpretingOf, textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { captureFamilyOf } from "@civicsmith/world/intake-capture";
+import { fetchingOf } from "@civicsmith/world/intake-fetch";
+import { safetyOf } from "@civicsmith/world/intake-file-safety";
+import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { biasOf } from "@civicsmith/world/slice-bias";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { citingOf, inquiriesOf, openerOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
+import { looksOf } from "@civicsmith/world/slice-looks";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { analysisOf } from "@civicsmith/world/substrate-analysis";
 import { calendarOf } from "@civicsmith/world/substrate-calendar";
@@ -46,6 +56,8 @@ import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { determinationsOf, docketOf, importingOf, stancesOf, stepsOf, successesOf } from "@civicsmith/world-actions";
 import { publicReadOf } from "@civicsmith/world-drafts";
+import { startFollowingFamily } from "@civicsmith/world-following";
+import { startStandingActsFamily } from "@civicsmith/world-standing-acts";
 
 /** A handle of a package this world doesn't start yet: whoever asks anything of it is told so. */
 export const absent = <T>(what: string): T =>
@@ -237,6 +249,67 @@ export const filingsOf = starter("slice-filings", (w) => {
       whole: w.whole,
       clock: w.clock,
       randomness: w.randomness,
+    }),
+  );
+});
+
+const ZONE = () => "America/Los_Angeles";
+/** What fetches by itself and what members follow, over what the world captures: no test here follows anything. */
+const standingOf = starter("slice-operations", (w) =>
+  startStandingActsFamily({
+    ...heldIn(w),
+    capture: captureFamilyOf(w),
+    acquisition: { text: textKeepingOf(w), interpreting: interpretingOf(w) },
+    ...{ fetching: fetchingOf(w), safety: safetyOf(w), provenance: provenanceOf(w), looks: looksOf(w) },
+    ...{ contribute: w.authority.contribute, position: w.authority.position, owners: w.authority.owners },
+    ...{ custody: administered, activeMember: w.authority.activeMember, demandKnown: w.demandKnown },
+    ...{ zone: ZONE, clock: w.clock },
+  }),
+);
+const heldIn = (w: World) =>
+  ({
+    holds: (of: Declared) => w.holds(of),
+    recordOf: (of: Declared, bundles: never) => w.holds(of).record(bundles),
+    workOf: (of: Declared, kinds: never) => w.holds(of).work(kinds),
+    itemsOf: (of: Declared, kinds: never) => w.holds(of).items(kinds),
+  }) as unknown as Pick<
+    Parameters<typeof startFollowingFamily>[0] & Parameters<typeof startStandingActsFamily>[0],
+    "holds" | "recordOf" | "workOf" | "itemsOf"
+  >;
+type Declared = Parameters<World["holds"]>[0];
+export const watchesOf = starter("slice-watches", (w) => {
+  const { authority } = w;
+  return startFollowingFamily({
+    ...heldIn(w),
+    capture: captureFamilyOf(w),
+    acquisition: { text: textKeepingOf(w), acquiring: acquiringOf(w) },
+    standingActs: standingOf(w),
+    ...{ fetching: fetchingOf(w), safety: safetyOf(w), provenance: provenanceOf(w), looks: looksOf(w) },
+    ...{ entities: entitiesOf(w), time: timeOf(w), calendar: calendarOf(w), norms: normsOf(w) },
+    ...{ obligations: obligationsOf(w), view: () => w.jurisdiction().view as never, zone: ZONE },
+    ...{ contribute: authority.contribute, position: authority.position, joined: authority.joined },
+    ...{ owners: authority.owners, activeProject: authority.activeProject, custody: administered },
+    ...{ activeMember: authority.activeMember, demandKnown: w.demandKnown, hidden: authority.hidden },
+    ...{ everyProject: authority.everyProject, whole: w.whole, clock: w.clock, randomness: w.randomness },
+  }).watches;
+});
+/** The journal of a project, for its milestones alone: nothing is found, understood or set running by it here. */
+export const journalOf = starter("slice-project-journal", (w) => {
+  const own = w.holds(PROJECT_JOURNAL_PACKAGE);
+  const { authority } = w;
+  return value(
+    startProjectJournal({
+      ...{ store: own.store as never, ops: own.ops, scheduler: own.scheduler },
+      record: own.record(PROJECT_JOURNAL_TYPES),
+      items: own.items(PROJECT_JOURNAL_ITEMS),
+      ...{ stances: stancesOf(w), inquiries: inquiriesOf(w), steps: stepsOf(w), contents: contentsOf(w) },
+      ...{ understanding: absent("slice/understanding"), finding: absent("slice/find"), acts: standingOf(w).acts },
+      ...{ entities: entitiesOf(w), contribute: authority.contribute, joined: authority.joined },
+      joinedSince: (project, member) => (authority.joined(project, member) ? at(START) : null),
+      lastJoined: () => at(START),
+      ...{ owners: authority.owners, activeMember: authority.activeMember, ownMatter: authority.ownMatter },
+      ...{ everyProject: authority.everyProject, jurisdiction: w.jurisdiction, clock: w.clock },
+      ...{ randomness: w.randomness, whole: w.whole },
     }),
   );
 });
