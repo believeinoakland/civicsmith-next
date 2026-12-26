@@ -107,7 +107,11 @@ function noticedItem(found: Found): Item<C.NoticedCode> {
       rests: rests.length === 0 ? [about] : rests,
       derivation: {
         shown: true,
-        how: { code: "by_derivation", values: { derivation, denominator, false_alarms: falseAlarms } },
+        // What is overdue is told by itself: its due day is counted on the obligation, and stands there.
+        how:
+          code === "overdue_obligation"
+            ? said
+            : { code: "by_derivation", values: { derivation, denominator, false_alarms: falseAlarms } },
       },
     },
     door: doorOf(about, decideNoticed, askOfNoticed, holdHypothesis),

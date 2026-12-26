@@ -283,6 +283,9 @@ importers:
       '@civicsmith/slice-sweeps':
         specifier: workspace:*
         version: link:../../slice/sweeps
+      '@civicsmith/slice-understanding':
+        specifier: workspace:*
+        version: link:../../slice/understanding
       '@civicsmith/slice-watches':
         specifier: workspace:*
         version: link:../../slice/watches

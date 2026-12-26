@@ -1188,7 +1188,9 @@ export const registerNoticedSource: (
 
 // ---- what members are told ----
 
-/** What an item about something noticed says: from what kind of source it comes; and how it was derived. */
+/** What an item about something noticed says: from what kind of source it comes, with what the `check` is called and the
+ *  `count` of its instances; and how it was derived, with the `derivation`, the `denominator` and the `false_alarms`,
+ *  either of the last two `null` where its source gives none. What is overdue says its source alone. */
 export type NoticedCode =
   | "money_detector"
   | "interest_check"
@@ -1197,8 +1199,8 @@ export type NoticedCode =
   | "registered"
   | "by_derivation"
   | "date_untold";
-/** What an item about a hypothesis of the system's says: what kind it is; and that it was worked out from what the
- *  record holds. */
+/** What an item about a hypothesis of the system's says: what kind it is, with its `statement`; and that it was worked
+ *  out from what the record holds, with `how` and the `false_alarms`. */
 export type HypothesisOfferedCode = HypothesisKind | "worked_out_from";
 
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each names only
