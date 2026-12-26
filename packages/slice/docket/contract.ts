@@ -135,14 +135,23 @@ import type {
 } from "@civicsmith/slice-public-docket";
 import type { Publication } from "@civicsmith/slice-publication";
 import type { Renditions } from "@civicsmith/slice-renditions";
+import { DOCKET_PAGE_MAX as DOCKET_PAGE_MAXImpl, DOCKET_TEXT_MAX as DOCKET_TEXT_MAXImpl } from "./src/bounds.ts";
 import {
+  arrivalsToName as arrivalsToNameImpl,
   DOCKET_PACKAGE as DOCKET_PACKAGEImpl,
-  DOCKET_PAGE_MAX as DOCKET_PAGE_MAXImpl,
-  DOCKET_TEXT_MAX as DOCKET_TEXT_MAXImpl,
   FILING_ID as FILING_IDImpl,
+  fileToDocket as fileToDocketImpl,
 } from "./src/declare.ts";
+import {
+  fileFor as fileForImpl,
+  filingOfItem as filingOfItemImpl,
+  foreseeFiling as foreseeFilingImpl,
+  judgeOutline as judgeOutlineImpl,
+  subjectsNamed as subjectsNamedImpl,
+} from "./src/filing.ts";
 import { later } from "./src/later.ts";
 import { DOCKET_READINGS as DOCKET_READINGSImpl } from "./src/readings.ts";
+import { startDocket as startDocketImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -217,7 +226,7 @@ export type DocketStart = {
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
 export const startDocket: (
   start: DocketStart,
-) => Outcome<Docket, OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch> = later("startDocket");
+) => Outcome<Docket, OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch> = startDocketImpl;
 
 // ---- shared by the ops ----
 
@@ -400,7 +409,7 @@ export type NoStanding = "no_standing";
 export const subjectsNamed: (
   docket: Docket,
   edition: EditionRef,
-) => Outcome<readonly string[], CaseUnknown | EditionUnknown> = later("subjectsNamed");
+) => Outcome<readonly string[], CaseUnknown | EditionUnknown> = subjectsNamedImpl;
 
 /** A response or a statement of the subject's, or of someone with the subject's rights, is listed in public, and never
  *  kept to the record alone. */
@@ -468,7 +477,7 @@ export const arrivalsToName: Op<
   { readonly arrivals: readonly ArrivalShown[]; readonly whole: boolean },
   ArgumentsMalformed | NotASession | DocumentUnknown,
   "look"
-> = later("arrivalsToName");
+> = arrivalsToNameImpl;
 
 /** Why a filing is refused for what it states: its form alone, never whether it is right. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
@@ -508,7 +517,7 @@ export const fileToDocket: Op<
   Filed,
   ArgumentsMalformed | NotASession | CapabilityMissing | NotFiled,
   "authored"
-> = later("fileToDocket");
+> = fileToDocketImpl;
 
 // ---- a filing judged before it is made, for the packages that make one ----
 
@@ -542,7 +551,7 @@ export const foreseeFiling: (
   docket: Docket,
   ctx: CallContext,
   filing: FilingToMake,
-) => Promise<Outcome<FilingForeseen, NotASession | CapabilityMissing | NotFiled>> = later("foreseeFiling");
+) => Promise<Outcome<FilingForeseen, NotASession | CapabilityMissing | NotFiled>> = foreseeFilingImpl;
 
 /** Takes the handle, the open transaction of a package of the meaning scope, which it joins, the context of the same
  *  call and the filing foreseen in it, and files that, in the commit of the caller's own act; or refuses, and that
@@ -568,7 +577,7 @@ export const fileFor: (
   tx: Transaction,
   ctx: CallContext,
   foreseen: FilingForeseen,
-) => Outcome<Filed, NotASession | CapabilityMissing | NotFiled> = later("fileFor");
+) => Outcome<Filed, NotASession | CapabilityMissing | NotFiled> = fileForImpl;
 
 /** What may be judged of a filing before it can be foreseen: all that a member states of it, while there is no document
  *  yet; or, of an outside response nobody has stated, the case, the edition, what it is and from whom. With the
@@ -594,7 +603,7 @@ export const judgeOutline: (
   docket: Docket,
   ctx: CallContext,
   outline: FilingOutline,
-) => Outcome<true, StatedRefused | FiledAlready> = later("judgeOutline");
+) => Outcome<true, StatedRefused | FiledAlready> = judgeOutlineImpl;
 
 /** Takes the handle, a call's context and an inbox item, and returns the filing it was first filed as, with how that
  *  stands and the day its sender withdrew it, as `FilingShown` has it, or `null` for none; or refuses where that is one
@@ -605,7 +614,7 @@ export const filingOfItem: (
   docket: Docket,
   ctx: CallContext,
   item: Id<string>,
-) => Outcome<(Filed & { readonly withdrawn: EntryDay | null }) | null, FilingUnknown> = later("filingOfItem");
+) => Outcome<(Filed & { readonly withdrawn: EntryDay | null }) | null, FilingUnknown> = filingOfItemImpl;
 
 // ---- a filing as members see it ----
 
@@ -1222,8 +1231,9 @@ export const registerFilingExpunged: (
 
 /** Takes what is to go, the ground and why, and removes it for good, leaving that it was done, on what ground, by whom
  *  and when, and of a filing why, which stays and is told to whoever may read the filing: so the reason repeats nothing
- *  of what goes, and one that begins with a web address is refused (`TextMalformed`). Of a filing it takes every other word, those the caller isn't told too. A filing keeps its id, its
- *  case, its edition, its kind and how it stood; and of what it stated only whether it was from the subject, a holder
+ *  of what goes, and one that begins with a web address is refused (`TextMalformed`). Of a filing it takes every other
+ *  word, those the caller isn't told too. A filing keeps its id, its case, its edition, its kind and how it stood; and
+ *  of what it stated only whether it was from the subject, a holder
  *  or another, never the name, the day it came and the arrival it came by, by which a withdrawal of its sender's is
  *  still known, where it was to go, and whether it contested the edition. One not yet settled can then only be stated
  *  anew, taken back or, where it was not kept to the record alone, declined as `expunged`, but for a response whose
