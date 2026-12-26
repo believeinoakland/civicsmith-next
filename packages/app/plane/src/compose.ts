@@ -202,6 +202,7 @@ import {
   ACTION_TYPES,
   actionsResting,
   actionTimeline,
+  noneExistsReader,
   ownActsReader,
   ownSendingCheck,
   requestsPursued,
@@ -403,6 +404,7 @@ import {
   PROJECTS_TYPES,
   projectPurposeWords,
   restingReader as projectsResting,
+  registerNoneExists,
   stakeWatcher,
   standingReader,
   startProjects,
@@ -2365,6 +2367,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerProjectFacts(bringingIn, factsReader(pursued)));
   kept(registerOpenGaps(aspiring, openGapReader(pursued)));
   kept(registerPursuitSource(aspiring, "projects", measurements(pursued)));
+  kept(registerNoneExists(pursued, noneExistsReader(actions)));
   kept(registerAuthority(looks, "objective", objectiveReader(pursued)));
   kept(registerStakeWatcher(projects, stakeWatcher(pursued)));
   kept(registerStandingQuestions(watches, standingWatches(standing)));
