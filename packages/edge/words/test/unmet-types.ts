@@ -1163,6 +1163,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "WorkProductKindMalformed",
     ],
   },
+  "slice/case-checks": {
+    starting: ["DeterminationsRegistered", "OutwardActsRegistered", "RegistrationRefused"],
+    names: ["CheckedLine", "CheckRow", "CheckTable", "MoveTold"],
+  },
   "slice/case-document": {
     between_packages: ["CaseFormatUnknown", "CaseMalformed", "CaseMethodUnknown", "CasePageDiffers", "CaseTooLarge"],
     names: ["Moments"],

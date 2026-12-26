@@ -398,6 +398,10 @@ export const ACTS = {
     "Leave this out of the case",
     "The case doesn't show it. The record keeps it, and you can put it back.",
   ],
+  acknowledge_for_case: [
+    "Say that you know of it",
+    "Of a contradiction, or a document that nothing confirms, the case says that you know, with your reason where you gave one. If it changes, you are asked again.",
+  ],
   say_how_they_know: ["Save", "The case says this of how the source came to learn it."],
   ask_for_drafting: ["Ask for a draft", "Members see your request among the work to be done."],
   comment_on_case_draft: ["Comment", "Members of the project can read it. It can't be changed afterwards."],
@@ -1271,6 +1275,10 @@ export const WARNED_ACTS = {
   ready_evidence: [
     "Ask again for what is missing",
     "Outside services are asked for a timestamp, and for an archive's copy where one was wanted. They are sent a fingerprint, or the page's address.",
+  ],
+  expunge_from_checks: [
+    "Remove this reason for good",
+    "It is destroyed, and a case prepared with it has to be prepared again, once an owner gives another. An edition already published doesn't change. This can never be undone.",
   ],
   expunge_from_evidence: [
     "Remove these words for good",

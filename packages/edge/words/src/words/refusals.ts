@@ -31,6 +31,7 @@ import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as AiUse from "@civicsmith/slice-ai-use";
 import type * as Aspirations from "@civicsmith/slice-aspirations";
 import type * as Bias from "@civicsmith/slice-bias";
+import type * as CaseChecks from "@civicsmith/slice-case-checks";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
 import type * as CaseEvidence from "@civicsmith/slice-case-evidence";
 import type * as Citing from "@civicsmith/slice-citing";
@@ -137,6 +138,7 @@ type OfOps =
   | RefusedBy<typeof AiUse>
   | RefusedBy<typeof Bias>
   | RefusedBy<typeof CaseDrafts>
+  | RefusedBy<typeof CaseChecks>
   | RefusedBy<typeof CaseEvidence>
   | RefusedBy<typeof Citing>
   | RefusedBy<typeof Content>
@@ -839,6 +841,10 @@ export const REFUSALS = {
   ],
   not_administrator: ["This member is not an administrator.", "There is nothing more to do."],
   not_an_administrator: ["Only an administrator of your team can do this.", "Ask an administrator."],
+  not_asked_again: [
+    "Nobody has asked again for what would confirm this document.",
+    "Ask for it again first. If it is still missing, say why the case relies on it.",
+  ],
   not_an_owner: ["Only an owner of the project can do this.", "Ask one of the project's owners."],
   not_in_project: [
     "This member does not take part in the project, or is not one of its owners.",
@@ -3487,6 +3493,9 @@ export const OWNERS_REFUSALS = {
   "case-drafts": {
     entry_unknown: ["That list has no such entry.", "Read the draft again and choose an entry it has."],
   },
+  "case-checks": {
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   "case-evidence": {
     text_malformed: REASON_TEXT_MALFORMED,
   },
@@ -3797,6 +3806,7 @@ export const OWNERS_REFUSALS = {
   calendar: OwnRefusals<typeof Calendar>;
   capture: OwnRefusals<typeof Capture>;
   "case-drafts": OwnRefusals<typeof CaseDrafts>;
+  "case-checks": OwnRefusals<typeof CaseChecks>;
   "case-evidence": OwnRefusals<typeof CaseEvidence>;
   citing: OwnRefusals<typeof Citing>;
   content: OwnRefusals<typeof Content>;

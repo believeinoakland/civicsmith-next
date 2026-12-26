@@ -224,3 +224,14 @@ export const draftsExpungedUnderHold: typeof C.draftsExpungedUnderHold = (copies
   }));
   return { expunged, next: expunged.at(-1)?.position ?? after };
 };
+
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const saidExpunged: typeof C.saidExpunged = (copies, project, { comments, grants }) => {
+  const shelf = CopiesState.of(copies).shelf(project);
+  const stands = (row: Row | null): boolean => row !== null && row.removed === null;
+  return !(
+    comments.every((id) =>
+      stands(shelf.row(sql`SELECT removed FROM ${COMMENT} WHERE project = ${project} AND comment = ${id}`)),
+    ) && grants.every((id) => stands(grantRow(shelf, id)))
+  );
+};

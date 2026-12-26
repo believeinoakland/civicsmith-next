@@ -167,6 +167,9 @@
       "path": "../../slice/case-drafts"
     },
     {
+      "path": "../../slice/case-checks"
+    },
+    {
       "path": "../../slice/case-evidence"
     },
     {

@@ -111,6 +111,7 @@ import {
   registerKeepAway,
   requestsAnsweredReader,
   requestsWaitingReader,
+  stakeReader,
   startAuthority,
 } from "@civicsmith/kernel-authority";
 import {
@@ -224,6 +225,12 @@ import {
   registerWorkProducts,
   startBias,
 } from "@civicsmith/slice-bias";
+import {
+  CASE_CHECKS_PACKAGE,
+  registerDeterminations,
+  registerOutwardActs,
+  startCaseChecks,
+} from "@civicsmith/slice-case-checks";
 import {
   CASE_DRAFTS_PACKAGE,
   type CaseDrafts,
@@ -1350,7 +1357,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(startLaw(opsOf(LAW_PACKAGE), norms, jurisdiction));
-  kept(startStandards(opsOf(STANDARDS_PACKAGE), norms, bindings));
+  const standards = kept(startStandards(opsOf(STANDARDS_PACKAGE), norms, bindings));
   const judgments = kept(
     startJudgments({
       ...holds(JUDGMENTS_PACKAGE),
@@ -2056,6 +2063,44 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       everyProject,
     }),
   );
+  const checking = kept(
+    startCaseChecks({
+      ...holds(CASE_CHECKS_PACKAGE),
+      ...common,
+      ...{ withholding, safety, text, sources, provenance, contents, renditions, registers, looks },
+      ...{ entities, organisations, ties, time, money, analysis, norms, bindings, standards, obligations },
+      ...{ evidencing, stances, inquiries, reading, contradictions, importing, network, bias },
+      caseDrafts: drafts,
+      copies: reviewCopies,
+      docketSigning: signing,
+      docket: publicDocket,
+      publication,
+      publicRead,
+      stake: stakeReader(projects),
+      team,
+    }),
+  );
+  // Until the packages that keep a team's outward acts and its determinations are here, there are none of either.
+  const unmoved = () => ({ moved: false, expunged: false, next: "0" });
+  const unseen = (_ctx: unknown, _project: unknown, named: readonly unknown[]) => named.map(() => false);
+  kept(
+    registerOutwardActs(checking, {
+      read: () => ({ acts: [], risk: "undetermined" }),
+      sees: unseen,
+      movedAfter: unmoved,
+    }),
+  );
+  kept(
+    registerDeterminations(checking, {
+      read: async () => ({
+        ...{ determinations: [], outcomes: [], undetermined: [], ended: [], waiting: [], carried: [], drafted: [] },
+        unseen: false,
+      }),
+      sees: unseen,
+      published: () => undefined,
+      movedAfter: unmoved,
+    }),
+  );
   const guides = kept(
     startGuides({
       ...holds(GUIDES_PACKAGE),
@@ -2318,6 +2363,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     determining,
     successes,
     evidencing,
+    checking,
     journal,
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));
