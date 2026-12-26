@@ -20,10 +20,7 @@ Otherwise than the design says:
 
 ## Must act
 
-- `substrate/norms` `normChangesSeen`, `NormChanged`, `normsChangedAfter` -> none: `slice/determinations` is brought into step here, and `slice/following` reads declarations alone.
-- `substrate/norm-binding` `bindingChangesSeen`, `bindingsChangedAfter` -> none: `slice/determinations` alone uses them.
-- `substrate/organisations` `officesReadFor` -> none: a sentence says that how an office is read is hidden from nobody.
-- `slice/determinations` `NormShown` -> none: it gains a field, which no package makes up.
-- `slice/determinations` `Stirred`, `Standing`, `reevaluate`, `DeterminationListed`, `DeterminationsConsumer` -> none: a moved day of the act is told as `event_moved` alone, and nobody turns on `flagged` for it.
-- `slice/determinations` `DeterminationsStart` -> none: `app/plane` gives `reading` here.
-- `slice/success-records` * -> none: no line of the contract changes.
+- `substrate/norms` * -> none: `slice/determinations` is brought into step here; whoever else reads `normsChangedAfter` goes by the ids of the norms alone, or by declarations, and so takes an expunged one in as any other change.
+- `substrate/norm-binding` * -> none: only the comment of `bindingsChangedAfter` changes, and `bindingChangesSeen` is new.
+- `substrate/organisations` * -> none: a sentence of `officesReadFor` says that how an office is read is hidden from nobody.
+- `slice/determinations` * -> none: `NormShown` gains `changed`, which no package makes up; a moved day of the act is told as `event_moved` alone, and nobody goes by `flagged` for it; `DeterminationsStart` gains `reading`, which `app/plane` and `tools/world-actions` give here.
