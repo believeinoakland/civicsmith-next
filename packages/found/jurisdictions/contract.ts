@@ -81,7 +81,8 @@ export type ProfileFaultCode =
   | "basis_missing"
   /** A basis is not a dated reading or ruling of the form its fact requires, or its status disagrees with it. */
   | "basis_invalid"
-  /** A pattern is not `{re, flags?}` compiling with flags from `i` and `u`. */
+  /** A pattern is not `{re, flags?}` compiling with flags from `i` and `u`, or a word of a language that refers back to
+   *  a group (`LanguageWord`). */
   | "pattern_invalid"
   /** A normal form's parts or its cleaning are malformed, or name a group the pattern lacks. */
   | "normal_invalid"
@@ -545,7 +546,8 @@ export type LanguageWordKind = (typeof languageWordKinds)[number];
  *
  *  A reader composes the pattern into its own, and its flags apply where it is tested alone. The pattern of a phrase
  *  (the kinds ending in `_phrases`) is never composed: it carries its own word boundaries and flags, and is tested as it
- *  is against one whole sentence.
+ *  is against one whole sentence. Any other never refers back to a group (`\1`, `\k<name>`), which would name another
+ *  group once composed; `validate` refuses one that does as `pattern_invalid`.
  *
  *  Of an address in a heading the value says what the word is: `address`; `street`; `beside_street`, what may follow
  *  "street" in the heading of a street itself; `joining`, what joins the street to the parts after it; or `whole`, a

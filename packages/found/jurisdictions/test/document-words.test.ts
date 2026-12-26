@@ -132,6 +132,18 @@ test("language: a primary language subtag with its basis; language words: known 
     ),
   );
   assert.ok(hasError(words({ totals: [{ pattern: { re: "(" }, basis: "TEST" }] }), "pattern_invalid"));
+  // A word is composed into other patterns, where a reference back would name another group; a phrase never is.
+  const referring = (kind: string, re: string) =>
+    hasError(
+      words({ [kind]: [{ pattern: { re }, basis: "TEST" }] }),
+      "pattern_invalid",
+      `language_words.${kind}[0].pattern`,
+    );
+  for (const re of ["(a|b)sum\\1", "(?<x>a|b)sum\\k<x>"]) {
+    assert.equal(referring("totals", re), true, re);
+    assert.equal(referring("verdict_phrases", re), false, re);
+  }
+  for (const re of ["(a)sum\\\\1", "sum[\\1]", "(?<x>a)sum"]) assert.equal(referring("totals", re), false, re);
   assert.ok(hasError(words({ totals: [{ pattern: { re: "sum" } }] }), "basis_missing"));
   assert.ok(
     hasError(words({ totals: [{ pattern: { re: "sum" }, basis: "TEST" }] }, null), "value_invalid", "language_words"),

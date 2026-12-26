@@ -130,6 +130,10 @@ export function compile(p: unknown): RegExp | null {
   }
 }
 
+/** Whether a pattern's source refers back to a group, by number or by name, outside its other escapes and its classes. */
+export const refersBack = (re: string): boolean =>
+  (re.match(/\\[^]|\[(?:\\[^]|[^\]\\])*\]/g) ?? []).some((one) => /^\\[1-9k]$/.test(one));
+
 // An alternation with the empty string matches "" and so reports every group the pattern has.
 const emptyMatch = (re: RegExp): RegExpExecArray => new RegExp(`${re.source}|`, re.flags).exec("") as RegExpExecArray;
 export const groupCount = (re: RegExp): number => emptyMatch(re).length - 1;
