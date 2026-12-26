@@ -8,15 +8,30 @@ import {
   type LookNature,
   type ModelUse,
   type Op,
+  type ProposeNature,
   type Rung,
   shapes,
 } from "@civicsmith/kernel-ops";
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
+import {
+  type Acceptance,
+  declareWorkKind,
+  type OpenProposalsAsked,
+  openProposalsShape,
+  parseAcceptance,
+  parseOpenProposalsAsked,
+  parseProposed,
+  parseSettingAside,
+  proposedShape,
+} from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
 import {
+  accept,
+  type Check,
   either,
   flag,
+  KINDS,
   listOf,
   matter,
   must,
@@ -24,6 +39,7 @@ import {
   orNull,
   parser,
   record,
+  refuse,
   STATED,
   text,
   word,
@@ -77,6 +93,8 @@ export const UNDERSTANDING_PAGE_MAX: typeof C.UNDERSTANDING_PAGE_MAX = 200;
 export const TEXT_MAX: typeof C.TEXT_MAX = Object.freeze({ statement: 4000, reason: 2000, note: 100000 });
 export const ABOUT_MAX: typeof C.ABOUT_MAX = 50;
 export const SIDE_BY_SIDE_MAX: typeof C.SIDE_BY_SIDE_MAX = 20;
+// canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
+export const FALSE_ALARMS_MAX: typeof C.FALSE_ALARMS_MAX = "0.20";
 
 // ---- ops ----
 
@@ -117,8 +135,65 @@ const look = <A, T extends JsonValue, K extends string>(
     `the op ${name}`,
   );
 };
+/** An op that proposes, admitted to a member's session and to the assistant. */
+const propose = <A, T extends JsonValue, K extends string>(
+  name: string,
+  parse: Parser<A>,
+  model: ModelUse,
+): Op<A, T, K, ProposeNature> =>
+  must(
+    declareOp<A, "one", T, K, ProposeNature>({
+      ...base,
+      name,
+      classes: ["interface", "assistant"],
+      nature: "propose",
+      parse: parse as unknown as (input: unknown) => Outcome<A, K>,
+      model,
+    }),
+    `the op ${name}`,
+  );
+/** A read of what is a member's own, admitted to their session alone. */
+const ownLook = <A, T extends JsonValue, K extends string>(name: string, parse: Parser<A>): Op<A, T, K, LookNature> =>
+  must(
+    declareOp<A, "one", T, K, LookNature>({
+      ...base,
+      name,
+      classes: ["interface"],
+      nature: "look",
+      parse: parse as unknown as (input: unknown) => Outcome<A, K>,
+    }),
+    `the op ${name}`,
+  );
 
 const paged = { after: orNull(text), limit: number };
+/** Arguments in one of the envelopes of `kernel/work`, which `envelope` reads, and what this package asks beside them. */
+const enveloped =
+  <E extends object, B extends object>(
+    envelope: (input: unknown) => Outcome<E, "arguments_malformed">,
+    beside: Readonly<Record<string, Check>>,
+    holds: (envelope: E) => boolean = () => true,
+  ) =>
+  (input: unknown): Outcome<E & B, "arguments_malformed"> => {
+    if (typeof input !== "object" || input === null) return parser<E & B>({})(input);
+    const entries = Object.entries(input);
+    const read = envelope(Object.fromEntries(entries.filter(([key]) => !Object.hasOwn(beside, key))));
+    const more = parser<B>(beside)(Object.fromEntries(entries.filter(([key]) => Object.hasOwn(beside, key))));
+    if (!read.ok) return read;
+    if (!more.ok) return more;
+    return holds(read.value) ? accept({ ...read.value, ...more.value }) : refuse("arguments_malformed");
+  };
+const hypothesisTaken = record({ ...STATED, statement: text });
+type Taking = Acceptance<C.HypothesisTaken>;
+/** Whether what a member states in place of a proposal's words is of its shape. */
+const isTaking = ({ taken }: Taking): boolean => taken.uptake === "as_proposed" || hypothesisTaken(taken.content);
+const hypothesisProposed = record({
+  ...STATED,
+  question: text,
+  project: orNull(text),
+  statement: text,
+  how: text,
+  from: listOf(record({ matter, contributes: text })),
+});
 const said = { ...STATED, statement: wording, acknowledged: listOf(text) };
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
@@ -144,6 +219,31 @@ export const PARSE = {
     why: orNull(wording),
   }),
   weighSideBySide: parser<ArgsOf<typeof C.weighSideBySide>>({ question: text, hypotheses: listOf(text), ...paged }),
+  proposeHypothesis: enveloped<ArgsOf<typeof C.proposeHypothesis>, object>(parseProposed, {}, ({ proposal }) =>
+    hypothesisProposed(proposal),
+  ),
+  askForHypotheses: parser<ArgsOf<typeof C.askForHypotheses>>({ question: text }),
+  openHypothesisProposals: enveloped<OpenProposalsAsked, { readonly question: string | null }>(
+    parseOpenProposalsAsked,
+    { question: orNull(text) },
+  ),
+  readHypothesisProposal: parser<ArgsOf<typeof C.readHypothesisProposal>>({ proposal: text }),
+  takeUpHypothesis: enveloped<Taking, Omit<ArgsOf<typeof C.takeUpHypothesis>, keyof Taking>>(
+    parseAcceptance,
+    { project: orNull(text), acknowledged: listOf(text) },
+    isTaking,
+  ),
+  takeUpHypothesisForTeam: enveloped<Taking, Omit<ArgsOf<typeof C.takeUpHypothesisForTeam>, keyof Taking>>(
+    parseAcceptance,
+    { reason: wording, acknowledged: listOf(text) },
+    isTaking,
+  ),
+  setHypothesisAside: parseSettingAside,
+  writeNote: parser<ArgsOf<typeof C.writeNote>>({ text }),
+  reviseNote: parser<ArgsOf<typeof C.reviseNote>>({ note: text, text, was: text }),
+  deleteNote: parser<ArgsOf<typeof C.deleteNote>>({ note: text }),
+  noteBecame: parser<ArgsOf<typeof C.noteBecame>>({ note: text, made: text }),
+  notes: parser<ArgsOf<typeof C.notes>>(paged),
 };
 
 export const pageShapes: Readonly<Record<"after" | "limit", ArgumentShape>> = {
@@ -189,3 +289,108 @@ export const weighSideBySide: typeof C.weighSideBySide = look("weigh_side_by_sid
     ...pageShapes,
   }),
 });
+
+// ---- the system's own hypotheses ----
+
+const matterShape = shapes.either("Something the record holds, or a passage of a document.", [
+  shapes.record("Something the record holds, by its id.", { record: shapes.text("Its id.") }),
+  shapes.record("A passage of a document.", {
+    piece: shapes.record("The passage.", {
+      document: shapes.text("The document's id."),
+      address: shapes.text("The passage's address, as a read of the document gave it."),
+    }),
+  }),
+]);
+export const proposeHypothesis: typeof C.proposeHypothesis = propose("propose_hypothesis", PARSE.proposeHypothesis, {
+  purpose:
+    "Proposes a hypothesis that might explain what a question holds. It is kept apart, marked as machine work, and is nobody's until a member takes it up. Say how it was worked out and what each thing contributes; never say how likely, important or suspicious anything is.",
+  args: proposedShape(
+    shapes.record("The hypothesis.", {
+      question: shapes.text("The question's id."),
+      project: shapes.orNull(shapes.text("Always null: the run says which project it is over.")),
+      kind: shapes.word(
+        "That one thing led to another, that two are the same, that two are connected, that something went from one to the other, or anything else.",
+        KINDS,
+      ),
+      statement: shapes.text("What is supposed, in plain words, at most 4,000 characters."),
+      joins: shapes.orNull(
+        shapes.record("The two different things it joins, in order. Null is allowed for the kind other alone.", {
+          from: matterShape,
+          to: matterShape,
+        }),
+      ),
+      about: shapes.list("What else it is about.", matterShape, { most: ABOUT_MAX }),
+      how: shapes.text("How it was worked out, at most 4,000 characters."),
+      from: shapes.list(
+        "Each thing it was worked out from.",
+        shapes.record("One thing.", {
+          matter: matterShape,
+          contributes: shapes.text("What it contributes to the hypothesis, at most 2,000 characters."),
+        }),
+        { least: 1, most: ABOUT_MAX },
+      ),
+    }),
+  ),
+});
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const HYPOTHESIS_WORK: typeof C.HYPOTHESIS_WORK = must(
+  declareWorkKind<{ readonly question: string }, C.HypothesisProposal>("hypotheses", proposeHypothesis, false),
+  "the kind of work by which hypotheses are asked for",
+);
+export const askForHypotheses: typeof C.askForHypotheses = act(
+  "ask_for_hypotheses",
+  PARSE.askForHypotheses,
+  "reversible",
+);
+export const openHypothesisProposals: typeof C.openHypothesisProposals = look(
+  "open_hypothesis_proposals",
+  PARSE.openHypothesisProposals,
+  {
+    purpose:
+      "Lists the hypotheses proposed that no member has decided on, oldest first, each with how it was worked out. None is a member's hypothesis, and none is a fact.",
+    args: {
+      ...openProposalsShape,
+      properties: {
+        ...openProposalsShape.properties,
+        question: shapes.orNull(shapes.text("The question's id, or null for those of any question.")),
+      },
+      required: [...openProposalsShape.required, "question"],
+    },
+  },
+);
+export const readHypothesisProposal: typeof C.readHypothesisProposal = look(
+  "read_hypothesis_proposal",
+  PARSE.readHypothesisProposal,
+  {
+    purpose:
+      "Reads one proposed hypothesis: what it supposes, how it was worked out and from what, and what members decided of it.",
+    args: shapes.record("Which proposal.", { proposal: shapes.text("The proposal's id.") }),
+  },
+);
+export const takeUpHypothesis: typeof C.takeUpHypothesis = act(
+  "take_up_hypothesis",
+  PARSE.takeUpHypothesis,
+  "reversible",
+);
+// canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
+export const takeUpHypothesisForTeam: typeof C.takeUpHypothesisForTeam = act(
+  "take_up_hypothesis_for_team",
+  PARSE.takeUpHypothesisForTeam,
+  "reasoned",
+  { asksPassword: false },
+);
+export const setHypothesisAside: typeof C.setHypothesisAside = act(
+  "set_hypothesis_aside",
+  PARSE.setHypothesisAside,
+  "terminal",
+  { asksPassword: false },
+);
+
+// ---- a member's private notes ----
+
+export const writeNote: typeof C.writeNote = act("write_note", PARSE.writeNote, "reversible");
+export const reviseNote: typeof C.reviseNote = act("revise_note", PARSE.reviseNote, "reversible");
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+export const deleteNote: typeof C.deleteNote = act("delete_note", PARSE.deleteNote, "terminal", { asksPassword: true });
+export const noteBecame: typeof C.noteBecame = act("note_became", PARSE.noteBecame, "reversible");
+export const notes: typeof C.notes = ownLook("notes", PARSE.notes);

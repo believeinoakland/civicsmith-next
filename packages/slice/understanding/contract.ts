@@ -118,20 +118,36 @@ import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Patterns } from "@civicsmith/substrate-patterns";
 import {
   ABOUT_MAX as ABOUT_MAXImpl,
+  askForHypotheses as askForHypothesesImpl,
+  deleteNote as deleteNoteImpl,
+  FALSE_ALARMS_MAX as FALSE_ALARMS_MAXImpl,
   HYPOTHESIS_ID as HYPOTHESIS_IDImpl,
+  HYPOTHESIS_WORK as HYPOTHESIS_WORKImpl,
   holdHypothesis as holdHypothesisImpl,
   hypotheses as hypothesesImpl,
+  noteBecame as noteBecameImpl,
+  notes as notesImpl,
+  openHypothesisProposals as openHypothesisProposalsImpl,
+  proposeHypothesis as proposeHypothesisImpl,
   readHypothesis as readHypothesisImpl,
+  readHypothesisProposal as readHypothesisProposalImpl,
   reviseHypothesis as reviseHypothesisImpl,
+  reviseNote as reviseNoteImpl,
   SIDE_BY_SIDE_MAX as SIDE_BY_SIDE_MAXImpl,
   sayBearing as sayBearingImpl,
+  setHypothesisAside as setHypothesisAsideImpl,
   TEXT_MAX as TEXT_MAXImpl,
+  takeUpHypothesisForTeam as takeUpHypothesisForTeamImpl,
+  takeUpHypothesis as takeUpHypothesisImpl,
   UNDERSTANDING_PACKAGE as UNDERSTANDING_PACKAGEImpl,
   UNDERSTANDING_PAGE_MAX as UNDERSTANDING_PAGE_MAXImpl,
   weighSideBySide as weighSideBySideImpl,
   withdrawHypothesis as withdrawHypothesisImpl,
+  writeNote as writeNoteImpl,
 } from "./src/declare.ts";
 import { HYPOTHESIS_FIND_FIELDS as HYPOTHESIS_FIND_FIELDSImpl } from "./src/dimension.ts";
+import { noteToShare as noteToShareImpl } from "./src/notes.ts";
+import { registerFalseAlarms as registerFalseAlarmsImpl } from "./src/proposals.ts";
 import { startUnderstanding as startUnderstandingImpl } from "./src/start.ts";
 
 // ---- binding ----
@@ -599,8 +615,9 @@ export const weighSideBySide: Op<
 
 /** What is proposed as a hypothesis: the question; the project a member proposes it from, which they have joined, or
  *  `null`; what it supposes; how it was worked out, in the proposer's words; and each thing it was worked out from,
- *  with what that contributes. The assistant names no project, since its run says it, and one it names is refused as
- *  malformed. It has no place for how likely, important or suspicious anything is. */
+ *  with what that contributes, at most `ABOUT_MAX` of them. The assistant names no project, since its run says it; one
+ *  it names is refused as malformed, as is a proposal of its that says nothing it was worked out from. It has no place
+ *  for how likely, important or suspicious anything is. */
 // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
 export type HypothesisProposal = {
   readonly question: string;
@@ -614,7 +631,7 @@ export type HypothesisProposal = {
 };
 /** The largest share of false alarms an AI may have been measured at for its hypotheses to be held. */
 // canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
-export declare const FALSE_ALARMS_MAX: "0.20";
+export const FALSE_ALARMS_MAX: "0.20" = FALSE_ALARMS_MAXImpl;
 /** Answers the share of false alarms measured for the AI of a run at proposing hypotheses, as an exact decimal, or
  *  `null` where it was not measured or cannot be told. */
 // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
@@ -625,10 +642,10 @@ export type FalseAlarmsRegistered = "false_alarms_registered";
 /** Takes the handle and the reader the package that runs the assistant offers (`slice/assistant`), and registers it;
  *  there is one. Until it is, no hypothesis of the assistant's is held. */
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
-export declare const registerFalseAlarms: (
+export const registerFalseAlarms: (
   understanding: Understanding,
   reader: FalseAlarmReader,
-) => Outcome<true, FalseAlarmsRegistered>;
+) => Outcome<true, FalseAlarmsRegistered> = registerFalseAlarmsImpl;
 /** The AI of the run was not measured at this, or was above `FALSE_ALARMS_MAX`, or the assistant calls outside any run,
  *  so that it cannot be told. Nothing is held. */
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
@@ -644,7 +661,7 @@ export type Unmeasured = "unmeasured";
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-export declare const proposeHypothesis: Op<
+export const proposeHypothesis: Op<
   Proposed<HypothesisProposal>,
   ProposalHeld,
   | ArgumentsMalformed
@@ -657,19 +674,19 @@ export declare const proposeHypothesis: Op<
   | TextMalformed
   | Unmeasured,
   "propose"
->;
+> = proposeHypothesisImpl;
 /** The kind of work by which hypotheses on a question are asked for. Taking one up vouches for nothing. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const HYPOTHESIS_WORK: WorkKind<{ readonly question: string }, HypothesisProposal>;
+export const HYPOTHESIS_WORK: WorkKind<{ readonly question: string }, HypothesisProposal> = HYPOTHESIS_WORKImpl;
 /** Takes a question, and asks what might explain what it holds: the request goes to the member, who may do it or hand
  *  it to the assistant by starting a run. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const askForHypotheses: Op<
+export const askForHypotheses: Op<
   { readonly question: string },
   { readonly request: string },
   ActRefused | QuestionUnknown | QuestionDivided | ForeignCode,
   "authored"
->;
+> = askForHypothesesImpl;
 /** A proposed hypothesis as it is shown, under a heading of its own: as it was proposed; for the assistant's, the share
  *  of false alarms measured when it was held, `null` for a member's; and the project it is kept to because that is
  *  hidden now, or `null`, as once it was opened to the team. A call that may not learn of the project a member proposed
@@ -687,22 +704,23 @@ export type HypothesisProposed = OpenProposal<HypothesisProposal> & {
  *  decided on for a hidden project is not said, since it would tell of the project. */
 // canon:m3nb22 — A count is a disclosure
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
-export declare const openHypothesisProposals: Op<
+export const openHypothesisProposals: Op<
   OpenProposalsAsked & { readonly question: string | null },
   readonly HypothesisProposed[],
   ArgumentsMalformed | QuestionUnknown,
   "look"
->;
+> = openHypothesisProposalsImpl;
 /** The proposal is not held, or names something the call may not see; or, to an act, was decided on already, as far as
  *  the call may see; all alike. */
 export type ProposalUnknown = "proposal_unknown";
-/** What became of a proposal: taken up, how, as which hypothesis, by whom and when; or set aside. */
+/** What became of a proposal: taken up, how, as which hypothesis, `null` for one the call may not see, by whom and
+ *  when; or set aside. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export type ProposalDecided =
   | {
       readonly did: "taken_up";
       readonly taken: Uptake<never>["uptake"];
-      readonly hypothesis: HypothesisId;
+      readonly hypothesis: HypothesisId | null;
       readonly by: Actor;
       readonly at: Instant;
     }
@@ -714,12 +732,12 @@ export type ProposalDecided =
 // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-export declare const readHypothesisProposal: Op<
+export const readHypothesisProposal: Op<
   { readonly proposal: string },
   { readonly proposed: HypothesisProposed | null; readonly decided: readonly ProposalDecided[] },
   ArgumentsMalformed | ProposalUnknown,
   "look"
->;
+> = readHypothesisProposalImpl;
 /** What a member states in place of a proposal's words, edited or their own: its kind and words; the two things it
  *  joins, or `null`; and what else it is about. The question stays the proposal's, as does how it was worked out. */
 export type HypothesisTaken = {
@@ -739,7 +757,7 @@ export type ProposalNotKept = "proposal_not_kept";
  *  from the system where it did. Rung: reversible. */
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export declare const takeUpHypothesis: Op<
+export const takeUpHypothesis: Op<
   Acceptance<HypothesisTaken> & { readonly project: string | null; readonly acknowledged: readonly string[] },
   { readonly hypothesis: Hypothesis },
   | ActRefused
@@ -753,7 +771,7 @@ export declare const takeUpHypothesis: Op<
   | PersonUnacknowledged
   | TextMalformed,
   "authored"
->;
+> = takeUpHypothesisImpl;
 /** Takes a proposal kept to a hidden project, how it is taken up, why, and the persons in no public role the member
  *  means to name; and holds it as the member's own, seen by whoever sees the question and everything it names. They may
  *  read from then on what was proposed and how it was worked out too (`readHypothesisProposal`), and neither names the
@@ -762,7 +780,7 @@ export declare const takeUpHypothesis: Op<
 // canon:wtjztg — The evidence stays shared, with named exceptions
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
-export declare const takeUpHypothesisForTeam: Op<
+export const takeUpHypothesisForTeam: Op<
   Acceptance<HypothesisTaken> & { readonly reason: Wording; readonly acknowledged: readonly string[] },
   { readonly hypothesis: Hypothesis },
   | ActRefused
@@ -775,11 +793,12 @@ export declare const takeUpHypothesisForTeam: Op<
   | PersonUnacknowledged
   | TextMalformed,
   "authored"
->;
+> = takeUpHypothesisForTeamImpl;
 /** Takes a proposal and why, or `null`, and sets it aside for good. It is kept, with the reason
  *  (`readHypothesisProposal`). Rung: terminal. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export declare const setHypothesisAside: Op<SettingAside, ProposalSetAside, ActRefused | ProposalUnknown, "authored">;
+export const setHypothesisAside: Op<SettingAside, ProposalSetAside, ActRefused | ProposalUnknown, "authored"> =
+  setHypothesisAsideImpl;
 
 // ---- a member's private notes ----
 
@@ -806,57 +825,57 @@ export type NoteUnknown = "note_unknown";
 // canon:nrsqcw — A member may keep their own notes, seen only by them, never cited or published
 // canon:2nbsas — A private note shared with a project is narrative: never evidence, never published, and withdrawable
 // canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
-export declare const writeNote: Op<
+export const writeNote: Op<
   { readonly text: string },
   { readonly note: Note },
   ArgumentsMalformed | NotASession | TextMalformed,
   "authored"
->;
+> = writeNoteImpl;
 /** Takes one of the caller's notes, its new text and the instant of the change they read, and replaces the text. The
  *  earlier text is kept nowhere. Rung: reversible. */
-export declare const reviseNote: Op<
+export const reviseNote: Op<
   { readonly note: string; readonly text: string; readonly was: string },
   { readonly note: Note },
   ArgumentsMalformed | NotASession | NoteUnknown | Moved | TextMalformed,
   "authored"
->;
+> = reviseNoteImpl;
 /** Takes one of the caller's notes and removes it for good, leaving no sign that it was kept. What was made from it
  *  stays. It asks for the password. Rung: terminal; it can never be undone. */
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
-export declare const deleteNote: Op<
+export const deleteNote: Op<
   { readonly note: string },
   { readonly deleted: true },
   ArgumentsMalformed | NotASession | NoteUnknown,
   "authored"
->;
+> = deleteNoteImpl;
 /** What is said to have been made is not held, or the call may not see it. */
 export type MadeUnknown = "made_unknown";
 /** Takes one of the caller's notes and something they made from it by its owner's own act (an observation, a
  *  hypothesis, a question), and keeps on the note that they did. The thing made says nothing of a note. Rung:
  *  reversible. */
-export declare const noteBecame: Op<
+export const noteBecame: Op<
   { readonly note: string; readonly made: string },
   { readonly note: Note },
   ArgumentsMalformed | NotASession | NoteUnknown | MadeUnknown,
   "authored"
->;
+> = noteBecameImpl;
 /** Takes a position (or `null`) and a limit, and answers the caller's own notes, newest first. */
-export declare const notes: Op<
+export const notes: Op<
   { readonly after: string | null; readonly limit: number },
   UnderstandingPage<Note>,
   ArgumentsMalformed | NotASession | PositionMalformed,
   "look"
->;
+> = notesImpl;
 /** Takes the handle, the context of the author's own session and a note, and returns its text as it stands, or
  *  refuses. It is for `slice/project-journal`, which copies a note into a project at its author's act; the copy is the
  *  project's, and what becomes of it is that package's. */
 // canon:2nbsas — A private note shared with a project is narrative: never evidence, never published, and withdrawable
 // canon:11mkkm — The record says a private note was shared and withdrawn, and a note naming a person in no public role brings a warning
-export declare const noteToShare: (
+export const noteToShare: (
   understanding: Understanding,
   ctx: CallContext,
   note: unknown,
-) => Outcome<{ readonly text: string }, NoteUnknown>;
+) => Outcome<{ readonly text: string }, NoteUnknown> = noteToShareImpl;
 
 // ---- what the system noticed and nobody asked for ----
 

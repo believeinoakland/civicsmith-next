@@ -59,6 +59,8 @@ export class State {
   readonly given: C.UnderstandingStart;
   /** The name `kernel/dimension` gave the one kind of relationship, once it is registered. */
   hunch: RelationshipKindName | null = null;
+  /** The reader of what was measured of an AI, once the package that runs the assistant gave it. */
+  falseAlarms: C.FalseAlarmReader | null = null;
   constructor(given: C.UnderstandingStart) {
     this.given = given;
   }
@@ -135,11 +137,12 @@ export function nextPosition(tx: Transaction, feed: "changed" | "expunged"): num
 
 // ---- who may do what ----
 
+/** Why a call is not made in a member's own session, or `null`. */
+export const sessionRefused = (ctx: CallContext): "not_a_session" | null =>
+  ctx.class !== "interface" || ctx.session === null || ctx.away ? "not_a_session" : null;
 /** Why a call may not make a member's act: ops admit the class, and the package judges the session and the capability. */
-export function actRefused(state: State, ctx: CallContext): "not_a_session" | "capability_missing" | null {
-  if (ctx.class !== "interface" || ctx.session === null || ctx.away) return "not_a_session";
-  return state.given.contribute(ctx) ? null : "capability_missing";
-}
+export const actRefused = (state: State, ctx: CallContext): "not_a_session" | "capability_missing" | null =>
+  sessionRefused(ctx) ?? (state.given.contribute(ctx) ? null : "capability_missing");
 /** Why the caller doesn't take part in a project they name. It is told by their place in it, never by their sight. */
 export function positionRefused(
   state: State,

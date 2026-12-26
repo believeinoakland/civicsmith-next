@@ -112,7 +112,7 @@ export function shown(look: Look, held: Held): C.Hypothesis {
   };
 }
 /** A hypothesis just written, as whoever wrote it reads it. */
-const reread = (state: State, ctx: CallContext, id: C.HypothesisId): C.Hypothesis => {
+export const reread = (state: State, ctx: CallContext, id: C.HypothesisId): C.Hypothesis => {
   const look = new Look(state, ctx);
   const held = hypothesisFor(look, id);
   if (held === null) throw new TypeError("understanding: a hypothesis just written is not seen by who wrote it");

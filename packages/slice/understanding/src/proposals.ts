@@ -1,13 +1,35 @@
-// The hypotheses proposed and kept apart. `proposalFor` is the only way to one for a call, and says how it stands for it.
-import type { Instant } from "@civicsmith/kernel-grammar";
-import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import { parseWorkProposalId, type WorkProposalId, type WorkRequestId } from "@civicsmith/kernel-work";
+// The hypotheses proposed and kept apart. `proposalFor` is the only way to one for a call, and says how it stands for
+// it; `BECOMES` says what each act makes of it.
+import type { Id, Instant, Outcome, Refused } from "@civicsmith/kernel-grammar";
+import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import {
+  askForWork,
+  judgeUptake,
+  newProposalId,
+  parseWorkProposalId,
+  type Uptake,
+  type WorkProposalId,
+  type WorkRequestId,
+} from "@civicsmith/kernel-work";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
-import { type Look, type NamedAs, namedBy } from "./named.ts";
-import { keptTo, projectOpen } from "./state.ts";
-import { OFFERED, type ProposalTables, TAKEN } from "./tables.ts";
-import { textOrNull } from "./values.ts";
+import {
+  ABOUT_MAX,
+  type ArgsOf,
+  FALSE_ALARMS_MAX,
+  HYPOTHESIS_WORK,
+  TEXT_MAX,
+  UNDERSTANDING_PAGE_MAX,
+} from "./declare.ts";
+import { given, holdIn, hypothesisFor, personsUnsaid, questionRefused, reread, statedJudged } from "./hypotheses.ts";
+import { Look, matterOf, mattersOf, type NamedAs, namedBy, writeNamed } from "./named.ts";
+import { actRefused, keptTo, positionRefused, projectOpen, runIn, State } from "./state.ts";
+import { OFFERED, type ProposalTables, RUN, TAKEN } from "./tables.ts";
+import { wordingJudged } from "./texts.ts";
+import { accept, fact, limitOf, must, overBound, refuse, textJudged, textOrNull } from "./values.ts";
+
+// ---- one proposal, for one call ----
 
 /** One thing decided of a proposal, for one side. */
 export type Decided = {
@@ -104,3 +126,334 @@ const decidedIn = (row: Row): Decided => ({
   at: String(row.at) as Instant,
   hasReason: Number(row.has_reason) === 1,
 });
+
+/** A proposal as it is shown; `null` once its words were expunged. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+function proposedIn(look: Look, seen: ProposalSeen): C.HypothesisProposed | null {
+  const { named, project, words } = seen;
+  if (words === null) return null;
+  // A run says its project itself, so the assistant named none; nor is one told of that the call may not learn of.
+  const isNamed = !seen.machine && project !== null && projectOpen(look.state, look.ctx, project);
+  return {
+    id: seen.id,
+    request: seen.request,
+    proposal: {
+      question: seen.question,
+      project: isNamed ? project : null,
+      kind: seen.kind,
+      statement: words.get("statement") ?? "",
+      ...mattersOf(named),
+      how: words.get("how") ?? "",
+      from: named.flatMap((one, place) =>
+        one.role === "worked_out_from"
+          ? [{ matter: matterOf(one), contributes: words.get(`contributes/${place}`) ?? "" }]
+          : [],
+      ),
+    },
+    by: seen.by,
+    machine: seen.machine,
+    at: seen.at,
+    falseAlarms: seen.falseAlarms,
+    keptTo: seen.keptTo as Id<string> | null,
+  };
+}
+
+// ---- proposing ----
+
+/** Takes the reader of what was measured, for the package that runs the assistant. */
+export const registerFalseAlarms: typeof C.registerFalseAlarms = (handle, reader) => {
+  const state = State.of(handle);
+  if (state.falseAlarms !== null) return refuse("false_alarms_registered");
+  state.falseAlarms = reader;
+  return accept(true);
+};
+/** A share as a whole number of parts, so that two are compared exactly; `null` for what is no share. */
+function partsOf(share: string): bigint | null {
+  const [, whole, part = ""] = /^([01])(?:\.(\d{1,30}))?$/.exec(share) ?? [];
+  return whole === undefined ? null : BigInt(`${whole}${part.padEnd(30, "0")}`);
+}
+/** The share of false alarms measured for the AI of a call, or `null` where nothing of its may be held. */
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+// canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
+function measured(state: State, ctx: CallContext): string | null {
+  const share = ctx.run === null ? null : (state.falseAlarms?.(ctx.run.id) ?? null);
+  const parts = share === null ? null : partsOf(share);
+  return parts !== null && parts <= (partsOf(FALSE_ALARMS_MAX) as bigint) ? share : null;
+}
+
+export async function proposeRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.proposeHypothesis>) {
+  const { proposal, request } = args;
+  const isMachine = ctx.class === "assistant";
+  // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
+  if (isMachine && (proposal.project !== null || proposal.from.length === 0)) return refuse("arguments_malformed");
+  return state.act(ctx, (tx) => {
+    const falseAlarms = isMachine ? measured(state, ctx) : null;
+    if (isMachine && falseAlarms === null) return refuse("unmeasured");
+    const position = positionRefused(state, ctx, proposal.project);
+    if (position !== null) return refuse(position);
+    const question = questionRefused(state, ctx, proposal.question);
+    if (question !== null) return question;
+    const { from } = proposal;
+    if (from.length > ABOUT_MAX) return refuse("about_over", { facts: overBound(from.length, ABOUT_MAX) });
+    const statement = { words: proposal.statement, drafted: null };
+    const inputs = from.map(({ matter }) => matter);
+    const stated = statedJudged(new Look(state, ctx), { ...proposal, statement }, inputs);
+    if (!stated.ok) return stated;
+    const how = textJudged(proposal.how, TEXT_MAX.statement, "how");
+    if (!how.ok) return how;
+    const { named } = stated.value;
+    const words: [part: string, words: string][] = [
+      ["statement", stated.value.statement.words],
+      ["how", how.value],
+    ];
+    for (const [i, { contributes }] of from.entries()) {
+      const judged = textJudged(contributes, TEXT_MAX.reason, "contributes");
+      if (!judged.ok) {
+        const place = given(proposal).length + i;
+        return refuse("text_malformed", { facts: [...judged.facts, fact("place", place)] });
+      }
+      words.push([`contributes/${named.length - from.length + i}`, judged.value]);
+    }
+
+    const id = newProposalId(state.given.work);
+    const about = proposal.question;
+    const run = ctx.run?.context;
+    const project = isMachine ? (run?.kind === "project" ? run.item : null) : proposal.project;
+    runIn(
+      tx,
+      sql`INSERT INTO ${OFFERED.proposal} (proposal, request, question, project, by_actor, machine, at, false_alarms, kind) VALUES (${id}, ${request}, ${about}, ${project}, ${ctx.caller}, ${isMachine ? 1 : 0}, ${state.instant()}, ${falseAlarms}, ${proposal.kind})`,
+    );
+    for (const [part, text] of words) writeWords(tx, OFFERED, id, part, text, about);
+    writeNamed(tx, OFFERED.named, id, about, named);
+    if (isMachine && ctx.run !== null)
+      runIn(tx, sql`INSERT INTO ${RUN} (proposal, question, run) VALUES (${id}, ${about}, ${ctx.run.id})`);
+    return accept({ proposal: id });
+  });
+}
+const writeWords = (tx: Transaction, to: ProposalTables, owner: string, part: string, words: string, bundle: string) =>
+  runIn(tx, sql`INSERT INTO ${to.words} (owner, part, words, bundle) VALUES (${owner}, ${part}, ${words}, ${bundle})`);
+
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export async function askRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.askForHypotheses>) {
+  const refused = actRefused(state, ctx);
+  if (refused !== null) return refuse(refused);
+  const { question } = args;
+  const held = questionRefused(state, ctx, question);
+  if (held !== null) return held;
+  const asked = await askForWork(state.given.work, ctx, HYPOTHESIS_WORK, { question }, question as QuestionId);
+  return asked.ok ? accept({ request: asked.value.request as string }) : (asked as Refused<ForeignCode>);
+}
+
+// ---- reads ----
+
+const BATCH = 100;
+/** Every proposal of a question, or of any, oldest first, after a place: in whichever tables it stands, since one that
+ *  a hidden project took up is still open to the rest. */
+function batchAfter(state: State, question: string | null, [at, id]: readonly [string, string]) {
+  const { proposal: taken } = TAKEN;
+  const { proposal: offered } = OFFERED;
+  return state.rows(
+    question === null
+      ? sql`SELECT 1 AS is_taken, * FROM ${taken} WHERE (at, proposal) > (${at}, ${id}) UNION ALL SELECT 0 AS is_taken, * FROM ${offered} WHERE (at, proposal) > (${at}, ${id}) ORDER BY at, proposal LIMIT ${BATCH}`
+      : sql`SELECT 1 AS is_taken, * FROM ${taken} WHERE question = ${question} AND (at, proposal) > (${at}, ${id}) UNION ALL SELECT 0 AS is_taken, * FROM ${offered} WHERE question = ${question} AND (at, proposal) > (${at}, ${id}) ORDER BY at, proposal LIMIT ${BATCH}`,
+  );
+}
+/** The proposals open to the call. A page is filled past those it may not see, so that its length tells of none. */
+// canon:m3nb22 — A count is a disclosure
+export async function openRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.openHypothesisProposals>) {
+  const { question, request } = args;
+  if (question !== null && !questionOf(state.given.inquiries, ctx, question).ok) return refuse("question_unknown");
+  const look = new Look(state, ctx);
+  let after: readonly [string, string] = ["", ""];
+  if (args.after !== null) {
+    // One the call may not see is no place in what it was given, as one that nobody holds.
+    const last = proposalFor(look, args.after);
+    if (last === null) return refuse("arguments_malformed");
+    after = [last.at, last.id];
+  }
+  const limit = limitOf(args.limit, UNDERSTANDING_PAGE_MAX);
+  const open: C.HypothesisProposed[] = [];
+  for (;;) {
+    const rows = batchAfter(state, question, after);
+    for (const row of rows) {
+      after = [String(row.at), String(row.proposal)];
+      if (request !== null && row.request !== request) continue;
+      const seen = proposalIn(look, Number(row.is_taken) === 1 ? TAKEN : OFFERED, row);
+      const shown = seen?.open === true ? proposedIn(look, seen) : null;
+      if (shown !== null && open.push(shown) === limit) return accept(open);
+    }
+    if (rows.length < BATCH) return accept(open);
+  }
+}
+
+export async function readProposalRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.readHypothesisProposal>) {
+  const look = new Look(state, ctx);
+  const seen = proposalFor(look, args.proposal);
+  if (seen === null) return refuse("proposal_unknown");
+  return accept({
+    proposed: proposedIn(look, seen),
+    decided: seen.decided.map((one): C.ProposalDecided => {
+      const { at, by } = one;
+      if (one.did === "set_aside")
+        return {
+          did: "set_aside",
+          aside: { proposal: seen.id, by, at, reason: seen.words?.get(asideOf(one.n)) ?? null },
+        };
+      const isSeen = hypothesisFor(look, one.hypothesis) !== null;
+      return {
+        did: "taken_up",
+        taken: one.uptake ?? "as_proposed",
+        hypothesis: isSeen ? one.hypothesis : null,
+        by,
+        at,
+      };
+    }),
+  });
+}
+const asideOf = (n: number): string => `aside/${n}`;
+
+// ---- what becomes of one ----
+
+type Deciding = "take_up" | "take_up_for_team" | "set_aside";
+type RefusedOf = { take_up: "proposal_kept"; take_up_for_team: "proposal_not_kept"; set_aside: never };
+type Becomes =
+  | {
+      /** To whom the decision is told: to everybody; or, while the project is hidden, to whoever sees the thinking of the
+       *  one named in the act, or of the one the proposal is kept to. */
+      readonly side: "everybody" | "the one named" | "its own";
+      /** The refusal of an act that names another project than the one the proposal is kept to, or none. */
+      readonly elsewhere?: "proposal_kept";
+      /** The proposal is everybody's from then on. */
+      readonly opens?: true;
+    }
+  | { readonly refused: "proposal_not_kept" };
+/** What becomes of a proposal that is open to the call, by whether it is kept to a hidden project now: the table in
+ *  `contract.ts`. One that is not open to it, for whichever reason, is unknown to every act. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:wtjztg — The evidence stays shared, with named exceptions
+const BECOMES: Readonly<Record<"the team's" | "kept", Readonly<Record<Deciding, Becomes>>>> = {
+  "the team's": {
+    take_up: { side: "the one named" },
+    take_up_for_team: { refused: "proposal_not_kept" },
+    set_aside: { side: "everybody" },
+  },
+  kept: {
+    take_up: { side: "the one named", elsewhere: "proposal_kept" },
+    take_up_for_team: { side: "everybody", opens: true },
+    set_aside: { side: "its own" },
+  },
+};
+type Decidable = { readonly seen: ProposalSeen; readonly side: string | null; readonly opens: boolean };
+/** Whether the call may do this with a proposal, for the project it names, and for whom it is then decided. */
+function decidable<A extends Deciding>(
+  look: Look,
+  asked: unknown,
+  act: A,
+  project: string | null,
+): Outcome<Decidable, C.ProposalUnknown | RefusedOf[A]> {
+  const seen = proposalFor(look, asked);
+  if (seen === null || !seen.open) return refuse("proposal_unknown");
+  const to = BECOMES[seen.keptTo === null ? "the team's" : "kept"][act];
+  if ("refused" in to) return refuse(to.refused as RefusedOf[A]);
+  if (to.elsewhere !== undefined && project !== seen.keptTo) return refuse(to.elsewhere as RefusedOf[A]);
+  const side = { everybody: null, "the one named": project, "its own": seen.keptTo }[to.side];
+  return accept({ seen, side, opens: to.opens === true });
+}
+/** Writes what was decided, where the proposal stands. */
+function decide(
+  tx: Transaction,
+  tables: ProposalTables,
+  { opens, seen, side }: Decidable,
+  by: Actor,
+  at: Instant,
+  did:
+    | { readonly uptake: Uptake<never>["uptake"]; readonly hypothesis: C.HypothesisId }
+    | { readonly reason: string | null },
+): void {
+  const [last] = runIn(tx, sql`SELECT COUNT(*) AS n FROM ${tables.decided} WHERE proposal = ${seen.id}`);
+  const n = Number(last?.n);
+  const taken = "uptake" in did ? did : null;
+  const reason = "reason" in did ? did.reason : null;
+  runIn(
+    tx,
+    sql`INSERT INTO ${tables.decided} (proposal, n, question, did, side, for_team, uptake, hypothesis, by_actor, at, has_reason) VALUES (${seen.id}, ${n}, ${seen.question}, ${taken === null ? "set_aside" : "taken_up"}, ${side}, ${opens ? 1 : 0}, ${taken?.uptake ?? null}, ${taken?.hypothesis ?? null}, ${by}, ${at}, ${reason === null ? 0 : 1})`,
+  );
+  if (reason !== null) writeWords(tx, tables, seen.id, asideOf(n), reason, seen.question);
+}
+/** Moves a proposal, with all that is held of it, into the tables that travel, at its first taking up. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+function moveToTaken(tx: Transaction, id: WorkProposalId): void {
+  runIn(tx, sql`INSERT INTO ${TAKEN.proposal} SELECT * FROM ${OFFERED.proposal} WHERE proposal = ${id}`);
+  runIn(tx, sql`INSERT INTO ${TAKEN.words} SELECT * FROM ${OFFERED.words} WHERE owner = ${id}`);
+  runIn(tx, sql`INSERT INTO ${TAKEN.named} SELECT * FROM ${OFFERED.named} WHERE owner = ${id}`);
+  runIn(tx, sql`INSERT INTO ${TAKEN.decided} SELECT * FROM ${OFFERED.decided} WHERE proposal = ${id}`);
+  runIn(tx, sql`DELETE FROM ${OFFERED.proposal} WHERE proposal = ${id}`);
+  runIn(tx, sql`DELETE FROM ${OFFERED.words} WHERE owner = ${id}`);
+  runIn(tx, sql`DELETE FROM ${OFFERED.named} WHERE owner = ${id}`);
+  runIn(tx, sql`DELETE FROM ${OFFERED.decided} WHERE proposal = ${id}`);
+}
+
+/** Takes a proposal up as the member's own. `refused` says why the call may not make the act at all. */
+// canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
+async function takeUp<A extends "take_up" | "take_up_for_team", K extends string>(
+  state: State,
+  ctx: CallContext,
+  args: ArgsOf<typeof C.takeUpHypothesisForTeam> | ArgsOf<typeof C.takeUpHypothesis>,
+  act: A,
+  refused: () => K | null,
+) {
+  const project = "project" in args ? args.project : null;
+  const judge = () => {
+    const not = refused();
+    if (not !== null) return refuse(not);
+    const look = new Look(state, ctx);
+    const to = decidable(look, args.proposal, act, project);
+    if (!to.ok) return to;
+    const { seen } = to.value;
+    if (questionRefused(state, ctx, seen.question) !== null) return refuse("question_divided");
+    // It vouches for nothing, so no uptake is refused.
+    must(judgeUptake(HYPOTHESIS_WORK, args.taken as Uptake<C.HypothesisProposal>), "how a hypothesis is taken up");
+    const taken: C.HypothesisTaken =
+      args.taken.uptake === "as_proposed"
+        ? { kind: seen.kind, statement: seen.words?.get("statement") ?? "", ...mattersOf(seen.named) }
+        : args.taken.content;
+    const stated = statedJudged(look, { ...taken, statement: { words: taken.statement, drafted: null } });
+    if (!stated.ok) return stated;
+    const why = wordingJudged("reason" in args ? args.reason : null, TEXT_MAX.reason, "reason");
+    return why.ok ? accept({ to: to.value, stated: stated.value, why: why.value }) : why;
+  };
+  const first = judge();
+  if (!first.ok) return first;
+  const persons = await personsUnsaid(state, ctx, first.value.stated, args.acknowledged);
+  if (persons !== null) return persons;
+  return state.act(ctx, (tx) => {
+    const now = judge();
+    if (!now.ok) return now;
+    const { stated, to, why } = now.value;
+    const { id, question, tables } = to.seen;
+    const hypothesis = holdIn(state, tx, ctx, { question, project, stated, why, finding: null });
+    if (tables === OFFERED) moveToTaken(tx, id);
+    decide(tx, TAKEN, to, ctx.caller, state.instant(), { uptake: args.taken.uptake, hypothesis });
+    return accept({ hypothesis: reread(state, ctx, hypothesis) });
+  });
+}
+export const takeUpRun = async (state: State, ctx: CallContext, args: ArgsOf<typeof C.takeUpHypothesis>) =>
+  takeUp(state, ctx, args, "take_up", () => actRefused(state, ctx) ?? positionRefused(state, ctx, args.project));
+export const takeUpForTeamRun = async (
+  state: State,
+  ctx: CallContext,
+  args: ArgsOf<typeof C.takeUpHypothesisForTeam>,
+) => takeUp(state, ctx, args, "take_up_for_team", () => actRefused(state, ctx));
+
+export async function setAsideRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.setHypothesisAside>) {
+  return state.act(ctx, (tx) => {
+    const refused = actRefused(state, ctx);
+    if (refused !== null) return refuse(refused);
+    const to = decidable(new Look(state, ctx), args.proposal, "set_aside", null);
+    if (!to.ok) return to;
+    const { reason } = args;
+    const at = state.instant();
+    decide(tx, to.value.seen.tables, to.value, ctx.caller, at, { reason });
+    return accept({ proposal: to.value.seen.id, by: ctx.caller, at, reason });
+  });
+}

@@ -9,6 +9,8 @@ import * as D from "./declare.ts";
 import { dimensionOf } from "./dimension.ts";
 import { holdRun, hypothesesRun, hypothesisFor, readRun, reviseRun, withdrawRun } from "./hypotheses.ts";
 import { Look } from "./named.ts";
+import { deleteNoteRun, noteBecameRun, notesRun, reviseNoteRun, writeNoteRun } from "./notes.ts";
+import { askRun, openRun, proposeRun, readProposalRun, setAsideRun, takeUpForTeamRun, takeUpRun } from "./proposals.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -62,6 +64,18 @@ export const startUnderstanding: typeof C.startUnderstanding = (start) => {
     provide(D.readHypothesis, PARSE.readHypothesis, readRun),
     provide(D.sayBearing, PARSE.sayBearing, sayBearingRun),
     provide(D.weighSideBySide, PARSE.weighSideBySide, sideBySideRun),
+    provide(D.proposeHypothesis, PARSE.proposeHypothesis, proposeRun),
+    provide(D.askForHypotheses, PARSE.askForHypotheses, askRun),
+    provide(D.openHypothesisProposals, PARSE.openHypothesisProposals, openRun),
+    provide(D.readHypothesisProposal, PARSE.readHypothesisProposal, readProposalRun),
+    provide(D.takeUpHypothesis, PARSE.takeUpHypothesis, takeUpRun),
+    provide(D.takeUpHypothesisForTeam, PARSE.takeUpHypothesisForTeam, takeUpForTeamRun),
+    provide(D.setHypothesisAside, PARSE.setHypothesisAside, setAsideRun),
+    provide(D.writeNote, PARSE.writeNote, writeNoteRun),
+    provide(D.reviseNote, PARSE.reviseNote, reviseNoteRun),
+    provide(D.deleteNote, PARSE.deleteNote, deleteNoteRun),
+    provide(D.noteBecame, PARSE.noteBecame, noteBecameRun),
+    provide(D.notes, PARSE.notes, notesRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.Understanding);
