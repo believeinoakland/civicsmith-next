@@ -13,7 +13,7 @@ const lineAs = <const W, const V, const T, const A, const L>(wants: W, voids: V,
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export const CHECKED: typeof C.CHECKED = Object.freeze({
   counsel_matter: line([], ["counsel_matter"], ["now"]),
-  finding_moved: line([], ["finding_moved", "bar_changed"], ["stances", "questions"]),
+  finding_moved: line([], ["finding_moved", "bar_changed"], ["stances", "questions", "pinned"]),
   contradiction_undisclosed: line(["conflict_acknowledged"], ["conflict_moved"], ["conflicts", "acknowledged"]),
   material_not_in_use: line([], ["material_removed"], ["file_use", "removals", "questions", "stances", "now"]),
   source_not_consented: line([], ["source_lapsed"], ["sources", "now"]),

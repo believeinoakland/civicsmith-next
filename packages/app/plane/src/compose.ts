@@ -206,6 +206,19 @@ import {
 import { arm, bindSchedulerPackage, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
 import { fileKey, nameExporter, nameRestorer, type PackageDeclaration } from "@civicsmith/kernel-store";
 import {
+  ACTION_KEEPING_PACKAGE,
+  ACTION_TEAM_TEXTS,
+  ACTION_TYPES,
+  actionsResting,
+  actionTimeline,
+  noneExistsReader,
+  ownActsReader,
+  ownSendingCheck,
+  requestsPursued,
+  requestsSent,
+  startActionKeeping,
+} from "@civicsmith/slice-action-keeping";
+import {
   AI_ACCOUNTS_PACKAGE,
   AI_PROGRAM_LOAN_PURPOSE,
   AI_PROGRAM_SIGN_IN_PURPOSE,
@@ -412,6 +425,7 @@ import {
   PROJECTS_TYPES,
   projectPurposeWords,
   restingReader as projectsResting,
+  registerNoneExists,
   stakeWatcher,
   standingReader,
   startProjects,
@@ -501,6 +515,7 @@ import {
 } from "@civicsmith/slice-steps";
 import {
   determinationsForCases,
+  registerOwnActs,
   SUCCESS_RECORDS_PACKAGE,
   SUCCESS_RECORDS_TEAM_TEXTS,
   SUCCESS_RECORDS_TYPES,
@@ -636,6 +651,7 @@ import {
   registerHypothesisTest as obligationsHypotheses,
   registerOccurrenceEvidence,
   registerProceedingReader,
+  registerTriggerSource,
   startObligations,
 } from "@civicsmith/substrate-obligations";
 import {
@@ -2035,7 +2051,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   determiningMade = determining;
-  // Until `slice/action-keeping` fills the slot here (`registerOwnActs`), no success states a cause or goes into a case.
   const successes = kept(
     startSuccessRecords({
       ...holds(SUCCESS_RECORDS_PACKAGE),
@@ -2056,6 +2071,23 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       analysis,
     }),
   );
+  // Its hold that writes is for `slice/action`, which has no code yet, so nothing starts an action until then.
+  const { held: actions } = kept(
+    startActionKeeping({
+      ...holds(ACTION_KEEPING_PACKAGE),
+      ...common,
+      record: recordOf(ACTION_KEEPING_PACKAGE, ACTION_TYPES),
+      determinations: determining,
+      successes,
+      steps,
+      obligations,
+      entities,
+      organisations,
+      stances,
+      profiles: jurisdiction,
+    }),
+  );
+  kept(registerOwnActs(successes, ownActsReader(actions)));
   // Every dimension has registered by now, which a search needs.
   const searched = ["corpus", "meaning", "project"] as const;
   const finding = kept(
@@ -2167,7 +2199,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...holds(CASE_EVIDENCE_PACKAGE),
       ...common,
       ...{ capturing, gathering, withholding, attesting, safety, text, sources, provenance },
-      ...{ contents, renditions, registers, analysis, norms, obligations, ties },
+      ...{ contents, renditions, registers, analysis, norms, obligations, ties, time, money, dimensions },
+      bindingOf: bindingResolver(datasets),
       items: itemsOf(CASE_EVIDENCE_PACKAGE, CASE_EVIDENCE_ITEMS),
       caseDrafts: drafts,
       copies: reviewCopies,
@@ -2312,6 +2345,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [DOCKET_PACKAGE.name]: docketResting(docket),
     [CASE_DRAFTS_PACKAGE.name]: draftsResting(drafts),
     [REVIEW_COPIES_PACKAGE.name]: copiesResting(reviewCopies),
+    [ACTION_KEEPING_PACKAGE.name]: actionsResting(actions),
     [CASE_PREPARATION_PACKAGE.name]: preparationsResting(preparing),
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
@@ -2348,6 +2382,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerGoverningLines(calendar, [lineKinds(organisations).lines.part_of]),
     () => registerTimelineSource(time, "money", moneyLane(money)),
     () => registerTimelineSource(time, "steps", stepTimeline(steps)),
+    () => registerTimelineSource(time, "team_acts", actionTimeline(actions)),
+    () => registerTriggerSource(obligations, "requests_sent", requestsSent(actions)),
     () => registerTimelineSource(time, "published", publishedLane(signing)),
     () => registerTimelineSource(time, "projects", projectsTimeline(journal)),
     () => registerInForceResolver(calendar, inForceResolver(norms)),
@@ -2368,6 +2404,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerSuggestionsReader(analysis, suggestionsReader(aiAccounts)),
     () => registerAccountTest(analysis, (id) => parseId(OBSERVATION_ID, id).ok),
     () => registerTextOriginCheck(policies, "member_account", memberAccounts(contents)),
+    () => registerTextOriginCheck(policies, "team_sending", ownSendingCheck(actions)),
+    () => registerPursuitSource(aspiring, "action", requestsPursued(actions)),
     () => registerTeamDescription(bias, teamDescriptionReader(instance)),
     () => registerMeasure(bias, LATE_STAGE, lateStage(calendar)),
     () => inquiryOrder(inquiries, (question) => workServes(aspiring, question, null)),
@@ -2397,6 +2435,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerProjectFacts(bringingIn, factsReader(pursued)));
   kept(registerOpenGaps(aspiring, openGapReader(pursued)));
   kept(registerPursuitSource(aspiring, "projects", measurements(pursued)));
+  kept(registerNoneExists(pursued, noneExistsReader(actions)));
   kept(registerAuthority(looks, "objective", objectiveReader(pursued)));
   kept(registerStakeWatcher(projects, stakeWatcher(pursued)));
   kept(registerStandingQuestions(watches, standingWatches(standing)));
@@ -2408,6 +2447,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ...OPERATIONS_TEAM_TEXTS,
     ...DETERMINATIONS_TEAM_TEXTS,
     ...SUCCESS_RECORDS_TEAM_TEXTS,
+    ...ACTION_TEAM_TEXTS,
     ...PROJECT_JOURNAL_TEAM_TEXTS,
     ...PROJECTS_TEAM_TEXTS,
   ] as readonly TeamText[])
@@ -2493,6 +2533,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     stances,
     determining,
     successes,
+    actions,
     evidencing,
     checking,
     journal,

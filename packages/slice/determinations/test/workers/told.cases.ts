@@ -1,13 +1,23 @@
 // What is told once a determination came to stand otherwise by no member's act: the note the consumer keeps, the feed
 // for the packages above and the To-do; and the same once a copy is put back.
 import assert from "node:assert/strict";
+import {
+  type Actor,
+  bindPackage,
+  declareTable,
+  openStore,
+  parseStoreName,
+  run,
+  sql,
+  transact,
+} from "@civicsmith/kernel-store";
 import type { HeldFinding, HeldState } from "@civicsmith/slice-case-preparation";
 import { rewordQuestion } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { confirmOffices, correctOffice } from "@civicsmith/substrate-organisations";
 import { addParticipant, attest, correctParticipant, mergeEvents, readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { at, DUES, TIPS, type Who, type World } from "@civicsmith/world";
+import { at, DUES, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { capture } from "@civicsmith/world/intake-capture";
 import { passage } from "@civicsmith/world/slice-content";
 import {
@@ -52,6 +62,26 @@ function listening(w: World) {
     after = next;
     return changes.filter(({ determination }) => of === undefined || determination === of).map(({ did }) => did);
   };
+}
+/** Keeps a change as it was kept before one told what the determination rests on. */
+function changedBefore(state: DurableObjectState): void {
+  const randomness = { fill: (into: Uint8Array) => void crypto.getRandomValues(into) };
+  const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), { now: () => 0 }, randomness));
+  const tables = DETERMINATIONS_PACKAGE.tables.map((table) =>
+    value(declareTable({ ...table, migrations: table.migrations.slice(0, 1) })),
+  );
+  const changed = tables.find(({ name }) => String(name) === "changed");
+  assert.ok(changed !== undefined);
+  const producedBy = { component: DETERMINATIONS_PACKAGE.name, version: "0.1.0" };
+  const before = value(bindPackage(store, { ...DETERMINATIONS_PACKAGE, tables }));
+  value(
+    transact(before, { producedBy, actor: "system" as Actor }, (tx) =>
+      run(
+        tx,
+        sql`INSERT INTO ${changed} (position, determination, project, did, at) VALUES (1, 'DET-before', ${TIPS}, 'made', '2026-01-01T00:00:00.000Z')`,
+      ),
+    ),
+  );
 }
 const items = async (w: World, who: Who = "ann") =>
   (await w.items(who, DETERMINATIONS_PACKAGE)).map(({ subject, summary, addressed }) => [
@@ -176,6 +206,69 @@ export const Cases = casesObject({
     await w.pass(DAY);
     assert.deepEqual(heard(), []);
   },
+
+  // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
+  // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "each change tells whether it rests from then on on a finding not yet published, and one from before that it isn't known":
+    async (state, env) => {
+      changedBefore(state);
+      const w = world(state, env);
+      const { found, edition, breach, of } = await begun(w);
+      const checkedAt = at(w.clock.now());
+      const out = new Set<string>();
+      const one = { as: edition, finding: found.question, version: "1", role: "finding", checkedAt };
+      const held = ["PREP-1", "PREP-2"].map((preparation) => ({ ...one, preparation }) as unknown as HeldFinding);
+      preparedOf(w).held = {
+        findings: () => ({ held, untold: false }),
+        stands: (_project, preparation) =>
+          (out.has(preparation) ? { is: "published", as: edition } : { is: "held" }) as unknown as HeldState,
+        movedAfter: (_project, after) => ({ moved: [], next: after }),
+      };
+      const [first, second] = (["PREP-1", "PREP-2"] as const).map((preparation) => [
+        { from: "held", preparation, finding: found.question } as const,
+      ]);
+      assert.ok(first !== undefined && second !== undefined);
+      let after: DeterminationsPosition | null = null;
+      const told = () => {
+        const { changes, next } = determinationsChangedAfter(determinationsOf(w), after, 500);
+        after = next;
+        return changes.map(({ determination, did, restsOnUnpublished }) => [determination, did, restsOnUnpublished]);
+      };
+      assert.deepEqual(told(), [["DET-before", "made", null]]);
+
+      const { determination: id } = await w.done("ann", determine, { project: TIPS, ...breach, findings: first });
+      assert.equal((await looked(w, id, of.findings)).ok, true);
+      assert.equal((await looked(w, id, first)).ok, true);
+      assert.deepEqual(told(), [
+        [id, "made", true],
+        [id, "settled", false],
+        [id, "settled", true],
+      ]);
+
+      // Published and looked at before the consumer came by: that it was out in between is told first.
+      out.add("PREP-1");
+      assert.equal((await looked(w, id, second)).ok, true);
+      assert.deepEqual(told(), [
+        [id, "republished", false],
+        [id, "settled", true],
+      ]);
+
+      // One that another took the place of is told as its case comes out too.
+      const by = { ...breach, findings: of.findings };
+      const { determination: newest } = await w.done("ann", supersede, {
+        determination: id,
+        by,
+        reason: says("Anew."),
+      });
+      assert.deepEqual(told(), [
+        [id, "superseded", true],
+        [newest, "made", false],
+      ]);
+      out.add("PREP-2");
+      await w.pass(DAY);
+      assert.deepEqual(told(), [[id, "republished", false]]);
+    },
 
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "one that stands is marked anew by whatever it reads that changes, though put back, and by nothing else": async (

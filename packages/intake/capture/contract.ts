@@ -180,6 +180,7 @@ import {
   arrivalsOf as arrivalsOfImpl,
   arrivalsUntold as arrivalsUntoldImpl,
   broughtByMember as broughtByMemberImpl,
+  copiesOf as copiesOfImpl,
   documentsAt as documentsAtImpl,
   madeFrom as madeFromImpl,
   transportOf as transportOfImpl,
@@ -1494,6 +1495,15 @@ export const madeFrom: (
   readonly document: InformationId;
   readonly as: Extract<Arrived["came"], "with_page" | "unpacked" | "redacted" | "register_part">;
 }[] = madeFromImpl;
+
+/** Takes the handle and a document, and returns the other documents held whose own file is the same bytes, in the order
+ *  they came in, whether or not that file is sound or in use, or was ever read; none for a document that is not held,
+ *  or that holds no bytes. A page or an archive that has the file in it is not one: `holdersOf` answers that too. It
+ *  answers still while the document is being removed, when a `DocumentForgetter` of `intake/withholding` asks.
+ *  Internal: it applies no sight, and what it tells is shown to nobody by itself. For `intake/text`, which keeps a text
+ *  inside the team in every copy of its file. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const copiesOf: (capturing: Capturing, document: Id<string>) => readonly InformationId[] = copiesOfImpl;
 
 /** What an arrival's name stands for: the document it was an arrival of; and the arrival, as `arrivalsOf` answers it,
  *  or `null` once that document was expunged. When it came, how, by whom, its note and its address went with the

@@ -18,7 +18,7 @@ import { CAPTURE_PAGE_MAX } from "./declare.ts";
 import { captureCame } from "./giving-way.ts";
 import { arrivalsSeen, isReceiptSeen } from "./grade.ts";
 import { Hold, placeRead, placeShown, State, seesDocument } from "./state.ts";
-import { ABOVE, ARRIVAL, GONE } from "./tables.ts";
+import { ABOVE, ARRIVAL, DOCUMENT, GONE } from "./tables.ts";
 import { accept, pageOf, refuse } from "./values.ts";
 
 // ---- each arrival ----
@@ -56,6 +56,14 @@ export const madeFrom: typeof C.madeFrom = (capturing, document) =>
     .map((row) => ({ document: String(row.document), as: String(row.came) })) as unknown as ReturnType<
     typeof C.madeFrom
   >;
+
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const copiesOf: typeof C.copiesOf = (capturing, document) =>
+  State.of(capturing)
+    .rows(
+      sql`SELECT o.document FROM ${DOCUMENT} d JOIN ${DOCUMENT} o ON o.capture = d.capture AND o.document <> d.document WHERE d.document = ${document} ORDER BY o.n`,
+    )
+    .map((row) => String(row.document) as C.InformationId);
 
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const arrivalNamed: typeof C.arrivalNamed = (capturing, arrival) => {
