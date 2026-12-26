@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { caseFilePath, writeExtractedText } from "@civicsmith/slice-case-judging";
-import { barsOver, deletionsOf, editionStanding, foreseeEntry, letInAgain } from "@civicsmith/slice-public-docket";
+import { barsOver, editionStanding, foreseeEntry, letInAgain } from "@civicsmith/slice-public-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   armCaseFiles,
@@ -295,10 +295,16 @@ export const Cases = casesObject({
         [mail],
       );
       const by = { case: of, entry: await place(w, of, deleting) };
-      assert.deepEqual(deletionsOf(w.docket, at(of)), [
-        { material: MINUTES, by },
-        { material: mail, by },
-      ]);
+      assert.deepEqual(
+        editionStanding(w.docket, at(of)).stamps.map((one) => [
+          one.is === "document_deleted" && one.material,
+          one.entry,
+        ]),
+        [
+          [MINUTES, by.entry],
+          [mail, by.entry],
+        ],
+      );
       await runCaseFiles(w);
       for (const digest of [MINUTES, mail, mailText, askedFile])
         refused(await readPublishedFile(w.publication, digest, range), "file_deleted", { by });

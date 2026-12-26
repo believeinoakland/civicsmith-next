@@ -98,26 +98,24 @@ export const keepBytes: typeof Contract.keepBytes = (docket, tx, documents) => {
 
 // ---- what is of the same bytes ----
 
-/** Some documents, with every other of the same bytes; those bytes; everything they may be told by, which is those bytes
- *  and what was given; and the archives that hold them. */
+/** Some documents, with every other of the same bytes; everything they may be told by, which is those bytes and what was
+ *  given; and the archives that hold them. */
 type Alike = {
   readonly documents: ReadonlySet<DocumentId>;
-  readonly bytes: ReadonlySet<Sha256Hex>;
   readonly digests: ReadonlySet<Sha256Hex>;
   readonly archives: ReadonlySet<Sha256Hex>;
 };
 
 /** Everything of the same bytes as some documents, or as something under one of some fingerprints. */
 function alike(kernel: Kernel, documents: readonly DocumentId[], given: readonly Sha256Hex[]): Alike {
-  const bytes = new Set(bytesOf(kernel, documents).values());
-  const digests = new Set([...given, ...bytes]);
+  const digests = new Set([...given, ...bytesOf(kernel, documents).values()]);
   const all = new Set(documents);
   for (const json of inJson(digests))
     for (const row of kernel.rows(
       sql`SELECT DISTINCT document FROM ${BYTES} WHERE sha256 IN (SELECT value FROM json_each(${json}))`,
     ))
       all.add(text(row, "document") as DocumentId);
-  return { documents: all, bytes, digests, archives: archivesOf(kernel, digests) };
+  return { documents: all, digests, archives: archivesOf(kernel, digests) };
 }
 
 /** Every document of the same bytes as one of some. */
@@ -175,8 +173,7 @@ export function documentGoing(
   const stating = editions.documentsStated({ materials: [material] }).filter((one) => isConcerned(one.at));
   const isArchive = (): boolean =>
     editions.carrying([material]).some(({ at }) => at.some(isConcerned)) ? isKnownArchive(kernel, material) : false;
-  const wasTaken = (): boolean =>
-    concerned.some((at) => documentsDeleted(kernel, at).some((one) => one.material === material));
+  const wasTaken = (): boolean => concerned.some((at) => documentsDeleted(kernel, at).includes(material));
   if (stating.length === 0 && !isArchive()) return wasTaken() ? "already_deleted" : "material_unknown";
 
   const named = alike(kernel, [...new Set(stating.map((one) => one.document))], [material]);

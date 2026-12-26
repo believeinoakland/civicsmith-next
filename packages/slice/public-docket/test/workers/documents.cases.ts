@@ -7,7 +7,6 @@ import {
   type ActBrings,
   barsOver,
   casesBringing,
-  deletionsOf,
   docketEntryAt,
   type EntryBody,
   type EntryRef,
@@ -56,6 +55,13 @@ const stating = (document: Id<string>, material: Sha256Hex, sealed = true): ActB
   files: [],
 });
 const carrying = (carried: Sha256Hex): ActBrings => ({ documents: [], files: [carried] });
+
+/** What the stamps on a case's first edition say was deleted from it, each with the entry that did. */
+const deletedFrom = (w: World, of: Id<"CASE">): readonly (readonly [Sha256Hex | null, number])[] =>
+  editionStanding(w.docket, { case: of, edition: 1 }).stamps.map((one) => [
+    one.is === "document_deleted" ? one.material : null,
+    one.entry,
+  ]);
 
 /** An entry that carries a covered copy of the report, or states it alone. */
 const covering = (carried = true): EntryBody =>
@@ -142,7 +148,7 @@ export const Cases = casesObject({
       file: COVERED,
     });
     const read = value(docketEntryAt(w.docket, TWO, entry));
-    assert.deepEqual([read.copyDeleted?.by, "text" in read.says], [taking, true]);
+    assert.equal(read.copyDeleted?.by, taking);
     refused(await clearing(w, entryOf(w, TWO, copyDeletion(entry))), "already_deleted");
     barred(w, "material_unlawful", copy, "a copy");
     assert.deepEqual(
@@ -151,7 +157,7 @@ export const Cases = casesObject({
     );
 
     const gone = { case: ONE, entry: await place(w, ONE, documentDeletion(SEALED)) };
-    assert.deepEqual(deletionsOf(w.docket, { case: ONE, edition: 1 }), [{ material: SEALED, by: gone }]);
+    assert.deepEqual(deletedFrom(w, ONE), [[SEALED, gone.entry]]);
     refused(await clearing(w, entryOf(w, ONE, documentDeletion(SEALED))), "already_deleted");
     refused(letInAgain(w.docket, copy, CY_M), "signer_not_owner");
     refused(letInAgain(w.docket, { case: TWO, entry }, ANA_M), "entry_unknown");
@@ -255,9 +261,7 @@ export const Cases = casesObject({
     publish(w, THREE, { documents: [{ document: OTHER, material, files: [material, ARCHIVE] }] });
     w.publishing((tx) => keepBytes(w.docket, tx, [{ document: REPORT, material: PLAIN, sealed: false }]));
     await place(w, THREE, documentDeletion(ARCHIVE));
-    assert.deepEqual(deletionsOf(w.docket, { case: THREE, edition: 1 }), [
-      { material: ARCHIVE, by: { case: THREE, entry: 1 } },
-    ]);
+    assert.deepEqual(deletedFrom(w, THREE), [[ARCHIVE, 1]]);
     // So is one that the record has learned since to hold that archive, though another edition stated it as a document.
     const [outer, OUTER] = [file("the outer archive"), id<string>("INFO-2026-0042-outer")];
     w.now.bytes.set(OUTER, outer);

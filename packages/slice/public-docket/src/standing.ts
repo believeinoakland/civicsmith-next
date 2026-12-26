@@ -9,19 +9,14 @@ import { textOf } from "./texts.ts";
 
 // ---- what was deleted ----
 
-/** Each document deleted from an edition, by what it went by there, and the entry that deleted it. */
+/** Each document deleted from an edition, by what it went by there. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-export const documentsDeleted = (
-  kernel: Kernel,
-  { case: of, edition }: EditionRef,
-): ReturnType<typeof Contract.deletionsOf> =>
+export const documentsDeleted = (kernel: Kernel, { case: of, edition }: EditionRef): readonly Sha256Hex[] =>
   kernel
     .rows(
-      sql`SELECT material, entry FROM ${STAMPS} WHERE case_id = ${of} AND edition = ${edition} AND stamp = 'document_deleted' ORDER BY write_order`,
+      sql`SELECT material FROM ${STAMPS} WHERE case_id = ${of} AND edition = ${edition} AND stamp = 'document_deleted' ORDER BY write_order`,
     )
-    .map((row) => ({ material: text(row, "material") as Sha256Hex, by: { case: of, entry: whole(row, "entry") } }));
-
-export const deletionsOf: typeof Contract.deletionsOf = (docket, at) => documentsDeleted(Kernel.of(docket), at);
+    .map((row) => text(row, "material") as Sha256Hex);
 
 /** The entry that deleted the copy an entry carried, with its day, or `null` where none did. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why

@@ -96,7 +96,6 @@ export const Cases = casesObject({
 
     const text = writeDocketEntry(entry);
     const read = value(docketEntryAt(w.docket, of, 1));
-    assert.ok("text" in read.says);
     assert.deepEqual(
       { ...read, says: { text: read.says.text, entry: read.says.entry } },
       {
@@ -320,7 +319,6 @@ export const Cases = casesObject({
 
     const read = value(docketEntryAt(w.docket, of, first));
     assert.deepEqual(read.takenBack, { by: back, date: today(w) });
-    assert.ok("text" in read.says);
     refused(docketEntryAt(w.docket, of, 99), "entry_unknown");
     const page = value(docketOf(w.docket, of, null, 4));
     assert.ok(page.next !== null);

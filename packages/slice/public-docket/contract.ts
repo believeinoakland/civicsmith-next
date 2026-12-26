@@ -95,7 +95,7 @@ import {
 import { readDocketPosition as readDocketPositionImpl } from "./src/positions.ts";
 import { PUBLIC_DOCKET_READINGS as PUBLIC_DOCKET_READINGSImpl } from "./src/readings.ts";
 import { publicDocketRebuild as publicDocketRebuildImpl } from "./src/rebuild.ts";
-import { deletionsOf as deletionsOfImpl, editionStanding as editionStandingImpl } from "./src/standing.ts";
+import { editionStanding as editionStandingImpl } from "./src/standing.ts";
 import { registerEditions as registerEditionsImpl, startPublicDocket as startPublicDocketImpl } from "./src/start.ts";
 import { PUBLIC_DOCKET_PACKAGE as PUBLIC_DOCKET_PACKAGEImpl } from "./src/tables.ts";
 import { verifyDocketEntry as verifyDocketEntryImpl } from "./src/verify.ts";
@@ -553,8 +553,8 @@ export type EntryBody =
       readonly captured: EntryCapture & { readonly copy: null; readonly archived: string; readonly carried: false };
       readonly summary: string;
     }
-  /** A reply received that names a private person, or gives a home address or a telephone number that is not to be
-   *  public: that it came, from whom and why its text is not shown. It states no digest or origin of the reply
+  /** A reply received that names a private person, or gives a person's home address or telephone number, the sender's
+   *  own too: that it came, from whom and why its text is not shown. It states no digest or origin of the reply
    *  either, which stay in the team's record. */
   // canon:yq4kcs — Only the submitter redacts its own material
   // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
@@ -999,14 +999,6 @@ export const keepBytes: (docket: PublicDocket, tx: Transaction, documents: ActBr
 
 /** Takes the handle and the transaction in which a case's id is drawn, and keeps that its numbers are sure. */
 export const startNumbers: (docket: PublicDocket, tx: Transaction, of: Id<"CASE">) => void = startNumbersImpl;
-
-/** Takes the handle and an edition, and returns each document deleted from it, by the fingerprint it states or the
- *  digest of the archive that held it, with the entry that did. Every read of an edition asks this first. */
-// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-export const deletionsOf: (
-  docket: PublicDocket,
-  at: EditionRef,
-) => readonly { readonly material: Sha256Hex; readonly by: EntryRef }[] = deletionsOfImpl;
 
 /** Takes the handle and a published edition, and returns how it stands. */
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice

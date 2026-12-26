@@ -25,7 +25,7 @@ export const isCarried = (kernel: Kernel, sha256: Sha256Hex): boolean =>
   ) !== null ||
   isCopy(kernel, sha256);
 
-/** The ground on which something was deleted, as the store keeps it on each tombstone. */
+/** The ground on which something was deleted, as the store asks it for each published file it removes. */
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 export const groundOf = (deletion: Row): { readonly ground: DeletionGround["is"] } => ({
   ground: text(deletion, "ground") as DeletionGround["is"],

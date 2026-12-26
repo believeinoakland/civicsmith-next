@@ -960,7 +960,8 @@ export const editionsNaming: (
  *  and whose copy wasn't deleted since (`casesBringing` of `slice/public-docket`). What is published is read by
  *  everybody, so whichever projects are named, such a case is outside them. The composition root fills the reader from
  *  `heldDocuments` of `intake/review`, gives what this returns to `registerRestingReader` of `intake/withholding`, and
- *  names this package among that one's `WithholdingStart.resting`. */
+ *  names this package among that one's `WithholdingStart.resting`. Internal: of which document an entry's fingerprint
+ *  is, no reader is told. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const casesResting: (publication: Publication, captures: CaptureReader) => RestingReader = casesRestingImpl;
 
@@ -1039,7 +1040,7 @@ export const placesCarrying: (
  *  edition's case file at which it is listed, two paths being two places, and each entry whose captured copy it is. An
  *  archive that holds it is no place, nor is a manifest, an entry's own text, an edition that knows it by its
  *  fingerprint alone, or what was deleted. It answers at once and writes nothing. The composition root registers it
- *  (`registerPublishedReader`). */
+ *  (`registerPublishedReader`). Internal: it tells what `placesCarrying` tells, and is shown to no reader. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
@@ -1169,7 +1170,7 @@ export const movesAfter: (
 /** Takes the handle, a position and a limit, and returns a page of what was deleted, one document of an edition or the
  *  copy an entry carried, and was destroyed while a litigation hold stood in the team, or could not be asked, oldest
  *  first: one for each, however many files it had, written with the first removal made so; with what it was, a document
- *  by the fingerprint `deletionsOf` of `slice/public-docket` gives of it and a copy by the entry that carried it, its
+ *  by the `material` its edition's stamp (`Stamp` of `slice/public-docket`) gives of it and a copy by the entry that carried it, its
  *  project, the ground, the key that signed the deletion as an actor, since the published record names no member, and
  *  when. A deletion waits for no hold, so each removal is recorded beside it here, for the package that keeps the
  *  holds, which alone can tell the hold's placer and the administrators. A position given with nothing after it is

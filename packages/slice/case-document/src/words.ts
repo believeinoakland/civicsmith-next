@@ -58,8 +58,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   "travels.covered_copy":
     "Carried as a copy in which something is covered. The original, and anything it came in, are not in the case file.",
-  "copy.covered.home_address":
-    "Covered: the house number and street of a person's home. A case does not publish where a person lives.",
+  "copy.covered.home_address": "Covered: the house number and street of a person's home. A case does not publish them.",
   "copy.covered.phone_number":
     "Covered: a person's telephone number. This team's cases do not publish a person's telephone number.",
   "copy.own_text":
