@@ -2,7 +2,7 @@
 
 The names job of [`w14-action-contracts.md`](w14-action-contracts.md), "In what order", 1, by its table "Users". Contracts alone: nothing here has code, and no op, code or promise is changed.
 
-- `slice/litigation-holds`, `slice/action-dates`: new, above `slice/action`. Each passes on what that contract declares today and the paper of the new package has: 34 items and 56, with a handle each, `LitigationHolds` and `ActionDates`, both the same as `Actions`. Four stand under the name the papers give them: `releaseLitigationHold` (`releaseHold`), `SentWithNext` (`SentAsked`), `ReceivedWithNext` (`ReceivedAsked`), and the handles. They are passed on as types, since nothing is bound yet.
+- `slice/litigation-holds`, `slice/action-dates`: new, above `slice/action`. Each passes on what that contract declares today and the paper of the new package has: 34 items and 56, with a handle each, `LitigationHolds` and `ActionDates`, both the same as `Actions`. Beside the handles, three stand under the name the papers give them: `releaseLitigationHold` (`releaseHold`), `SentWithNext` (`SentAsked`) and `ReceivedWithNext` (`ReceivedAsked`). They are passed on as types, since nothing is bound yet.
 - `slice/filings`: `dates` and `holds` in its start; five types and `SentWithNext` from the dates, five from the holds.
 - `slice/plans`: both handles; five types from the dates, two from the holds, and in its test of types both from the dates.
 - `slice/escalation`: `dates` in its start; three types from the dates, one from the holds, and in its test of types one from the dates. It takes no handle of the holds.
