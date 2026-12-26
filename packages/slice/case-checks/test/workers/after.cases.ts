@@ -206,7 +206,13 @@ export const Cases = casesObject({
       const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
       const question = await finding(w, [{ document, place: paragraph(0) }]);
       const draft = await drafted(w, [question], [document]);
-      slots.determined = { ...NOTHING_DETERMINED, carried: ["ACT-one"] };
+      const causes = [{ says: "The clerk was away.", shownBy: [] }, "not_established"];
+      const determinations = causes.map((cause, n) => ({
+        ...{ determination: ["DTM-one", "DTM-two"][n], cause, rests: [], norms: [] },
+        ...{ act: { what: "A vote", office: "Port Board", when: null, actedBy: [] } },
+        ...{ by: { level: "name", name: "Ann" }, at: "2026-01-01T00:00:00Z" },
+      }));
+      slots.determined = { ...NOTHING_DETERMINED, determinations: determinations as never, carried: ["ACT-one"] };
       const drawn = value(await composer.compose(await w.as("ann"), (await composed(w, draft)).asked.draft));
       const cites = [
         { to: "determination", determination: "DTM-one" },
@@ -217,6 +223,11 @@ export const Cases = casesObject({
       const inquiry = { kind: "inquiry", inquiry: question as Id<"INQ"> } as const;
       slots.restsOn = [{ document: document as Id<string> }, inquiry];
       assert.deepEqual(shown(), [[true, true], true]);
+      // Which words the copy states is told to whoever knows of their removal.
+      assert.deepEqual(slots.words, [{ determination: "DTM-one" }, { carried: "ACT-one" }]);
+      // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+      slots.restsOn = [{ document: document as Id<string> }, { removed: true }];
+      assert.deepEqual(shown(), [[false, false], true], "a sentence may repeat what the copy doesn't state");
       slots.restsOn = [inquiry, { kind: "calculation", calculation }];
       assert.deepEqual(shown(), [[false, false], false], "one thing that can't be told is enough");
       slots.restsOn = null;

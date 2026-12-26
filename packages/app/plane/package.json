@@ -69,6 +69,7 @@
     "@civicsmith/slice-case-checks": "workspace:*",
     "@civicsmith/slice-case-drafts": "workspace:*",
     "@civicsmith/slice-case-evidence": "workspace:*",
+    "@civicsmith/slice-case-preparation": "workspace:*",
     "@civicsmith/slice-citing": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-contradiction": "workspace:*",

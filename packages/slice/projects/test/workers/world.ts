@@ -59,6 +59,7 @@ import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { interestChecksOf } from "@civicsmith/world/substrate-interest-checks";
 import { moneyOf } from "@civicsmith/world/substrate-money";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
+import { tiesOf } from "@civicsmith/world/substrate-ties";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { traverseOf } from "@civicsmith/world/substrate-traverse";
 import { joiningOf, leaveLife, stancesOf } from "@civicsmith/world-stances";
@@ -309,7 +310,10 @@ const networkOf = starter("slice-network", (w) => {
       store: w.holds(NETWORK_PACKAGE).store,
       record: w.holds(NETWORK_PACKAGE).record(),
       projector: value(openProjector(w.recordKernel, NETWORK_PACKAGE.name, ["head", "corpus", "meaning", "project"])),
-      worked: { steps: none, drafts: () => none, understanding: none, aspirations: none, cures: none },
+      worked: {
+        ...{ steps: none, drafts: () => none, understanding: none, aspirations: none, cures: none },
+        preparations: () => ({ evidence: none, checks: none, prepared: none }),
+      },
       publication: publicationOf(w),
       projects: w.authority.everyProject,
       team: w.team,
@@ -373,6 +377,7 @@ export const projectsOf = starter("slice-projects", (w) => {
       entities: entitiesOf(w),
       calendar: calendarOf(w),
       money: moneyOf(w),
+      ties: tiesOf(w),
       contribute: authority.contribute,
       owners: authority.owners,
       activeMember: authority.activeMember,

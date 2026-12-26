@@ -7,8 +7,12 @@
 - `slice/success-records`, "Owes" of [`six-success-records.md`](six-success-records.md): `app/plane` fills `registerOwnActs`.
 - `app/plane`, of `w14-action-contracts.md`, "from the keeper": `ownActsReader`, `requestsPursued`, `actionTimeline`, `requestsSent`, `ownSendingCheck`, `actionsResting`, `ACTION_TEAM_TEXTS`; its package, readings and rebuild. And `noneExistsReader`, given to `registerNoneExists` of `slice/projects`.
 - `slice/action-keeping`: `nt86ycmd0`, on `ActionWrite`: something arises from any entry that stands, a silence or a sending too. A sending is taken with the reply it answers, and shown with it (`1j8n2m`). Closed by this pull request.
+- `slice/action-keeping`: its share of [`flb2-foia.md`](flb2-foia.md), "Must act". A kind that a profile gives the shape of a records request, as `federal_records_request`, goes by the rules of one (`own`) and seeks evidence, so that a request to a federal agency has its stages, may name what it seeks, answers a need of a project that no such record exists, and is told as a request.
 
 ## Contract changed
+
+- `kindForOffice`, `forOffice`, new: what the active profiles say of a kind for the office spoken to, by the level of its body (`OfficeLevel`): its venue, the records laws that bind it, and the judge of whether anything they state is for it. It stands here because `slice/action` and `slice/action-dates` ask the same. Where that can't be told they say why (`ForOfficeUntold`), and give no venue and no law as the office's.
+- `kindNow`, its comment and what it answers for a kind whose `shape` is `records_request`. `KindShown.venue` is the name of the kind's venue, whosever body that is for; for an office it is asked of `kindForOffice`.
 
 - `ActionKeepingStart`: `successes: Successes`. Without it nobody could tell that a success an action rests on was replaced (`basisMoved`), and a member whom a published case alone lets in was told that a success is withheld which they may see (`98qhc1`).
 - `ActionKeepingStart`: `obligations: Obligations`. `TriggerAsk` names an obligation by its id alone, and `requestsSent` answers by its obligor and by the kind that its rule applies to (`8ynaf1`).
@@ -51,10 +55,15 @@
 - `tools/world-stances` offers `docketOf` and `stepsOf`, by the names that `claude/w12-project-journal` and `claude/w13-case-checks` give them; whichever lands later keeps the other's form.
 - `edge/words`: how an action stands has its words under `slice/action` now, since a member meets it in `project_actions`; what the letters say has them under `slice/action-keeping`.
 
+- An office's level is that of the counterparty which the profiles name it as: by role and body together, else by either alone, as `substrate/calendar` finds the office whose hours it counts by. Where several fit that aren't of one level, it isn't known. *Tradeoff:* a department that no profile names has no level, though its city is known; then the state's law is offered and the city's is said to be uncertain. The profiles name no federal office, so a federal request stands by what holds for every body its law binds.
+- Where the level isn't known, what is for every body that the kind's records laws bind is still the office's, as `Profile` has it; what is for some of them can't be told. A kind that names no records law, but whose venue or date says whose body it is for, as the Brown Act's, can't be told for an office of unknown level either: nothing says that the office is one of those bodies.
+
 ## Must act
+
+- `slice/action-keeping` `kindNow` -> `slice/filings`: its text for an office takes the venue from `kindForOffice` of the action's addressee and not from `kindNow`, which names the City's portal in a request to the County; and a kind whose venue is `undetermined` goes to a venue all the same. Its code is on `claude/six-filings` alone (`goesToVenue` in `src/basis.ts`, `venue` and `venueHow` in `src/blanks.ts`).
 
 - `slice/action-keeping` `ActionKeepingStart` -> none: `app/plane` alone starts it, in this pull request.
 - `slice/action-keeping` `EntryShown`, `ResponseShown`, `ActionDeed` -> none: `slice/action`, `slice/litigation-holds` and `slice/action-dates` name them in contracts that have no code yet, and pass them on as they are.
 - `slice/action-keeping` `ActionSays` -> none: only `slice/action` writes by it, and it has no code yet.
-- `slice/action-keeping` `requestsSent`, `kindNow` -> none: `app/plane` hands the first over whole, and the second gives what it gave.
+- `slice/action-keeping` `requestsSent` -> none: `app/plane` hands it over whole.
 - `slice/action-keeping` * -> none: what else is bound stands as its contract had it.

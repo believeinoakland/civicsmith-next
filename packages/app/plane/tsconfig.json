@@ -179,6 +179,9 @@
       "path": "../../slice/case-evidence"
     },
     {
+      "path": "../../slice/case-preparation"
+    },
+    {
       "path": "../../slice/citing"
     },
     {

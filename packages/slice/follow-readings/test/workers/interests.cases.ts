@@ -214,10 +214,11 @@ export const Cases = casesObject({
     assert.equal(registerFollowOrder(w.readings, order).ok, true);
     assert.deepEqual(registerFollowOrder(w.readings, order), { ok: false, code: "slot_filled" });
     const ids = Array.from({ length: 14 }, (_, i) => follow(i + 1));
-    const address = (n: number) => `https://records.example.org/${follow(n)}`;
+    // A host for each: one host's pace, whose gaps are drawn, would end a batch where they came out short.
+    const address = (n: number) => `https://records.of-${n}.example.org/${follow(n)}`;
     for (let n = 1; n <= ids.length; n += 1) w.here.pages.set(address(n), { body: "The register." });
     // The first has waited longer than a day, the others an hour less for each.
-    w.moves("made", registerOf(follow(1)));
+    w.moves("made", registerOf(follow(1), { reads: { of: "register", address: address(1), about: null } }));
     w.clock.advance(2 * HOUR);
     for (let n = 2; n <= ids.length; n += 1) {
       const about = n === 13 ? ({ of: "entity", id: "the third" } as const) : null;
@@ -226,19 +227,29 @@ export const Cases = casesObject({
     }
     w.clock.advance(DAY + HOUR - 14 * HOUR);
     states(stated(1));
-    const asked: string[] = [];
+    let asked: string[] = [];
     w.here.asking = (at_) => void asked.push(at_);
-    await w.settle();
-    assert.deepEqual(
-      asked.filter((each) => each.startsWith("https://records.")),
-      [1, 13, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14].map(address),
-    );
+    const ofRecords = () => asked.filter((each) => each.startsWith("https://records."));
+    // At the least gap a host's allowance runs out before all are asked, and what is left waits for it to fill again.
+    w.pace.drawn = 0;
+    const allAsked = async () => {
+      asked = [];
+      await w.settle();
+      assert.ok(ofRecords().length < ids.length);
+      for (let i = 0; i < 60 && ofRecords().length < ids.length; i += 1) {
+        w.clock.advance(1000);
+        await w.settle();
+      }
+    };
+    await allAsked();
+    assert.deepEqual(ofRecords(), [1, 13, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14].map(address));
     assert.deepEqual(read, [interest(1)]);
     assert.deepEqual(weighed[0], { followed: follow(2), project: MINE, over: null });
     // What goes on and was kept waiting longer than its own cadence goes before what came due a moment ago.
     comes.push({ came: "going_on" });
     w.clock.advance(7 * DAY);
-    await w.settle();
+    await allAsked();
+    assert.equal(ofRecords().length, ids.length);
     await w.done("ann", pauseFetching, { reason: null });
     w.clock.advance(8 * DAY);
     for (const n of [...ids.keys()]) w.moves("stopped", registerOf(follow(n + 1), { stands: "stopped" }));
@@ -247,7 +258,7 @@ export const Cases = casesObject({
         "set_going",
         registerOf(follow(n + 1), { reads: { of: "register", address: address(n + 1), about: null } }),
       );
-    asked.length = 0;
+    asked = [];
     w.here.asking = (at_) => void asked.push(`${at_} ${read.length}`);
     const before = read.length;
     await w.done("ann", resumeFetching, {});

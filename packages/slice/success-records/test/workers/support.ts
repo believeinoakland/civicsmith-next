@@ -151,9 +151,10 @@ export async function foundPublished(w: World, words = "Was the lease put to a v
   return { question: its.question as string, document: paper.document as string, publish, edition: await publish() };
 }
 
-async function norm(w: World, citation: string, office: string | null = null) {
+async function norm(w: World, citation: string, office: string | null = null, datedIn: string | null = null) {
   const { document } = await bring(w, `${citation}: a lease is put to a vote.`);
-  const bound = (date: string) => ({ stated: true, date: day(date), cites: { document, extent: paragraph(0) } });
+  const cites = { document: datedIn ?? document, extent: paragraph(0) };
+  const bound = (date: string) => ({ stated: true, date: day(date), cites });
   const { id } = await w.done("ann", declareNorm, {
     citation,
     kind: "policy",
@@ -172,10 +173,10 @@ async function norm(w: World, citation: string, office: string | null = null) {
 }
 
 /** A breach of a rule that binds a board, found on a published finding, and what a later act of the board's is
- *  determined by. */
-export async function breach(w: World) {
+ *  determined by. A document of its own says when the rule was in force, where one is named. */
+export async function breach(w: World, datedIn: string | null = null) {
   const office = await entity(w, "office", "Port Ellery Board");
-  const its = await norm(w, "LP 101");
+  const its = await norm(w, "LP 101", null, datedIn);
   const by = await norm(w, "Resolution 7", office);
   await w.done("ann", recordAdoption, {
     norm: its.norm,

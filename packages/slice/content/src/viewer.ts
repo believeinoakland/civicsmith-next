@@ -6,7 +6,7 @@ import { type CanonicalChain, type Chain, canonicalChain } from "@civicsmith/fou
 import { type GradeNote, type HeldFrom, INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type FileUse, useOf } from "@civicsmith/intake-file-safety";
 import { type HeldDocument, heldDocuments } from "@civicsmith/intake-review";
-import { citedFacts } from "@civicsmith/intake-text";
+import { citedFacts, keptFrom } from "@civicsmith/intake-text";
 import { type Id, type Outcome, parseId, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
@@ -98,6 +98,7 @@ export class Viewer {
   readonly ctx: CallContext;
   readonly #holders = new Map<string, Holder | null>();
   readonly #current = new Map<string, Current | null>();
+  #kept: ReturnType<typeof keptFrom> | null = null;
 
   constructor(state: ContentState, ctx: CallContext) {
     this.state = state;
@@ -133,6 +134,14 @@ export class Viewer {
     const found = read.ok ? read.value : null;
     this.#current.set(document, found);
     return found;
+  }
+
+  /** Where the words of a document are kept from the call, being of a text kept inside the team: `null` for nowhere, else
+   *  a test of a place in it. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  keptIn(document: Id<string>): ReturnType<ReturnType<typeof keptFrom>> {
+    this.#kept ??= keptFrom(this.state.given.text, this.ctx);
+    return this.#kept(document);
   }
 
   /** How a document's own file stands for use now, `null` where it has none. */

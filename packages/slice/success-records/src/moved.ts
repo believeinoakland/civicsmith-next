@@ -1,7 +1,7 @@
 // Whether anything a case is given may have changed since a position: by what happened here and beneath since, though it
 // was undone, and by how everything stands now, though nobody noted it yet. A position holds how far each feed was read,
-// a mark of how things stood, and the determinations a case was given, since one that another took the place of is still
-// what a case prepared before says.
+// and a mark of how things stood. Which words a case states it says itself, so that one removed for good is told however
+// what it was of stands by then.
 //
 // | It is told of | By |
 // |---|---|
@@ -16,7 +16,7 @@
 // else might ask how a prepared case stands, which asks this in turn, without end.
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
-import type { SlotMoved } from "@civicsmith/slice-case-checks";
+import type { DeterminationsForCases, SlotMoved } from "@civicsmith/slice-case-checks";
 import {
   type DeterminationsChanged,
   type DeterminationsPosition,
@@ -24,7 +24,7 @@ import {
   determinationsOnFindings,
   outcomeStands,
 } from "@civicsmith/slice-determinations";
-import { type QuestionId, type QuestionPosition, questionsChangedAfter } from "@civicsmith/slice-inquiry";
+import { type QuestionPosition, questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import { type ProjectPosition, projectChangedAfter } from "@civicsmith/slice-project-stances";
 import { type Carried, carriedHeld, evidenceOf, waitingFor } from "./outcomes.ts";
 import { restsNow, showsOtherwise } from "./own-acts.ts";
@@ -33,8 +33,9 @@ import { replacedBy } from "./successes.ts";
 import { FEED } from "./tables.ts";
 import { writtenIn } from "./words.ts";
 
-/** The case asked about, as the slot names it. */
-export type MovedOf = { readonly case: Id<"CASE"> | null; readonly findings: readonly QuestionId[] };
+type Slot = DeterminationsForCases["movedAfter"];
+/** The case asked about, as the slot names it, with the words it states. */
+export type MovedOf = Parameters<Slot>[1];
 
 /** How far each feed was read, `null` for not at all, and the mark. */
 type Position = {
@@ -43,25 +44,22 @@ type Position = {
   readonly questions: number | null;
   readonly project: number | null;
   readonly stood: string;
-  /** Each determination it was given, at any time. */
-  readonly given: readonly string[];
 };
 /** Everything a case was given before any position: nothing. */
 const markOf = (stands: readonly unknown[]): string => sha256(JSON.stringify(stands));
 const START: Position = {
   ...{ here: null, determinations: null, questions: null, project: null },
-  ...{ stood: markOf([]), given: [] },
+  stood: markOf([]),
 };
-const written = ({ here, determinations, questions, project, stood, given }: Position): string =>
-  JSON.stringify([here, determinations, questions, project, stood, given]);
+const written = ({ here, determinations, questions, project, stood }: Position): string =>
+  JSON.stringify([here, determinations, questions, project, stood]);
 function positionIn(text: string): Position | null {
   try {
-    const [here, determinations, questions, project, stood, given, ...more] = JSON.parse(text) as unknown[];
+    const [here, determinations, questions, project, stood, ...more] = JSON.parse(text) as unknown[];
     const places = [here, determinations, questions, project];
     const isPlace = (one: unknown) => one === null || Number.isSafeInteger(one);
-    const isGiven = Array.isArray(given) && given.every((one) => typeof one === "string");
-    if (more.length > 0 || typeof stood !== "string" || !isGiven || !places.every(isPlace)) return null;
-    return { here, determinations, questions, project, stood, given } as Position;
+    if (more.length > 0 || typeof stood !== "string" || !places.every(isPlace)) return null;
+    return { here, determinations, questions, project, stood } as Position;
   } catch {
     return null;
   }
@@ -89,12 +87,12 @@ const isOnHeld = (state: State, { of }: Carried): boolean =>
   of.kind !== "success" && outcomeStands(state.given.determinations, of.id as Id<"HARM">)?.stands === null;
 
 /** What of a determination changes what a case says of it. That it was made, that another took its place and what was
- *  said of its harm is in how things stand. */
+ *  said of its harm is in how things stand, as are words of it that no case states. */
 const TELLS: ReadonlySet<DeterminationsChanged["did"]> = new Set<DeterminationsChanged["did"]>([
   "unsettled",
   "settled",
   "republished",
-  "expunged",
+  "cause_expunged",
 ]);
 /** What moved on a question that bears on what its answer rests on. */
 const UNDER: ReadonlySet<string> = new Set(["state", "conclusion", "version", "flagged", "version_expunged"]);
@@ -102,7 +100,7 @@ const ANSWERS: ReadonlySet<string> = new Set(["stood_on", "concluded", "looked_a
 
 /** How everything a case is given stands now, and what to look for in the feeds; `null` where something can't be told
  *  now, which is no move. */
-function standsNow(state: State, project: Id<string>, of: MovedOf) {
+function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" | "findings">) {
   const { determinations } = state.given;
   const told = new Set<string>();
   const breaches = new Set<string>();
@@ -173,11 +171,11 @@ export function movedSince(state: State, project: Id<string>, of: MovedOf, after
   const carried = here.found.filter(
     ({ what, case_id }) => of.case !== null && case_id === of.case && isTold(String(what)),
   );
-  const given = new Set([...from.given, ...told]);
+  const words = new Set<string>(of.words.map((one) => ("carried" in one ? one.carried : one.determination)));
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   const expunged =
-    carried.some(({ did }) => did === EXPUNGED) ||
-    judged.found.some(({ determination, did }) => did === "expunged" && given.has(determination));
+    here.found.some(({ did, what }) => did === EXPUNGED && words.has(String(what))) ||
+    judged.found.some(({ determination, did }) => did === "cause_expunged" && words.has(determination));
   const moved =
     stood !== from.stood ||
     expunged ||
@@ -194,7 +192,6 @@ export function movedSince(state: State, project: Id<string>, of: MovedOf, after
     questions: asked.next,
     project: answered.next,
     stood,
-    given: [...given],
   };
   return { moved, expunged, next: written(next) };
 }

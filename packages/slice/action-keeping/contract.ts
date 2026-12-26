@@ -121,6 +121,8 @@ import {
   entriesOf as entriesOfImpl,
   entryOf as entryOfImpl,
   expungeHeldWords as expungeHeldWordsImpl,
+  forOffice as forOfficeImpl,
+  kindForOffice as kindForOfficeImpl,
   kindNow as kindNowImpl,
   linkedTo as linkedToImpl,
   mayGoOut as mayGoOutImpl,
@@ -347,9 +349,10 @@ export type Addressee =
 export type ActionKind = Branded<string, "ActionKind">;
 
 /** A kind a member can start: its key; its risk, as the profile has it, `undetermined` where it is silent or the
- *  profiles disagree; whether it seeks evidence, as the product's two requests do; whether the profile says that it
- *  thanks; its venue, or `null`; and whether a guide is held for it. It is a fact about the place, and recommends
- *  nothing. */
+ *  profiles disagree; whether it seeks evidence, as the product's two requests do, and any kind a profile gives as a
+ *  records request; whether the profile says that it thanks; the name of its venue, whosever body that is for, or
+ *  `null` where none is named; and whether a guide is held for it. It is a fact about the place, and recommends
+ *  nothing. What of it is for one office is `kindForOffice`'s to say. */
 // canon:ws0537 — See what actions are available against an office
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
 // canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
@@ -363,9 +366,12 @@ export type KindShown = {
 };
 
 /** Takes the hold and a kind's key, and returns what the product or the active profiles say of it now: what a member
- *  is shown; the stages a law gives it, in the words of `SentStage` and `ReceivedStage`, and its words for how a
- *  request stands, by key, each `null` where the profile is silent; or `null` for a kind that neither has. An action whose kind is listed no more is read all the
- *  same, with its tier and its stages undetermined. Nothing else compares a kind's word, `records_request` included. */
+ *  is shown; by which of the product's own rules it goes (`own`), or `null`; the stages a law gives it, in the words of
+ *  `SentStage` and `ReceivedStage`, and its words for how a request stands, by key, each `null` where the profile is
+ *  silent; or `null` for a kind that neither has. A kind whose `shape` a profile gives as `records_request`, as a
+ *  request to a federal agency is, goes by the rules of a records request, under its own laws, stages and dates. An
+ *  action whose kind is listed no more is read all the same, with its tier and its stages undetermined. Nothing else
+ *  compares a kind's word, `records_request` included. */
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
 export const kindNow: (
@@ -379,10 +385,75 @@ export const kindNow: (
     })
   | null = kindNowImpl;
 
-/** The kinds whose rules the product keeps itself. What a package above asks of a kind it asks of `kindNow`: whether it
- *  is one of these (`own`), and whether it seeks evidence. */
+/** The kinds whose rules the product keeps itself. What a package above asks of a kind it asks of `kindNow`: by the
+ *  rules of which of these it goes (`own`), and whether it seeks evidence. */
 // canon:d8jx0s — The product's own kinds of action are only records request, request for comment and other
 export type OwnActionKind = "records_request" | "request_for_comment" | "other";
+
+/** The level of the body that an office is of, as the active profiles name the offices a team deals with. They name no
+ *  federal one. */
+export type OfficeLevel = "state" | "county" | "city" | "district";
+
+/** Why it can't be told whether something that a profile states of a kind is for an office's body. `office_level_unknown`: no
+ *  active profile says of what level that body is, or they say more than one, and the thing isn't for every body that
+ *  the kind's records laws bind. `bodies_untold`: whose body the thing is for isn't told, as where the profiles
+ *  disagree on it. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type ForOfficeUntold = "office_level_unknown" | "bodies_untold";
+
+/** Takes the hold, a kind's key, an office, or `null` where none is spoken to, and the levels of the bodies that
+ *  something the active profiles state of that kind is for, as they state them (`bodies` of a venue or a deadline,
+ *  `levels` of a law's `binds`; anything but a list is read as none stated); and returns whether it is for that office's
+ *  body, or why that can't be told. An office whose level isn't known has what is for every body that the kind's records
+ *  laws bind, since it is one of them. What states no bodies, on a kind that names no records law, is for every office.
+ *  It is the one judge of it, for the packages above too. */
+// canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const forOffice: (
+  held: HeldActions,
+  kind: string,
+  office: EntityId | null,
+  bodies: unknown,
+) => "theirs" | "not_theirs" | ForOfficeUntold = forOfficeImpl;
+
+/** Where an action of a kind goes, for an office: the venue's name; or, of a venue that the profile can't know, why, in
+ *  its words, with its citation; or why it can't be told whether the kind's venue is that office's (`untold`), when it
+ *  is not named. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type VenueForOffice =
+  | { readonly name: string }
+  | { readonly undetermined: string; readonly citation: string | null }
+  | { readonly untold: ForOfficeUntold };
+
+/** A records law that a kind goes under, as the profile states it: its name, level and citation; whom it binds, in
+ *  words, or `null`; and `null` where it binds the office's body, else why that can't be told (`untold`), when it is
+ *  not offered as one that does. */
+// canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+export type LawForOffice = {
+  readonly name: string;
+  readonly level: LawLevel;
+  readonly citation: string;
+  readonly binds: string | null;
+  readonly untold: ForOfficeUntold | null;
+};
+
+/** Takes the hold, a kind's key and an office, or `null` where none is spoken to, and returns what the active profiles
+ *  say of that kind for that office: the level of its body, `null` where it isn't known; its venue, `null` where they
+ *  give none or it is another body's; and the records laws it goes under, those that don't bind the office's body left
+ *  out. None is given where the profiles name none, or name some that bind no body in common. `null` for a kind that
+ *  neither they nor the product have. */
+// canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+export const kindForOffice: (
+  held: HeldActions,
+  kind: string,
+  office: EntityId | null,
+) => {
+  readonly level: OfficeLevel | null;
+  readonly venue: VenueForOffice | null;
+  readonly laws: readonly LawForOffice[];
+} | null = kindForOfficeImpl;
 
 /** How much lasting harm a wrong filing could do: what the kind's profile says; what a member stated of this action,
  *  `undetermined` while nobody has; and what governs a filing: `not_without_counsel` where either says so, since
