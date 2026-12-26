@@ -6,11 +6,12 @@ import { sql } from "@civicsmith/kernel-store";
 import { causesOn } from "@civicsmith/slice-reevaluation";
 import { dateGiven, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { pieceKey } from "./evidence.ts";
 import type { Eyes, Showing } from "./eyes.ts";
 import { figureNow, figurePin } from "./figures.ts";
 import { findingNow } from "./findings.ts";
 import type { SeenHolds, SeenOf, StirredShown } from "./forms.ts";
-import { type ConsequenceKept, type DeterminationKept, latestLook, restsAt, stoodOf } from "./kept.ts";
+import { type ConsequenceKept, copiesKnown, type DeterminationKept, latestLook, restsAt, stoodOf } from "./kept.ts";
 import { since } from "./moves.ts";
 import { actDay } from "./norms.ts";
 import { eventNow, findingKey, normKey } from "./spelling.ts";
@@ -53,26 +54,28 @@ function flagEvents(state: State, bundle: string): readonly { readonly source: s
   return [{ event, at: setAt }, ...later].map((one) => ({ source: one.event.source, at: one.at }));
 }
 /** The pieces a record names that no longer stand in the newest copy of their document, of those that the reader sees, as
- *  the consumer found since a look: of each, the document. A copy that can't be compared yet says nothing. */
+ *  the consumer found: of each, the document. A copy that was known at the last look tells nothing any more, and one
+ *  that can't be compared yet nothing so far. */
 function piecesGone(
   state: State,
   about: string,
-  look: string,
   sees: (copy: string) => boolean,
 ): readonly { document: string; piece: string }[] {
-  const latest = new Map<string, { document: string; piece: string; stands: boolean; at: string }>();
+  const latest = new Map<string, { document: string; piece: string; isGone: boolean }>();
   for (const row of state.rows(sql`SELECT * FROM ${IN_COPY} WHERE about = ${about} ORDER BY at, rowid`)) {
     if (!sees(String(row.copy))) continue;
     const document = String(row.document);
-    const piece = json([document, String(row.address)]);
-    latest.set(piece, { document, piece: json([piece, row.copy]), stands: row.stands !== 0, at: String(row.at) });
+    const copy = String(row.copy);
+    const piece = pieceKey({ document, address: String(row.address) });
+    const isGone = row.stands === 0 && !(copiesKnown(state, about, piece) ?? []).includes(copy);
+    latest.set(piece, { document, piece: json([piece, copy]), isGone });
   }
-  return [...latest.values()].filter(({ stands, at }) => !stands && at > look);
+  return [...latest.values()].filter(({ isGone }) => isGone);
 }
 /** Of a copy that the call may not see nothing is told, since to it there is none. */
 // canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
-export function piecesShown(showing: Showing, about: string, look: string): boolean {
-  const gone = piecesGone(showing.eyes.state, about, look, (copy) => showing.eyes.sees(copy));
+export function piecesShown(showing: Showing, about: string): boolean {
+  const gone = piecesGone(showing.eyes.state, about, (copy) => showing.eyes.sees(copy));
   const told = gone.filter(({ document }) => showing.eyes.sees(document));
   if (told.length < gone.length) showing.leaveOut();
   return told.length > 0;
@@ -156,7 +159,7 @@ export const stirredShown: StirredShown = async (showing, kept) => {
     else showing.leaveOut();
   }
   const harm = harmReadUnder(state, kept).map(({ consequence }) => consequence as string);
-  if (piecesShown(showing, kept.determination, look.at)) told.add("piece_moved");
+  if (piecesShown(showing, kept.determination)) told.add("piece_moved");
   for (const about of [kept.determination, ...harm]) {
     if (figuresMoved(showing.eyes, about)) told.add("figure_moved");
     if (flagShown(showing, about)) told.add("flagged");
@@ -194,7 +197,7 @@ function ownNow(state: State, kept: DeterminationKept): readonly unknown[] {
         return [conclusionNow(state, name), since(state, "questions", mark).of(new Set([name]))];
       }),
     figuresOf(state, kept.determination).map(({ from }) => figurePin(state, from)),
-    piecesGone(state, kept.determination, look.at, () => true).map(({ piece }) => piece),
+    piecesGone(state, kept.determination, () => true).map(({ piece }) => piece),
     flagEvents(state, kept.determination),
   ];
 }

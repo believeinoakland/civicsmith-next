@@ -1,6 +1,6 @@
 // Whether what a determination states may be recorded, judged in the transaction that records it, in the order it is
 // stated. Only what has to be waited for is taken before: its pieces and its findings.
-import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
+import { type Extent, type Passage, type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
@@ -8,7 +8,7 @@ import { openFor } from "@civicsmith/slice-citing";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import type { CalculationId } from "@civicsmith/substrate-analysis";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import type { NormId } from "@civicsmith/substrate-norms";
+import { type NormId, normOf, type PortionNotInText } from "@civicsmith/substrate-norms";
 import { type EventId, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { drawOn } from "./comparisons.ts";
@@ -162,17 +162,32 @@ function normApplies(
   return code === null ? accept(true) : refuse(code, about(one.norm));
 }
 
+/** The passages a norm's text is held as, whoever asks; or `null` where the team holds it without its text, and what it
+ *  requires is cited from where a member read it. */
+export function normText(state: State, norm: string): readonly Passage[] | null {
+  const read = normOf(state.given.norms, state.given.whole(), norm as NormId);
+  if (!read.ok || read.value.held.state !== "text") return null;
+  return read.value.held.text.map(({ document, extent }) => ({ document, extent: extent as unknown as Extent }));
+}
 type RowRefused =
-  C.EvidenceRefused | "calculation_unknown" | "calculation_stale" | C.DenominatorMissing | C.TextMalformed;
-/** One row, with its note. */
+  | C.EvidenceRefused
+  | PortionNotInText
+  | "calculation_unknown"
+  | "calculation_stale"
+  | C.DenominatorMissing
+  | C.TextMalformed;
+/** One row, with its note. `held` is the text of the norm it is of (`normText`). */
 // canon:rq3rct — Measuring conduct against a norm
 export function judgeRow(
   eyes: Eyes,
   pieces: Pieces,
+  held: readonly Passage[] | null,
   { requires, did, reading, note }: C.RowAsked,
 ): Judged<{ readonly row: RowKept; readonly note: Text | null }, RowRefused | "arguments_malformed"> {
   const asks = pieces.at(eyes, requires);
   if (!asks.ok) return asks;
+  if (held !== null && !pieces.isWithin(requires, held))
+    return refuse("portion_not_in_text", { ...atField("requires"), ...about(requires.document) });
   const done = did === null ? accept(null) : didJudged(eyes, pieces, did);
   if (!done.ok) return done;
   const text = note === null ? accept(null) : textOf(note, "note", "note");
@@ -262,7 +277,8 @@ function judgeNorm(
   const applies = normApplies(eyes.state, act, day, named.value, outcome);
   if (!applies.ok) return applies;
   const { norm, portion } = named.value;
-  const rows = allOf(asked.rows, (one) => judgeRow(eyes, pieces, one));
+  const held = normText(eyes.state, norm);
+  const rows = allOf(asked.rows, (one) => judgeRow(eyes, pieces, held, one));
   if (!rows.ok) return rows;
   const isShown = outcome === "unclear" || rows.value.some(({ row }) => row.did !== null);
   if (rows.value.length === 0 || !isShown) return refuse("rows_missing", about(norm));

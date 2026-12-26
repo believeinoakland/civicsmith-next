@@ -1,6 +1,7 @@
 // The list of determinations, by what they name, for who sees all of it, some of it and nothing of it; and what the
 // packages above are answered of a part and a cure.
 import assert from "node:assert/strict";
+import { correctOffice } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import {
@@ -27,6 +28,7 @@ import {
   recorded,
   revised,
   says,
+  seenBy,
   stating,
 } from "./support.ts";
 import { determinationsOf, world } from "./world.ts";
@@ -97,6 +99,16 @@ export const Cases = casesObject({
         [anew, "live"],
       ],
     );
+
+    // An office that was corrected is read as the right one, wherever it is named.
+    const right = await entity(w, "office", "Port Quay Harbour Board");
+    await w.done("ann", correctOffice, { office: board, to: right });
+    const under = (await w.done("ann", determinations, { ...ANY, office: right })).items;
+    assert.deepEqual(
+      under.map((one) => [one.determination, one.act.office]),
+      [[elsewhere, right]],
+    );
+    assert.equal((await seenBy(w, elsewhere)).act.office, right);
 
     // Pages, by a position that is of one list alone.
     const first = await page(w, { limit: 2 });

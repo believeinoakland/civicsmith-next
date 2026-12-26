@@ -75,8 +75,7 @@ function bindsOver(first: Binding, last: Binding): Binding {
   return last.answer === "undetermined" ? last : undated;
 }
 
-/** What a norm's owners answer where nothing may be asked of the day: it names nothing, since the call isn't shown what
- *  leaves it open. */
+/** What stands in for the answers of a norm's owners where they give none, as of a portion held no more. */
 export const untold = (norm: NormId): NormThen => ({
   inForce: { answer: "undetermined", reason: { noVersionDecides: [norm] }, version: null } as InForce,
   binds: undated as Binds,

@@ -1,10 +1,11 @@
 // A comparison held apart from the record: asked for, sent, listed to who sees all it names, set aside or drawn on.
 import assert from "node:assert/strict";
 import { takeUpCandidate } from "@civicsmith/slice-contradiction-acts";
+import { holdPortion } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
-import { passage } from "@civicsmith/world/slice-content";
+import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { conflict } from "@civicsmith/world/slice-contradiction";
 import { opened } from "@civicsmith/world/slice-inquiry";
 import {
@@ -28,16 +29,18 @@ async function begun(w: World) {
   await adopts(w, its, office);
   const act = await event(w, day("2024-06-03"));
   const did = { piece: await passage(w, (await bring(w, "The minutes: the lease was signed.")).document) };
-  const compared = async (one: typeof its) => ({
+  const part = { document: benchmark.document, extent: paragraph(0) };
+  await w.done("ann", holdPortion, { norm: benchmark.norm, path: "3 (b)", passage: part, requires: [] });
+  const compared = async (one: typeof its, portion: string | null = null) => ({
     norm: one.norm,
-    portion: null,
-    rows: [{ requires: await passage(w, one.document), did, reading: "diverges", note: null } as const],
+    portion,
+    rows: [{ requires: await passage(w, one.document, 0), did, reading: "diverges", note: null } as const],
   });
   const proposal: ComparisonProposal = {
     project: TIPS,
     event: act,
     office,
-    norms: [await compared(its), await compared(benchmark)],
+    norms: [await compared(its), await compared(benchmark, " 3 (b) ")],
     unanswered: ["Was the tenant told?"],
   };
   return { office, its, act, proposal };
@@ -72,8 +75,11 @@ export const Cases = casesObject({
       ],
     );
     assert.deepEqual(
-      listed[0]?.proposal.norms.map(({ rows }) => rows.map(({ reading }) => reading)),
-      [["diverges"], ["below_benchmark"]],
+      listed[0]?.proposal.norms.map(({ portion, rows }) => [portion, ...rows.map(({ reading }) => reading)]),
+      [
+        [null, "diverges"],
+        ["3 (b)", "below_benchmark"],
+      ],
     );
     assert.deepEqual(
       (await open(w, "ann", request)).map((one) => one.id),
@@ -114,7 +120,8 @@ export const Cases = casesObject({
       assert.equal(await determining({}), "comparison_unknown");
       const aside = { proposal: id, reason: null } as never;
       assert.equal(await w.refused("ann", setComparisonAside, aside), "comparison_unknown");
-      await w.done("ann", supersede, { determination, by: drawing, reason: says("The minutes were corrected.") });
+      const anew = { determination, by: drawing, reason: says("The minutes were corrected.") };
+      const { determination: newest } = await w.done("ann", supersede, anew);
 
       // One that names what the caller may not see is as none to them.
       const other = await sent(w, "ann", proposal);
@@ -124,6 +131,7 @@ export const Cases = casesObject({
       await limit(w, row.did.piece.document, [DUES]);
       const setting = { proposal: other, reason: "It is out of date." } as never;
       assert.deepEqual(await open(w, "bo"), []);
+      assert.equal(await w.refused("bo", supersede, { ...anew, determination: newest }), "comparison_unknown");
       assert.equal(await w.refused("bo", setComparisonAside, setting), "comparison_unknown");
       const { by: who, reason } = await w.done("ann", setComparisonAside, setting);
       assert.deepEqual([who, reason], ["ann", "It is out of date."]);

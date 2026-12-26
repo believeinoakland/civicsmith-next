@@ -9,7 +9,7 @@ import { type Eyes, eyesOn } from "./eyes.ts";
 import { calculationRead } from "./figures.ts";
 import type { DeterminationKept } from "./kept.ts";
 import { actDaySeen, normThen } from "./norms.ts";
-import { sameAct } from "./spelling.ts";
+import { eventNow, officeNow, sameAct } from "./spelling.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { COMPARISON, COMPARISON_CONTENT, COMPARISON_USED, COMPARISON_WORDS } from "./tables.ts";
 import { accept, orNullText, readAs, refuse, written } from "./values.ts";
@@ -48,7 +48,7 @@ const comparisonNamed = (row: Row) => ({
   content: readAs<C.ComparisonProposal>(row.content),
 });
 
-/** Holds one apart, as it was sent. Whose work it is is told by the caller's class. */
+/** Holds one apart, as it was sent but for each portion, which is spelled as its parsed path. Whose work it is is told by the caller's class. */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export function holdApart(
@@ -135,6 +135,8 @@ export function comparisonRead({ state, ctx }: Eyes, { content, event, office }:
   const day = actDaySeen(state, ctx, event) ?? "undated";
   return {
     ...content,
+    event: eventNow(state, event),
+    office: officeNow(state, office),
     norms: content.norms.map((one) => {
       const then = normThen(state, ctx, one as Parameters<typeof normThen>[2], { event, office }, day);
       const isBenchmark = then.ok && then.value.binds.answer === "benchmark";
@@ -190,8 +192,9 @@ export function drawOn(
   inPlaceOf: Pick<DeterminationKept, "comparison"> | null,
 ): Outcome<WorkProposalId, C.ComparisonUnknown, OffendingItems> {
   const { state, ctx, project } = eyes;
-  if (inPlaceOf !== null && inPlaceOf.comparison === asked) return accept(inPlaceOf.comparison);
-  const seen = openSeen(state, ctx, asked);
+  const isAgain = inPlaceOf !== null && inPlaceOf.comparison === asked;
+  if (isAgain && contentKept(state, ctx, asked) !== null) return accept(inPlaceOf.comparison);
+  const seen = isAgain ? null : openSeen(state, ctx, asked);
   if (seen === null || seen.kept.project !== project || !sameAct(state, seen.kept, act))
     return refuse("comparison_unknown", { items: [idOf(asked)] });
   const { proposal } = seen.kept;

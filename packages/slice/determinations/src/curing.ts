@@ -2,7 +2,7 @@
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { sequence } from "@civicsmith/substrate-time";
+import { type Sequence, sequence } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { acting, actOn, onRecord } from "./acts.ts";
 import { cureShown, cureStandsSeen, isBefore, tellCures } from "./cures.ts";
@@ -32,8 +32,9 @@ export const PARSE = {
 export const linkCure: typeof C.linkCure = act("link_cure", PARSE.link, "reversible");
 export const endCure: typeof C.endCure = act("end_cure", PARSE.end, "reasoned");
 
-/** The order of the two acts, by their dates, or as a member stated it where the dates leave it open. */
-type Order = "before" | "after" | "undetermined";
+/** The order of the two acts, and whether it is their dates that say so, or a member who stated it where the dates leave
+ *  it open. */
+type Order = Pick<Sequence, "order" | "by">;
 /** Why a determination is no cure of a breach, or that it is one, by the order in which the two acts came. */
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -42,14 +43,16 @@ function judgeCure(
   breach: DeterminationKept,
   by: DeterminationKept,
   norm: NormKept,
-  order: Order,
+  { order, by: said }: Order,
 ): Judged<true, C.NotACure> {
   const not = (reason: string) => refuse("not_a_cure", { ...because(reason), items: [by.determination] });
   if (!by.norms.some((one) => one.outcome === "compliant" && sameNorm(one, norm))) return not("not_compliant");
   if (officeNow(state, by.office) !== officeNow(state, breach.office)) return not("another_office");
   if (order === "after" || eventNow(state, by.event) === eventNow(state, breach.event)) return not("not_after");
-  // A date moved since the order was asked, or one the member can't see, may say otherwise, and why isn't told.
-  return order === "before" && !isBefore(state, by.event, breach.event) ? accept(true) : not("order_untold");
+  // A date moved since the order was asked, or one the member can't see, may say otherwise, and why isn't told. What the
+  // dates said they say still; what a member stated holds unless the dates say the contrary.
+  const holds = said === "dates" ? isBefore(state, breach.event, by.event) : !isBefore(state, by.event, breach.event);
+  return order === "before" && holds ? accept(true) : not("order_untold");
 }
 
 /** The breach, on the determination it is read under; and the determination of the later act, which must be the newest of
@@ -81,7 +84,7 @@ export const runLink: RunOf<typeof C.linkCure> = (state, ctx, args) =>
     () => onBoth(state, ctx, args),
     async ({ kept, by }) => {
       const read = await call(state.given.ops, ctx, sequence, { a: kept.event, b: by.event });
-      return accept<Order>(read.ok ? read.value.order : "undetermined");
+      return accept<Order>(read.ok ? read.value : { order: "undetermined", by: null });
     },
     (tx, { eyes, kept, norm, by }, order) => {
       const why = args.why === null ? accept(null) : textOf(args.why, "why", "statement");

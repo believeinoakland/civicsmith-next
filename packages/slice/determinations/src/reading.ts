@@ -37,7 +37,7 @@ function actShown(showing: Showing, kept: DeterminationKept): C.ActShown {
   );
   return {
     event,
-    office: kept.office,
+    office: officeNow(state, kept.office),
     shownBy: showing.pieces(kept.shownBy),
     actors: actors.filter(({ entity }) => showing.entity(entity) !== null) as unknown as C.ActShown["actors"],
   };
@@ -65,7 +65,7 @@ const restsShown = (showing: Showing, kept: DeterminationKept): readonly C.Rests
 export function rowShown(
   showing: Showing,
   { requires, did, reading }: Pick<RowKept, "requires" | "did" | "reading">,
-  binds: NormThen["binds"]["answer"],
+  binds: NormThen["binds"]["answer"] | null,
 ): Omit<C.Row, "note"> | null {
   const { eyes } = showing;
   if (showing.piece(requires) === null) return null;
@@ -86,12 +86,13 @@ function disagrees(outcome: C.NormOutcome, rows: readonly Pick<RowKept, "reading
   if (outcome === "compliant") return diverges;
   return outcome === "noncompliant" && !diverges && rows.some(({ reading }) => reading === "aligns");
 }
-/** What the norm's owners answer the call for the day of the act as the call reads it: of an event it doesn't see, no
- *  day may be told by them. */
+/** What the norm's owners answer the call for the day of the act as the call reads it; or `null` where it doesn't see the
+ *  event, whose day they would tell. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
-function thenShown(showing: Showing, kept: DeterminationKept, one: NormKept): NormThen {
+function thenShown(showing: Showing, kept: DeterminationKept, one: NormKept): NormThen | null {
   const { state, ctx } = showing.eyes;
-  const day = showing.eyes.sees(eventNow(state, kept.event)) ? actDaySeen(state, ctx, kept.event) : null;
+  if (showing.thing(eventNow(state, kept.event)) === null) return null;
+  const day = actDaySeen(state, ctx, kept.event);
   if (day === null) return untold(one.norm);
   const then = normThen(state, ctx, one, kept, day);
   return then.ok ? then.value : untold(one.norm);
@@ -105,9 +106,9 @@ function normShown(
 ): readonly C.NormShown[] {
   const norm = showing.thing(one.norm);
   if (norm === null) return [];
-  const { inForce, binds } = thenShown(showing, kept, one);
+  const then = thenShown(showing, kept, one);
   const seen = one.rows.flatMap((row, at) => {
-    const read = rowShown(showing, row, binds.answer);
+    const read = rowShown(showing, row, then?.binds.answer ?? null);
     const note = writtenIn(showing.eyes, kept.act, noteSlot(one.place, at));
     return read === null ? [] : [{ row, read: { ...read, note } }];
   });
@@ -117,8 +118,8 @@ function normShown(
       portion: one.portion,
       outcome: isUndetermined ? "undetermined" : one.outcome,
       determined: one.outcome,
-      inForce,
-      binds,
+      inForce: then?.inForce ?? null,
+      binds: then?.binds ?? null,
       rows: seen.map(({ read }) => read),
       disagrees: disagrees(
         one.outcome,

@@ -406,6 +406,8 @@ export const ITEMS = {
         "A determination rests on a published finding that was withdrawn or deleted. It reads undetermined until a member looks again.",
       norm_moved:
         "A rule that a determination names was found not to apply to the act, or was changed more than once since. It reads undetermined until a member looks again.",
+      cause_withheld:
+        "A determination reads undetermined, and what leaves it so is withheld from you. Somebody who can see it has to look again.",
     },
   },
   wait_due: {

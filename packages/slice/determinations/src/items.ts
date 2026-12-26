@@ -24,7 +24,7 @@ const LEADS = [
   "norm_moved",
   "check_unread",
   "acceptance_unread",
-] as const satisfies readonly C.LookAgainCode[];
+] as const satisfies readonly C.Unsettled[];
 // canon:aaf77f — A surface never infers a To-do's resolving act from its class
 const LOOK_AGAIN = must(
   declareItemKind<C.LookAgainCode>({
@@ -34,7 +34,7 @@ const LOOK_AGAIN = must(
     id: "determinations-1",
     aboutBody: true,
     machineWork: false,
-    says: LEADS,
+    says: [...LEADS, "cause_withheld"],
     class: "to_do",
     resolves: [reevaluate, supersede],
   }),
@@ -62,7 +62,7 @@ const notedAfter = (state: State, past: number, most: number): readonly NotedRow
     }));
 
 /** One that reads live again by itself has none any more, whether or not the consumer saw it. Whom a published case alone
- *  lets in may do nothing about it, and is shown none; nor is a caller from whom every cause is withheld. */
+ *  lets in may do nothing about it, and is shown none. Whoever may not see what any cause is about is told that alone, as the page tells it. */
 // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
 // canon:m3nb22 — A count is a disclosure
 export const producer = (state: State): ItemProducerSpec => ({
@@ -74,9 +74,9 @@ export const producer = (state: State): ItemProducerSpec => ({
       if (seen === null || seen.eyes.gate.reads === "opened") return null;
       const { kept, eyes } = seen;
       const standing = standingShown(eyes.showing(), kept);
-      const causes = standing.is === "undetermined" ? standing.because : [];
-      const code = LEADS.find((one) => causes.includes(one));
-      if (code === undefined) return null;
+      if (standing.is !== "undetermined") return null;
+      const causes = standing.because;
+      const code: C.LookAgainCode = LEADS.find((one) => causes.includes(one)) ?? "cause_withheld";
       const says = { code, values: { causes: causes.length } };
       const on = { kind: "determination", id: kept.determination } as const;
       return {

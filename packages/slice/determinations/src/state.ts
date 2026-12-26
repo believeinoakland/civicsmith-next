@@ -2,7 +2,6 @@
 // outlives a request. Which state each thing goes through, and which one place answers each fact, is in `CLAUDE.md`.
 import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { MechanicalOperation } from "@civicsmith/kernel-record";
 import {
   parseActor,
   type Row,
@@ -23,8 +22,6 @@ const ITSELF = must(parseActor("determinations"), "the package's own name as an 
 
 export class State {
   readonly given: C.DeterminationsStart;
-  /** Registered at the start: the one mechanical write of a bundle's document (`bundles.ts`). */
-  renewing: MechanicalOperation | null = null;
   constructor(given: C.DeterminationsStart) {
     this.given = given;
   }
@@ -58,7 +55,8 @@ export class State {
     this.given.randomness.fill(bytes);
     return sha256(bytes).slice(0, 32);
   }
-  /** The secret of this copy, drawn at the first start, and in a copy put back anew. */
+  /** Draws the secret of this copy where it has none: at the start, and once a copy was put back, since it never leaves.
+   *  It takes a transaction of its own. */
   makeSecret(): void {
     if (this.kept("secret") !== null) return;
     const made = `${this.drawn()}${this.drawn()}`;
@@ -66,9 +64,8 @@ export class State {
   }
   /** A digest that nobody without the secret can make again, or learn anything of what is under it by trying. */
   sealed(...parts: readonly string[]): string {
-    // An act makes sure of it before its transaction, since another can't be opened within one.
-    if (this.kept("secret") === null) this.makeSecret();
     const secret = this.kept("secret");
+    if (secret === null) throw new TypeError("determinations: no secret was drawn");
     return sha256([secret, ...parts].join("\n"));
   }
 }

@@ -33,6 +33,7 @@ export const determinationsRebuild: typeof C.determinationsRebuild = (handle) =>
         forgetHeard(tx);
         return accept(oweWhole(tx));
       });
+      state.makeSecret();
       return null;
     },
   };

@@ -38,7 +38,6 @@ export async function acting<On, Prepared, T, KOn extends string, KPrepared exte
   prepare: (on: On) => Promise<Refusing<Prepared, KPrepared>>,
   write: (tx: Transaction, on: On, prepared: Prepared) => Refusing<T, KWritten>,
 ): Promise<Refusing<T, KOn | KPrepared | KWritten>> {
-  state.makeSecret();
   const first = on();
   if (!first.ok) return first;
   const prepared = await prepare(first.value);

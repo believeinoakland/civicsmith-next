@@ -28,6 +28,7 @@ import {
   judgeRow,
   type NormUnheld,
   namedTwice,
+  normText,
   piecesInRows,
   tooMany,
 } from "./judging.ts";
@@ -138,14 +139,19 @@ type Named = { readonly norm: string; readonly portion: string | null };
 function judgeCompared(
   eyes: Pick<Eyes, "state" | "ctx">,
   asked: { readonly event: string; readonly office: string; readonly norms: readonly Named[] },
-): Judged<ActJudged, "event_unknown" | "entity_unknown" | C.NotAnOffice | NormUnheld | "arguments_malformed"> {
+): Judged<
+  { readonly act: ActJudged; readonly norms: readonly Named[] },
+  "event_unknown" | "entity_unknown" | C.NotAnOffice | NormUnheld | "arguments_malformed"
+> {
   const act = judgeAct(eyes, asked);
   if (!act.ok) return act;
   if (asked.norms.length === 0) return refuse("arguments_malformed", atField("norms"));
   const norms = allOf(asked.norms, (one) => judgeNamed(eyes, act.value, one));
   if (!norms.ok) return norms;
   const twice = namedTwice(norms.value);
-  return twice === null ? act : refuse("arguments_malformed", { ...atField("norms"), items: [idOf(twice.norm)] });
+  return twice === null
+    ? accept({ act: act.value, norms: norms.value })
+    : refuse("arguments_malformed", { ...atField("norms"), items: [idOf(twice.norm)] });
 }
 
 // ---- asking for one ----
@@ -193,17 +199,20 @@ export const runPropose: RunOf<typeof C.proposeComparison> = async (state, ctx, 
     const now = proposingIn(state, ctx, proposal.project);
     if (!now.ok) return now;
     const eyes = now.value;
-    const act = judgeCompared(eyes, proposal);
-    if (!act.ok) return act;
-    const rows = allOf(
-      norms.flatMap((one) => one.rows),
-      (one) => judgeRow(eyes, pieces, one),
-    );
+    const compared = judgeCompared(eyes, proposal);
+    if (!compared.ok) return compared;
+    const { act, norms: named } = compared.value;
+    const rows = allOf(norms, ({ norm, rows: all }) => {
+      const held = normText(state, norm);
+      return allOf(all, (one) => judgeRow(eyes, pieces, held, one));
+    });
     if (!rows.ok) return rows;
     const open = allOf(unanswered, (words) => textOf({ words, drafted: null }, "unanswered", "note"));
     if (!open.ok) return open;
     const id = newProposalId(state.given.work);
-    holdApart(state, tx, ctx, { proposal: id, project: eyes.project, ...act.value, request, content: proposal });
+    const spelled = norms.map((one, at) => ({ ...one, portion: named[at]?.portion ?? null }));
+    const content = { ...proposal, norms: spelled };
+    holdApart(state, tx, ctx, { proposal: id, project: eyes.project, ...act, request, content });
     return accept({ proposal: id });
   });
 };

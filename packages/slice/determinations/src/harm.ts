@@ -15,11 +15,11 @@ import { stancesNow } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import type { Eyes, Showing } from "./eyes.ts";
 import { figureName, figureNow } from "./figures.ts";
-import { type ConsequenceKept, determinationKept, latestLook, lineOf, replacedBy, statementsOn } from "./kept.ts";
+import { type ConsequenceKept, determinationKept, lineOf, replacedBy, statementsOn } from "./kept.ts";
 import { breachReadUnder } from "./standing.ts";
 import { idOf, type State } from "./state.ts";
 import { figuresMoved, figuresOf, flagShown, piecesShown } from "./stirred.ts";
-import { must } from "./values.ts";
+import { must, readAs } from "./values.ts";
 import { actKept, reasonedBy, writtenThere } from "./words.ts";
 
 // ---- how much ----
@@ -65,8 +65,8 @@ function extentShown(showing: Showing, { consequence, extent, act }: Consequence
 
 // ---- whether it came of the act ----
 
-/** The answer a question has for a project: its own where it has one, and else the team's. `mark` is that very answer:
- *  one taken back and given again is another, and so is a project's for the same words of the team's. */
+/** The answer a question has for a project: its own where it has one, and else the team's. `mark` is that very answer, as
+ *  it is kept with a part. */
 export type AnswerNow = {
   readonly answered: "project" | "team";
   readonly version: string | null;
@@ -87,6 +87,15 @@ export function answerNow(state: State, project: Id<string>, question: string): 
   return { answered: "team", version, digest, mark: canonicalJson(["team", version, digest, at]) };
 }
 
+/** Whether the answer that a member read still stands. One taken back and given again is another. The project's and the
+ *  team's at one version are one answer, whichever of them the question has now. */
+// canon:cg8p4y — A question concluded on its own and by a project that later withdraws keeps its own conclusion
+function isThatAnswer(read: string, now: AnswerNow | null): boolean {
+  if (now === null) return false;
+  if (now.mark === read) return true;
+  const [answered, version, digest] = readAs<readonly (string | null)[]>(read);
+  return answered !== now.answered && version !== null && version === now.version && digest === now.digest;
+}
 /** Whether the harm came of the act, as a call reads it. Where the amount is kept from the call, that it may be zero is
  *  too: then only an answer that the call sees is told, and else that this is withheld. */
 // canon:gaggfp — That the harm follows from the act is a finding of its own, never inferred from sequence
@@ -100,14 +109,15 @@ function followsShown(showing: Showing, { followsBy }: ConsequenceKept, extent: 
   const question = showing.thing(followsBy.question);
   if (question === null) return { is: "withheld" };
   const now = answerNow(state, project, question);
-  if (now !== null && now.mark === followsBy.answer) return { is: "established", question, answered: now.answered };
+  if (now !== null && followsBy.answer !== null && isThatAnswer(followsBy.answer, now))
+    return { is: "established", question, answered: now.answered };
   return isKept ? { is: "withheld" } : { is: "unproven", question };
 }
 /** Whether the answer that a member read is another one now, or none. */
 const isReopened = ({ state, project }: Eyes, { followsBy }: ConsequenceKept): boolean =>
   followsBy !== null &&
   followsBy.answer !== null &&
-  answerNow(state, project, followsBy.question)?.mark !== followsBy.answer;
+  !isThatAnswer(followsBy.answer, answerNow(state, project, followsBy.question));
 
 // ---- one part ----
 
@@ -146,14 +156,12 @@ function partStirred(showing: Showing, part: ConsequenceKept): C.ConsequenceShow
   const { eyes } = showing;
   const { state } = eyes;
   if (replacedBy(state, part.consequence) !== null) return [];
-  const made = actKept(state, part.act)?.at ?? "";
-  const look = latestLook(state, partReadUnder(state, part)).at;
   const { followsBy } = part;
   return [
     ...(isReopened(eyes, part) && followsBy !== null && showing.thing(followsBy.question) !== null
       ? (["finding_reopened"] as const)
       : []),
-    ...(piecesShown(showing, part.consequence, look > made ? look : made) ? (["piece_moved"] as const) : []),
+    ...(piecesShown(showing, part.consequence) ? (["piece_moved"] as const) : []),
     ...(figuresMoved(eyes, part.consequence) ? (["figure_moved"] as const) : []),
     ...(flagShown(showing, part.consequence) ? (["flagged"] as const) : []),
   ];

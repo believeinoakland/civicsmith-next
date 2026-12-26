@@ -2,17 +2,11 @@
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
-import {
-  declareMechanicalOperation,
-  type RecordHold,
-  registerCheck,
-  registerEdgeKind,
-  registerFocusReader,
-} from "@civicsmith/kernel-record";
+import { type RecordHold, registerCheck, registerEdgeKind, registerFocusReader } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { DETERMINATIONS_TYPES, onlyByItsActs, RENEWED_FIELDS } from "./bundles.ts";
+import { DETERMINATIONS_TYPES, onlyByItsActs } from "./bundles.ts";
 import * as comparing from "./comparing.ts";
 import { consumer } from "./consumer.ts";
 import * as curing from "./curing.ts";
@@ -42,11 +36,6 @@ function toldToRecord(state: State, record: RecordHold): readonly (() => Registe
           registerFocusReader(record, name, focus),
     ),
     () => registerCheck(record, onlyByItsActs(state)),
-    () => {
-      const renewing = declareMechanicalOperation(record, "renew_document", RENEWED_FIELDS);
-      if (renewing.ok) state.renewing = renewing.value;
-      return renewing;
-    },
     // canon:8cyw13 — The vocabulary of edge kinds is closed
     () =>
       registerEdgeKind(record, "cures", "the act this records put right the breach that the determination named finds"),
@@ -85,6 +74,7 @@ export const startDeterminations: typeof C.startDeterminations = (start) => {
     provide(state, expungeFromDeterminations, PARSE_EXPUNGING, runExpunge),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
+  state.makeSecret();
   return accept(handle as C.Determinations);
 };
 

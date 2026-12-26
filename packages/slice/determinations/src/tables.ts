@@ -95,7 +95,7 @@ export const RESTS = table(
   "determination",
   "exported",
 );
-/** What else stood at one look: `what` it is (`StoodOf` of `forms.ts`), `name`, which of them, and what stood of it.
+/** What else stood at one look: `what` it is (`StoodWhat` of `kept.ts`), `name`, which of them, and what stood of it.
  *  `about` is the determination or the part of its harm that names it. */
 export const STOOD = table(
   "stood",

@@ -308,30 +308,25 @@ export function makeBundle(
   });
   return must(made, `the bundle of a ${says.type}`).bundle;
 }
-/** Writes a record's document anew from the tables, by the member's act (`ctx`) or, where nobody acted (`null`), as the
- *  package's one mechanical write; and says whether it did, which it doesn't where the document reads so already. The
- *  version before it stays in the record's history, so whoever expunges a text expunges every earlier version as well. */
-export function renewBundle(state: State, tx: Transaction, ctx: CallContext | null, bundle: string): boolean {
+/** Writes a record's document anew from the tables, by the member's act, unless it reads so already. The version before
+ *  it stays in the record's history, so whoever expunges a text expunges every earlier version as well. */
+export function renewBundle(state: State, tx: Transaction, ctx: CallContext, bundle: string): void {
   const { record, whole } = state.given;
   const held = must(readBundle(record, whole(), idOf(bundle)), "a record's bundle");
   const says = documentNow(state, bundle);
   const references = edgesOf(state, says);
   const isSame =
     canonicalJson(references as JsonValue) === canonicalJson((held.fields.references ?? null) as JsonValue);
-  if (isSame && held.body === bodyOf(PARTS[says.type] ?? [], says.shown)) return false;
-  if (state.renewing === null) throw new TypeError("determinations: the package is not started");
-  const landed = promote(record, tx, ctx ?? whole(), {
+  if (isSame && held.body === bodyOf(PARTS[says.type] ?? [], says.shown)) return;
+  const landed = promote(record, tx, ctx, {
     target: { bundle: idOf(bundle), base: held.version },
-    writer: ctx === null ? { writer: "mechanical", operation: state.renewing } : { writer: "authored" },
+    writer: { writer: "authored" },
     files: fileOf({ ...held.fields, references } as Parameters<typeof writeDocument>[0], says),
     resolves: [],
   });
   if (must(landed, "a record's document").landed !== "promoted")
     throw new TypeError("determinations: a record's document diverged");
-  return true;
 }
-/** What the mechanical write may change of a document's fields. */
-export const RENEWED_FIELDS: readonly string[] = ["references", "body"];
 
 // ---- what a search may find ----
 

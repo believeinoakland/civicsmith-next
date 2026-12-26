@@ -4,7 +4,7 @@ import type * as Determinations from "@civicsmith/slice-determinations";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
 
 /** What a refusal tells as a fact of its own: which field of what was given is at fault, and why an edition or a cure is
- *  not taken. The contract has no type of either. */
+ *  not taken; and that what stands behind a figure is out of date. The contract has no type of any. */
 type Told =
   | "affected"
   | "cause"
@@ -21,9 +21,11 @@ type Told =
   | "question"
   | "questions"
   | "reason"
+  | "requires"
   | "restsOn"
   | "rows"
   | "shownBy"
+  | "stale"
   | "to"
   | "unanswered"
   | "why"
@@ -141,9 +143,11 @@ export const determinations = vocabulary<Met | Told>()({
   question: "A question",
   questions: "The questions left open",
   reason: "The reason",
+  requires: "What the rule requires",
   restsOn: "What the amount rests on",
   rows: "What is compared",
   shownBy: "What shows it",
+  stale: "Something this was worked out from has changed since.",
   to: "The last day",
   unanswered: "What the record leaves unanswered",
   why: "Why",

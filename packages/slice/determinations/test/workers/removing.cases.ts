@@ -122,6 +122,7 @@ export const Cases = casesObject({
     assert.deepEqual(parts[0]?.affected, { is: "person", entity: null, namedIn: null, gone: "expunged" });
     assert.deepEqual(parts[1]?.affected, { ...other.affected, says: gone(other.affected.says) });
     assert.deepEqual(w.keeps(DETERMINATIONS_PACKAGE, person), []);
+    assert.deepEqual(w.keeps(DETERMINATIONS_PACKAGE, namedIn.address), []);
     assert.equal(parts[0]?.by, "ann");
     const changes = determinationsChangedAfter(determinationsOf(w), null, 500).changes.filter(
       (one) => one.did === "expunged",
