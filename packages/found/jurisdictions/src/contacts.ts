@@ -23,9 +23,10 @@ const PHONE = [
   `\\+\\d{1,3}(?:\\s?[${DASHES}./]?\\s?\\(?\\d{1,5}\\)?){1,6}(?!\\d)`,
   // One with its area code, in parentheses or with a mark after it.
   `(?<![\\d$])(?<!\\d[${DASHES}.])(?:1${GAP})?(?:\\(${FIRST}${CLOSED}|${FIRST}${GAP})${FIRST}${GAP}?\\d{4}(?!\\d)`,
-  // One with no area code. Three digits more, set off alike, make ten that are parted as no telephone number is, such as
-  // a parcel's; where blanks part them they may be another thing's, unless the first can't be a telephone number's.
-  `(?<![\\d$])(?<!\\d[${DASHES}.])(?<!${NO_NUMBER})(?![01]\\d{2}\\s\\d{4}\\s\\d{3}(?!\\d))\\d{3}[${DASHES}.\\s]\\d{4}(?!\\d|[${DASHES}.]\\d{3}(?!\\d|[${DASHES}.]\\d{4}(?!\\d)))`,
+  // One with no area code. More digits that a dash or a point joins to it, before or after, make a run that is parted as
+  // no telephone number is, such as a parcel's. Where a blank parts them they may be another thing's, unless the first
+  // three of ten can't begin a telephone number.
+  `(?<![\\d$])(?<!\\d[${DASHES}.])(?<!${NO_NUMBER})(?![01]\\d{2}\\s\\d{4}\\s\\d{3}(?!\\d))\\d{3}[${DASHES}.\\s]\\d{4}(?!\\d|[${DASHES}.]\\d)`,
   // Ten digits, or eleven beginning with 1, run together.
   `(?<!\\d)(?<!\\d[${DASHES}.])1?${FIRST}${FIRST}\\d{4}(?![\\d@${DASHES}])`,
 ].join("|");

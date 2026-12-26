@@ -472,7 +472,7 @@ test("telephone numbers and street addresses are found in a text as they are wri
     "plee@port-ellery.example",
     "the 5 members of the court",
     "Ropewalk",
-    // Ten digits that are no telephone number: by their first ones, and by where they part.
+    // Digits that are no telephone number: by their first ones, and by where they part and how many they are.
     "0240481012",
     "15100240481",
     "024-048-1012",
@@ -482,12 +482,16 @@ test("telephone numbers and street addresses are found in a text as they are wri
     "(012) 345-6789",
     "APN 024-0481-012",
     "024-0481-012-03",
+    "024-0481-12",
+    "APN 555.0100.12",
+    "12-555-0100",
     "024 0481 012",
   ])
     assert.deepEqual(found(other), [], other);
   // Seven digits after what can't be an area code, and before what is no part of them.
   assert.deepEqual(found("Suite 100 555-0100"), [["phone", "555-0100"]]);
   assert.deepEqual(found("555 0100 123 copies"), [["phone", "555 0100"]]);
+  assert.deepEqual(found("Call 555-0100. 12 did."), [["phone", "555-0100"]]);
   const { language: _, language_words: __, ...wordless } = get(TEST);
   assert.equal(contactFinder(viewOf(wordless)).readsStreets, false);
 });
@@ -501,7 +505,7 @@ test("a text is cut of every telephone number and street address, each leaving i
     ["12 Quay Street, Port Ellery", `${ADDRESS_LEFT_OUT}, Port Ellery`],
     ["Call 555-0100 or 12 Quay Street", `Call ${PHONE_LEFT_OUT} or ${ADDRESS_LEFT_OUT}`],
     // What is left once the first is taken out reads as another.
-    ["555-0100-555-0101", `${PHONE_LEFT_OUT}-${PHONE_LEFT_OUT}`],
+    ["510-555-0100-555-0101", `${PHONE_LEFT_OUT}-${PHONE_LEFT_OUT}`],
   ] as const) {
     assert.equal(cut(text), left);
     assert.equal(hasLeftOut(left), true);

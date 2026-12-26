@@ -9,6 +9,9 @@
 !found/calc/package.json
 !found/calc/contract.ts
 !found/calc/src
+!found/jurisdictions/package.json
+!found/jurisdictions/contract.ts
+!found/jurisdictions/src
 !fleet/provider-programs/package.json
 !fleet/provider-programs/contract.ts
 !fleet/provider-programs/src

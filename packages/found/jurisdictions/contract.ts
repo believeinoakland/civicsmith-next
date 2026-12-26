@@ -724,9 +724,11 @@ export type ContactFinder = {
  * one to four words and a word such as "Avenue": "100 Broadway" is not found, nor is a post office box. A number that is
  * written as a telephone number is taken for one, and a few words that only look like a street are taken for one. Ten
  * digits with no country code that can't be a North American number are none: those whose area code or exchange would
- * begin with 0 or 1, and those parted elsewhere than such a number is, as a parcel's `024-0481-012` is. An
- * address that is part of an organization's name ("1221 Oak Street LLC") is none, nor is the number of an office or a
- * court ("Division 3 Appellate Court"). Never throws.
+ * begin with 0 or 1, and those parted elsewhere than such a number is. Nor are seven digits written 3-4 that a dash or
+ * a point joins to more digits before or after them, unless the whole is parted as such a number is: a parcel's
+ * `024-0481-012` or `024-0481-12` is no telephone number. An address that is part of an organization's name
+ * ("1221 Oak Street LLC") is none, nor is the number of an office or a court ("Division 3 Appellate Court"). Never
+ * throws.
  */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const contactFinder: (view: View) => ContactFinder = contactFinderImpl;
