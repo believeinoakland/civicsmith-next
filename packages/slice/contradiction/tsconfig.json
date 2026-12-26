@@ -7,16 +7,10 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
-      "path": "../../kernel/members"
-    },
-    {
       "path": "../../found/civil-time"
     },
     {
       "path": "../../found/passages"
-    },
-    {
-      "path": "../../intake/capture"
     },
     {
       "path": "../../intake/file-safety"
@@ -43,13 +37,13 @@
       "path": "../../kernel/grammar"
     },
     {
+      "path": "../../kernel/members"
+    },
+    {
       "path": "../../kernel/notice"
     },
     {
       "path": "../../kernel/ops"
-    },
-    {
-      "path": "../../kernel/provenance"
     },
     {
       "path": "../../kernel/record"
@@ -73,6 +67,9 @@
       "path": "../../slice/inquiry"
     },
     {
+      "path": "../../substrate/datasets"
+    },
+    {
       "path": "../../substrate/entities"
     },
     {
@@ -92,6 +89,9 @@
     },
     {
       "path": "../question-reading"
+    },
+    {
+      "path": "../../found/calc"
     }
   ]
 }

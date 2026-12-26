@@ -39,11 +39,20 @@ import { asDocuments, chosenFor, finder } from "./picking.ts";
 import { asking, betweenProjects } from "./unseen.ts";
 
 type Respect = NonNullable<Candidate["difference"]>["respects"][number]["respect"];
-/** The respects offered for two sides (`RESPECTS` of `slice/contradiction`): one list for two projects' conclusions, one
+/** The respects offered for two sides (`RESPECTS` of `slice/contradiction-acts`): one list for two projects' conclusions, one
  *  for any other. The tests hold them to the owner's. */
 // canon:pqp298 — A tension mark opens a short clarifier
 export const RESPECTS_OFFERED = {
-  assertions: ["subject", "time_or_occasion", "scope", "meaning", "observer_or_method", "precision", "applicability"],
+  assertions: [
+    "subject",
+    "time_or_occasion",
+    "scope",
+    "meaning",
+    "observer_or_method",
+    "precision",
+    "standing",
+    "applicability",
+  ],
   conclusions: ["scope", "time_or_occasion", "standard", "evidence", "weighing"],
 } as const satisfies Readonly<Record<string, readonly Respect[]>>;
 const respectsFor = ({ a, b }: Candidate): readonly Respect[] =>
@@ -124,12 +133,12 @@ const respectField = (candidate: Candidate): View =>
 /** The fields for a passage of a document that shows a difference, and for what it shows; of each document their own. */
 const showingFields = (document: string) =>
   ({ passage: `shown-passage-${document}`, respects: `shown-respects-${document}` }) as const;
-/** What a reason or a passage shows, of all in which the two may differ. */
-const showsField = (name: string, candidate: Candidate): View =>
+/** What a reason or a passage shows, of the respects it may show. */
+const showsField = (name: string, respects: readonly Respect[]): View =>
   field({
     name,
     label: "screen.contradiction.this-shows",
-    takes: { any: worded(respectsFor(candidate), (one) => codeWord("contradiction", one)) },
+    takes: { any: worded(respects, (one) => codeWord("contradiction", one)) },
     choices: "plain",
   });
 
@@ -149,7 +158,7 @@ function whatShows(view: TensionView, one: Candidate): View {
           takes: {
             any: worded(
               stated.map(({ what }) => what),
-              (one) => codeWord("contradiction", one),
+              (one) => codeWord("contradiction.respect-fact.what", one),
             ),
           },
           choices: "plain",
@@ -170,7 +179,7 @@ function whatShows(view: TensionView, one: Candidate): View {
             turned: memory.showing[document.id] ?? [],
             turn: (to) => remember({ showing: { ...memory.showing, [document.id]: to } }),
           }),
-          showsField(showingFields(document.id).respects, one),
+          showsField(showingFields(document.id).respects, respectsFor(one)),
         ),
   );
 }
@@ -500,20 +509,23 @@ function exploring(view: TensionView, question: string, respect: Respect): View 
 // ---- concluding it ----
 
 const RULES = ["higher", "later", "specific", "harmonized"] as const;
-/** What a contradiction can turn out to be, as a member is offered it. */
+/** What a contradiction can turn out to be, as a member is offered it. That there is a newer figure or text is no error,
+ *  but a way to differ, as the help beside these says. */
 // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine
 const KINDS = [
-  ["differ", "differ"],
-  ["misquoted", "misquoted"],
-  ["misread", "misread"],
-  ["superseded", "superseded"],
-  ["two_opinions", "two_opinions"],
-  ["reversal", "reversal"],
-  ["obligation_against_act", "obligation_against_act"],
-  ["conflict_of_norms", "conflict_of_norms"],
-  ["irreconcilable", "irreconcilable"],
+  "differ",
+  "misquoted",
+  "misread",
+  "wrong_otherwise",
+  "two_opinions",
+  "reversal",
+  "obligation_against_act",
+  "conflict_of_norms",
+  "irreconcilable",
 ] as const;
-type Kind = (typeof KINDS)[number][0];
+type Kind = (typeof KINDS)[number];
+const kindWord = (kind: Kind): Phrase =>
+  kind === "wrong_otherwise" ? "screen.contradiction.wrong-otherwise" : codeWord("contradiction-acts", kind);
 
 /** The accepted versions on the page of them that is shown. */
 const acceptedOn = ({ readings: { versions } }: TensionView) => {
@@ -522,16 +534,26 @@ const acceptedOn = ({ readings: { versions } }: TensionView) => {
 };
 
 const legField = (leg: string): string => `leg-${leg}`;
-/** The legs of the version concluded on that may show a difference: all but the two sides' own, and what rests on the
- *  same as one of those. */
-function legsThatMayShow({ readings: { concludedOn, looked } }: TensionView) {
+/** The respects that a side's own passage may show, since a source may say in that very place of when it speaks, or that
+ *  its figure is preliminary. */
+const SAID_IN_PLACE: readonly Respect[] = ["time_or_occasion", "standing"];
+/** The legs of the version concluded on, each with the respects it may show: any that are offered, but for the two sides'
+ *  own, and what rests on the same as one of those. */
+// canon:0fk9vy — A coordinate offered to dissolve a conflict is itself a claim that needs evidence
+function legsThatMayShow({ readings: { concludedOn, looked } }: TensionView, one: Candidate) {
   const read = concludedOn.is === "read" ? concludedOn.value.each[0] : undefined;
   const sides = looked.is === "read" ? looked.value.each[0] : undefined;
   if (read?.is !== "read" || sides?.is !== "read") return [];
   const { a, b } = sides.value.legs;
   const { legs } = read.value.basis;
   const targets = legs.filter(({ leg }) => leg === a || leg === b).map(({ target }) => JSON.stringify(target));
-  return legs.filter(({ target }) => !targets.includes(JSON.stringify(target)));
+  const offered = respectsFor(one);
+  return legs.map((each) => ({
+    ...each,
+    mayShow: targets.includes(JSON.stringify(each.target))
+      ? offered.filter((respect) => SAID_IN_PLACE.includes(respect))
+      : offered,
+  }));
 }
 
 /** What of the version concluded on shows each difference, said of every leg by itself. */
@@ -539,12 +561,12 @@ const legsShowing = (view: TensionView, one: Candidate): View =>
   view.memory.version === null
     ? layout("small", said("screen.contradiction.version-first"))
     : state(view.readings.concludedOn, () => {
-        const legs = legsThatMayShow(view);
+        const legs = legsThatMayShow(view, one);
         return legs.length === 0
           ? layout("small", said("screen.contradiction.nothing-shows"))
           : together(
               strong(said("screen.contradiction.what-shows")),
-              ...legs.map(({ leg, note, target }, at) =>
+              ...legs.map(({ leg, note, target, mayShow }, at) =>
                 layout(
                   "box",
                   paragraph(
@@ -556,7 +578,7 @@ const legsShowing = (view: TensionView, one: Candidate): View =>
                       note === null ? null : written(quoteOf(note)),
                     ),
                   ),
-                  showsField(legField(leg), one),
+                  showsField(legField(leg), mayShow),
                 ),
               ),
             );
@@ -579,7 +601,7 @@ function forKind(view: TensionView, one: Candidate): View | null {
       return saidOfEach;
     case "misquoted":
     case "misread":
-    case "superseded":
+    case "wrong_otherwise":
       return together(
         field({
           name: "concluded-wrong",
@@ -620,7 +642,7 @@ function turnedOut(view: TensionView, kind: Kind | null, one: Candidate, given: 
       return { missing: "screen.contradiction.kind-needed" };
     case "differ": {
       const respects = respectsGiven(one, given);
-      const legs = legsThatMayShow(view).map(({ leg }) => ({ leg: String(leg), shows: ticked(legField(leg)) }));
+      const legs = legsThatMayShow(view, one).map(({ leg }) => ({ leg: String(leg), shows: ticked(legField(leg)) }));
       if (respects.length === 0) return { missing: "screen.contradiction.respects-needed" };
       if (legs.some(({ shows }) => shows.some((one) => !respects.some(({ respect }) => respect === one))))
         return { missing: "screen.contradiction.shows-another" };
@@ -638,12 +660,12 @@ function turnedOut(view: TensionView, kind: Kind | null, one: Candidate, given: 
       return { kind, said: saidOfEach };
     case "misquoted":
     case "misread":
-    case "superseded": {
+    case "wrong_otherwise": {
       const [wrong, reason] = [sideOf(chosen("concluded-wrong")), typed("concluded-why").trim()];
       if (wrong === null) return { missing: "screen.contradiction.which-wrong-needed" };
       return reason === ""
         ? { missing: "screen.contradiction.why-wrong-needed" }
-        : { kind: "corrected" as const, wrong, reason, error: kind };
+        : { kind: "corrected" as const, wrong, reason, error: kind === "wrong_otherwise" ? null : kind };
     }
     case "obligation_against_act": {
       const obligation = sideOf(chosen("obligation"));
@@ -674,7 +696,8 @@ function concluding(view: TensionView, one: Candidate): View {
               field({
                 name: "kind",
                 label: "screen.contradiction.turned-out",
-                takes: { one: KINDS.map(([value, word]) => ({ value, words: said(codeWord("contradiction", word)) })) },
+                help: "screen.contradiction.turned-out-help",
+                takes: { one: worded(KINDS, kindWord) },
                 choices: "menu",
                 atOnce: { stands: memory.kind ?? "", choose: (kind) => remember({ kind }) },
               }),
@@ -724,7 +747,7 @@ function concluding(view: TensionView, one: Candidate): View {
                 tone: "primary",
                 reason: "none",
                 args: (given) => {
-                  const what = turnedOut(view, KINDS.find(([kind]) => kind === memory.kind)?.[0] ?? null, one, given);
+                  const what = turnedOut(view, KINDS.find((kind) => kind === memory.kind) ?? null, one, given);
                   if ("missing" in what) return what;
                   const stated = given.typed("falsifier").trim();
                   const version = acceptedOn(view).find(({ name }) => name === memory.version)?.name;

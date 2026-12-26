@@ -7,8 +7,7 @@ import { call } from "@civicsmith/kernel-ops";
 import { entityOf, referencesIn } from "@civicsmith/substrate-entities";
 import { reconcile } from "@civicsmith/substrate-money-sums";
 import { normOf } from "@civicsmith/substrate-norms";
-import type { RespectFact, Side, Unstated } from "../contract.ts";
-import { type Bearing, FACT_RESPECT } from "./respects.ts";
+import type { Respect, RespectFact, Side, Unstated } from "../contract.ts";
 import { areApart, dateText, isUnstated, type Stated } from "./shown.ts";
 import { isPlural, questionIn, thingOf } from "./sides.ts";
 import type { Eyes } from "./sight.ts";
@@ -51,6 +50,24 @@ export function labelOf({ state, ctx }: Eyes, entity: string): string {
   return read.ok ? read.value.label : entity;
 }
 
+/** What of the record's own bears on a respect. That two figures of one precision differ is the conflict itself. */
+type Bearing = Exclude<RespectFact["what"], "amount">;
+/** The respect each thing the record holds bears on. */
+const FACT_RESPECT: Readonly<Record<Bearing, Respect>> = Object.freeze({
+  document_date: "time_or_occasion",
+  document_kind: "observer_or_method",
+  entities: "subject",
+  project: "scope",
+  standing: "standing",
+  rounding: "precision",
+  basis: "observer_or_method",
+  period: "time_or_occasion",
+  kind: "meaning",
+  phase: "meaning",
+  stage: "meaning",
+  currency: "meaning",
+  parties: "subject",
+});
 const fact = (what: Bearing, a: Given, b: Given, same: boolean | null): RespectFact => ({
   respect: FACT_RESPECT[what],
   what,
@@ -86,6 +103,15 @@ export async function factsOn(stated: Stated, a: Side, b: Side): Promise<readonl
     found.push(fact("document_kind", first, second, same));
   }
 
+  // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine
+  const settled = [stated.standing(a), stated.standing(b)] as const;
+  if (settled[0] !== null && settled[1] !== null) {
+    const told = (one: NonNullable<(typeof settled)[0]>, side: Side): Given =>
+      isUnstated(one) ? one : { value: one.value, from: one.passage?.document ?? thingOf(side) };
+    const isAlike = !isUnstated(settled[0]) && !isUnstated(settled[1]) && settled[0].value === settled[1].value;
+    found.push(fact("standing", told(settled[0], a), told(settled[1], b), isAlike));
+  }
+
   const [of, against] = [entitiesOf(eyes, a), entitiesOf(eyes, b)];
   const named = (side: Side, entities: readonly string[]): Given =>
     entities.length === 0
@@ -103,6 +129,7 @@ export async function factsOn(stated: Stated, a: Side, b: Side): Promise<readonl
     const { state, ctx } = eyes;
     const read = await call(state.given.ops, ctx, reconcile, { a: a.amount, b: b.amount });
     const differs = read.ok && read.value.consistent === false ? read.value.differs : [];
+    // How settled each is was told above, by its own source, whether or not another dimension differs.
     for (const { dimension, a: one, b: other } of differs)
       if (dimension !== "amount" && dimension !== "standing")
         found.push(fact(dimension, { value: one, from: a.amount }, { value: other, from: b.amount }, false));

@@ -1,9 +1,7 @@
 // Removing for good what may not be held: words written on a candidate, by a member's act, leaving what was done, by
-// whom and when; and all that a document expunged leaves here, once it is heard of.
-import { type CaptureFeedPosition } from "@civicsmith/intake-capture";
-import { documentsGone } from "@civicsmith/intake-withholding";
+// whom and when; and all that a document or an observation expunged leaves here, once it is heard of.
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
-import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
@@ -21,30 +19,39 @@ import {
 } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
-import { type Act, actsSeen, type Candidate, candidateHeld, seesRecommendation, seesWhole } from "./candidate.ts";
-import { candidateId } from "./ids.ts";
+import { listToHandBack } from "./acting.ts";
+import {
+  type Act,
+  actsSeen,
+  type Candidate,
+  candidateHeld,
+  candidatesOn,
+  seesRecommendation,
+  seesWhole,
+} from "./candidate.ts";
+import { candidateId, drawn } from "./ids.ts";
 import { DAY_MS, FEED_MOST, TEXT_MAX } from "./limits.ts";
-import { type Answer, accept, type Judged, refuse, refuseOf } from "./outcome.ts";
+import { type Answer, accept, type Judged, refuse, textRead } from "./outcome.ts";
 import { Eyes } from "./sight.ts";
-import { actRefused, ContradictionState, nextPosition, runIn, setReached } from "./state.ts";
+import { actRefused, ContradictionState, nextPosition, runIn } from "./state.ts";
 import {
   ACT,
   ASKED_WORDS,
+  ASKING,
   EVIDENCE,
+  EXCHANGE_GONE,
   GONE,
-  HELD_CONCERN,
-  HELD_LEG,
+  GONE_WHY,
   OF_ONE,
   REASONS,
   RECOMMENDATION,
   RESPONSE,
   RESPONSE_WORDS,
-  SIDE,
   UNDER_HOLD,
   WORDS,
 } from "./tables.ts";
-import { json, limitOf, lineOf, textOrNull } from "./values.ts";
-import { keepAct, openToAll, tell } from "./write.ts";
+import { idOf, json, limitOf, textOrNull } from "./values.ts";
+import { lookAgain, openToAll, tell, writeAct } from "./write.ts";
 
 type GroundRefused = GroundIncomplete | C.DemandKindUnlisted;
 /** Why a ground is none the record knows. */
@@ -77,13 +84,15 @@ function clear(
   throw new TypeError(`contradiction: an expunging was refused (${code})`);
 }
 
-/** Keeps, for the package that keeps the holds, that something went while one stood or could not be asked. */
+/** Keeps, for the package that keeps the holds, that something went while one stood or could not be asked, and what
+ *  that was asked of. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 function keepHold(state: ContradictionState, tx: Transaction, { by, ground, hold }: Clearing, candidate: string): void {
   if (hold.stands === false) return;
+  const over = hold.over.form === "bundle" ? hold.over.bundle : null;
   runIn(
     tx,
-    sql`INSERT INTO ${UNDER_HOLD} (position, candidate, ground, by_actor, at, hold) VALUES (${nextPosition(state, tx, "under_hold")}, ${candidate}, ${ground.ground}, ${by}, ${state.instant()}, ${hold.stands === null ? "unknown" : "in_place"})`,
+    sql`INSERT INTO ${UNDER_HOLD} (position, candidate, over, ground, by_actor, at, hold) VALUES (${nextPosition(state, tx, "under_hold")}, ${candidate}, ${over}, ${ground.ground}, ${by}, ${state.instant()}, ${hold.stands === null ? "unknown" : "in_place"})`,
   );
 }
 
@@ -92,8 +101,49 @@ function keepHold(state: ContradictionState, tx: Transaction, { by, ground, hold
 /** What an act was done through or on, by which it is seen: an expunging of its words is seen by the same. */
 type Through = Pick<Act, "question" | "recommendation">;
 const OPEN: Through = { question: null, recommendation: null };
-/** Words to go, and through what they were written; `null` for one project's own exchange. */
-type Going = { readonly table: TableDeclaration; readonly key: Row; readonly through: Through | null };
+/** One project's own words to the others: as it asked, or in a response of an id. */
+type Exchange = { readonly project: string; readonly response: string | null };
+/** Words to go, and through what they were written; `null` for one project's own exchange, which is then named. */
+type Going = { readonly table: TableDeclaration; readonly key: Row } & (
+  | { readonly through: Through; readonly exchange?: undefined }
+  | { readonly through: null; readonly exchange: Exchange }
+);
+
+/** The project whose own exchange the words named are of, or `null`. */
+const projectOf = (words: C.ExpungedWords): string | null =>
+  "asked" in words ? words.asked.project : "response" in words ? words.response.project : null;
+/** What a litigation hold is asked of: the project, where every word named is one project's own; else the whole team. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+function askedOver(words: readonly C.ExpungedWords[]): Parameters<typeof askHold>[1] {
+  const [project = null, ...others] = new Set(words.map(projectOf));
+  return project !== null && others.length === 0 ? { form: "bundle", bundle: idOf(project) } : { form: "whole" };
+}
+
+/** Why a project's own words were expunged, where they are gone: what is left of them to expunge. */
+function whyOf(state: ContradictionState, candidate: string, exchange: Exchange): Going | null {
+  const row = state.row(
+    sql`SELECT g.went FROM ${EXCHANGE_GONE} g JOIN ${GONE_WHY} w ON w.went = g.went WHERE g.candidate = ${candidate} AND g.project = ${exchange.project} AND g.response IS ${exchange.response} ORDER BY g.n DESC`,
+  );
+  return row === null ? null : { table: GONE_WHY, key: { went: String(row.went), candidate }, through: null, exchange };
+}
+/** Keeps that a project's own words went, by whom and why, which that project's members alone are told. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+function noteExchange(
+  state: ContradictionState,
+  tx: Transaction,
+  { candidate, by, reason }: { readonly candidate: string; readonly by: Actor; readonly reason: string },
+  { project, response }: Exchange,
+): void {
+  const went = drawn(state.given.randomness);
+  runIn(
+    tx,
+    sql`INSERT INTO ${EXCHANGE_GONE} (went, candidate, project, response, by_actor, at) VALUES (${went}, ${candidate}, ${project}, ${response}, ${by}, ${state.instant()})`,
+  );
+  runIn(
+    tx,
+    sql`INSERT INTO ${GONE_WHY} (went, candidate, project, words) VALUES (${went}, ${candidate}, ${project}, ${reason})`,
+  );
+}
 
 /** The row of words one thing named holds, `null` where it holds none or the call may not see it. */
 function rowOf(eyes: Eyes, one: Candidate, isSeen: boolean, words: C.ExpungedWords): Going | null {
@@ -104,16 +154,20 @@ function rowOf(eyes: Eyes, one: Candidate, isSeen: boolean, words: C.ExpungedWor
     const { project } = "asked" in words ? words.asked : words.response;
     if (!eyes.takesPart(project)) return null;
     if ("asked" in words) {
-      const key = { candidate, project };
+      const exchange = { project, response: null };
       const held = sql`SELECT 1 AS held FROM ${ASKED_WORDS} WHERE candidate = ${candidate} AND project = ${project}`;
-      return state.row(held) === null ? null : { table: ASKED_WORDS, key, through: null };
+      return state.row(held) === null
+        ? whyOf(state, candidate, exchange)
+        : { table: ASKED_WORDS, key: { candidate, project }, through: null, exchange };
     }
     const row = state.row(
-      sql`SELECT w.response FROM ${RESPONSE} r JOIN ${RESPONSE_WORDS} w ON w.response = r.response WHERE r.candidate = ${candidate} AND r.project = ${project} AND r.at = ${words.response.at}`,
+      sql`SELECT r.response, w.words FROM ${RESPONSE} r LEFT JOIN ${RESPONSE_WORDS} w ON w.response = r.response WHERE r.candidate = ${candidate} AND r.project = ${project} AND r.at = ${words.response.at}`,
     );
-    return row === null
-      ? null
-      : { table: RESPONSE_WORDS, key: { response: row.response ?? null, candidate }, through: null };
+    if (row === null) return null;
+    const exchange = { project, response: String(row.response) };
+    return row.words === null
+      ? whyOf(state, candidate, exchange)
+      : { table: RESPONSE_WORDS, key: { response: exchange.response, candidate }, through: null, exchange };
   }
   if (!isSeen) return null;
   if ("recommendation" in words) {
@@ -167,24 +221,25 @@ export async function expungeRun(
     const id = candidateId(args.candidate);
     const one = id === null ? null : candidateHeld(state, id);
     const isOwn = args.words.every((words) => {
-      const project = "asked" in words ? words.asked.project : "response" in words ? words.response.project : null;
+      const project = projectOf(words);
       return project !== null && eyes.takesPart(project) && one !== null && hasExchange(state, one.id, project);
     });
     // A judgment of no conflict is named by its own id, which no other act answers to.
     const isSeen = one !== null && seesWhole(eyes, one);
     if (one === null || !(isSeen || isOwn)) return refuse("candidate_unknown");
     const found = args.words.map((words) => rowOf(eyes, one, isSeen, words));
-    const absent = found.flatMap((row, i) => (row === null ? [nameOf(args.words[i])] : []));
-    if (absent.length > 0) return refuseOf("nothing_there", absent);
+    const absent = args.words.filter((_, i) => found[i] === null);
+    if (absent.length > 0)
+      return refuse("nothing_there", { facts: absent.map((words) => ({ name: "words", value: nameOf(words) })) });
     const ground = groundRefused(state, args.ground);
     if (ground !== null) return refuse(ground);
-    const reason = lineOf(args.reason, TEXT_MAX.reason);
-    if (reason === null) return refuse("text_malformed");
-    return accept({ one, going: found.filter((row): row is Going => row !== null), reason });
+    const reason = textRead("reason", args.reason, TEXT_MAX.reason);
+    if (!reason.ok) return reason;
+    return accept({ one, going: found.filter((row): row is Going => row !== null), reason: reason.value });
   };
   const first = judge();
   if (!first.ok) return first;
-  return askHold(state.given.store, { form: "whole" }, (hold) =>
+  return askHold(state.given.store, askedOver(args.words), (hold) =>
     state.transact(ctx, (tx): Awaited<ReturnType<typeof expungeRun>> => {
       const again = judge();
       if (!again.ok) return again;
@@ -197,12 +252,15 @@ export async function expungeRun(
       }
       const isNamed = new Set(going.map(({ through }) => throughKey(through)));
       const all = new Map([...going, ...alike].map(({ through }) => [throughKey(through), through]));
-      // Of a project's own exchange nothing is said to anybody else, nor is why it went kept, which nobody could read.
+      // Of a project's own exchange nothing is said to anybody else, so it is no act on the candidate.
       all.delete(throughKey(null));
+      const exchanges = going.flatMap(({ exchange }) => exchange ?? []);
+      for (const exchange of new Map(exchanges.map((each) => [JSON.stringify(each), each])).values())
+        noteExchange(state, tx, { candidate: one.id, by: ctx.caller, reason }, exchange);
       // One act for each question or recommendation words went from, seen by whom those were. Why is said where the
       // member named the words, since it may speak of what those who see only the others may not see.
       for (const [key, through] of all)
-        keepAct(state, tx, ctx, one.id, {
+        writeAct(state, tx, ctx, one.id, {
           did: "expunged",
           question: through?.question ?? null,
           recommendation: through?.recommendation ?? null,
@@ -217,7 +275,7 @@ export async function expungeRun(
 }
 const hasExchange = (state: ContradictionState, candidate: string, project: string): boolean =>
   state.row(
-    sql`SELECT 1 AS held FROM ${RESPONSE} WHERE candidate = ${candidate} AND project = ${project} UNION SELECT 1 FROM ${ASKED_WORDS} WHERE candidate = ${candidate} AND project = ${project}`,
+    sql`SELECT 1 AS held FROM ${RESPONSE} WHERE candidate = ${candidate} AND project = ${project} UNION SELECT 1 FROM ${ASKING} WHERE candidate = ${candidate} AND project = ${project}`,
   ) !== null;
 const throughKey = (through: Through | null): string =>
   JSON.stringify(through === null ? null : [through.question, through.recommendation]);
@@ -245,41 +303,40 @@ function sameWords(state: ContradictionState, candidate: string, going: readonly
       through: { question: textOrNull(question), recommendation: textOrNull(recommendation) },
     }));
 }
-function nameOf(words: C.ExpungedWords | undefined): string {
-  if (words === undefined || "raised" in words) return "raised";
+/** What some words were asked for by, as a refusal names them. */
+function nameOf(words: C.ExpungedWords): string {
+  if ("raised" in words) return "raised";
   if ("act" in words) return words.act;
   if ("recommendation" in words) return words.recommendation;
   return "asked" in words ? words.asked.project : words.response.at;
 }
 
-// ---- a document that goes ----
+// ---- a document or an observation that goes ----
 
-/** Reads on in withholding's feed of documents expunged. This package lives in another scope than the act that removed
- *  one, so it hears of it here, and is asked meanwhile only what that document's absence already answers. */
+/** Notes that a document or an observation was expunged, of which something may be left here; and lists the questions of
+ *  the conflicts on it, though what is left may have to wait for a litigation hold. This package lives in another scope
+ *  than the act that removed it, so it hears of it afterwards; nobody is answered any of it meanwhile, since a candidate
+ *  is answered only where both its sides are there to be seen. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export function hearGone(state: ContradictionState, ctx: CallContext): boolean {
-  const { gone, next } = goneAfter(state, 50);
-  if (gone.length === 0 || next === null) return false;
-  state.write(ctx, (tx) => {
-    for (const { document, ground, by } of gone)
-      runIn(
-        tx,
-        sql`INSERT OR REPLACE INTO ${GONE} (document, ground, by_actor, due) VALUES (${document}, ${JSON.stringify(ground)}, ${by}, ${state.now()})`,
-      );
-    setReached(tx, "gone", next);
-  });
-  return true;
+export function noteGone(
+  state: ContradictionState,
+  tx: Transaction,
+  { thing, ground, by }: { readonly thing: Id<string>; readonly ground: ExpungeGround; readonly by: Actor },
+): void {
+  runIn(
+    tx,
+    sql`INSERT OR REPLACE INTO ${GONE} (document, ground, by_actor, due) VALUES (${thing}, ${JSON.stringify(ground)}, ${by}, ${state.now()})`,
+  );
+  for (const candidate of candidatesOn(state, thing)) listToHandBack(tx, candidate, state.instant());
 }
-export const goneAfter = (state: ContradictionState, limit: number) =>
-  documentsGone(state.given.withholding, state.reached("gone") as CaptureFeedPosition | null, limit);
 
-/** When the next document's leavings are to be removed, in milliseconds since the epoch; `null` where none wait. */
+/** When what the next one left is to be removed, in milliseconds since the epoch; `null` where none waits. */
 export function goneDue(state: ContradictionState): number | null {
   const due = state.row(sql`SELECT min(due) AS due FROM ${GONE}`)?.due;
   return due == null ? null : Number(due);
 }
 
-/** Removes what one expunged document leaves here, on its ground and in its member's name; or, where a litigation hold
+/** Removes what one thing expunged leaves here, on its ground and in its member's name; or, where a litigation hold
  *  placed since stops that, asks again a day later. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -302,23 +359,23 @@ function forget(
   document: string,
 ): Judged<true, HoldInPlace | HoldUnknown | GroundIncomplete> {
   const { tx } = clearing;
-  for (const { candidate = null } of runIn(
-    tx,
-    sql`SELECT DISTINCT candidate FROM ${SIDE} WHERE document = ${document}`,
-  )) {
+  for (const candidate of candidatesOn(state, document)) {
     for (const table of OF_ONE) {
       const cleared = clear(clearing, table, { candidate });
       if (!cleared.ok) return cleared;
     }
-    keepHold(state, tx, clearing, String(candidate));
+    keepHold(state, tx, clearing, candidate);
   }
   // What it showed of a difference elsewhere goes too, and that difference is only explained again.
   const showed = runIn(tx, sql`SELECT DISTINCT candidate FROM ${EVIDENCE} WHERE named = ${document}`);
   const cleared = showed.length === 0 ? accept(true) : clear(clearing, EVIDENCE, { named: document });
   if (!cleared.ok) return cleared;
-  for (const { candidate } of showed) tell(state, tx, String(candidate));
-  runIn(tx, sql`DELETE FROM ${HELD_CONCERN} WHERE document = ${document}`);
-  runIn(tx, sql`DELETE FROM ${HELD_LEG} WHERE kind = 'content' AND target = ${document}`);
+  lookAgain(
+    Eyes.whole(state),
+    tx,
+    showed.map((row) => String(row.candidate)),
+  );
+  for (const { candidate } of showed) keepHold(state, tx, clearing, String(candidate));
   runIn(tx, sql`DELETE FROM ${GONE} WHERE document = ${document}`);
   return accept(true);
 }
@@ -335,6 +392,7 @@ export function contradictionsExpungedUnderHold(
   const expunged = rows.map((row) => ({
     position: Number(row.position) as C.ContradictionPosition,
     candidate: String(row.candidate) as C.CandidateId,
+    over: textOrNull<Id<string>>(row.over),
     ground: String(row.ground) as ExpungeGround["ground"],
     by: String(row.by_actor) as Actor,
     at: String(row.at) as Instant,

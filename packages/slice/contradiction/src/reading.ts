@@ -9,13 +9,14 @@ import {
   type Act,
   actsSeen,
   type Candidate,
-  candidateHeld,
   candidateRead,
   candidateSeen,
   evidenceOf,
   isNoConflict,
+  joinedShown,
   joiningSeen,
   type Standing,
+  type Stretch,
   seesWhole,
   standingOf,
   textsOf,
@@ -25,9 +26,8 @@ import { holdersOfBoth } from "./holders.ts";
 import { CONTRADICTION_PAGE_MAX, DAY_MS } from "./limits.ts";
 import { type Answer, accept, type Judged, refuse } from "./outcome.ts";
 import { batches } from "./pages.ts";
-import { joinedShown } from "./pairing.ts";
 import { orderAfter, positionAt } from "./positions.ts";
-import { recommendedOn } from "./recommendations.ts";
+import { recommendedOn, shownRecommendation } from "./recommendations.ts";
 import { isUnstated, Stated } from "./shown.ts";
 import { pairKey } from "./sides.ts";
 import { Eyes } from "./sight.ts";
@@ -80,14 +80,23 @@ export function resolvedOf(eyes: Eyes, { state: stands, decided, shown }: Standi
   }
 }
 
+/** The words of a side that were gone by, or `null` where other words stand there now, as a rule's do once its document
+ *  was read otherwise. */
+// canon:vpkf33 — The judgment returns one of five labels, both sides quoted, and one sentence of reason
+function quotedIn(words: string | null, [from, to, digest]: Stretch): string | null {
+  const quoted = words?.slice(from, to) ?? null;
+  return quoted !== null && sha256(quoted) === digest ? quoted : null;
+}
 /** Who raised a candidate, and the words of each side that were gone by, where both stand still. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
 function raisedOf(eyes: Eyes, one: Candidate): C.Raised {
-  const [a, b] = [eyes.words(one.a).words, eyes.words(one.b).words];
   const { quoted } = one;
-  const words =
-    quoted === null || a === null || b === null ? null : { a: a.slice(...quoted.a), b: b.slice(...quoted.b) };
+  const [a, b] =
+    quoted === null
+      ? [null, null]
+      : [quotedIn(eyes.words(one.a).words, quoted.a), quotedIn(eyes.words(one.b).words, quoted.b)];
+  const words = a === null || b === null ? null : { a, b };
   const raised = { at: one.at, reason: textsOf(eyes.state, one.id).words, quoted: words };
   if (!one.machine) return { ...raised, by: "member", member: one.by };
   const label = one.label === "world" || one.label === "record" ? one.label : "undetermined";
@@ -135,19 +144,14 @@ export async function shownOf(stated: Stated, one: Candidate, standing = standin
           },
     recommended:
       standing.state === "open" || (standing.state === "explained" && taken === null)
-        ? recommendedOn(eyes, one).map(({ proposal, respects, at }) => ({ proposal, respects, at }))
+        ? recommendedOn(eyes, one).map(shownRecommendation)
         : [],
     facts: await factsOn(stated, one.a, one.b),
     waitsFor: waitsFor(eyes, one, standing),
     asking: askingsOf(eyes, one),
+    firstActOpens: one.hides,
   };
   return shown;
-}
-/** A candidate just written, as the member who wrote it reads it. */
-export async function shownNow(state: ContradictionState, ctx: CallContext, id: string): Promise<C.CandidateShown> {
-  const one = candidateHeld(state, id);
-  if (one === null) throw new TypeError("contradiction: a candidate just written is not held");
-  return shownOf(new Stated(new Eyes(state, ctx)), one);
 }
 
 export async function readRun(

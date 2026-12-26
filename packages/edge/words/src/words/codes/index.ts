@@ -132,9 +132,12 @@ import { content, contentUnmet } from "./slice-content.ts";
 import {
   contradiction,
   contradictionCandidateActDid,
+  contradictionJudgmentLabel,
+  contradictionRespectFactWhat,
   contradictionSideMarkMark,
   contradictionWeight,
 } from "./slice-contradiction.ts";
+import { contradictionActs } from "./slice-contradiction-acts.ts";
 import { determinations } from "./slice-determinations.ts";
 import { exported, exportedUnmet } from "./slice-export.ts";
 import { filings, filingsBlankFilledFrom, filingsFaceLineLine, filingsUnmet } from "./slice-filings.ts";
@@ -347,7 +350,10 @@ export const VOCABULARIES = {
   "bias.adoption.pins": biasAdoptionPins,
   content,
   contradiction,
+  "contradiction-acts": contradictionActs,
   "contradiction.weight": contradictionWeight,
+  "contradiction.judgment-label": contradictionJudgmentLabel,
+  "contradiction.respect-fact.what": contradictionRespectFactWhat,
   "contradiction.side-mark.mark": contradictionSideMarkMark,
   "contradiction.candidate-act.did": contradictionCandidateActDid,
   determinations,

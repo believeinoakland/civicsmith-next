@@ -34,6 +34,14 @@ export const SCREEN_WORDS = {
     en: "Its steps are opened with it, with their notes and the handles of the members who worked on them.",
     protected: true,
   },
+  "screen.contradictions.taking-opens": {
+    en: "This was suggested in work on a hidden project. Taking it shows the suggestion and its reason to every member who can see both sides.",
+    protected: true,
+  },
+  "screen.contradictions.told-apart": {
+    en: "Pairs of amounts left out, since their sources or a member say why they differ: {count}",
+  },
+  "screen.contradictions.unread": { en: "Pairs of which one side was read only in part, or not at all: {count}" },
   "screen.contradictions.first-act": {
     en: "This was found in work on a hidden project. The first thing you do here, removing words too, shows it to every member who can see both sides.",
     protected: true,
@@ -3510,7 +3518,7 @@ export const SCREEN_WORDS = {
     en: "If nothing lets both answers stand, say so. Both projects then have to settle it.",
   },
   "screen.contradiction.nothing-shows": {
-    en: "This version rests on nothing but the two, so nothing in it can show how they differ.",
+    en: "This version cites nothing, so nothing in it can show how they differ.",
   },
   "screen.contradiction.or": { en: "Or" },
   "screen.contradiction.passage-shows": { en: "A passage that shows it" },
@@ -3567,6 +3575,9 @@ export const SCREEN_WORDS = {
   "screen.contradiction.this-shows-needed": { en: "Say what the passage shows first." },
   "screen.contradiction.title": { en: "Two documents in tension" },
   "screen.contradiction.turned-out": { en: "What it turned out to be" },
+  "screen.contradiction.turned-out-help": {
+    en: "Where one is only newer than the other, or final where the other is preliminary, neither is wrong: say that they differ.",
+  },
   "screen.contradiction.under-cover": { en: "goes by {cover}" },
   "screen.contradiction.unseen-says": {
     en: "It contradicts a record you can't see. Neither that record nor who holds it is shown to you.",
@@ -3594,6 +3605,7 @@ export const SCREEN_WORDS = {
   "screen.contradiction.why-wrong-help": { en: "Every member who sees this reads it." },
   "screen.contradiction.why-wrong-needed": { en: "Say why it is wrong first." },
   "screen.contradiction.wrong": { en: "Say that one of them is wrong" },
+  "screen.contradiction.wrong-otherwise": { en: "One is wrong, but was neither misquoted nor misread." },
   "screen.contradiction.wrong-says": {
     en: "It is never removed. It is marked as out of date, with your reason, your name and the time, and nothing that rests on it moves.",
   },

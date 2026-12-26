@@ -40,7 +40,7 @@ export function isOf(eyes: Eyes, about: About, { a, b, through }: Two): boolean 
       some((side) => questionIn(side) === about.question) ||
       (through !== null && "question" in through && through.question === about.question)
     );
-  if ("document" in about) return some((side) => eyes.documentOf(side) === about.document);
+  if ("document" in about) return some((side) => eyes.documentsOf(side).some((one) => one === about.document));
   if ("passage" in about) {
     const { document, address } = about.passage;
     return some((side) => "passage" in side && eyes.isWithin(side, passageSide(document, address)));

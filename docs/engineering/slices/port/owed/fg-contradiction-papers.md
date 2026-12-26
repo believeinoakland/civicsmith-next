@@ -1,6 +1,6 @@
 # `fg-contradiction-papers`: a figure's standing, and two states of one figure, in contradiction's two contracts, on paper
 
-The papers: [`slice-contradiction.ts`](../../splits/contracts/slice-contradiction.ts) and [`slice-contradiction-acts.ts`](../../splits/contracts/slice-contradiction-acts.ts). What each piece owes, its sizes and the order: [`w9-contradiction-contracts.md`](w9-contradiction-contracts.md), brought into step. No package has changed.
+The papers are now the contracts of [`slice/contradiction`](../../../../../packages/slice/contradiction/contract.ts) and [`slice/contradiction-acts`](../../../../../packages/slice/contradiction-acts/contract.ts), whose code has landed ([`w9-contradiction-acts.md`](w9-contradiction-acts.md)), over the standings and `statesOf` of `substrate/money`, `reconcile` of `substrate/money-sums` and `standingOfData` of `intake/interpretation`. What each piece owes, its sizes and the order: [`w9-contradiction-contracts.md`](w9-contradiction-contracts.md), brought into step.
 
 **Four items leave the lower paper, and no third package is needed.** With the rule taken in, it passed 90,000 bytes bound to its code. Bytes, formatted:
 
@@ -46,42 +46,19 @@ From [`rulings-figures.md`](rulings-figures.md), "figures (714)", on paper:
 
 ## Owed by others
 
-- `found/calc`: `FigureStanding`, as it stands on `claude/fg-calc` at d61bb9724. Not on `main`.
-- `substrate/money`, no paper yet, so by [`money.md`](../../splits/money.md):
-  - on `MoneyFact`, its standing, a `FigureStanding`, and where that isn't `undetermined` the source's words and their passage, `null` for a call that may not see it. Of an `undetermined` one, whether whoever recorded the fact said that the source says nothing, or nobody said anything, as of a fact recorded before the rule: only the first is `not_stated` here. Until it tells them apart, both are `not_read`, and until it has a standing, every amount is.
-  - `statesOf`: for a fact and in the call's sight, which others a member said are one figure with it and which are not, and which of two such is the later by their sources' own dates, or that it can't be told. Pairing asks it, called without waiting. Until it stands, `same_payment` can't form as the paper says, so the code waits for it.
-- `substrate/money-sums`, no paper yet: `reconcile` and `ReconcileDimension`, with `standing` among the dimensions. `reconcile` still says "consistent" of two equal amounts whose standings differ (`08rvry`). Bob has agreed that money is divided (item 770).
-- `intake/interpretation`: one read by its handle, for a document and in the call's sight: the standing of the data the document holds with the source's words and their passage; or that it holds several that differ, that it says nothing, or that nobody has read it for that (`several`, `not_stated`, `not_read` here). Until it has it, every passage and rule shows `not_read`. Nothing waits for it.
+- `found/calc`, `substrate/money` (778), `substrate/money-sums` and `intake/interpretation` (739): nothing any more. Each has what the papers ask of it, and the code asks it. An amount, a passage or a rule reads `not_read` only where nobody is known to have read it for that, or the call may not see it.
 - `substrate/time`: nothing. The order of two states is asked of money, which asks `statedOrder`.
-- `edge/words`, in the landing: `standing` as a respect and as a fact; `superseded` goes; `same_fact` is worded for two states of one figure too; `told_apart`, with the count `toldApart`; a wrong side that was neither misquoted nor misread.
-- `ui/document`, in the landing, since its types change (`src/settling.ts`, and its test against `RESPECTS`, which it takes from `slice/contradiction-acts`): `standing` among the respects and beside a side's date, with the source's words; no `superseded`, and "neither" (`error` as `null`) beside misquoted and misread; a member who means a newer figure is led to how the two differ.
+- `edge/words`, `ui/document`: in step with the landing, but for the source's own words beside a side's standing, which `ui/document` shows at its next job.
 - `slice/determinations`, at its own job: `contradictionOf` comes from `slice/contradiction-acts` and takes its handle, so its start asks for that one. Its contract, which takes the lower handle today, doesn't name this item, and no code calls it.
 - `slice/docket-signing`, `slice/case-preparation`, `slice/case-checks`: nothing. `SideShown` has one field more, which each may show at its own job.
-- `tools/world-contradiction`, in the landing, whose inside changes anyway: `OwnMatterReader` from `kernel/authority`, `DemandKindReader` from `slice/inquiry`.
 
 ## Owes
 
-- Before the landing, `FigureStanding`, `statesOf`, a money fact's standing and `reconcile` are looked up on `main` once more, and any other name or meaning is followed.
 - Changed for the rule: `SideShown`, `PairingKey`, `JudgmentLabel`, `CandidateState`, `Respect`, `RespectFact`, `Resolution`, `DismissedAs`, `Unstated`, `candidates`; for `main`'s later promises `JudgedNoConflict`, and in the upper `KeyReport` and `PairToJudge`; for the rule in the upper `KeyReport`, `PairToJudge`, `JudgedSide`, `TurnedOut`, `LegShowsNothing`, `EvidenceAsked`.
 - Changed for room alone, and promising the same. Each thing left out is said where the brackets say:
   - `startContradiction`: that a question is handed back (`questionsToHandBack`), and to whom the root gives two readers (at each); `contradictionsChangedAfter`, which package the feed is for (the head); `SideMark`, that no mark is written on a side (the head); `CandidateShown`, what opens a recommendation (`RecommendationShown`); `contradictionOf`, that it is a promise (its type); `CandidateState`, that it is worked out at each reading (the head) and what says which sides are held (`CandidateShown`).
   - `ActRefused`, private: its four codes stand in `expungeFromCandidate`, the only act that used it.
   - No citation is dropped. Two keys leave the lower paper with their items, by script: `nh6ewp` goes up with `contradictionOf`, and `m9mq7p` is `kernel/authority`'s, with `OwnMatterReader`.
-
-## For the scripts
-
-What the prompt of each unit must now say otherwise. For all three: read this page and `rulings-figures.md` (714).
-
-- `w9-contradiction`:
-  - The lower paper has 42 bytes left at the worst: nothing is added without the cut, and it is measured again once bound. Two checkers, halves parting at "the marks on a side" (47 and 40 KB); written in two, parting there too.
-  - It waits for `found/calc`, `substrate/money` and `substrate/money-sums` with their part of the rule, and not for `intake/interpretation`: a passage's standing reads `not_read` until then, and that one place is named in the account.
-  - Its manifest and declaration get `found/calc` (a type) and `substrate/money-sums`, whose op it calls.
-  - Notices closed by its code, besides those named in `w9-contradiction-contracts.md`: `n0fcppb25`, `nqn2wz9ev`, and `nc85fdcgd` with the upper.
-- `w9-contradiction-acts`:
-  - One checker, as before. The first test of pairing walks the table above, through what is flagged, what is a candidate already and what is only counted.
-  - `MACHINE_INSTRUCTIONS` names `standing` to the judge and among the respects, and says that one fact in two states is `precision`.
-  - Its manifest and declaration get `found/calc` and `substrate/money-sums`. It waits for the same. Notices: `n0e5zrm71`, `n7vyqv7ex`.
-- `w9-contradiction-screen`: the respect `standing`, the standing beside a side and the end of `superseded` are no longer for it to bring: `src/settling.ts` of `ui/document` goes with the landing, or the landing doesn't compile. It keeps the rest.
 
 ## For the canon
 

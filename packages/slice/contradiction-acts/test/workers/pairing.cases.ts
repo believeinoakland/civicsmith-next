@@ -1,12 +1,14 @@
 // Which two things are put side by side, by each rule, and what an asking answers where a rule finds none.
 import assert from "node:assert/strict";
+import * as L from "@civicsmith/slice-contradiction";
+import { sayWhetherSame } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { asked, type CallerName, DAY, text, type World, world, ZONE } from "./support.ts";
+import { asked, type CallerName, DAY, PARA, text, type World, world, ZONE } from "./support.ts";
 
-const ask = async (w: World, about: C.AboutAsked | null = null, who: CallerName = "ann") => {
+const ask = async (w: World, about: L.AboutAsked | null = null, who: CallerName = "ann") => {
   const { pairs, keys } = await w.done(who, C.pairsToCompare, { keys: null, about });
-  const report = (key: C.PairingKey) => keys.find((one) => one.key === key) as C.KeyReport;
+  const report = (key: L.PairingKey) => keys.find((one) => one.key === key) as C.KeyReport;
   return { pairs: pairs as readonly C.Pair[], keys: keys as readonly C.KeyReport[], report };
 };
 
@@ -379,6 +381,68 @@ export const Cases = casesObject({
       assert.equal((await ask(w, null, "bo")).report("same_question").none, "nothing_to_join");
       const shown = await w.shown(await w.flag({ amount: facts[0] }, { amount: facts[1] }));
       assert.deepEqual([shown.weight, [shown.a.words, shown.b.words].sort()], ["lead", ["$40,000", "$90,000"]]);
+    },
+
+  // canon:8qveea — Six rules bring two assertions together to be compared
+  // canon:n8e337 — Figures that differ in standing or in date are stated as they are, and are never a contradiction for that alone
+  // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  // canon:y69pab — A candidate is append-only
+  "two amounts for one payment are a pair but where their standings or a member's word tell them apart, and those are counted":
+    async (state, env) => {
+      const w = await world(state, env);
+      const town = await w.entity("body", "Port Ellery");
+      const question = await w.open("What was paid?");
+      let n = 0;
+      /** Two amounts for one payment to a payee of their own, each read from a document of its own. */
+      const two = async (
+        standings: readonly (string | null)[] = [null, null],
+        dates: readonly (string | null)[] = [null, null],
+      ) => {
+        n += 1;
+        const firm = await w.entity("source", `Firm ${n}`);
+        const facts: string[] = [];
+        for (const [i, figure] of ["$1,204", "$12,040"].entries()) {
+          const document = await w.read(`Final, of ${figure}, to firm ${n}.\n`);
+          const [called, date] = [standings[i] ?? null, dates[i] ?? null];
+          const passage = { document, extent: PARA(0) };
+          const standing = called === null ? null : { standing: called, words: "Final", passage };
+          if (date !== null) {
+            await w.cite(question, { document, place: null });
+            await w.dated(document, question, date);
+          }
+          facts.push(await w.paid(document, figure, town, firm, { standing }));
+        }
+        await w.settle();
+        const stands = async () => {
+          const { report } = await ask(w, { entity: firm });
+          const { formed, toldApart, none } = report("same_payment");
+          return [formed, toldApart, none];
+        };
+        const say = (same: boolean) => w.done("ann", sayWhetherSame, { facts, same, reason: "I asked the treasurer." });
+        return { facts, stands, say };
+      };
+      const [pair, apart] = [
+        [1, 0, "awaiting_test"],
+        [0, 1, "told_apart"],
+      ];
+      const dates = ["2026-03-01", "2026-04-01"];
+      assert.deepEqual(await (await two([null, null], dates)).stands(), pair, "nobody said, and dates alone");
+      assert.deepEqual(await (await two(["preliminary", "final"])).stands(), apart, "two standings");
+      assert.deepEqual(await (await two([null, "final"])).stands(), pair, "one standing alone");
+      const other = await two();
+      await other.say(false);
+      assert.deepEqual(await other.stands(), apart, "two payments, as a member said");
+      const later = await two([null, null], dates);
+      await later.say(true);
+      assert.deepEqual(await later.stands(), apart, "one, whose sources say which is the later");
+      const one = await two();
+      await one.say(true);
+      assert.deepEqual(await one.stands(), pair, "one, and nothing says which is the later");
+      const raised = await two();
+      const [a = "", b = ""] = raised.facts;
+      await w.flag({ amount: a }, { amount: b });
+      await raised.say(false);
+      assert.deepEqual(await raised.stands(), [1, 0, null], "a candidate already");
     },
 
   // canon:64jrjc — Pairing runs as a member, and never reveals that a hidden project holds a conflicting claim

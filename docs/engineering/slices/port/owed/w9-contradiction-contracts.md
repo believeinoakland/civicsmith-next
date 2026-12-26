@@ -1,6 +1,6 @@
 # `w9-contradiction-contracts`: the contracts of `slice/contradiction` and `slice/contradiction-acts`, on paper
 
-The papers are [`slice-contradiction.ts`](../../splits/contracts/slice-contradiction.ts) and [`slice-contradiction-acts.ts`](../../splits/contracts/slice-contradiction-acts.ts), made from the contract of `slice/contradiction` as `main` had it at `e0ffd3c28`, and changed since for Bob's rule on figures (item 714), as [`fg-contradiction-papers.md`](fg-contradiction-papers.md) says. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers are now the contracts of [`slice/contradiction`](../../../../../packages/slice/contradiction/contract.ts) and [`slice/contradiction-acts`](../../../../../packages/slice/contradiction-acts/contract.ts), whose code has landed ([`w9-contradiction.md`](w9-contradiction.md), [`w9-contradiction-acts.md`](w9-contradiction-acts.md)); what those two pages say of them holds over this one. They were made from the contract of `slice/contradiction` as `main` had it at `e0ffd3c28`, and changed since for Bob's rule on figures (item 714), as [`fg-contradiction-papers.md`](fg-contradiction-papers.md) says. Sizes in bytes as papers, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound |
 |---|---|---|
