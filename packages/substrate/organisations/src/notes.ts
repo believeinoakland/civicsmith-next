@@ -88,8 +88,13 @@ export function holderGone(
 ): readonly RemovedNote[] {
   const lines = gone(state, office).filter((row) => row.kind === "holds" && row.to_entity === office);
   const told = toldOf(state, ctx, office, "holder", lines.flatMap(lineRead));
+  // By the days told alone: that a file gave way later too, of which the call isn't told, changes nothing for it.
   const last = Math.max(
-    ...told.flatMap(({ document }) => originalsOf(state.record, document).gone.map((one) => Date.parse(one.at))),
+    ...told.flatMap(({ document, on }) =>
+      originalsOf(state.record, document)
+        .gone.filter((one) => one.at.slice(0, 10) <= on)
+        .map((one) => Date.parse(one.at)),
+    ),
   );
   return covering.some((line) => Date.parse(line.at) > last) ? [] : told;
 }
