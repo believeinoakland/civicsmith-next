@@ -16,6 +16,7 @@ import { type Preparing, preparationsExpungedUnderHold, preparedCaseSeen } from 
 import { questionsExpungedUnderHold } from "@civicsmith/slice-citing";
 import { observationsExpungedUnderHold } from "@civicsmith/slice-content";
 import { contradictionsExpungedUnderHold } from "@civicsmith/slice-contradiction";
+import { type CounselPackets, packetsExpungedUnderHold } from "@civicsmith/slice-counsel-packets";
 import { determinationsExpungedUnderHold } from "@civicsmith/slice-determinations";
 import { docketExpungedUnderHold } from "@civicsmith/slice-docket";
 import { docketInboxExpungedUnderHold } from "@civicsmith/slice-docket-inbox";
@@ -184,6 +185,7 @@ export type HoldFeedsGiven = {
   readonly actions: Actions;
   readonly dates: ActionDates;
   readonly filings: Filings;
+  readonly packets: CounselPackets;
 };
 
 /** Every package's feed, by its name. Where a line doesn't say what the hold was asked of, it is said here, or `null`:
@@ -230,4 +232,5 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "slice/action-keeping": (after, most) => actionsExpungedUnderHold(given.actions, after, most),
   "slice/action-dates": (after, most) => datesExpungedUnderHold(given.dates, after, most),
   "slice/filings": (after, most) => filingsExpungedUnderHold(given.filings, after, most),
+  "slice/counsel-packets": (after, most) => packetsExpungedUnderHold(given.packets, after, most),
 });

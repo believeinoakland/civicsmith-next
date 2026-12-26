@@ -146,6 +146,7 @@ import {
   contradictionWeight,
 } from "./slice-contradiction.ts";
 import { contradictionActs } from "./slice-contradiction-acts.ts";
+import { counselPackets } from "./slice-counsel-packets.ts";
 import { determinations, determinationsOtherStates } from "./slice-determinations.ts";
 import {
   docket,
@@ -412,6 +413,7 @@ export const VOCABULARIES = {
   determinations,
   "determinations.figure-read.other-states": determinationsOtherStates,
   export: exported,
+  "counsel-packets": counselPackets,
   filings,
   "filings.blank-filled.from": filingsBlankFilledFrom,
   "filings.face-line.line": filingsFaceLineLine,

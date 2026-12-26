@@ -191,7 +191,7 @@ function wordsOf(asked: C.PacketAsked) {
   for (const [n, { statement }] of asked.challenged.entries())
     put(SLOTS.statement(n), wordingOf(statement, "statement", long));
   for (const [n, { says, remedy }] of asked.theories.entries()) {
-    put(SLOTS.theory(n), wordingOf(says, "says", long));
+    put(SLOTS.theory(n), wordingOf(says, "theory", long));
     if (remedy !== null) put(SLOTS.remedy(n), wordingOf(remedy, "remedy", long));
   }
   if (asked.brief !== null && "words" in asked.brief)

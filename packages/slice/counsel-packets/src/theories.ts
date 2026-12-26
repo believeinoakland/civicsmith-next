@@ -182,7 +182,7 @@ export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<
   if (!about.ok) return about;
   const norms = normsOf(state, ctx, asked.norms);
   if (!norms.ok) return norms;
-  const says = spelled(asked.says, "says", long);
+  const says = spelled(asked.says, "theory", long);
   if (!says.ok) return says;
   const remedy = asked.remedy === null ? null : spelled(asked.remedy, "remedy", long);
   if (remedy !== null && !remedy.ok) return remedy;

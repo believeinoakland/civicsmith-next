@@ -1,6 +1,6 @@
 # `slice/counsel-packets`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/six-filings-contracts.md`, with `six-names-2.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/filings.md`.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/six-filings-contracts.md`, with `six-names-2.md` and `six-counsel-packets.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/filings.md`.
 
 ## Keys this package implements
 
@@ -29,6 +29,27 @@ The rules a change must keep stand at the head of `contract.ts`, each under its 
 
 Export classes: packets with all their versions are exported, each of a project marked with it; proposals and the positions of the feed, never.
 
+## How it is built
+
+**One place answers each fact:** the table at the head of `src/state.ts`. How a proposed theory stands is data there (`THEORY_MOVES`); a packet has one state and only gains versions.
+
+| Where             | What                                                                                                                                                                                                                                     |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/eyes.ts`     | What a version pins, and all that one call may know of it: `Eyes`, made once for a call. A pin keeps whose the thing was (`was`), by which it is still told of once nobody can say, and how it stood (`stood`), by which `moved` is told |
+| `src/judge.ts`    | What an act that assembles a packet states, judged at once: before anything is waited for, and again in the transaction that writes                                                                                                      |
+| `src/assemble.ts` | What has to be waited for (findings, the pieces a question rests on, strengths), and the writing: the version, its pins, its words and the bundle                                                                                        |
+| `src/show.ts`     | The head, what a version holds, the lists and the file                                                                                                                                                                                   |
+| `src/profile.ts`  | The deadlines and the legal organizations, from the active profiles                                                                                                                                                                      |
+| `src/theories.ts` | Theories asked for, proposed, listed, set aside, and whose one is that a packet names                                                                                                                                                    |
+| `src/remove.ts`   | Expunging, and the feed of what went under a hold                                                                                                                                                                                        |
+
+What the code can't say:
+
+- **The first four reasons to pin a thing** (`why`: the action, a matter, a challenged finding, pressure) decide who knows of the packet, over every version; the others who reads one version whole.
+- **A packet's bundle** has no word and no count in it, and no edge at all once a version is about something that some who see the packet's project may not: the record would tell them that something cites what it cites.
+- **What a member wrote** is found by the act of its version and the place it fills (`SLOTS`). A version keeps that a place was filled, so that what went is never read as never given.
+- **Whose a theory is** follows its words from version to version: given back with no proposal named, it stays the machine's, or the colleague's who wrote it.
+
 ## Dependencies
 
-`slice/action`, `slice/action-dates`, `slice/basis`, `slice/case-facts`, `slice/content`, `slice/determinations`, `slice/filings`, `slice/guides`, `slice/inquiry`, `slice/litigation-holds`, `slice/project-stances`, `slice/projects`, `slice/public-read`, `slice/question-reading`, `slice/review-copies`; `substrate/calendar`, `substrate/entities`, `substrate/norms`, `substrate/time`; `intake/file-safety`, `intake/withholding`; `kernel/authority`, `kernel/grammar`, `kernel/ops`, `kernel/record`, `kernel/store`, `kernel/work`. No third-party dependency.
+`slice/action`, `slice/action-dates`, `slice/basis`, `slice/case-facts`, `slice/content`, `slice/determinations`, `slice/filings`, `slice/guides`, `slice/inquiry`, `slice/litigation-holds`, `slice/project-stances`, `slice/projects`, `slice/public-read`, `slice/publication` (at which version an edition published a finding), `slice/question-reading`, `slice/review-copies`; `substrate/calendar`, `substrate/entities`, `substrate/norms`, `substrate/time`; `intake/file-safety`, `intake/withholding`; `kernel/authority`, `kernel/grammar`, `kernel/ops`, `kernel/provenance` (whether a reason begins with a web address), `kernel/record`, `kernel/store`, `kernel/work`; `found/jurisdictions` (whether a profile's entry was read again). No third-party dependency.

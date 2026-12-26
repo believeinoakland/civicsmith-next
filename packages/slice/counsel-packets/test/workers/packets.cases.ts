@@ -298,7 +298,7 @@ export const Cases = casesObject({
       [{ about, challenged: [{ statement: wrote("It hid it."), findings: [] }] }, "packet_malformed", "challenged"],
       [{ about: [...about, ...about] }, "too_many", "about"],
       [{ about, reason: wrote(" ") }, "text_malformed", "reason"],
-      [{ about, theories: [theory(long)] }, "text_malformed", "says"],
+      [{ about, theories: [theory(long)] }, "text_malformed", "theory"],
       [{ about: [{ question: "INQ-2026-aaaaaaaaaaaaaaaa" }] }, "question_unknown"],
       [{ about: [{ determination: "DETR-2026-aaaaaaaaaaaaaaaa" }] }, "determination_unknown"],
       [{ about, theories: [theory("A writ.", { norms: ["STD-2026-aaaaaaaaaaaaaaaa"] })] }, "norm_unknown"],
