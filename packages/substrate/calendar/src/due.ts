@@ -5,6 +5,7 @@ import {
   bounds,
   type DueAnswer,
   due,
+  type Jurisdiction,
   type Lead,
   type LevelGiven,
   localDay,
@@ -35,6 +36,7 @@ import type {
   LiveDeadline,
   LocalFact,
   LocalFactPath,
+  OfficeRead,
   RuleDue,
   Venue,
 } from "../contract.ts";
@@ -66,42 +68,42 @@ function ruleOf(state: CalendarState, key: string): Loose | null {
   return isObject(rule) ? rule : null;
 }
 
-/** The names an entity goes by, as they are matched to the profiles' own. */
-const namesOf = ({ label, aliases }: { readonly label: string; readonly aliases: readonly string[] }): Set<string> =>
-  new Set([label, ...aliases].map((name) => name.trim().toLowerCase()));
+/** The office to read in an office's place, and the profile's entry that one was made from. */
+const readAs = (state: CalendarState, ctx: CallContext, office: Id<string>): OfficeRead =>
+  state.slots.offices?.(ctx, office as EntityId) ?? { office: office as EntityId, entry: null };
 
-/** The counterparty roles the profiles name an office by, matched to an entity's label and aliases. */
-function officeNamed(state: CalendarState, ctx: CallContext, entity: Id<string>): Office | null {
-  const found = entityOf(state.entities, ctx, entity);
-  if (!found.ok) return null;
-  const names = namesOf(found.value);
+const plain = (name: unknown): string => String(name).trim().toLowerCase();
+
+/** The profiles' entries of the office itself: the one it was made from, else those that its label or an alias names,
+ *  by role and body together, else by body alone. A role's title alone names none: every city has a clerk. That of a
+ *  body it is part of isn't taken for its own: a body may be part of one at another level. */
+// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+// canon:8ghvb1 — Undetermined is a first-class answer
+function entriesOf(state: CalendarState, ctx: CallContext, office: Id<string>): readonly Loose[] {
+  const read = readAs(state, ctx, office);
+  const found = entityOf(state.entities, ctx, read.office);
+  const names = new Set(found.ok ? [found.value.label, ...found.value.aliases].map(plain) : []);
   const parties = state.jurisdiction().view.counterparties;
   const list = (Array.isArray(parties) ? parties : []).filter(isObject);
-  const byRole = list.find((c) => typeof c.role === "string" && names.has(c.role.trim().toLowerCase()));
-  if (byRole !== undefined) return String(byRole.role);
-  const byBody = list.filter((c) => typeof c.body === "string" && names.has(c.body.trim().toLowerCase()));
-  return byBody.length === 1 ? String(byBody[0]?.role) : null;
+  return (
+    [
+      list.filter(({ role, body }) => read.entry === `counterparties/${role}/${body}`),
+      list.filter(({ role, body }) => names.has(plain(`${role}, ${body}`))),
+      list.filter(({ body }) => names.has(plain(body))),
+    ].find((entries) => entries.length > 0) ?? []
+  );
+}
+
+/** The one entry the profiles have of the office, or `null` where they have none, or several. */
+function entryOf(state: CalendarState, ctx: CallContext, office: Id<string>): Loose | null {
+  const [entry, ...others] = entriesOf(state, ctx, office);
+  return entry === undefined || others.length > 0 ? null : entry;
 }
 
 /** The one level that every value given says, or `unknown`. */
 function levelOf(said: readonly unknown[]): LevelGiven {
   const [one, ...others] = [...new Set(said)];
   return (others.length === 0 && officeLevels.find((level) => level === one)) || "unknown";
-}
-
-/** The level of the office itself, as the profiles give it by the role or the body it is named by. That of a body it is
- *  part of isn't taken for its own: a body may be part of one at another level. */
-// canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
-function officeLevel(state: CalendarState, ctx: CallContext, entity: Id<string>): LevelGiven {
-  const found = entityOf(state.entities, ctx, entity);
-  if (!found.ok) return "unknown";
-  const names = namesOf(found.value);
-  const parties = state.jurisdiction().view.counterparties;
-  const list = (Array.isArray(parties) ? parties : []).filter(isObject);
-  const by = (field: "role" | "body") =>
-    list.filter((c) => typeof c[field] === "string" && names.has(String(c[field]).trim().toLowerCase()));
-  const byRole = by("role");
-  return levelOf((byRole.length > 0 ? byRole : by("body")).map((c) => c.level));
 }
 
 /** The level of the offices that a kind's venue takes from, where it is for those of one level. */
@@ -121,10 +123,10 @@ function venueHeld(state: CalendarState, { venue }: Venue): "venue" | "kind" | "
   return isObject(kind.venue) ? "venue" : "kind";
 }
 
-/** The office whose calendar governs, as of the instant the date counted from begins: the office's own, where the
- *  profiles name it; else the nearest the governing lines reach on that date, walked through traverse; `undetermined`
- *  where two named offices are equally near; `null` where none is named, the jurisdiction's own calendar then
- *  governing. */
+/** The entry of the office whose calendar governs, as of the instant the date counted from begins: the office's own,
+ *  where the profiles have one; else that of the nearest the governing lines reach on that date, walked through
+ *  traverse; `undetermined` where two such offices are equally near; `null` where there is none, the jurisdiction's own
+ *  calendar then governing. */
 // canon:qe1kkf — A body's time duty is an obligation; this dimension supplies its due date and the calendar
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
 export function governingOffice(
@@ -132,31 +134,50 @@ export function governingOffice(
   ctx: CallContext,
   office: EntityId,
   at: Instant,
-): Office | null | { readonly undetermined: readonly Office[] } {
-  const own = officeNamed(state, ctx, office);
-  if (own !== null || state.slots.lines === null || state.slots.lines.length === 0) return own;
+): { readonly entry: Loose | null } | { readonly undetermined: readonly Office[] } {
+  const own = entryOf(state, ctx, office);
+  if (own !== null || state.slots.lines === null || state.slots.lines.length === 0) return { entry: own };
   const walked = walk(state.traverse, ctx, {
-    from: office as Id<string>,
+    from: readAs(state, ctx, office).office as Id<string>,
     to: null,
     kinds: state.slots.lines,
     at,
     depth: null,
   });
-  if (!walked.ok) return null;
-  const nearest = new Map<number, Map<string, Office>>();
+  if (!walked.ok) return { entry: null };
+  const nearest = new Map<number, Map<string, Loose>>();
   for (const path of walked.value.paths)
     path.hops.forEach((hop, index) => {
-      const named = officeNamed(state, ctx, hop.reaches);
+      const named = entryOf(state, ctx, hop.reaches);
       if (named === null) return;
-      const atDistance = nearest.get(index) ?? new Map<string, Office>();
-      atDistance.set(canonicalJson(named as JsonValue), named);
+      const atDistance = nearest.get(index) ?? new Map<string, Loose>();
+      atDistance.set(canonicalJson([named.role, named.body] as JsonValue), named);
       nearest.set(index, atDistance);
     });
   const [closest] = [...nearest.keys()].sort((a, b) => a - b);
-  if (closest === undefined) return null;
-  const offices = [...(nearest.get(closest)?.values() ?? [])];
-  const [only] = offices;
-  return offices.length === 1 && only !== undefined ? only : { undetermined: offices };
+  if (closest === undefined) return { entry: null };
+  const entries = [...(nearest.get(closest)?.values() ?? [])];
+  const [only] = entries;
+  if (entries.length === 1 && only !== undefined) return { entry: only };
+  const areRolesApart = new Set(entries.map(({ role }) => role)).size === entries.length;
+  return { undetermined: entries.map(({ role, body }) => (areRolesApart ? String(role) : `${role}, ${body}`)) };
+}
+
+/** The jurisdiction with no other body's facts under the role of the office given, since the count finds an office's
+ *  hours, zone and closures by its role alone. A closure names the roles of its own profile. */
+function onlyOf(jurisdiction: Jurisdiction, { role, body, ...entry }: Loose): Jurisdiction {
+  const view = jurisdiction.view as unknown as Loose;
+  const list = (held: unknown): readonly unknown[] => (Array.isArray(held) ? held : []);
+  const giversOf = (held: Loose) => list(held.bases).map((basis) => (isObject(basis) ? basis.profile : null));
+  const givers = new Set(giversOf(entry));
+  const isAnothers = (held: unknown): boolean =>
+    isObject(held) && list(held.offices).includes(role) && !giversOf(held).some((giver) => givers.has(giver));
+  const only = {
+    ...view,
+    counterparties: list(view.counterparties).filter((c) => !isObject(c) || c.role !== role || c.body === body),
+    holidays: list(view.holidays).filter((held) => !isAnothers(held)),
+  };
+  return { ...jurisdiction, view: only as unknown as Jurisdiction["view"] };
 }
 
 /** The first instant a date counted from covers, or the present where it has no earliest. */
@@ -243,7 +264,7 @@ export function dueDateRun(
     );
   }
   const factOf = factReader(state, seen);
-  const jurisdiction = jurisdictionGoverned(state);
+  let jurisdiction = jurisdictionGoverned(state);
   if (ask.basis === "rule") {
     const rule = ruleOf(state, ask.rule);
     if (rule === null) return refuse("rule_unknown");
@@ -265,10 +286,12 @@ export function dueDateRun(
     } else if (ask.office !== null) {
       if (entityHeld(state, ctx, ask.office) === null) return refuse("entity_unknown");
       const governing = governingOffice(state, ctx, ask.office, instantOf(state, anchor));
-      if (governing !== null && typeof governing === "object" && "undetermined" in governing)
-        return accept(officeUndetermined(governing.undetermined, anchor));
-      office = governing;
-      level = officeLevel(state, ctx, ask.office);
+      if ("undetermined" in governing) return accept(officeUndetermined(governing.undetermined, anchor));
+      if (governing.entry !== null) {
+        office = String(governing.entry.role);
+        jurisdiction = onlyOf(jurisdiction, governing.entry);
+      }
+      level = levelOf(entriesOf(state, ctx, ask.office).map((entry) => entry.level));
     }
     return accept(due({ basis: "rule", rule: rule as TimeRule, anchor, jurisdiction, level, office, factOf }));
   }

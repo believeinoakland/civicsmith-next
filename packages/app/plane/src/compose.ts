@@ -543,6 +543,7 @@ import {
   registerGoverningLines,
   registerInForceResolver,
   registerLiveDeadlines,
+  registerOfficeReader,
   registerTimeItems,
   stagesResting,
   startCalendar,
@@ -643,6 +644,7 @@ import {
   linesResting,
   ORGANISATIONS_PACKAGE,
   ORGANISATIONS_WORK_KINDS,
+  officeReadAs,
   registerHypothesisTest as organisationsHypotheses,
   registerPositionReader as organisationsPositions,
   overlapKinds,
@@ -650,6 +652,7 @@ import {
   registerProjectConcerns,
   registerRosterSource,
   registerTieItems,
+  seededOffice,
   startOrganisations,
   TIE_ITEMS,
 } from "@civicsmith/substrate-organisations";
@@ -2336,6 +2339,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => analysisHypotheses(analysis, isHypothesis),
     () => registerOverlapKinds(ties, [...overlapKinds(organisations), ...Object.values(eventKinds(time).roles)]),
     () => registerGoverningLines(calendar, [lineKinds(organisations).lines.part_of]),
+    () =>
+      registerOfficeReader(calendar, (ctx, named) => {
+        const office = officeReadAs(organisations, named);
+        return { office, entry: seededOffice(organisations, ctx, office)?.rule.entry ?? null };
+      }),
     () => registerTimelineSource(time, "money", moneyLane(money)),
     () => registerTimelineSource(time, "steps", stepTimeline(steps)),
     () => registerTimelineSource(time, "published", publishedLane(signing)),
