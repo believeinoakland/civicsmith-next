@@ -31,3 +31,7 @@
 - 22:50 ARCH #17 = session_018BhcegGZWFg4AjDEzV1QfH (Arch #16 has stopped); next item 943. Order: escalation timeouts mend, 957, 946, 941.
 - 22:55 case-signing up to main at a1c7fd417 (being READ, with sm-24-c = nwkk4nxer of case-preparation). Lands after b3 and Port B #4 case-checks mend, by left.md.
 - 22:58 957 (b1) MERGED.
+- 23:00 960 = sm-24-b merging (nzzpjxnw5,n81szma51); 941 meets it on one import line in three world files.
+- 23:05 962 = sm-24-c merging (nwkk4nxer). case-signing at 7b230ef15: its LANDER reads that commit. FOUR jobs run: assistant, b3, filings, projects. NEXT: screens-question.
+- 23:10 filings' FIRST HALF done (99e1c5981), all unread: read by H's blind check. 962 MERGED. H starts with say-24-h.txt once 935 is on main.
+- 23:10 STARTED screens-question. NEXT when a place is free: ui/ai (script to write), ui/home.
