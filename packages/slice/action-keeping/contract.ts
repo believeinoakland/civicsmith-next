@@ -93,13 +93,7 @@ import type {
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type { PursuitSource } from "@civicsmith/slice-aspirations";
 import type { RiskTier } from "@civicsmith/slice-case-facts";
-import type {
-  BreachStands,
-  DeterminationId,
-  Determinations,
-  OwnActsReader,
-  SuccessId,
-} from "@civicsmith/slice-determinations";
+import type { BreachStands, DeterminationId, Determinations } from "@civicsmith/slice-determinations";
 import type { PressureKind } from "@civicsmith/slice-docket";
 import type { TeamText } from "@civicsmith/slice-find";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
@@ -107,6 +101,7 @@ import type { QuestionId } from "@civicsmith/slice-inquiry";
 import type { ProjectStances } from "@civicsmith/slice-project-stances";
 import type { NoneExistsReader } from "@civicsmith/slice-projects";
 import type { StepId, Steps } from "@civicsmith/slice-steps";
+import type { OwnActsReader, SuccessId } from "@civicsmith/slice-success-records";
 import type { ProgressionKey } from "@civicsmith/substrate-calendar";
 import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
@@ -1198,7 +1193,7 @@ export declare const noneExistsReader: (held: HeldActions) => NoneExistsReader;
 // canon:z0917b — Pursuit record
 export declare const requestsPursued: (held: HeldActions) => PursuitSource;
 
-/** Takes the handle, and returns the reader `slice/determinations` asks (`registerOwnActs`): which things of the record
+/** Takes the handle, and returns the reader `slice/success-records` asks (`registerOwnActs`): which things of the record
  *  are the team's own act, an action, an entry of what it sent, or the document of one. A reply never is. */
 // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
 // canon:zs5006 — The body's response is evidence, and the team's own act never is

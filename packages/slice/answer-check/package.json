@@ -1,0 +1,28 @@
+{
+  "name": "@civicsmith/slice-answer-check",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./contract.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b test",
+    "test": "node ../../../tools/build-cache/src/suite.ts"
+  },
+  "dependencies": {
+    "@civicsmith/found-calc": "workspace:*",
+    "@civicsmith/found-jurisdictions": "workspace:*",
+    "@civicsmith/intake-addresses": "workspace:*",
+    "@civicsmith/kernel-dimension": "workspace:*",
+    "@civicsmith/kernel-grammar": "workspace:*",
+    "@civicsmith/kernel-notice": "workspace:*",
+    "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/kernel-work": "workspace:*",
+    "@civicsmith/slice-guides": "workspace:*",
+    "@civicsmith/slice-project-journal": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "7.1.2"
+  }
+}
