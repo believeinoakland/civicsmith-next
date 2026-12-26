@@ -30,7 +30,7 @@ Each is in a flaw notice of its own; none waits for this unit but for `keptFrom`
 - `substrate/norms` `keptTexts` -> none: it is new, and `app/plane` takes it up here.
 - `intake/text` `keptFrom`, `registerKeptTexts`, `KeptTexts` -> none: new, and taken up here.
 - `intake/text` `readText`, `besideText`, `linesOf`, `unitsNamed` -> none: a member's call is answered as before; `ui/document` and `ui/subjects` ask as a member, and `slice/find` is in step here.
-- `intake/text` `passageText` -> none: it now refuses a place in a text kept inside the team as `not_a_session`, to a caller that is no member. `slice/contradiction`, its one user beside `slice/find`, takes it up here.
+- `intake/text` `passageText` -> none: it now refuses a place in a text kept inside the team as `not_a_session`, to a caller that is no member. `slice/contradiction` takes it up here; `slice/case-checks` asks as a member in their own session, or as the scheduler, and is answered as before.
 - `intake/text` `passageParts`, `besideOf` -> none: they answer the same; who gives a call words by them has a flaw notice.
 - `slice/content` `ContentWords`, `WordsAbsent`, `readContent`, `proposeCitable`, `ContentSought` -> none: words held back read `held`, which every user of them has; a member's call is answered as before.
 - `slice/find` `TextTally`, `FoundInThis` -> none: the new fields are given to no member, whom alone `ui/find` shows them to.
