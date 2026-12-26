@@ -181,6 +181,31 @@ import type { Norms, NormUnknown } from "@civicsmith/substrate-norms";
 import type { ObligationId, Obligations, OccurrenceKey } from "@civicsmith/substrate-obligations";
 import type { EventUnknown } from "@civicsmith/substrate-time";
 
+import {
+  actionWhole as actionWholeImpl,
+  clockOf as clockOfImpl,
+  courseOf as courseOfImpl,
+  judgeClockBasis as judgeClockBasisImpl,
+  registerReplyFollower as registerReplyFollowerImpl,
+} from "./src/bound.ts";
+import {
+  ACTION_DATES_PACKAGE as ACTION_DATES_PACKAGEImpl,
+  actionHistory as actionHistoryImpl,
+  actionsAtAGlance as actionsAtAGlanceImpl,
+  actions as actionsImpl,
+  CLOCK_ID as CLOCK_IDImpl,
+  clocks as clocksImpl,
+  clocksProposed as clocksProposedImpl,
+  deadlinesFile as deadlinesFileImpl,
+  readAction as readActionImpl,
+  recordReceived as recordReceivedImpl,
+  recordSent as recordSentImpl,
+  remindMe as remindMeImpl,
+  settleClock as settleClockImpl,
+  stateClock as stateClockImpl,
+} from "./src/declare.ts";
+import { startActionDates as startActionDatesImpl } from "./src/start.ts";
+
 // ---- binding ----
 
 /** What this package declares to the store and to ops: its name, the meaning scope, its tables, its id kind and its
@@ -189,7 +214,7 @@ import type { EventUnknown } from "@civicsmith/substrate-time";
  *  team something, so none is a source's. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
-export declare const ACTION_DATES_PACKAGE: PackageDeclaration<MeaningScope>;
+export const ACTION_DATES_PACKAGE: PackageDeclaration<MeaningScope> = ACTION_DATES_PACKAGEImpl;
 
 /** What its rows name, for an export. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -197,7 +222,7 @@ export declare const ACTION_DATES_READINGS: OwnerReadings;
 
 /** The id kind of one dated entry of an action's clock: prefix `CLOCK`, opaque. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const CLOCK_ID: IdKind<"CLOCK">;
+export const CLOCK_ID: IdKind<"CLOCK"> = CLOCK_IDImpl;
 
 /** The id of a dated entry. */
 export type ClockId = Id<"CLOCK">;
@@ -262,13 +287,13 @@ export type ActionDatesConsumer = "action-dates";
  *  act); `remindMe` asks only that the member sees the action. */
 // canon:trykz1 — Asking and asserting
 // canon:6yerxn — A member takes every act that commits the team
-export declare const startActionDates: (
+export const startActionDates: (
   start: ActionDatesStart,
 ) => Outcome<
   ActionDates,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startActionDatesImpl;
 
 /** Takes the handle, and returns what this package does over its own rows once a team's copy is put back: its feed
  *  goes on past the last position given, and a date whose passing its history holds is not told again. Reminders and
@@ -342,7 +367,7 @@ export type ClockRefused =
  *  too. */
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
-export declare const judgeClockBasis: (
+export const judgeClockBasis: (
   dates: ActionDates,
   ctx: CallContext,
   basis: unknown,
@@ -350,7 +375,7 @@ export declare const judgeClockBasis: (
   ClockBasis,
   BasisMalformed | RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | EntryUnknown,
   OffendingItems
->;
+> = judgeClockBasisImpl;
 
 /** Takes an action, an entry of its correspondence or `null`, and a dated entry, and puts it on the action's clock
  *  as the member's statement. A day is taken as law's only where a rule of the profiles gives it, or where the
@@ -362,12 +387,12 @@ export declare const judgeClockBasis: (
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 // canon:wg6f63 — A records request's next-stage due date lives on its correspondence entry
 // canon:008vds — A contract's deadline is a commitment that binds its parties, never a legal deadline unless a law or order makes it one
-export declare const stateClock: Op<
+export const stateClock: Op<
   { readonly action: string; readonly entry: string | null; readonly states: ClockAsked },
   { readonly clock: ClockShown },
   ActRefused | ClockRefused,
   "authored"
->;
+> = stateClockImpl;
 
 /** No such dated entry is held that the call may see. */
 export type ClockUnknown = "clock_unknown";
@@ -380,7 +405,7 @@ export type ClockSettled = "clock_settled";
  *  day, with as much care. Any reminder of it ends. Rung: reversible. */
 // canon:fjz8my — A date that was met is shown with the same care as one that was missed
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-export declare const settleClock: Op<
+export const settleClock: Op<
   {
     readonly clock: string;
     readonly as: { readonly met: string } | { readonly waived: true } | { readonly open: true };
@@ -389,7 +414,7 @@ export declare const settleClock: Op<
   { readonly clock: ClockShown },
   ActRefused | ClockUnknown | ClockSettled | DayMalformed,
   "authored"
->;
+> = settleClockImpl;
 
 /** How a dated entry stands, worked out at each read (rule: how a date stands). */
 // canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
@@ -450,7 +475,7 @@ export type ClockShown = {
  *  last. Those of an action that has ended are listed only where the action is named. */
 // canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
 // canon:fjz8my — A date that was met is shown with the same care as one that was missed
-export declare const clocks: Op<
+export const clocks: Op<
   {
     readonly project: string | null;
     readonly action: string | null;
@@ -462,7 +487,7 @@ export declare const clocks: Op<
   ActionPage<ClockShown>,
   ArgumentsMalformed | ActionUnknown | PositionCode | PositionMalformed,
   "look"
->;
+> = clocksImpl;
 
 /** A date worked out from a profile's rule for an action's kind, kept apart until a member states it: what would be
  *  stated, and the date as it is now. */
@@ -485,12 +510,12 @@ export type ClockProposed = {
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
 // canon:8ynaf1 — A deadline in a jurisdiction's profile is a generic obligation, and a records request's clock is one occurrence of the addressed office's obligation
 // canon:8mwfn6 — State a deadline with its legal basis
-export declare const clocksProposed: Op<
+export const clocksProposed: Op<
   { readonly action: string },
   { readonly dates: readonly ClockProposed[] },
   ArgumentsMalformed | ActionUnknown,
   "look"
->;
+> = clocksProposedImpl;
 
 /** Takes a dated entry, and the day the caller asks to be reminded of it, or `null` for none, in place of any day
  *  they had. It answers a reminder that came too: with a later day, or with none, which is never refused of a date
@@ -499,12 +524,12 @@ export declare const clocksProposed: Op<
 // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
 // canon:d8n9nr — Reminder
 // canon:n6t54g — A reminder is a record of a member's request, never part of the action's document
-export declare const remindMe: Op<
+export const remindMe: Op<
   { readonly clock: string; readonly on: string | null },
   { readonly clock: ClockShown },
   ArgumentsMalformed | NotASession | ClockUnknown | ClockSettled | DayMalformed,
   "authored"
->;
+> = remindMeImpl;
 
 /** Takes some actions, or `null` for those the caller started, answers for or set a reminder on, and answers one
  *  calendar file of their dates that are pending or possibly overdue, as text in the iCalendar form, which states
@@ -517,12 +542,12 @@ export declare const remindMe: Op<
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
 // canon:qmmacp — The team's own checkpoint is never a finding about government, and a dependency date is never a legal deadline
-export declare const deadlinesFile: Op<
+export const deadlinesFile: Op<
   { readonly actions: readonly string[] | null },
   { readonly file: string; readonly asOf: Instant; readonly undated: number },
   ArgumentsMalformed | NotASession | ActionUnknown,
   "look"
->;
+> = deadlinesFileImpl;
 
 // ---- sending and receiving, with the date of the next stage ----
 
@@ -542,7 +567,8 @@ export type SentRefused = LetterRefused | ClockRefused;
 // canon:wg6f63 — A records request's next-stage due date lives on its correspondence entry
 // canon:30y5b7 — At a meeting a member speaks for the team, held to every rule here, or as themselves in their own notes
 // canon:kn3k7s — What the team itself owes a venue is held as the team's own deadlines, distinct from a body's duties
-export declare const recordSent: Op<SentWithNext, { readonly entry: EntryShown }, ActRefused | SentRefused, "authored">;
+export const recordSent: Op<SentWithNext, { readonly entry: EntryShown }, ActRefused | SentRefused, "authored"> =
+  recordSentImpl;
 
 /** What a member records of a reply: what `slice/action` keeps of it, and the date of the next stage, or `null`. */
 // canon:wg6f63 — A records request's next-stage due date lives on its correspondence entry
@@ -559,12 +585,12 @@ export type ReceivedWithNext = ReceivedAsked & { readonly next: ClockAsked | nul
 // canon:mqv3vn — What the team chose changes only by a member's act
 // canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
-export declare const recordReceived: Op<
+export const recordReceived: Op<
   ReceivedWithNext,
   { readonly entry: EntryShown },
   ActRefused | ReplyRefused | ClockRefused,
   "authored"
->;
+> = recordReceivedImpl;
 
 // ---- reading an action ----
 
@@ -599,12 +625,12 @@ export type ActionShown = Omit<ActionHeld, "discloses"> &
 
 /** Takes an action and answers it whole, as far as the call may see. */
 // canon:xh9rrm — Action
-export declare const readAction: Op<
+export const readAction: Op<
   { readonly action: string },
   { readonly action: ActionShown },
   ArgumentsMalformed | ActionUnknown,
   "look"
->;
+> = readActionImpl;
 
 /** Takes what to list by, each `null` for any: a project, a kind, a state, whose move it is, an office or
  *  organization it speaks to, something it rests on; whether only those whose basis moved; a position (or `null`)
@@ -613,19 +639,19 @@ export declare const readAction: Op<
 // canon:9egx2d — The Action dashboard
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:m3nb22 — A count is a disclosure
-export declare const actions: Op<
+export const actions: Op<
   ActionsBy & { readonly after: string | null; readonly limit: number },
   ActionPage<ActionListed>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = actionsImpl;
 
 /** Takes a project or `null` for all, and answers how the actions the call may see stand together: how many dated
  *  entries are pending or possibly overdue, by whose they are; how many open actions wait for each side; and how many
  *  have a reply as their last entry. */
 // canon:9egx2d — The Action dashboard
 // canon:m3nb22 — A count is a disclosure
-export declare const actionsAtAGlance: Op<
+export const actionsAtAGlance: Op<
   { readonly project: string | null },
   {
     readonly pending: { readonly them: number; readonly us: number; readonly undetermined: number };
@@ -635,7 +661,7 @@ export declare const actionsAtAGlance: Op<
   },
   ArgumentsMalformed | PositionCode,
   "look"
->;
+> = actionsAtAGlanceImpl;
 
 /** One act in an action's history: its id, what was done, by whom, `null` for the system, when, and the member's
  *  words or `null`; with the entry or date it concerns, or `null`. What `slice/action` keeps of its own acts, and
@@ -655,21 +681,21 @@ export type ActionAct = {
  *  reminder is no act on it. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:n6t54g — A reminder is a record of a member's request, never part of the action's document
-export declare const actionHistory: Op<
+export const actionHistory: Op<
   { readonly action: string; readonly after: string | null; readonly limit: number },
   ActionPage<ActionAct>,
   ArgumentsMalformed | ActionUnknown | PositionMalformed,
   "look"
->;
+> = actionHistoryImpl;
 
 /** Takes the handle, the call's context and an id from outside, and answers the action as `readAction` does, for the
  *  packages above, or refuses. What must be asked within a transaction is `actionOf` of `slice/action`. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const actionWhole: (
+export const actionWhole: (
   dates: ActionDates,
   ctx: CallContext,
   id: unknown,
-) => Promise<Outcome<ActionShown, ActionUnknown>>;
+) => Promise<Outcome<ActionShown, ActionUnknown>> = actionWholeImpl;
 
 /** A dated entry as it can be answered at once: all of it but which duty tells of it in its place, which must be
  *  waited for. */
@@ -679,18 +705,20 @@ export type ClockHeld = Omit<ClockShown, "toldBy">;
 /** Takes the handle, the call's context and a date's id from outside, and returns the date, or refuses. It answers
  *  at once. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const clockOf: (dates: ActionDates, ctx: CallContext, id: unknown) => Outcome<ClockHeld, ClockUnknown>;
+export const clockOf: (dates: ActionDates, ctx: CallContext, id: unknown) => Outcome<ClockHeld, ClockUnknown> =
+  clockOfImpl;
 
 /** Takes the handle, the call's context and an action from outside, and returns its whole correspondence and every
  *  date it runs under, each in the order things happened or fall due, those taken back with them, or refuses. It
  *  answers at once, so that within a transaction one can ask that no reply came. It is for `slice/escalation`; the
  *  letters alone are `entriesOf` of `slice/action`. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const courseOf: (
+export const courseOf: (
   dates: ActionDates,
   ctx: CallContext,
   action: unknown,
-) => Outcome<{ readonly entries: readonly EntryShown[]; readonly dates: readonly ClockHeld[] }, ActionUnknown>;
+) => Outcome<{ readonly entries: readonly EntryShown[]; readonly dates: readonly ClockHeld[] }, ActionUnknown> =
+  courseOfImpl;
 
 // ---- before starting one ----
 
@@ -988,14 +1016,15 @@ export declare const datesChangedAfter: (
 /** What is done within a member's act of recording a reply, once the reply stands: it is given that act's own context
  *  and the reply (`responseOf` of `slice/action`). The reply is recorded whatever comes of it: a follower that fails or
  *  throws undoes and refuses nothing, and is not called again for that reply. What it came to is told the member by its
- *  own package, by the entry (`slice/plans`' `startedByReply`). */
+ *  own package, by the entry (`startedByReply` of `slice/plan-replies`). */
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
 export type ReplyFollower = (ctx: CallContext, reply: ResponseRecorded) => Promise<void>;
 
-/** Takes the handle and the follower, which is `slice/plans`', and registers it; there is one. Until it is, recording a
+/** Takes the handle and the follower, which is `slice/plan-replies`', and registers it; there is one. Until it is, recording a
  *  reply starts nothing. */
 // canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
-export declare const registerReplyFollower: (dates: ActionDates, follower: ReplyFollower) => Outcome<true, SlotFilled>;
+export const registerReplyFollower: (dates: ActionDates, follower: ReplyFollower) => Outcome<true, SlotFilled> =
+  registerReplyFollowerImpl;
 
 /** A team's outward acts of another package, for the record of actions of a project's case. `read` answers them as
  *  `outwardActs` gives this family's, or `null` where they can't be read. `movedAfter` tells, after a position of

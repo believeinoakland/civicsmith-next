@@ -1,0 +1,78 @@
+// A date as it is held: what was stated, and how it was settled last. Nothing here applies a call's sight.
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
+import type { DraftMark } from "@civicsmith/kernel-work";
+import type { ActionId, EntryId, LawKey } from "@civicsmith/slice-action";
+import type * as C from "../contract.ts";
+import type { State } from "./state.ts";
+import { CLOCK, DEED, WORDS } from "./tables.ts";
+import { jsonOf, textOf } from "./values.ts";
+
+/** Where something a member wrote is put away: the act that wrote it, and its place among what that act wrote. */
+export type Slot = { readonly act: string; readonly slot: string };
+/** The slots of an act here: what a date is of; why what it precedes must come after it; why it was settled so. */
+export const SLOTS = { says: "says", because: "because", why: "why" } as const;
+/** What an act wrote in a slot, or `null` once it is expunged. */
+export function wordsIn(state: State, { act, slot }: Slot): { words: string; drafted: DraftMark | null } | null {
+  const [row] = state.rows(sql`SELECT words, drafted FROM ${WORDS} WHERE act = ${act} AND slot = ${slot}`);
+  if (row === undefined) return null;
+  return { words: String(row.words), drafted: row.drafted === null ? null : jsonOf<DraftMark>(row.drafted) };
+}
+
+export type HeldClock = {
+  readonly clock: C.ClockId;
+  readonly action: ActionId;
+  readonly project: Id<string> | null;
+  readonly act: string;
+  readonly entry: EntryId | null;
+  readonly basis: C.ClockBasis;
+  /** The entry that states the day for the other side, or `null`. */
+  readonly said: EntryId | null;
+  readonly document: Id<string> | null;
+  readonly event: Id<string> | null;
+  readonly owedBy: C.OwedBy;
+  readonly law: LawKey | null;
+  readonly proposed: C.ClockShown["proposed"];
+  readonly takesUp: string | null;
+  readonly by: Actor;
+  readonly at: Instant;
+  /** How it is kept: `null` while it is open. */
+  readonly settled: { readonly as: "met" | "waived"; readonly on: string | null; readonly why: Slot | null } | null;
+};
+
+/** A date's row with what was done to it: who stated it, and how it was settled last. */
+function heldClock(state: State, row: Row): HeldClock {
+  const deeds = state.rows(
+    sql`SELECT act, did, as_what, day, by_actor, at, wrote FROM ${DEED} WHERE clock = ${row.clock as string} ORDER BY write_order`,
+  );
+  const stated = deeds.find((one) => one.did === "date_stated");
+  const last = deeds.findLast((one) => one.did === "date_settled");
+  const why = textOf(last?.wrote);
+  return {
+    ...{ clock: row.clock, action: row.action, project: row.project, act: row.act, entry: row.entry, said: row.said },
+    ...{ document: row.document, event: row.event, owedBy: row.owed_by, law: row.law, proposed: row.proposed },
+    ...{ takesUp: row.takes_up, by: stated?.by_actor, at: stated?.at },
+    basis: jsonOf<C.ClockBasis>(row.basis),
+    settled:
+      last === undefined || last.as_what === "open"
+        ? null
+        : {
+            as: last.as_what,
+            on: textOf(last.day),
+            why: why === null ? null : { act: String(last.act), slot: why },
+          },
+  } as unknown as HeldClock;
+}
+const all = (state: State, rows: readonly Row[]): readonly HeldClock[] => rows.map((row) => heldClock(state, row));
+
+export const clockById = (state: State, clock: string): HeldClock | null =>
+  all(state, state.rows(sql`SELECT * FROM ${CLOCK} WHERE clock = ${clock}`))[0] ?? null;
+/** The dates of an action, in the order stated. */
+export const clocksOf = (state: State, action: string): readonly HeldClock[] =>
+  all(state, state.rows(sql`SELECT * FROM ${CLOCK} WHERE action = ${action} ORDER BY write_order`));
+/** The actions that have a date: of a project, or, for `null`, of any. */
+export const datedActions = (state: State, project: string | null): readonly string[] =>
+  (project === null
+    ? state.rows(sql`SELECT DISTINCT action FROM ${CLOCK}`)
+    : state.rows(sql`SELECT DISTINCT action FROM ${CLOCK} WHERE project = ${project}`)
+  ).map((row) => String(row.action));

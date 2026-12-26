@@ -1,0 +1,226 @@
+// An action shown whole, listed, counted and in its history, with its dates and whether a litigation hold reaches it.
+import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type Actor, sql } from "@civicsmith/kernel-store";
+import {
+  ACTION_PAGE_MAX,
+  type ActionBrief,
+  type ActionHeld,
+  type ActionId,
+  type ActionsBy,
+  type ActionUnknown,
+  actionsHeld,
+  deedsOf,
+  type EntryShown,
+} from "@civicsmith/slice-action";
+import { determinationWhole } from "@civicsmith/slice-determinations";
+import { holdsOver } from "@civicsmith/slice-litigation-holds";
+import type * as C from "../contract.ts";
+import { goesOn, inOrder, projectRefused } from "./dates.ts";
+import { PAGE_MAX } from "./declare.ts";
+import { Eyes } from "./eyes.ts";
+import { clockById } from "./held.ts";
+import { clockHeld, clockShown } from "./shown.ts";
+import { placeAfter, positionAt, type State } from "./state.ts";
+import { DEED } from "./tables.ts";
+import { accept, limitOf, refuse, textOf } from "./values.ts";
+
+// ---- what a list shows of an action ----
+
+/** The dated entry that comes next or passed longest ago: the first of those still running that has a day. */
+async function nextOf(eyes: Eyes, action: ActionId): Promise<C.ClockShown | null> {
+  const first = inOrder(eyes, [action]).find(({ reading }) =>
+    ["pending", "possibly_overdue", "overdue"].includes(reading.stands),
+  );
+  return first === undefined ? null : clockShown(eyes, first.date);
+}
+/** Which of some actions a hold that the call may see reaches, or `null` where that can't be told. */
+function heldOf(state: State, ctx: CallContext, actions: readonly ActionId[]): (action: ActionId) => boolean | null {
+  const over = holdsOver(state.given.holds, ctx, { project: null, actions });
+  return (action) => (over === null ? null : over.some((one) => one.actions.includes(action)));
+}
+
+export async function actionsRun(
+  state: State,
+  ctx: CallContext,
+  { after, limit, ...by }: ActionsBy & { readonly after: string | null; readonly limit: number },
+) {
+  const page = actionsHeld(state.given.actions, ctx, by, after, limitOf(limit, PAGE_MAX));
+  if (!page.ok) return page;
+  const eyes = new Eyes(state, ctx);
+  const held = heldOf(
+    state,
+    ctx,
+    page.value.items.map((one) => one.action),
+  );
+  const items: C.ActionListed[] = [];
+  for (const one of page.value.items)
+    items.push({ ...one, next: await nextOf(eyes, one.action), held: held(one.action) });
+  return accept({ items, next: page.value.next });
+}
+
+// ---- the page of one ----
+
+/** What everything prepared from an action discloses, whole: of another team's finding, whose it is and their stake. One
+ *  that can't be read just now is said to be withheld, so that it is never passed over in silence. */
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+export async function disclosed(
+  state: State,
+  ctx: CallContext,
+  held: ActionHeld["discloses"],
+): Promise<{ readonly discloses: readonly C.Disclosure[]; readonly unread: boolean }> {
+  const discloses: C.Disclosure[] = [];
+  let unread = false;
+  for (const one of held) {
+    if (one.discloses !== "another_team") {
+      discloses.push(one);
+      continue;
+    }
+    const whole = await determinationWhole(state.given.determinations, ctx, one.determination);
+    const accepted = whole.ok ? whole.value.rests.filter((rests) => rests.from === "accepted") : [];
+    if (accepted.length === 0) unread = true;
+    for (const rests of accepted)
+      discloses.push({ discloses: "another_team", rests } as Extract<C.Disclosure, { discloses: "another_team" }>);
+  }
+  return { discloses, unread };
+}
+
+export async function actionWhole(
+  state: State,
+  ctx: CallContext,
+  id: unknown,
+): Promise<Outcome<C.ActionShown, ActionUnknown>> {
+  const eyes = new Eyes(state, ctx);
+  const action = typeof id === "string" ? eyes.action(id) : null;
+  if (action === null) return refuse("action_unknown");
+  const { discloses, unread } = await disclosed(state, ctx, action.discloses);
+  return accept({
+    ...action,
+    discloses,
+    withheld: action.withheld || unread,
+    next: await nextOf(eyes, action.action),
+    held: heldOf(state, ctx, [action.action])(action.action),
+  });
+}
+export async function readActionRun(state: State, ctx: CallContext, { action }: { readonly action: string }) {
+  const one = await actionWhole(state, ctx, action);
+  return one.ok ? accept({ action: one.value }) : one;
+}
+
+export function clockOf(state: State, ctx: CallContext, id: unknown): Outcome<C.ClockHeld, C.ClockUnknown> {
+  const date = typeof id === "string" ? clockById(state, id) : null;
+  const held = date === null ? null : clockHeld(new Eyes(state, ctx), date);
+  return held === null ? refuse("clock_unknown") : accept(held);
+}
+export function courseOf(
+  state: State,
+  ctx: CallContext,
+  id: unknown,
+): Outcome<{ readonly entries: readonly EntryShown[]; readonly dates: readonly C.ClockHeld[] }, ActionUnknown> {
+  const eyes = new Eyes(state, ctx);
+  if (typeof id !== "string" || eyes.action(id) === null) return refuse("action_unknown");
+  return accept({
+    entries: eyes.entries(id),
+    dates: inOrder(eyes, [id]).flatMap(({ date }) => clockHeld(eyes, date) ?? []),
+  });
+}
+
+// ---- how they stand together ----
+
+/** Every action the call may see of a project, or of any. */
+function everyAction(state: State, ctx: CallContext, project: string | null): readonly ActionBrief[] {
+  const by = { project, kind: null, state: null, move: null, to: null, restsOn: null, basisMoved: false };
+  const all: ActionBrief[] = [];
+  let after: string | null = null;
+  do {
+    const page = actionsHeld(state.given.actions, ctx, by, after, ACTION_PAGE_MAX);
+    if (!page.ok) throw new TypeError(`action-dates: a page of actions was refused (${page.code})`);
+    all.push(...page.value.items);
+    after = page.value.next;
+  } while (after !== null);
+  return all;
+}
+// canon:m3nb22 — A count is a disclosure
+export async function actionsAtAGlanceRun(
+  state: State,
+  ctx: CallContext,
+  { project }: { readonly project: string | null },
+) {
+  const refused = projectRefused(state, ctx, project);
+  if (refused !== null) return refuse(refused);
+  const eyes = new Eyes(state, ctx);
+  const open = everyAction(state, ctx, project).filter((one) => goesOn(eyes, one.action));
+  const pending = { them: 0, us: 0, undetermined: 0 };
+  for (const { date, reading } of inOrder(
+    eyes,
+    open.map((one) => one.action),
+  ))
+    if (reading.stands === "pending" || reading.stands === "possibly_overdue") pending[date.owedBy] += 1;
+  const last = (action: string) => eyes.entries(action).findLast((one) => one.stands);
+  return accept({
+    pending,
+    ours: open.filter((one) => one.move === "ours").length,
+    theirs: open.filter((one) => one.move === "theirs").length,
+    replied: open.filter((one) => last(one.action)?.is === "received").length,
+  });
+}
+
+// ---- its history ----
+
+const HISTORY = "history";
+/** What was done to the action and what was done to its dates are kept apart, each in the order of its instant and then
+ *  of its act, by which the two are read as one. */
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+export async function actionHistoryRun(
+  state: State,
+  ctx: CallContext,
+  { action, after, limit }: { readonly action: string; readonly after: string | null; readonly limit: number },
+) {
+  const eyes = new Eyes(state, ctx);
+  if (eyes.action(action) === null) return refuse("action_unknown");
+  const list = `${HISTORY} ${action}`;
+  const from = placeAfter(state, list, after);
+  if (!from.ok) return from;
+  const most = limitOf(limit, PAGE_MAX);
+  const [at = "", act = ""] = from.value?.split("|") ?? [];
+  const before = from.value === null ? null : { at: at as C.ActionAct["at"], act };
+  const theirs = deedsOf(state.given.actions, ctx, action, before, most);
+  if (!theirs.ok) return theirs;
+  const acts: C.ActionAct[] = [
+    ...theirs.value.map(({ act, did, what, by, at, wrote, entry }) => ({ act, did, what, by, at, wrote, on: entry })),
+    ...datesDone(eyes, action, before),
+  ].sort((a, b) => (a.at === b.at ? (a.act < b.act ? 1 : -1) : a.at < b.at ? 1 : -1));
+  const items = acts.slice(0, most);
+  const last = items.at(-1);
+  const more = acts.length > most || theirs.value.length === most;
+  return accept({ items, next: last !== undefined && more ? positionAt(state, list, `${last.at}|${last.act}`) : null });
+}
+/** What was done to an action's dates, before an act. */
+function datesDone(
+  eyes: Eyes,
+  action: string,
+  before: { readonly at: string; readonly act: string } | null,
+): readonly C.ActionAct[] {
+  const { state } = eyes;
+  return state
+    .rows(sql`SELECT act, clock, did, by_actor, at, wrote FROM ${DEED} WHERE action = ${action}`)
+    .filter(
+      (row) => before === null || (row.at === before.at ? String(row.act) < before.act : String(row.at) < before.at),
+    )
+    .flatMap((row) => {
+      const date = clockById(state, String(row.clock));
+      if (date === null) return [];
+      const [act, slot] = [String(row.act), textOf(row.wrote)];
+      return [
+        {
+          act,
+          did: row.did as C.ActionAct["did"],
+          what: null,
+          by: row.by_actor as Actor | null,
+          at: row.at as C.ActionAct["at"],
+          wrote: slot === null ? null : eyes.written(date, { act, slot }).written,
+          on: date.clock,
+        },
+      ];
+    });
+}

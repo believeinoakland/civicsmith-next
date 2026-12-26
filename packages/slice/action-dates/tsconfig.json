@@ -10,6 +10,9 @@
       "path": "../../found/civil-time"
     },
     {
+      "path": "../../found/passages"
+    },
+    {
       "path": "../../intake/file-safety"
     },
     {
@@ -40,6 +43,21 @@
       "path": "../../kernel/work"
     },
     {
+      "path": "../../substrate/calendar"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/obligations"
+    },
+    {
+      "path": "../../substrate/time"
+    },
+    {
       "path": "../action"
     },
     {
@@ -68,21 +86,6 @@
     },
     {
       "path": "../watches"
-    },
-    {
-      "path": "../../substrate/calendar"
-    },
-    {
-      "path": "../../substrate/entities"
-    },
-    {
-      "path": "../../substrate/norms"
-    },
-    {
-      "path": "../../substrate/obligations"
-    },
-    {
-      "path": "../../substrate/time"
     }
   ]
 }
