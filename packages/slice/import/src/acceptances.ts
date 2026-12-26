@@ -230,6 +230,24 @@ export const acceptedFindings: typeof C.acceptedFindings = (importing): Accepted
   };
 };
 
+/** What everything resting on a finding names of it, its last acceptance in force or not. */
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+function namesOf(state: ImportState, { edition, row }: Named): NonNullable<ReturnType<typeof C.workNamed>> {
+  return {
+    team: edition.team,
+    case: edition.case,
+    edition: edition.edition,
+    shown: edition.shown,
+    says: saysOf(state, edition),
+    acceptedAt: String(row.at) as Instant,
+  };
+}
+export const workNamed: typeof C.workNamed = (importing, of) => {
+  const state = ImportState.of(importing);
+  const found = named(state, of);
+  return found === null ? null : namesOf(state, found);
+};
+
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 // canon:fbgt6k — An accepted finding becomes read-only evidence marked as another team's, never stronger than the edition it came from
 export const acceptedWork: typeof C.acceptedWork = async (importing, ctx: CallContext, of) => {
@@ -250,21 +268,19 @@ export const acceptedWork: typeof C.acceptedWork = async (importing, ctx: CallCo
   }));
   const flags = flagsNow(state, ctx, edition.id, isCiting);
   type Facts = C.AcceptedWorkFacts;
+  const { acceptedAt, ...names } = namesOf(state, found);
   return accept({
+    ...names,
     manifest: edition.manifest,
     address: editionAddress(edition.from ?? edition.address, edition.case, edition.edition),
     strength: finding.published,
-    team: edition.team,
-    case: edition.case,
-    edition: edition.edition,
     recreated: mark,
-    shown: edition.shown,
     missing: lacks.filter(({ is }) => !isCaveat(is)) as Facts["missing"],
     caveats: lacks.filter(({ is }) => isCaveat(is)) as Facts["caveats"],
     accepted: {
       by: String(row.by_actor) as Actor,
       credit: String(row.credit) as CreditLevel,
-      at: String(row.at) as Instant,
+      at: acceptedAt,
       reason: wordsOfAct(state, edition.id, String(row.act), "reason"),
     },
     openIssues: flags
@@ -272,6 +288,5 @@ export const acceptedWork: typeof C.acceptedWork = async (importing, ctx: CallCo
       .map(({ flag, issue }) => ({ flag, issue })),
     raised: raisedSince(state, edition, Number(row.settled)).map(({ move }) => move),
     taken: finding.taken,
-    says: saysOf(state, edition),
   });
 };
