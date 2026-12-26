@@ -88,3 +88,30 @@ S1 and S2 are met. One temporary case was run, and removed.
 (b) a hidden override masking a kept one - NO fault, here or on main; it can't come about. Only a layer whose kind the overriding norm is may write an override (`writeOverride`), and only substrate/policies does, of a policy by a policy (src/acts.ts refuses another target: `not_a_policy`). Policies register `textKeptInTeam: null`; the one kind with a kept text is `standard`. So no kept text overrides anything. `isOverridden` in `restsOnKept` is then never true in what is shipped: harmless.
 
 (c) notes on rows against any standard - a FAULT, made by this branch; on main those notes are found (and the assistant is given those on kept texts, which this branch rightly stops). By reading; the world has no free standard. Remedy agreed: the item of claude/sm-22-s. Notice raised on DETERMINATIONS_TEAM_TEXTS. BUILDERS 6 lets a notice stand in for a mend only for a flaw found on main, and this one isn't on main yet, so by that rule the branch takes the item before it lands.
+
+# Fourth read: 39ee79bab..3f7d67e41 (slice/determinations)
+
+One temporary case was run at 3f7d67e41, and removed.
+
+## To mend before it lands
+
+R1. src/event.ts `eventPinNow` / `readDay` - who could read the day that stood is judged by the attestation that governed for the whole record alone. Whoever read the same day by another attestation is told nothing.
+  Input: a paper says 5 June and governs, limited to DUES; an open testimony says 5 June too. bo reads 5 June. An open testimony of 3 June is made to govern; bo reads 3 June. ann: [event_moved, flagged]. bo: [], withheld false. bo read both days, so by the rule is told; before this change bo was. `taken` (`dayTaken`) has the same fault for a day between (by reading).
+  The same `readThen` gates stirred.ts:157: with that event, an openly recorded adoption is openly withdrawn, bo's `binds` goes from binds to benchmark, and bo hears no norm_reads_otherwise; ann does. That the norm moved had nothing to do with the day.
+
+R2. src/event.ts - a person put in another's place and back: the flag is lost to everybody.
+  Input: an actor of the act's event corrected from X to Y (open testimony), taken in, then back to X. After the first: [event_moved, flagged] for both. After the second: [] for ann and bo. `daysTaken` knows of days alone, so `moved` is null and `isUnseen` drops the record's flag on the event. The rule gives it to who could read before, between and now. In 39ee79bab the flag was told (by reading).
+
+R3. src/event.ts:65 - a pin made before this branch throws. `whenBy` is not in it: "TypeError: Cannot read properties of undefined (reading 'every')", at readDetermination, and by reading at the list and wherever stirredShown is asked. `stood` is exported, so a copy taken by main's code and put back in this has such pins; the new column of `moved` was given a second step for just that case. `tookBy` is missing from them too.
+
+R4. src/moves.ts `daysTaken` - time, in a member's read. Every date move of ANY event since the look is read, and `eventNow` asked of the store twice for each row, before anything is known to have moved; `since` asked by `thing`, which has an index. `moved` is never cleared.
+  Measured, with 2,000 rows of another event written in by hand: reading one determination 2.7 s; a list of 4, 0.3 s before and 15.3 s after. It grows with moves times determinations listed. Ask it by the event's ids, and only where the event reads as it was pinned and the record flags it.
+
+## Right
+
+- What the sealed day keeps of an expunged document: a digest under the copy's own secret, the attestation's id and the projects it was limited to; no day, no words, shown to nobody. The pin keeps the day in plain, as it did before this branch.
+- A look: every feed is taken in before the pin is made, so nothing is lost or told twice at it. The new pin starts from its own mark.
+- A copy put back: `moved` never leaves, so the entries are taken in anew with the day that stands then; a move that came back earlier is told to nobody, as the contract's new words say.
+- The consumer: 500 `dayTaken` took 0.9 s; a page is 500. It reads each participant's sight, which it doesn't use.
+- A hidden day added, purged or limited later moves nothing for bo, by reading and by the builder's case.
+- Not a fault by the stated rule: a reader whose own day moved while a hidden one stood for the whole record is told nothing.

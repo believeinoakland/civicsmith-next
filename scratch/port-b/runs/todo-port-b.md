@@ -42,3 +42,14 @@
 - 883 HELD (Arch): mend nn1h913mj in it: flagged only where the call sees every attestation, else withheld
 - 883: f5d76b884 local; mender tries exact 'between' witnesses to end two leftover limits; then push, PATCH body, auto-merge, merged.sh 883 nn1h913mj
 - 886 (T) held: worker builds signs + FEC headings (X) into it; body-new.md; then I read, push, land, merged.sh 886 nr107z9pb. Q for Bob qa6bjj7rd raised
+- S ready (0125eb84c, left.md has description). Proposed to Arch: S before K, after 883. qprj4920v raised. Land: python3 land.py small-s fl22-s land with SAY
+- Arch: S lands now. land-fl22-s started; then merged.sh <pr> n41ymbjzx
+- 883: 3f7d67e41 local (exact rule), fourth read by aaa86; then push, PATCH body.md, auto-merge, merged.sh 883 nn1h913mj
+- 888 = S, auto-merge on, merged.sh running. 883: fourth read found 4 (readDay, participants, old pins, slow read); FRESH mender at work (abcabf0 is at 435k tokens: don't use). Checker aaa86 at 378k: last use, or a fresh one.
+- nmsnp2n9k (substrate/entities, kept text): seventh reader; NOT in V's task: add to V at its landing or a small unit after.
+- 883: NEW RULE, no record of moves: event read now vs last look; came back = told to nobody. Worker a65a8b2 told. Lands after 887 and Port 22's case-checks (merge main, settle substrate-policies.ts).
+- New: n8k331wqm (slice/case-document) after S and V, before case-signing lands. Small: `canon <command> --help` must only print help (tools/canon/cli), with any landing.
+- 886: 27dbf8ad0 + 299ca9ff9 local, being read blind (small-t/blind2); body-new.md ready; Bob's qa6bjj7rd open
+- canon --help: PR 889, auto-merge on
+- 886: blind2 found 5 on signs, being mended by a4a01847; then I read, push, PATCH body-new.md, land
+- 888: ci failed (restore, follow-readings); worker mends in sm-22-s, I push; then merged.sh 888 n41ymbjzx
