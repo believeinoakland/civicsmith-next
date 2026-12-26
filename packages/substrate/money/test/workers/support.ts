@@ -4,6 +4,7 @@
 // would; the scheduler and the work kernel; `kernel/instance` started, whose reader of the team's fiscal year money is
 // given; a test jurisdiction; and fakes of the exact slot types money declares.
 import assert from "node:assert/strict";
+import type { Extent } from "@civicsmith/found-passages";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type Profile } from "@civicsmith/found-jurisdictions";
 import {
@@ -106,6 +107,7 @@ import {
   recordFact,
   registerBindingResolver,
   registerHypothesisTest,
+  registerKeptReader,
   registerLineReader,
   startMoney,
   type TableKey,
@@ -250,6 +252,8 @@ export type World = {
   readonly ctx: Contexts;
   /** Ids the hypothesis test calls a hypothesis. */
   readonly hypotheses: Set<string>;
+  /** Which places of a document lie in a text kept inside the team; none of one that isn't here. */
+  readonly keptPlaces: Map<string, (place: Extent) => boolean>;
   /** Lines the line reader finds, for every caller unless `lineSight` names who may see it. */
   readonly lines: Set<string>;
   /** Lines the line reader finds only for the actors listed. */
@@ -410,6 +414,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   };
   const money = value(startMoney(start));
   const hypotheses = new Set<string>();
+  const keptPlaces = new Map<string, (place: Extent) => boolean>();
+  value(registerKeptReader(money, () => (given) => keptPlaces.get(given) ?? null));
   const lines = new Set<string>();
   const lineSight = new Map<string, readonly string[]>();
   const bindings: World["bindings"] = new Map();
@@ -475,6 +481,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     inquiries: { store: inquiriesStore, hold: inquiriesHold },
     ctx,
     hypotheses,
+    keptPlaces,
     lines,
     lineSight,
     bindings,

@@ -79,6 +79,22 @@ export const Cases = casesObject({
         derivedRelationshipId(kind, from as Id<string>, to as Id<string>, connection.derivation),
       );
       assert.equal(page.truncated, false);
+
+      // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+      const toldTo = async (ctx: typeof w.ctx.ann) => {
+        const [one] = value(await act(w, connectionsOf, { of: person, after: null, limit: 10 }, ctx)).items;
+        const given = one?.from === strong ? one.references : { from: one?.references.to, to: one?.references.from };
+        return [given.from?.text ?? null, given.to?.text ?? null, one?.membersOnly ?? false];
+      };
+      // The number stands on the second page that was read, and nothing else there does.
+      w.keptPlaces.set(strong, (place) => place.kind === "pdf-page" && place.page === 1);
+      assert.deepEqual(await toldTo(w.ctx.assistant), [null, "Pat Lee", true]);
+      assert.deepEqual(await toldTo(w.ctx.ann), ["C12345", "Pat Lee", false]);
+      w.keptPlaces.set(strong, (place) => place.kind === "pdf-page" && place.page !== 1);
+      assert.deepEqual(await toldTo(w.ctx.assistant), ["C12345", "Pat Lee", false]);
+      // Once a later reading gives it no longer, nothing tells where it stands.
+      value(await act(w, markReferencesStale, { document: strong, references: [ref(strong, "C12345", 1)] }, w.ctx.scheduler));
+      assert.deepEqual(await toldTo(w.ctx.assistant), [null, "Pat Lee", true]);
     },
 
   // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most

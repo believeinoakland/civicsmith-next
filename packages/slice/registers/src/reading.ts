@@ -67,8 +67,11 @@ export async function readRun(
     items.push(version);
   }
   const last = page[items.length - 1];
+  const whole = await oneRow(shelf, row);
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  if ([whole.latest, ...items].every((version) => version.membersOnly === true)) return refuse("not_a_session");
   return accept({
-    row: await oneRow(shelf, row),
+    row: whole,
     items,
     next: last !== undefined && begins + items.length < runs.length ? positionAt(state, list, last.from) : null,
   });

@@ -16,6 +16,7 @@ import { type History, historyOf, type Run, type World } from "./history.ts";
 import { alikeIn, type Ready, type RowRow, readied, rootOf, rowOf, spoke, worldFor } from "./moving.ts";
 import { numberAt, numberOrNull, positionAt, State } from "./state.ts";
 import { DATA, DESCRIBED, FOUND, KEPT_FILE, KEPT_NONE, MEANT, ROW, TEXT } from "./tables.ts";
+import { rowsKept } from "./kept.ts";
 import { cellsOf, closedFor, type KeptRow, keptAt, type TextRow, textsAt } from "./texts.ts";
 import { accept, jsonOf, limitOf, refuse, there, utf8 } from "./values.ts";
 
@@ -43,6 +44,7 @@ export type Shelf = {
   readonly kept: Map<number, KeptRow>;
   readonly described: Map<number, C.RegisterThen>;
   readonly worlds: Map<string, (row: RowRow) => World>;
+  readonly isKept: ReturnType<typeof rowsKept>["row"];
 };
 const GONE: readonly string[] = ["barring", "gone"];
 const once = <K, V>(held: Map<K, V>, key: K, make: () => V): V => {
@@ -79,7 +81,7 @@ export async function shelfFor(
       says.map((say) => (isGone(say.text) ? { ...say, text: instead(say.text) } : say)),
     );
   }
-  return { state, ctx, ready, files: new Map(), kept, described: new Map(), worlds: new Map() };
+  return { state, ctx, ready, files: new Map(), kept, described: new Map(), worlds: new Map(), isKept: rowsKept(state, ctx).row };
 }
 type OfRow = { readonly register: C.RegisterId; readonly part: string; readonly covers: C.FileCovers };
 const dataOf = (state: State, data: number): OfRow => {
@@ -111,12 +113,15 @@ export const thenIn = (shelf: Shelf, n: number): C.RegisterThen =>
 export const historyIn = (shelf: Shelf, row: RowRow): History =>
   historyOf(shelf.ready.says.get(row.n) ?? [], worldIn(shelf, row), alikeIn(shelf.ready.texts));
 
-/** One version of a row, with its cells, which are left out while its file is held from use. */
+/** One version of a row, with its cells, which are left out while its file is held from use, and where they are kept
+ *  from the call. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export function versionOf(shelf: Shelf, run: Run, cells: readonly CellOf[] | null): C.RowVersion {
   const text = there(shelf.ready.texts.get(run.text), "a text");
   const kept = there(shelf.kept.get(text.kept), "a kept file");
   const closed = closedFor(shelf.state, kept) ?? (cells === null ? "index_not_ready" : null);
+  const isKept = shelf.isKept(kept, text);
   return {
     then: thenIn(shelf, text.described),
     document: kept.document as C.RowVersion["document"],
@@ -126,8 +131,9 @@ export function versionOf(shelf: Shelf, run: Run, cells: readonly CellOf[] | nul
     from: nameFile(fileIn(shelf, run.from)),
     order: run.order,
     at: text.at as Instant,
-    cells: closed === null ? kept.columns.map((column, at) => cellShown(column, there(cells?.[at], "a cell"))) : [],
+    cells: closed === null && !isKept ? kept.columns.map((column, at) => cellShown(column, there(cells?.[at], "a cell"))) : [],
     heldFrom: closed as C.RowVersion["heldFrom"],
+    ...(isKept ? { membersOnly: true as const } : {}),
   };
 }
 

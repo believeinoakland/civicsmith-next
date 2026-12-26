@@ -132,6 +132,7 @@ export const registersOf = starter("slice-registers", (w) => {
       reviewing: reviewingOf(w),
       withholding: withholdingOf(w),
       safety: safetyOf(w),
+      text: textKeepingOf(w),
       contents,
       entities: entitiesOf(w),
       view,

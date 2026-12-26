@@ -138,6 +138,7 @@ export const registersOf = starter("slice-registers", (w) => {
       record: own.record(),
       list,
       gathering: gatheringOf(w),
+      text: textKeepingOf(w),
       contents,
     }),
   );

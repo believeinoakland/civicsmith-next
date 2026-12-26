@@ -42,7 +42,7 @@ import {
 } from "@civicsmith/slice-register-list";
 import { linksTo, registerTextReader } from "@civicsmith/substrate-ties";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { at, world as begin, bytesOf, packageName, SCHEDULER, starter, value, type World } from "@civicsmith/world";
+import { at, world as begin, bytesOf, keptOf as keptTextsOf, packageName, SCHEDULER, starter, value, type World } from "@civicsmith/world";
 import { attestingOf } from "@civicsmith/world/intake-attestations";
 import { fetchingOf } from "@civicsmith/world/intake-fetch";
 import { signInsOf } from "@civicsmith/world/intake-member-sign-ins";
@@ -176,6 +176,7 @@ const safe = starter("file safety", (w) => {
 const contents = starter("content", (w) => {
   const { reviewing, withholding } = capture(w);
   const { safety } = safe(w);
+  const keptTexts = keptTextsOf(w);
   const { text, acquiring } = startAcquisitionFamily({
     holds: (of) => w.holds(of),
     recordOf: (of, types) => w.holds(of).record(types),
@@ -190,6 +191,7 @@ const contents = starter("content", (w) => {
     view: () => w.jurisdiction().view,
     contribute: w.authority.contribute,
     position: w.authority.position,
+    kept: () => keptTexts.texts(),
     clock: w.clock,
     randomness: w.randomness,
   });
@@ -277,6 +279,7 @@ const started = starter("slice-registers", (w) => {
       gathering,
       reviewing,
       withholding,
+      text: contents(w).text,
       safety: safe(w).safety,
       contents: contents(w).contents,
       entities: entitiesOf(w),

@@ -1832,6 +1832,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       gathering,
       reviewing,
       withholding,
+      text,
       derived: derivedOf(REGISTERS_PACKAGE),
       record: recordOf(REGISTERS_PACKAGE),
       list,

@@ -184,6 +184,15 @@ export const Cases = casesObject({
       const taken = { uptake: "as_proposed" };
       const { made } = await wrote(w, acceptMoneyProposal, { proposal, taken, reason: "It is so." });
       assert.deepEqual(await read(made ?? ""), stated);
+
+      // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+      const byAssistant = () => Promise.all([given, ids[0], ids[1]].map((id) => read(id ?? "", w.ctx.assistant)));
+      const [asHeld, ofRow] = [await byAssistant(), own[0]];
+      assert.deepEqual(asHeld, [await read(given), stated, ofRow]);
+      w.keptPlaces.set(doc, (place) => place.kind !== "pdf-page" || place.page === 2);
+      const without = { standing: "preliminary", words: null, passage: null, membersOnly: true };
+      assert.deepEqual((await byAssistant()).slice(1), [without, { ...without, standing: "final" }]);
+      assert.deepEqual([await read(ids[0] ?? ""), await read(ids[1] ?? "")], [stated, ofRow]);
     },
 
   // canon:2hwcny — Two amounts that two documents seem to state of one payment aren't added until a member says whether it is one or two
