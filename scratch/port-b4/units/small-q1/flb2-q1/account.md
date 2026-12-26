@@ -16,7 +16,7 @@
 ## Contract changes (users: the page's "Must act"; all 305 test projects of the repository type-check)
 - New in part 4: entities `Removed`, `referencesRemoved`; money `factsRemoved`; organisations `sectorRemoved`; people `personFactsRemoved`. Earlier parts: `entitiesExpungedUnderHold`, `moneyExpungedUnderHold` with their types; `ExpungedDespiteHold.over` optional.
 - One field more, `removed`: entities `Entity`, `DeclaredRelation`, `concerns`, `namingDocuments`; ties `connectionsOf`, `readTheme`; money `FactRead`, `moneyOf`, `MoneySet`, `FundTypeRead`; organisations `linesOf`, `Structure`, `HolderAt`, `ProceedingParties`, `proceedingLinks`, `careerOf`, `Staffing`, `LinesConcerning`; people `IdentityCluster`, `PersonAt` (and `linesRemoved`). `standingRemoved`: money `MoneyFact`, `FigureState`, optional on `AdoptedBinding`.
-- Bytes: money 99,425, organisations 99,236 (no reserve taken), the others far below.
+- Bytes: money 99,425, organisations 99,284 (no reserve taken), the others far below.
 
 ## Decided in part 4, each with its tradeoff
 - `party` on all but the letter, a theme, a proceeding's links, a fund's type, and a fact that names no entity on a side; a set always `party`. Tradeoff: on a confidence fewer are told that a figure's standing fell back.
@@ -31,5 +31,7 @@ Those of parts 1 to 3 stand on the page.
 
 ## Outside the unit, unchanged (on the page)
 `ui/*` show no note yet; interest-checks must ask `readBefore`; datasets must call `expungeTableFacts` for each file; `slice/projects` amounts are unchecked.
+
+Checked: `pnpm check` of the five with app/plane and edge/words passed, and organisations once more after its last commit; every test project of the repository type-checks. Dependents' tests were not run: `ci` does. Pushed; no pull request opened.
 
 Questions for Bob: none.

@@ -79,3 +79,17 @@ Reads: `calculationRow` (every read of one, the row kind, search, both slots, re
 Traps: 1, 2 the helper; 3 no duplicate check, ids are drawn; 4 `fresh` in `tellGone`; 8 the occurrence's key goes, a table is known by its stand-in; 9 judged again where a file moved. `under` tells no time, so of a file only what was made up to `until` is taken, and a letter's own id keeps no limits (`couldSee` asks `sees`).
 Who hears: `staleSince` -> slice/reevaluation, question-reading, case-checks. All others ask at each read.
 States: as the tables above; `gone` is for good, so a calculation is made again over the copy.
+
+## Every note, with its `about` (part 5)
+| Package | Place, field | holds | about | read in | mark kept |
+|---|---|---|---|---|---|
+| norm-binding | the norm asked: `binding` (`BindingRead.removed`) | one, by what was said after the last still seen | party | the fact's passage; seen by its norms and events | no, rows stay |
+| norm-binding | the norm: `adoption`, `imposition` | several | other | the same | no |
+| money-sums | check's or detector's code: `value` (`CheckParameter.removed`, `AmountCheck.shareRemoved`) | one | other | the parameter's passage | no |
+| obligations | the duty: `passages` | several | other | each version's passages, the clause's text | no |
+| obligations | the duty: `why` | one | other | the proposal's document, and what of it stands no more | takeWords |
+| obligations | the duty: `occurrences` (`Occurrences.removed`) | several | other | the change's documents | takeVersions |
+| obligations | the entity: `obligor`, `obligee`, `enforcer` (`obligationsOf`) | several | party | each version's passages and facts' documents; seen by all the versions name | takeVersions, takeWords |
+| datasets | the declaration: `standing` (`Table.standingRemoved`) | one, by what was said after | other; party where money's slot is given it | the standing's passage | no |
+| datasets | the letter: `tables` (`tablesRemoved`) | several | other | each declaration, each frozen table of uses | no |
+| analysis | the calculation: `calculation` (`Staled.removed`) | one | other | the documents behind it whose file gave way since | no |

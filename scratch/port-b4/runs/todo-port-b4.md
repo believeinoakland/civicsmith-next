@@ -50,3 +50,13 @@
 - decided: nv1vmzgtd is mended with rowCutter's notice (found/register-files) by one rule, in a small unit 'rows' on heads+tel2, not in q2
 - n45qf3qcc now has a SECOND report: NOT closed by 951; closed by unit 'rows' with nv1vmzgtd (jurisdictions word list + register-files + datasets; first cell speaks for the next only where that one's heading names nothing of its own)
 - 22:45 Arch #17 = session_018BhcegGZWFg4AjDEzV1QfH; next item number 943; slice/escalation's test mend merges first; write only when in need and when nteejx6fw lands
+- 956 second mend 4b9ddd28d; THIRD reading started -> read956c.md. Condition 3 has a limit (tie goes at next expunging if the norm is withdrawn later; purge leaves rows): mend or tell Arch #17
+- 941 on main; p2 tree and .js ready: START AT THE NEXT FREE PLACE
+- 23:05 Port B #3 STOPPED, all handed over: sm-b3-k and sm-b3-p1 mine to land inside 935 (behind main by 941, 946). 946, 959 on main -> nawfrsjzb + nz6bq20k2? (slice/find) may start. Queue: p2, cause (+ take out 941's workaround in slice/determinations), tel2's blind reading, rows (nv1vmzgtd, n45qf3qcc), find (nawfrsjzb)
+- 23:05 Arch #17: 957, 959, 946, 941 on main; next free ITEM 946; 951 and 956 merge once mended and ci green, main merged in first
+- 23:10 p2 STARTED. 956 third reading: 5 findings (read956c.md; 1,3,4 on main too, 2 new): THIRD MENDER next free place, before cause; then a reading of that diff
+- 951 mended b2b3c2409 (since fb02b5db2): reading of the mends + tel2's (3f5037b06, a0318d910) by one reader next; closes nqh5zx0ct nq7gh8sab ny9y1cxte, NOT n45qf3qcc
+- docket = PR 965, unsubscribed
+- 965 ready ef8e4d0e1: blind reading of the last mends (aa9ab5ea0 on) -> read965.md. Lands past n5ebpyxhx (found/formats-pdf readPdf) + n7rk0wb7r (found/formats ActivePart) by 533; these two = unit 'inside', soon, before case-signing publishes. Closes nteejx6fw,nsf5fd8xc,ng7ntepf8,nvdsjyjxf,n81szma51
+- 23:15 Arch #17: n5ebpyxhx (small-pdfin) and n7rk0wb7r (small-webin) mended FIRST, side by side, own PRs from main, ahead of all but work in its last steps; then 965 takes them in + joined bytes, main once (after Port #24's claude/sm-23-b3 too), its last mends read by another worker, lands. If not mendable: tell Arch why. Both ready: NEXT TWO FREE PLACES; then 956 third mender, 951+tel2 reading, cause, rows, find
+- 965 read: 5 findings (read965.md). webin takes mbox/emlx too. 965's mender next free place (1: archive's files judged together; 3: a purged policy isn't a standard; 4: only 'none' lapses; 5: look by bytes), then takes pdfin+webin in; one more reading at the end

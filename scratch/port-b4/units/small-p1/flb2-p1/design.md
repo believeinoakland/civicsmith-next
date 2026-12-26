@@ -45,3 +45,21 @@ what is told there is left open (left.md).
 
 An act takes the live version with its judgment, and compares it in the turn it writes; where it moved, it is judged
 again. No refusal is added.
+
+## Where a note stands on a person or an organisation (`NotedField.about: "party"`, K at 38c67db42)
+
+Looked through all three packages and ui/subjects.
+
+| Place | On what | About a party? |
+|---|---|---|
+| calendar: `ExpectedMeetings.removed`, a body's recurrences | the body, an organisation | yes, set |
+| calendar: the same in the whole team's sight | the body | nothing told: the reader answers for the caller alone, and the scheduler sees all |
+| calendar: `DefinitionRead.removed` | a progression | no |
+| judgments: `ProceedingFacet.removed` | a proceeding | no, by the item's own words; its parties are organisations' lines |
+| contracts: `TermsVersion.removed`, a bound's, `clauseAt`'s | the contract itself | no, by the item's own words |
+| contracts: `ContractRead.joinsRemoved` | a contract, joined to a contract | no: neither end is a person or an organisation |
+| contracts: `ContractRead.parties` | the contract's party | carries no note: a yes or no of `PartyReader`, filled by substrate/organisations, which owes the note (on the page) |
+| ui/subjects: Proceeding, its list, a flow's basis on the Timeline | as the three above | hands on what it is given; shows no expected meetings, and lines on a party's page are organisations' |
+
+Rows handed over: all of them, hidden ones too. No row's sight rests on anything but documents (entities are team-wide),
+so no package gives `sees`. A requirement is read in its own document (`readIn`) and seen with its clause's (`seenBy`).
