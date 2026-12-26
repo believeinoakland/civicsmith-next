@@ -1,4 +1,5 @@
-// Starting entities: its kinds and read registered with `kernel/dimension`, its ops provided, and its handle made.
+// Starting entities: its kinds and read registered with `kernel/dimension`, its ops provided, and its handle made; and
+// its entries registered as a row kind with `kernel/record`.
 import { type DimensionHold, registerDimension } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -9,6 +10,7 @@ import {
   type PackageOps,
   provideOp,
 } from "@civicsmith/kernel-ops";
+import { type KindNotDeclared, type RecordHold, type RowKindTaken, registerRowKind } from "@civicsmith/kernel-record";
 import type { Clock, PackageStore } from "@civicsmith/kernel-store";
 import type { DocumentSight, Entities, JurisdictionReader, KindsUnregistered } from "../contract.ts";
 import {
@@ -18,6 +20,7 @@ import {
   createEntity,
   declaredReach,
   declareRelation,
+  ENTITY_ID,
   entitiesByAlias,
   entityByIdentifier,
   entityDirectory,
@@ -40,6 +43,7 @@ import {
   withdrawIdentifier,
   withdrawRelation,
 } from "./declare.ts";
+import { entitySeen } from "./handle-reads.ts";
 import { addIdentifierRun, entityByIdentifierRun, withdrawIdentifierRun } from "./identifiers.ts";
 import { HUB_BOUND, neighboursOf } from "./neighbours.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -187,3 +191,14 @@ export function startEntities(
   const held: object = state;
   return accept(held as Entities);
 }
+
+// What names an entity tells that somebody looked into it, so the record is answered as a row naming one is judged, though
+// the registry answers the entry itself to every call. The logs that fence such rows ask the record before they ask here.
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+export const registerEntityRows = (
+  entities: Entities,
+  record: RecordHold,
+): Outcome<true, KindNotDeclared | RowKindTaken> => {
+  EntitiesState.of(entities);
+  return registerRowKind(record, ENTITY_ID, (id, ctx) => entitySeen(entities, ctx, id));
+};

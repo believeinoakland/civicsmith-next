@@ -12,6 +12,7 @@ import type { BoundLevel, BoundUnchecked, ExtentBounds, Passage } from "@civicsm
 import type { DimensionHold, Grade, RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
+import type { KindNotDeclared, RecordHold, RowKindTaken } from "@civicsmith/kernel-record";
 import type {
   Actor,
   Clock,
@@ -66,7 +67,7 @@ import {
 import { ENTITIES_READINGS as ENTITIES_READINGSImpl } from "./src/readings.ts";
 import { referencesIn as referencesInImpl } from "./src/resolve.ts";
 import { entitiesResting as entitiesRestingImpl } from "./src/resting.ts";
-import { startEntities as startEntitiesImpl } from "./src/start.ts";
+import { registerEntityRows as registerEntityRowsImpl, startEntities as startEntitiesImpl } from "./src/start.ts";
 
 // ---- shapes as they cross the door ----
 
@@ -230,6 +231,17 @@ export const startEntities: (
   KindsUnregistered | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly dimensionCode?: string }
 > = startEntitiesImpl;
+
+/** Takes the handle and entities' hold on the record, and registers `ENTITY_ID` with it as a row kind, or refuses. From
+ *  then on a bundle may cite an entity by an edge, and `heldAndVisible` of `kernel/record` answers one, to a call that may
+ *  be told that somebody named it, which is what `entitySeen` answers and not whether the call may read the entry. Called
+ *  once, at startup, by the composition root. The record names no declared relation. */
+// canon:emc1p6 — A project holds its selection of what bears on its objective by reference, never by copy
+// canon:aj9ta0 — Every edge's target resolves
+export const registerEntityRows: (
+  entities: Entities,
+  record: RecordHold,
+) => Outcome<true, KindNotDeclared | RowKindTaken> = registerEntityRowsImpl;
 
 // ---- the registry ----
 
@@ -664,7 +676,8 @@ export const entityDirectory: Op<
   "look"
 > = entityDirectoryImpl;
 
-/** Takes an entity, and answers its standing declared relations, both directions. */
+/** Takes an entity, and answers its standing declared relations, both directions. Admitted to the scheduler's class too,
+ *  for the housekeeping of a package whose work a relation bears on. */
 export const relationsOf: Op<
   { readonly entity: string },
   readonly DeclaredRelation[],
