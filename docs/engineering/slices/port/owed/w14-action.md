@@ -16,8 +16,6 @@
 ## Contract changed
 
 - `KindOffered`, new, in place of `KindShown` in what `actionKinds` and `judgeStated` answer: a venue was given by its name alone, the City's portal for a request to the County, and no law was given. `kindForOffice` and `ruleForOffice` of `slice/action-keeping` are passed on.
-- `slice/action-keeping`, code: a sending is taken with the reply it answers, and shown with it (`1j8n2m`): only a sending was taken, so none could be recorded that answers a reply. What arose is taken of any entry that stands (`nt86ycmd0`, on `ActionWrite`, closed by this).
-- `slice/action-keeping`, `ActionSays`: a `null` in place of a law's citation, or of a partner's role, leaves what stands there. Without it a law whose citation was expunged fell from each new list, or had every change of the laws refused as `law_cited`; and a partner that the member may not see fell with its role (`mqv3vn`).
 - `ReasonedChange`, `laws`, and `LawKept`: a law on the list may be named by its key, to stay as it stands; a key that isn't on it is `action_moved`. It is how a law without its words stays.
 - `armActions`: whoever's transaction `receivedIn` joined arms by it, since `arm` weighs only a package's own consumers (`9pt351`).
 - `ActionStart`: `lastDeparture`, by which a letter is recorded with whoever signed it though they have left the team, since recording what happened is refused for nothing that happened; and `citing`, by which `askFromAction` arms for the question it opened, as `armCiting` of `slice/citing` asks. `ContactUnknown` and `SentAsked` say the first.
@@ -60,4 +58,3 @@
 - `slice/action` `ReasonedChange` -> `slice/action-dates`: a proposal of `laws` can name a law by its key (`LawKept`), without which one that leaves out a law whose words are gone is refused at its acceptance where a date cites it.
 - `slice/action` `ContactUnknown`, `SentAsked`, `receivedIn`, `ACTION_MAX` -> none: nothing else follows from their words.
 - `slice/action` * -> none: what else is bound stands as its contract had it.
-- `slice/action-keeping` `ActionSays` -> none: only `slice/action` writes by it, and it does so here.

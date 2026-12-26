@@ -235,10 +235,20 @@ export const chooseSource = (given: {
 
 // ---- a law, a standard, a policy or a decision ----
 
-export type Law = Pick<Norm, "id" | "citation" | "kind">;
+/** A rule chosen; `keepsText` is whether it holds a text kept inside the team. */
+export type Law = Pick<Norm, "id" | "citation" | "kind"> & { readonly keepsText: boolean };
 export const lookForLaw = (words: string): Ask<Page<Norm>> =>
   look(OPS.normsIn, { kind: null, instrument: null, path: null, citation: words, at: null, after: null, limit: LAWS });
 const LAWS = 50;
+/** Whether a rule holds a text kept inside the team: that of a standard to be read in a reading room or paid for. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+const keepsText = ({ kind, held, detail }: Norm): boolean =>
+  kind === "standard" &&
+  held.state === "text" &&
+  typeof detail === "object" &&
+  detail !== null &&
+  "access" in detail &&
+  (detail.access === "reading_room" || detail.access === "paywalled");
 /** Choosing a rule the record holds, by its citation. */
 export const chooseLaw = (given: {
   readonly key: string;
@@ -260,7 +270,7 @@ export const chooseLaw = (given: {
         .filter(({ id, kind }) => id !== given.but && (given.kinds === null || given.kinds.includes(kind)))
         .map((is) => ({
           value: is.id,
-          is: { id: is.id, citation: is.citation, kind: is.kind },
+          is: { id: is.id, citation: is.citation, kind: is.kind, keepsText: keepsText(is) },
           words: called(is.citation),
         })),
     none: ({ next }) => note(next === null ? "screen.standard.law-none" : "screen.standard.law-none-cut"),

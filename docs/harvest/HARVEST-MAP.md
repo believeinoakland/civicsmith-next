@@ -1776,6 +1776,10 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **909** [Digits beside any word that can mean a telephone are a number, whatever else the word means](rulings/909.md). 26 December, a session, under Bob's delegation
 - **910** [What a case is given of the team's determinations, and how a held case learns that one reads otherwise](rulings/910.md). 26 December, a session, under Bob's delegation
 - **911** [A place in a paid standard that was named by mistake stays closed to the assistant where the correction was missed](rulings/911.md). 26 December, Bob
+- **912** [The build cache is given up only for failures, not for late answers](rulings/912.md). 26 December, a session, under Bob's delegation
+- **913** [A records request's deadline is counted by the rules of the body asked, and gives two days where its start isn't known](rulings/913.md). 26 December, a session, under Bob's delegation
+- **914** [Every read that quotes a document asks `keptFrom` by where its words stand](rulings/914.md). 26 December, a session, under Bob's delegation
+- **915** [Whether an event's day moved is judged for each reader there can be, not for each set of limits](rulings/915.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

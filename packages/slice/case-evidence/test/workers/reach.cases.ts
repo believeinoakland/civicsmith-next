@@ -6,19 +6,31 @@ import { attestationsOf } from "@civicsmith/intake-attestations";
 import { captureAddress, filesInArchive } from "@civicsmith/intake-gathering";
 import { addCaptureAccount } from "@civicsmith/intake-review";
 import { recordDisclosure, recordGiver, sourcesOf } from "@civicsmith/intake-sources";
+import { neighbours } from "@civicsmith/kernel-dimension";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { acceptCalculation, createCalculation } from "@civicsmith/substrate-analysis";
 import { freezeSet } from "@civicsmith/substrate-datasets";
-import { holdEvent } from "@civicsmith/substrate-time";
+import { createEntity } from "@civicsmith/substrate-entities";
+import {
+  declareObligation,
+  matchOccurrence,
+  OBLIGATIONS_PACKAGE,
+  obligationKinds,
+  occurrencesOf,
+} from "@civicsmith/substrate-obligations";
+import { holdEvent, holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { bytesOf, DAY, MINE, SECOND, TIPS, type World } from "@civicsmith/world";
+import { at, bytesOf, DAY, MINE, SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { attestingOf } from "@civicsmith/world/intake-attestations";
 import { bring, capture, gatheringOf } from "@civicsmith/world/intake-capture";
 import { pagesOf } from "@civicsmith/world/intake-fetch";
 import { threatsOf } from "@civicsmith/world/intake-file-safety";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
+import { everyDimension } from "@civicsmith/world/kernel-dimension";
 import { digestOf, keyOf, sign } from "@civicsmith/world/keys";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
+import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { draftOn } from "@civicsmith/world-drafts";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import * as C from "../../contract.ts";
@@ -108,6 +120,63 @@ export const Cases = casesObject({
       assert.ok(days.map(String).includes(knocked), who);
     }
   },
+
+  // canon:sxt8qr — What a leg may rest on, and nothing else
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a connection of a duty and its event is held in the documents of both, and one whose event the call may not see is told as out of its sight":
+    async (state, env) => {
+      const w = world(state, env);
+      const port = (await w.done("ann", createEntity, { kind: "office", label: "Port", aliases: [] })).entity;
+      const zone = "America/Los_Angeles";
+      const day = (value: string) => ({ value, precision: "day", zone });
+      const { document: report } = await capture(w, "https://port.example/report", "Inspect every pier in 2026.");
+      const place = (document: string) => ({ document, extent: paragraph(0) });
+      const { obligation } = await w.done("ann", declareObligation, {
+        clause: "every pier",
+        fields: {
+          ...{ modality: "duty", obligor: port, obligee: null, actingFor: null },
+          performance: { act: "Inspect every pier", moneyFacts: [], reaches: [] },
+          source: { kind: "practice", statement: "It does so each year.", cites: [place(report)] },
+          ...{ commitsTo: null, trigger: { kind: "date", date: day("2026-11-01") } },
+          due: { basis: "window", date: day("2026-12-01") },
+          ...{ exceptions: [], enforcer: null, observers: [], matter: null, reported: [] },
+          ...{ delegation: null, reviews: null, focus: null },
+        },
+      } as never);
+      const { document: kept } = await bring(w, "The piers were inspected on November 20, 2026.", {
+        limitedTo: [MINE],
+      });
+      const date = { passage: place(kept), kind: "meeting", value: day("2026-11-20"), method: "read" };
+      const { id: event } = await w.done("ann", holdEventFound, {
+        ...{ kind: "inspection", status: "scheduled", passage: place(kept), date, directness: "direct" },
+        ...{ where: null, concerns: [port], within: null },
+      } as never);
+      const asOf = `${new Date(w.clock.now()).toISOString().slice(0, 19)}Z`;
+      const { occurrences } = await w.done("ann", occurrencesOf, { obligation, asOf, from: null, to: null });
+      const [{ key: occurrence } = assert.fail("no occurrence")] = occurrences;
+      const match = { obligation, occurrence, event, exception: null, payment: null, reason: "It is the one visit." };
+      await w.done("ann", matchOccurrence, match);
+      await w.pass(SECOND);
+      const { metBy } = obligationKinds(obligationsOf(w));
+      const ask = { node: obligation, kinds: [metBy], at: at(w.clock.now()), after: null, limit: 10 };
+      const { items } = value(neighbours(everyDimension(w), await w.as("ann"), OBLIGATIONS_PACKAGE.name, ask as never));
+      const [met = assert.fail("nothing met it")] = items;
+      const target = {
+        ...{ kind: "derived_connection", id: met.id, relationship: metBy, from: met.from, to: met.to },
+        ...met.derivation,
+      } as never;
+      const behind = async (who: "ann" | "bo") => C.connectionBehind(evidenceOf(w), await w.as(who), target);
+      const ann = value(await behind("ann"));
+      assert.deepEqual([...ann.documents].sort(), [report, kept].sort());
+      assert.deepEqual(ann.is === "duty_met" && [ann.by, ann.event, ann.undocumented, ann.withheld], [
+        "ann",
+        event,
+        [],
+        false,
+      ]);
+      const bo = await behind("bo");
+      assert.equal(bo.ok ? "seen" : bo.code, "connection_unseen");
+    },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
   "a calculation of which not every document can be told is said to be read in part": async (state, env) => {
