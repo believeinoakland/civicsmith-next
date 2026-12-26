@@ -1,7 +1,6 @@
 // The world of this package's tests: what stands beneath the docket, by the starter its pieces share, and the docket and
 // this package over it; and, for what crosses the three pieces the docket is parted in, `slice/docket-inbox` too.
 import { registerPublishedReader, registerRestingReader } from "@civicsmith/intake-withholding";
-import type { CallContext } from "@civicsmith/kernel-ops";
 import type { PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
 import { DOCKET_PACKAGE, type Docket, restingReader, startDocket } from "@civicsmith/slice-docket";
 import {
@@ -28,7 +27,6 @@ async function started<T>(
   state: DurableObjectState,
   env: CasesEnv,
   above: readonly PackageDeclaration[],
-  whole: (() => CallContext | null) | null,
   also: (w: Beneath, docket: Docket) => T,
 ): Promise<World & T> {
   const w = await startBeneathDocket(state, env, {
@@ -52,7 +50,6 @@ async function started<T>(
       ...w.holds(DOCKET_SIGNING_PACKAGE),
       record: w.recordOf(DOCKET_SIGNING_PACKAGE),
       items: w.itemsOf(DOCKET_SIGNING_PACKAGE, DOCKET_SIGNING_ITEMS),
-      whole: () => whole?.() ?? w.gives.whole(),
       docket,
     }),
   );
@@ -60,18 +57,13 @@ async function started<T>(
   return { ...w, ...more, docket, signing };
 }
 
-/** `whole` is the context that sees everything as this package is given it, where a case has one of its own. */
-export const world = (
-  state: DurableObjectState,
-  env: CasesEnv,
-  whole: (() => CallContext | null) | null = null,
-): Promise<World> => started(state, env, [], whole, () => ({}));
+export const world = (state: DurableObjectState, env: CasesEnv): Promise<World> => started(state, env, [], () => ({}));
 
 /** The three pieces of the docket as the composition root starts them. `inboxStore` is the store of `slice/docket-inbox`,
  *  by which a case reads the tombstones left in it. */
 export type Family = World & { readonly docketInbox: DocketInbox; readonly inboxStore: PackageStore };
 export const family = (state: DurableObjectState, env: CasesEnv): Promise<Family> =>
-  started(state, env, [DOCKET_INBOX_PACKAGE], null, (w, docket) => {
+  started(state, env, [DOCKET_INBOX_PACKAGE], (w, docket) => {
     const holds = w.holds(DOCKET_INBOX_PACKAGE);
     const docketInbox = value(
       startDocketInbox({

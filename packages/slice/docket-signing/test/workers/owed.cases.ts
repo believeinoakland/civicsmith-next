@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { publicDocketRebuild } from "@civicsmith/slice-public-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, TIPS, value } from "@civicsmith/world-docket";
@@ -194,9 +194,7 @@ export const Cases = casesObject({
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   "a conflict an edition states with both its sides is owed to nobody, an owner who may not see the other among them":
     async (state, env) => {
-      // Until `slice/contradiction` answers the context that sees everything, that of a member who sees all of this does.
-      let whole: CallContext | null = null;
-      const w = await world(state, env, () => whole);
+      const w = await world(state, env);
       w.here.owners.set(TIPS, ["bo", "ann"]);
       const claim = "The lease was approved without a vote";
       const finding = await w.claimed("lease", claim, "The Board approved the lease of pier one.\n");
@@ -217,7 +215,6 @@ export const Cases = casesObject({
       w.clock.advance(HOUR);
       const over = () => ({ contradictions: [stated] }) as never;
       const { case: of } = await publish(w, { project: TIPS, findings: [finding], over });
-      whole = await w.as("ann");
       for (const by of ["ann", "bo"] as const) assert.deepEqual((await owes(w, of, by)).items, [], by);
       const since = await inConflict(w, finding.question, "The lease went to another board", MINE);
       assert.equal((await owes(w, of)).items.length, 1);
