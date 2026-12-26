@@ -70,6 +70,7 @@ import type { Axis, FrozenStrength, LegRole, LegTarget } from "@civicsmith/slice
 import type { Contents } from "@civicsmith/slice-content";
 import type { CandidateId, Contradictions } from "@civicsmith/slice-contradiction";
 import type { Docket, FilingId } from "@civicsmith/slice-docket";
+import type { DocketSigning } from "@civicsmith/slice-docket-signing";
 import type { Importing } from "@civicsmith/slice-import";
 import type { Inquiries, LegKey, QuestionDivided, QuestionId, QuestionUnknown } from "@civicsmith/slice-inquiry";
 import type { EditionRef, PublicDocket } from "@civicsmith/slice-public-docket";
@@ -146,6 +147,7 @@ export type ReevaluationStart = {
   readonly publication: Publication;
   readonly published: PublicDocket;
   readonly docket: Docket;
+  readonly signing: DocketSigning;
   readonly importing: Importing;
   readonly contents: Contents;
   readonly withholding: WithholdingActs;
@@ -469,8 +471,9 @@ export type CauseUnknown = "cause_unknown";
  *  is pointed elsewhere, no strength changes and no conclusion is withdrawn; where one should, the member does that by
  *  its own act. The record's own flag on the question is cleared with it once every event under the flag is a cause
  *  that was closed, those the member may not see among them; while one is not, theirs are closed and the flag stands
- *  for whoever sees that one, as it does where another event came meanwhile. Any contributing member who sees the
- *  question may. Rung: reasoned. */
+ *  for whoever sees that one, as it does where another event came meanwhile. An event withheld from everybody, since
+ *  everything it happened to was purged, holds no flag back, and is told to nobody. Any contributing member who sees
+ *  the question may. Rung: reasoned. */
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference

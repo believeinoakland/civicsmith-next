@@ -1,13 +1,8 @@
 // The world the cases run in: everything this package is built on, really started, with callers known by name; the
 // docket, another team's cases and the steps over it; and this package, last.
 import { registerRestingReader } from "@civicsmith/intake-withholding";
-import {
-  DOCKET_ITEMS,
-  DOCKET_PACKAGE,
-  restingReader as docketResting,
-  RESPONSE_WORK,
-  startDocket,
-} from "@civicsmith/slice-docket";
+import { DOCKET_PACKAGE, restingReader as docketResting, startDocket } from "@civicsmith/slice-docket";
+import { DOCKET_SIGNING_ITEMS, DOCKET_SIGNING_PACKAGE, startDocketSigning } from "@civicsmith/slice-docket-signing";
 import { IMPORT_PACKAGE, startImport } from "@civicsmith/slice-import";
 import { IMPORT_ARRIVALS_PACKAGE, IMPORT_ITEMS, startImportArrivals } from "@civicsmith/slice-import-arrivals";
 import { IMPORT_KEEPING_PACKAGE, importsResting, startImportKeeping } from "@civicsmith/slice-import-keeping";
@@ -26,7 +21,14 @@ import { using } from "./using.ts";
 
 export { actor, at, DUES, id, MINE, TIPS, value } from "./callers.ts";
 
-const PIECES = [DOCKET_PACKAGE, IMPORT_KEEPING_PACKAGE, IMPORT_PACKAGE, IMPORT_ARRIVALS_PACKAGE, STEPS_PACKAGE];
+const PIECES = [
+  DOCKET_PACKAGE,
+  DOCKET_SIGNING_PACKAGE,
+  IMPORT_KEEPING_PACKAGE,
+  IMPORT_PACKAGE,
+  IMPORT_ARRIVALS_PACKAGE,
+  STEPS_PACKAGE,
+];
 
 export async function world(state: DurableObjectState, env: CasesEnv) {
   const beneath = await startBeneath(state, env, {
@@ -39,12 +41,19 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       ...gives,
       ...holds(DOCKET_PACKAGE),
       record: recordOf(DOCKET_PACKAGE),
-      work: workOf(DOCKET_PACKAGE, [RESPONSE_WORK]),
-      items: itemsOf(DOCKET_PACKAGE, DOCKET_ITEMS),
       docket: gives.publicDocket,
     }),
   );
   value(registerRestingReader(withholding, DOCKET_PACKAGE.name, docketResting(docket)));
+  const signing = value(
+    startDocketSigning({
+      ...gives,
+      ...holds(DOCKET_SIGNING_PACKAGE),
+      record: recordOf(DOCKET_SIGNING_PACKAGE),
+      items: itemsOf(DOCKET_SIGNING_PACKAGE, DOCKET_SIGNING_ITEMS),
+      docket,
+    }),
+  );
   const both = { ...gives, ...more };
   const { held, writing } = value(
     startImportKeeping({
@@ -92,11 +101,12 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       items: itemsOf(REEVALUATION_PACKAGE, REEVALUATION_ITEMS),
       published: gives.publicDocket,
       docket,
+      signing,
       importing,
       steps,
     }),
   );
   await beneath.open();
-  return { ...beneath, ...using(beneath), reevaluating };
+  return { ...beneath, ...using(beneath), docket, signing, reevaluating };
 }
 export type World = Awaited<ReturnType<typeof world>>;

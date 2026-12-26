@@ -18,6 +18,7 @@
 //                 move; and when a member last changed its basis or its conclusion, as the questions' feed has told
 //   listed        where a question on which something may stand lies in the lists: the instant of each move met there as
 //                 it was last looked at, whoever may be told of it
+//   nobodys       the events under a question's flag that nobody may be told of any more, as it was last looked at
 //   contesting    the filings that contest an edition, as the docket's feed has told
 //   edition       which case and number an imported edition's own id stands for, how many flags are open on it, and how
 //                 many ever were, and when the last was raised, as import's feed has told
@@ -127,6 +128,11 @@ export const LISTED = table(
   ],
   { ...OF_A_QUESTION, ...STAYS },
 );
+export const NOBODYS = table(
+  "nobodys",
+  (t) => [sql`CREATE TABLE ${t} (question TEXT NOT NULL, event TEXT NOT NULL, PRIMARY KEY (question, event))`],
+  { ...OF_A_QUESTION, ...STAYS },
+);
 export const CONTESTING = table(
   "contesting",
   (t) => [
@@ -182,6 +188,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   RESTS,
   LOOKED,
   LISTED,
+  NOBODYS,
   CONTESTING,
   EDITION,
   TOLD,

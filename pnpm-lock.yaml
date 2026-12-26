@@ -8615,6 +8615,9 @@ importers:
       '@civicsmith/slice-docket':
         specifier: workspace:*
         version: link:../docket
+      '@civicsmith/slice-docket-signing':
+        specifier: workspace:*
+        version: link:../docket-signing
       '@civicsmith/slice-import':
         specifier: workspace:*
         version: link:../import
@@ -8661,6 +8664,9 @@ importers:
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
+      '@civicsmith/found-signatures':
+        specifier: workspace:*
+        version: link:../../found/signatures
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../../intake/attestations

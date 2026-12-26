@@ -15,6 +15,10 @@ export function actRefused(state: State, ctx: CallContext): "not_a_session" | "c
   return state.given.contribute(ctx) ? null : "capability_missing";
 }
 
+/** Whether the call is a member's own session, to which alone a conflict is told whose other side they may not see. */
+// canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
+export const isOwnSession = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
+
 /** Whether the call may read a project's thinking, by which alone it is told what the project concluded. */
 // canon:f0w48t — A non-participant asking about a discoverable project is told only that
 const reads = ({ sight }: CallContext, project: string): boolean =>

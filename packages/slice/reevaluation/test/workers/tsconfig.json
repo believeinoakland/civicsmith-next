@@ -26,6 +26,9 @@
       "path": "../../../../found/passages"
     },
     {
+      "path": "../../../../found/signatures"
+    },
+    {
       "path": "../../../../intake/attestations"
     },
     {
@@ -114,6 +117,9 @@
     },
     {
       "path": "../../../../slice/docket"
+    },
+    {
+      "path": "../../../../slice/docket-signing"
     },
     {
       "path": "../../../../slice/import"

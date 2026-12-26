@@ -62,7 +62,7 @@ async function look(state: State, ctx: CallContext, question: string): Promise<v
       forgetLooked(tx, question);
       return accept(true);
     }
-    const { legs, causes, unread, strengths, heldBack, unseen } = looked.value;
+    const { legs, causes, unread, strengths, heldBack, unseen, flag } = looked.value;
     writeRests(tx, question, legs, editionsOf(state, question));
     for (const one of strengths) meetStrength(state, tx, question, one.strength, one.now, one.then);
     const flagged = flagsMet(state, question, legs);
@@ -73,10 +73,11 @@ async function look(state: State, ctx: CallContext, question: string): Promise<v
       asked,
       newest: [
         ...[...causes, ...flagged].map(({ since }) => since),
-        // Neither what couldn't be read nor a side found wrong by what the reader may not see is told with a date.
+        // Neither what couldn't be read nor a conflict whose other side the reader may not see is told with a date.
         ...[...unread, ...unseen].map(() => null),
       ],
       heldBack,
+      nobodys: flag?.nobodys ?? [],
     });
     return accept(true);
   });

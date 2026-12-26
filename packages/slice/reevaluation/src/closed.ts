@@ -12,9 +12,11 @@ import { readFiling } from "@civicsmith/slice-docket";
 import { restingOn } from "@civicsmith/slice-question-reading";
 import type { Written } from "@civicsmith/slice-understanding";
 import type * as C from "../contract.ts";
+import { candidateIn, seesBoth } from "./conflicts.ts";
 import type { Closings, EventKey } from "./events.ts";
 import { openFlags } from "./flags.ts";
 import { type HeldCause, idsOf, isTold, type LegHeld, shown } from "./found.ts";
+import { isOwnSession } from "./sight.ts";
 import { runIn, type State } from "./state.ts";
 import { ANSWERED, CLOSED, CLOSED_THING, NOTE, REEVALUATION } from "./tables.ts";
 import { latestOf, readBack, written } from "./values.ts";
@@ -35,7 +37,9 @@ const sourceOf = ({ code, says, thing }: HeldCause): string | null =>
 /** Every id by which a cause would be found once what it was reached through is purged or expunged. */
 const idsIn = (one: HeldCause): readonly string[] => {
   const { legs, code, thing } = one;
-  const own = code === "found_wrong" || code === "found_wrong_unseen" || code === "contested" ? [thing] : [];
+  const isThing = code === "found_wrong" || code === "found_wrong_unseen" || code === "contested";
+  const isOfConflict = code === "conflict_found" || code === "conflict_found_unseen";
+  const own = [...(isThing ? [thing] : []), ...(isOfConflict ? [candidateIn(thing)] : [])];
   return [
     ...new Set([
       ...own,
@@ -210,11 +214,9 @@ async function toldNow(
     }
     case "found_wrong_unseen":
     case "conflict_found_unseen":
-      return ctx.class === "interface" && ctx.session !== null && takesPart(state, ctx, String(says.project))
-        ? shown(again)
-        : null;
+      return isOwnSession(ctx) && takesPart(state, ctx, String(says.project)) ? shown(again) : null;
     case "conflict_found":
-      return sees(state, ctx, String(says.candidate)) ? shown(again) : null;
+      return (await seesBoth(state, ctx, String(says.candidate))) ? shown(again) : null;
     case "contested": {
       const filing = await call(state.given.ops, ctx, readFiling, { filing: String(says.filing) });
       return filing.ok ? shown(again) : null;

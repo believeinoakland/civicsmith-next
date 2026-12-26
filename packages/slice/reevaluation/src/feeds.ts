@@ -57,6 +57,7 @@ const MOVES: ReadonlySet<string> = new Set([
 function idsOfSide(state: State, side: Side): readonly string[] {
   if ("passage" in side) return [side.passage.document];
   if ("rule" in side) return [side.rule.norm];
+  // The documents it was read from are told beside it.
   if ("amount" in side) return [];
   const { question } = "claim" in side ? side.claim : side.conclusion;
   return [question, ...editionsOf(state, question).map(({ at }) => at.case)];
@@ -114,7 +115,9 @@ const FEEDS: Readonly<Record<Feed, Read>> = {
   },
   contradictions: (state, after, limit) => {
     const { changes, next } = contradictionsChangedAfter(state.given.contradictions, after, limit);
-    return page(changes, next, ({ a, b }) => ({ ids: [...idsOfSide(state, a), ...idsOfSide(state, b)] }));
+    return page(changes, next, ({ a, b, readFrom }) => ({
+      ids: [...idsOfSide(state, a), ...idsOfSide(state, b), ...readFrom.a, ...readFrom.b],
+    }));
   },
   docket: (state, after, limit) => {
     const { moved, next } = docketMovedAfter(state.given.docket, after, limit);

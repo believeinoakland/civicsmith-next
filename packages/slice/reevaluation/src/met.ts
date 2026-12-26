@@ -6,7 +6,7 @@ import { type QuestionId, servesNow } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import type { HeldCause } from "./found.ts";
 import { runIn, type State } from "./state.ts";
-import { LISTED, LOOKED, MET } from "./tables.ts";
+import { LISTED, LOOKED, MET, NOBODYS } from "./tables.ts";
 
 type Met = Pick<HeldCause, "cause" | "code" | "thing" | "since">;
 /** Keeps when each of these causes was first met, and returns those that were not met before. */
@@ -86,9 +86,11 @@ export function lookedAt(
     readonly asked: number;
     readonly newest: readonly (Instant | null)[];
     readonly heldBack: boolean;
+    /** The events under its flag that nobody may be told of any more. */
+    readonly nobodys: readonly string[];
   },
 ): void {
-  const { at, asked, newest, heldBack } = look;
+  const { at, asked, newest, heldBack, nobodys } = look;
   const held = heldBack ? 1 : 0;
   const serves = rankOf(state, question);
   runIn(
@@ -98,12 +100,21 @@ export function lookedAt(
   runIn(tx, sql`DELETE FROM ${LISTED} WHERE question = ${question}`);
   for (const place of new Set(newest.map(placeOf)))
     runIn(tx, sql`INSERT INTO ${LISTED} (question, newest) VALUES (${question}, ${place})`);
+  runIn(tx, sql`DELETE FROM ${NOBODYS} WHERE question = ${question}`);
+  for (const event of nobodys)
+    runIn(tx, sql`INSERT INTO ${NOBODYS} (question, event) VALUES (${question}, ${event}) ON CONFLICT DO NOTHING`);
 }
 /** Leaves out a question that is none any more, as one divided or purged. */
 export function forgetLooked(tx: Transaction, question: string): void {
   runIn(tx, sql`DELETE FROM ${LOOKED} WHERE question = ${question}`);
   runIn(tx, sql`DELETE FROM ${LISTED} WHERE question = ${question}`);
+  runIn(tx, sql`DELETE FROM ${NOBODYS} WHERE question = ${question}`);
 }
+
+/** The events under a question's flag that the consumer, which sees everything, was told of no more as it last looked:
+ *  everything they happened to was purged. No call can tell that by itself from what is only withheld from it. */
+export const seenByNobody = (state: State, question: string): readonly string[] =>
+  state.rows(sql`SELECT event FROM ${NOBODYS} WHERE question = ${question}`).map(({ event }) => String(event));
 
 /** Weighs anew, a part of them at a time, what work on each question that waits serves, since a goal may have been set
  *  since it began to wait. Answers the question it came to, or `null` at the end. */
