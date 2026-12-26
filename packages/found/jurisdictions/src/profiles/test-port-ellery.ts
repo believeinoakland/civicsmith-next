@@ -732,6 +732,13 @@ export const portEllery: Profile = {
       level: "state",
       name: "Freedom of Records Act (test)",
       citation: "Test Stat. § 1.100",
+      binds: {
+        levels: ["state", "county", "city"],
+        text: "every public body of the state, its counties and its towns",
+        citation: "Test Stat. § 1.103",
+        status: "researched",
+        basis: "TEST",
+      },
       stages: [
         { stage: "request", label: "application for records", citation: "Test Stat. § 1.101" },
         { stage: "denial", label: "notice of refusal", citation: "Test Stat. § 1.120" },
@@ -747,7 +754,19 @@ export const portEllery: Profile = {
       response: "records_answer",
       basis: "TEST",
     },
-    { level: "city", name: "Port Ellery Open Government Bylaw", citation: "P.E.B.L. § 4", basis: "TEST" },
+    {
+      level: "city",
+      name: "Port Ellery Open Government Bylaw",
+      citation: "P.E.B.L. § 4",
+      binds: {
+        levels: ["city"],
+        text: "the Town's own bodies",
+        citation: "P.E.B.L. § 4(1)",
+        status: "researched",
+        basis: "TEST",
+      },
+      basis: "TEST",
+    },
     { level: "federal", name: "National Records Access Act (test)", citation: "Test U.S.C. § 552", basis: "TEST" },
   ],
 
@@ -893,6 +912,7 @@ export const portEllery: Profile = {
       venue: {
         name: "the Town Clerk's office",
         how: "email",
+        bodies: ["city"],
         basis: "TEST",
         cutoff: { time: "16:30", citation: "Test Stat. § 1.105", status: "ruled", basis: "TEST" },
         outages: [
@@ -1058,6 +1078,7 @@ export const portEllery: Profile = {
       rule: "records_answer",
       label: "answer to a records application",
       applies_to: "records_request",
+      bodies: ["state", "county", "city"],
       days: 5,
       count: "business",
       starts: "received",

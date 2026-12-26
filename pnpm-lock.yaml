@@ -5921,9 +5921,6 @@ importers:
       '@civicsmith/slice-contradiction':
         specifier: workspace:*
         version: link:../contradiction
-      '@civicsmith/slice-contradiction-acts':
-        specifier: workspace:*
-        version: link:../contradiction-acts
       '@civicsmith/slice-docket':
         specifier: workspace:*
         version: link:../docket
@@ -5945,9 +5942,6 @@ importers:
       '@civicsmith/slice-public-read':
         specifier: workspace:*
         version: link:../public-read
-      '@civicsmith/slice-question-reading':
-        specifier: workspace:*
-        version: link:../question-reading
       '@civicsmith/slice-reevaluation':
         specifier: workspace:*
         version: link:../reevaluation
@@ -6374,6 +6368,12 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
+      '@civicsmith/substrate-norms':
+        specifier: workspace:*
+        version: link:../../substrate/norms
+      '@civicsmith/substrate-standards':
+        specifier: workspace:*
+        version: link:../../substrate/standards
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../substrate/time
@@ -6389,6 +6389,9 @@ importers:
       '@civicsmith/world-capture':
         specifier: workspace:*
         version: link:../../../tools/world-capture
+      '@civicsmith/world-norms':
+        specifier: workspace:*
+        version: link:../../../tools/world-norms
       '@cloudflare/workers-types':
         specifier: 5.20261216.1
         version: 5.20261216.1
@@ -6875,6 +6878,9 @@ importers:
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety
+      '@civicsmith/intake-text':
+        specifier: workspace:*
+        version: link:../../intake/text
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
@@ -10214,6 +10220,9 @@ importers:
       '@civicsmith/substrate-organisations':
         specifier: workspace:*
         version: link:../../substrate/organisations
+      '@civicsmith/substrate-ties':
+        specifier: workspace:*
+        version: link:../../substrate/ties
     devDependencies:
       '@civicsmith/fleet-file-scanner':
         specifier: workspace:*
@@ -10311,9 +10320,6 @@ importers:
       '@civicsmith/substrate-policies':
         specifier: workspace:*
         version: link:../../substrate/policies
-      '@civicsmith/substrate-ties':
-        specifier: workspace:*
-        version: link:../../substrate/ties
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../substrate/time
@@ -13780,6 +13786,9 @@ importers:
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../kernel/scheduler
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
@@ -14033,9 +14042,18 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance
+      '@civicsmith/kernel-record':
+        specifier: workspace:*
+        version: link:../../kernel/record
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../kernel/scheduler
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
@@ -14055,15 +14073,6 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
-      '@civicsmith/kernel-passages':
-        specifier: workspace:*
-        version: link:../../kernel/passages
-      '@civicsmith/kernel-record':
-        specifier: workspace:*
-        version: link:../../kernel/record
-      '@civicsmith/kernel-scheduler':
-        specifier: workspace:*
-        version: link:../../kernel/scheduler
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
@@ -14410,6 +14419,9 @@ importers:
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../kernel/scheduler
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
@@ -14423,9 +14435,6 @@ importers:
         specifier: workspace:*
         version: link:../time
     devDependencies:
-      '@civicsmith/kernel-scheduler':
-        specifier: workspace:*
-        version: link:../../kernel/scheduler
       '@civicsmith/workers-test':
         specifier: workspace:*
         version: link:../../../tools/workers-test

@@ -5,7 +5,7 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { bundleHeld, heldAndVisible } from "@civicsmith/kernel-record";
+import { bundleHeld, heldAndVisible, type MechanicalOperation } from "@civicsmith/kernel-record";
 import { type Row, read, run, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import { dateGiven, eventDateHeld, eventOf } from "@civicsmith/substrate-time";
@@ -53,6 +53,8 @@ export class NormsState {
   readonly kindInfo = new Map<RelationshipKindName, KindInfo>();
   opened = false;
   beside: C.BesideNorms | null = null;
+  /** The operation by which a norm's bundle is written without what an expunged document said, once registered. */
+  operation: MechanicalOperation | null = null;
   #served = false;
 
   constructor(given: C.NormsStart) {
@@ -77,6 +79,11 @@ export class NormsState {
 
   get record() {
     return this.given.record;
+  }
+
+  taking(): MechanicalOperation {
+    if (this.operation === null) throw new TypeError("norms: the core was not started");
+    return this.operation;
   }
 
   now(): Instant {
@@ -150,14 +157,23 @@ export class NormsState {
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   placeAfter(ctx: CallContext, id: unknown): number | null {
     const row = this.normRow(ctx, id);
-    return row === null ? null : Number(row.write_order);
+    return row === null ? null : placeOf(row);
   }
 
   /** The norms after a place in the order they were declared, at most so many, whether or not the call sees them. */
   declaredAfter(place: number, limit: number): readonly Row[] {
-    return this.rows(sql`SELECT * FROM ${NORM} WHERE write_order > ${place} ORDER BY write_order LIMIT ${limit}`);
+    // Each half is read in the order of an index of its own; a norm added again is a rare one.
+    const [written, again] = [
+      sql`SELECT * FROM ${NORM} WHERE write_order > ${place} AND place IS NULL ORDER BY write_order LIMIT ${limit}`,
+      sql`SELECT * FROM ${NORM} WHERE place > ${place} ORDER BY place LIMIT ${limit}`,
+    ].map((statement) => this.rows(statement)) as [readonly Row[], readonly Row[]];
+    if (again.length === 0) return written;
+    return [...written, ...again].sort((a, b) => placeOf(a) - placeOf(b)).slice(0, limit);
   }
 }
+
+/** The place in which a norm, a force or a relation was written, one added again since included (`src/expunged.ts`). */
+export const placeOf = (row: Row): number => Number(row.place ?? row.write_order);
 
 /** Whether the caller is a member acting in their own session: the only caller that declares, adopts, confirms or
  *  records. */

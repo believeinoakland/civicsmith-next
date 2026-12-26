@@ -34,7 +34,7 @@ const custom = (over: any) => ({
   ...over,
 });
 const run = (j: any, rule: any, anchor: any, extra: any = {}) =>
-  evaluateRule({ rule, anchor, jurisdiction: j, ...extra });
+  evaluateRule({ rule, anchor, jurisdiction: j, level: "city", ...extra });
 const pick = (r: any) => {
   assert.ok(r && Number.isInteger(r.min), JSON.stringify(r));
   assert.ok(r.trace);
@@ -188,7 +188,7 @@ test("business hours count only the hours of days not closed, forward and backwa
 // canon:z3v9ry — Rules count the law's way
 test("an extension counts from the original due as the rule counts, and where its start is left open gives both candidates", () => {
   const v = first();
-  assert.equal(ev(v, "foia_response", day("2026-10-05", LA)).extension.due.value, "2026-11-18");
+  assert.equal(ev(v, "foia_appeal_response", day("2026-10-05", LA)).extension.due.value, "2026-11-18");
   // Day 10 is 09-25 (Native American Day), rolled to 09-28; 14 more from either is 10-09 or 10-12.
   const r = ev(v, "records_response", day("2026-09-15", LA));
   assert.deepEqual(
@@ -273,7 +273,13 @@ test("the anchor counts from its local day in the governing zone; after a channe
   assert.equal(late.due.value, "2026-03-20");
   assert.deepEqual([late.trace.cutoff.from, late.trace.cutoff.to], ["2026-03-12", "2026-03-13"]);
   assert.equal(ev(t, "records_answer", day("2026-03-15", HFX)).due.value, "2026-03-23");
-  assert.equal(ev(t, "records_answer", day("2026-03-17", HFX)).due.value, "2026-03-24");
+  // The town is closed on 03-17 and the court is not, and whose closed days a request waits on isn't said.
+  const closed = ev(t, "records_answer", day("2026-03-17", HFX));
+  assert.deepEqual(
+    closed.due.candidates.map((c: any) => c.value),
+    ["2026-03-23", "2026-03-24"],
+  );
+  assert.equal(closed.trace.receipt.to, "2026-03-18");
   assert.equal(
     val(run(t, custom({ units: "days", amount: 1, count: "calendar" }), minute("2026-03-14T23:00", HFX))),
     "2026-03-15",
@@ -495,6 +501,7 @@ test("a due date carries its basis kind; law sets only a rule's; a dependency mo
     rule: ruleOf(v, "records_response"),
     anchor: day("2026-10-05", LA),
     jurisdiction: v,
+    level: "city",
   });
   assert.deepEqual([rule.due.value, rule.basisKind, rule.lawSet], ["2026-10-15", "rule", true]);
   assert.ok(rule.trace);
@@ -529,6 +536,7 @@ test("a due date carries its basis kind; law sets only a rule's; a dependency mo
     rule: ruleOf(v, "records_response"),
     anchor: day("2026-12-28", LA),
     jurisdiction: firstUncovered2027(),
+    level: "city",
   });
   assert.deepEqual([undet.undetermined, undet.basisKind, undet.lawSet], [true, "rule", true]);
 });
@@ -687,7 +695,8 @@ test("a trace names the rule and its citation, the anchor, each skipped and roll
   assert.equal(tr.anchorDay, "2026-09-04");
   assert.equal(r.due.value, "2026-09-14");
   assert.equal(tr.closures, "judicial");
-  assert.ok(tr.calendar.entries.every((e: any) => e.status === "unconfirmed" && e.list === "judicial"));
+  assert.ok(tr.calendar.entries.every((e: any) => e.status === "unconfirmed"));
+  assert.deepEqual([...new Set(tr.calendar.entries.map((e: any) => e.list))], ["judicial", "city"]);
   assert.equal(tr.extension.citation, ruleOf(v, "records_response").extension.citation);
   assert.equal(tr.runtime.tz, process.versions.tz || "unknown");
   assert.equal(tr.runtime.icu, process.versions.icu || "unknown");

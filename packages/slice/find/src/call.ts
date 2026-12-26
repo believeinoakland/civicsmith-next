@@ -1,5 +1,6 @@
 // One call as it is answered: whose it is, when, the zone its days are read in, what a query may name, and what it may
 // see that the index has not caught up with. It is made anew for every call and outlives none.
+import { keptFrom } from "@civicsmith/intake-text";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, projectedBundle } from "@civicsmith/kernel-record";
@@ -23,6 +24,7 @@ export class Call {
   readonly words: Words;
   readonly facts: DocumentFacts;
   #fresh: Fresh | null = null;
+  #kept: ReturnType<typeof keptFrom> | null = null;
 
   constructor(state: FindState, ctx: CallContext) {
     state.isServing = true;
@@ -37,6 +39,14 @@ export class Call {
   get fresh(): Fresh {
     this.#fresh ??= freshFor(this.state, this.ctx);
     return this.#fresh;
+  }
+
+  /** Where the words of a document are kept from the call, being of a text kept inside the team: `null` for nowhere, else
+   *  a test of a place in it. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  keptIn(document: Id<string>): ReturnType<ReturnType<typeof keptFrom>> {
+    this.#kept ??= keptFrom(this.state.given.text, this.ctx);
+    return this.#kept(document);
   }
 
   /** Rows of the index's documents, through the call's sight, but for those that changed since. */

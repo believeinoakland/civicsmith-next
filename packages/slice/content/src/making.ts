@@ -4,6 +4,7 @@
 import type { Extent } from "@civicsmith/found-passages";
 import type { DocumentUnknown } from "@civicsmith/intake-capture";
 import { type PassagePart, type PassageText, passageParts } from "@civicsmith/intake-text";
+import type { NotASession } from "@civicsmith/kernel-authority";
 import type { Id, JsonValue, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type {
@@ -131,13 +132,15 @@ function pagesAt(
   return read.length === 0 ? null : read;
 }
 
-/** The words at a place of a document, put together, and whether the words given for its own stand there. */
+/** The words at a place of a document, put together. */
 type Read = {
   readonly making: Making;
   readonly gathered: Gathered;
   readonly readInPart: boolean;
-  readonly isQuoted: boolean;
 };
+/** Those words as they were read for a call: whether the words given for the place's own stand there, and whether any of
+ *  them, by the places they are of, are kept from the call. */
+type ReadFor = Read & { readonly isQuoted: boolean; readonly isKept: boolean };
 
 /** Reads a place of a document as it can be cited now, or says why it cannot. Only the cells of a register's kept file
  *  are waited for. */
@@ -146,14 +149,17 @@ async function readPlace(
   holder: DocumentHolder,
   value: JsonValue | null,
   quote: string | null,
-): Promise<Outcome<Read, DocumentUnknown | NotCitableNow | PlaceRefused, PlaceFinding>> {
+): Promise<Outcome<ReadFor, DocumentUnknown | NotCitableNow | PlaceRefused, PlaceFinding>> {
   const { state, ctx } = viewer;
   const now = placeNow(viewer, holder, value);
   if (!now.ok) return now;
   const making = now.value;
   const gatherer = new Gatherer(making.place);
   const finder = new QuoteFinder(quote ?? "");
+  const holds = viewer.keptIn(making.document);
+  let isKept = holds?.(making.place) === true;
   const take = (part: Part): void => {
+    isKept ||= holds?.(part.place) === true;
     gatherer.add(part);
     finder.add(part);
   };
@@ -169,9 +175,9 @@ async function readPlace(
     for (const part of parts ?? []) take(part);
     const gathered = gatherer.all();
     const pages = making.rests === "reading" ? pagesAt(viewer, making, parts ?? [], gathered) : null;
-    return accept({ making: { ...making, pages }, gathered, readInPart, isQuoted: finder.isFound });
+    return accept({ making: { ...making, pages }, gathered, readInPart, isQuoted: finder.isFound, isKept });
   }
-  return accept({ making, gathered: gatherer.all(), readInPart, isQuoted: finder.isFound });
+  return accept({ making, gathered: gatherer.all(), readInPart, isQuoted: finder.isFound, isKept });
 }
 
 /** A document as it is to the call now, where its place is still the one that was read; `null` where it is not. What
@@ -194,7 +200,7 @@ function asRead(
 
 /** Makes a piece in a transaction that names nobody, since who had it made is told to no one; or finds it. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
-function made(state: ContentState, read: Omit<Read, "isQuoted">, madeBy: MadeBy): Piece {
+function made(state: ContentState, read: Read, madeBy: MadeBy): Piece {
   const { making, gathered, readInPart } = read;
   const address = state.write(null, (tx) => makePiece(tx, { ...making, readInPart }, gathered, madeBy));
   const piece = pieceAt(state, making.document, address);
@@ -203,8 +209,8 @@ function made(state: ContentState, read: Omit<Read, "isQuoted">, madeBy: MadeBy)
 }
 
 type Asked = { readonly document: string; readonly place: JsonValue; readonly quote: string | null };
-type MarkingRefused = DocumentUnknown | NotCitableNow | PlaceRefused | QuoteAbsent;
-type Marking = { readonly viewer: Viewer; readonly read: Read };
+type MarkingRefused = DocumentUnknown | NotCitableNow | PlaceRefused | QuoteAbsent | NotASession;
+type Marking = { readonly viewer: Viewer; readonly read: ReadFor };
 
 /** Whether words given for a place stand in the piece that is there already, which keeps the words it was made with
  *  though the place reads otherwise now; `true` where none is there, or it has the words that were read. */
@@ -237,6 +243,9 @@ async function toMark(
   if (holder === null) return refuse("document_unknown");
   const read = await readPlace(viewer, holder, place, quote);
   if (!read.ok) return read;
+  // Whether some words stand there would tell what does.
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  if (read.value.isKept) return refuse("not_a_session");
   if (quote === null) return accept({ viewer, read: read.value });
   const { making, gathered, isQuoted, readInPart } = read.value;
   const there = pieceAt(state, making.document, addressOf(making));
@@ -287,7 +296,7 @@ function placeInAccount(
   state: ContentState,
   { document, row, withdrawn }: ObservationHolder,
   value: JsonValue | null,
-): Outcome<Omit<Read, "isQuoted">, PlaceRefused | ObservationWithdrawn, PlaceFinding> {
+): Outcome<Read, PlaceRefused | ObservationWithdrawn, PlaceFinding> {
   // canon:zqz560 — A member's firsthand observation is evidence, graded as testimony at D
   if (withdrawn) return refuse("observation_withdrawn");
   const words = wordsKept(state, document, String(row.address));
@@ -344,7 +353,7 @@ export async function cite(
 }
 
 /** The piece that was read, found or made. */
-function cited(viewer: Viewer, holder: Holder, read: Omit<Read, "isQuoted">): Content {
+function cited(viewer: Viewer, holder: Holder, read: Read): Content {
   const { state, ctx } = viewer;
   const found = pieceAt(state, idOf(holder.document), addressOf(read.making));
   if (found !== null) return contentOf(viewer, found, holder);

@@ -10,6 +10,7 @@ import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { orNull, rowsOf } from "./found.ts";
 import { type UnitGiven, wordsBetween } from "./given.ts";
+import { holdsKept, keptAt } from "./kept.ts";
 import { dropData, saidOf, writeData } from "./measured.ts";
 import { dropWords, writeWords } from "./names.ts";
 import { placeAfter, positionAt } from "./positions.ts";
@@ -124,6 +125,31 @@ export function stillStands(
     const own = there.slice(to - length, to);
     return own.includes(false) ? false : own.includes(null) ? null : true;
   });
+}
+
+/** Whether a reading is kept from a call by a test of its document: words at a place it names are; or some of it stand
+ *  no more where they stood, as after the document was read again, so that nothing tells where they stand now. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function isReadingKept(
+  state: State,
+  ctx: CallContext,
+  document: string,
+  isKept: ReturnType<ReturnType<typeof keptAt>>,
+  content: C.ReadingProposal["proposes"],
+  words: string | null,
+): boolean {
+  if (isKept === null) return false;
+  if (holdsKept(isKept, content)) return true;
+  const still =
+    content.of === "parts"
+      ? quotesStand(
+          state,
+          ctx,
+          document,
+          content.parts.map(({ part, quote }) => ({ place: part, quote })),
+        )
+      : stillStands(state, ctx, document, content, words);
+  return still.some((one) => one !== true);
 }
 
 // ---- what is held ----
@@ -267,7 +293,23 @@ export function inUse(state: State, ctx: CallContext, document: string) {
   return { ok, code, ...detail } as const;
 }
 
+const ROWS = 50;
+/** The stated readings of a document from one of them on, the latest first. */
+function* statedBefore(state: State, document: string, from: number): Iterable<Row> {
+  for (let last = from; ; ) {
+    const rows = state.rows(
+      sql`SELECT * FROM ${STATED} WHERE document = ${document} AND n < ${last} ORDER BY n DESC LIMIT ${ROWS}`,
+    );
+    for (const row of rows) {
+      last = Number(row.n);
+      yield row;
+    }
+    if (rows.length < ROWS) return;
+  }
+}
+
 type Listed = { readonly document: string; readonly after: string | null; readonly limit: number };
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function statedRun(state: State, ctx: CallContext, { document, after, limit }: Listed) {
   const use = inUse(state, ctx, document);
   if (!use.ok) return use;
@@ -277,21 +319,28 @@ export function statedRun(state: State, ctx: CallContext, { document, after, lim
   const isAssistant = ctx.class === "assistant";
   const most = limitOf(limit, isAssistant ? ASSISTANT_READS.items : ACQUISITION_PAGE_MAX);
   let left = isAssistant ? ASSISTANT_READS.characters : Number.POSITIVE_INFINITY;
-  const rows = state.rows(
-    sql`SELECT * FROM ${STATED} WHERE document = ${document} AND n < ${from.value === null ? Number.MAX_SAFE_INTEGER : Number(from.value)} ORDER BY n DESC LIMIT ${most + 1}`,
-  );
+  const isKept = keptAt(state, ctx)(document);
+  let leftOut: { readonly membersOnly?: true } = {};
   const items: C.StatedReading[] = [];
   let last = "";
-  for (const row of rows) {
+  for (const row of statedBefore(state, document, from.value === null ? Number.MAX_SAFE_INTEGER : Number(from.value))) {
     if (!isTold(state, ctx, document, String(row.at))) continue;
-    if (items.length === most) return accept({ items, next: positionAt(state, list, last) });
+    if (
+      isKept !== null &&
+      isReadingKept(state, ctx, document, isKept, holdsOf(state, String(row.stated)), orNull(row.words))
+    ) {
+      leftOut = { membersOnly: true };
+      continue;
+    }
+    if (items.length === most) return accept({ items, next: positionAt(state, list, last), ...leftOut });
     const shown = { ...shownOf(row), holds: holdsShown(state, ctx, row) };
     left -= JSON.stringify(shown).length;
-    if (items.length > 0 && left < 0) return accept({ items, next: positionAt(state, list, last) });
+    if (items.length > 0 && left < 0) return accept({ items, next: positionAt(state, list, last), ...leftOut });
     items.push(shown);
     last = String(row.n);
   }
-  return accept({ items, next: null });
+  if (items.length === 0 && leftOut.membersOnly) return refuse("not_a_session");
+  return accept({ items, next: null, ...leftOut });
 }
 
 // ---- withdrawing one ----

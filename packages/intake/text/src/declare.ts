@@ -122,7 +122,7 @@ export const readingsOf: typeof C.readingsOf = look(
 export const readText: typeof C.readText = look(
   "read_text",
   PARSE.readText,
-  "Reads a document's extracted text in order, unit by unit, each with its place, and whether a machine read it from a picture.",
+  "Reads a document's extracted text in order, unit by unit, each with its place, and whether a machine read it from a picture. Where `membersOnly` is given, some units were left out, being of a text that only members may read.",
   {
     document: pageShape.document,
     from: shapes.orNull(
@@ -151,6 +151,6 @@ export const linesOf: typeof C.linesOf = look(
 export const besideText: typeof C.besideText = look(
   "beside_text",
   PARSE.besideText,
-  "Lists what a document holds beside its text, one kind of thing at a time, with what the file says of itself.",
+  "Lists what a document holds beside its text, one kind of thing at a time, with what the file says of itself. Where `membersOnly` is given, some were left out, being of a text that only members may read.",
   { ...pageShape, what: shapes.word("Which kind of thing to list.", BESIDE) },
 );

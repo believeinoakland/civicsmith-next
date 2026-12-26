@@ -49,18 +49,24 @@ export async function limitRun(
 > {
   const { captureHold, reviewing } = state.given;
   const projects = args.projects as readonly Id<string>[];
-  const done = state.transact(ctx, (tx) => {
-    if (!isSession(ctx)) return refuse("not_a_session");
-    const isAddress = args.documents.some((document) => addressIn(state, ctx, document, args.reason) !== null);
-    if (!isLine(args.reason, REASON_MAX) || !isReason(args.reason) || isAddress) return refuse("words_malformed");
-    const judged = limitable(state, ctx, args.documents as readonly Document[], projects);
-    if (!judged.ok) return judged;
-    const documents = judged.value;
-    fitLinks(reviewing, tx, ctx, documents, projects);
-    const limited = limitDocuments(captureHold, tx, ctx, documents, projects, args.reason);
-    if (limited.ok) return accept({ limited: documents, othersMayHaveRead: true } as const);
-    return refuse(limited.code === "restriction_cited" ? "rests_elsewhere" : limited.code, itemsIn(limited));
-  });
+  const limitThem = () =>
+    state.transact(ctx, (tx) => {
+      if (!isSession(ctx)) return refuse("not_a_session");
+      const isAddress = args.documents.some((document) => addressIn(state, ctx, document, args.reason) !== null);
+      if (!isLine(args.reason, REASON_MAX) || !isReason(args.reason) || isAddress) return refuse("words_malformed");
+      const judged = limitable(state, ctx, args.documents as readonly Document[], projects);
+      if (!judged.ok) return judged;
+      const documents = judged.value;
+      fitLinks(reviewing, tx, ctx, documents, projects);
+      const limited = limitDocuments(captureHold, tx, ctx, documents, projects, args.reason);
+      if (limited.ok) return accept({ limited: documents, othersMayHaveRead: true } as const);
+      return refuse(limited.code === "restriction_cited" ? "rests_elsewhere" : limited.code, itemsIn(limited));
+    });
+  const first = limitThem();
+  // Only of who may limit them, and with no transaction open, since a look writes.
+  const isOver =
+    !first.ok && first.code === "rests_elsewhere" && lookAgain(state, args.documents as readonly Document[], projects);
+  const done = isOver ? limitThem() : first;
   if (done.ok) await armCapture(state.given.capturing);
   return done;
 }
@@ -72,6 +78,20 @@ export const itemsIn = (refused: object): { readonly items?: readonly Id<string>
     ? { items: refused.items as readonly Id<string>[] }
     : {};
 
+/** The documents that limiting some takes: those, every file cut from them and every open copy made from any of these. */
+const takenBy = (state: State, named: readonly Document[]): ReadonlySet<Document> =>
+  new Set([...named, ...openAmong(state, withAll(state, named))]);
+
+/** Has every package that writes what rests on a document no more look at its own, and answers whether one did, so that
+ *  it is worth judging again. What a look finds is told to nobody here. */
+function lookAgain(state: State, named: readonly Document[], projects: readonly Id<string>[]): boolean {
+  const looks = [...state.resting.values()].flatMap(({ look }) => look ?? []);
+  if (looks.length === 0) return false;
+  const all = [...takenBy(state, named)];
+  const every = state.given.everyProject();
+  return looks.map((look) => attempt(() => (look(all, projects, every), true))).includes(true);
+}
+
 /** Judges all that this package judges of a limiting, and answers everything that it takes: the documents named, every
  *  file cut from them and every open copy made from any of these. A copy that is limited already stays as it is, and
  *  the open copies made from it go along. */
@@ -82,8 +102,7 @@ function limitable(state: State, ctx: CallContext, named: readonly Document[], p
   const open = new Set(openAmong(state, named));
   const limited = named.filter((one) => !open.has(one));
   if (limited.length > 0) return refuse("limited_already", { items: limited });
-  const along = openAmong(state, withAll(state, named));
-  const all = new Set([...named, ...along]);
+  const all = takenBy(state, named);
 
   const others = new Bringers(state, ctx, all);
   const byAnother = [...all].filter((one) => others.of(one) === "told");
