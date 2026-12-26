@@ -5,7 +5,7 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { arm } from "@civicsmith/kernel-scheduler";
-import { askHold, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
+import { append, askHold, type ExpungeGround, type Transaction } from "@civicsmith/kernel-store";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import { settleFlag } from "@civicsmith/slice-question-reading";
 import type { Wording } from "@civicsmith/slice-understanding";
@@ -18,11 +18,11 @@ import { owe } from "./met.ts";
 import { type Look, lookAt, Reading } from "./reading.ts";
 import { questionsAbove } from "./rests.ts";
 import { actRefused } from "./sight.ts";
-import { runIn, type State } from "./state.ts";
+import type { State } from "./state.ts";
 import { meetStrength } from "./strengths.ts";
 import { REMOVAL } from "./tables.ts";
 import { tell } from "./telling.ts";
-import { accept, lineOf, refuse, TEXT_MAX, written } from "./values.ts";
+import { accept, lineOf, must, refuse, TEXT_MAX, written } from "./values.ts";
 
 type Refusal<K extends string> = { readonly ok: false; readonly code: K } & OffendingItems;
 const malformed = (field: string, words: string): Refusal<"text_malformed"> => {
@@ -45,10 +45,15 @@ const drawn = (state: State): string => {
 /** Clears the record's flag, where every event under it is answered by a cause that was closed; one that moved since it
  *  was looked at stands, and the closing with it. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
-function settle(state: State, tx: Transaction, ctx: CallContext, look: Look, closed: ReadonlySet<string>, act: string) {
-  const { flag, closings, question } = look;
-  if (flag === null) return;
-  if (!flag.events.every(({ by }) => by === null || closed.has(by) || closings.has(by))) return;
+function settle(
+  state: State,
+  tx: Transaction,
+  ctx: CallContext,
+  { flag, question }: Look,
+  isClosed: (by: C.CauseId) => boolean,
+  act: string,
+): void {
+  if (flag === null || !flag.events.every(({ by }) => by === null || isClosed(by))) return;
   const done = settleFlag(state.given.reading, tx, ctx, question.id, flag.stamp, act);
   if (!done.ok && done.code !== "flag_moved")
     throw new TypeError(`reevaluation: clearing a question's flag was refused (${done.code})`);
@@ -95,9 +100,8 @@ export async function recordRun(
     const act = drawn(state);
     const at = state.instant();
     keepAct(tx, { act, question, by: ctx.caller, at }, { words, drafted: args.note.drafted });
-    const answered = (look.flag?.events ?? []).filter(
-      ({ by }) => by !== null && (standing.has(by) || look.closings.has(by)),
-    );
+    const isClosed = (by: C.CauseId) => standing.has(by) || closings.has(by);
+    const answered = (look.flag?.events ?? []).filter(({ by }) => by !== null && isClosed(by));
     keepClosed(
       state,
       tx,
@@ -111,7 +115,7 @@ export async function recordRun(
       const read = look.strengths.find(({ strength }) => strength === thing);
       if (read !== undefined) meetStrength(state, tx, question, read.strength, read.now, read.then);
     }
-    settle(state, tx, ctx, look, standing, act);
+    settle(state, tx, ctx, look, isClosed, act);
     tell(state, tx, "reevaluated", question, ctx.caller);
     // What rests on it may have waited for this to be told that it reads weaker.
     owe(tx, new Set([question, ...questionsAbove(state, [question])]), at);
@@ -188,10 +192,14 @@ export async function expungeRun(
       if ("purged" in what && (acts.length === 0 || isKept)) return accept({ expunged: "not_said" });
       const removed = removeNotes(state, tx, acts, ground, ctx.caller, hold);
       if (!removed.ok) return removed;
-      runIn(
-        tx,
-        sql`INSERT INTO ${REMOVAL} (removal, by_actor, at, ground, reason) VALUES (${drawn(state)}, ${ctx.caller}, ${state.instant()}, ${written(ground)}, ${reason})`,
-      );
+      const kept = {
+        removal: drawn(state),
+        by_actor: ctx.caller,
+        at: state.instant(),
+        ground: written(ground),
+        reason,
+      };
+      must(append(tx, REMOVAL, kept), "keeping why notes were removed");
       return accept({ expunged: "acts" in what ? (true as const) : ("not_said" as const) });
     }),
   );

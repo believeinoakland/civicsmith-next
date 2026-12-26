@@ -1377,8 +1377,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/question-reading": {
     starting: ["AcceptedFindingsRegistered", "RegistrationRefused", "SuggestedVersionsRegistered"],
-    // `FlagMoved` becomes a member's own refusal where a package above settles the flag by an act.
+    // `FlagMoved` is told to nobody: a member's closing stands (`slice/reevaluation`), and the flag with it.
     between_packages: ["FlagMoved", "LegToJudge"],
+  },
+  "slice/reevaluation": {
+    starting: ["RegistrationRefused"],
+    between_packages: ["ReevaluationChanged"],
   },
   "slice/registers": {
     starting: ["RegistrationRefused"],

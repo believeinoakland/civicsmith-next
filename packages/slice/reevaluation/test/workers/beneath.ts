@@ -273,7 +273,8 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
   const jurisdictionNow = viewOf();
   const { view } = jurisdictionNow;
   const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
-  const store = value(openStore(state.storage, value(parseStoreName("oakland-team")), clock, randomness));
+  const named = value(parseStoreName("oakland-team"));
+  const store = value(openStore(state.storage, named, clock, randomness));
   const scopes = value(bindEveryScope(store, RECORD_PACKAGE));
   const bound = <P extends PackageDeclaration>(declaration: P) => value(bindPackage(store, declaration));
   const aboveStore = bound(ABOVE);
@@ -449,7 +450,10 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
     ctx.sight.projects === "all" || ctx.sight.projects.includes(project);
   const position = (ctx: CallContext, project: Id<string>) =>
     ctx.sight.projects === "all" || !ctx.sight.projects.includes(project)
-      ? null
+      ? // A project anybody can find is seen, and taken no part in.
+        ctx.sight.skeleton.includes(project)
+        ? ("uninvited" as const)
+        : null
       : (here.positions.get(`${project} ${ctx.caller}`) ?? ("joined" as const));
   const activeMember = (member: string) => CALLERS[member]?.class === "interface" && !here.left.has(member);
 
@@ -1154,6 +1158,7 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
     clock,
     state,
     store,
+    named,
     ops,
     above,
     aboveStore,

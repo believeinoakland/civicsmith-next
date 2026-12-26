@@ -7,14 +7,15 @@ import type { HeldCause } from "./found.ts";
 import { runIn, type State } from "./state.ts";
 import { LOOKED, MET } from "./tables.ts";
 
+type Met = Pick<HeldCause, "cause" | "code" | "thing" | "since">;
 /** Keeps when each of these causes was first met, and returns those that were not met before. */
 export function meet(
   state: State,
   tx: Transaction,
   question: string,
-  causes: readonly HeldCause[],
+  causes: readonly Met[],
   at: Instant,
-): readonly HeldCause[] {
+): readonly Met[] {
   const before = new Set(
     state.rows(sql`SELECT cause FROM ${MET} WHERE question = ${question}`).map(({ cause }) => String(cause)),
   );

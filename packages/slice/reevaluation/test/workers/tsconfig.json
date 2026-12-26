@@ -119,6 +119,9 @@
       "path": "../../../../slice/import"
     },
     {
+      "path": "../../../../slice/import-arrivals"
+    },
+    {
       "path": "../../../../slice/import-keeping"
     },
     {

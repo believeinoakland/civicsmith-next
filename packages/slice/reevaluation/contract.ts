@@ -483,7 +483,9 @@ export const recordReevaluation: Op<
 // ---- what members are told ----
 
 /** What an item about a finding to be looked at again says: which cause stands; or that one has stood for
- *  `UNJUDGED_DAYS` with nobody recording that they looked. */
+ *  `UNJUDGED_DAYS` with nobody recording that they looked. Every code comes with `causes`, how many stand for the
+ *  reader; one on an edition cited, with its number as `cited`, and the later one's as `latest`; `nobody_looked`, with
+ *  `days`, which is `UNJUDGED_DAYS`. */
 export type FindingMovedCode = CauseCode | "nobody_looked";
 /** After how many days a cause nobody closed says that nobody has looked: from when it moved, or, where that isn't
  *  known, from when the consumer first met it. */

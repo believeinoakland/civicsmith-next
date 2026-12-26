@@ -23,7 +23,6 @@ import { leave } from "./leaving.ts";
 import { owe } from "./met.ts";
 import { questionsAbove, questionsOn } from "./rests.ts";
 import { keep, type State } from "./state.ts";
-import { tell } from "./telling.ts";
 import { accept, must } from "./values.ts";
 
 /** What one thing told in a feed comes to here. */
@@ -105,16 +104,7 @@ const FEEDS: Readonly<Record<Feed, Read>> = {
   },
   imports: (state, after, limit) => {
     const { items, next } = importChangesAfter(state.given.importing, after, limit);
-    return page(items, next, (one) => ({
-      ids: [one.edition],
-      keeps: (tx) => {
-        hearImport(tx, one);
-        // Only a member may read a flag, so no look of the consumer's meets one.
-        if (one.happened === "flagged")
-          for (const question of questionsOn(state, [one.edition], "leg"))
-            tell(state, tx, "finding_moved", question, null);
-      },
-    }));
+    return page(items, next, (one) => ({ ids: [one.edition], keeps: (tx) => hearImport(tx, one) }));
   },
   obligations: (state, after, limit) => {
     const { changes, next } = obligationsChangedAfter(state.given.obligations, after, limit);
@@ -154,18 +144,20 @@ export const hasTold = (state: State, feed: Feed): boolean => {
  *  was anything to read. */
 // canon:rmtktn — The consequences of a change are written before the record of the change
 export function hear(state: State, ctx: CallContext, feed: Feed, limit: number, at: Instant): boolean {
-  return state.transact(null, (tx) => {
-    const held = positionHeld(state, feed);
-    const { told, next } = FEEDS[feed](state, held as never, limit, ctx);
-    const reaches = MAY_WEAKEN.has(feed) ? questionsAbove : questionsOn;
-    const owed = new Set<string>();
-    for (const { ids, itself = [], keeps } of told) {
-      for (const question of itself) owed.add(question);
-      for (const question of reaches(state, ids)) owed.add(question);
-      keeps?.(tx);
-    }
+  const held = positionHeld(state, feed);
+  const { told, next } = FEEDS[feed](state, held as never, limit, ctx);
+  if (!isPast(next, held)) return false;
+  const reaches = MAY_WEAKEN.has(feed) ? questionsAbove : questionsOn;
+  const owed = new Set<string>();
+  for (const { ids, itself = [] } of told) {
+    for (const question of itself) owed.add(question);
+    for (const question of reaches(state, ids)) owed.add(question);
+  }
+  state.transact(null, (tx) => {
+    for (const { keeps } of told) keeps?.(tx);
     owe(tx, owed, at);
-    if (isPast(next, held)) keep(tx, positionOf(feed), String(next));
-    return accept(isPast(next, held));
-  }).value;
+    keep(tx, positionOf(feed), String(next));
+    return accept(true);
+  });
+  return true;
 }

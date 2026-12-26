@@ -16,8 +16,8 @@
 //   looked        when a question was last looked at whole, and whether anything stood on it then; since when it waits
 //                 to be looked at again, and how often it was asked to, so that a look never answers for a later move
 //   contesting    the filings that contest an edition, as the docket's feed has told
-//   edition       which case and number an imported edition's own id stands for, and how many flags are open on it, as
-//                 import's feed has told
+//   edition       which case and number an imported edition's own id stands for, how many flags are open on it, and how
+//                 many ever were, as import's feed has told
 //   told          both feeds of this package's own changes
 //   removal       that a member had notes expunged, and why; only ever added to
 //   under_hold    what was expunged while a hold stood
@@ -127,7 +127,7 @@ export const CONTESTING = table(
 export const EDITION = table(
   "edition",
   (t) => [
-    sql`CREATE TABLE ${t} (edition TEXT PRIMARY KEY, imported TEXT NOT NULL, number INTEGER NOT NULL, flags INTEGER NOT NULL DEFAULT 0)`,
+    sql`CREATE TABLE ${t} (edition TEXT PRIMARY KEY, imported TEXT NOT NULL, number INTEGER NOT NULL, flags INTEGER NOT NULL DEFAULT 0, raised INTEGER NOT NULL DEFAULT 0)`,
     sql`CREATE INDEX ${t}_by_case ON ${t} (imported)`,
   ],
   STAYS,
