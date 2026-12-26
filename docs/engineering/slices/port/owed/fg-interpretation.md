@@ -15,7 +15,6 @@ What each asks of `intake/interpretation`, always in the context of the member w
 - `intake/capture` or `intake/review`, whichever keeps the reason: once a document's data is stated, `statesOfData(interpreting, ctx, { document })`, through a slot likewise. "None given yet" is told where some state is `later` and no reason is held.
 - `slice/operations`, `slice/sweeps`, `slice/follow-readings`, `slice/assistant`: the first form, for what they list, where `intake/gathering` doesn't answer it for them.
 - `slice/find`: the second form for the link between two states (`DocumentTold`), and `standingOfData(interpreting, ctx, document)` for the standing shown.
-- `slice/contradiction`: `standingOfData` for a passage's or a rule's standing: `several`, `not_stated` and `not_read` are the codes of its `Unstated`.
 - `ui/document`: a proposal of `data` is shown and decided there now. A member states data by `stateReading` with `data` in place of `names`, which no screen offers yet. `ui/intake`, `ui/find`: what the slices above answer, by their ops.
 
 ## For the canon
