@@ -182,6 +182,10 @@ export type Slots = {
   determined: Awaited<ReturnType<C.DeterminationsForCases["read"]>>;
   /** How often what each slot gives moved. */
   moved: { outward: number; determined: number };
+  /** Whether what a slot gave was removed for good. */
+  gone: boolean;
+  /** Whether nobody may be told of what the slots give. */
+  hides: boolean;
   /** What the package that keeps outcomes was told is published, and whether it can be told at all. */
   published: [string, readonly string[], object][];
   isAway: boolean;
@@ -204,6 +208,8 @@ export const slotsOf = starter(
     outward: { acts: [], risk: "undetermined" },
     determined: NOTHING_DETERMINED,
     moved: { outward: 0, determined: 0 },
+    gone: false,
+    hides: false,
     published: [],
     isAway: false,
   }),
@@ -259,6 +265,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
       standards: standardsOf(w),
       obligations: obligationsOf(w),
       contribute: authority.contribute,
+      cover: authority.cover,
       position: authority.position,
       counselMatter: authority.counselMatter,
       ownMatter: authority.ownMatter,
@@ -279,8 +286,8 @@ export const checksOf = starter("slice-case-checks", (w) => {
   const movedAfter = (which: keyof Slots["moved"]) => (_project: string, _of: object, after: string | null) =>
     Number.isNaN(slots.moved[which])
       ? null
-      : { moved: Number(after ?? 0) < slots.moved[which], next: String(slots.moved[which]) };
-  const seen = (_ctx: unknown, _project: string, named: readonly unknown[]) => named.map(() => true);
+      : { moved: Number(after ?? 0) < slots.moved[which], expunged: slots.gone, next: String(slots.moved[which]) };
+  const seen = (_ctx: unknown, _project: string, named: readonly unknown[]) => named.map(() => !slots.hides);
   value(C.registerOutwardActs(checking, { read: () => slots.outward, sees: seen, movedAfter: movedAfter("outward") }));
   value(
     C.registerDeterminations(checking, {

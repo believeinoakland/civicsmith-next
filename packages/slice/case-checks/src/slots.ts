@@ -18,7 +18,8 @@ export type SlotsRead = Readonly<
     Record<"determinations", CaseDocument["determinations"] | null> &
     Record<"outcomes", CaseDocument["outcomes"] | null>
 > & {
-  /** The determinations stated and the outcomes carried, by their ids. */
+  /** The acts and the determinations stated, and the outcomes carried, by their ids. */
+  readonly acts: readonly string[];
   readonly stated: readonly string[];
   readonly carried: readonly string[];
   /** What the second slot left out: what reads undetermined, what holds no more, and what waits. It gives only what
@@ -34,13 +35,15 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
   acts?.acts.forEach(({ action }, item) => {
     making.places.set(citeKey({ to: "action", action }), { to: "action", item });
   });
-  const read = await making.part(
+  const answered = await making.part(
     "determinations",
     () => determinations?.read(making.ctx, making.project, of, statedIn(making, chain)) ?? null,
   );
+  // One made over another team's work that the case couldn't state says of it what isn't so.
+  const read = making.undrawn.has("determinations") ? null : answered;
   if (read === null) making.unread("outcomes");
   // canon:yw3b6b — A hidden project answers as an id that names nothing
-  if (read?.unseen)
+  if (answered?.unseen)
     for (const { key } of making.asked.draft.parts.findings.words ?? [])
       making.want({ want: "in_your_sight", entry: key as EntryKey });
   read?.determinations.forEach(({ determination }, item) => {
@@ -57,6 +60,7 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
     actions: acts?.acts.map(({ act }) => act) ?? null,
     determinations: read?.determinations ?? null,
     outcomes: read?.outcomes ?? null,
+    acts: acts?.acts.map(({ action }) => action) ?? [],
     stated: read?.determinations.map(({ determination }) => determination) ?? [],
     carried: read?.carried ?? [],
     leftOut: { undetermined: read?.undetermined ?? [], ended: read?.ended ?? [], waiting: read?.waiting ?? [] },
