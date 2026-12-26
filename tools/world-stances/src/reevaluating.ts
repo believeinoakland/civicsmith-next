@@ -71,9 +71,10 @@ export const stepsOf = starter("slice-steps", (w) => {
   );
 });
 
-const started = starter("slice-reevaluation", (w) => {
+/** A published case's docket, as its owners keep it. */
+export const docketOf = starter("slice-docket", (w) => {
   const { gives, own } = givenOf(w);
-  const docket = value(
+  return value(
     startDocket({
       ...gives,
       ...own(DOCKET_PACKAGE),
@@ -82,43 +83,44 @@ const started = starter("slice-reevaluation", (w) => {
       docket: gives.publicDocket,
     }),
   );
-  const signing = value(
+});
+/** The docket as its owners sign it. */
+export const docketSigningOf = starter("slice-docket-signing", (w) => {
+  const { gives, own } = givenOf(w);
+  return value(
     startDocketSigning({
       ...gives,
       ...own(DOCKET_SIGNING_PACKAGE),
+      jurisdiction: w.jurisdiction,
       items: w.holds(DOCKET_SIGNING_PACKAGE).items(DOCKET_SIGNING_ITEMS),
-      docket,
+      docket: docketOf(w),
     }),
   );
+});
+/** Other teams' cases. */
+export const importingOf = starter("slice-import", (w) => {
+  const { gives, own } = givenOf(w);
   const { held, writing } = value(
     startImportKeeping({ ...gives, ...own(IMPORT_KEEPING_PACKAGE), files: w.files("imported") }),
   );
-  const importing = value(
-    startImport({
-      ...gives,
-      ...own(IMPORT_PACKAGE),
-      held,
-      writing,
-    }),
-  );
-  const steps = stepsOf(w);
-  const reevaluating = value(
+  return value(startImport({ ...gives, ...own(IMPORT_PACKAGE), held, writing })).importing;
+});
+
+export const reevaluatingOf = starter("slice-reevaluation", (w) => {
+  const { gives, own } = givenOf(w);
+  return value(
     startReevaluation({
       ...gives,
       ...own(REEVALUATION_PACKAGE),
       items: w.holds(REEVALUATION_PACKAGE).items(REEVALUATION_ITEMS),
       published: gives.publicDocket,
-      docket,
-      signing,
-      importing: importing.importing,
-      steps,
+      docket: docketOf(w),
+      signing: docketSigningOf(w),
+      importing: importingOf(w),
+      steps: stepsOf(w),
       norms: normsOf(w),
       obligations: obligationsOf(w),
       analysis: analysisOf(w),
     }),
   );
-  return { reevaluating, importing: importing.importing };
 });
-export const reevaluatingOf = (w: World) => started(w).reevaluating;
-/** Other teams' cases, and how this team stands to each. */
-export const importingOf = (w: World) => started(w).importing;
