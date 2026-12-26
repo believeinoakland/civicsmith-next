@@ -184,6 +184,8 @@ export const READ_AS: Readonly<
       "ActionState",
       "BasisKept",
       "BasisShown",
+      "ForOfficeUntold",
+      "OfficeLevel",
       "OverrideGround",
       "PressTerms",
       "PromiseKind",

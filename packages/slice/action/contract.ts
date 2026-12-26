@@ -94,11 +94,13 @@ import type {
   HeldActions,
   HeldActionsWriter,
   KindShown,
+  LawForOffice,
   LawKey,
   MoveIllegal,
   NoReplyOwed,
   NothingChanged,
   NothingThere,
+  OfficeLevel,
   PressTerms,
   PressureShown,
   PromiseKind,
@@ -108,6 +110,7 @@ import type {
   RegistrationRefused,
   Resolution,
   SentStage,
+  VenueForOffice,
   Wording,
 } from "@civicsmith/slice-action-keeping";
 import type { RiskTier } from "@civicsmith/slice-case-facts";
@@ -195,14 +198,17 @@ export type {
   EntryUnknown,
   ExpungedInAction,
   FeeQuote,
+  ForOfficeUntold,
   HeldAs,
   KindShown,
+  LawForOffice,
   LawKey,
   LawShown,
   MoveIllegal,
   NoReplyOwed,
   NothingChanged,
   NothingThere,
+  OfficeLevel,
   OverrideGround,
   OverrideShown,
   OwnActionKind,
@@ -222,6 +228,7 @@ export type {
   Seeks,
   SentStage,
   TierShown,
+  VenueForOffice,
   WhoseMove,
   Wording,
   Written,
@@ -241,6 +248,8 @@ export {
   ENTRY_ID,
   entriesOf,
   entryOf,
+  forOffice,
+  kindForOffice,
   kindNow,
   linkedTo,
   mayGoOut,
@@ -455,12 +464,26 @@ export const suggestOffices: Op<
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 export type KindUnknown = "kind_unknown";
 
+/** A kind of action as it is offered for the office spoken to: what `KindShown` says of it; the level of the office's
+ *  body, `null` where it isn't known; its venue for that office; and the records laws it goes under there, a member's to
+ *  state on the action. A venue or a law of another body's is left out. One that can't be told to be the office's says
+ *  why (`untold`), and isn't offered as the office's (`kindForOffice`). Where no office is spoken to, it reads as for one
+ *  whose level isn't known. */
+// canon:ws0537 — See what actions are available against an office
+// canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type KindOffered = Omit<KindShown, "venue"> & {
+  readonly level: OfficeLevel | null;
+  readonly venue: VenueForOffice | null;
+  readonly laws: readonly LawForOffice[];
+};
+
 /** Takes an office or `null`, and answers the kinds of action a member can start, by risk, those the profiles give for
- *  that office first. */
+ *  that office first, each as it is offered for that office. */
 // canon:ws0537 — See what actions are available against an office
 export const actionKinds: Op<
   { readonly office: string | null },
-  { readonly kinds: readonly KindShown[] },
+  { readonly kinds: readonly KindOffered[] },
   ArgumentsMalformed | EntityUnknown,
   "look"
 > = actionKindsImpl;
@@ -568,10 +591,10 @@ export type StatedRefused =
 
 /** Takes the handle, the call's context and what an action states, and returns what starting it would come to, before
  *  anything is written: every code it would be refused with, not the first alone, each with what it concerns (rule:
- *  what a refusal tells); its kind, or `null`; how each thing it rests on stands; what everything prepared from it
- *  would disclose; and the actions under way with the same office that the call may see. It answers at once, and is the
- *  one judge of what an action states: `createAction` and `createFor` go by it, and `beforeStarting` of
- *  `slice/action-dates` shows it. */
+ *  what a refusal tells); its kind, as it is offered for the office it is addressed to, or `null`; how each thing it
+ *  rests on stands; what everything prepared from it would disclose; and the actions under way with the same office that
+ *  the call may see. It answers at once, and is the one judge of what an action states: `createAction` and `createFor`
+ *  go by it, and `beforeStarting` of `slice/action-dates` shows it. */
 // canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
 // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
 export const judgeStated: (
@@ -581,7 +604,7 @@ export const judgeStated: (
 ) => Outcome<
   {
     readonly refusedFor: readonly WouldRefuse<StatedRefused>[];
-    readonly kind: KindShown | null;
+    readonly kind: KindOffered | null;
     readonly rests: readonly BasisShown[];
     readonly discloses: readonly DisclosureHeld[];
     readonly openWithOffice: readonly ActionId[];
@@ -658,12 +681,12 @@ export const changeAction: Op<
 > = changeActionImpl;
 
 /** One thing changed about an action that needs the member's reason. `tier`, the risk they judge it to carry.
- *  `laws`, the whole list of those that govern it, one that names a key the list hasn't got refused as `action_moved`,
- *  since the list isn't as the member read it. `claims_breach`, whether its text says that a norm was broken,
- *  with a ground where no determination does. `confidential`, whether it is kept inside the team: it is then in
- *  nothing published from then on, and what was published stays. `reply_owed`, whether whoever it is addressed to
- *  owes the team a reply: until a member says that they do, their silence is never recorded as a refusal to answer;
- *  and once said of an action whose last sending nobody answered, it awaits the reply. */
+ *  `laws`, the whole list of those that govern it, whichever were offered (`KindOffered`), one that names a key the
+ *  list hasn't got refused as `action_moved`, since the list isn't as the member read it. `claims_breach`, whether its
+ *  text says that a norm was broken, with a ground where no determination does. `confidential`, whether it is kept
+ *  inside the team: it is then in nothing published from then on, and what was published stays. `reply_owed`, whether
+ *  whoever it is addressed to owes the team a reply: until a member says that they do, their silence is never recorded
+ *  as a refusal to answer; and once said of an action whose last sending nobody answered, it awaits the reply. */
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
 // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
 // canon:4fg23w — Three scopes of confidentiality, each set and removed by a member's act with a reason, never retroactive
