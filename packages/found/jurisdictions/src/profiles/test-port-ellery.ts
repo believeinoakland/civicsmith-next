@@ -720,7 +720,7 @@ export const portEllery: Profile = {
     ],
   },
 
-  practice: { minutes_due_days: { value: 30, count: "calendar", closures: "town", basis: "TEST" } },
+  practice: { minutes_due_days: { value: 30, bodies: ["city"], count: "calendar", closures: "town", basis: "TEST" } },
   locale: { value: "en-GB", basis: "TEST" },
   language: { value: "en", basis: "TEST" },
   // A word its documents print that the shared list does not hold.
@@ -1258,7 +1258,15 @@ export const portEllery: Profile = {
     },
   ],
   fiscal_year: [
-    { body: "*", start: "04-01", named_by: "start", label: "FY{start}-{end2}", status: "researched", basis: "TEST" },
+    {
+      body: "*",
+      bodies: ["federal", "state", "county", "city", "district"],
+      start: "04-01",
+      named_by: "start",
+      label: "FY{start}-{end2}",
+      status: "researched",
+      basis: "TEST",
+    },
     {
       body: "Port Ellery Harbour District",
       start: "10-01",
