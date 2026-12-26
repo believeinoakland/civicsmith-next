@@ -1,0 +1,68 @@
+MERGED #770 claude/p18-handoff
+MERGED #769 claude/sp-5
+MERGED #768 claude/sp-3
+MERGED #767 claude/tc-program
+MERGED #766 claude/sp-2
+MERGED #765 claude/rs-reason
+MERGED #764 claude/tc-names-copy
+MERGED #763 claude/practical-brahmagupta-plkbb9
+MERGED #762 claude/fg-money-name
+MERGED #761 claude/tc-names-words
+MERGED #760 claude/practical-brahmagupta-plkbb9
+MERGED #759 claude/sp-1
+FINISHED claude/w9-registers-pieces 4bb0826b1 (20:55 UTC). For wave9-pieces-3-registers, by SAY: (a) the comment of `forgetStatedWords` in slice/register-list: the hold is asked of the whole store, not "of that register". (b) TO MEND, not as the ground decided: where only a hidden project's reading knows the better file, the ground answers `none_needed` to everybody, the member who sees it included. Item 777 and 9pvqmf: the question for the reason and the mark "no reason given" are shown to those who may see the better document, and to nobody else. So that member reads that none was given yet, and everybody else learns nothing. Read it against `intake/review` as 765 built it (`none_yet`, `cannot_be_told`), and ask the discussion session if the papers can't hold it. (c) qbvwmqbbs is open: look for Bob's answer first.
+OPEN QUESTION qbvwmqbbs
+OPEN QUESTION q82mhe2b5
+OPEN QUESTION qp3e3yy3j
+MERGED #773 claude/practical-brahmagupta-plkbb9
+MERGED #771 claude/fs-safe-views
+MERGED #772 claude/tc-screens
+MERGED #774 claude/practical-brahmagupta-plkbb9
+MERGED #776 claude/practical-brahmagupta-plkbb9
+FINISHED claude/w8-follow-readings fe8cf3674. wave8-pieces-13-following goes on from it. Its description, with what the landing takes: wave8-pieces/w8-follow-readings/description.md beside runs/. BEFORE wave8-pieces-15 lands, two faults beneath are mended: (1) npj26shyn (substrate/time `importSourceRows`) with n4abmhts1 (substrate/organisations `importSourceLines`), alike: `HandedOn` counts too few after a stopped call; (2) ndh5n0xm9 (substrate/entities `entityOf`): a read without a call's context. rw-1 of reasons-1 changes time and organisations, and rw-2 entities: put each into its task if it hasn't started; else one small unit after them. Then slice/follow-readings takes both up in src/handing.ts and src/subjects.ts (give it to wave8-pieces-15). slice/registers (wave9-pieces-3 or -4) keeps the instant given to `InterestSource.read`, or what a stopped reading found is lost. Five tests 
+MERGED #775 claude/sp-6
+MERGED #777 claude/rw-1
+MERGED #779 claude/rw-2
+MERGED #780 claude/cut-obligations
+MERGED #778 claude/fg-money-sums
+MERGED #781 claude/ps-2
+MERGED #782 claude/fs-file-tools
+MERGED #784 claude/ps-1
+MERGED #785 claude/rw-3
+MERGED #786 claude/practical-brahmagupta-plkbb9
+MERGED #783 claude/rs-listed
+MERGED #789 claude/rs-shown
+MERGED #790 claude/fg-money-shown
+MERGED #787 claude/fg-money-worlds
+MERGED #792 claude/practical-brahmagupta-plkbb9
+MERGED #793 claude/p19-records
+MERGED #788 claude/w8-question-family
+FINISHED: 788 MERGED (wave 8, the question packages). Port #18 has landed all it had and stops.
+MERGED #795 claude/practical-brahmagupta-plkbb9
+MERGED #794 claude/lh-1
+MERGED #796 claude/ds-1
+MERGED #797 claude/ns-1
+ANSWERED qqjh633se
+ANSWERED qtn9r3765
+ANSWERED q7x7ndywz
+ANSWERED qm0jejae0
+ANSWERED qagsmpk2y
+ANSWERED qnrdbjh6h
+ANSWERED q3rrr6hm8
+ANSWERED qfw8h7f2x
+ANSWERED qmp8t2h9b
+ANSWERED qenzjckx1
+ANSWERED qbhbw454w
+ANSWERED qxd2kjm9m
+ANSWERED qd8ns5a29
+ANSWERED qhmryqjkg
+ANSWERED q388h07wb
+ANSWERED qaws9psw0
+ANSWERED qgk9875ts
+ANSWERED q6nsnkavv
+ANSWERED qnayy7ca6
+ANSWERED qaqg367aw
+ANSWERED q8bgcn5hw
+ANSWERED q0vwmc08p
+ANSWERED qr37stc50
+ANSWERED q1z0fh8w7

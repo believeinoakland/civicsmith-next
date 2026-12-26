@@ -1,7 +1,0 @@
-{
-  "$schema": "https://turbo.build/schema.json",
-  "extends": ["//"],
-  "tasks": {
-    "walk": { "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/tools/build-cache/src/walking.ts"] }
-  }
-}
