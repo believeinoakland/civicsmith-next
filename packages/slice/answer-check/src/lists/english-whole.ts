@@ -41,16 +41,16 @@ const OTHER_PAPERS = `
 const MEASURES = "rent fee price term cost turnout budget length width height area population salary";
 /** How a thing was done, where it was done all the same. */
 export const MANNER = `
-  unanimously quickly slowly promptly swiftly formally officially publicly openly quietly personally immediately also
+  unanimously quickly slowly promptly swiftly publicly openly quietly personally immediately also
   finally recently subsequently duly`;
 /** What somebody did that leaves whatever was done beside it done, and as good as it was. */
 const DID = `
   met left spoke attended adjourned replied voted arrived signed approved adopted bought sold built repaired hired visited
-  toured inspected audited published posted mailed read discussed paid opened praised thanked interviewed hid sued wrote
+  toured inspected audited published posted mailed read discussed paid opened praised thanked interviewed hid sued
   sent elected appointed resigned retired reviewed`;
 const WAS_DONE = `
   signed approved adopted bought sold built repaired hired visited toured inspected audited published posted mailed read
-  discussed paid opened praised thanked interviewed sued written sent elected appointed reviewed awarded`;
+  discussed paid opened praised thanked interviewed sued sent elected appointed reviewed awarded`;
 
 const lower = (text: string): string => `(?:${words(text).join("|")})(?![\\p{L}\\p{N}'-])`;
 const { begins, be, places, joints, standing, denies, counts, whole, clauses, telling, isPast, isFinite, stem } =
@@ -64,11 +64,12 @@ const NO_NAME = [...begins, ...standing, ...denies, ...counts, ...whole, ...clau
   .filter((word) => /^\p{L}+$/u.test(word))
   .map((word) => `${word[0]?.toUpperCase()}${word.slice(1)}`);
 const CAPITAL = "\\p{Lu}[\\p{L}-]*\\p{Ll}(?![\\p{L}\\p{N}-])";
-const NAME = `(?!(?:${NO_NAME.join("|")})(?![\\p{L}\\p{N}-]))${CAPITAL}(?: ${CAPITAL}){0,3}`;
+export const NAME = `(?!(?:${NO_NAME.join("|")})(?![\\p{L}\\p{N}-]))${CAPITAL}(?: ${CAPITAL}){0,3}`;
 const THE = "(?:[Tt]he|[Aa]n?|[Ii]ts|[Tt]heir)";
 const OFFICE = `${THE} (?:${noun("city county state town school district legislative governing")} ){0,2}(?:${noun(ROLES)}|${noun(BODIES)})(?: of ${NAME})?`;
+const KNOWN = `(?:${THE} ${noun(ROLES).replace("'-", "-")}'s ${noun(ROLES)}|${OFFICE}|[Ss]taff)(?!'s)`;
 /** Who does a thing: an office, a body or a name, and "the mayor's aide". */
-const DOER = `(?:(?:${THE} ${noun(ROLES).replace("'-", "-")}|${NAME})'s ${noun(ROLES)}|${OFFICE}|${NAME}|[Ss]taff)(?!'s)`;
+const DOER = `(?:${KNOWN}|${NAME}(?:'s ${noun(ROLES)})?(?!'s))`;
 const THING = `(?:(?:${THE}|${FIGURE}) )(?:(?:${noun(ABOUT)}|${noun("city county state")}) )?(?:${noun(PAPERS)}|${noun(OTHER_PAPERS)}|${noun(PLACES)})`;
 const EVENT = `${THE} ${noun(EVENTS)}`;
 const WHEN = `(?:(?:(?:on|in|by|before|after|during) )?${DATE}|(?:after|before|during|following|at) ${EVENT})`;
@@ -90,6 +91,7 @@ const MEASURED = like(
 );
 const ONLY_FIGURES = like(`(?:in|on) ${DATE},? ${FIGURE}`);
 const A_DOER = like(DOER);
+const AN_OFFICE = like(KNOWN);
 const A_THING = like(`(?:(?:by|on|in|at|from|to|with|for) )?(?:${DOER}|${THING}|${EVENT}|${FIGURE}|${DATE})`);
 
 /** Whether a figure is nought, which says of what was given or done that it was not. */
@@ -108,14 +110,16 @@ function plain(stretch: string): string | null {
     .replace(/^[\s,]+|[\s.,!]+$/gu, "");
 }
 
+/** Whether a word is a verb. "Read" is written alike for what is and what was. */
+export const isVerb = (word: string): boolean => isFinite(word) || word === "read";
 /** Whether all that a stretch tells is of what was. A word with its capital is a name's or a month's: "May". */
 export function isOver(text: string): boolean {
   const all = wordsOf(text);
-  const verbs = all.filter(({ word, from }, n) => n > 0 && isFinite(word) && !/^\p{Lu}/u.test(text.slice(from)));
+  const verbs = all.filter(({ word, from }, n) => n > 0 && isVerb(word) && !/^\p{Lu}/u.test(text.slice(from)));
   return (
     verbs.length > 0 &&
     verbs.every((verb) => {
-      if (isPast(verb.word) || /^(?:was|were|had|did)$/u.test(verb.word)) return true;
+      if (isPast(verb.word) || /^(?:read|was|were|had|did)$/u.test(verb.word)) return true;
       return /^ha(?:s|ve)$/u.test(verb.word) && isPast(all[all.indexOf(verb) + 1]?.word ?? "");
     })
   );
@@ -138,8 +142,14 @@ function isApart(stretch: string, told: string): boolean {
   );
 }
 
-const DENIES =
+export const DENIES =
   /(?<![\p{L}\p{N}])(?:not|no|never|nor|none|neither|without|cannot|nobody|nothing|nowhere)(?![\p{L}\p{N}])|n't(?!\p{L})/iu;
+
+/** Whether a sentence tells an act, or a measure's figure, that says nothing of what stands beside it. */
+export function tellsAnother(stretch: string): boolean {
+  const text = plain(stretch);
+  return text !== null && [DID_THIS, WAS_THIS, MEASURED].some((like) => like.test(text));
+}
 
 /** Takes a statement and what else its sentence states, each by itself, and returns whether the statement is as whole
  *  without them. What was done stays done whatever else was; what is so may have ended by it, so that beside it only a
@@ -171,5 +181,7 @@ export function actStandsWithout(told: string, others: readonly string[]): boole
 
 /** Whether a stretch names an office, a body or a person, by whom a thing is done as by any other. */
 export const isDoer = (stretch: string): boolean => A_DOER.test(plain(stretch) ?? "");
-/** Whether it names one of those, or a paper, a place, an event, a figure or a date, with the word that leads to it. */
+/** Whether it names an office or a body. A capital makes no name of a word: "signed by Forgery". */
+export const isOffice = (stretch: string): boolean => AN_OFFICE.test(plain(stretch) ?? "");
+/** Whether it names one of those, a person, or a paper, a place, an event, a figure or a date, with the word that leads to it. */
 export const isNamed = (stretch: string): boolean => A_THING.test(plain(stretch) ?? "");

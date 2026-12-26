@@ -117,6 +117,10 @@ test("a quote given by itself is no part of a figure, nor of what a sentence say
     ["The Council approved the lease on May 3, and the mayor did not attend.", '"The Council approved the lease"'],
     ["The city paid the vendor, and the check bounced.", '"The city paid the vendor"'],
     ["The city paid the vendor in counterfeit bills.", '"paid the vendor"'],
+    // One that ends on its verb is whole where the verb needs nothing more.
+    ["The vendor was paid in counterfeit bills.", '"The vendor was paid"'],
+    ["The mayor resigned in the novel.", '"The mayor resigned"'],
+    ["The city paid the vendor. This was a lie.", '"The city paid the vendor"'],
     ["The claim that the mayor took the money is false.", '"the mayor took the money"'],
     ["A foe of the mayor took the money.", '"the mayor took the money"'],
     ["The Council approved the lease only if Acme pays.", '"The Council approved the lease"'],
@@ -182,11 +186,18 @@ test("a thing's figures, dates and names are each of its own field, and what it 
     [{ id: "T", label: "Paid to Acme", amount: usd("5000") }, "$5,000 was paid to Acme."],
     [{ id: "T", estimatedCost: usd("9000") }, "The estimated cost is $9,000."],
     [{ id: "T", label: "Paving contract", approved: true, reversed: null }, "The paving contract was approved."],
+    [{ id: "T", budget: usd("9000"), status: "bounced" }, "The budget is $9,000, and its status is bounced."],
+    [{ id: "T", budget: usd("9000"), status: "paid" }, "The budget is $9,000."],
+    [{ id: "T", budget: usd("9000"), note: "The mayor signed the memo." }, "The budget is $9,000."],
   ] as const) {
     assert.equal(of(thing, said), true, said);
   }
   for (const [thing, said] of [
     [deal, "The budget is $5,000."],
+    // How it stands, and what is noted beside it, may take it back.
+    [{ id: "T", budget: usd("9000"), status: "bounced" }, "The budget is $9,000."],
+    [{ id: "T", budget: usd("9000"), note: "The check bounced." }, "The budget is $9,000."],
+    [{ id: "T", text: claim, status: "bounced" }, claim],
     [deal, "The budget was approved."],
     [deal, "It was approved."],
     [{ id: "T", approved: "pending" }, "It was approved."],
@@ -347,6 +358,14 @@ test("words that rest on nothing named state nothing by speaking to the member o
   ]) {
     assert.equal(of(text), "rests_on_nothing", text);
   }
+  // One sentence of what was read says it all, by the same measure as any other.
+  assert.equal(
+    checkJoiningWords("The city paid the vendor.", {
+      read: [document("ONE", "The city paid the vendor, and the check bounced.")],
+      asked: [],
+    }),
+    "rests_on_nothing",
+  );
   // Nothing is told of what is named, in passing or by a word that only ties others together.
   for (const text of [
     "The mayor did this.",
@@ -513,6 +532,10 @@ test("words are taken out of a sentence only where what is left out turns nothin
     ["The clerk signed the lease before the mayor left.", "The clerk signed the lease."],
     ["The lease was signed by the city manager.", "The lease was signed."],
     ["The city owned the park until 2015.", "The city owned the park."],
+    ["The bids were opened, and the clerk read the minutes.", "The bids were opened."],
+    ["The city paid the vendor. This was false.", "The city paid the vendor. This was false."],
+    ["The city paid the vendor. This was approved by the council.", "The city paid the vendor."],
+    ["Paving contract\n\nThe city paid the vendor.", "The city paid the vendor."],
     ["Smith said that the city sold the park.", "According to Smith, the city sold the park."],
     ["The audit found that the city sold the park.", "The city sold the park."],
     ["Smith replaced Jones.", "Smith replaced Jones."],
@@ -699,8 +722,18 @@ test("words are taken out of a sentence only where what is left out turns nothin
     ["The city paid the vendor who was invented.", "The city paid the vendor."],
     ["The city paid the vendor $0.", "The city paid the vendor."],
     ["The lease was signed by an impostor.", "The lease was signed."],
+    ["The lease was signed by Impostors.", "The lease was signed."],
     ["Impostors signed the lease.", "The lease was signed."],
+    ["The Council approved the contract with Conditions.", "The Council approved the contract."],
     ["The lease is valid until 2015.", "The lease is valid."],
+    ["The lease is valid in 2015.", "The lease is valid."],
+    ["The city paid the vendor; Mr. Smith made it up.", "The city paid the vendor."],
+    ["The city paid the vendor; no. 5 was a lie.", "The city paid the vendor."],
+    // Nor is one told without the next where that speaks of it, or without a heading that makes it no fact.
+    ["The city paid the vendor. This was a lie.", "The city paid the vendor."],
+    ["The city paid the vendor. It never happened.", "The city paid the vendor."],
+    ["The city paid the vendor. But the check bounced.", "The city paid the vendor."],
+    ["Made-up stories\n\nThe city paid the vendor.", "The city paid the vendor."],
     // Nor does what was done leave whole what is so, or another act on the same thing.
     ["The seat is vacant, and the council appointed Smith.", "The seat is vacant."],
     ["The city sold the park, and the council bought the park.", "The city sold the park."],

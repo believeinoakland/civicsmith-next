@@ -180,8 +180,11 @@ function isOutright(parts: readonly string[], source: Source, lists: WordLists, 
     const [ahead, behind] = [wordsOf(near).at(-1)?.word ?? "", wordsOf(next)[0]?.word ?? ""];
     if (grammar.alternatives.has(ahead) || grammar.alternatives.has(behind)) return false;
     // One that says something is held to what a sentence with its words is, so that nothing is left out that may take it
-    // back; but one that ends on its verb, with more to follow, shows by itself that it breaks off.
-    const isCut = grammar.isFinite(said.at(-1) ?? "") && /^ [\p{L}\p{N}$]/u.test(after) && !grammar.joints.has(behind);
+    // back; but one that ends right before what its verb is done to ("The Council approved") shows by itself that it
+    // breaks off, as "The vendor was paid" and "The mayor resigned" do not.
+    const [last = "", second = ""] = said.toReversed();
+    const isCut =
+      grammar.needsWhat.has(last) && !grammar.isAux(second) && grammar.begins.has(behind) && /^ \p{L}/u.test(after);
     if ((says || isDone) && !isCut) {
       const told = text.slice(isDone ? 0 : from, to);
       if (!borne(told, [new Sources([{ ...source, inside: null }])], lists, AS_SAID)) return false;

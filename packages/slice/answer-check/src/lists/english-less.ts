@@ -7,13 +7,17 @@ import { blank, wordsOf } from "../form.ts";
 import { apartAlike, causesApart } from "./english-causes.ts";
 import { ENGLISH_GRAMMAR } from "./english-grammar.ts";
 import {
+  NAME as A_NAME,
   ABOUT as ABOUT_WORDS,
   actStandsWithout,
+  DENIES,
   EVENTS as EVENT_WORDS,
   isDoer,
   isNamed,
   isNothing,
+  isOffice,
   isOver,
+  isVerb,
   MANNER as MANNER_WORDS,
   PAPERS as PAPER_WORDS,
   ROLES,
@@ -46,8 +50,6 @@ const LIMITED = new RegExp(
 /** What no part of may be left out: a rule is as wide as it says, and "only" is of whatever stands with it. */
 const BOUND =
   /(?<![\p{L}\p{N}])(?:must|shall|may|can|could|might|should|need|needs|requires?|required|entitled|allowed|allows?|permitted|permits|prohibits?|prohibited|only|solely|merely|than|or|either)(?![\p{L}\p{N}])/u;
-const DENIES =
-  /(?<![\p{L}\p{N}])(?:not|no|never|nor|none|neither|without|cannot|nobody|nothing|nowhere)(?![\p{L}\p{N}])|n't(?!\p{L})/iu;
 /** Words at which another clause begins, so that what is denied or told in one is nothing of the other. */
 const CLAUSE =
   /(?<![\p{L}\p{N}])(?:because|although|though|while|who|whom|which|that|when|if|where|whose)(?![\p{L}\p{N}])/iu;
@@ -71,7 +73,7 @@ const lead = (text: string): string => /^\W*(?:the |an? )?(\p{L}+)/iu.exec(text)
 const tells = (text: string): boolean =>
   wordsOf(text)
     .slice(1)
-    .some(({ word }) => isFinite(word));
+    .some(({ word }) => isVerb(word));
 
 /** Whether a stretch tells one thing, and does it outright: of "few believe the city paid it and the mayor signed it" it
  *  can't be told whether few believe the first by itself. It is known by a second verb, or by somebody or something that
@@ -317,12 +319,14 @@ function trimmed(given: string, said: Said): string {
   all(new RegExp(`,? ${MANY} ${LONG} ago${ENDS}`, "gu"));
   // "Closed during the holidays", "open to members": for whom or when it is so is no detail of that.
   if (LIMITED.test(text)) return text;
-  all(new RegExp(`,? ?(?:after|before|during|following|at) (?:the |an? |its |their )?${EVENTS}${ENDS},?`, "giu"));
+  if (isOver(text))
+    all(new RegExp(`,? ?(?:after|before|during|following|at) (?:the |an? |its |their )?${EVENTS}${ENDS},?`, "giu"));
   all(new RegExp(` for (?:the )?sale${ENDS}`, "gu"));
   all(new RegExp(`(?<=(?<!\\p{L})(?:closed|waited|stayed|served|worked|lived)) for ${MANY} ${LONG}${ENDS}`, "gu"));
   all(new RegExp(` on time${ENDS}`, "gu"));
-  all(new RegExp(`(?<=${PAPERS}) with ${NAME}${ENDS}`, "gu"));
-  if (new RegExp(`(?<!\\p{L})${GIVEN} `, "u").test(text)) all(new RegExp(` to ${NAME}${ENDS}`, "gu"));
+  // "With Conditions" names nobody, so one word in the form of several isn't taken for a name.
+  all(new RegExp(`(?<=${PAPERS}) with (?!\\p{Lu}[\\p{L}-]*s(?![\\p{L}'-]| \\p{Lu}))${A_NAME}${ENDS}`, "gu"));
+  if (new RegExp(`(?<!\\p{L})${GIVEN} `, "u").test(text)) all(new RegExp(` to ${A_NAME}${ENDS}`, "gu"));
   // "After the mayor left, the clerk signed": what was, was so whatever was before it.
   const opening = /^\W*(?:after|before|while|although|though) ([^,]+),/iu.exec(text);
   if (opening !== null && isOver(text.slice(opening[0].length)))
@@ -387,8 +391,8 @@ function when(text: string, numbers: readonly Numbered[], n: number, drop: (from
     led?.index ??
     (/\p{L} $/u.test(before) && !/\b(?:of|to|from|for|than)$/u.test(before.trimEnd()) ? number.from : null);
   if (from === null) return;
-  // "The lease is valid until 2015" says of no other day that it is.
-  if ((isSpan || /(?:until|before|after|during)/iu.test(led?.[0] ?? "")) && !isOver(text)) return;
+  // "The lease is valid in 2015" says of no other day that it is.
+  if (!isOver(text)) return;
   const to = isSpan ? (next?.to ?? number.to) : number.to;
   if (!/^\s*(?:[.,;!)]|$| (?:on|in|at|by|to|for|with|after|before|because|and) )/u.test(` ${text.slice(to)}`)) return;
   const isFirst = text.slice(0, from).trim() === "";
@@ -403,15 +407,15 @@ function doneBy(text: string, said: Said): string {
   const verb = all.find(({ word }, n) => n > 0 && (isFinite(word) || word === "shall"));
   if (verb === undefined) return text;
   if (be.has(verb.word)) {
-    const m = new RegExp(` by ((?:(?:the|an?|its|their) [\\p{L}'-]+(?: [\\p{L}'-]+)?|${NAME}))${ENDS}`, "u").exec(text);
-    if (m === null || said.has(m[0]) || !isDoer(m[1] ?? "")) return text;
+    const m = new RegExp(` by ((?:(?:the|an?|its|their) [\\p{L}'-]+(?: [\\p{L}'-]+)?|[Ss]taff))${ENDS}`, "u").exec(
+      text,
+    );
+    if (m === null || said.has(m[0]) || !isOffice(m[1] ?? "")) return text;
     return blank(text, m.index, m.index + m[0].length, " ");
   }
   const start = text.lastIndexOf(",", verb.from) + 1;
   const doer = text.slice(start, verb.from);
-  // "Impostors" has its capital where it begins a sentence, and names nobody.
-  const isMany = /^\W*\p{Lu}[\p{L}-]*s\s*$/u.test(text.slice(0, verb.from));
-  return said.has(doer) || isMany || !isDoer(doer) ? text : blank(text, start, verb.from, " ");
+  return said.has(doer) || !isOffice(doer) ? text : blank(text, start, verb.from, " ");
 }
 
 export const less: Less = (text, said) => {
