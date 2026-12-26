@@ -77,3 +77,7 @@
 - 883 on its way (fa26b656d), merged.sh 883. U: read OK at 9ece839f5+merge main, checks running (bly3541cn), then PR
 - U = PR 898 on its way; merged.sh 898 nrbh5qnw7,nq3q1vx5b
 - 883 landed, told Arch
+- 898 landed. V written 6575fb0cb: blind2 read of 0f3aaf8db; closes its 7 + n6zrg9fhd (Arch told to take it off #2's X; nh2xfqeqs proposed for X). After S: merge main (real standards recipe!), checks, PR with pr-body.md
+- V: blind2 found 4, mender at work (also merges sm-22-s + main, real standards). Then I read, push, PR pr-body.md, merged.sh with 8 ids
+- 888 pushed, auto-merge on, merged.sh 888 n41ymbjzx
+- 888 pushed again after K (906): conflict settled, keptTexts handles expunged passages; merged.sh 888 (bparhisw6); V mender told to merge sm-22-s anew

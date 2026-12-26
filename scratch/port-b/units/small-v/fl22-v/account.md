@@ -17,14 +17,14 @@ Not mended before, and found: the table reads of substrate/analysis (notice), ro
 
 **Tests.** One case lengthened in each of the four packages, none added. `pnpm check` on the four and app/plane: 176 tasks, 0 failed. After claude/sm-22-g2 was merged again, slice/determinations alone: 142 tasks, 0 failed; app/plane was not run again after that merge. Dependents' tests were not run. The whole repository typechecks; biome is clean.
 
-**Notices.** Taken, to close with the pull request: nbxr4md9s, nt6mkta8w, ncve2fek9, nzhc4csvx, nb58f9g8b, nx447cpvx, n21zcw8gs. Raised: substrate/analysis `readCalculation` (nh2xfqeqs); substrate/organisations `RosterNotReadCode` (n6zrg9fhd). Not taken, though on these packages: n3j4w5ps3 (datasets; expunged documents, Port #22's), and on determinations nvw7c5mk3, nmv8bna9w, nxkdzv5js, nscep1k0p; nn1h913mj is claude/sm-22-g2's. `canon notices --below` named 28 in the way.
+**Notices.** Taken, to close with the pull request: n6zrg9fhd, nbxr4md9s, nt6mkta8w, ncve2fek9, nzhc4csvx, nb58f9g8b, nx447cpvx, n21zcw8gs. Raised: substrate/analysis `readCalculation` (nh2xfqeqs); substrate/organisations `RosterNotReadCode` (n6zrg9fhd, met here). Not taken, though on these packages: n3j4w5ps3 (datasets; expunged documents, Port #22's), and on determinations nvw7c5mk3, nmv8bna9w, nxkdzv5js, nscep1k0p; nn1h913mj is claude/sm-22-g2's. `canon notices --below` named 28 in the way.
 
 **Technical decisions, each with its tradeoff.**
 1. `documentsNaming` gives no flag, since one said on a match would confirm a guess, and one said wherever a kept text is held would read every document at each call. Its contract and its purpose to the assistant say so instead: the caller learns it from the description, not the answer.
 2. At a kept place the assistant's proposal is taken only as the answer to a member's request on that document. A run that has such a request can still learn from refusals whether words stand there.
 3. A reading whose words stand no more where they stood is withheld too, in a document with a kept text. More is withheld than need be.
-4. A table is kept whole where any place it was declared from is, headings too; free rows of it are withheld with the rest.
-5. The words that call data settled (`standingOfData`, `Table.standing`) are told as before, by fl22-s's decision on what a record states.
+4. A table is kept whole where any place it was declared from is, headings too; free rows of it are withheld with the rest. The words by which another document calls it settled are kept by themselves.
+5. How settled data is said to be is told; the words that say so are `null` where kept (`standingOfData`, `Table.standing`). Money's facts written from a table take them whole (`ny5j1sk55`).
 6. `contentRead` still gives all: slice/find filters it and says so, and could not if it came filtered.
 7. A note on a row of a kept text is found by no search, a member's included; the page shows it. A document's earlier version stays in history, which no op gives.
 8. The page still gives the assistant a note on a row of a norm that is not kept itself, though another standard's kept text lies in the same document; the search does not.
@@ -32,3 +32,13 @@ Not mended before, and found: the table reads of substrate/analysis (notice), ro
 **Questions for Bob:** none.
 
 **For whoever lands it.** Land after 883 and claude/sm-22-s. If either changes again, merge it and run slice/determinations again.
+
+**Second blind read** (/tmp/claude-0/s/846595883562/scratchpad/p19/small-v/blind2/findings.md). Four findings, all mended as proposed:
+1. `rosterSource` answers every kept roster the call sees `members_only`, before units and day.
+2. `isTableKept` goes by the places the table was declared from alone; `TableStanding` has `words` and `passage` `null`, `membersOnly`, where its passage is kept. `ui/subjects` reads one so.
+3. `openComparisons` gives the comparison, the note `null`, `withheld: true`.
+4. `documentsNaming` counts no document with kept words as passed.
+The like of 1, found and mended: `cellsIn` refused a kept cell that holds something and answered an empty one; `narrowerParts` said `truncated` for a part it left out. Looked at and clean: `contentOf`, `statedReadings`, `openReadingProposals` (asked by a document), `compareCaptures`, `readTable`, `tablesHeld`, `readDraw`, a determination's page.
+Places without an extent, since 906: no read here asks `keptFrom` of a norm's passage, so none has such a place.
+The contract of slice/determinations was at 90,421 bytes, past its line of 90,000; it is under it again, by shorter comments alone.
+@@CHECKS@@
