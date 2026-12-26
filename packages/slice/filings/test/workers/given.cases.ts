@@ -63,10 +63,10 @@ const upon = (action: ActionId, cites: RestsUpon["cites"] = []): RestsUpon => ({
 
 export const Cases = casesObject({
   // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
-  "a blank is filled from the record and names what it was read from, and a finding not yet published fills none":
+  "a blank is filled from the record and names what it was read from, and words of a member's that aren't published fill none":
     async (state, env) => {
       const w = world(state, env);
-      const { office, determination, document, event, norm } = await oneOfEach(w);
+      const { office, document, determination, event, norm } = await oneOfEach(w);
       const law = { law: null, level: "local", citation: words("P.E.B.L. § 4"), norm: null };
       const action = await opened(w, office, { ...resting(determination), laws: [law] as never });
       const answer = await dated(w, action, "An answer", "2027-01-15");
@@ -75,15 +75,15 @@ export const Cases = casesObject({
       const told = read(blanks);
       assert.equal(withheld, false);
       assert.deepEqual(
-        ["addressee_role", "act", "act_day", "norms", "laws", "dates", "venue", "today"].map((name) => told[name]),
+        ["addressee_role", "act_day", "norms", "laws", "dates", "venue", "today"].map((name) => told[name]),
         [
-          ...["Harbour Master", "No lease was published in May.", "2026-05-01", "Harbour Ordinance 4"],
+          ...["Harbour Master", "2026-05-01", "Harbour Ordinance 4"],
           ...["P.E.B.L. § 4", "An answer: 2027-01-15", "the Town Clerk's office", at(START).slice(0, 10)],
         ],
       );
       assert.deepEqual(
-        ["findings", "addressee_body", "team", "remedy"].map((name) => told[name]),
-        ["(yours_to_fill)", "(not_recorded)", "(not_recorded)", "(yours_to_fill)"],
+        ["act", "findings", "addressee_body", "team", "remedy"].map((name) => told[name]),
+        ["No lease was published in May.", "(yours_to_fill)", "(not_recorded)", "(not_recorded)", "(yours_to_fill)"],
       );
       const sources = Object.fromEntries(blanks.flatMap((one) => ("from" in one ? [[one.name, one.from]] : [])));
       assert.deepEqual(
@@ -328,11 +328,11 @@ export const Cases = casesObject({
     // It is read anew by each, so whoever sees a thing is shown it, whoever else may not.
     const ann = value(await brief("ann", action));
     const dee = value(await brief("dee", action));
-    assert.deepEqual([read(ann.blanks).act, read(dee.blanks).act], ["No lease was published in May.", "(withheld)"]);
+    assert.deepEqual([read(ann.blanks).act_day, read(dee.blanks).act_day], ["2026-05-01", "(withheld)"]);
     assert.equal(ann.refusedFor, "template_not_offered");
     const alone = value(await brief("dee", null));
     assert.deepEqual(
-      [alone.refusedFor, read(alone.blanks).act, read(alone.blanks).remedy],
+      [alone.refusedFor, read(alone.blanks).act_day, read(alone.blanks).remedy],
       [null, "(not_recorded)", "(yours_to_fill)"],
     );
     assert.match(alone.words ?? "", /\{\{act\}\}/);

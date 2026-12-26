@@ -11,14 +11,14 @@ import { basisNow, mayPrepare } from "./basis.ts";
 import { blanksGiven, claimsRead } from "./blanks.ts";
 import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
 import type { ClaimsRead } from "./given.ts";
-import { fillsHeld, said, type TextHeld, type VersionHeld } from "./held.ts";
+import { fillsHeld, passagesIn, said, type TextHeld, type VersionHeld } from "./held.ts";
 import { Library } from "./library.ts";
 import { latestOf, nowShown, seenNow } from "./outgoing.ts";
 import { citesStand, marksJudged } from "./sentences.ts";
 import { actOnAction, actOnText, type Eyes } from "./sight.ts";
 import { sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
-import { blanksRefused, wordingOf } from "./templates.ts";
+import { blanksRefused, templateNamed, wordingOf } from "./templates.ts";
 import { accept, asJson, blanksIn, filled, refuse, spelled, wordsOf } from "./values.ts";
 import { type BlankKept, keepVersion, makeText, type VersionKept } from "./write.ts";
 
@@ -42,10 +42,10 @@ function wordsStated({ eyes, purpose }: Place, { words }: C.TextAsked) {
   }
   const library = new Library(state);
   const found = library.version(words.template, words.version);
-  if (found === null) return refuse("template_unknown");
+  if (found === null) return refuse("template_unknown", templateNamed(words.template));
   const { of, version } = found;
   const refused = library.refusedFor(of, version, { use: "send", kind: action.kind, purpose: purpose.for });
-  if (refused !== null) return refuse(refused);
+  if (refused !== null) return refuse(refused, templateNamed(words.template));
   const drafted = version.held === null ? null : (said(state, version.held.act, "words")?.drafted ?? null);
   return accept({
     words: { words: spelled(version.words ?? ""), drafted } as Wording,
@@ -53,8 +53,11 @@ function wordsStated({ eyes, purpose }: Place, { words }: C.TextAsked) {
   });
 }
 /** What fills the blanks that stand in the words: the member's own words, else what the record gives. A value that the
- *  version before had, or that the record gives, keeps where it came from, so that it goes with the words it holds. */
+ *  version before had, or that the record gives, keeps where it came from, so that it goes with the words it holds. One
+ *  that a member states where a passage of a document stood, or would stand in a first version, names the document as
+ *  what they changed, however little of it is left: any measure of that would let some word of it pass for theirs. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 function fillsStated({ eyes, before }: Place, stated: C.TextAsked, names: readonly string[], claims: ClaimsRead) {
   const given = new Map<string, BlankKept>(
     blanksGiven(eyes, claims).flatMap((one) =>
@@ -77,8 +80,15 @@ function fillsStated({ eyes, before }: Place, stated: C.TextAsked, names: readon
     if (!words.ok) return { ...words, facts: [...words.facts, { name: "blank", value: name } satisfies RefusalFact] };
     const value = words.value.trim();
     const was = earlier.get(name);
-    if (was?.value === value) fills.push({ name, value, from: was.from, acts: was.acts });
-    else fills.push(recorded?.value === value ? recorded : { name, value, from: "member", acts: [] });
+    if (was?.value === value) {
+      const { from, acts, through } = was;
+      fills.push({ name, value, from, acts, through });
+    } else if (recorded?.value === value) fills.push(recorded);
+    else {
+      const began = was ?? recorded;
+      const changed = began === undefined || began.value === null ? [] : passagesIn(began);
+      fills.push({ name, value, from: changed.length > 0 ? { changed } : "member", acts: [], through: [] });
+    }
   }
   return accept(fills);
 }
@@ -86,7 +96,8 @@ function fillsStated({ eyes, before }: Place, stated: C.TextAsked, names: readon
 function answerStated({ eyes }: Place, { answerBy }: C.TextAsked) {
   if (answerBy === null) return accept(null);
   const held = clockOf(eyes.state.given.dates, eyes.ctx, answerBy);
-  if (!held.ok || held.value.action !== eyes.action?.action) return refuse("clock_unknown");
+  if (!held.ok || held.value.action !== eyes.action?.action)
+    return refuse("clock_unknown", { items: [answerBy as ClockId] });
   return accept(held.value.clock as ClockId);
 }
 /** All that a text states but its marks, as it is kept, judged at once. */

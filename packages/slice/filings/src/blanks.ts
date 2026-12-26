@@ -14,7 +14,9 @@ import { normOf } from "@civicsmith/substrate-norms";
 import { lineSeenBy, linesConcerning } from "@civicsmith/substrate-organisations";
 import { dateGiven, EVENT_ID, eventDocuments, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { FILINGS_MAX } from "./declare.ts";
 import type { BlankGiven, BlanksGiven, ClaimsRead } from "./given.ts";
+import { thingsOf } from "./held.ts";
 import { Library } from "./library.ts";
 import { kindIn } from "./profile.ts";
 import {
@@ -30,27 +32,36 @@ import {
 import { Eyes, openToReaders } from "./sight.ts";
 import { zoneIn } from "./starters.ts";
 import { State } from "./state.ts";
-import { accept, must, refuse } from "./values.ts";
+import { accept, must, refuse, wordsOf } from "./values.ts";
 import type { BlankKept } from "./write.ts";
 
 type Why = Extract<C.BlankFilled, { readonly value: null }>["why"];
 /** Which reason is told where several parts have none: what the call may not know first, what is only missing last. */
 const WHYS: readonly Why[] = ["withheld", "not_for_all", "expunged", "undetermined", "yours_to_fill", "not_recorded"];
-type Part = Why | Pick<BlankKept, "value" | "from" | "acts">;
+type Part = Why | Pick<BlankKept, "value" | "from" | "acts" | "through">;
 const isWhy = (part: Part): part is Why => typeof part === "string";
-const from = (value: string, ...things: readonly Id<string>[]): Part => ({ value, from: things, acts: [] });
+const from = (value: string, ...things: readonly Id<string>[]): Part => ({
+  value,
+  from: things,
+  acts: [],
+  through: [],
+});
+/** A value with the documents by which what it was read from is known, which it names to nobody. */
+const through = (part: Part, documents: readonly Id<string>[]): Part =>
+  isWhy(part) ? part : { ...part, through: [...new Set([...part.through, ...documents])] };
 
 /** One value of several parts, each once. */
-function joined(parts: readonly Part[]): Part {
+function joined(parts: readonly Part[], by = "; "): Part {
   const whys = parts.filter(isWhy);
   if (parts.length === 0) return "not_recorded";
   if (whys.length > 0) return WHYS.find((why) => whys.includes(why)) ?? "undetermined";
   const given = parts.flatMap((part) => (isWhy(part) ? [] : [part]));
-  const things = given.flatMap((one) => (typeof one.from === "string" ? [] : one.from));
+  const things = given.flatMap(thingsOf);
   return {
-    value: [...new Set(given.map((one) => one.value))].join("; "),
+    value: [...new Set(given.map((one) => one.value))].join(by),
     from: [...new Set(things)],
     acts: [...new Set(given.flatMap((one) => one.acts))],
+    through: [...new Set(given.flatMap((one) => one.through))],
   };
 }
 
@@ -73,7 +84,7 @@ class Filling {
 
   /** Why a thing fills nothing, or `null` where it may. */
   private kept(thing: Id<string>): Why | null {
-    if (!this.eyes.sees(thing)) return "withheld";
+    if (!this.eyes.sees(thing)) return this.eyes.gone(thing) ? "expunged" : "withheld";
     return this.open(thing) ? null : "not_for_all";
   }
   private open(thing: Id<string>): boolean {
@@ -89,11 +100,16 @@ class Filling {
     const documents = eventDocuments(time, whole(), event);
     return documents.ok && documents.value.every((one) => this.open(one)) ? null : "not_for_all";
   }
+  /** The documents that state events, of which every one is held, as `keptEvent` found. */
+  private stating(...events: readonly Id<string>[]): readonly Id<string>[] {
+    const { time, whole } = this.state.given;
+    return events.flatMap((one) => must(eventDocuments(time, whole(), one), "the documents of an event"));
+  }
   /** Words of the action itself, which everybody who reads its texts reads. */
   private said(words: ActionWords, with_: (words: string) => string = (one) => one): Part {
     if (this.eyes.tells(words.act)) return "withheld";
     if (words.words === null) return "expunged";
-    return { value: with_(words.words), from: [this.action.action], acts: [words.act] };
+    return { value: with_(words.words), from: [this.action.action], acts: [words.act], through: [] };
   }
   private named(entity: Id<string>): Part {
     const held = entityOf(this.state.given.entities, this.state.given.whole(), entity);
@@ -132,7 +148,9 @@ class Filling {
           ...(seen?.events ?? []).map((one) => this.keptEvent(one)),
         ];
         const whys = kept.flatMap((why) => why ?? []);
-        return whys.length === 0 ? this.named(line.to.entity) : joined(whys);
+        if (whys.length > 0) return joined(whys);
+        const documents = [...(seen?.documents ?? []), ...this.stating(...(seen?.events ?? []))];
+        return through(this.named(line.to.entity), documents);
       }),
     );
   }
@@ -143,7 +161,7 @@ class Filling {
   }
 
   /** What every determination the action rests on gives, one by one. */
-  private judged(read: (held: DeterminationHeld) => Part): Part {
+  private judged(read: (held: DeterminationHeld) => Part, by?: string): Part {
     return joined(
       determinationsUnder(this.action).map((id) => {
         const why = this.kept(id);
@@ -151,20 +169,34 @@ class Filling {
         const held = determinationWhole(this.state, id);
         return held === null ? "undetermined" : read(held);
       }),
+      by,
     );
   }
-  /** The act, in the words of the documents that the determination says it is shown by. A member's own account of it is
-   *  a member's words. */
+  /** What was done, by the passages that show it, one after another, each as its document has it. */
+  // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
   act(): Part {
-    return this.judged(({ act }) => joined(act.shownBy.map((piece) => this.quoted(piece))));
+    return this.judged(
+      ({ act }) =>
+        joined(
+          act.shownBy.map((piece) => this.passage(piece)),
+          " ",
+        ),
+      " ",
+    );
   }
-  private quoted(piece: PieceNamed): Part {
+  /** A passage of a document in the document's own words. What a machine read there is never given as the publisher's,
+   *  and a member's own account is theirs to say. */
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  private passage(piece: PieceNamed): Part {
     const { contents, whole } = this.state.given;
     const why = this.kept(piece.document);
     if (why !== null) return why;
     if (materialHeld(contents, piece.document)?.is === "observation") return "yours_to_fill";
-    const words = wordsOfPiece(this.state, piece, whole());
-    return words === null ? "undetermined" : from(words, piece.document);
+    const text = contentNamed(contents, whole(), [piece])[0]?.text;
+    if (text === undefined || text.words === null || !text.whole) return "undetermined";
+    if (text.stretches.some((one) => one.says !== "document" || one.machineRead || one.hidden)) return "yours_to_fill";
+    const carried = wordsOf(text.words, "fills", { most: FILINGS_MAX.words, in: "bytes" });
+    return carried.ok ? from(carried.value.trim(), piece.document) : "undetermined";
   }
   actDay(): Part {
     const { time, whole } = this.state.given;
@@ -174,7 +206,7 @@ class Filling {
       if (why !== null) return why;
       const held = eventOf(time, whole(), act.event);
       const day = held.ok ? dayOf(dateGiven(held.value)) : null;
-      return day === null ? "undetermined" : from(day, act.event);
+      return day === null ? "undetermined" : through(from(day, act.event), this.stating(act.event));
     });
   }
   /** The norms found broken; where none was, those the act was judged by. One found kept is never named beside one
@@ -200,14 +232,14 @@ class Filling {
   // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
   findings(): Part {
     return this.judged((held) => {
+      // One whose finding was removed since its claim was read stands no more, so no words of that are written.
       if (held.standing.is !== "live") return "undetermined";
       return joined(
         held.rests.map((one): Part => {
           if (one.from === "held") return "yours_to_fill";
           if (one.from === "accepted") {
             const claim = this.claims.get(importedKey(one.finding));
-            // Asked where nothing can be waited for, as by a briefing, the claim isn't at hand, and a member writes it.
-            return claim === undefined ? "yours_to_fill" : from(claim, one.finding.imported);
+            return claim === undefined ? "undetermined" : from(claim, one.finding.imported);
           }
           const claim = claimOf(this.state, one);
           return claim === null ? "undetermined" : from(claim, one.at.case);
@@ -231,24 +263,29 @@ class Filling {
           this.eyes.withheld = true;
           return "withheld";
         }
-        const events = idsWithin(one.basis, EVENT_ID).flatMap((event) => this.keptEvent(event) ?? []);
-        if (events.length > 0) return joined(events);
+        const events = idsWithin(one.basis, EVENT_ID);
+        const whys = events.flatMap((event) => this.keptEvent(event) ?? []);
+        if (whys.length > 0) return joined(whys);
         const day = dayOf(dueOf(one));
-        return day === null ? "undetermined" : this.said(one.says, (words) => `${words}: ${day}`);
+        if (day === null) return "undetermined";
+        return through(
+          this.said(one.says, (words) => `${words}: ${day}`),
+          this.stating(...events),
+        );
       }),
     );
   }
 
   venue(): Part {
     const venue = kindNow(this.state.given.actions, this.action.kind)?.venue ?? null;
-    return venue === null ? "not_recorded" : { value: venue, from: "profile", acts: [] };
+    return venue === null ? "not_recorded" : { value: venue, from: "profile", acts: [], through: [] };
   }
   /** How the venue takes filings, in the profile's words. Its own word for the manner is a code, which no letter
    *  prints. */
   venueHow(): Part {
     const facts = kindIn(this.state.given.profiles().view, this.action.kind)?.venue?.facts ?? [];
     const value = facts.map((one) => one.value).join("; ");
-    return value === "" ? "not_recorded" : { value, from: "profile", acts: [] };
+    return value === "" ? "not_recorded" : { value, from: "profile", acts: [], through: [] };
   }
 }
 const RUNNING: ReadonlySet<ClockHeld["stands"]> = new Set(["pending", "possibly_overdue", "overdue", "undetermined"]);
@@ -297,7 +334,8 @@ const READ: Partial<Record<C.BlankName, (one: Filling) => Part>> = {
 };
 /** What fills a blank that no action is asked about. */
 function ofTeam(state: State, name: C.BlankName): Part | null {
-  const team = (value: string | null, why: Why): Part => (value === null ? why : { value, from: "team", acts: [] });
+  const team = (value: string | null, why: Why): Part =>
+    value === null ? why : { value, from: "team", acts: [], through: [] };
   if (YOURS.has(name)) return "yours_to_fill";
   if (name === "team") return team(displayNameOf(state.given.publicRead), "not_recorded");
   return name === "today" ? team(today(state)?.value ?? null, "undetermined") : null;
@@ -338,14 +376,15 @@ export const blankTold = (one: BlankGiven): C.BlankFilled =>
   one.value === null ? one : { name: one.name, value: one.value, from: one.from };
 
 // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
-export const briefingOf: typeof C.briefingOf = (handle, ctx, template, version, action: ActionId | null) => {
+export const briefingOf: typeof C.briefingOf = async (handle, ctx, template, version, action: ActionId | null) => {
   const state = State.of(handle);
   const library = new Library(state);
   const found = typeof template === "string" && typeof version === "number" ? library.version(template, version) : null;
   if (found === null) return refuse("template_unknown");
   const eyes = action === null ? null : Eyes.on(state, ctx, action);
+  const claims: ClaimsRead = eyes === null ? new Map() : await claimsRead(eyes);
   const whole = eyes === null || action === null ? null : actionWhole(state, action);
-  const filling = eyes === null || whole === null ? null : new Filling(eyes, whole, new Map(), false);
+  const filling = eyes === null || whole === null ? null : new Filling(eyes, whole, claims, false);
   return accept({
     refusedFor: library.refusedFor(found.of, found.version, { use: "brief", kind: whole?.kind ?? null }),
     words: found.version.words,

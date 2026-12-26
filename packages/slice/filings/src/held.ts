@@ -1,7 +1,7 @@
 // What is held, read from the tables as this package's own values, and written there: the one place that knows the
 // columns. It applies no sight (`sight.ts` does) and judges nothing: an act judges, then keeps.
-import type { InformationId } from "@civicsmith/intake-capture";
-import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { INFORMATION_ID, type InformationId } from "@civicsmith/intake-capture";
+import { type Id, type Instant, parseId, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { DraftMark, WorkProposalId } from "@civicsmith/kernel-work";
@@ -186,9 +186,22 @@ export type FillHeld = {
   readonly from: Extract<C.BlankFilled, { readonly value: string }>["from"];
   /** The acts of its action whose words it holds, so that it goes with them. */
   readonly acts: readonly ActionActId[];
+  /** The documents by which what it was read from is known. */
+  readonly through: readonly Id<string>[];
   /** `null` once it is expunged. */
   readonly value: string | null;
 };
+/** The things a blank was read from, or that what a member changed was. */
+export const thingsOf = ({ from }: Pick<FillHeld, "from">): readonly Id<string>[] =>
+  typeof from === "string" ? [] : "changed" in from ? from.changed : from;
+/** The documents of which a blank holds a passage, as it was read or as a member changed it: no other blank is read
+ *  from a document itself. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const passagesIn = (one: Pick<FillHeld, "from">): readonly InformationId[] =>
+  thingsOf(one).flatMap((thing) => {
+    const document = parseId(INFORMATION_ID, thing);
+    return document.ok ? [document.value] : [];
+  });
 /** The blanks of a version that were filled. */
 export const fillsHeld = (state: State, of: Pick<VersionHeld, "text" | "version" | "act">): readonly FillHeld[] =>
   state
@@ -197,14 +210,20 @@ export const fillsHeld = (state: State, of: Pick<VersionHeld, "text" | "version"
     )
     .map((row) => ({
       ...{ blank: row.blank as C.BlankName, from: jsonOf(row.source), acts: jsonOf(row.acts) },
+      through: jsonOf(row.through),
       value: textOf(row.words),
     }));
 /** A version's words with its blanks filled, those without a value standing; `null` once the words are expunged. Whose
  *  they are is `said`'s to say. */
-export function wordsFilled(state: State, of: VersionHeld): string | null {
+export const wordsFilled = (state: State, of: VersionHeld): string | null => wordsWith(state, of, () => true);
+/** The same with the blanks standing that hold a passage of a document. */
+export const wordsSearched = (state: State, of: VersionHeld): string | null =>
+  wordsWith(state, of, (one) => passagesIn(one).length === 0);
+function wordsWith(state: State, of: VersionHeld, which: (one: FillHeld) => boolean): string | null {
   const words = said(state, of.act, "words")?.words ?? null;
   if (words === null) return null;
-  return filled(words, new Map(fillsHeld(state, of).map(({ blank, value }) => [blank, value])));
+  const fills = fillsHeld(state, of).filter(which);
+  return filled(words, new Map(fills.map(({ blank, value }) => [blank, value])));
 }
 
 /** What a sentence cites, as it is kept: a finding by its pin, from which alone what it is now is told. */

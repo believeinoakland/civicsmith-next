@@ -38,7 +38,7 @@ export type SentenceRead = {
  *  judged by it in its own transaction. */
 export function sentencesRead(eyes: Eyes, of: VersionHeld): readonly SentenceRead[] {
   const { state } = eyes;
-  const words = eyes.written(of.act, "words")?.words == null ? null : wordsFilled(state, of);
+  const words = eyes.writtenIn(of).words === null ? null : wordsFilled(state, of);
   if (words === null) return [];
   const sentences = sentencesOf(state, words, of.language);
   const marks = new Map(marksHeld(state, of).map((one) => [one.sentence, one] as const));
@@ -226,12 +226,12 @@ async function citeJudged(
   }
   if ("determination" in cite) {
     const held = determinationOf(determinations, ctx, cite.determination);
-    if (!held.ok) return refuse(held.code);
+    if (!held.ok) return refuse(held.code, { items: [cite.determination as Id<string>] });
     const { determination } = held.value;
     return accept({ on: { determination }, thing: determination });
   }
   const held = entryOf(actions, ctx, cite.entry);
-  if (!held.ok || !held.value.stands) return refuse("entry_unknown");
+  if (!held.ok || !held.value.stands) return refuse("entry_unknown", { items: [cite.entry as Id<string>] });
   return accept({ on: { entry: held.value.entry }, thing: held.value.entry });
 }
 /** Whether a sentence cites more than it may, those kept unseen not counted, or is given one thing twice. */

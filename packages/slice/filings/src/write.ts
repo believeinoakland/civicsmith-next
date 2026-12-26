@@ -53,12 +53,14 @@ export function followText(state: State, tx: Transaction, ctx: CallContext, text
 
 // ---- texts ----
 
-/** A blank as a version keeps it, the value with what it was read from and the acts of the action whose words it holds. */
+/** A blank as a version keeps it: the value with what it was read from, the acts of the action whose words it holds, and
+ *  the documents by which what it was read from is known (`through`), which no page names. */
 export type BlankKept = {
   readonly name: C.BlankName;
   readonly value: string;
   readonly from: Extract<C.BlankFilled, { readonly value: string }>["from"];
   readonly acts: readonly ActionActId[];
+  readonly through: readonly Id<string>[];
 };
 /** A mark as a version keeps it, its sentence by its key; why it stands, and the reasons that stood, with it. */
 export type MarkKept = {
@@ -110,9 +112,12 @@ export function keepVersion(
     starter_born: kept.starterBorn ? 1 : 0,
     basis: kept.basis,
   });
-  for (const { name, value, from, acts } of kept.fills) {
+  for (const { name, value, from, acts, through } of kept.fills) {
     act.gives(fillSlot(name), value);
-    add(tx, FILL, { outgoing: text, version, blank: name, source: JSON.stringify(from), acts: JSON.stringify(acts) });
+    add(tx, FILL, {
+      ...{ outgoing: text, version, blank: name },
+      ...{ source: JSON.stringify(from), acts: JSON.stringify(acts), through: JSON.stringify(through) },
+    });
   }
   for (const [mark, one] of kept.marks.entries()) keepMark(tx, act, { text, version, mark }, one);
   followText(state, tx, ctx, text);

@@ -108,6 +108,8 @@ export const filled = (words: string, values: ReadonlyMap<string, string | null>
 
 declare const TextEncoder: new () => { encode(text: string): Uint8Array };
 export const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
+declare const TextDecoder: new () => { decode(bytes: Uint8Array): string };
+export const textOfUtf8 = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
 /** The length of a text in UTF-8. */
 const bytesOf = (words: string): number => utf8(words).length;
 

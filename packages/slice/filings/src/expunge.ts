@@ -1,10 +1,14 @@
 // Removing words for good: a member's own act on what was written here, and the same member's act in another package,
-// whose words, or a stake or a publisher's, stand here too. All of it is one removal: from the one table that holds
+// whose words, or a stake or a publisher's, stand here too; and what goes once a document is expunged of which a passage
+// filled a blank. All of it is one removal: from the one table that holds
 // words, with what follows from them worked out anew, each text's or template's own litigation hold asked of it.
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
+import { whenExpunged } from "@civicsmith/kernel-passages";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
+import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import {
+  type Actor,
   askHold,
   type ExpungeGround,
   expunge,
@@ -25,11 +29,23 @@ import {
 } from "@civicsmith/slice-import";
 import type * as C from "../contract.ts";
 import { followBundle, forgetVersions } from "./bundle.ts";
+import { PRODUCED_BY } from "./declare.ts";
 import { type DrawnFrom, derive, slotsDrawn } from "./derive.ts";
 import { type ActHeld, actHeld, approvalsHeld, proposalHeld, reasonSlot, textHeld, versionsHeld } from "./held.ts";
 import { actOnText, textSeen } from "./sight.ts";
 import { add, keep, runIn, State, sessionRefused, templateActRefused } from "./state.ts";
-import { APPROVAL, COVERED, FEED, OUTGOING, OUTGOING_VERSION, PROPOSED, REMOVAL, SAID, WORDS } from "./tables.ts";
+import {
+  APPROVAL,
+  COVERED,
+  EXPUNGED,
+  FEED,
+  OUTGOING,
+  OUTGOING_VERSION,
+  PROPOSED,
+  REMOVAL,
+  SAID,
+  WORDS,
+} from "./tables.ts";
 import { accept, limitOf, must, refuse, wordsOf } from "./values.ts";
 
 // ---- one removal ----
@@ -58,7 +74,7 @@ function take(
   tx: Transaction,
   table: TableDeclaration,
   key: Parameters<typeof expunge>[2],
-  why: { readonly ground: ExpungeGround; readonly by: CallContext["caller"]; readonly hold: HoldAnswer },
+  why: { readonly ground: ExpungeGround; readonly by: Actor; readonly hold: HoldAnswer },
 ): void {
   const gone = expunge(tx, table, key, why.ground, why.by, why.hold);
   if (!gone.ok && gone.code !== "nothing_to_expunge")
@@ -96,7 +112,8 @@ async function removeAll<K extends string>(
         if (!judged.ok) return judged;
         const held = kept(one.from, hold);
         if (!held.ok) return held;
-        if (anythingLeft(state, one)) removeOne(state, tx, ctx, one, { ground, reason, hold });
+        if (anythingLeft(state, one) && removeOne(state, tx, one, { ground, by: ctx.caller, reason, hold }))
+          followRemoved(state, tx, ctx, one.from, ground, hold);
         return accept(true);
       }),
     );
@@ -105,14 +122,20 @@ async function removeAll<K extends string>(
   return accept(true);
 }
 
+type Why = {
+  readonly ground: ExpungeGround;
+  readonly by: Actor;
+  readonly reason: string;
+  readonly hold: HoldAnswer;
+};
+/** Removes one, and answers whether words of a version went, which its bundle may hold too. */
 function removeOne(
   state: State,
   tx: Transaction,
-  ctx: CallContext,
   { from, slots, proposals }: Removal,
-  { ground, reason, hold }: { readonly ground: ExpungeGround; readonly reason: string; readonly hold: HoldAnswer },
-): void {
-  const why = { ground, by: ctx.caller, hold };
+  { ground, by, reason, hold }: Why,
+): boolean {
+  const why = { ground, by, hold };
   const going = slots().filter((slot) => isHeld(state, slot));
   for (const { act, slot } of going) take(tx, WORDS, { act, slot, ...(from === null ? {} : { bundle: from }) }, why);
   for (const proposal of proposals) take(tx, PROPOSED, { proposal, outgoing: from }, why);
@@ -126,7 +149,7 @@ function removeOne(
     project,
     ground: JSON.stringify(ground),
     reason,
-    by_actor: ctx.caller,
+    by_actor: by,
     at: state.instant(),
     hold: answered,
   });
@@ -135,14 +158,23 @@ function removeOne(
     runIn(tx, sql`INSERT INTO ${FEED} (position, removal) VALUES (${position}, ${removal})`);
     keep(tx, POSITION, position);
   }
-  if (from === null) return;
-  const text = textHeld(state, from) !== null;
-  if (text) derive(state, tx, from);
-  // A bundle holds a copy of what a version wrote: its words, with what filled its blanks, and a title or notes. An
-  // approved file, a stake and a reason stand in none, and who removes those may not even see the text.
+  if (from !== null && textHeld(state, from) !== null) derive(state, tx, from);
   const written = new Set(["text_written", "template_written"]);
-  if (!going.some(({ act }) => written.has(actHeld(state, act)?.did ?? ""))) return;
-  followBundle(state, tx, ctx, text ? "text" : "template", from);
+  return going.some(({ act }) => written.has(actHeld(state, act)?.did ?? ""));
+}
+/** Writes a bundle anew once words of a version went, and forgets those before it. A bundle holds a copy of what a
+ *  version wrote: its words, with what filled its blanks but for a document's passages, and a title or notes. An approved
+ *  file, a stake and a reason stand in none, and who removes those may not even see the text. */
+function followRemoved(
+  state: State,
+  tx: Transaction,
+  ctx: CallContext,
+  from: Removal["from"],
+  ground: ExpungeGround,
+  hold: HoldAnswer,
+): void {
+  if (from === null) return;
+  followBundle(state, tx, ctx, textHeld(state, from) === null ? "template" : "text", from);
   forgetVersions(state, tx, ctx, from, ground, hold);
 }
 
@@ -267,13 +299,14 @@ function removeCopies(
   );
   return removeAll(state, ctx, { removals, ground, reason }, () => accept(true));
 }
-const drawnCopies = (state: State, form: DrawnFrom, named: readonly string[]) => () => slotsDrawn(state, form, named);
+const drawnCopies = (state: State, forms: readonly DrawnFrom[], named: readonly string[]) => () =>
+  forms.flatMap((form) => slotsDrawn(state, form, named));
 
 /** Empties each blank and each approved file here that holds words those acts of an action wrote. */
 export const actionWordsCopied =
   (state: State): WordsCopied =>
   (ctx, acts, ground, reason) =>
-    removeCopies(state, ctx, ground, reason, drawnCopies(state, "act", acts));
+    removeCopies(state, ctx, ground, reason, drawnCopies(state, ["act"], acts));
 
 type EditionPage = {
   readonly items: readonly { readonly id: ImportedEditionId }[];
@@ -297,13 +330,14 @@ async function editionsOf(state: State, ctx: CallContext, imported: ImportId): P
     after = page.next;
   }
 }
-/** Empties each approved file here that names the publisher of an edition, or, for what a publisher says of itself, of
- *  any edition of the case. */
+/** Empties each approved file here that names the publisher of an edition, and each blank and file that holds what one of
+ *  its findings claims; or, for what a publisher says of itself, each file that names it for any edition of the case. */
 export const publisherWordsCopied =
   (state: State): PublisherWordsCopied =>
   async (ctx, { imported, edition }, ground, reason) => {
     const editions = edition === null ? await editionsOf(state, ctx, imported) : [edition];
-    return removeCopies(state, ctx, ground, reason, drawnCopies(state, "edition", editions));
+    const forms = edition === null ? (["edition"] as const) : (["edition", "claim"] as const);
+    return removeCopies(state, ctx, ground, reason, drawnCopies(state, forms, editions));
   };
 
 /** Empties the stake a project declared at an instant from the stamp of every approval here. */
@@ -318,6 +352,39 @@ export const stakeCopies: typeof C.stakeCopies = (handle) => (ctx, project, sinc
       .filter((slot) => isHeld(state, slot)),
   );
 };
+
+// ---- once a document is expunged ----
+
+/** Before those of the packages beneath that follow an expunging too. */
+const PHASE = 20;
+/** The consumer `filings-expunged`: of a document expunged, empties each blank that a passage of it filled, changed since
+ *  or not, in every version of every text, and each approved file of such a version, by the member and on the ground of
+ *  that expunging, each text's own hold asked. No bundle is written, since none holds a passage. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
+export function filingsExpunged(state: State): ConsumerSpec {
+  const { store, record, clock } = state.given;
+  const copies = (document: Id<string>) => slotsDrawn(state, "passage", [document]);
+  return whenExpunged({
+    ...{ store, record, clock, producedBy: PRODUCED_BY, tables: EXPUNGED },
+    name: "filings-expunged",
+    phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
+    held: (_tx, _ctx, documents) => documents.filter((one) => copies(one).length > 0),
+    // Whatever is held of it stands in a text, whose own hold covers it.
+    remove: () => {},
+    under: [],
+    elsewhere: (document) =>
+      [...new Set(copies(document).map(({ text }) => text as Id<string>))].map((text) => ({
+        over: { form: "bundle", bundle: text },
+        remove: (tx, _ctx, { ground, by, hold }) => {
+          const slots = () => copies(document).filter((one) => one.text === text);
+          // Why the document went its own expunging says.
+          removeOne(state, tx, { from: text, slots, proposals: [] }, { ground, by, reason: "", hold });
+        },
+      })),
+  });
+}
 
 // ---- telling of what went under a hold ----
 

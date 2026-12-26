@@ -30,7 +30,7 @@ import {
   textsOfAction,
   writeTemplate,
 } from "../../contract.ts";
-import { codes, mark } from "./cited.ts";
+import { beforeEvent, codes, mark, meetingIn } from "./cited.ts";
 import { approve, OWN, prepare, readAs, refusals, revise, says, send, sending } from "./saying.ts";
 import { actionsOf, filingsOf, givenOf, opened, words, world, wrote } from "./world.ts";
 
@@ -123,6 +123,8 @@ export const Cases = casesObject({
         ["The second is better.", null],
       );
       assert.equal(await w.refused("ann", recordTextSent, again), "not_approved");
+      const unwritten = { text, version: 9, reason: words("No.") };
+      assert.equal(await w.refused("ann", takeBackApproval, unwritten), "text_unknown");
       assert.equal((await ofAction())?.approvedAt, his.approval.at);
 
       // A member's later approval of a version takes the place of their earlier one.
@@ -296,6 +298,31 @@ export const Cases = casesObject({
       assert.deepEqual(textsOfAction(filingsOf(w), await w.as("bo"), hidden), []);
     },
 
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  "an approved file is kept from whom something it prints is, and from nobody for what its action took up since":
+    async (state, env) => {
+      const w = world(state, env);
+      const theirs = await oneOfEach(w, { project: DUES });
+      const start = () => opened(w, theirs.office, { tier: "file_with_caution" }, { project: null });
+      const read = async (text: string, who: Who) =>
+        (await readAs(w, text, who)).approvals.map((one) => [one.gone, one.file === null]);
+      const action = await start();
+      const { text } = await prepare(w, action, PLEASE);
+      await approve(w, text, "dee");
+      await changed(w, action, "rests", resting(theirs.determination));
+      assert.deepEqual([await read(text, "dee"), await read(text, "bo")], [[[null, false]], [[null, false]]]);
+
+      // The day an answer is asked by goes by a meeting that only some may see.
+      const dated = await start();
+      const { event } = await meetingIn(w, "2027-01-15", [DUES]);
+      const states = beforeEvent(event) as never;
+      const { clock } = await w.done("ann", stateClock, { action: dated, entry: null, states });
+      const { text: asking } = await prepare(w, dated, PLEASE, { answerBy: clock.clock });
+      const { approval } = await approve(w, asking);
+      assert.ok(approval.file?.lines.some((one) => one.line === "answer_by"));
+      assert.deepEqual([await read(asking, "ann"), await read(asking, "dee")], [[[null, false]], [["withheld", true]]]);
+    },
+
   // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
   // canon:7etyts — A joint text is approved by each team's own sending act, its fingerprint matching in each
   // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
@@ -441,6 +468,8 @@ export const Cases = casesObject({
       ],
       ["not_a_partner", "fingerprint_differs", "document_unknown"],
     );
+    const stranger = await sign({ of: other });
+    assert.deepEqual(stranger.ok ? null : stranger.items, [other]);
     const { signatory } = value(await sign());
     assert.deepEqual(
       [signatory.of, String(signatory.by), (await readAs(w, text)).signatories],

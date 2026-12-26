@@ -57,15 +57,15 @@ export const Cases = casesObject({
       );
       assert.deepEqual(value(same), [sentences[0]]);
       // A check in another language is not said to have borne anything out.
-      const [spoken] = await checking(
-        w,
-        "El contrato fue aprobado.",
-        bare(mark("El contrato fue aprobado.", { cites })),
-        {
-          language: "es-MX",
-        },
+      const spoken = ["El contrato fue aprobado.", "Creemos que los elefantes dirigen el puerto."] as const;
+      const spanish = bare(mark(spoken[0], { cites }), mark(spoken[1], { as: "opinion", cites }));
+      assert.deepEqual(
+        (await checking(w, spoken.join(" "), spanish, { language: "es-MX" })).map((one) => [
+          one.stands,
+          one.faults.map(({ code }) => code),
+        ]),
+        spoken.map(() => ["not_supported", ["language_unread"]]),
       );
-      assert.deepEqual([spoken?.stands, spoken?.faults.map((one) => one.code)], ["not_supported", ["language_unread"]]);
     },
 
   // canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act

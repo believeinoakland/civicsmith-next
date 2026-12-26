@@ -6,6 +6,8 @@ import { canonicalJson, type Id, parseId, sha256 } from "@civicsmith/kernel-gram
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import { entryOf } from "@civicsmith/slice-action";
+import { clockOf } from "@civicsmith/slice-action-dates";
+import type { DeterminationId } from "@civicsmith/slice-determinations";
 import { ENTITY_ID, entityOf } from "@civicsmith/substrate-entities";
 import { EVENT_ID, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
@@ -14,7 +16,6 @@ import { blanksGiven, blankTold, claimsRead } from "./blanks.ts";
 import type { ArgsOf } from "./declare.ts";
 import { FILINGS_PAGE_MAX } from "./declare.ts";
 import { disclosedBy } from "./disclosures.ts";
-import { piecesUnder } from "./exhibits.ts";
 import type { ClaimsRead, RestsUpon } from "./given.ts";
 import {
   type ApprovalHeld,
@@ -27,6 +28,7 @@ import {
   type TextHeld,
   textsBefore,
   textsHeld,
+  thingsOf,
   versionsHeld,
   wordsFilled,
 } from "./held.ts";
@@ -34,7 +36,7 @@ import { Library } from "./library.ts";
 import { citesUnder, printedWith, type VersionOf } from "./lines.ts";
 import { phrasingsHeld, reasonKey } from "./pointing.ts";
 import { noticesFor } from "./points.ts";
-import { citeSeen, findingsUnder } from "./rests.ts";
+import { citeSeen, determinationWhole, findingsUnder } from "./rests.ts";
 import { sentencesRead, sentencesShown } from "./sentences.ts";
 import { Eyes, type TextSeen, textSeen } from "./sight.ts";
 import { sentNow } from "./standing.ts";
@@ -118,8 +120,10 @@ function blanksShown(eyes: Eyes, { version }: VersionOf, names: readonly string[
       return { name: blank, value: null, why };
     }
     if (filled.value === null) return { name: blank, value: null, why: "expunged" };
-    const from = typeof filled.from === "string" ? filled.from : filled.from.filter((one) => sourceSeen(eyes, one));
-    return { name: blank, value: filled.value, from };
+    const { value, from } = filled;
+    const things = thingsOf(filled).filter((one) => sourceSeen(eyes, one));
+    if (typeof from === "string") return { name: blank, value, from };
+    return { name: blank, value, from: "changed" in from ? { changed: things } : things };
   });
 }
 const blankWhy = (one: C.BlankFilled) => (one.value === null ? one.why : "yours_to_fill");
@@ -135,30 +139,46 @@ function sourceSeen(eyes: Eyes, thing: Id<string>): boolean {
   return seen && !eyes.tells(thing);
 }
 
-/** Whether a call may see all that an approved file holds: what the action rested on as it was approved, what its
- *  sentences cite, whose words its lines print, and its exhibits. */
+/** Whether a call may see the day a file asks an answer by, with what sets it: as the date reads to the call, or as it
+ *  is, where nothing of that is kept from the call. */
+function daySeen({ state, ctx }: Eyes, { clock, due }: Extract<C.FaceLine, { readonly line: "answer_by" }>): boolean {
+  const { dates, whole } = state.given;
+  const mine = clockOf(dates, ctx, clock);
+  const all = clockOf(dates, whole(), clock);
+  if (!mine.ok || !all.ok) return !all.ok;
+  const told = canonicalJson(asJson(mine.value.due));
+  if (told === canonicalJson(asJson(due))) return true;
+  return told === canonicalJson(asJson(all.value.due)) && !(mine.value.withheld && mine.value.due === null);
+}
+/** Whether a call may see all that an approved file holds: its exhibits, whose words its lines print, the day it asks an
+ *  answer by, and what those lines and exhibits are told of, which is what the action rested on as it was approved and
+ *  what its sentences cite; and that no passage in its words tells of a source. What the action took up since is nothing to it. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 function fileSeen(eyes: Eyes, of: VersionOf, { basis }: ApprovalHeld, file: C.OutgoingFile): boolean {
   if (eyes.action === null) return false;
-  const asking = Eyes.on(eyes.state, eyes.ctx, eyes.action.action);
+  const { state } = eyes;
+  const asking = Eyes.on(state, eyes.ctx, eyes.action.action);
   if (asking === null) return false;
-  const cites = citesUnder(eyes, of);
-  const rested = Object.keys(jsonOf<Readonly<Record<string, string>>>(basis))
-    .filter((name) => name.startsWith("rests:"))
-    .map((name) => name.slice("rests:".length) as Id<string>);
-  const on = cites.map((one) => one.on);
-  disclosedBy(asking, of.text.action, findingsUnder(asking, on));
-  piecesUnder(asking, on);
-  const all = [
-    ...rested.map((thing) => asking.sees(thing)),
-    ...cites.map((one) => citeSeen(asking, one)),
-    ...file.exhibits.map(({ piece }) => asking.sees(piece.document)),
-    ...file.lines.map((line) => {
-      if (line.line === "stake") return !asking.tells(line.says.act);
-      return line.line !== "discloses" || line.what.discloses !== "override" || !asking.tells(line.what.reason.act);
-    }),
-  ];
-  return all.every((seen) => seen) && !asking.withheld;
+  for (const { piece } of file.exhibits) asking.sees(piece.document);
+  asking.tellsPassages(of.version);
+  for (const line of file.lines) {
+    if (line.line === "stake") asking.tells(line.says.act);
+    else if (line.line === "answer_by") asking.withheld ||= !daySeen(asking, line);
+    else if (line.line === "discloses" && line.what.discloses === "override") asking.tells(line.what.reason.act);
+  }
+  if (file.exhibits.length > 0 || file.lines.some((one) => one.line === "discloses")) {
+    const rested = Object.keys(jsonOf<Readonly<Record<string, string>>>(basis))
+      .filter((name) => name.startsWith("rests:"))
+      .map((name) => name.slice("rests:".length) as Id<string>);
+    for (const thing of rested) asking.sees(thing);
+    const cites = citesUnder(eyes, of);
+    for (const one of cites) citeSeen(asking, one);
+    const judged = rested.flatMap((thing) =>
+      determinationWhole(state, thing) === null ? [] : [{ determination: thing as DeterminationId }],
+    );
+    disclosedBy(asking, null, findingsUnder(asking, [...judged, ...cites.map((one) => one.on)]));
+  }
+  return !asking.withheld;
 }
 /** An approval as a call reads it. */
 export function approvalShown(eyes: Eyes, of: VersionOf, held: ApprovalHeld): C.Approval {
@@ -238,8 +258,7 @@ export async function outgoingShown(eyes: Eyes, of: VersionOf): Promise<C.Outgoi
   state.secret();
   const claims = await claimsRead(eyes);
   const sentences = sentencesShown(eyes, version);
-  const words = eyes.written(version.act, "words");
-  if (words === null) throw new TypeError("filings: a version that gave no words");
+  const words = eyes.writtenIn(version);
   const printed = printedWith(eyes, of);
   const { template, profiles } = templateOf(state, of);
   const gone = words.words === null;
