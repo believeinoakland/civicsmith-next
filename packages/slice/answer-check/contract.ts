@@ -36,11 +36,16 @@
 // where a part that was taken back would mislead a member.
 //
 // Rule: what stands about a sentence. What a source says in one sentence is told as what it says; that another place of
-// it says otherwise is not looked for. But a sentence stands only with the next one, right after it in the same words,
-// where that one speaks of it: "This was a lie.", "It never happened.", "But the check bounced."; only with its heading
-// where that is a listed one that makes it no fact, such as "Rumors"; and a field of a thing only with how the thing
-// stands, where that isn't listed as leaving it as it is ("paid"), and with what is noted beside it, where that isn't
-// one of the acts or measures above.
+// it says otherwise is not looked for. But three things beside it are:
+//
+//  - the next sentence, where it points back by a word such as "this", "that", "it" or "so", or sets itself against this
+//    one ("But the check bounced."). This one then stands only with it, right after it in the same words, unless the next
+//    is known to leave it whole: it tells one of the acts or measures above, a figure, or since when. So "The council
+//    approved the lease" is withheld before "The clerk filed it.", as before "The court voided it.". A next sentence that
+//    names what it tells of in words of its own ("The check bounced.") holds nothing back;
+//  - its heading, where that is a listed one that makes it no fact, such as "Rumors": it stands only with that;
+//  - of a field of a thing, how the thing stands, where that isn't listed as leaving it as it is ("paid"), and what is
+//    noted beside it, where that isn't one of the acts or measures above: the field is told only with them.
 
 import type { ContactFinder } from "@civicsmith/found-jurisdictions";
 import type { PublicAddress } from "@civicsmith/intake-addresses";

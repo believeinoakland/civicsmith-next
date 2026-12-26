@@ -540,6 +540,14 @@ test("words are taken out of a sentence only where what is left out turns nothin
     ["The audit found that the city sold the park.", "The city sold the park."],
     ["Smith replaced Jones.", "Smith replaced Jones."],
     ["Smith resigned.", "Smith resigned."],
+    ...[
+      "The mayor signed it.",
+      "It was $5,000.",
+      "The mayor said that the road was closed.",
+      "The road that was closed is on the hill.",
+      "This year, the council met.",
+    ].map((next): [string, string] => [`The council approved the lease. ${next}`, "The council approved the lease."]),
+    ["The city paid the vendor. The mayor denied it.", "The city paid the vendor. The mayor denied it."],
   ];
   const fall: [string, string][] = [
     ["The city bought the land from Acme for Beta.", "The city bought the land from Beta."],
@@ -733,6 +741,16 @@ test("words are taken out of a sentence only where what is left out turns nothin
     ["The city paid the vendor. This was a lie.", "The city paid the vendor."],
     ["The city paid the vendor. It never happened.", "The city paid the vendor."],
     ["The city paid the vendor. But the check bounced.", "The city paid the vendor."],
+    ...[
+      "Unfortunately, this was a lie.",
+      "The mayor denied this.",
+      "The mayor denied that payment.",
+      "The mayor said that was a lie.",
+      "The mayor never said so.",
+      "The court voided it.",
+      "It was reversed.",
+      "That's false.",
+    ].map((next): [string, string] => [`The city paid the vendor. ${next}`, "The city paid the vendor."]),
     ["Made-up stories\n\nThe city paid the vendor.", "The city paid the vendor."],
     // Nor does what was done leave whole what is so, or another act on the same thing.
     ["The seat is vacant, and the council appointed Smith.", "The seat is vacant."],

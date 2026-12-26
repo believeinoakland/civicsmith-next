@@ -90,6 +90,7 @@ const MEASURED = like(
   `(?:(?:[Ii]n|[Oo]n) ${DATE},? )?((?:[Tt]he |[Ii]ts )?(?:${noun("contract lease")} )?${noun(MEASURES)} (is|was) ${FIGURE}(?: (?:a|per) (?:day|week|month|year))?(?: (?:in|on) ${DATE})?)`,
 );
 const ONLY_FIGURES = like(`(?:in|on) ${DATE},? ${FIGURE}`);
+const MORE = like(`[Tt]he \\p{L}+ (?:(?:runs for|covers|costs|cost|is|was) ${FIGURE}|took effect (?:in|on) ${DATE})`);
 const A_DOER = like(DOER);
 const AN_OFFICE = like(KNOWN);
 const A_THING = like(`(?:(?:by|on|in|at|from|to|with|for) )?(?:${DOER}|${THING}|${EVENT}|${FIGURE}|${DATE})`);
@@ -150,6 +151,9 @@ export function tellsAnother(stretch: string): boolean {
   const text = plain(stretch);
   return text !== null && [DID_THIS, WAS_THIS, MEASURED].some((like) => like.test(text));
 }
+
+/** Whether a sentence only adds a figure, or since when it holds, to a thing already told of. */
+export const tellsMore = (stretch: string): boolean => MORE.test(plain(stretch) ?? "");
 
 /** Takes a statement and what else its sentence states, each by itself, and returns whether the statement is as whole
  *  without them. What was done stays done whatever else was; what is so may have ended by it, so that beside it only a
