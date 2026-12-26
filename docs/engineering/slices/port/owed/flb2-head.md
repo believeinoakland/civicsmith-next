@@ -19,3 +19,4 @@ Takes the flaw notice `n7x9hdwj5` (`LookedAt` of `found/redaction`).
 - `found/jurisdictions` `headingLabel` -> none: it is new, and its users are written here.
 - `slice/renditions` `PrintedDetail` -> none: more numbers are found, by the items its users ask already.
 - `slice/renditions` `PrintedDetails`, `printedDetails` -> none: they refer to `PrintedDetail`, and are as they were.
+- `substrate/datasets` * -> none: more is left out of a cell of text, and every answer tells it as before.
