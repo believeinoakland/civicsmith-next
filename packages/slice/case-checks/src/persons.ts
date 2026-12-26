@@ -6,9 +6,8 @@ import type { State } from "./state.ts";
 import { textsOf, type Where } from "./texts.ts";
 
 type Ctx = Parameters<typeof entitiesNamed>[1];
-/** How many words a name has at most: as it may stand anywhere, and where its first or last begins as a name does; and
- *  how many signs, in a script that sets no space between words. */
-const NAME = { anywhere: 5, words: 12, signs: 12 } as const;
+/** How many words a name has at most; and how many signs, in a script that sets no space between words. */
+const NAME = { words: 12, signs: 12 } as const;
 /** How many names the registry is asked of at once. */
 const ASKED = 1_000;
 /** The fields of a case in which it doesn't name somebody by its own words: a member credited as they chose, those
@@ -77,8 +76,8 @@ function isWrittenAs(run: string, name: string): boolean {
 /** One run of words that may be somebody's name, where it stands in its text, and whether it can be a name as written. */
 type Run = { readonly name: string; readonly from: number; readonly to: number; readonly counts: boolean };
 /** Every run of words in a text that may be somebody's name, at each place the longest first: those that count, with a
- *  capital among them or in a script that has none, and of a long one at an end of it; and, with `small`, every other of
- *  two words or more. One word alone may be anything's, so it is one only where it begins as a name does. */
+ *  capital among them or in a script that has none; and, with `small`, every other of two words or more. One word alone
+ *  may be anything's, so it is one only where it begins as a name does. */
 // canon:0pq0q9 — The check covers every place a case names someone
 function* runsIn(text: string, small: boolean): Generator<Run> {
   const words = [...text.matchAll(WORD)].map(({ 0: word, index }) => ({ word, at: index, isNamely: isNamely(word) }));
@@ -87,10 +86,7 @@ function* runsIn(text: string, small: boolean): Generator<Run> {
     for (let many = NAME.words; many > 1; many--) {
       const last = words[place + many - 1];
       if (last === undefined) continue;
-      const counts =
-        many > NAME.anywhere
-          ? first.isNamely || last.isNamely
-          : words.slice(place, place + many).some((one) => one.isNamely);
+      const counts = words.slice(place, place + many).some((one) => one.isNamely);
       if (!small && !counts) continue;
       const to = last.at + last.word.length;
       const name = text.slice(from, to).replace(/\s+/g, " ");
