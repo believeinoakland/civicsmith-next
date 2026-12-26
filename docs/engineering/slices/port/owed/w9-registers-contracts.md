@@ -2,7 +2,7 @@
 
 **In step with item [713](../../../../harvest/rulings/713.md)** (Bob, 25 December 2026) since [`fg-registers-papers.md`](fg-registers-papers.md): files of different periods stand side by side, states of the same data stand in the order of their own dates, and no older file is refused or stopped. With it `slice/registers` was cut again: `slice/register-list` stands beneath it ([`register-list.md`](../../splits/register-list.md)). Bob is to see that cut before any code.
 
-The papers are `found-register-files.ts` (the contract of [`found/register-files`](../../../../../packages/found/register-files/contract.ts) now), [`slice-register-list.ts`](../../splits/contracts/slice-register-list.ts), [`slice-registers.ts`](../../splits/contracts/slice-registers.ts) and [`slice-register-imports.ts`](../../splits/contracts/slice-register-imports.ts), made by script from the contract of `slice/registers` as `main` had it at `e0ffd3c28`. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers are `found-register-files.ts` (the contract of [`found/register-files`](../../../../../packages/found/register-files/contract.ts) now), `slice-register-list.ts` (the contract of [`slice/register-list`](../../../../../packages/slice/register-list/contract.ts) now), [`slice-registers.ts`](../../../../../packages/slice/registers/contract.ts) and [`slice-register-imports.ts`](../../../../../packages/slice/register-imports/contract.ts), made by script from the contract of `slice/registers` as `main` had it at `e0ffd3c28`. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound | Checkers |
 |---|---|---|---|

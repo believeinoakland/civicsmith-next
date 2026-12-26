@@ -1,6 +1,6 @@
 # `fg-registers-papers`: a register's files by period, date and standing, on paper, and the registers cut a second time
 
-The papers: [`slice-register-list.ts`](../../splits/contracts/slice-register-list.ts) (new), [`slice-registers.ts`](../../splits/contracts/slice-registers.ts), [`slice-register-imports.ts`](../../splits/contracts/slice-register-imports.ts). The cut: [`register-list.md`](../../splits/register-list.md), which Bob is to see before any code. Sizes, order and what each piece owes: [`w9-registers-contracts.md`](w9-registers-contracts.md), brought into step. No package has changed.
+The papers: [`slice-register-list.ts`](../../../../../packages/slice/register-list/contract.ts) (new; its contract now), [`slice-registers.ts`](../../../../../packages/slice/registers/contract.ts), [`slice-register-imports.ts`](../../../../../packages/slice/register-imports/contract.ts). The cut: [`register-list.md`](../../splits/register-list.md), which Bob is to see before any code. Sizes, order and what each piece owes: [`w9-registers-contracts.md`](w9-registers-contracts.md), brought into step. No package has changed.
 
 ## Met
 

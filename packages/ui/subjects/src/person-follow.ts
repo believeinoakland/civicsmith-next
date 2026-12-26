@@ -3,7 +3,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { FollowSettings } from "@civicsmith/slice-follow-readings";
 import type { Follow } from "@civicsmith/slice-following";
-import type { Register } from "@civicsmith/slice-registers";
+import type { Register } from "@civicsmith/slice-register-list";
 import {
   act,
   type Choice,

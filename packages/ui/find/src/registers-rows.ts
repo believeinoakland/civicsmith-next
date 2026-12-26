@@ -46,6 +46,7 @@ import {
   waysFrom,
   withWords,
 } from "./parts.ts";
+import { addressSaid } from "./registers-files.ts";
 import { limitOf } from "./registers-listed.ts";
 import {
   askedSaid,
@@ -54,6 +55,7 @@ import {
   filterOf,
   inPart,
   type Labeled,
+  lastReadSaid,
   missing,
   type RegistersView,
   type Row,
@@ -65,6 +67,7 @@ const ORDERS = ["latest", "largest", "as_filed"] as const;
 const PARTS = ["title", "given", "middle", "family", "suffix"];
 
 type Cell = Row["latest"]["cells"][number];
+type Kept = Extract<NonNullable<Cell["read"]>, { readonly address: unknown }>["address"];
 /** The names a row holds: whole ones, and those written in parts, each put together. */
 function namesIn(cells: readonly Cell[]): readonly string[] {
   const whole = cells.flatMap(({ role, written: text }) =>
@@ -99,7 +102,25 @@ const readAs = ({ read, written: text }: Cell): View =>
         ? called(`${read.amount} ${read.currency}`)
         : "day" in read
           ? day(read.day)
-          : written(text ?? "");
+          : together(written(text ?? ""), read.since === null ? null : placeSince(read.address, read.since));
+
+/** What was kept of an address, where a later reading told more of it than the source's file held here says: the town, the
+ *  postal code, and the neighborhood and the district by whose map, with when that was told. */
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+const placeSince = ({ town, postalCode, neighborhood, district }: Kept, since: string): View =>
+  together(
+    space,
+    joined([
+      ...[town, postalCode].map((one) => (one === null ? null : called(one))),
+      ...[neighborhood, district].map((one) =>
+        "name" in one ? together(called(one.name), called(" ("), called(one.map.publisher), called(")")) : null,
+      ),
+    ]),
+    space,
+    said("screen.registers.place-told-on"),
+    space,
+    moment(asText(since)),
+  );
 
 /** One row as the register has it, and what can be done with it. It is what a register says, and no fact of the team's. */
 function rowShown(view: RegistersView, one: Row, labels: Labeled): View {
@@ -247,7 +268,7 @@ function citedSo(view: RegistersView, { row: id, latest }: Row): View {
     paragraph(
       said("screen.registers.extract"),
       space,
-      source.origin.came === "served" ? identifier(source.origin.address) : said("screen.registers.a-given-file"),
+      source.origin.came === "served" ? addressSaid(source.origin.address) : said("screen.registers.a-given-file"),
       called(", "),
       said("screen.registers.fingerprint"),
       space,
@@ -258,7 +279,10 @@ function citedSo(view: RegistersView, { row: id, latest }: Row): View {
       said("screen.registers.kept-in"),
       space,
       documentAt(asText(document)),
-      called("."),
+      // A kept file of a register that a member named has that register's id in its name, and never what it is called.
+      called(" ("),
+      called(latest.then.name),
+      called(")."),
     ),
     memory.legs.includes(key)
       ? strong(said("screen.find.cited"))
@@ -327,12 +351,13 @@ function answered(view: RegistersView): View | null {
             "screen.registers.searched",
             layout(
               "sheet",
-              ...searched.map(({ register, lastRead, by }) =>
+              ...searched.map(({ register, lastRead, by, unsearched }) =>
                 row({
                   key: asText(register),
                   words: strong(called(nameOf(asText(register)))),
-                  beneath: together(said("screen.registers.read-on"), space, moment(asText(lastRead))),
+                  beneath: lastReadSaid(lastRead),
                   says: together(
+                    unsearched ? layout("note", said("screen.registers.rows-unsearched")) : null,
                     limitOf(registerIn(readings, asText(register))?.useLimit ?? null),
                     ...by.map((asked) =>
                       paragraph(

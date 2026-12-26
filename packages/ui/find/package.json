@@ -22,6 +22,7 @@
     "@civicsmith/slice-looks": "workspace:*",
     "@civicsmith/slice-question-reading": "workspace:*",
     "@civicsmith/slice-register-imports": "workspace:*",
+    "@civicsmith/slice-register-list": "workspace:*",
     "@civicsmith/slice-registers": "workspace:*",
     "@civicsmith/slice-standing": "workspace:*",
     "@civicsmith/slice-watches": "workspace:*",

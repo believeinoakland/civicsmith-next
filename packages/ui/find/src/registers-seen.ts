@@ -12,6 +12,7 @@ import {
   type Given,
   look,
   type Missing,
+  moment,
   type Phrase,
   type Reading,
   refreshed,
@@ -25,11 +26,13 @@ import {
 import { type Chosen, type Looking, lookedFor } from "./choosing.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asText, isProject, joined, pageAt, space, type Turned } from "./parts.ts";
+import type { Covering, Stated } from "./registers-files.ts";
 
 export type Register = Answer<"registers">["items"][number];
 export type Import = Answer<"imports">["items"][number];
 export type Plan = Answer<"readPlan">;
 export type Filter = Plan["filter"];
+export type Cut = NonNullable<Import["last"]["cut"]>;
 export type Row = Answer<"searchRegisters">["items"][number];
 export type Figure = Register["bytes"];
 export type Column = Register["columns"][number];
@@ -43,6 +46,8 @@ export type Labeled = readonly { readonly id: string; readonly label: string | n
 
 export type Reads = {
   readonly project: Answer<"projectStanding">;
+  /** The team's own time zone, in which a day that a member dates a file by is placed. */
+  readonly zone: Answer<"teamZone">;
   readonly all: Answer<"registers">;
   /** With where the member stands in the projects they were brought in for, which gives their names. */
   readonly imports: {
@@ -66,6 +71,10 @@ export type Memory = {
   /** The register that is brought in, `null` until one is chosen here, when the one the address names stands. */
   readonly register: string | null;
   readonly plan: Plan | null;
+  /** What the member said of the files of the plan as it was last worked out; and what is chosen now of what each file
+   *  asked about covers, by its fields' name. */
+  readonly stated: readonly Stated[];
+  readonly covering: Readonly<Record<string, Covering>>;
   readonly begun: { readonly stood: boolean } | null;
   readonly document: Chosen | null;
   readonly looking: Looking;
@@ -100,6 +109,8 @@ export const BEGINS: Memory = {
   alertsOn: [],
   register: null,
   plan: null,
+  stated: [],
+  covering: {},
   begun: null,
   document: null,
   looking: null,
@@ -137,6 +148,7 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
   const looked = lookedFor(memory.looking, [memory.looking?.for === "entity" ? "subjects" : "documents"]);
   return {
     ...(project !== null && { project: look(OPS.projectStanding, { project }) }),
+    zone: look(OPS.teamZone, {}),
     all: look(OPS.registers, { which: "all", after: pageAt(memory.listedOn), limit: MANY }),
     imports: each(
       refreshed(
@@ -183,12 +195,18 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
 export const registerIn = ({ all }: RegistersView["readings"], id: string | null): Register | null =>
   all.is === "read" ? (all.value.items.find(({ register }) => register === id) ?? null) : null;
 
+/** When a register held was last read; or that nothing read of it has come to its end yet. */
+export const lastReadSaid = (at: { readonly charAt: unknown } | null): View =>
+  at === null
+    ? said("screen.registers.read-not-ended")
+    : together(said("screen.registers.read-on"), space, moment(asText(at)));
+
 /** A figure, with how it was come by; or that it can't be told, and why. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const figureSaid = (given: Figure, of: Phrase): View =>
   given.figure === null
-    ? together(said(of), called(": "), undetermined(said(codeWord("registers", given.why))))
-    : together(said(of), called(": "), figure(given.figure), called(", "), said(codeWord("registers", given.how)));
+    ? together(said(of), called(": "), undetermined(said(codeWord("register-list", given.why))))
+    : together(said(of), called(": "), figure(given.figure), called(", "), said(codeWord("register-list", given.how)));
 
 // ---- which rows ----
 
