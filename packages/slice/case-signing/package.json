@@ -74,6 +74,7 @@
     "@civicsmith/slice-network": "workspace:*",
     "@civicsmith/slice-public-read": "workspace:*",
     "@civicsmith/slice-reevaluation": "workspace:*",
+    "@civicsmith/slice-register-list": "workspace:*",
     "@civicsmith/slice-registers": "workspace:*",
     "@civicsmith/slice-renditions": "workspace:*",
     "@civicsmith/slice-review-copies": "workspace:*",
@@ -98,6 +99,7 @@
     "@civicsmith/world-drafts": "workspace:*",
     "@civicsmith/world-published": "workspace:*",
     "@civicsmith/world-stances": "workspace:*",
+    "@civicsmith/world-standing-acts": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",
     "@types/node": "^22",
     "typescript": "7.1.2"

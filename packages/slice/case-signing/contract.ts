@@ -589,9 +589,9 @@ export const goOnPublishing: Op<
 
 /** How long an edition is tried for, from when it was signed: while its files are carried and its signer comes back to
  *  go on; while something it needs can't be asked or read, as a file store, whether its check is held, or a part of
- *  the record; or while a file it carries is being destroyed with something deleted, or was destroyed after it was
- *  carried, which is then carried anew. Once they are over it is never published, by whatever call (rule: where a
- *  signing stands). What is found to have changed stops it at once. */
+ *  the record; or while a file it carries is being destroyed with a document deleted from what is published, or was
+ *  destroyed after it was carried, which is then carried anew. Once they are over it is never published, by whatever
+ *  call (rule: where a signing stands). What is found to have changed stops it at once. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const PUBLISHING_TRIED_HOURS: 24 = PUBLISHING_TRIED_HOURSImpl;
 /** It was not published within `PUBLISHING_TRIED_HOURS`: something needed could not be asked or read for that long, or
