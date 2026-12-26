@@ -166,6 +166,9 @@ export const ENGLISH_GRAMMAR: Grammar = {
   pointers: set("here next below above following first turning"),
   pointing: set("this that it these those there"),
   isAux: (word) => IS.has(word) || word === "be" || word === "been" || word === "being",
+  needsWhat: set(
+    "approved adopted bought built repaired hired sued appointed awarded inspected audited reviewed published rejected",
+  ),
   goesWith: (aux, word) =>
     /^(?:is|are|was|were|be|been|being|has|have|had|isn't|aren't|wasn't|weren't)$/u.test(aux) && !ONLY_PAST.has(word),
   isFinite: (word) => isPast(word) || NOW.has(word) || IS.has(word),
