@@ -46,6 +46,9 @@
       "path": "../../kernel/work"
     },
     {
+      "path": "../../slice/aspirations"
+    },
+    {
       "path": "../../slice/basis"
     },
     {
@@ -71,6 +74,9 @@
     },
     {
       "path": "../../slice/publication"
+    },
+    {
+      "path": "../../slice/reevaluation"
     },
     {
       "path": "../../slice/steps"

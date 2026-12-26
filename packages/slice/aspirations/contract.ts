@@ -589,10 +589,10 @@ export declare const registerOpenGaps: (aspiring: Aspiring, reader: OpenGapReade
  *  none ranks above another; a member's own never counts.
  *
  *  The composition root gives it, in each one's own shape, to every package that asks for an order of work: over a
- *  question to inquiry and steps, over a document to acquisition, over a watch's or a request's document to operations
- *  and over the body, standard, entity or policy followed to following, for each as well as over the act itself, the
- *  stronger answer standing, and as asked to bias. It waits for nothing. Internal: it applies no sight, orders work
- *  alone, and is told to nobody. */
+ *  question to inquiry and steps, over a document to acquisition, over a watch's or a request's document to
+ *  `slice/standing-acts` and over the body, standard, entity or policy followed to `slice/follow-readings`, for each as
+ *  well as over the act itself, the stronger answer standing, and as asked to bias and `slice/standing`. It waits for
+ *  nothing. Internal: it applies no sight, orders work alone, and is told to nobody. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:vzyb13 — Aspirations set priority and never filter evidence
 // canon:9f1kdg — There is no arbiter and no precedence among aspirations
@@ -641,13 +641,15 @@ export declare const aspirationWords: Op<
  *  leaving that the act was done, by whom and when, and a tombstone. An aspiration or a goal whose present words went
  *  has none until it is revised. While a litigation hold stands the confidential ground waits, and the other three go
  *  on: a hold on the project, where all that is named was done for one project, and otherwise any in the team. It asks
- *  for the password. Rung: terminal; it can never be undone. */
+ *  for the password. The reason is kept where nothing can cut it later, so one that begins with a web address is
+ *  `text_malformed`. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export declare const expungeFromAspirations: Op<
   { readonly acts: readonly string[]; readonly ground: AsData<ExpungeGround>; readonly reason: string },
   { readonly expunged: true },
