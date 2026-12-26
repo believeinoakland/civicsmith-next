@@ -6448,7 +6448,7 @@ export const SCREEN_WORDS = {
     en: "because what it rests on leaves the day open. The earliest and the latest day it may be:",
   },
   "screen.due-date.uncertain-receipt": {
-    en: "because it isn't certain on which day the office counts it as received, and each gives another day:",
+    en: "because it isn't certain from which day of receipt the time is counted, and each gives another day:",
   },
   "screen.due-date.uncertain-span": {
     en: "because what it is counted from is not known to the day. The earliest and the latest day it may be:",
