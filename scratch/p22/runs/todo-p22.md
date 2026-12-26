@@ -36,3 +36,7 @@
 - 871: its late commits (b9f7806ae, ba1326916) read by me, sound; merged.sh runs, closes nqry8tjqm,nh3fz228s,nzga4vztz. The cure (868 point 5) is mended in it.
 - 871 (C) MERGED.
 - D: 875 MERGED, nv5kt4fz5 closed. Raised a flaw on checkAnswer (a part told alone passes where no list knows the taking back): before six-10; offered to Port B.
+- H (874) on main; build cache mended (877): merge main into every branch before its next ci. Port B has net9gvh81, tools/build-cache, n41ymbjzx (slice/content, maybe intake/text, slice/find): touch none. K, J, L wait for I alone now.
+- STARTED build2-w14-litigation-holds (on case-preparation joined and w14-action).
+- Items: 868..873 = PRs 869,871,873,874,875,877; NEXT FREE 874. M also gets say-m.txt (blind read of 871 late commits + a case for curesWorked). RULE for landings: no known flaw under "left open" in a description: mend first or show that it is none.
+- B: written, checked, 3 of 5 findings mended (24ed7702f); 2 need substrate/organisations (n3bnaecag, added to) and nhekq2s1j (substrate/norms). STARTED small-p22-o on the same branch claude/sm-22-b: both, and determinations; then success-records lands with claude/sm-22-b. SAYs for J and K: say-j.txt, say-k.txt.

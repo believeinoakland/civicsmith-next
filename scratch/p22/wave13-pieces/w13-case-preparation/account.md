@@ -1,6 +1,6 @@
 # w13-case-preparation, both parts: done, and the landing waits for claude/w13-case-checks
 
-Branch claude/w13-case-preparation, local at 6b43315b7, **not pushed** (origin has 18f292a86); no pull request. In it: main to 873 (0f8cf2e6e, slice/determinations included) and claude/w13-case-checks at 6bc6539d3. It lands after that branch; what its blind check still changes is merged in first.
+Branch claude/w13-case-preparation, local at 57c4f6fa1, **not pushed** (origin has 18f292a86); no pull request. In it: main to 873 (0f8cf2e6e, slice/determinations included) and claude/w13-case-checks at 6bc6539d3. It lands after that branch; what its blind check still changes is merged in first.
 
 **Done.** Every item of slice/case-preparation's contract is bound, nothing is left declared.
 - Part 1: tables, states, `stateOf`, checking, preparing, settling, ending, closing, the consumer.
@@ -14,7 +14,7 @@ Branch claude/w13-case-preparation, local at 6b43315b7, **not pushed** (origin h
 - edge/words: causes are led to `case-checks.cause`; test/read.ts lists `not_held` for slice/determinations (this package has its own words for it); a second listing of slice/case-checks in package.json is out.
 - Conflicts settled by hand: compose.ts and own.ts (both sides kept, checking before preparing), pnpm-lock.yaml (made anew by pnpm), tools/world-stances/src/reevaluating.ts (case-checks' version, one starter each for docket, signing and import). This package's tests take `docketSigningOf` from there.
 
-**Checked.** `pnpm check` of slice/case-preparation, slice/network, app/plane and edge/words passes, and Biome on them. On the way: one case of holding.test.ts met the storage timeout under load, passed alone, then in the whole; edge/words failed once on `not_held`, mended. After the last pass one comment line of app/plane's compose.ts was reworded. Dependents are left to ci.
+**Checked.** `pnpm check` of slice/case-preparation, slice/network, app/plane and edge/words passes, and Biome on them. On the way: one case of holding.test.ts met the storage timeout under load in two of the full runs, so its forty days now pass in parts of five, with nothing less asserted; edge/words failed once on `not_held`, mended. One case is new: a text kept under a hold goes once a comment it quotes was expunged. Dependents are left to ci.
 
 **Contract changes.**
 - slice/case-preparation: one passage of prose (the order of preparing: judged in one turn, then one transaction). Must act: none.
@@ -37,6 +37,6 @@ Branch claude/w13-case-preparation, local at 6b43315b7, **not pushed** (origin h
 - the last judging stands right before the recording transaction, not in it (part 1).
 - `contribute` and `activeMember` of the start are unused.
 
-**Not tested here:** that a comment's expunging clears a text kept under a hold (slice/case-checks tests that it is told; here only the evidence's is); that `readOwedFile` never gives a real member's original (a digest not listed is refused, which is tested; that none is listed is slice/case-evidence's promise); `heldCasesOf` with a real determination.
+**Not tested here:** that `readOwedFile` never gives a real member's original (a digest not listed is refused, which is tested; that none is listed is slice/case-evidence's promise); `heldCasesOf` with a real determination.
 
 **For Bob:** nothing.

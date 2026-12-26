@@ -2,7 +2,11 @@
 
 Branch claude/w12-projects, pushed. In it since c45df1b5: the merge of main with 847, 850, 853, 859 and 860 (d98a6ed9e); 5ef9a0d05, an amount outside a need's bounds and the two cases that waited for main; and ddfc1667f, step 4b, **which the blind check reads too**: `NotBrought.stayed` (flaw `n7frxafb7`), in slice/project-stances (`contract.ts`, `src/joined.ts`), slice/project-journal (`contract.ts`, `src/bringing.ts`), slice/projects (`startFrom`, `src/begin.ts`) and edge/words. The unit's page (docs/engineering/slices/port/owed/w12-projects.md) is up to date.
 
-## Checked
+## After the first fixer (a24ea1beb)
+H1 whole and H2-1 are fixed (account.md says how); H2-4, H2-7 and H2-A1 with them, and H2-5 for the money facts, not for the legs of an evidence need (src/progress.ts, `evidenceRead`, `from`). The next fixer has H2-2, H2-3, the rest of H2-5, H2-6, H2-8 to H2-15.
+Know: `sourcesNamed` takes the sights by which an amount is judged; an act on a life has `ends` and `landed` in place of `lifecycle`; `lifeTold` says what the history tells (for H2-10: which closing stands). Notice raised: n3nxbtj6b on substrate/calendar, which stays open.
+
+## Checked, before that
 The type checks of the five packages pass. `pnpm check` of slice/projects, slice/project-stances, slice/project-journal, edge/words and app/plane ran once, at a load of 26: 23 test files failed, 22 by "storage operation exceeded timeout" and edge/words' `bound` for `StayedBehind`, which wasn't listed yet (now in its test/read.ts). Each of the 23 then passed alone. Since those passes ran outside `pnpm check`, its cache doesn't hold the five whole suites as passed.
 
 ## Still owed, by others; none of it blocks the landing
