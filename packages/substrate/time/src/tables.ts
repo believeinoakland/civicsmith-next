@@ -105,7 +105,7 @@ export const EVENT = table(
  *  the source's system and key, the testimony's author and basis, the date a source row or a testimony states (value,
  *  precision, zone; a dated fact's date is read from the fact, never copied), its directness and grade (as JSON),
  *  the document its dated fact was read from, which stays when a purge takes the fact (`null` where it did before that
- *  was kept), the bound its passage went unchecked at, or `null`, who held it and when. */
+ *  was kept) or an expunging does, which leaves neither the fact's id nor more of the passage than its document, the bound its passage went unchecked at, or `null`, who held it and when. */
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 export const ATTESTATION = table(
   "attestation",
@@ -162,7 +162,7 @@ export const PASSAGE_ON = table(
 
 /** Each document the record holds no more by an expunging, while time's rows of it stand: what rests on it counts for
  *  nobody, as though a purge had taken it, and what that moved has been told. `again_at` is when removing its rows is next
- *  tried; the mark goes with them. */
+ *  tried; the mark goes with them, by an expunging too. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const GONE = table(
   "gone_document",

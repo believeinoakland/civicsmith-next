@@ -8,10 +8,8 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHistory, type CascadePosition, cascadesSetOff, purgedBundle } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { askHold, expunge, sql, type Transaction, transact } from "@civicsmith/kernel-store";
-import type { EventId } from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
-import { rebuildWhen } from "./events.ts";
-import { markGone, settlePurged, takenByPurge } from "./moved.ts";
+import { settleGone } from "./moved.ts";
 import { accept, must } from "./outcome.ts";
 import { text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
@@ -47,18 +45,6 @@ function heldOf(tx: Transaction, documents: readonly string[]): readonly string[
   ).map((row) => text(row.document));
 }
 
-/** A copy taken before the expunging was told of brings no row for a passage of the document, which is held no more:
- *  puts each back, and the whens as they were, so that what the expunging moved is told there too. */
-function asItStood(state: TimeState, tx: Transaction, document: string): void {
-  const missing = runIn(
-    tx,
-    sql`SELECT id, event FROM ${ATTESTATION} WHERE json_extract(passage, '$.document') = ${document} AND passage IS NOT NULL AND event IS NOT NULL AND id NOT IN (SELECT attestation FROM ${PASSAGE_ON} WHERE document = ${document})`,
-  );
-  for (const { id } of missing)
-    runIn(tx, sql`INSERT INTO ${PASSAGE_ON} (attestation, document) VALUES (${text(id)}, ${document})`);
-  for (const event of new Set(missing.map((row) => text(row.event) as EventId))) rebuildWhen(state, tx, event);
-}
-
 /** Reads the feed on from where it was read to, marks each document deleted since of which time holds anything, and tells
  *  of what each took, a page of the feed a transaction. */
 // canon:tnxf4b — The removal of cited material is never silent
@@ -77,9 +63,7 @@ function readDeletions(state: TimeState, ctx: CallContext): void {
     must(
       transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
         const documents = heldOf(tx, deleted);
-        for (const document of documents) asItStood(state, tx, document);
-        markGone(state, tx, documents);
-        if (documents.length > 0) settlePurged(state, tx, ctx, takenByPurge(state, tx));
+        if (documents.length > 0) settleGone(state, tx, ctx, documents);
         runIn(
           tx,
           sql`INSERT INTO ${DELETIONS_READ} (one, position) VALUES (1, ${next}) ON CONFLICT (one) DO UPDATE SET position = excluded.position`,
@@ -92,11 +76,13 @@ function readDeletions(state: TimeState, ctx: CallContext): void {
   }
 }
 
-/** Takes the document's words, and where they stood, out of the rows that stay. An attestation keeps which document its
- *  passage was of: without it, it would be seen again through a dated fact of another. What it stated in the document's
- *  words, a place and a vote, goes; and so does a proposal that cites the document, but for who decided it, when, and as
- *  what, where somebody did. */
+/** Takes the document's words, and where they stood, out of the rows that stay. An attestation keeps which documents it
+ *  rested on, by which it stays hidden, and neither the passage nor its dated fact's id, a digest of what the fact said.
+ *  What it stated in the document's words, a place and a vote, goes. Of a proposal, what was proposed and what a member
+ *  took up in its place each go where that cites the document itself: one not decided goes whole, and one decided keeps
+ *  who decided it, when, and as what. */
 // canon:2fvj3r — Expunging
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 function takeWords(tx: Transaction, document: string): void {
   const resting = canonicalJson(
     runIn(
@@ -116,24 +102,37 @@ function takeWords(tx: Transaction, document: string): void {
     tx,
     sql`UPDATE ${ATTESTATION} SET passage = json_object('document', ${document}), unchecked = NULL WHERE json_extract(passage, '$.document') = ${document} AND passage IS NOT NULL`,
   );
-  const citing = canonicalJson(
-    runIn(
-      tx,
-      sql`SELECT DISTINCT p.id FROM ${PROPOSAL} p JOIN json_tree(json_array(json(p.proposal), json(p.uptake))) t WHERE t.key = 'document' AND t.atom = ${document}`,
-    ).map((row) => text(row.id)),
+  runIn(
+    tx,
+    sql`UPDATE ${ATTESTATION} SET dated_fact = NULL WHERE dated_fact IN (SELECT id FROM ${DATED_FACT} WHERE document = ${document})`,
   );
   runIn(
     tx,
-    sql`DELETE FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND id IN (SELECT value FROM json_each(${citing}))`,
+    sql`UPDATE ${PROPOSAL} SET made = NULL WHERE made IN (SELECT id FROM ${DATED_FACT} WHERE document = ${document})`,
+  );
+  const citing = runIn(
+    tx,
+    sql`SELECT DISTINCT p.id, t.fullkey LIKE '$[0]%' AS proposed FROM ${PROPOSAL} p JOIN json_tree(json_array(json(p.proposal), json(p.uptake))) t WHERE t.key = 'document' AND t.atom = ${document}`,
+  );
+  const citedIn = (proposed: 0 | 1) =>
+    canonicalJson(citing.filter((row) => Number(row.proposed) === proposed).map((row) => text(row.id)));
+  runIn(
+    tx,
+    sql`DELETE FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND id IN (SELECT value FROM json_each(${citedIn(1)}))`,
   );
   runIn(
     tx,
-    sql`UPDATE ${PROPOSAL} SET proposal = 'null', uptake = json_remove(uptake, '$.content'), unchecked = NULL WHERE id IN (SELECT value FROM json_each(${citing}))`,
+    sql`UPDATE ${PROPOSAL} SET proposal = 'null', unchecked = NULL WHERE id IN (SELECT value FROM json_each(${citedIn(1)}))`,
+  );
+  runIn(
+    tx,
+    sql`UPDATE ${PROPOSAL} SET uptake = json_remove(uptake, '$.content') WHERE id IN (SELECT value FROM json_each(${citedIn(0)}))`,
   );
 }
 
-/** Removes what time holds of one document expunged, leaving a tombstone for each table that held rows of it; or, where a
- *  hold placed since keeps it, or the record doesn't tell the ground yet, leaves the mark, to be tried again a day later. */
+/** Removes what time holds of one document expunged, leaving a tombstone for each table that held rows of it, the mark's
+ *  own among them, which stands for what other rows held of it; or, where a hold placed since keeps it, or the record
+ *  doesn't tell the ground yet, leaves the mark, to be tried again a day later. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -150,11 +149,10 @@ async function remove(state: TimeState, ctx: CallContext, document: Id<string>):
           return accept(true);
         }
         takeWords(tx, document);
-        for (const table of [DATED_FACT, EARNED, STALE, DRAWN_FOR, PASSAGE_ON]) {
+        for (const table of [DATED_FACT, EARNED, STALE, DRAWN_FOR, PASSAGE_ON, GONE]) {
           const gone = expunge(tx, table, { document }, act.ground, act.by, hold);
           if (!gone.ok && gone.code !== "nothing_to_expunge") must(gone, "an expunging of a document's rows");
         }
-        runIn(tx, sql`DELETE FROM ${GONE} WHERE document = ${document}`);
         return accept(true);
       }),
       "the removal of what is held of an expunged document",

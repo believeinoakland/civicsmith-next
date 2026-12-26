@@ -241,20 +241,33 @@ const takenAmong = (tx: Transaction, asked: string): readonly Taken[] =>
     ),
   );
 
-/** The documents they rest on that were expunged and are not marked yet: held by the record no more, and not purged. */
+/** The documents they rest on that were expunged and are not marked yet: held by the record no more, and not purged. A
+ *  passage is read from its attestation, since a copy put back has no row under a document that is held no more. */
 const goneAmong = (state: TimeState, tx: Transaction, asked: string): readonly string[] =>
   runIn(
     tx,
-    sql`SELECT f.document FROM ${ATTESTATION} a JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.id IN (SELECT value FROM json_each(${asked})) UNION SELECT document FROM ${PASSAGE_ON} WHERE attestation IN (SELECT value FROM json_each(${asked})) EXCEPT SELECT document FROM ${GONE}`,
+    sql`SELECT f.document FROM ${ATTESTATION} a JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.id IN (SELECT value FROM json_each(${asked})) UNION SELECT json_extract(passage, '$.document') FROM ${ATTESTATION} WHERE id IN (SELECT value FROM json_each(${asked})) AND json_type(passage, '$.extent') IS NOT NULL EXCEPT SELECT document FROM ${GONE}`,
   )
     .map((row) => text(row.document))
     .filter((document) => !state.sees(NO_SIGHT, document) && !purgedBundle(state.record, document as Id<string>));
 
-/** Marks documents as expunged, so that nothing resting on them counts from here on, their rows to be removed at once.
- *  Whoever marks one settles in the same transaction what that took (`takenByPurge`). */
-export function markGone(state: TimeState, tx: Transaction, documents: readonly string[]): void {
+/** Marks documents as expunged, so that nothing resting on them counts from here on, their rows to be removed at once, and
+ *  tells of what that moved. A copy taken before that was told brings no row for a passage of one, which the record holds
+ *  no more: each is put back first, and the whens as they were, so that it is told there too. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function settleGone(state: TimeState, tx: Transaction, ctx: CallContext, documents: readonly string[]): void {
+  const missing = runIn(
+    tx,
+    sql`SELECT a.id, a.event, d.value AS document FROM json_each(${canonicalJson(documents)}) d JOIN ${ATTESTATION} a ON json_extract(a.passage, '$.document') = d.value AND a.passage IS NOT NULL WHERE a.event IS NOT NULL AND a.id NOT IN (SELECT attestation FROM ${PASSAGE_ON})`,
+  );
+  // Rebuilding a when would lose what a purge left stale in it untold.
+  if (missing.length > 0) settlePurged(state, tx, ctx, takenByPurge(state, tx));
+  for (const { id, document } of missing)
+    runIn(tx, sql`INSERT INTO ${PASSAGE_ON} (attestation, document) VALUES (${text(id)}, ${text(document)})`);
+  for (const event of new Set(missing.map((row) => text(row.event) as EventId))) rebuildWhen(state, tx, event);
   for (const document of documents)
     runIn(tx, sql`INSERT INTO ${GONE} (document, again_at) VALUES (${document}, ${state.now()})`);
+  settlePurged(state, tx, ctx, takenByPurge(state, tx));
 }
 
 /** Before an act on an event whose when or status a purge or an expunging left stale, tells of what that moved, so that it
@@ -263,8 +276,8 @@ export function markGone(state: TimeState, tx: Transaction, documents: readonly 
 export function settleFirst(state: TimeState, tx: Transaction, ctx: CallContext, event: EventId): void {
   const asked = askedOf(tx, event);
   const gone = goneAmong(state, tx, asked);
-  markGone(state, tx, gone);
-  settlePurged(state, tx, ctx, gone.length === 0 ? takenAmong(tx, asked) : takenByPurge(state, tx));
+  if (gone.length === 0) settlePurged(state, tx, ctx, takenAmong(tx, asked));
+  else settleGone(state, tx, ctx, gone);
 }
 
 /** Rebuilds each when that a purge left stale by the attestations given, and sets off the cascade over every event whose

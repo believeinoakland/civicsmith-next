@@ -2,9 +2,11 @@
 // until the rebuild on the scheduler's alarm derives them again and sets off the cascade over each moved date. One
 // expunged moves the same dates, told as soon as the alarm fires, and time's rows of it go by an expunging of their own.
 import assert from "node:assert/strict";
-import { tombstones } from "@civicsmith/kernel-store";
+import * as kernelStore from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
 import {
+  acceptTimeProposal,
   addParticipant,
   attest,
   attestationSeen,
@@ -20,6 +22,7 @@ import {
   setStatus,
   splitEvent,
   TIME_PACKAGE,
+  timeRebuild,
   whoWasSent,
 } from "../../contract.ts";
 import {
@@ -44,6 +47,18 @@ import {
   world,
   wrote,
 } from "./support.ts";
+
+/** The tables of time's in which a text stands anywhere. */
+const standing = (s: DurableObjectState, text: string) =>
+  s.storage.sql
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%substrate%time%'")
+    .toArray()
+    .map(({ name }) => String(name))
+    .filter((name) => JSON.stringify(s.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(text));
+
+/** The tombstones that time left. */
+const left = (s: DurableObjectState) =>
+  kernelStore.tombstones(heldApart(s), 0, 100).tombstones.filter(({ owner }) => owner === TIME_PACKAGE.name);
 
 export const Cases = casesObject({
   // canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
@@ -199,18 +214,13 @@ export const Cases = casesObject({
           ...{ kind: "meeting", status: "scheduled", concerns: [], within: null, where: { stated: "Canal Room" } },
           attestation: { datedFact: fact, passage },
         });
-      const first = await heldFrom((await datedFact(w, facts, "2026-11-05")).id, onPage(facts, 7));
+      const fact = (await datedFact(w, facts, "2026-11-05")).id;
+      const first = await heldFrom(fact, onPage(facts, 7));
       const second = await heldFrom((await datedFact(w, other, "2026-11-06")).id, onPage(words, 8));
       await wrote(w, attest, { event: second.id, attestation: testimony("I was there.", "2026-11-02") });
       const proposal = { datedFact: { passage: onPage(words, 9), kind: "meeting", value: "2026-11-07" } };
       value(await act(w, proposeToTime, { request: requestId(1), proposal }, w.ctx.assistant));
-      /** The tables of time's in which a text stands anywhere. */
-      const standsIn = (text: string) =>
-        s.storage.sql
-          .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%substrate%time%'")
-          .toArray()
-          .map(({ name }) => String(name))
-          .filter((name) => JSON.stringify(s.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(text));
+      const standsIn = (text: string) => standing(s, text);
       for (const text of ["Canal Room", "page 7", "page 8", "page 9", "2026-11-05", "2026-11-07"])
         assert.notDeepEqual(standsIn(text), [], text);
       const before = cascadesFed(w).length;
@@ -230,7 +240,7 @@ export const Cases = casesObject({
       assert.deepEqual(cascadesFed(w).slice(before), told.slice(0, 1), "what the expunging moved is told first");
       await fireOnce(w);
       assert.deepEqual(cascadesFed(w).slice(before), told);
-      assert.deepEqual([standsIn("page 7"), standsIn("2026-11-05")], [[], []]);
+      assert.deepEqual(["page 7", "2026-11-05", fact].map(standsIn), [[], [], []], "nor the fact's id, a digest of it");
       assert.deepEqual(
         [gone, unseen].map((id) => attestationSeen(w.time, w.ctx.ann, id)),
         [false, false],
@@ -251,12 +261,81 @@ export const Cases = casesObject({
       assert.equal(attestationSeen(w.time, w.ctx.ann, unseen), false, "its fact stands in another document");
       assert.equal(value(await act(w, readEvent, { event: second.id })).when?.value, "2026-11-02");
       assert.deepEqual(cascadesFed(w).slice(before), told, "each is told once");
-      const left = tombstones(heldApart(s), 0, 100).tombstones.filter(({ owner }) => owner === TIME_PACKAGE.name);
       assert.deepEqual(
-        [...new Set(left.map(({ key, ground, by }) => [key.document, ground.ground, by].join(" ")))],
+        [...new Set(left(s).map(({ key, ground, by }) => [key.document, ground.ground, by].join(" ")))],
         [`${facts} unlawful_to_hold ${w.ctx.admin.caller}`, `${words} confidential ${w.ctx.admin.caller}`],
       );
     },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  "of a decided proposal an expunging takes only what cites the document itself, and leaves its tombstone": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [gone, stands] = [document(w), document(w)];
+    const taken = async (proposed: string, content: string) => {
+      const dated = (on: string) => ({ datedFact: { passage: onPage(on, 4), kind: "meeting", value: "2026-11-07" } });
+      const given = { request: requestId(1), proposal: dated(proposed) };
+      const { proposal } = value(await act(w, proposeToTime, given, w.ctx.assistant));
+      await wrote(w, acceptTimeProposal, { proposal, taken: { uptake: "edited", content: dated(content) } });
+      return () =>
+        s.storage.sql
+          .exec(`SELECT * FROM "${standing(s, proposal).find((name) => name.endsWith("proposal"))}"`)
+          .toArray()
+          .filter(({ id }) => id === proposal)
+          .map((row) => [row.proposal, row.uptake].map((part) => String(part).includes("page 4")));
+    };
+    const first = await taken(gone, stands);
+    await expungeDocument(w, gone, { ground: "unlawful_to_hold" });
+    await fireOnce(w);
+    assert.deepEqual(first(), [[false, true]]);
+    assert.deepEqual(
+      left(s).map(({ key }) => key.document),
+      [gone],
+      "though no row stood under the document",
+    );
+
+    const other = document(w);
+    const second = await taken(stands, other);
+    await expungeDocument(w, other, { ground: "unlawful_to_hold" });
+    await fireOnce(w);
+    assert.deepEqual(second(), [[true, false]]);
+  },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "in a copy taken before an expunging was told of, an act tells of every date it moved": async (s) => {
+    const old = await world(s);
+    const [facts, words, other] = [document(old), document(old), document(old)];
+    const heldFrom = async (document: string, passage: unknown) => {
+      const { id } = await wrote(old, holdEvent, {
+        ...{ kind: "meeting", status: "scheduled", concerns: [], within: null, where: null },
+        attestation: { datedFact: (await datedFact(old, document, "2026-11-05")).id, passage },
+      });
+      await wrote(old, attest, { event: id, attestation: testimony("I was there.", "2026-11-02") });
+      return id;
+    };
+    const byFact = await heldFrom(facts, null);
+    const byPassage = await heldFrom(other, whole(facts));
+    const byWords = await heldFrom(other, whole(words));
+    for (const document of [facts, words]) await expungeDocument(old, document, { ground: "unlawful_to_hold" });
+    const copy = takeCopy(kernelStore, s, old.store, TIME_PACKAGE.name);
+    await s.storage.deleteAll();
+    const w = await world(s);
+    putBack(kernelStore, w.store, TIME_PACKAGE.name, copy);
+    rebuilt(timeRebuild(w.time));
+
+    const before = cascadesFed(w).length;
+    const told = () =>
+      cascadesFed(w)
+        .slice(before)
+        .map(([, event]) => event);
+    await wrote(w, attest, { event: byFact, attestation: testimony("So was I.") });
+    assert.deepEqual(told().toSorted(), [byFact, byPassage].toSorted());
+    await wrote(w, attest, { event: byWords, attestation: testimony("So was I.") });
+    await fireOnce(w);
+    assert.deepEqual(told().toSorted(), [byFact, byPassage, byWords].toSorted(), "each is told once");
+  },
 
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:p80hn5 — A fact from a public document follows that document's visibility
