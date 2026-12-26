@@ -1138,8 +1138,9 @@ export type OfficeWords =
   | { readonly passage: null; readonly words: string };
 /** What the record holds of one leg that bears on an office, for a question what it holds of the legs beneath: the offices
  *  it finds, none twice, among them public bodies, which owe duties as offices do, and bodies of which nobody has said
- *  whether they are public, by which not all is told; what says what one had to do; what says what one did; what bears on whether the rule applied, such as an amount and its limit; and whether
- *  all of it could be told. It says nothing of what the call may not see. */
+ *  whether they are public, by which not all is told; what says what one had to do; what says what one did; what bears
+ *  on whether the rule applied, such as an amount and its limit; and whether all of it could be told. It says nothing
+ *  of what the call may not see. */
 // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
 // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
 export type OfficeFound = {

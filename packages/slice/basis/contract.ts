@@ -1,10 +1,10 @@
 // The contract of `slice/basis`: what a claim rests on, as data, and the one arithmetic that says what it is worth.
 // The eight kinds of leg and their form; roles, axes and grounds; a version of a basis and its composition; how they
 // are written in a question's document, read back and checked; the forms of a falsifier and of the answer whether a
-// conclusion is a finding against an office; whether grounds share an origin, and which legs are independent evidence; and the versioned grading method, with the recompute a stranger's
-// checker runs over the facts a case file states. Pure: no storage, no clock, no words. A package that holds the record
-// resolves each leg against it and hands the facts in; the method here is the only place they are combined, so a grade
-// recomputes the same with no store.
+// conclusion is a finding against an office; whether grounds share an origin, and which legs are independent evidence;
+// and the versioned grading method, with the recompute a stranger's checker runs over the facts a case file states.
+// Pure: no storage, no clock, no words. A package that holds the record resolves each leg against it and hands the facts
+// in; the method here is the only place they are combined, so a grade recomputes the same with no store.
 
 import type { ContentAddress, PortionPath } from "@civicsmith/found-passages";
 import type {
