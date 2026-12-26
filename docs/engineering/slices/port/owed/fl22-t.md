@@ -16,10 +16,6 @@ Mends the flaw notice `nr107z9pb` (`contactFinder` of `found/jurisdictions`), fo
 
 - `found/jurisdictions` `contactFinder`: a person's number written with no sign at all, "612 345 678" or "12 34 56 78", stays readable, so it is published where no member notices it, against `vkn739`. By its digits alone it can't be told from figures: question `qa6bjj7rd` asks Bob what is done with it, and it is built as recommended there. **No fault any more:** Bob decided on 26 December 2026 that such a number stays readable where nobody has said what it is (item [881](../../../../harvest/rulings/881.md), "As recommended."), and `vkn739` says so. "mob. 612 345 678" is found since [`flb2-p`](flb2-p.md). What stands beside such digits and isn't read as a sign, for it is as often said of other things, is in the contract: "work 612 345 678", "612 345 678 home", "Pat Lee no. 612 345 678", "M0612345678".
 
-## Owed by others
-
-- `slice/renditions` `PrintedDetail`: its comment says that a number whose digits run together isn't taken for one. `contactFinder` finds "5105550100", and now "0612345678". The comment alone is to be mended.
-
 ## Must act
 
 - `found/jurisdictions` `contactFinder` -> none: more is found, by the one rule that `contactCutter` and every user go by already.

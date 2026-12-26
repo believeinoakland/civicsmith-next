@@ -1,5 +1,5 @@
-// The slots the composition root fills at startup: who may see each kind of act, what each channel of a level knows of,
-// and what could now be read better.
+// The slots the composition root fills at startup: who may see each kind of act, what of a document is kept
+// inside the team, what each channel of a level knows of, and what could now be read better.
 import { parseSearchLevel, type SearchLevel } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { ActReader } from "@civicsmith/kernel-provenance";
@@ -12,6 +12,8 @@ import type {
   FrontierChannel,
   FrontierSource,
   FrontierSourceRegistered,
+  KeptReader,
+  KeptReaderRegistered,
   Looks,
   RepairReader,
   RepairReaderRegistered,
@@ -37,6 +39,13 @@ export function registerEntityReader(looks: Looks, reader: EntityReader): Outcom
   const state = LooksState.of(looks);
   if (state.entities !== null) return refuse("entity_reader_registered");
   state.entities = reader;
+  return accept(true);
+}
+
+export function registerKeptReader(looks: Looks, reader: KeptReader): Outcome<true, KeptReaderRegistered> {
+  const state = LooksState.of(looks);
+  if (state.kept !== null) return refuse("kept_reader_registered");
+  state.kept = reader;
   return accept(true);
 }
 

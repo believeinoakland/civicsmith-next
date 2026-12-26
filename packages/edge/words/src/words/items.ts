@@ -54,7 +54,7 @@ export const ITEMS = {
       stake_changed: "What your team has at stake in this has changed.",
       conflict_moved: "Something in the record now contradicts this case, or a contradiction it states has changed.",
       calculation_changed: "A calculation in this case has changed, or a check of one.",
-      standard_changed: "A rule this case states is held otherwise now.",
+      standard_changed: "A rule this case states is held otherwise now, or one was found in a document of it.",
       register_changed: "A row of a public register that this case states has changed.",
       actions_changed: "What your team did toward others has changed since this case was prepared.",
       determination_changed: "What your team determined, or what came of it, has changed since this case was prepared.",
@@ -494,6 +494,13 @@ export const ITEMS = {
         "An action rests on a determination that reads undetermined now. Look at it before anything more is sent.",
       basis_superseded: "An action rests on a determination, and a later one has taken its place since.",
       breach_not_found: "An action says that a rule was broken, and a determination it rests on no longer finds that.",
+    },
+  },
+  escalation_stage_proposed: {
+    name: "A next stage proposed",
+    says: {
+      stage_proposed:
+        "The escalation with {office} may move on to its next stage, by what the record holds now. Move it on, or say why not.",
     },
   },
   determination_undetermined: {

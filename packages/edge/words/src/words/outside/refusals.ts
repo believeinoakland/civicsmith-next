@@ -350,6 +350,9 @@ export const REFUSED_WORDS = {
   "refusal.fact.file": "File",
   "refusal.fact.index": "Piece",
   "refusal.fact.state": "How it stands",
+  "refusal.fact.stage": "Stage",
+  "refusal.fact.lacks": "Still wanted",
+  "refusal.fact.consequences": "What the breach did",
   "refusal.fact.ground": "Reasons",
   "refusal.fact.side": "Which of the two",
   "refusal.fact.respect": "How they may differ",
@@ -368,7 +371,6 @@ export const REFUSED_WORDS = {
   "refusal.fact.status": "The site's answer, by its number",
   "refusal.fact.at": "When",
   "refusal.fact.progression": "Progression",
-  "refusal.fact.stage": "Stage",
   "refusal.fact.entity": "Person, body or place",
   // What a page or a search of the web met.
   "refusal.fact.host": "Site",

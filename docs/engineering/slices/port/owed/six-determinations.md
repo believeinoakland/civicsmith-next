@@ -58,17 +58,8 @@ Written to its contract, by [`six-determinations-contracts.md`](six-determinatio
 
 ## Owes
 
-- `app/plane`: `HeldCases` stands in for "no case was ever prepared", since `slice/case-preparation` has no code: whichever lands its code gives `heldFindings`, `heldStateOf` and `heldMovedAfter` there (`heldCases` in `src/compose.ts`).
-- `app/plane`: a source of `registerRemovedUnderHold` from `determinationsExpungedUnderHold`, with `over`, once `slice/litigation-holds` has its code.
-- `app/plane`: `registerDeterminations` of `slice/case-checks` and `registerOwnActs` are `slice/success-records`'.
 - `slice/restore`'s test starts nothing for this package: it lists what a copy brings back of the packages that rebuild a table, and this one rebuilds none.
 - `substrate/analysis`: the comment of `calculationForCase` adds "and `slice/determinations`, for a figure", with its next change.
-
-## Owed by others
-
-- `slice/determinations`, `nscep1k0p`: nothing here tells that what a live determination says has changed (the act's day, or why a norm binds). `claude/dt-1` mends it with a mark beside each answer of `determinationsOnFindings` and `outcomeStands`, and lands with the code of `slice/success-records`, the one package that asks them.
-- `slice/import` (`n0cd7hk4d`) and `substrate/norm-binding` (`nehfdky7q`): what that mark needs of them. Nothing here turns on either before it.
-- Mended beneath since this was written: a breach whose act was put off and set back between two rounds is told, since every act that moves an event's date sets off the record's cascade (`n10tfk990`, 853).
 
 ## Contract changed
 
