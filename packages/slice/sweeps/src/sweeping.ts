@@ -2,6 +2,7 @@
 
 import type { InformationId } from "@civicsmith/intake-capture";
 import { keepBrowser } from "@civicsmith/intake-fetch";
+import { keptFrom } from "@civicsmith/intake-text";
 import type { CapabilityMissing, NotAnOwner, NotASession, NotJoined } from "@civicsmith/kernel-authority";
 import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -283,15 +284,20 @@ export async function sweepRuns(
   return accept({ ...page, paused: pauseNow(state) });
 }
 
-/** The document that a link was passed over for, while the call may see it. */
+/** The document that a link was passed over for, while the call may see it; without its words where any of its text is
+ *  kept from the call, for only the words were kept with the link, and not where they stand. */
 // canon:m3nb22 — A count is a disclosure
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 const heldFor = (
   state: SweepsState,
   ctx: CallContext,
+  keptIn: ReturnType<typeof keptFrom>,
   document: InformationId | null,
   later: SettledSo | null,
-): LinkPassed["held"] =>
-  document !== null && later !== null && seesDocument(state, ctx, document) ? { document, ...later } : null;
+): LinkPassed["held"] => {
+  if (document === null || later === null || !seesDocument(state, ctx, document)) return null;
+  return { document, ...later, ...(keptIn(document) === null ? {} : { words: null }) };
+};
 
 // canon:1g9bz7 — What a sweep's run does
 export async function sweepPassedOver(
@@ -307,6 +313,7 @@ export async function sweepPassedOver(
   const rows = state.rows(
     sql`SELECT place, address, page, why, document, later FROM ${RUN_LINK} WHERE sweep = ${sweep} AND n = ${run} AND state = 'skipped' AND place > ${from} ORDER BY place LIMIT 201`,
   );
+  const keptIn = keptFrom(state.given.text, ctx);
   const page = pageOf(
     rows,
     limit,
@@ -314,7 +321,7 @@ export async function sweepPassedOver(
       address: String(address),
       from: String(carried),
       why: String(why) as LinkSkipped,
-      held: heldFor(state, ctx, textOrNull<InformationId>(document), jsonOrNull<SettledSo>(later)),
+      held: heldFor(state, ctx, keptIn, textOrNull<InformationId>(document), jsonOrNull<SettledSo>(later)),
     }),
     ({ place }) => String(place),
   );

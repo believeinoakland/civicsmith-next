@@ -1462,7 +1462,9 @@ export const RENDERING_RECORDS: 1000 = RENDERING_RECORDSImpl;
 /** What a rendering withholds of a record, since it may be a home: a party or a place held only in a document's words,
  *  or a parcel; or a line's title that holds a digit, since a document may word an address or phone number into it; or,
  *  for the same reason, a source's words on how settled a fact's figure is, where they hold a digit: the standing itself
- *  and the passage the words stand in are rendered. */
+ *  and the passage the words stand in are rendered. Such words are withheld with their passage too where they lie in a
+ *  text kept inside the team and no member's own session asks for the part. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type RenderingWithheld = "party_in_words" | "place_in_words" | "parcel" | "title_in_words" | "standing_in_words";
 

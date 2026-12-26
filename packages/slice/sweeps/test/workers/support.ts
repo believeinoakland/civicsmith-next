@@ -289,6 +289,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     /** What each project's standing is, `null` for one that cannot be told. */
     standing: new Map<string, "open" | "closed" | "deactivated" | null>(),
     serves: new Map<string, "objective_gap" | "aspiration">(),
+    /** The documents whose text is kept inside the team. */
+    kept: new Set<string>(),
     zone: "America/Los_Angeles" as string | null,
     hold: false as boolean | null,
     /** What one bundle, or the `whole` store, is answered instead. */
@@ -705,6 +707,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     view: () => view,
     contribute,
     position,
+    kept: () => (document) => (here.kept.has(document) ? () => true : null),
     clock,
     randomness,
   });
@@ -773,6 +776,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     gathering,
     reviewing,
     withholding,
+    text,
     safety,
     provenance,
     looks,

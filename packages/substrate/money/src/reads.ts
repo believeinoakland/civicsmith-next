@@ -25,9 +25,10 @@ import {
   parseFactsFromPassage,
   parseMoneyOf,
 } from "./declare.ts";
-import { factSeen, factView, figureOf, seenRow, withdrawnOf } from "./facts.ts";
+import { factSeen, factView, figureOf, isUnquoted, seenRow, withdrawnOf } from "./facts.ts";
 import { Figures, figuresSaid, mayBeOneAmong, mayBeOneOfAll } from "./figures.ts";
 import { refused } from "./judge.ts";
+import { digitsOf, unwritten } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isUndetermined, readPeriod, rowNow, rowUndetermined, spanOf } from "./period.ts";
 import { idText, json, LIST_MAX, pageLimit, passage, text, textOrNull } from "./shapes.ts";
@@ -248,8 +249,8 @@ function sideLabel(party: Party): SideLabel {
   if (!party.stated) return { stated: false };
   const entity = party.entity ?? party.fund ?? party.account;
   if (entity !== null) return { stated: true, entity };
-  // A side that names no entity was refused unless it holds one of these.
-  return { stated: true, asWritten: party.asWritten ?? party.identifier?.value ?? "" };
+  // A side that names no entity was refused unless it holds one of these, which may be kept from the call.
+  return { stated: true, asWritten: party.asWritten ?? party.identifier?.value ?? null };
 }
 
 /** What a short name of each fact named is made of, or `null` for an id of none the call may see. */
@@ -267,20 +268,24 @@ export async function factLabelsOfRun(
     args.value.ids.map((id) => {
       const row = seenRow(state, ctx, id);
       if (row === null) return { id, label: null };
+      const isKept = isUnquoted(state, ctx, row);
+      const side = (party: Party) => sideLabel(isKept ? unwritten(party) : party);
+      const figure = figureOf(row);
       return {
         id,
         label: {
           // Every figure is held with the text it was read from.
-          figure: figureOf(row).asRead ?? "",
+          figure: isKept ? digitsOf(figure) : (figure.asRead ?? ""),
           currency: text(row.currency),
           kind: text(row.kind) as FactLabel["kind"],
           phase: text(row.phase) as FactLabel["phase"],
           stage: textOrNull(row.stage) as FactLabel["stage"],
           standing: standingOf(state, ctx, row).standing,
-          payer: sideLabel(json<Party>(row.payer)),
-          payee: sideLabel(json<Party>(row.payee)),
+          payer: side(json<Party>(row.payer)),
+          payee: side(json<Party>(row.payee)),
           period: json<AccountingPeriod>(row.period),
           withdrawn: withdrawnOf(state, text(row.id)) !== null,
+          ...(isKept ? { membersOnly: true as const } : {}),
         },
       };
     }),
@@ -292,10 +297,11 @@ export function factOfRun(
   state: MoneyState,
   ctx: CallContext,
   id: unknown,
+  words?: "all",
 ): Outcome<MoneyFact, "arguments_malformed" | "fact_unknown"> {
   if (idText(id) === null) return refuse("arguments_malformed");
   const row = seenRow(state, ctx, id);
-  return row === null ? refuse("fact_unknown") : accept(factView(state, ctx, row));
+  return row === null ? refuse("fact_unknown") : accept(factView(state, ctx, row, words));
 }
 
 /** The standing facts naming an entity on a side, oldest period first, after the one named, for the packages above. */

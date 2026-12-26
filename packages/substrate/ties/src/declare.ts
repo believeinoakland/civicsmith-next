@@ -475,7 +475,7 @@ export const readTheme: Op<
 // The scheduler's class is admitted as well: a package that reads the same for everybody reads by its context.
 export const connectionsOf: Op<
   ConnectionsOfArgs,
-  Page<Connection> & { readonly truncated: boolean },
+  Page<Connection> & { readonly truncated: boolean; readonly membersOnly?: true },
   ArgumentsMalformed | EndUnknown | PositionMalformed,
   "look"
 > = lookOp("connections_of", parseConnectionsOf, ["interface", "assistant", "scheduler"]);

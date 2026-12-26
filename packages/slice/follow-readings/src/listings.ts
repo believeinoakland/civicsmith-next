@@ -4,6 +4,7 @@ import { pageBounds, readListing } from "@civicsmith/found-html-capture";
 import { documentsAt } from "@civicsmith/intake-capture";
 import { readPublicAddress } from "@civicsmith/intake-fetch";
 import { heldLater } from "@civicsmith/intake-gathering";
+import { keptFrom } from "@civicsmith/intake-text";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
@@ -184,7 +185,14 @@ export async function entriesRun(state: State, ctx: CallContext, { follow, which
     page.push({ entry, held });
   }
   const words = new Map<string, ReadonlyMap<number, string | null>>();
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  const keptIn = keptFrom(state.given.text, ctx);
+  let isLeftOut = false;
   for (const listing of new Set(page.map(({ entry }) => entry.listing))) {
+    if (keptIn(listing) !== null) {
+      isLeftOut = true;
+      continue;
+    }
     const read = await whileReadable(() => listingOf(state, ctx, reads, follow, listing));
     // The words of a page that is out of use for now are told once it is back.
     words.set(
@@ -199,5 +207,6 @@ export async function entriesRun(state: State, ctx: CallContext, { follow, which
     const later = held === null && said !== null ? await heldLater(state.given.gathering, ctx, said) : null;
     items.push({ ...told, words: said, held, later });
   }
-  return accept({ items, next, paused: pauseNow(state) });
+  const told = { items, next, paused: pauseNow(state) };
+  return accept(isLeftOut ? { ...told, membersOnly: true as const } : told);
 }
