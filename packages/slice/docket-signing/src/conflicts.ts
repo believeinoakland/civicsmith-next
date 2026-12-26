@@ -5,14 +5,16 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CaseMoment } from "@civicsmith/slice-case-facts";
 import {
+  type ConflictGone,
   type ContradictionChanged,
   type ContradictionPosition,
+  conflictsGone,
   conflictsToDisclose,
   contradictionsChangedAfter,
   type Side,
   type ToDisclose,
 } from "@civicsmith/slice-contradiction";
-import { docketEntryAt, type EditionRef } from "@civicsmith/slice-public-docket";
+import { docketEntryAt, type EditionRef, putBackAt } from "@civicsmith/slice-public-docket";
 import { findingAt, type PublishedEdition, publishedEdition } from "@civicsmith/slice-publication";
 import {
   type Conflict,
@@ -40,8 +42,16 @@ const KEPT_AS = "contradictions";
 type Stood = "stands" | "resolved" | "not";
 const stoodAs = ({ weight, state }: Pick<ContradictionChanged, "weight" | "state">): Stood =>
   state === "resolved" ? "resolved" : weight === "duty" ? "stands" : "not";
-/** One change of a conflict: when it was, and how the conflict stood when the change was read, which may be later. */
-type Change = { readonly candidate: string; readonly stood: Stood; readonly at: Instant; readonly read: Instant };
+/** One change of a conflict, by its place in the feed: when the conflict was raised, when the change was, and how the
+ *  conflict stood when it was read, which may be later. */
+type Change = {
+  readonly n: ContradictionPosition;
+  readonly candidate: string;
+  readonly stood: Stood;
+  readonly raised: Instant;
+  readonly at: Instant;
+  readonly read: Instant;
+};
 
 /** Every change the feed holds after a position. */
 function* changesAfter(state: State, from: ContradictionPosition | null): Generator<ContradictionChanged> {
@@ -79,7 +89,7 @@ export function conflictsToKeep(state: State): { readonly keepIn: (tx: Transacti
         const { a, b } = sidesOf(one);
         runIn(
           tx,
-          sql`INSERT INTO ${CONFLICTS} (n, candidate, a, b, in_a, in_b, stood, at, read_at) VALUES (${one.position}, ${one.candidate}, ${a.key}, ${b.key}, ${a.in.join(" ")}, ${b.in.join(" ")}, ${stoodAs(one)}, ${one.at}, ${now}) ON CONFLICT (n) DO NOTHING`,
+          sql`INSERT INTO ${CONFLICTS} (n, candidate, a, b, in_a, in_b, stood, raised, at, read_at) VALUES (${one.position}, ${one.candidate}, ${a.key}, ${b.key}, ${a.in.join(" ")}, ${b.in.join(" ")}, ${stoodAs(one)}, ${one.raised}, ${one.at}, ${now}) ON CONFLICT (n) DO NOTHING`,
         );
       }
       return String(last);
@@ -92,12 +102,18 @@ export const CONFLICTS_READ = KEPT_AS;
 export class Standings {
   readonly #state: State;
   readonly #since: readonly (Change & Sides)[];
+  /** When the copy this is was put back, before which nothing is known of how a conflict stood; `null` for no copy. */
+  readonly #putBack: Instant | null;
+  #gone: readonly ConflictGone[] | null = null;
   constructor(state: State) {
     this.#state = state;
+    this.#putBack = putBackAt(state.given.publicDocket);
     const read = state.instant();
     this.#since = [...changesAfter(state, readTo(state))].map((one) => ({
       ...sidesOf(one),
+      n: one.position,
       stood: stoodAs(one),
+      raised: one.raised,
       at: one.at,
       read,
     }));
@@ -105,10 +121,12 @@ export class Standings {
   /** The changes of a conflict, the first first. */
   #of(candidate: string): readonly Change[] {
     const kept = this.#state
-      .rows(sql`SELECT stood, at, read_at FROM ${CONFLICTS} WHERE candidate = ${candidate} ORDER BY n`)
+      .rows(sql`SELECT n, stood, raised, at, read_at FROM ${CONFLICTS} WHERE candidate = ${candidate} ORDER BY n`)
       .map((row: Row) => ({
+        n: Number(row.n) as ContradictionPosition,
         candidate,
         stood: String(row.stood) as Stood,
+        raised: String(row.raised) as Instant,
         at: String(row.at) as Instant,
         read: String(row.read_at) as Instant,
       }));
@@ -141,17 +159,41 @@ export class Standings {
       ...this.#since.filter(({ a, b }) => isMet(a) || isMet(b)),
     ];
   }
+  /** The conflicts that may have stood between two instants and of which nothing is known here, each by a name of its
+   *  own: those that were purged or expunged before all that was told of them was read; and, of a time before this copy
+   *  was put back, whichever there were, of which `one` disclosure may be. */
+  unknownIn(one: number, from: Instant, to: Instant): readonly string[] {
+    this.#gone ??= conflictsGone(
+      this.#state.given.contradictions,
+      new Set([
+        ...this.#state.rows(sql`SELECT n FROM ${CONFLICTS}`).map((row) => Number(row.n) as ContradictionPosition),
+        ...this.#since.map(({ n }) => n),
+      ]),
+    );
+    const gone = this.#gone.flatMap(({ raised, went }, i) =>
+      compareInstants(raised, to) <= 0 && (went === null || compareInstants(went, from) > 0) ? [`gone ${i}`] : [],
+    );
+    const isBefore = this.#putBack !== null && compareInstants(from, this.#putBack) <= 0;
+    return isBefore ? [...gone, `before the copy ${one}`] : gone;
+  }
   /** Whether a conflict stood after each of its changes until the next: `null` where that can't be told, since a later
-   *  change had come before this one was read, or since it was resolved nobody knows how. `isOwed` is whether it is to
+   *  change had come before this one was read, since it was resolved nobody knows how, or since it was raised before
+   *  this copy was put back, for the time before the first change heard of here. `isOwed` is whether it is to
    *  be disclosed now, `null` where that wasn't asked. */
   #spells(candidate: string, isOwed: boolean | null) {
     const changes = this.#of(candidate);
-    return changes.map((one, i) => {
+    const [first] = changes;
+    // One that nothing was heard of here stood already as the copy was put back.
+    if (first === undefined) return [{ from: instantAt(0, "millisecond"), to: null, stood: null }];
+    const isOlder = this.#putBack !== null && compareInstants(first.raised, this.#putBack) <= 0;
+    const before = isOlder ? [{ from: first.raised, to: first.at, stood: null }] : [];
+    const known = changes.map((one, i) => {
       const next = changes[i + 1];
       const isKnown = next === undefined || compareInstants(next.at, one.read) > 0;
       const stood = one.stood === "resolved" ? (next === undefined ? isOwed : null) : one.stood === "stands";
       return { from: one.at, to: next?.at ?? null, stood: isKnown ? stood : null };
     });
+    return [...before, ...known];
   }
   /** Since when a conflict that is to be disclosed has stood without a break, as far as that can be told. */
   since(candidate: string): Instant | null {
@@ -259,7 +301,8 @@ async function readTold(
 }
 /** What an edition discloses of a finding's conflicts: those it certainly does, and all that one of its disclosures may be
  *  of. A disclosure may be of any conflict that stood, or may have, as it was acknowledged, one settled since among them,
- *  unless the words of a side, or where the edition cites it, say otherwise. One whose two sides' words it doesn't state
+ *  unless the words of a side, or where the edition cites it, say otherwise; and of one of which nothing is known here,
+ *  whatever it states. One whose two sides' words it doesn't state
  *  counts only where it is known to have stood as the edition was signed. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
@@ -308,10 +351,11 @@ function disclosedByEdition(
         ],
       };
     });
-    return stated.map((one) => {
+    return stated.map((one, i) => {
       const { may, whole } = meaningOf(document, held, one, [...known, ...others]);
       const when = acknowledgedIn(one.acknowledged.at, edition);
-      return { may: may.filter((of) => stoodIn(of, when) !== false), whole };
+      const stood = may.filter((of) => stoodIn(of, when) !== false);
+      return { may: [...stood, ...standings.unknownIn(i, ...when)], whole };
     });
   };
   const all = meant(null);

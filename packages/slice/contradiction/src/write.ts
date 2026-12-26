@@ -4,13 +4,22 @@ import { canonicalJson, type Id, type Instant, type Sha256Hex } from "@civicsmit
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CandidateId, Evidence, JudgmentLabel, Respect, Side, SideName } from "../contract.ts";
-import { type Candidate, candidateHeld, type Joining, type Said, standingOf, stoodOn } from "./candidate.ts";
+import {
+  type Candidate,
+  candidateHeld,
+  isNoConflict,
+  type Joining,
+  type Said,
+  seesWhole,
+  standingOf,
+  stoodOn,
+} from "./candidate.ts";
 import { CANDIDATE_ID, drawn } from "./ids.ts";
 import { must } from "./outcome.ts";
 import { kindOf, pairKey, questionIn, sideKey } from "./sides.ts";
 import { Eyes } from "./sight.ts";
 import { type ContradictionState, nextPosition, runIn } from "./state.ts";
-import { ACT, CANDIDATE, CHANGED, EVIDENCE, OF_ONE, RUN, SIDE, STANDS_ON, WORDS } from "./tables.ts";
+import { ACT, CANDIDATE, CHANGED, EVIDENCE, LOST, OF_ONE, RUN, SIDE, STANDS_ON, WORDS } from "./tables.ts";
 import { plain } from "./values.ts";
 import type { Did } from "./ways.ts";
 
@@ -43,7 +52,9 @@ export function lookAgain(eyes: Eyes, tx: Transaction, candidates: readonly stri
       sql`UPDATE ${CANDIDATE} SET held_a = ${now.a ? 1 : 0}, held_b = ${now.b ? 1 : 0}, looked = ${state.now()} WHERE candidate = ${id}`,
     );
     const { told } = one;
-    if (now.a !== told.a || now.b !== told.b || standingOf(eyes, one).state !== told.state) tell(state, tx, id);
+    const isMoved = now.a !== told.a || now.b !== told.b || standingOf(eyes, one).state !== told.state;
+    // Of one whose side was purged or expunged nothing is told, so its last change stays one that a reader could read.
+    if (isMoved && seesWhole(Eyes.whole(state), one)) tell(state, tx, id);
   }
 }
 export type Wrote = { readonly words: string | null; readonly a?: string | null; readonly b?: string | null };
@@ -177,8 +188,18 @@ export function openToAll(tx: Transaction, one: Candidate): void {
   );
 }
 
+/** Keeps that a conflict which everybody could be told of goes, before its rows do. */
+export function noteLost(state: ContradictionState, tx: Transaction, id: string): void {
+  const one = candidateHeld(state, id);
+  if (one === null || one.hides || isNoConflict(one)) return;
+  runIn(
+    tx,
+    sql`INSERT INTO ${LOST} (raised, went, last) SELECT ${one.at}, ${state.instant()}, max(position) FROM ${CHANGED} WHERE candidate = ${id}`,
+  );
+}
 /** Removes a candidate whole, once something it stood on was purged. */
 // canon:a19qth — Purge clears declared tables only, and names the store it clears
-export function removeCandidate(tx: Transaction, id: string): void {
+export function removeCandidate(state: ContradictionState, tx: Transaction, id: string): void {
+  noteLost(state, tx, id);
   for (const table of OF_ONE) runIn(tx, sql`DELETE FROM ${table} WHERE candidate = ${id}`);
 }

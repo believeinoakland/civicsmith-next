@@ -314,7 +314,9 @@ export const registerLateDisclosures: (
  *    not be read then stays owed. A disclosure of the edition counts for a conflict only where it can be told that it
  *    is of that one, and, where it states no other side, that this stood as the edition was signed, not as it was
  *    published. Where it can't, as where it may be of another in the same words, one settled since among them, each
- *    that it may be of is owed, and `mayBeDisclosed` says so. `mayBeDisclosed` goes by what the owner may be told: of a
+ *    that it may be of is owed, and `mayBeDisclosed` says so; so too where it may be of one that was purged or expunged
+ *    before this package had read of it, or, of what was acknowledged before a copy of the team was put back, of one
+ *    that the copy doesn't tell of. `mayBeDisclosed` goes by what the owner may be told: of a
  *    conflict whose other side they may not see, or that was settled, only that it is there. So one may be owed to them
  *    that an owner who sees more is not told of. For those whose other side they may not see it is `true` where it is so
  *    of all. `otherLimited`: the owner sees the other side and not every member may, so that the entry says that the

@@ -51,7 +51,7 @@ import {
   WORDS,
 } from "./tables.ts";
 import { idOf, json, limitOf, textOrNull } from "./values.ts";
-import { lookAgain, openToAll, tell, writeAct } from "./write.ts";
+import { lookAgain, noteLost, openToAll, tell, writeAct } from "./write.ts";
 
 type GroundRefused = GroundIncomplete | C.DemandKindUnlisted;
 /** Why a ground is none the record knows. */
@@ -360,6 +360,7 @@ function forget(
 ): Judged<true, HoldInPlace | HoldUnknown | GroundIncomplete> {
   const { tx } = clearing;
   for (const candidate of candidatesOn(state, document)) {
+    noteLost(state, tx, candidate);
     for (const table of OF_ONE) {
       const cleared = clear(clearing, table, { candidate });
       if (!cleared.ok) return cleared;

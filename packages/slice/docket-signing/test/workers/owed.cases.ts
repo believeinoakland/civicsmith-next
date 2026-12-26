@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
+import { purge } from "@civicsmith/kernel-store";
 import { flagCandidate, sayOneIsWrong } from "@civicsmith/slice-contradiction-acts";
-import { publicDocketRebuild } from "@civicsmith/slice-public-docket";
+import { type EditionRef, publicDocketRebuild } from "@civicsmith/slice-public-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, TIPS, value } from "@civicsmith/world-docket";
 import { type About, publish, published } from "@civicsmith/world-docket/cases";
@@ -15,7 +16,17 @@ import {
   undisclosedOf,
   withdrawEditions,
 } from "../../contract.ts";
-import { codesTold, inConflict, placed, prepared, preparedAndSigned, standing, stoppedAt, told } from "./support.ts";
+import {
+  stated as claimed,
+  codesTold,
+  inConflict,
+  placed,
+  prepared,
+  preparedAndSigned,
+  standing,
+  stoppedAt,
+  told,
+} from "./support.ts";
 import { type World, world } from "./world.ts";
 
 const HOUR = 3_600_000;
@@ -315,6 +326,45 @@ export const Cases = casesObject({
       assert.deepEqual(await undisclosed(elsewhere), surely, "what is cited is a claim it rests on, in the same words");
       const said = (await told(w, "bo")).filter((one) => one.subject.id === once.case).map((one) => one.summary.code);
       assert.deepEqual(said.sort(), ["contradiction_found", "contradiction_unsure"]);
+    },
+
+  // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a conflict that an edition may disclose is told where another was purged before it was read of, and not by one acknowledged since":
+    async (state, env) => {
+      const w = await world(state, env);
+      const other = "The lease was put to a vote";
+      const finding = await w.claimed("lease", "The lease was approved without a vote", "The Board approved it.\n");
+      const { candidate } = await inConflict(w, finding.question, other);
+      const publishing = () => {
+        const at = new Date(w.clock.now()).toISOString().replace(/\.\d+Z/, "Z");
+        const own = { to: "finding", finding: "lease" };
+        const sides = [finding.claim, other].map((says) => ({ at: own, says }));
+        const stated = { findings: ["lease"], acknowledged: { by: { level: "team" }, at }, publisherSays: null };
+        w.clock.advance(HOUR);
+        const over = () => ({ contradictions: [{ ...stated, standing: "in_tension", sides }] }) as never;
+        return publish(w, { project: TIPS, findings: [finding], over });
+      };
+      const undisclosed = async (edition: EditionRef) =>
+        (await undisclosedOf(w.signing, edition, finding.question as never, null)).conflicts.map((one) => [
+          one.candidate,
+          one.mayBeDisclosed,
+        ]);
+      const before = await publishing();
+      w.clock.advance(HOUR);
+      const b = { claim: await claimed(w, "The Board never met") };
+      const a = { claim: { question: finding.question, version: "first" } };
+      // Nothing fires between the raising and the purge, so nobody here read of it.
+      const unread = await w.done("ann", flagCandidate, { a, b, reason: "Both can't be so." });
+      const meanwhile = await publishing();
+      assert.deepEqual(await undisclosed(meanwhile), [[unread.candidate, false]]);
+      value(await purge(w.store, "oakland-team" as never, { form: "bundle", bundle: b.claim.question } as never));
+      assert.deepEqual(await undisclosed(meanwhile), [[candidate, true]], "from the moment it is gone");
+      await w.settle();
+      w.clock.advance(HOUR);
+      const since = await publishing();
+      assert.deepEqual(await undisclosed(meanwhile), [[candidate, true]]);
+      assert.deepEqual([await undisclosed(before), await undisclosed(since)], [[], []], "it stood at neither");
     },
 
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks

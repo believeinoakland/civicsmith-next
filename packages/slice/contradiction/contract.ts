@@ -114,6 +114,7 @@ import {
 } from "./src/disclosing.ts";
 import { contradictionsExpungedUnderHold as contradictionsExpungedUnderHoldImpl } from "./src/expunge.ts";
 import {
+  conflictsGone as conflictsGoneImpl,
   contradictionsChangedAfter as contradictionsChangedAfterImpl,
   restingReader as restingReaderImpl,
 } from "./src/handle.ts";
@@ -1396,7 +1397,7 @@ export type ContradictionPosition = Branded<number, "ContradictionPosition">;
 /** Something that changed between two sides: the candidate; both sides, and whether each is held still; the documents an
  *  amount was read from (`readFrom`), by which whoever cites a passage rests on it, several where its table was declared
  *  from several, and none for any other side; its weight and where it stands now, as the whole record has it; the side
- *  found wrong, or `null`; and when. */
+ *  found wrong, or `null`; when the candidate was raised; and when this changed. */
 // canon:1z5vwa — A stale mark moves nothing by itself; findings resting on that side get a re-evaluation notice
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 export type ContradictionChanged = {
@@ -1409,6 +1410,7 @@ export type ContradictionChanged = {
   readonly weight: Weight;
   readonly state: CandidateState;
   readonly stale: SideName | null;
+  readonly raised: Instant;
   readonly at: Instant;
 };
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the changes since, in
@@ -1427,6 +1429,23 @@ export const contradictionsChangedAfter: (
   limit: number,
 ) => { readonly changes: readonly ContradictionChanged[]; readonly next: ContradictionPosition | null } =
   contradictionsChangedAfterImpl;
+
+/** A conflict of which nothing can be told any more: when it was raised, and when it was removed, `null` where that
+ *  waits. */
+// canon:a19qth — Purge clears declared tables only, and names the store it clears
+export type ConflictGone = { readonly raised: Instant; readonly went: Instant | null };
+/** Takes the handle and the position of every change of `contradictionsChangedAfter` that the caller has read, and
+ *  returns each conflict that went since what a side is of was purged or expunged, and whose last change is none of
+ *  these: so the caller may not know that there was one, or how it stood. Which it was, or between what, is not told,
+ *  and is kept nowhere; it may have been one that no case had to disclose. One that `contradictionsChangedAfter` never
+ *  tells is left out. In a copy put back it says nothing of what went before. Internal: that something was purged is
+ *  told to nobody. */
+// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+// canon:a19qth — Purge clears declared tables only, and names the store it clears
+export const conflictsGone: (
+  contradictions: Contradictions,
+  read: ReadonlySet<ContradictionPosition>,
+) => readonly ConflictGone[] = conflictsGoneImpl;
 
 /** Takes the handle, and returns the reader `intake/review` asks whether a document is contested
  *  (`registerContested`): whether a passage of it, or an amount read from one, is a side of a conflict that a member
