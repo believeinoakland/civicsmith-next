@@ -26,3 +26,15 @@
 - 18:35 904 on main. NEXT when a place is free and load < 10: one worker does flb2-foia.md's Must act on w14-action-keeping, then w14-action, then w14-action-dates (merging each into the next; ask for a reader after). say-m.txt brought in line.
 - 18:42 READY small-p23-e (nnp66pceb's second report: a sold standard's text in a case; norms + case-checks): start with BASE=origin/claude/sm-23-a (after its fixer) or main. Lands after sm-23-a, BEFORE case-signing (Arch). q0zry0zrk is replaced by another question on nh6ewp (unit B waits).
 - 18:45 L final at 54b2d9d30 (npgyc4c6c, n8zddmx2v met whole). A worker does 904's Must act on action-keeping, action, action-dates.
+- 18:50 counsel-packets DONE, waits for filings (dc4b8b9b7): python3 land.py six-pieces-5b-counsel-packets six-counsel-packets land. Starts next when there is room: FOIA worker; then small-p23-e.
+- 18:55 STARTED the FOIA worker on the three action branches; afterwards ONE blind reader over its commits.
+- 19:00 success-records = 912, in ci. sm-23-a CHECKED (9 mended), waits for 912: python3 land.py small-p23-a fl23-a land. STARTED small-p23-e on it.
+- 19:05 BOB: q8f71a654 "As recommended": the sent copy loses the passage too; a note "a passage was removed here" with the day in its place; a fingerprint of the original stays to prove a shown copy. When fl23-d's writer returns: patch small-p23-d.js (verify prompt) with this and resume wf_8b247757-74b.
+- BOB: qwwyn573a "As recommended": unit B (nnp66pceb first report) may begin once docs/engineering/slices/port/owed/904-against-an-office.md is on main (Arch).
+- 19:10 fl23-d written (6c0588921); its check restarted with q8f71a654 in it (patch-d.py).
+- 19:15 912 (success-records) on main; PORT #22 HAS ENDED. STARTED land-fl23-a. Next: M (small-p22-m) when a place is free; case-signing after sm-23-e.
+- Arch: action-keeping, then action go next; sm-23-a, sm-23-e, case-signing beside them as ready. nkx9tt3h6 (obligations) goes into M (say-m.txt).
+- 19:25 READY: small-p23-b1 (form, asking, citing), b2 (case-facts and users), then b3 (case-checks; after b1, b2, sm-23-e): item 904, due before the first installation; NOT before case-signing. NB small-p23-build.py rewrites all .json, never the running .js. Item 905: sent letters (xr88q9, ej45e4). Order of starts: M, then b1, b2.
+- 19:30 land-fl23-a again: 914 (ci failed) and 915 (conflict) hold nobody (rule now in later.md).
+- 19:35 the rule on what holds a unit back is in rule-land.txt, which start.py, land.py and pieces-on.py add to every landing.
+- 19:40 main fails slice/follow-readings 'more than a firing's work' until 918 (claude/sm-b2-host) is in: after it, merge main into any PR that failed on it.
