@@ -91,7 +91,7 @@ function forgetKept(state: State, tx: Transaction, document: string, going: Goin
   const kept = keptOfRow(row);
   const copy = ownCopyOf(state, tx, document);
   if (copy !== null) {
-    giveWayToMembers(tx, kept, copy, going);
+    giveWayToMembers(state, tx, kept, copy, going);
     noteChanged(tx, kept.register, going.at);
     bump(tx, kept.register, kept.part);
     return;

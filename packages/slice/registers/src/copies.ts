@@ -9,11 +9,12 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { dropTexts, loseTexts, noteEmptied } from "./barring.ts";
 import { putStream, streamOf } from "./filing.ts";
 import { apart, letGoFrom, unlessNamed } from "./keeping.ts";
+import { tiesTo } from "./kept.ts";
 import { AT_A_TIME, type Barring } from "./moving.ts";
 import { bumpAll, moveKept, noteChanged, runIn, type State } from "./state.ts";
 import { KEPT_FILE, LET_GO, TEXT } from "./tables.ts";
 import { cellsIn, type KeptRow, type TextRow, textsIn } from "./texts.ts";
-import { accept, digestOf, must, textIn, utf8 } from "./values.ts";
+import { accept, digestOf, jsonOf, must, textIn, utf8 } from "./values.ts";
 
 /** Lets a derived file go, once nothing names it. */
 export const letFileGo = (tx: Transaction, sha: string | null): void => {
@@ -56,8 +57,23 @@ export async function copyWithout(state: State, kept: KeptRow, texts: readonly T
   const put = await putStream(state.given.derived, sha256, whole());
   return put.ok ? sha256 : null;
 }
+/** From which documents the rows of a kept file came, as it is kept with the copy that takes its place. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+const cameOf = (state: State, { document }: KeptRow): string | null => {
+  const ties = document === null ? [] : (tiesTo(state, [document]).get(document) ?? []);
+  const came = new Set(ties.flatMap(({ way, other }) => (way === "register_part" ? [other] : [])));
+  return came.size === 0 ? null : jsonOf([...came]);
+};
 /** Has a copy made here stand in a kept file's place, with the rows left. */
-export function giveWay(tx: Transaction, kept: KeptRow, texts: readonly TextRow[], copy: string, sha: string): void {
+export function giveWay(
+  state: State,
+  tx: Transaction,
+  kept: KeptRow,
+  texts: readonly TextRow[],
+  copy: string,
+  sha: string,
+): void {
+  const came = cameOf(state, kept);
   letFileGo(tx, kept.sha256);
   letFileGo(tx, kept.searched);
   runIn(tx, sql`DELETE FROM ${LET_GO} WHERE sha256 = ${sha}`);
@@ -65,24 +81,29 @@ export function giveWay(tx: Transaction, kept: KeptRow, texts: readonly TextRow[
   for (const { line, bytes } of texts)
     runIn(tx, sql`UPDATE ${TEXT} SET begins = begins + ${blank - bytes} WHERE kept = ${kept.n} AND line > ${line}`);
   moveKept(tx, kept.n, "given_way");
-  runIn(tx, sql`UPDATE ${KEPT_FILE} SET document = ${copy}, sha256 = ${sha}, searched = NULL WHERE n = ${kept.n}`);
+  runIn(
+    tx,
+    sql`UPDATE ${KEPT_FILE} SET document = ${copy}, came_of = ${came}, sha256 = ${sha}, searched = NULL WHERE n = ${kept.n}`,
+  );
 }
 
 // ---- a member's own copy ----
 
 /** Has a member's own copy stand in the place of a kept file that is expunged; its rows wait until it is read. */
 export function giveWayToMembers(
+  state: State,
   tx: Transaction,
   kept: KeptRow,
   copy: string,
   why: NonNullable<KeptRow["redacted"]>,
 ): void {
+  const came = cameOf(state, kept);
   letFileGo(tx, kept.sha256);
   letFileGo(tx, kept.searched);
   moveKept(tx, kept.n, "given_way");
   runIn(
     tx,
-    sql`UPDATE ${KEPT_FILE} SET document = ${copy}, sha256 = NULL, searched = NULL, redacted = ${JSON.stringify(why)} WHERE n = ${kept.n}`,
+    sql`UPDATE ${KEPT_FILE} SET document = ${copy}, came_of = ${came}, sha256 = NULL, searched = NULL, redacted = ${JSON.stringify(why)} WHERE n = ${kept.n}`,
   );
 }
 /** Whether a member's copy stands somewhere whose bytes aren't known here yet. */

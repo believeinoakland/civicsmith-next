@@ -7,7 +7,7 @@ import { askHold } from "@civicsmith/kernel-store";
 import { contentOfDocument, readContent } from "@civicsmith/slice-content";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { bytesOf, HOUR, value, type World } from "@civicsmith/world";
+import { bytesOf, HOUR, keptOf as keptTextsOf, value, type World } from "@civicsmith/world";
 import {
   citeDifference,
   citeRow,
@@ -102,7 +102,7 @@ const ownCopy =
   async (...[state, env]: Parameters<typeof world>): Promise<void> => {
     const w = world(state, env);
     const read = await named(w);
-    const first = await reads(w, read, csv(ADA, BEN));
+    const first = await reads(w, read, csv(ADA, BEN), { document: await brought(w, csv(ADA, BEN)) });
     const places = rowPlaces(registersOf(w));
     const all = value(await places.cells(await w.as("bo"), documentOf(first) as never, 1, 9));
     const text = `${all.map((cells) => (cells[0] === "Ada Lane" ? ",," : cells.join(","))).join("\n")}\n\n`;
@@ -142,6 +142,19 @@ const ownCopy =
     );
     const coded = (await Promise.all(extracts)).map((one) => (one.ok ? one.value.cells[0]?.written : one.code));
     assert.deepEqual(coded, ["row_removed", "Ben Stone", "not_a_row"]);
+    // An entry on a line of the copy keeps that line alone, though the file it goes back to is held.
+    const isRemoved = (place: { readonly kind: string }) => "range" in place && String(place.range).endsWith("2");
+    keptTextsOf(w).texts = () => (one) => (one === approved.approved?.document ? isRemoved : null);
+    const ask = {
+      registers: [read.register],
+      filter: EVERY,
+      standing: false,
+      order: "as_filed",
+      after: null,
+      limit: 9,
+    };
+    assert.deepEqual(names((await w.done({ unsigned: "bo" }, searchRegisters, ask as never)).items), ["Ben Stone"]);
+    keptTextsOf(w).texts = () => () => null;
     assert.equal(countsOf(await reads(w, read, csv(ADA, BEN))).passedOver, 1);
   };
 

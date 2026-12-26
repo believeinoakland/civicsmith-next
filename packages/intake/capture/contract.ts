@@ -179,7 +179,6 @@ import {
   arrivalsOf as arrivalsOfImpl,
   arrivalsUntold as arrivalsUntoldImpl,
   broughtByMember as broughtByMemberImpl,
-  copiesOf as copiesOfImpl,
   documentsAt as documentsAtImpl,
   madeFrom as madeFromImpl,
   tiesOf as tiesOfImpl,
@@ -1438,9 +1437,10 @@ export const arrivalsOf: (capturing: Capturing, document: Id<string>) => readonl
  *  document so limited that gave way to a redacted copy of itself, whose bytes it did (`giveWayToCopy` of
  *  `intake/withholding`). One that brought in so not this document but an archive it was cut from, at any depth, is
  *  named as well, and still is once that archive is expunged. One of them that was expunged itself, as a document that
- *  gave way always is, is named still. Whoever takes the only arrival for the one that was meant asks this too, and
- *  tells of such a document to nobody who may not see it. Of an archive named here that was expunged, nothing says any
- *  longer whether it was the team's redacted copy. Internal: it applies no sight. */
+ *  gave way always is, is named still. Where there is any, `arrivalsOf` is not every way the bytes came: whoever takes
+ *  the only arrival for the one that was meant asks this too, and tells of such a document to nobody who may not see
+ *  it. Of an archive named here that was expunged, nothing says any longer whether it was the team's redacted copy.
+ *  Internal: it applies no sight. */
 // canon:d5fzkw — Source and disclosure
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const arrivalsUntold: (capturing: Capturing, document: Id<string>) => readonly InformationId[] =
@@ -1474,14 +1474,6 @@ export const tiesOf: (
   readonly way: "same_bytes" | "part" | ReturnType<typeof madeFrom>[number]["as"];
 }[] = tiesOfImpl;
 
-/** Takes the handle and a document, and returns the other documents held whose own file is the same bytes, in the order
- *  they came in, whether or not that file is sound or in use, or was ever read; none for a document that is not held,
- *  or that holds no bytes. A page or an archive that has the file in it is not one: `holdersOf` answers that too. It
- *  answers still while the document is being removed, when a `DocumentForgetter` of `intake/withholding` asks.
- *  Internal: it applies no sight, and what it tells is shown to nobody by itself. */
-// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export const copiesOf: (capturing: Capturing, document: Id<string>) => readonly InformationId[] = copiesOfImpl;
-
 /** What an arrival's name stands for: the document it was an arrival of; and the arrival, as `arrivalsOf` answers it,
  *  or `null` once that document was expunged. When it came, how, by whom, its note and its address went with the
  *  document, and only that it was an arrival of that document is left, with the year that its id shows. Whether the
@@ -1497,7 +1489,8 @@ export type ArrivalNamed = { readonly document: InformationId; readonly arrived:
  *  back each name answers as it did. It answers from the moment the arrival is filed, in that same transaction too, and
  *  still answers the arrival whole while its document is being removed, when a `DocumentForgetter` of
  *  `intake/withholding` asks. Internal: it applies no sight, and what it tells is shown to nobody by itself. For the
- *  packages that keep something of one sending. */
+ *  packages that keep something of one sending: `intake/inbox`, the item it came as; `intake/sources`, who gave it and
+ *  whether they withdrew it; and those above that keep which arrival they took. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:d5fzkw — Source and disclosure

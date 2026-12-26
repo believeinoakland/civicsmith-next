@@ -982,7 +982,9 @@ export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = s
  *    redacted copy goes by each file of the original that isn't in the copy as it was, and that by it, as it may be
  *    the same file covered. So it is of a page. Two pages or archives that have one file in common don't go by each
  *    other.
- *  All this holds once any of them is expunged, the original that gave way to its copy or one between two others.
+ *  All this holds once any of them is expunged, the original that gave way to its copy or one between two others, for a
+ *  text declared before that or after; and so it does in a team's copy put back. What the one that went was tied to
+ *  travels there sealed, with its key, in the part for administrators alone, and no answer tells of it.
  *
  *  What can't be known: that another file has the same text, which came from no document held, as a second download
  *  with a watermark of its own. It is read like any other until the text is declared from it too.
@@ -991,13 +993,10 @@ export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = s
  *  then, and in one captured later for as long as one of those is held. What of it is kept is still for what tells of
  *  kept texts (`KeptTexts`) to say, of the expunged document's id. Once an entry holds that id alone and no place in
  *  the document, each copy is kept whole, a place that a correction had opened too, until that says that nothing of
- *  the expunged document is kept. In a team's copy put back such a copy is kept whole, and no correction opens it,
- *  since no team's copy tells which document was expunged; so is each document that was kept, as one was expunged, by
- *  a line through that one alone, and what is declared later is not looked for past a document expunged before. Where
- *  no such copy is left as the same file comes again, the file isn't known for what it is, and is read like any other
- *  until the text is declared from it: to know it, the expunged document's digest would have to be kept, by which
- *  whoever has the file could show that the team had held it. A purge of one document tells nothing here, so what was
- *  known by that one alone is known no more.
+ *  the expunged document is kept. Where no such copy is left as the same file comes again, the file isn't known for what
+ *  it is, and is read like any other until the text is declared from it: to know it, the expunged document's digest
+ *  would have to be kept. A purge of one document tells nothing here, so what was known by that one alone is known no
+ *  more.
  *
  *  Every package that gives a call words of a document, by whatever read, asks it, and of the places those words are
  *  of: what is given for a place may be of a wider one (`PassagePart.place`), as a whole page's text for a part of the
@@ -1176,10 +1175,9 @@ export const readingsAfter: (
 /** Takes the handle, the open transaction of the package that expunges a document, which it joins, the document, the
  *  ground, the member and what the litigation hold's check answered of the document, and removes all that is held here
  *  of it, leaving a tombstone for each table: its text and that text's place in the index, and its readings past and
- *  present. Where a text kept inside the team was declared from it, or it was itself such a copy, the ids of the other
- *  held copies of its file, read or not, are written down first, with its own beside each, so that `keptFrom` keeps the
- *  text in them; and what it was made from, which files it named, and who has its bytes, by ids alone, so that the line
- *  it stood in holds. `startText` gives it to `registerDocumentForgetter` of `intake/withholding`, where a refusal is
+ *  present. Written down first is what only the document told of the line it stood in, by ids alone and sealed: what it
+ *  was made from, who has its bytes and which files it named, each by its way, so that `keptFrom` answers as before.
+ *  `startText` gives it to `registerDocumentForgetter` of `intake/withholding`, where a refusal is
  *  thrown, so that nothing is removed; `intake/interpretation` and `intake/acquisition` give their own, called in the
  *  same transaction. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

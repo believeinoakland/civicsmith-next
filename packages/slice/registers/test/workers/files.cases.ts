@@ -151,6 +151,35 @@ export const Cases = casesObject({
     assert.equal(await w.refused({ unsigned: "bo" }, searchRegisters, ask), "not_a_session");
   },
 
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a file read once more out of another document keeps its rows by each document that has it": async (state, env) => {
+    const w = world(state, env);
+    const keptTexts = keptTextsOf(w);
+    const read = await named(w);
+    const file = csv(ADA, BEN);
+    const first = await brought(w, "an archive with the file in it");
+    const second = await brought(w, "another with the same file");
+    const byItself = await brought(w, file);
+    const ofNames = (names: readonly string[]) => ({ ...EVERY, names }) as typeof EVERY;
+    const at = { on: "2024-01-01" };
+    await reads(w, read, file, { ...at, document: first, filter: ofNames(["Ada Lane"]) });
+    await reads(w, read, file, { ...at, document: second, filter: ofNames(["Ben Stone"]) });
+    const ask = {
+      registers: [read.register],
+      filter: EVERY,
+      standing: false,
+      order: "as_filed",
+      after: null,
+      limit: 9,
+    };
+    const byAnyone = () => w.done({ unsigned: "bo" }, searchRegisters, ask as never);
+    assert.equal((await byAnyone()).items.length, 2);
+    for (const one of [first, second, byItself]) {
+      keptTexts.texts = () => (document) => (document === one ? () => true : null);
+      assert.equal(await w.refused({ unsigned: "bo" }, searchRegisters, ask as never), "not_a_session");
+    }
+  },
+
   // canon:fnvpg0 — Two states of the same register data are both kept, in the order of their own dates
   "an earlier file takes its place in the middle, and moves nothing that is shown": async (state, env) => {
     const w = world(state, env);

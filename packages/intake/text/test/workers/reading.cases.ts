@@ -14,6 +14,7 @@ import {
   linesOf,
   passageText,
   readText,
+  TEXT_PACKAGE,
   textsHeld,
   type UnitShown,
   unitsNamed,
@@ -50,6 +51,12 @@ async function copies(...given: Parameters<typeof one>) {
   };
   return { w, project, other, readWhole, readBy };
 }
+
+/** The tables as a team's copy put back has them: those that never leave have no row there. */
+const putBack = (state: DurableObjectState): void => {
+  for (const { name, exportClass } of TEXT_PACKAGE.tables)
+    if (exportClass === "never") state.storage.sql.exec(`DELETE FROM corpus__intake_text__${name}`);
+};
 
 export const Cases = casesObject({
   // canon:9ckwj8 — Read a document's extracted text and ask for a re-read
@@ -257,16 +264,11 @@ export const Cases = casesObject({
       [await readBy("assistant", later), await readBy("ann", later)],
       ["not_a_session", ["zero", "one", false]],
     );
-    const marks = w.tombstones().filter(({ table }) => table.startsWith("kept_copy"));
-    assert.deepEqual(
-      marks.map(({ table, key }) => [table, key]),
-      ["kept_copy", "kept_copy_of"].map((table) => [table, { document: second }]),
-    );
-
-    // In a team's copy put back, which carries no row of this table, nobody can tell whose text it is.
-    state.storage.sql.exec("DELETE FROM corpus__intake_text__kept_copy_of");
-    w.here.kept.clear();
+    // So it is in a team's copy put back, and a correction opens it there too.
+    putBack(state);
     assert.equal(await readBy("assistant", later), "not_a_session");
+    w.here.kept.clear();
+    assert.deepEqual(await readBy("assistant", later), ["zero", "one", false]);
   },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -376,10 +378,12 @@ export const Cases = casesObject({
       w.here.kept.delete(limited);
       assert.deepEqual(await declared(limited, limited, last), ["by place", "whole"]);
       assert.deepEqual(await declared(last, limited), ["whole"]);
-      // A team's copy put back tells nothing of the line, and what was kept by it is kept whole.
-      for (const table of ["gone_line", "kept_copy_of"])
-        state.storage.sql.exec(`DELETE FROM corpus__intake_text__${table}`);
-      assert.deepEqual(await declared(others, last), ["whole"]);
+      // Whoever reads a team's copy finds no id there of what was removed, and once it is put back all is kept as it was.
+      const sealed = JSON.stringify([...state.storage.sql.exec("SELECT * FROM corpus__intake_text__gone_line")]);
+      assert.ok(sealed.length > 2 && ![made, open, limited, last].some((one) => sealed.includes(one)));
+      putBack(state);
+      assert.deepEqual(await declared(limited, limited, last), ["by place", "whole"]);
+      assert.deepEqual(await declared(others, last), ["open"]);
     },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -453,7 +457,32 @@ export const Cases = casesObject({
       await w.expunged(served);
       assert.deepEqual(await extents(beside, covered), ["whole", "whole"]);
 
-      // As many files as an archive holds, each marked for a team's copy put back, and none closed for their number.
+      // A part of a page goes: the page is kept by it, and its other part is not, in a team's copy put back as before.
+      const markup = "<!doctype html><title>t</title><p>a page with two parts";
+      const paged = await w.fetched(markup);
+      const [gone, other] = [
+        await w.partOfPage(paged, markup, "of a kind"),
+        await w.partOfPage(paged, markup, "of two"),
+      ];
+      const later = await w.redacted(paged, "<!doctype html><title>t</title><p>a page [removed]");
+      declare(gone);
+      await w.expunged(gone);
+      assert.deepEqual(await extents(paged, later, other), ["whole", "whole", "open"]);
+      putBack(state);
+      assert.deepEqual(await extents(paged, later, other), ["whole", "whole", "open"]);
+      w.here.kept.clear();
+      assert.deepEqual(await extents(paged, later, other), ["open", "open", "open"]);
+
+      // A text declared only after one between went is kept past it there too.
+      const [kept, between] = [await w.brought("a rule of a kind"), "a rule of [removed]"];
+      const went = await w.redacted(kept, between);
+      const past = await w.redacted(went, "a [removed] of [removed]");
+      await w.expunged(went);
+      putBack(state);
+      declare(kept);
+      assert.deepEqual(await extents(kept, past), ["by place", "whole"]);
+
+      // As many files as an archive holds, and none closed for their number.
       const many = Object.fromEntries(Array.from({ length: 510 }, (_, n) => [`${n}.txt`, `file ${n}`]));
       const whole = await w.brought(zipOf({ "x.txt": "all of them" }));
       await w.pass(HOUR);
@@ -465,8 +494,7 @@ export const Cases = casesObject({
       assert.deepEqual(new Set(await extents(parts, ...files)), new Set(["open"]));
       declare(whole);
       await w.expunged(parts);
-      for (const table of ["gone_line", "kept_copy_of"])
-        state.storage.sql.exec(`DELETE FROM corpus__intake_text__${table}`);
+      putBack(state);
       assert.deepEqual(new Set(await extents(...files)), new Set(["whole"]));
     },
 

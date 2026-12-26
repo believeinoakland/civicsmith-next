@@ -9,6 +9,7 @@ const table = (
   name: string,
   create: (table: Creating) => readonly Statement[],
   more: Partial<Declared> = {},
+  ...later: readonly ((table: Creating) => readonly Statement[])[]
 ): TableDeclaration =>
   must(
     declareTable({
@@ -18,7 +19,7 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: null,
-      migrations: [{ step: 1, statements: create }],
+      migrations: [create, ...later].map((statements, at) => ({ step: at + 1, statements })),
       ...more,
     }),
     `the table ${name}`,
@@ -137,11 +138,16 @@ export const MOVED = table("moved", (t) => [
  *  its document; where it stands; its columns, and the headings left out as it arrived; how many lines it has, its
  *  headings and the lines of rows removed since among them; and what it brought. `searched` names its index among the
  *  derived files. `redacted` is the ground its document went on where a member's own copy stands in its place, until
- *  that is read for the rows it still has. */
-export const KEPT_FILE = table("kept_file", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, reading TEXT NOT NULL, file_no INTEGER NOT NULL, register TEXT NOT NULL, part TEXT NOT NULL, file INTEGER, document TEXT UNIQUE, stands TEXT NOT NULL, columns TEXT NOT NULL, left_out TEXT NOT NULL, lines INTEGER NOT NULL, redacted TEXT, sha256 TEXT, searched TEXT, added INTEGER NOT NULL, changed INTEGER NOT NULL, behind INTEGER NOT NULL, passed_over INTEGER NOT NULL, at TEXT NOT NULL, UNIQUE (reading, file_no))`,
-  sql`CREATE INDEX ${t}_by_register ON ${t} (register)`,
-]);
+ *  that is read for the rows it still has. `came_of` is then the documents that one's rows came from, by their ids. */
+export const KEPT_FILE = table(
+  "kept_file",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, reading TEXT NOT NULL, file_no INTEGER NOT NULL, register TEXT NOT NULL, part TEXT NOT NULL, file INTEGER, document TEXT UNIQUE, stands TEXT NOT NULL, columns TEXT NOT NULL, left_out TEXT NOT NULL, lines INTEGER NOT NULL, redacted TEXT, sha256 TEXT, searched TEXT, added INTEGER NOT NULL, changed INTEGER NOT NULL, behind INTEGER NOT NULL, passed_over INTEGER NOT NULL, at TEXT NOT NULL, UNIQUE (reading, file_no))`,
+    sql`CREATE INDEX ${t}_by_register ON ${t} (register)`,
+  ],
+  {},
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN came_of TEXT`],
+);
 /** A file that a reading was to keep and of which every row had been removed: none was made. For administrators alone,
  *  since it would tell of a hidden project's reading. */
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
