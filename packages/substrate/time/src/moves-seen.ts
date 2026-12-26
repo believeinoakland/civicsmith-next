@@ -99,11 +99,12 @@ export function eventMovesSeen(
   return changes.map((change) => (keptOf(state, change).some(tells) ? "seen" : "withheld"));
 }
 
-/** Of several at one instant it answers what is so of each, since which of them is asked of can't be told. */
+/** Of several at one instant it answers what is so of all alike, else none, since which of them is asked of can't be
+ *  told. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function movesGone(state: TimeState, changes: readonly Change[]): readonly (readonly string[])[] {
   return changes.map((change) => {
-    const [first, ...more] = keptOf(state, change).map(({ gone }) => gone ?? []);
-    return (first ?? []).filter((one) => more.every((other) => other.includes(one)));
+    const [first = [], ...more] = keptOf(state, change).map(({ gone }) => gone ?? []);
+    return more.every((other) => canonicalJson(other) === canonicalJson(first)) ? first : [];
   });
 }

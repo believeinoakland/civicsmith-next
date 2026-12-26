@@ -7,11 +7,12 @@ import { type ArgsOf, look, type RunOf } from "./declare.ts";
 import { determinationSeen, type Seen } from "./eyes.ts";
 import { type DeterminationKept, latestLook, restsAt, supersededBy } from "./kept.ts";
 import { pageOf } from "./pages.ts";
+import { type CausesRead, causesOnce } from "./questions.ts";
 import { heldShown, normsListed } from "./reading.ts";
 import { eventNow, isOurs, officeNow } from "./spelling.ts";
 import { standingShown } from "./standing.ts";
 import type { State } from "./state.ts";
-import { stirredShown } from "./stirred.ts";
+import { stirredShown, underPins } from "./stirred.ts";
 import { DETERMINATION } from "./tables.ts";
 import { accept, flag, number, oneOf, orNull, parser, text } from "./values.ts";
 import { actKept } from "./words.ts";
@@ -74,10 +75,15 @@ function isAsked(state: State, { kept, eyes }: Seen<DeterminationKept>, asked: A
 
 /** One as it is listed. What stirred has to be waited for, and all the rest is then read as it stands at one moment;
  *  `null` where the call came to see it no more meanwhile. */
-async function listed(state: State, ctx: CallContext, id: string): Promise<C.DeterminationListed | null> {
+async function listed(
+  state: State,
+  ctx: CallContext,
+  id: string,
+  once: CausesRead,
+): Promise<C.DeterminationListed | null> {
   const first = determinationSeen(state, ctx, id);
   if (first === null) return null;
-  const stirred = await stirredShown(first.eyes, first.kept);
+  const under = await underPins(first.eyes, first.kept, once);
   const seen = determinationSeen(state, ctx, id);
   const made = seen === null ? null : actKept(state, seen.kept.act);
   if (seen === null || made === null) return null;
@@ -91,6 +97,7 @@ async function listed(state: State, ctx: CallContext, id: string): Promise<C.Det
   // A part kept back in what the list leaves out, as a finding or a row, is said to be all the same.
   if (heldShown(eyes, kept).withheld) showing.leaveOut();
   const { determination, project } = kept;
+  const stirred = stirredShown(eyes, kept, under);
   return { determination, project, ...read, stirred, withheld: showing.withheld, by: made.by, at: made.at };
 }
 // canon:m3nb22 — A count is a disclosure
@@ -112,8 +119,9 @@ export const runDeterminations: RunOf<typeof C.determinations> = async (state, c
   );
   if (!page.ok) return page;
   const items: C.DeterminationListed[] = [];
+  const once = causesOnce();
   for (const id of page.value.items) {
-    const one = await listed(state, ctx, id);
+    const one = await listed(state, ctx, id, once);
     if (one !== null) items.push(one);
   }
   return accept({ items, next: page.value.next });

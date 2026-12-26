@@ -58,7 +58,7 @@ export function copiesTakenOver(
     const [document = "", address = ""] = readAs<readonly string[]>(name);
     runIn(
       tx,
-      sql`INSERT INTO ${IN_COPY} (about, document, address, copy, stands, at) SELECT ${now}, document, address, copy, stands, at FROM ${IN_COPY} WHERE about = ${was} AND document = ${document} AND address = ${address} ORDER BY at, rowid ON CONFLICT DO NOTHING`,
+      sql`INSERT INTO ${IN_COPY} (about, document, address, copy, stands, at) SELECT ${now}, document, address, copy, stands, at FROM ${IN_COPY} WHERE about = ${was} AND document = ${document} AND address = ${address} ORDER BY rowid ON CONFLICT DO NOTHING`,
     );
   }
 }

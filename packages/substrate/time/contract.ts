@@ -1442,8 +1442,8 @@ export const eventMovesSeen: ChangesSeen<Time, { readonly source: Id<string>; re
   eventMovesSeenImpl;
 
 /** Answers, of each cascade, named as for `eventMovesSeen`, the documents whose going set it off: those deleted, expunged
- *  or purged by which the date stood. None where an act set it off, or where that isn't so of each of several at that
- *  instant. For a package that counts all that goes with one document as one change. Internal: it applies no sight. */
+ *  or purged by which the date stood. None where an act set it off, or where several at that instant weren't set
+ *  off by the same. For a package that counts all that goes with one document as one change. Internal: it applies no sight. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const eventMovesGone: (
   time: Time,

@@ -267,7 +267,7 @@ export const runReevaluate: RunOf<typeof C.reevaluate> = async (state, ctx, args
     ctx,
     () => {
       const on = onNewest(state, ctx, args.determination);
-      return !on.ok || seenHolds(on.value.eyes, on.value.kept, args.seen) ? on : refuse("determination_moved");
+      return !on.ok || seenHolds(on.value.eyes, on.value.kept, args.seen, null) ? on : refuse("determination_moved");
     },
     async ({ kept, eyes }) => {
       const sized = tooMany({ findings: args.findings ?? [], norms: [] });
@@ -280,7 +280,11 @@ export const runReevaluate: RunOf<typeof C.reevaluate> = async (state, ctx, args
         ...pinned.filter(({ named }) => isOurs(named)).map(({ named }) => named.finding),
         ...questionsIn(args.findings ?? []),
       ];
-      return accept({ judged, questions: await Questions.taken(eyes, pinnedOf(state, kept), questions) });
+      const taken = await Questions.taken(eyes, pinnedOf(state, kept), questions);
+      // What the look settles of them is what it takes here, so that has to be what was read.
+      return seenHolds(eyes, kept, args.seen, taken.under())
+        ? accept({ judged, questions: taken })
+        : refuse("determination_moved");
     },
     (tx, { kept, eyes }, { judged, questions }) => {
       const why = textOf(args.reason, "reason", "statement");

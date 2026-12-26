@@ -144,16 +144,23 @@ function flaggedOn(state: State, success: Id<string>): readonly Flagged[] {
   ];
 }
 /** What of that a member who makes another in its place leaves to be told: whatever they weren't told of, and somebody
- *  else may be, of the matter's own event or of something that the new one cites too. */
+ *  else may be, of the matter's own event, by whichever id it was cited, or of something that the new one cites too. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
-function flagsLeft(state: State, ctx: CallContext, held: Held, cites: ReadonlySet<string>): readonly Flagged[] {
+function flagsLeft(
+  state: State,
+  ctx: CallContext,
+  held: Held,
+  about: Held["about"],
+  cites: ReadonlySet<string>,
+): readonly Flagged[] {
   const seenBy = (call: CallContext, reads: Showing["reads"]) => new Showing(state, call, held.project, reads);
   const whole = state.given.whole();
   const [own, all] = [readsProject(state, ctx, held.project), readsProject(state, whole, held.project)];
   if (own === null || all === null) return [];
+  const isSameEvent = about.kind === "event" && eventIdOf(state, about.id) === eventIdOf(state, held.about.id);
   return flaggedOn(state, held.success).filter(
     (one) =>
-      (cites.has(one.source) || (held.about.kind === "event" && cites.has(held.about.id) && isOfTime(one))) &&
+      (isOfTime(one) ? isSameEvent : cites.has(one.source)) &&
       !isTold(state, seenBy(ctx, own), one) &&
       isTold(state, seenBy(whole, all), one),
   );
@@ -463,7 +470,7 @@ export async function recordRun(state: State, ctx: CallContext, asked: C.Success
     if (later !== null) return refuse("already_revised", { items: [later] });
     const pinned = figures.value.map((one) => ({ ...one, pin: pinAnew(state, ctx, earlier?.held ?? null, one) }));
     const cites = citesOf(about.value.id, shows.value, cause.value, pinned).map(({ target }) => target);
-    const left = earlier === null ? [] : flagsLeft(state, ctx, earlier.held, new Set(cites));
+    const left = earlier === null ? [] : flagsLeft(state, ctx, earlier.held, about.value, new Set(cites));
     if (replaces !== null) bundleReplaced(state, tx, ctx, replaces);
     const success = writeSuccess(
       state,

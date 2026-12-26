@@ -6875,6 +6875,9 @@ importers:
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety
+      '@civicsmith/intake-review':
+        specifier: workspace:*
+        version: link:../../intake/review
       '@civicsmith/intake-text':
         specifier: workspace:*
         version: link:../../intake/text
@@ -6893,9 +6896,6 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
-      '@civicsmith/kernel-passages':
-        specifier: workspace:*
-        version: link:../../kernel/passages
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance

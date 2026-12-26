@@ -1,9 +1,10 @@
 // What an act names to show something: pieces of documents, which have to be waited for, and questions the team or the
 // project answered. A piece is taken before the act's transaction and asked for once more within it.
+
 import { type Extent, type Passage, passageWithin } from "@civicsmith/found-passages";
+import { newerDocuments } from "@civicsmith/intake-review";
 import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { readPassage } from "@civicsmith/kernel-passages";
 import { cite, contentNamed, type NotCitableNow, type PieceAsked, type PieceNamed } from "@civicsmith/slice-content";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { stancesNow } from "@civicsmith/slice-project-stances";
@@ -14,8 +15,8 @@ import { idOf, type State } from "./state.ts";
 import { accept, refuse, written } from "./values.ts";
 
 type PieceTaken = Outcome<PieceNamed, "content_unknown" | NotCitableNow, OffendingItems>;
-/** What only waiting tells of a piece that may be cited: its place, and the newest copy of its document. */
-type PieceRead = { readonly place: Extent; readonly newest: Id<string> | null };
+/** What only waiting tells of a piece that may be cited: its place, and the copies of its document that are newer. */
+type PieceRead = { readonly place: Extent; readonly newer: readonly Id<string>[] };
 const CITABLE_LATER: ReadonlySet<string> = new Set([
   "document_not_in_use",
   "reading_under_way",
@@ -33,16 +34,10 @@ const held = (state: State, ctx: CallContext, asked: PieceAsked) => {
   return piece === null || piece.withdrawn ? null : piece;
 };
 
-/** The newest copy of a piece's document, by its address, whoever may see it; `null` where the piece's own is that, or it
- *  can't be told. */
-export async function newestCopy(state: State, piece: PieceNamed): Promise<Id<string> | null> {
-  const { record, contents, whole } = state.given;
-  const [found = null] = contentNamed(contents, whole(), [piece]);
-  if (found === null) return null;
-  const passage = { document: piece.document, extent: found.place as unknown as JsonValue };
-  const read = await readPassage(record, whole(), passage, null);
-  return (read.ok ? read.value.newer : read.newer)?.document ?? null;
-}
+/** The newer copies of a piece's document, by its address, the oldest first, whoever may see each; none where its history
+ *  can't be read. */
+export const newerCopies = (state: State, document: string): readonly Id<string>[] =>
+  (newerDocuments(state.given.reviewing)(idOf(document)) ?? []).toReversed();
 
 /** The pieces an act names, each with whether it may be newly cited. It keeps the reading the member named. */
 // canon:yzbt2r — Content is made or found first, and the reference to it is written after, by its address
@@ -62,7 +57,7 @@ export class Pieces {
       const piece = held(state, ctx, one);
       const may = await Pieces.#take(state, ctx, one, piece);
       taken.set(key, may);
-      if (may.ok && piece !== null) read.set(key, { place: piece.place, newest: await newestCopy(state, may.value) });
+      if (may.ok && piece !== null) read.set(key, { place: piece.place, newer: newerCopies(state, piece.document) });
     }
     return new Pieces(taken, read);
   }
@@ -88,13 +83,12 @@ export class Pieces {
     const read = this.#read.get(pieceKey(asked));
     return read !== undefined && passageWithin({ document: asked.document, extent: read.place }, text);
   }
-  /** What is pinned of pieces as an act names them: the copy of each one's document that was the newest then. Whether
-   *  the piece stands in it is no news of what moves from then on. */
+  /** What is pinned of pieces as an act names them: every newer copy of each one's document that was held then. Whether
+   *  the piece stands in one is no news of what moves from then on. */
   pinsOf(named: readonly PieceNamed[]): readonly Pinned[] {
     return named.map((piece) => {
       const name = pieceKey(piece);
-      const copy = this.#read.get(name)?.newest ?? null;
-      return { what: "piece", name, pin: written(copy === null ? [] : [copy]) };
+      return { what: "piece", name, pin: written([...(this.#read.get(name)?.newer ?? [])].sort()) };
     });
   }
 }

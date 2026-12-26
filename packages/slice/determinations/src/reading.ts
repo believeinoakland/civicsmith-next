@@ -23,7 +23,7 @@ import { actDay, boundBy, normTold } from "./norms.ts";
 import { eventNow, isOffice, normKey, officeNow } from "./spelling.ts";
 import { type NormPin, pinIn, pinOf, standingOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
-import { seenOf, stirredShown } from "./stirred.ts";
+import { seenOf, stirredShown, underPins } from "./stirred.ts";
 import { COMPARISON_USED } from "./tables.ts";
 import { accept, parser, refuse, text } from "./values.ts";
 import { actKept, noteSlot, reasonedBy, writtenIn, writtenThere } from "./words.ts";
@@ -213,7 +213,7 @@ export const wholeShown: WholeShown = async (eyes, kept) => {
     const read = await acceptedWork(state.given.importing, ctx, rests.finding);
     if (read.ok) work.set(JSON.stringify(rests.finding), read.value as never);
   }
-  const stirred = await stirredShown(eyes, kept);
+  const under = await underPins(eyes, kept);
   // Sight is asked anew: the call may see less than when it began to wait.
   const now = eyesOn(state, ctx, kept.project, kept.norms);
   if (now === null) return null;
@@ -224,8 +224,8 @@ export const wholeShown: WholeShown = async (eyes, kept) => {
     rests: rests.map((one) =>
       one.from === "accepted" ? { ...one, work: work.get(JSON.stringify(one.finding)) ?? null } : one,
     ),
-    stirred,
-    seen: seenOf(now, kept),
+    stirred: stirredShown(now, kept, under),
+    seen: seenOf(now, kept, under),
   };
 };
 

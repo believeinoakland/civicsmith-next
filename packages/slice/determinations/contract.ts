@@ -87,6 +87,7 @@ import type { FigureStanding } from "@civicsmith/found-calc";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { AsData } from "@civicsmith/intake-file-safety";
+import type { Reviewing } from "@civicsmith/intake-review";
 import type { TextKeeping } from "@civicsmith/intake-text";
 import type {
   ArgumentsMalformed,
@@ -271,6 +272,7 @@ export type DeterminationsStart = {
   readonly stances: ProjectStances;
   readonly importing: Importing;
   readonly contents: Contents;
+  readonly reviewing: Reviewing;
   readonly text: TextKeeping;
   readonly norms: Norms;
   readonly bindings: NormBindings;
@@ -745,7 +747,8 @@ export type Unsettled =
   | "edition_withdrawn"
   | "norm_moved";
 /** Something that moved under a determination since a member last looked, and changes no outcome: a finding was
- *  reopened, or something under it moved; a newer edition of its case was published; something about whether a norm
+ *  reopened, or a cause to look at it again stands (`causesOn` of `slice/reevaluation`, as the call reads it) that nobody
+ *  settled who was told of it, but for those known as it was first named here; a newer edition of its case was published; something about whether a norm
  *  applies was changed (`NormShown.changed`); the event was placed at another date, or a participant of it corrected; a
  *  piece stands no longer in the newest copy; a figure of it, or of its harm, moved (`figureNow`); or something else that
  *  either cites was flagged. Each is told only where the call may hear of it; of another nothing is said. */

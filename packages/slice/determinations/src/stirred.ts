@@ -20,9 +20,15 @@ import {
   restsAt,
   stoodOf,
 } from "./kept.ts";
-import { since } from "./moves.ts";
 import { actDay } from "./norms.ts";
-import { conclusionNow, type QuestionPin, questionMoved } from "./questions.ts";
+import {
+  type CausesRead,
+  conclusionNow,
+  isReopened,
+  type QuestionPin,
+  type UnderQuestions,
+  underQuestions,
+} from "./questions.ts";
 import { findingKey } from "./spelling.ts";
 import { eventReads, harmReadUnder, normThenWhole, pinIn, standingOf } from "./standing.ts";
 import type { State } from "./state.ts";
@@ -41,7 +47,8 @@ function piecesGone(
   sees: (copy: string) => boolean,
 ): readonly { document: string; piece: string }[] {
   const latest = new Map<string, { document: string; piece: string; isGone: boolean }>();
-  for (const row of state.rows(sql`SELECT * FROM ${IN_COPY} WHERE about = ${about} ORDER BY at, rowid`)) {
+  // A round compares the older copy first, and one compared again for want of its text keeps its place.
+  for (const row of state.rows(sql`SELECT * FROM ${IN_COPY} WHERE about = ${about} ORDER BY rowid`)) {
     if (!sees(String(row.copy))) continue;
     const document = String(row.document);
     const copy = String(row.copy);
@@ -64,6 +71,17 @@ export const figuresMoved = (eyes: Eyes, about: string): boolean =>
     return now.ok && now.value.moved;
   });
 
+/** Each question of a finding of ours that a determination rests on, as it is pinned. */
+const questionsPinned = (state: State, kept: DeterminationKept): ReadonlyMap<string, QuestionPin> =>
+  new Map(
+    (stoodOf(state, kept.determination)?.pins ?? [])
+      .filter(({ what }) => what === "question")
+      .map(({ name, pin }) => [name, pinIn<QuestionPin>(pin)]),
+  );
+/** What a call is told that stands under those. */
+export const underPins = (eyes: Eyes, kept: DeterminationKept, read?: CausesRead): Promise<UnderQuestions> =>
+  underQuestions(eyes, questionsPinned(eyes.state, kept), read);
+
 // ---- all of it ----
 
 const ORDER: readonly C.Stirred[] = Object.freeze([
@@ -80,14 +98,12 @@ const ORDER: readonly C.Stirred[] = Object.freeze([
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export const stirredShown: StirredShown = async (eyes, kept) => {
+export const stirredShown: StirredShown = (eyes, kept, under) => {
   const { state } = eyes;
   const look = latestLook(state, kept.determination);
-  const pins = stoodOf(state, kept.determination)?.pins ?? [];
   const told = new Set<C.Stirred>();
-  for (const { name, pin } of pins.filter(({ what }) => what === "question"))
-    if (await questionMoved(eyes, name, pinIn<QuestionPin>(pin))) told.add("finding_reopened");
-  // Nothing below waits, so all of it is told as it stands at one moment.
+  for (const [question, pin] of questionsPinned(state, kept))
+    if (isReopened(eyes, question, pin) || (under.get(question) ?? []).length > 0) told.add("finding_reopened");
   for (const { pin } of restsAt(state, look.act)) {
     const { named, newerEdition } = findingNow(state, pin);
     if (newerEdition && eyes.sees(named.finding)) told.add("newer_edition");
@@ -112,7 +128,6 @@ const namesOf = (events: readonly { readonly name: string }[]): readonly string[
 function ownNow(eyes: Eyes, kept: DeterminationKept): readonly unknown[] {
   const { state } = eyes;
   const look = latestLook(state, kept.determination);
-  const pins = stoodOf(state, kept.determination)?.pins ?? [];
   const day = actDay(state, kept.event);
   const standing = standingOf(state, kept);
   return [
@@ -128,12 +143,7 @@ function ownNow(eyes: Eyes, kept: DeterminationKept): readonly unknown[] {
     [...normChanges(wholeEyes(state, kept.project), kept).values()],
     [...normChanges(eyes, kept).values()],
     eventReads(state, kept.event),
-    pins
-      .filter(({ what }) => what === "question")
-      .map(({ name, pin }) => {
-        const { mark } = pinIn<QuestionPin>(pin);
-        return [conclusionNow(state, name), since(state, "questions", mark).of(new Set([name]))];
-      }),
+    [...questionsPinned(state, kept).keys()].map((question) => conclusionNow(state, question)),
     figuresPinned(state, kept.determination).map(({ from }) => figurePin(state, from)),
     piecesGone(state, kept.determination, () => true).map(({ piece }) => piece),
     namesOf(flagEvents(state, kept.determination)),
@@ -161,16 +171,17 @@ function partNow(eyes: Eyes, part: ConsequenceKept): readonly unknown[] {
 }
 const SHORT = 24;
 // canon:343836 — A write over a stale base is never silently applied
-export const seenOf: SeenOf = (eyes, kept) => {
+export const seenOf: SeenOf = (eyes, kept, under) => {
   const { state } = eyes;
   const stamp = (what: unknown): string => state.sealed(kept.determination, json(what)).slice(0, SHORT);
   const harm = harmReadUnder(state, kept).flatMap((part) => partNow(eyes, part));
-  return [stamp(ownNow(eyes, kept)), ...harm.map(stamp).sort()].join(".") as C.DeterminationSeen;
+  const told = [...under].map(([question, causes]) => [question, [...causes].sort()]).sort();
+  return [stamp(ownNow(eyes, kept)), stamp(told), ...harm.map(stamp).sort()].join(".") as C.DeterminationSeen;
 };
 /** A stamp holds where its own part reads the same and nothing stands of the harm now that didn't then. So a part that
  *  was revised since moves nothing, though what had moved under it was in the stamp. */
-export const seenHolds: SeenHolds = (eyes, kept, seen) => {
-  const [own, ...harm] = seenOf(eyes, kept).split(".");
-  const [ownThen, ...harmThen] = seen.split(".");
-  return own === ownThen && harm.every((one) => harmThen.includes(one));
+export const seenHolds: SeenHolds = (eyes, kept, seen, under) => {
+  const [own, told, ...harm] = seenOf(eyes, kept, under ?? new Map()).split(".");
+  const [ownThen, toldThen, ...harmThen] = seen.split(".");
+  return own === ownThen && (under === null || told === toldThen) && harm.every((one) => harmThen.includes(one));
 };

@@ -4,7 +4,7 @@ import type { FigureStanding } from "@civicsmith/found-calc";
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type CalculationForCase, type CalculationId, calculationForCase } from "@civicsmith/substrate-analysis";
-import { factOf, type MoneyFact, type MoneyFactId, statesOf } from "@civicsmith/substrate-money";
+import { factOf, type MoneyFactId, type StandingPlaced, standingsPlaced, statesOf } from "@civicsmith/substrate-money";
 import type * as C from "../contract.ts";
 import type { FigureNow } from "./forms.ts";
 import type { State } from "./state.ts";
@@ -13,10 +13,11 @@ import { accept, refuse } from "./values.ts";
 // ---- what stood ----
 
 /** What a pin holds, read by the sight of the whole record: whether a calculation was stale, `null` where that can't be
- *  read; or a fact's withdrawal, its standing, and the other states of its figure. */
+ *  read; or a fact's withdrawal, all that is said of its standing, that which holds first the first, and the other states
+ *  of its figure. */
 type Stood =
   | { readonly stale: boolean | null }
-  | { readonly withdrawn: boolean; readonly standing: string; readonly states: readonly string[] };
+  | { readonly withdrawn: boolean; readonly standings: readonly StandingPlaced[]; readonly states: readonly string[] };
 const pinned = (stood: Stood): C.FigurePin => canonicalJson(stood as JsonValue) as C.FigurePin;
 /** A pin is made here alone, so one that doesn't read is a defect and throws. */
 const readPin = (pin: C.FigurePin): Stood => JSON.parse(pin) as Stood;
@@ -24,8 +25,12 @@ const readPin = (pin: C.FigurePin): Stood => JSON.parse(pin) as Stood;
 /** The name by which a figure is pinned: the id of what it is from, which says by its prefix which of the two. */
 export const figureName = (from: C.FigureFrom): string => ("calculation" in from ? from.calculation : from.fact);
 
-const standingOf = ({ standing }: MoneyFact): string =>
-  canonicalJson([standing.standing, "why" in standing ? standing.why : null]);
+type SeesDocument = (one: StandingPlaced) => boolean;
+/** The standing that a call reads among those said: the first that it sees. */
+const standingRead = (all: readonly StandingPlaced[], sees: SeesDocument): string => {
+  const first = all.find(sees);
+  return canonicalJson(first === undefined ? ["undetermined", "not_read"] : [first.standing, first.why]);
+};
 /** The other states of a fact's figure that a call sees. */
 function otherStates(state: State, ctx: CallContext, fact: string): readonly string[] {
   const [held] = statesOf(state.given.money, ctx, [fact as MoneyFactId]).held;
@@ -41,17 +46,17 @@ export function figurePin(state: State, from: C.FigureFrom): C.FigurePin {
     return pinned({ stale: read.ok ? isStale(read.value) : null });
   }
   const fact = factOf(state.given.money, whole, from.fact);
-  if (!fact.ok) return pinned({ withdrawn: true, standing: "", states: [] });
+  if (!fact.ok) return pinned({ withdrawn: true, standings: [], states: [] });
   return pinned({
     withdrawn: fact.value.withdrawn !== null,
-    standing: standingOf(fact.value),
+    standings: standingsPlaced(state.given.money, whole, fact.value.id),
     states: [...otherStates(state, whole, from.fact)].sort(),
   });
 }
 
 /** What a call is told that moved of a figure since a pin: that its calculation became stale; or that the fact was
- *  withdrawn, came to read another standing, or was said to have other states, by those. Each only where the call sees
- *  that very thing: `read` is what it reads of the figure, `null` for nothing. */
+ *  withdrawn, came to read another standing, or was said to have other states, by those. Each goes by what the call sees
+ *  alone: of the standing, by what it reads now of those said and what it would have read of those pinned. */
 type Moves = {
   readonly stale: boolean;
   readonly withdrawn: boolean;
@@ -62,29 +67,30 @@ const NOT_MOVED: Moves = Object.freeze({ stale: false, withdrawn: false, standin
 function factMoves(
   was: Stood | null,
   now: Stood,
-  read: { readonly fact: MoneyFact; readonly states: readonly string[] },
+  read: { readonly isWithdrawn: boolean; readonly states: readonly string[]; readonly sees: SeesDocument },
 ): Moves {
   if (was === null || !("states" in was) || !("states" in now)) return NOT_MOVED;
   return {
     stale: false,
-    withdrawn: read.fact.withdrawn !== null && !was.withdrawn,
-    // The call reads the standing that holds, and not an older one because the document of the newer is kept from it.
-    standing: now.standing !== was.standing && now.standing === standingOf(read.fact),
+    withdrawn: read.isWithdrawn && !was.withdrawn,
+    standing: standingRead(now.standings, read.sees) !== standingRead(was.standings, read.sees),
     states: read.states.filter((other) => !was.states.includes(other)),
   };
 }
 const isMoved = ({ stale, withdrawn, standing, states }: Moves): boolean =>
   stale || withdrawn || standing || states.length > 0;
-/** What is pinned of a figure by a member who looked at it as `was` had it: what stands now of whatever they were told
- *  moved or didn't move, and as it was of whatever moved that they weren't told of. */
+/** What is pinned of a figure by a member who looked at it as `was` had it: what stands now of whatever they see, and as
+ *  it was of the rest. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
-function settled(was: Stood | null, now: Stood, moves: Moves): Stood {
+function settled(was: Stood | null, now: Stood, moves: Moves, sees: SeesDocument): Stood {
   if (was === null) return now;
   if ("stale" in was) return "stale" in now && now.stale === true && was.stale !== true && !moves.stale ? was : now;
   if (!("states" in now)) return now;
   return {
-    withdrawn: was.withdrawn ? now.withdrawn : moves.withdrawn,
-    standing: moves.standing ? now.standing : was.standing,
+    withdrawn: was.withdrawn || moves.withdrawn,
+    standings: [...was.standings.filter((one) => !sees(one)), ...now.standings.filter(sees)].sort(
+      (one, other) => other.place - one.place,
+    ),
     states: [...was.states, ...moves.states].sort(),
   };
 }
@@ -138,8 +144,9 @@ export const figureNow: FigureNow = (eyes, from, stood) => {
   const { state, ctx } = eyes;
   const now = readPin(figurePin(state, from));
   const was = stood === null ? null : readPin(stood);
-  const answer = (figure: C.FigureRead, moves: Moves = NOT_MOVED) =>
-    accept({ figure, moved: isMoved(moves), pin: pinned(settled(was, now, moves)) });
+  /** With no `sees` the call sees nothing of the figure, and settles nothing. */
+  const answer = (figure: C.FigureRead, moves: Moves = NOT_MOVED, sees: SeesDocument = () => false) =>
+    accept({ figure, moved: isMoved(moves), pin: pinned(settled(was, now, moves, sees)) });
   if (eyes.tellsOfSource(figureName(from))) return answer(NOTHING);
 
   if ("calculation" in from) {
@@ -170,5 +177,6 @@ export const figureNow: FigureNow = (eyes, from, stood) => {
     value: isWithdrawn ? null : { figure: fact.figure },
     grade: isWithdrawn ? null : fact.grade.reading,
   };
-  return answer(figure, factMoves(was, now, { fact, states: told }));
+  const sees: SeesDocument = ({ document }) => document === null || eyes.sees(document);
+  return answer(figure, factMoves(was, now, { isWithdrawn, states: told, sees }), sees);
 };

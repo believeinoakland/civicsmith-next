@@ -1,16 +1,17 @@
-// Whether the pieces that a determination and the harm under it name still stand in the newest copy of their document.
+// Whether the pieces that a determination and the harm under it name still stand in the newer copies of their document.
 // No feed tells here that a document was captured anew, so a round of the consumer asks it of each piece, and keeps the
 // answer for each pairing of a piece and a copy. A comparison waits, so it is made before the transaction that keeps it.
 import { canonicalJson, type Instant } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { affectedBy, type PieceNamed, survivesIn } from "@civicsmith/slice-content";
 import type * as C from "../contract.ts";
-import { newestCopy, pieceKey } from "./evidence.ts";
+import { newerCopies, pieceKey } from "./evidence.ts";
 import type { Eyes } from "./eyes.ts";
 import {
   type ConsequenceKept,
   type ConsequenceStated,
   consequenceKept,
+  copiesKnown,
   type DeterminationKept,
   type DeterminationStated,
   determinationKept,
@@ -59,8 +60,10 @@ function namedWith(state: State, kept: DeterminationKept): ReadonlyMap<string, N
 }
 
 export type Compared = Named & { readonly copy: string; readonly stands: boolean | null };
-/** Compares the pieces of a determination and its harm with the newest copy of each one's document, up to so many, and
- *  says whether that was all of them. A pairing is compared once, or again at each round while it can't be told. */
+/** Compares the pieces of a determination and its harm with every newer copy of each one's document that no look settled,
+ *  up to so many, and says whether that was all of them: the newest of all may be one that a reader doesn't see. A
+ *  pairing is compared once, or again at each round while it can't be told. */
+// canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
 // canon:0tm14p — A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined
 export async function compared(
@@ -72,17 +75,20 @@ export async function compared(
   const kept = determinationKept(state, determination);
   const found: Compared[] = [];
   for (const { about, piece } of kept === null ? [] : namedWith(state, kept).values()) {
-    const copy = await newestCopy(state, piece);
-    if (copy === null) continue;
-    const row = state.row(
-      sql`SELECT stands, at FROM ${IN_COPY} WHERE about = ${about} AND document = ${piece.document} AND address = ${piece.address} AND copy = ${copy}`,
-    );
-    if (row !== null && (row.stands !== null || String(row.at) >= began)) continue;
-    if (found.length === most) return { found, isAll: false };
-    const { contents, whole } = state.given;
-    const survives = await survivesIn(contents, whole(), piece, copy);
-    const becomes = survives.ok ? affectedBy(survives.value) : "undetermined";
-    found.push({ about, piece, copy, stands: becomes === "undetermined" ? null : becomes === "unaffected" });
+    const known = new Set(copiesKnown(state, about, pieceKey(piece)));
+    for (const copy of newerCopies(state, piece.document).filter((one) => !known.has(one))) {
+      const row = state.row(
+        sql`SELECT stands, at FROM ${IN_COPY} WHERE about = ${about} AND document = ${piece.document} AND address = ${piece.address} AND copy = ${copy}`,
+      );
+      if (row !== null && (row.stands !== null || String(row.at) >= began)) continue;
+      if (found.length === most) return { found, isAll: false };
+      const { contents, whole } = state.given;
+      const survives = await survivesIn(contents, whole(), piece, copy);
+      // One removed since is no copy to tell of.
+      if (!survives.ok && survives.code === "document_unknown") continue;
+      const becomes = survives.ok ? affectedBy(survives.value) : "undetermined";
+      found.push({ about, piece, copy, stands: becomes === "undetermined" ? null : becomes === "unaffected" });
+    }
   }
   return { found, isAll: true };
 }

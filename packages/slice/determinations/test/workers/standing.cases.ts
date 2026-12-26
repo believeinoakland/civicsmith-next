@@ -35,7 +35,7 @@ import {
 import { wholeEyes } from "../../src/eyes.ts";
 import { determinationKept } from "../../src/kept.ts";
 import { State } from "../../src/state.ts";
-import { seenHolds, seenOf } from "../../src/stirred.ts";
+import { seenHolds, seenOf, underPins } from "../../src/stirred.ts";
 import {
   adopts,
   begins,
@@ -639,9 +639,11 @@ export const Cases = casesObject({
     value(normsFollowExpunged(normsOf(w), w.holds(NORMS_PACKAGE).scheduler));
     const { office, act, found } = await begun(w);
     const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
+    const ground = { ground: "unlawful_to_hold" } as const;
+    const expunges = (document: string) =>
+      w.done("ann", expungeDocument, { document, ground, reason: "It names a child." });
     const goes = async (document: string) => {
-      const ground = { ground: "unlawful_to_hold" } as const;
-      await w.done("ann", expungeDocument, { document, ground, reason: "It names a child." });
+      await expunges(document);
       await w.settle();
     };
     const paper = async (words: string) => (await bring(w, words)).document as string;
@@ -718,6 +720,18 @@ export const Cases = casesObject({
     await w.pass(SECOND);
     await placed(w, start, day("2002-02-03"));
     assert.equal(await stands(w, changed), "norm_moved");
+    // Two that dated one event are two changes, whether or not they go in one run.
+    const [before, after] = [await paper("The league met on 1 March 2001."), await paper("It met on 2 March 2001.")];
+    const said = (await eventOn(w, before, "2001-03-01")).id;
+    const other = (await eventOn(w, after, "2001-03-02")).id;
+    await w.done("ann", mergeEvents, { keep: said, absorb: other, reason: "They are one meeting." });
+    const dated = await begins(w, "LP 707", said, await paper("LP 707 ends in 2030."));
+    const twoDays = { event: act, office, findings: [asked], norms: [{ ...dated, outcome: "compliant" }] } as const;
+    const two = await determined(w, twoDays);
+    await w.pass(SECOND);
+    for (const document of [before, after]) await expunges(document);
+    await w.settle();
+    assert.equal(await stands(w, two), "norm_moved");
 
     // Nor is any day kept that one stated.
     const last = await paper("In force through the spring of 2025.");
@@ -748,12 +762,13 @@ export const Cases = casesObject({
     const seen = (await w.done("bo", readDetermination, { determination: id })).determination.seen;
     await w.settle();
     await w.pass(SECOND);
-    assert.equal(seenOf(eyes, kept), seen);
-    assert.equal(seenHolds(eyes, kept, seen), true);
+    const under = await underPins(eyes, kept);
+    assert.equal(seenOf(eyes, kept, under), seen);
+    assert.equal(seenHolds(eyes, kept, seen, under), true);
     // Another norm's binding moves nothing here.
     await (await adopts(w, await norm(w, "LP 202"), office))();
-    assert.equal(seenHolds(eyes, kept, seen), true);
+    assert.equal(seenHolds(eyes, kept, seen, under), true);
     await withdraw();
-    assert.equal(seenHolds(eyes, kept, seen), false);
+    assert.equal(seenHolds(eyes, kept, seen, under), false);
   },
 });

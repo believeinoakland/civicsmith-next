@@ -12,6 +12,7 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import type { HeldFinding, HeldState } from "@civicsmith/slice-case-preparation";
+import { flagImported } from "@civicsmith/slice-import";
 import { rewordQuestion } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { confirmOffices, correctOffice } from "@civicsmith/substrate-organisations";
@@ -20,6 +21,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DUES, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { bring, capture, limit } from "@civicsmith/world/intake-capture";
 import { passage } from "@civicsmith/world/slice-content";
+import { cited } from "@civicsmith/world/slice-inquiry";
 import {
   DETERMINATIONS_PACKAGE,
   type DeterminationsPosition,
@@ -504,6 +506,32 @@ export const Cases = casesObject({
       assert.deepEqual(await both(one), [[], []]);
     }
   },
+
+  // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
+  // canon:c0y74n — A flag on another team's work names a specific issue, and is seen only by those who may see the work that cites it
+  "a flag on another team's edition stirs what rests on a finding of ours that cites it, until one who is told looks":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, its, found } = await begun(w);
+      const { at: edition, finding } = await theirs(w);
+      assert.ok(finding.from === "accepted");
+      const { from: _, ...ref } = finding;
+      const target = { kind: "imported_finding", ...ref };
+      await cited(w, found.question, { target } as never);
+      const flags = async (issue: string) => {
+        await w.done("ann", flagImported, { at: edition, finding: null, issue });
+        await w.settle();
+        await w.pass(MINUTE);
+      };
+      await flags("It misreads the minutes.");
+      const id = await determined(w, { ...of, norms: [{ ...its, outcome: "compliant" }] });
+      const both = async () => [(await seenBy(w, id)).stirred, (await seenBy(w, id, "bo")).stirred];
+      assert.deepEqual(await both(), [[], []], "it stood as this was determined");
+      await flags("It names another lease.");
+      assert.deepEqual(await both(), [["finding_reopened"], ["finding_reopened"]]);
+      assert.equal((await looked(w, id, null, "bo")).ok, true);
+      assert.deepEqual(await both(), [[], []]);
+    },
 
   // canon:gvzb94 — An action uses five kinds of link, from a closed list
   "a breach is told that its cure stands no more once the curing determination falls": async (state, env) => {

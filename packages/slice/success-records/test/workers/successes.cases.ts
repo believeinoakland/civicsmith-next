@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { withdrawFact } from "@civicsmith/substrate-money";
-import { attest, chooseGoverning, holdEventFound, readEvent } from "@civicsmith/substrate-time";
+import { attest, chooseGoverning, holdEventFound, mergeEvents, readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, MINE, TIPS, type Who, type World } from "@civicsmith/world";
 import { limit } from "@civicsmith/world/intake-capture";
@@ -127,15 +127,20 @@ export const Cases = casesObject({
       (await recorded(w, { ...asked, replaces: { success, why: says("Anew.") } }, who)).success;
     const his = await inPlaceOf(first, "bo");
     assert.deepEqual(await told(his), [["flagged"], [], false]);
-    const success = await inPlaceOf(his, "ann");
+    // Nor does one that he makes once the event was found to be one with another, whose id it then goes by.
+    const same = await event(w, day("2024-06-03"));
+    await w.done("ann", mergeEvents, { keep: same, absorb: signed.id, reason: "They are one signing." });
+    const merged = await inPlaceOf(his, "bo");
+    assert.deepEqual(await told(merged), [["flagged"], [], false]);
+    const success = await inPlaceOf(merged, "ann");
     assert.deepEqual(await told(success), [[], [], false]);
     // This day moved for him too.
-    await w.done("ann", attest, {
+    const known = (await w.done("ann", readEvent, { event: signed.id })).attestations.map((one) => one.id);
+    const { attestations: all } = await w.done("ann", attest, {
       event: signed.id,
       attestation: { testimony: { basis: "The clerk told me.", date: day("2024-06-07") } },
     } as never);
-    const all = (await w.done("ann", readEvent, { event: signed.id })).attestations;
-    await govern(all.find(({ id: one }) => !attestations.some((before) => before.id === one))?.id);
+    await govern(all.find((one) => !known.includes(one.id))?.id);
     assert.deepEqual((await read(w, success, "bo")).stirred, ["flagged"]);
   },
 

@@ -129,7 +129,7 @@ export const stoodNow: StoodNow = (eyes, tx, stated, rests, questions) => {
     ...rests.filter(isOurs).map(({ finding }) => ({
       what: "question" as const,
       name: finding,
-      pin: jsonOf(questions.pinOf(eyes, finding, marked)),
+      pin: jsonOf(questions.pinOf(eyes, finding)),
     })),
   ];
 };
@@ -140,15 +140,17 @@ export const pinOf = (pins: readonly Pinned[], what: StoodWhat, name: string): s
 
 // ---- the fall of a norm ----
 
-/** The places at which things were changed, but one of each that went with one document: the removal of a document is
- *  one change, whichever of what it stated bears on a norm. What a feed tells of an expunging names the document; and of
- *  a move of an event, its owner says by the going of which documents it was set off, if by any. Where several went, no
- *  fewer changes are counted than documents. By itself a removal leaves less known of when a norm was in force, and never
- *  puts one out of force. */
+/** The changes among those at these places: each document that went once, whichever of what it stated bears on a norm and
+ *  however many went with it; and each change that went with none. What a feed tells of an expunging names the document;
+ *  and of a move of an event, its owner says by the going of which documents it was set off, if by any. By itself a
+ *  removal leaves less known of when a norm was in force, and never puts one out of force. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
 // canon:tnxf4b — The removal of cited material is never silent
-function eachChange(state: State, feeds: { readonly norms: Since; readonly dates: Since }, all: readonly string[]) {
-  if (all.length < 2) return all;
+function changesAt(
+  state: State,
+  feeds: { readonly norms: Since; readonly dates: Since },
+  places: readonly string[],
+): readonly string[] {
   const goneBy = (place: string): readonly string[] => {
     const position = Number(lastOf(place));
     if (place.startsWith("norms "))
@@ -157,21 +159,16 @@ function eachChange(state: State, feeds: { readonly norms: Since; readonly dates
     const moves = feeds.dates.at(position).map(({ thing, at }) => ({ source: idOf(thing), at: at as Instant }));
     return eventMovesGone(state.given.time, moves).flat();
   };
-  const counted = new Set<string>();
-  return all
-    .map((place) => ({ place, by: goneBy(place) }))
-    .sort((one, other) => one.by.length - other.by.length)
-    .filter(({ by }) => {
-      const isOther = by.length === 0 || by.some((document) => !counted.has(document));
-      for (const document of by) counted.add(document);
-      return isOther;
-    })
-    .map(({ place }) => place);
+  const changes = places.flatMap((place) => {
+    const by = goneBy(place);
+    return by.length === 0 ? [place] : by.map((document) => `${REMOVED} ${document}`);
+  });
+  return [...new Set(changes)];
 }
 
-/** Everything that was done since a look to what a refusal of a norm would turn on, by its place in the feeds that tell
- *  it, each change once (`eachChange`). What was done to another version of its instrument counts only where the norm itself may have been out of force,
- *  or overridden, for a while; and what was done to whom it binds only where nothing bound the office all the while
+/** Everything that was done since a look to what a refusal of a norm would turn on, each change once (`changesAt`). What
+ *  was done to another version of its instrument counts only where the norm itself may have been out of force, or
+ *  overridden, for a while; and what was done to whom it binds only where nothing bound the office all the while
  *  (`boundThroughout`). No feed tells that the office came to be read as another: each time since is counted by itself.
  *  Most of the time nothing was done anywhere, and then nothing further is asked. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
@@ -249,7 +246,7 @@ export function normMovedSince(
       ...(isBreach(norm) ? bindingMoved() : []),
     ]),
   ];
-  return [...eachChange(state, feeds, places), ...read];
+  return [...changesAt(state, feeds, places), ...read];
 }
 /** The norms that fell since the last look: which `determine` would refuse now with the outcome found; or whose answers
  *  were moved more than once since, so that one may have been put back; or which the consumer saw fallen. */

@@ -164,6 +164,7 @@ import {
   factsOutside as factsOutsideImpl,
   factsResting as factsRestingImpl,
 } from "./src/resting.ts";
+import { standingsPlaced as standingsPlacedImpl } from "./src/standing.ts";
 import { startMoney as startMoneyImpl } from "./src/start.ts";
 import {
   factsAttributed as factsAttributedImpl,
@@ -573,6 +574,15 @@ export type FactStanding =
       readonly membersOnly: true;
     }
   | { readonly standing: "undetermined"; readonly why: "not_stated" | "not_read" | "row_says_other" };
+
+/** One thing said of a fact's standing, without its words: its place, the higher holding before the lower; what it says;
+ *  and the document its passage stands in, `null` where it names none. */
+export type StandingPlaced = {
+  readonly place: number;
+  readonly standing: FigureStanding;
+  readonly why: Extract<FactStanding, { readonly why: string }>["why"] | null;
+  readonly document: Id<string> | null;
+};
 
 /** What a member said of a held fact's standing (`stateStanding`), who and when. */
 export type StandingSaid = { readonly standing: FactStanding; readonly by: Actor; readonly at: Instant };
@@ -1108,6 +1118,15 @@ export const factOf: (
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:m6svhy — A money fact follows its source's visibility
 export const factsResting: (money: Money, whole: () => CallContext) => RestingReader = factsRestingImpl;
+
+/** Takes the handle, the call's context and a fact, and answers all that is said of its standing whose passage the call
+ *  may see, that which holds first (`FactStanding`) and then the rest in order; none for a fact it may not see. For a
+ *  package that has to tell a caller whether the standing they read moved: with the whole record's context it learns what
+ *  each caller reads, by the documents they see, and tells nobody of the others. */
+// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const standingsPlaced: (money: Money, ctx: CallContext, fact: Id<string>) => readonly StandingPlaced[] =
+  standingsPlacedImpl;
 
 /** Takes the handle, that function and what is asked, and returns how a fact stands with whoever sees none of the
  *  projects named once the documents are limited to them: `apart` for one not held, `null` where the document of its
