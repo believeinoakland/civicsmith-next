@@ -52,8 +52,8 @@
 //
 // Rule: what a copy put back can't tell. In a team's copy put back an entry may be public of which it doesn't tell what
 // it is: one held here that nothing here says who placed (unnamed), or one that it lacks (`entriesLacking` of
-// `slice/public-docket`), which a row here of what was placed or answered may name all the same, or a filing that the
-// caller may see and that stands listed by it (`undisclosedOf`, which no member calls, goes by the rows alone). Each may
+// `slice/public-docket`), which a row here of what was placed, answered or deleted may name all the same, or a filing
+// that the caller may see and that stands listed by it (`undisclosedOf`, which no member calls, goes by the rows alone). Each may
 // have done what it could have by the time it was public, but for what a later entry is known to have done: whoever
 // signed that one was told of those before it. Once that later one is taken back, any after it may have done the same
 // again, before the one that takes it back here too, since one that is lacking may have taken it back first. Of that it

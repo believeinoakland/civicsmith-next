@@ -36,7 +36,7 @@ import {
 import type * as C from "../contract.ts";
 import { entriesOf, takenBackIn } from "./entries.ts";
 import type { State } from "./state.ts";
-import { ANSWERED, PLACED } from "./tables.ts";
+import { ANSWERED, LET_IN, PLACED, TOLD_HELD } from "./tables.ts";
 import { must } from "./values.ts";
 
 /** The kinds of entry that list a filing, a disclosure among them, which an owner may have written instead. */
@@ -63,7 +63,7 @@ type Unnamed = { readonly entry: PublishedEntry; readonly fit: readonly Fit[] };
 const mayBe = ({ fits }: Fit): boolean => fits !== "stated_otherwise";
 
 /** An entry that the copy lacks and that something here names all the same: as what it was signed, and when it was
- *  public, `null` where only what it answered is kept, or the filing that stands by it. */
+ *  public, `null` where only what it answered or deleted is kept, or the filing that stands by it. */
 type Named = {
   readonly place: C.EntryAsked["place"];
   readonly filing: FilingId | null;
@@ -81,6 +81,18 @@ const MOST_NAMED = 100;
 const mayAnswer = (untold: Instant | null, came: Instant | null): boolean =>
   untold !== null && (came === null || compareInstants(came, untold) <= 0);
 
+/** The entries of a case that a row here names: who placed it, what it answered, or what followed from a deletion. */
+export function namedByRows(state: State, of: Id<"CASE">): Map<number, Named> {
+  const rows = state.rows(
+    sql`SELECT entry, 'disclosure' AS place, NULL AS filing, NULL AS at FROM ${ANSWERED} WHERE case_id = ${of} UNION ALL SELECT entry, 'deletion', NULL, NULL FROM ${LET_IN} WHERE case_id = ${of} UNION ALL SELECT entry, 'deletion', NULL, NULL FROM ${TOLD_HELD} WHERE case_id = ${of} UNION ALL SELECT entry, place, filing, placed_at FROM ${PLACED} WHERE case_id = ${of}`,
+  );
+  const named = rows.map((row): readonly [number, Named] => [
+    Number(row.entry),
+    { place: row.place as Named["place"], filing: row.filing as FilingId | null, at: row.at as Instant | null },
+  ]);
+  // Who placed it says the most, and comes last.
+  return new Map([...named.filter(([, { at }]) => at === null), ...named.filter(([, { at }]) => at !== null)]);
+}
 type Standing = ReadonlyMap<number, Named>;
 const NOTHING_STANDS: Standing = new Map();
 /** What a filing's entry was signed as, by how the filing stands. */
@@ -101,11 +113,8 @@ async function filingsStanding(state: State, ctx: CallContext, of: Id<"CASE">): 
  *  or a filing that the call may see stands by it; 0 for none. */
 export async function lastNamed(state: State, ctx: CallContext, of: Id<"CASE">): Promise<number> {
   if (putBackAt(state.given.publicDocket) === null) return 0;
-  const rows = state.rows(
-    sql`SELECT entry FROM ${PLACED} WHERE case_id = ${of} UNION SELECT entry FROM ${ANSWERED} WHERE case_id = ${of}`,
-  );
   const standing = await filingsStanding(state, ctx, of);
-  return [...rows.map((row) => Number(row.entry)), ...standing.keys()].reduce((a, b) => Math.max(a, b), 0);
+  return [...namedByRows(state, of).keys(), ...standing.keys()].reduce((a, b) => Math.max(a, b), 0);
 }
 
 export class Unsure {
@@ -147,17 +156,10 @@ export class Unsure {
     this.#entries = [...entriesOf(state, of)];
     this.#lacking = lacking;
     this.#takenBack = new Set(takenBackIn(this.#entries).keys());
-    const placed = state.rows(sql`SELECT entry, place, filing, placed_at FROM ${PLACED} WHERE case_id = ${of}`);
     const answered = new Set(
       state.rows(sql`SELECT entry FROM ${ANSWERED} WHERE case_id = ${of}`).map((row) => Number(row.entry)),
     );
-    const known = new Map<number, Named>([...answered].map((one) => [one, ANSWERS]));
-    for (const row of placed)
-      known.set(Number(row.entry), {
-        place: String(row.place) as Named["place"],
-        filing: row.filing === null ? null : (String(row.filing) as FilingId),
-        at: String(row.placed_at) as Instant,
-      });
+    const known = namedByRows(state, of);
     this.#answersUnsaid = new Set(
       [...known].flatMap(([entry, { place }]) => (place === "disclosure" && !answered.has(entry) ? [entry] : [])),
     );
@@ -287,5 +289,3 @@ export class Unsure {
     );
   }
 }
-/** What is known of an entry of which only what it answered is kept. */
-const ANSWERS: Named = { place: "disclosure", filing: null, at: null };

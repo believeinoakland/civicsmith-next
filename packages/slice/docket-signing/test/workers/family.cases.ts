@@ -543,6 +543,16 @@ export const Cases = casesObject({
 
       // An entry that the copy lacks is taken back by its number, within what was found.
       assert.deepEqual(await unprepared(w, back(9)), { code: "entry_unknown", tells: [["entry", 9]] });
+      // One is final that only what followed from a deletion names.
+      for (const [table, row] of [
+        ["let_in", "(case_id, entry, project, by_actor, at, asked, state) VALUES (?, 3, 'p', 'bo', 'then', 'a', 'let_in')"],
+        ["told_held", "(case_id, entry, document, at) VALUES (?, 3, 'a document', 'then')"],
+      ] as const) {
+        lacks(state, signing(table));
+        state.storage.sql.exec(`INSERT INTO meaning__${signing(table)} ${row}`, of);
+        assert.deepEqual(await unprepared(w, back(3)), { code: "entry_final", tells: [["entry", 3]] });
+        lacks(state, signing(table));
+      }
       assert.deepEqual(
         await Promise.all([4, 7, 8, 1].map(async (one) => (await prepared(w, back(one))).told.lacksTarget)),
         [true, false, false, false],
