@@ -9,6 +9,7 @@ import {
   arrivalsOf,
   arrivalsUntold,
   broughtByMember,
+  cameAgainFrom,
   type Captured,
   type CaptureFeedPosition,
   type CapturePage,
@@ -537,6 +538,7 @@ export const Cases = casesObject({
     assert.equal(ways(deep)[0]?.[3], false);
 
     assert.deepEqual(madeFrom(w.capturing, original.document), [{ document: made.document, as: "redacted" }]);
+    assert.deepEqual(cameAgainFrom(w.capturing, original.document), [{ document: sent.document, as: "redacted" }]);
     assert.deepEqual(madeFrom(w.capturing, made.document), [{ document: inner.document, as: "unpacked" }]);
     assert.deepEqual(madeFrom(w.capturing, register.document), [{ document: rows.document, as: "register_part" }]);
     const arrived = arrivalsOf(w.capturing, inner.document)[1];
@@ -563,6 +565,10 @@ export const Cases = casesObject({
     assert.deepEqual(untold(file), [secret.document, closed.document].sort());
     assert.deepEqual([untold(inner), untold(box), untold(secret)], [[secret.document], [secret.document], []]);
     assert.equal(arrivalsOf(w.capturing, file.document).length, 1);
+    assert.deepEqual(
+      new Set(cameAgainFrom(w.capturing, secret.document)),
+      new Set([box, inner, file].map(({ document }) => ({ document, as: "untold" }))),
+    );
   },
 
   // canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified

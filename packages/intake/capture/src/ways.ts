@@ -57,6 +57,16 @@ export const madeFrom: typeof C.madeFrom = (capturing, document) =>
   >;
 
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const cameAgainFrom: typeof C.cameAgainFrom = (capturing, document) =>
+  State.of(capturing)
+    .rows(
+      sql`SELECT document, came FROM ${ARRIVAL} WHERE from_document = ${document} AND document <> ${document} AND confirmed <> 'first' EXCEPT SELECT document, came FROM ${ARRIVAL} WHERE from_document = ${document} AND confirmed = 'first' UNION ALL SELECT document, 'untold' FROM ${ABOVE} WHERE above = ${document} AND untold = 1`,
+    )
+    .map((row) => ({ document: String(row.document), as: String(row.came) })) as unknown as ReturnType<
+    typeof C.cameAgainFrom
+  >;
+
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const copiesOf: typeof C.copiesOf = (capturing, document) =>
   State.of(capturing)
     .rows(

@@ -11,7 +11,15 @@
 //   up to a page or an archive, and down to its other files   never: each has its own text
 //   the same, by way of a redacted copy of that page or       down to those that don't stand  none that can be told
 //   archive, or of its original                               in both, one of which it may be
-import { type Arrived, arrivalsOf, arrivalsUntold, copiesOf, holdersOf, madeFrom } from "@civicsmith/intake-capture";
+import {
+  type Arrived,
+  arrivalsOf,
+  arrivalsUntold,
+  cameAgainFrom,
+  copiesOf,
+  holdersOf,
+  madeFrom,
+} from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { readBundle } from "@civicsmith/kernel-record";
@@ -67,9 +75,11 @@ export function lineOf(state: State, ctx: CallContext | null, leaving: string | 
     );
   };
   // By a way untold the source is a page or an archive, or an original that gave way and so is held no more. One that is
-  // held no more is taken for an original, from which more is followed.
-  const isAlike = (way: Way, source: string): boolean =>
-    way === "redacted" || way === "register_part" || (way === "untold" && !state.isHeld(source as Id<string>));
+  // held no more is taken for an original, from which more is followed; and so is one that a register's part came of.
+  const isAlike = (way: Way, source: string, made: string): boolean =>
+    way === "redacted" ||
+    way === "register_part" ||
+    (way === "untold" && (!state.isHeld(source as Id<string>) || state.isRegisterFile(made as Id<string>)));
   const read = (document: string): Beside => {
     const id = document as Id<string>;
     const isLeaving = document === leaving;
@@ -82,12 +92,15 @@ export function lineOf(state: State, ctx: CallContext | null, leaving: string | 
     ];
     const from = [...(isLeaving ? [] : sourcesOf(state, id)), ...was.filter(({ way }) => way !== "same")];
     const made = [
-      ...madeFrom(capturing, id).map((one) => ({ other: one.document as string, way: one.as as Way })),
+      ...[...madeFrom(capturing, id), ...cameAgainFrom(capturing, id)].map((one) => ({
+        other: one.document as string,
+        way: one.as as Way,
+      })),
       ...of.flatMap(({ way, gone }) => (way === "same" ? [] : [{ other: gone, way }])),
     ].filter(({ other }) => stays(other));
     const [up, down] = [
-      grouped(from, ({ other, way }) => isAlike(way, other)),
-      grouped(made, ({ way }) => isAlike(way, document)),
+      grouped(from, ({ other, way }) => isAlike(way, other, document)),
+      grouped(made, ({ other, way }) => isAlike(way, document, other)),
     ];
     const namesOf = (some: readonly { readonly other: string }[] | undefined) => (some ?? []).map(({ other }) => other);
     const alike = [...namesOf(up.get(true)), ...namesOf(down.get(true))];

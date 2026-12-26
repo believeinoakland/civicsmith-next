@@ -327,6 +327,13 @@ export const Cases = casesObject({
       assert.deepEqual(await declared(copy, ...line), ["whole", "by place", "whole", "whole"]);
       assert.deepEqual(await declared(further, ...line), ["whole", "whole", "whole", "by place"]);
 
+      // A copy that was held already, as it came in by itself.
+      const before = await w.brought("another standard and [removed]");
+      const whole = await w.brought("another standard and a name");
+      assert.equal(await w.redacted(whole, "another standard and [removed]"), before);
+      assert.deepEqual(await declared(before, whole, before), ["whole", "by place"]);
+      assert.deepEqual(await declared(whole, whole, before), ["by place", "whole"]);
+
       const register = await w.brought("name,amount\nx,1\ny,2");
       const part = await w.partOfRegister(register, "name,amount\ny,2");
       assert.deepEqual(await declared(register, register, part), ["by place", "whole"]);
