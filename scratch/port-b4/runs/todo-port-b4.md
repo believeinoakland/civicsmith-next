@@ -1,0 +1,19 @@
+- took over; small-made and small-heads trees made, both started (heads waits for nobody: nteejx6fw waits for sm-23-e)
+- waiting: nteejx6fw (sm-23-e on main, Arch writes); norms+time (941 on main); 935 whole with K, P (qqwqxsgwr); nnnrew9xp last
+- made and heads: open, a second blind reading, then auto-merge by me
+- 21:03 NEW from Arch: nedtcxjvg (kernel/passages, ExpungedDocument), after 935: what was read from an expunged document is told as removed; 3d7khy (confidential ground: only those who could see it), tnxf4b. Same shape as 935's note for letters. nyvvgkc2t still closes with 935
+- norms+time: start only after Port B #3 writes that the shared note (kernel/passages) AND ndy655zg6 (kernel/record, bundles) stand on claude/sm-b3-k. p1's needs of time: units/small-p1/flb2-p1/left.md on claude/port-b3-scratch (take anew)
+- next free item number 930; Arch gives them out
+- workers preparing: mk-docket.py/docket-prep.md; closed-days.md; mk-p2.py/p2-design.md/p2-norms-shorter.md
+- docket prep done: small-docket.json, docket-prep.md; start when sm-23-e on main. Told Arch of the archive gap on sm-23-e
+- 21:08 Arch: archive gap sent to Port #23. Responses = Bob's question qwaed3bzs; build meanwhile: only a WHOLE copy of a sold standard is listed without its text; quotation goes; can't be told -> a member decides; senders told before; rule in ONE place; no fold till answered. Prep worker updates mk-docket.py
+- Bob's saved rules by Arch: no test/check/measurement he didn't ask for; no passed test again; merged work not retested; no notices that record no change; no reports beyond PR text and owed page; whole jobs in workers; merge own finished work without asking
+- p2 (norms+time) prepared: small-p2.json, two parts; four places sent to Arch; answers go into p19/small-p2/arch.md
+- docket run updated to qwaed3bzs. ROOM: norms contract with sm-23-e + 941 ~99,920; docket adds 300, p2 adds 900; cuts 1,036 + reserve 1,340: enough for both, tight. Re-apply the room sentence if mk-docket.py is run again
+- 21:11 Arch answered the four: p19/small-p2/arch.md; told Port B #3 of point 3
+- 21:17 Port B #3: shared note + ndy655zg6 stand on claude/sm-b3-k 764ca906b (flb2-k.md 'Must act'); on a LIST the note stays though one entry is read again. sm-b3-p1 goes on from there. 941 follows 940. nzxggwxxq (kernel/provenance) raised, Arch assigns
+- 21:18 Arch: nzxggwxxq MINE (kernel/provenance `Redacted`): receipt of a redacted copy, unpacked files, page/register parts states the original's plain digest after it was expunged (against qx9bnd). RIGHT AFTER 935, before nnnrew9xp; nedtcxjvg may go beside. When the original goes, the digest goes or is keyed; the receipt says its original was removed, as far as the caller may know. Published cases stay. Key after a team's move: the one place qgf7cw0kv settles, no second key.
+- made: built 395K, WAITS for madeFrom of intake/capture by every arrival (nydta7erw raised by it)
+- small-made-2 started (from build; nydta7erw mended here too, in intake/capture, by an item beside madeFrom)
+- closed days researched: closed-days.md. Only the COUNTY settled (2026, 2027: www.acgov.org). State open on 9 Sept (Gov. Code 6703(a) vs 19853; calhr refused), districts none (sites refused), and `office_closures` has one list per level. Unit: the county's list alone, last
+- 21:18 qqwqxsgwr answered As recommended -> 935 waits only for K, P1, P2: land as one on claude/sm-23-g, tell Arch; item 930
