@@ -1,38 +1,37 @@
-# slice/register-imports: part 1 of 3 is written (branch claude/w9-register-imports)
+# slice/register-imports: parts 1 and 2 of 3 are written (branch claude/w9-register-imports)
 Merged in once: origin/claude/w8-following-family (34f7633be). What it changed in the old slice/registers stays deleted, unopened. Merge that branch again once it has main's 806 and 807.
-Run: 10 workerd cases (test/plans.test.ts, 42 s) and the walk of T1 (test/moves.test.ts) pass; package and tests type-check; biome clean. `pnpm check` is not run: the last writer's.
+Run: 26 tests pass (test/plans, imports, moves; about 1 min); package and tests type-check; biome clean; the key list is as the canon says. `pnpm check` is not run: the last writer's.
 
 ## Built (packages/slice/register-imports/src; the map is in CLAUDE.md)
-- tables.ts: storage for ALL parts, laid out: import, import_covers, reading(+_file), asked, count(+_file), work, piece, look_owed, plan, plan_maker, alert, alert_service, service_key, work_asked, proposal, under_hold, kept. Nothing is merged, so change them freely. No table travels yet by a reading: src/readings.ts is still empty (part 3).
-- moves.ts: T1 as data; `moveOf`. runs.ts: `beginRun`, `movedIn`/`moved` (every write of a run; needs the claim), `endedIn`, `begunAnewIn`, `isPartHeld`, `lookedIn`.
-- reading.ts: `advance(state, ctx, run, budget, keepOn)`: to_do, arriving, aside, comparing, for readings too (`marks`: asked row, markRows, pieces "keep" set aside with `{known: n, keep: RowToKeep}`; written, never run).
-- plans.ts: `askedFor` (every refusal of ImportRefused; importRegister and readImportAgain can use it), `planHeld`, `filesOf`, `planAs`. asking.ts: `asksByName`, `notWatched`, `alikeKey`, `filesFor`. settled.ts: `coversOf`, `settledRefused`, `reasonRefused` (web address refused), `betterOf`, `filesHeld`. state.ts: `sees`, `mayAct`, `running`, `importSeen`.
-- start.ts: mandate, act reader, look authority, focus and release judge, registerImportsSeen, forgetter, two consumers, four ops. REGISTER_IMPORTS_BUNDLES, ALERT_KEY bound.
+Part 1: tables, moves, runs, reading, plans, asking, settled, source, aside, state, start. Part 2:
+- keeping.ts: `keeps` (one kept file a step, `run.kept` numbers them), `verdictOn`, `judged`. imports.ts: every act on an import; `readingIn` begins a reading, whoever begins it; `confirmedFor`; `dayRefused` (askForAlert can use it). told.ts: `importAs`, `readingAs`, the pages. watching.ts: `forbids`, `forbidden`, `watchedNow`, `turnOf`, `unwatchedIn`, `endWatching` (upkeep). bundles.ts: `begunIn`, `changedIn`, for alerts too. words.ts: expunging and its feed.
+- reading.ts: `before` says when a source may be asked "unchanged"; `Turn` is exported.
+- tables.ts: reading/count `kept`; run_file `served`, `unchanged`; work `waits`; words_expunged (exported), under_hold (never) names an act of it.
 
-## Part 2 must
-- Give `advance` a `keepOn` in consumers.ts for keeping, verdict, taking: `partStands` before `keepRows` too; `noteRead` in the commit that ends a reading whole; `keptOf` gives added/changed/behind. Without it a reading stops at `keeping`.
-- `unchanged`: SourceBytes always asks with `unlessChanged: null` and throws on "unchanged"; the move `to_do -> unchanged` is in the table.
-- Readings: run id in `reading.run`, owner the import. A paused reading waits a minute at a time (`waits`); make wake cheaper if wanted. `running` says why.
-- importRegister: confirmed covers go to import_covers and run_file.confirmed with `shown` = what the plan's file said (`filesOf(plan).said`). Reason only of a file beside a better one the call sees. PlanStale: compare plan.stamp and covers. PlanCounting: `isUnderWay(plan.count)`.
-- Bundles: declared (`register_import` watched/kept, `register_alert` standing/stopped); nothing is promoted yet. setWatched, last day (register-upkeep has no such step yet), takeOver, expungeRegisterWords: also clean `work.read` (`then` holds the register's name, source, address) and plans.
-- A test for: a document expunged, or a kept file removed, while a run reads (forgetting.ts, never run); a register served only whole (source_whole); a period another than shown (period_unconfirmed).
 ## Part 3 must
-- register-alerts consumer; IMPORT_ENDED for a count's end too; producers of REGISTERS_ITEMS registered in start.ts; readings, rebuild, resting (`run.document` of both kinds), standingBehind, following's side: (a) of the coordinator, an interest's source keeps the instant given to `read`.
-- The tests' world (test/workers/world.ts) stands over tools/world without standing acts, following, work or items: `acts`, `following`, `work`, `items` throw when asked. A watched reading asks `fetchingPause` of `acts`. tools/world's fetch registers the unattended gate itself, so standing acts can't be started beside it: such a world is built by hand as in slice/watches' tests.
+- `registerInterestTurns` fills `state.turns` (slot exists; until then a watched import says `{ next: null, runs: true }`).
+- `interestSource`: standing = watched imports with `watchedNow` null; `read` begins by `readingIn(... because: "watched", confirmed: confirmedFor(...), stated and reasons empty)`, then `advance` with a budget of one stretch; keep `counted` with the reading it begins (needs a column) and answer an ended one alike under it (coordinator's (a)); `unchanged` where every file of the run has `unchanged`. A paused run has `WORK.waits` ("runs", "browser", "verdict") and is due a day later at the latest.
+- The mandate for the kind `follow`: following names an interest in the order; ours asks as `register`, act the import.
+- setStandingEnd and takeOverStanding have the alert's branch already, never run: they read the table `alert` (`state` = 'standing') and change its bundle, which askForAlert must create with `begunIn(ALERT_BUNDLE, to "standing")`. The upkeep ends imports alone: alerts whose last day passed are part 3's.
+- register-alerts; IMPORT_ENDED for a count's end too; producers of REGISTERS_ITEMS in start.ts; resting (`run.document` of both kinds); standingBehind.
+- Rebuild: a reading under way needs a row in `work` again (register read by registerRead; none: cut `register_changed`), its file begun anew where `CAN_BEGIN_ANEW`; one that was `keeping` has lost what was set aside: move it by `stale`'s way or cut it. `run.kept` travels. under_hold positions go on past the last given.
+- readings.ts: words_expunged, import, import_covers, reading(+_file), asked, alert, alert_service travel.
+- The tests' world has standing acts now, over its own fetch, sign-ins and attestations; `following`, `work`, `items` still throw. tools/world-following goes on top: calendar, norms and obligations must not start tools/world's own capture.
 
 ## Contract
-No item changed. One gap, left and reported (owed/w9-register-imports.md): `AskedOfFile.open` needs to know which projects are hidden, and RegisterImportsStart has no such reader (2x4bv8, m3nb22). Meanwhile only the team's own imports count as open. Recommended: `hidden: HiddenReader`.
-A second: `settledRefused` checks that a document named for a standing is held, not that it has the place (FileMisstated); `kernel/passages` could tell, by its readPassage, not tried. Part 2 should.
+No item changed. Gaps, left and reported (owed/w9-register-imports.md): `AskedOfFile.open` needs `hidden: HiddenReader` in the start (meanwhile only a team's import counts as open). `readImportAgain` has no `PeriodUnconfirmed`: where the register gained a part since, the reading is cut `period_unconfirmed` once its file is opened, before any row. A watched reading leaves out such a part where neither its name nor address says a period, since "never cut so" and "taken to cover what it says" leave no other way.
 
-## Notices taken so far
-None closed. Read: n40j35hz8, n9ka54wtx, nwahwd564, np8nd3zgk (ask nothing of the code but what the contract has), ndxc5gnx7, nsf1swrdj, ngfk4knp9 (part 1's share met; the rest is part 2's). neef2n7at met for counts.
+## Notices
+None closed. Met with parts 1 and 2: n40j35hz8, n9ka54wtx, nwahwd564, np8nd3zgk, ndxc5gnx7, ngfk4knp9, neef2n7at, n5xgxk5p4, Unwatchable of ndq3mkvfv. nsf1swrdj: the acts of parts 1 and 2; the alerts and proposals are part 3's.
 
 ## Decisions (tradeoff)
-- Rows set aside are pieces sorted by RowKnown, read block by block and merged (one read for each piece a step; 1 GB is some 250 pieces).
-- A turn reads 8 MiB, a stretch 4 MiB. A source that serves only whole is read in one go up to 32 MiB, else `source_whole` (a source with no strong entity tag and a bigger file must be captured by a member).
-- An answer for one number is used only where the register has one part, since it doesn't say which part its rows are of (else the whole is read).
-- A plan opens at most 3 files, 256 KB each; the rest is reckoned from them. `keeps` is always an estimate. `minutes` goes by the last 10 whole readings the call sees.
-- A file of no known period is counted as all new. A count whose opened file says a period where the plan had none goes on by it.
-- Prefill: whoever has a number of the register's goes first; those known by a name alone are then in `without`.
-- Failures wait 1, 5, 15, 60 minutes; the fifth ends it. A claim lasts 15 minutes.
+Part 1's, still so: rows set aside are pieces by RowKnown; a turn reads 8 MiB; a source that serves only whole is read up to 32 MiB (a run says `source_whole` at once by the size stated); a plan opens at most 3 files; answers for one number only where the register has one part; failures wait 1, 5, 15, 60 minutes; a claim lasts 15.
+- A reading is cut `held_from_use` only by causes that last; with a scanner that doesn't answer it waits (it may wait long, and says `awaiting_verdict`).
+- A source is asked "unchanged" only where no other reading brought in or moved a row of the part since; never where headings have an address of their own (a full read more, now and then).
+- Whether an import is watched is judged afresh and written by a daily upkeep, so between the two a cause that goes again within a day leaves it watched.
+- Taking the watch off stops a reading that the watch began. Setting it on again when it is on changes nothing.
+- A run at which the program throws waits an hour, and the others go on.
+- Two readings of one import never begin at one instant (1 ms is added).
+- A second import of what stands, while its reading is under way, leaves what was confirmed as it was, and says so by `covers`.
+- The kept files' bound counts what is set aside, which is larger than the file, so files are somewhat smaller than they might be.
 Questions for Bob: none.

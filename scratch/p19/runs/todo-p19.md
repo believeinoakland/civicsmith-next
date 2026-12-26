@@ -92,3 +92,28 @@
 - 811 (import-keeping) auto-merges, 7 notices. wave9-7 (lens, arrivals) started from its branch.
 - A worker looks what of waves 11 to 14 can start before the docket lands (p19/graph/graph.md).
 - 809, 811 MERGED.
+- 01:35: BOB, typed: "Of course you can push your scratch folder to the branch claude/p19-scratch now, and again as work goes on. That should be automatic." save.sh pushes it; saveloop.sh runs it every 20 minutes (start it again after a restart). Records job: say so in NEXT-SESSION-PROMPT.md and the handoff, for every later session's scratch.
+- graph.md in p19/graph GOVERNS the order of waves 11 to 14 and the six. Started: wave11-2 (names), six-9 (answer check). Next once w11-names has committed its contracts: wave11-5 (reevaluation, longest way), wave12-2, wave11-3; then wave13-2, six-2b, wave14-1, six-2c (SAYs being written).
+
+## Refresh, 26 December 2026, about 01:50 UTC (Port #19 to Port #20)
+Bob typed to Port #19: "Your context is 55%. Can I start a refresh while you complete your work? If so, give me a prompt". Port #20 (depth 14) is started by him. From now on Port #19 starts nothing new and lands ONLY what runs on its machine; Port #20 leaves these branches alone (no worktree, push or pull request) until each has merged or, where it says so, has its line "FINISHED <branch> <commit>" at the end of this file on claude/p19-scratch:
+- claude/w11-names (wave11-2): merges. Its contracts can be built on as soon as its page says they are committed: look at origin/claude/w11-names.
+- claude/six-answer-check, then claude/six-run-kinds (six-9): each merges.
+- claude/w9-contradiction-screen (wave9-11): merges.
+- claude/w9-import-lens, then claude/w9-import-arrivals (wave9-7): each merges.
+- claude/w9-register-imports (wave9-4): lands nothing by itself; FINISHED line. Then wave9-5 is Port #20's.
+- claude/w10-docket-pieces, with claude/w10-orders-beneath and -above beneath it (wave10-2): lands nothing by itself; FINISHED line. Then wave10-3 to -6 are Port #20's.
+If one has neither merged nor its line by 05:00 UTC, look at Port #19's list again, then ask Bob.
+
+What Port #20 starts, by start.py, as places come free (at most eight workers on ITS OWN machine). units/graph/graph.md on claude/p19-scratch GOVERNS the order and gives each start command; this is its beginning:
+1. wave11-5 (reevaluation, the longest way; say-w11-reevaluation.txt), wave12-2 (say-w12-names.txt), wave11-3 (say-w11-understanding.txt), from claude/w11-names, or BASE=origin/main once that has merged.
+2. After them, each from the branch before it: wave13-2, six-2b, wave14-1, six-2c (their say-*.txt are being written by a worker of Port #19 and come with the next save; the start commands stand in graph.md then).
+3. wave10-3 with SAY="$(cat say-docket.txt)" once w10-docket-pieces is FINISHED; then -4 and -5 side by side, likewise; -6 (draft: units/docket/say-docket-family.txt, to be checked again) after w9-import-arrivals has merged; right before it lands, both WAITS folds by the discussion session.
+4. wave9-5 (registers' family) once w9-register-imports is FINISHED. Its SAY, to be written from this file: the joined unit's blind checker reads the two mending commits of claude/w9-registers whole (4b2020c55, 65d49e0f8); closes also nae866m3v; the notice that 781 raised on app/plane (owed/ps-2.md), sp-5's page on what app/plane passes on; the notice that 808 raised on slice/register-imports.
+5. No job yet: n5pfr92cg (slice/inquiry). Behind the waves.
+Before each start later.md's first paragraph is brought up to main, and start.py is run again.
+
+Taking the runs over: on claude/p19-scratch, scratch/p19/ holds what was <Port #19's scratchpad>/p18, and scratch/p19/units/ what was <it>/p19. Put them back so under your own scratchpad S (S/p18 and S/p19), and replace, in the .json, .py, .md, .sh, .txt and .mjs files, /tmp/claude-0/s/622983753133/scratchpad by S, and session_01RAN5emo7ZpmN9Vde1ZVC14 by your session (but not in todo-p17.md, todo-p19.md). In save.sh change the branch to claude/p20-scratch and scratch/p19 to scratch/p20, and start saveloop.sh with setsid. runs/pnpm-limit.sh goes to /root/.local/bin/pnpm. Branches that a script names without origin/ (claude/w11-names and the like) need a local branch: `git branch <name> origin/<name>`.
+Learned today: a unit that adds a type of codes runs edge/words' tests (804 failed on it); give a finished pull request to merged.sh in the background, which closes the notices; a unit that waits for another that waits for it is landed with it in one pull request (791 with 806, fl-2 with 808). A change that a lander makes after the blind check is read by you before the merge.
+With the discussion session (Arch #13, session_01RAN5ek2GnpHxFtSSoXw2iB): told up to 808. Not told yet: 809 (contradiction), 811 (slice/import-keeping).
+Bob: no question open. Waiting for his word, holding nothing: 14 old pages of port/owed/ to be removed; www.fec.gov allowed or indiv_header_file.csv.

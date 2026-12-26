@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# saves the scratch every 20 minutes; what it says stands in save.log
+D=/tmp/claude-0/s/622983753133/scratchpad/p18/runs
+while :; do sleep 1200; echo "$(date -u +%FT%H:%M) $(bash $D/save.sh 2>&1 | tail -1)" >> $D/save.log; done
