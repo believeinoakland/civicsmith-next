@@ -1112,14 +1112,16 @@ export const journalEmpty: (joining: JournalForProjects, project: Id<string>) =>
 export const journalChangedSince: (joining: JournalForProjects, project: Id<string>, since: Instant) => boolean =
   journalChangedSinceImpl;
 
-/** Takes the hold, the context of an owner's own act, a project, another they have joined, and why, and brings from the
- *  second into the first, each in one commit, its selection, and the milestones that stand there, with their names and
- *  days, each waiting for what it waited for of the questions the first draws on by now and of the steps; and answers
- *  what was not brought. Where what members wrote meanwhile leaves no room for it all under `SELECTION_MAX` and
- *  `MILESTONES_MAX`, it brings what there is room for, of the selection the newest first and of the milestones by their
- *  day, and says so (`noRoom`): neither bound is passed, and nothing of theirs is taken off. It is a part of
- *  `startFrom` of `slice/projects`, which says what is brought and what isn't, and what was brought once it doesn't
- *  bring again. */
+/** Takes the hold, the context of an owner's own act, a project, another they have joined, and why, and brings from
+ *  the second into the first, each in one commit, its selection, and the milestones that stand there, with their names
+ *  and days, each waiting for what it waited for of the questions the first draws on by now and of the steps; and
+ *  answers what was not brought. Where what members wrote meanwhile leaves no room for it all under `SELECTION_MAX`
+ *  and `MILESTONES_MAX`, it brings what there is room for, of the selection the newest first and of the milestones by
+ *  their day, and says so (`noRoom`): neither bound is passed, and nothing of theirs is taken off. A milestone of
+ *  which nothing it waits for can be brought stays behind, and so does what is selected and held no longer or can't be
+ *  named in the first; the answer says so (`stayed`), also of something that a milestone brought doesn't wait for
+ *  here. It is a part of `startFrom` of `slice/projects`, which says what is brought and what isn't, and what was
+ *  brought once it doesn't bring again. */
 // canon:8q1yq0 — A fork does not disclose the original
 // canon:apz22m — A milestone is set by one project and never shared, and a question is done for it only when this project has concluded on it
 export const bringJournal: (

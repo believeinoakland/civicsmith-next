@@ -299,6 +299,7 @@ function partBorne(text: string, from: readonly Sources[], lists: WordLists, how
 function saidIn(said: Parsed, from: readonly Sources[], lists: WordLists, how: How): boolean {
   const tokens = telling(said, how.beside);
   const words = tokens.filter(({ is }) => is === "word");
+  const isDenied = tokens.some(({ is }) => is === "denies");
   const has = (stretch: string, isWhole = false): boolean => {
     const its = parsed(stretch, lists).tokens;
     const isSaid = (read: Token): boolean =>
@@ -312,7 +313,7 @@ function saidIn(said: Parsed, from: readonly Sources[], lists: WordLists, how: H
   // "The lease was signed", "the payment": what was done, and not by whom.
   const isDone = how.anybody === true || said.passive || words.some(({ word }) => lists.grammar.acts.test(word));
   const isOutright = said.modals.length === 0 && !["if", "asks", "false", "part"].some((turn) => said.turns.has(turn));
-  if (words.length === 0 && !tokens.some(({ is }) => is === "denies")) {
+  if (words.length === 0 && !isDenied) {
     const bare = tokens.length === 0 || from.every((sources) => sources.all.every(({ by }) => by !== "member"));
     if (bare && !how.rule && how.cause === null) return true;
   }
@@ -325,18 +326,37 @@ function saidIn(said: Parsed, from: readonly Sources[], lists: WordLists, how: H
     return holding.some((source) => {
       if (how.cause !== null) {
         const low = plainly(source.text);
-        if (!source.states || !how.cause.every((cue) => low.includes(cue))) return false;
+        // "Did not cause it" denies what "was not caused by" does; and of two causes set apart each is told in one form.
+        const isStemmed = isDenied || lists.apart(source.text).length > 0;
+        const stems = isStemmed ? new Set(wordsOf(low).map(({ word }) => lists.grammar.stem(word))) : null;
+        const isCued = (cue: string): boolean => low.includes(cue) || stems?.has(lists.grammar.stem(cue)) === true;
+        if (!source.states || !how.cause.every(isCued)) return false;
       }
       if (saysIt(source, sources.parsed(source, lists))) return true;
       // What a sentence says that is less than all of it, where nothing turns the whole.
       if (how.names || how.asAsked) return false;
       const isTurned = sources.parsed(source, lists).turns.size > 0;
-      return lists.less(source.text, { has, isDone, isTurned }).some((text) => {
+      const isLess = lists.less(source.text, { has, isDone, isTurned }).some((text) => {
         const one = { ...source, text };
         return saysIt(one, parsed(text, lists, one.inside));
       });
+      return isLess || saysApart(source);
     });
   });
+  /** Whether a sentence says it of a cause that it sets apart from another. Only one that may state a cause does, and what
+   *  the member said is theirs. */
+  function saysApart(source: Source): boolean {
+    const { inside } = source;
+    if (!source.states && source.by !== "member") return false;
+    return lists.apart(source.text).some(({ text, from, to }) => {
+      if (
+        inside !== null &&
+        wordsOf(source.text.slice(from, to)).some((one) => from + one.from < inside.from || from + one.to > inside.to)
+      )
+        return false;
+      return saysIt({ ...source, text, inside: null }, parsed(text, lists));
+    });
+  }
   /** Whether a sentence says it: as it stands, or with "the lease's term" for "the term of the lease". */
   function saysIt(source: Source, read: Parsed): boolean {
     if (saysSo(said, tokens, read, source, how, lists)) return true;
@@ -370,7 +390,7 @@ export function partsOf(text: string, lists: WordLists): string[] {
   for (const [n, { word, from: at, to }] of words.entries()) {
     if (n === 0) continue;
     const between = low.slice(words[n - 1]?.to, at);
-    const colon = /:\s*$/u.test(between);
+    const colon = /[:;]\s*$/u.test(between);
     if (!colon && !(adds.has(word) && begins.has(words[n + 1]?.word ?? ""))) continue;
     const next = colon ? n : n + 1;
     if (!colon && !(tells(first, n) && tells(next) && (between.includes(",") || within(have, next) > 0))) continue;

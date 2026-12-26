@@ -7015,6 +7015,7 @@ export const SCREEN_WORDS = {
   "screen.timeline.basis-not-recorded": { en: "because it was declared before this was recorded" },
   "screen.timeline.basis-not-stated": { en: "because whoever declared it did not state one" },
   "screen.timeline.basis-source": { en: "The document that states it" },
+  "screen.timeline.basis-withheld": { en: "because it rests on something that you can't see, or that is gone" },
   "screen.timeline.by-day-of": { en: "by the day of" },
   "screen.timeline.chain": { en: "How sure the chain is" },
   "screen.timeline.chain-short": { en: "because fewer than two steps have something in them" },

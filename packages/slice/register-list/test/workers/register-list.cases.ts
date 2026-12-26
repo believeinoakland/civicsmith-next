@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import type { ReadFrom, RegisterBytes } from "@civicsmith/found-register-files";
 import type { InformationId } from "@civicsmith/intake-capture";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { focusOf } from "@civicsmith/kernel-record";
 import { type Actor, askHold, type PackageDeclaration, transact } from "@civicsmith/kernel-store";
 import { askForDate } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -69,6 +70,7 @@ const { hosts: _, headings: __, ...fecTold } = fec;
 
 export const Cases = casesObject({
   // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+  // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
   "the registers of the profiles and those a member names are listed by kind and name, a page at a time": async (
     state,
     env,
@@ -82,6 +84,8 @@ export const Cases = casesObject({
     assert.equal(named.listed.from === "member" && named.listed.by, "ann");
     assert.deepEqual(named.stated, { useLimit: null, read: readOf() });
     assert.equal(named.bytes.figure, null);
+    const { record } = w.holds(REGISTER_LIST_PACKAGE);
+    assert.deepEqual(value(focusOf(record(), named.register as string as Id<string>)), []);
     const names: string[] = [];
     let after: string | null = null;
     do {

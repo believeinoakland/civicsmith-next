@@ -43,6 +43,7 @@ export const en: {
     "address_part_heading_words",
     "other_address_heading_words",
     "counting_heading_words",
+    "parcel_words",
   ],
   words: {
     months: [
@@ -727,6 +728,8 @@ export const en: {
       },
       { pattern: { re: R`(?:(?:tele|cell)?phone|mobile|fax) (?:calls|minutes)` }, value: "after" },
     ],
+    // The end of a longer name is enough: "parcel number" in "assessor's parcel number".
+    parcel_words: [{ pattern: { re: R`(?:APN|parcel)s?(?:\s+(?:id|no|nos|num|number|numbers)\.?)?` } }],
     ...enPhrases,
   },
 };

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { CITES, dependentsOf, readBundle } from "@civicsmith/kernel-record";
+import { CITES, dependentsOf, focusOf, readBundle } from "@civicsmith/kernel-record";
 import type { Actor } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -83,6 +83,7 @@ const idsOf = (of: readonly { readonly document: string }[]) => of.map(({ docume
 
 export const Cases = casesObject({
   // canon:d44hbf — An information item's states
+  // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   "a document walks through each state that it and what is kept of it can have": async (state, env) => {
     const w = await started(state, env);
@@ -109,17 +110,21 @@ export const Cases = casesObject({
     assert.notEqual(since(), null);
     w.here.heldFor.delete(document);
 
-    // Its sight and its holder.
+    // Its sight, its holder, and whose it is for a litigation hold, which its opening leaves.
+    const focus = () => value(focusOf(w.start.record, document));
+    assert.deepEqual(focus(), []);
     const other = await w.captured("ann", "another", given());
     assert.equal(holdingOf(w.hold, document).holder, "ann");
     value(did.limit([document], [TIPS]));
     assert.deepEqual([holdingOf(w.hold, document).limitedTo, seen(await w.as("dee"))], [[TIPS], null]);
+    assert.deepEqual(focus(), [TIPS]);
     assert.deepEqual(fed().map(lastOf), [document, document]);
     did.pass(actor("bo"), document);
     assert.equal(holdingOf(w.hold, document).holder, "bo");
     value(w.act(ann, (tx) => recordSourceStatus(w.capturing, tx, ann, other.document, "unchanged")));
     acting(w, bo).open(document);
     assert.deepEqual([holdingOf(w.hold, document).limitedTo, seen(await w.as("dee"))?.document], [null, document]);
+    assert.deepEqual(focus(), [TIPS]);
     assert.deepEqual(fed().map(lastOf), [document, document]);
 
     // Its source and its letter.

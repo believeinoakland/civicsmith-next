@@ -137,13 +137,14 @@ export function wordSet(texts: Iterable<string>): Set<string> {
 /** What begins a new line that no sentence runs on into: an item's mark, a heading's or a table's. */
 const ITEM = /^(?:[-*+•▪◦#>|]|\(?\p{N}{1,3}[.)] )/u;
 
-/** Where each sentence of a text begins and ends. A point after a short title or a single letter ends none. A line that
+/** Where each sentence of a text begins and ends. A point after a short title or a single letter ends none,
+ *  nor does a semicolon, by which one statement may take back another as after "and". A line that
  *  ends does, but where the next one goes on with a small letter; `wrapped` says that a text's lines are broken
  *  wherever its page ended them, as a document's are, so that an empty line does or the mark of an item. */
 export function sentencesOf(of: Formed, text = of.text, wrapped = false): { from: number; to: number }[] {
   const found: { from: number; to: number }[] = [];
   let from = 0;
-  const ends = new RegExp(`[.?!;]["')\\]${QUOTED}]*(?:\\s+(?=\\S)|(?<=\\p{Ll}{2}[.?!;]+)(?=\\p{Lu}\\p{L}* ))| `, "gu");
+  const ends = new RegExp(`[.?!]["')\\]${QUOTED}]*(?:\\s+(?=\\S)|(?<=\\p{Ll}{2}[.?!]+)(?=\\p{Lu}\\p{L}* ))| `, "gu");
   for (const m of text.matchAll(ends)) {
     if (m[0] === " ") {
       const between = of.source.slice(of.from[m.index], of.to[m.index]);
@@ -156,6 +157,10 @@ export function sentencesOf(of: Formed, text = of.text, wrapped = false): { from
     }
     const upTo = text.slice(Math.max(from, m.index - 8), m.index + 1);
     if (/(?:^|[\s(])(?:\p{L}|Mr|Mrs|Ms|Dr|St|No|Nos|Sec|Inc|Co|Jr|Sr|vs|v|p|pp|e\.g|i\.e|U\.S|Art|Ch)\.$/u.test(upTo)) {
+      continue;
+    }
+    // "No. 5" and "no. 5" are one thing; "The answer was no." ends.
+    if (/(?:^|\s)nos?\.$/u.test(upTo) && /^\d/u.test(text.slice(m.index + m[0].length))) {
       continue;
     }
     const to = m.index + m[0].length;

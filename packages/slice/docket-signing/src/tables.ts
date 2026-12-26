@@ -159,14 +159,6 @@ export const TOLD_CITED = table(
   ],
   { mode: "append-only", key: ["case_id", "edition", "passage", "newer"], exportClass: "exported" },
 );
-/** The document whose copy each public entry carries, which the entry's own text says by no id. */
-export const BROUGHT = table(
-  "brought",
-  (t) => [
-    sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, document TEXT NOT NULL, PRIMARY KEY (case_id, entry))`,
-  ],
-  { mode: "append-only", key: ["case_id", "entry"], exportClass: "exported", bundleColumn: "document" },
-);
 /** That a published place still carries what was removed on a ground other than confidence: `removal` names the removal,
  *  by its place in the feed it was read from, or by the case and the entry that deleted it here; `place` is the path in
  *  the edition, or empty for a docket entry's copy, whose number `number` then is. */
@@ -214,7 +206,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   UNDER_HOLD,
   CONFLICTS,
   TOLD_CITED,
-  BROUGHT,
   TOLD_PUBLISHED,
   TOLD_HELD,
   KEPT,

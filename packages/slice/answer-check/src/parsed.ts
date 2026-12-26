@@ -240,17 +240,18 @@ export function parsed(
   if (grammar.conditions.test(low)) turns.add("if");
 
   const all = wordsOf(low);
+  const named = [...low.matchAll(grammar.tellsWhich)].map((m) => ({ from: m.index, to: m.index + m[0].length }));
   for (const [n, { word, from, to }] of all.entries()) {
     const between = low.slice(last, from);
     last = to;
     // The comma within "$5,000" parts nothing.
     const isWithin = numbers.some((one) => one.from < from && one.to > from);
-    if (!isWithin && /[,:()|]| - /u.test(between)) {
+    if (!isWithin && /[,;:()|]| - /u.test(between)) {
       const next = all[n + 1]?.word ?? "";
       // "..., and $5 million was paid by the state" adds a statement as well.
       const counted = numbers.find((one) => one.from <= (all[n + 1]?.from ?? 0) && one.to > (all[n + 1]?.from ?? 0));
       const tells = counted !== undefined && grammar.isFinite(all.find((one) => one.from >= counted.to)?.word ?? "");
-      if (/:/u.test(between) || (grammar.adds.has(word) && (grammar.begins.has(next) || tells))) clause += 1;
+      if (/[;:]/u.test(between) || (grammar.adds.has(word) && (grammar.begins.has(next) || tells))) clause += 1;
       const first = segments[0]?.[0];
       if (segments.length === 1 && first?.at === "place") opening = 1;
       cut();
@@ -366,7 +367,8 @@ export function parsed(
     const leaves =
       grammar.excepts.has(word) &&
       (!grammar.begins.has(all[n + 1]?.word ?? "") || grammar.denies.has(before) || grammar.whole.has(before));
-    const turn = leaves ? "pending" : grammar.turns.get(word);
+    const isNamed = named.some((one) => one.from <= from && one.to > from);
+    const turn = leaves ? "pending" : isNamed ? undefined : grammar.turns.get(word);
     if (turn !== undefined) turns.add(turn);
     if (turn === "said") saidFrom ??= clause;
 
@@ -488,6 +490,8 @@ export function parsed(
     const [first = []] = segments.splice(0, 1);
     segments.push(first);
   }
+  const led = grammar.ledLast.exec(low)?.[1];
+  const firstWord = all.find(({ word }) => !grammar.begins.has(word))?.word;
   const tokens = segments
     .flatMap((items) => ordered(round ? turnedRound(items) : items, grammar.participle))
     .flatMap(({ token }) => (token === null ? [] : [token]));
@@ -501,6 +505,9 @@ export function parsed(
     tokens: tokens.map((token) => {
       if (token.is === "number") return floor && token.narrowed === "at least" ? { ...token, narrowed: "" } : token;
       const isEither = either.has(token.run);
+      // "The roof was paid for" tells of the roof what "paid for the roof" does.
+      if (led !== undefined && token.word === firstWord)
+        return { ...token, ends: true, either: isEither, by: led, slight: grammar.slight.has(led), placed: true };
       return token.is === "word" && lastOf.has(`${token.run} ${token.word}`)
         ? { ...token, ends: true, either: isEither }
         : { ...token, either: isEither };

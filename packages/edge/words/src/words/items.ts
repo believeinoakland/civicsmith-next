@@ -400,6 +400,27 @@ export const ITEMS = {
       worked_out_from: "Worked out from the record as it stands now, by what the project's conclusion rests on.",
     },
   },
+  determination_undetermined: {
+    name: "A determination to look at again",
+    says: {
+      check_void:
+        "A determination rests on a finding whose check no longer holds. It reads undetermined until a member looks again.",
+      check_unread:
+        "A determination rests on a finding whose check can't be read right now. It reads undetermined while that is so.",
+      source_moved:
+        "A determination rests on a finding that the team it came from has withdrawn or replaced since. It reads undetermined until a member looks again.",
+      acceptance_ended:
+        "A determination rests on another team's finding, and its acceptance here ended or began anew. It reads undetermined until a member looks again.",
+      acceptance_unread:
+        "A determination rests on another team's finding whose acceptance can't be read right now. It reads undetermined while that is so.",
+      edition_withdrawn:
+        "A determination rests on a published finding that was withdrawn. It reads undetermined until a member looks again.",
+      norm_moved:
+        "A rule that a determination names was found not to apply to the act, or was changed more than once since. It reads undetermined until a member looks again.",
+      cause_withheld:
+        "A determination reads undetermined, and what leaves it so is withheld from you. Somebody who can see it has to look again.",
+    },
+  },
   milestone_overdue: {
     name: "A milestone whose day has passed",
     says: {
@@ -414,6 +435,36 @@ export const ITEMS = {
     says: {
       reminder: "You asked to be reminded of this. Its day is {day}: {milestone}",
       reminder_unnamed: "You asked to be reminded of this. Its day is {day}. Its name was removed.",
+    },
+  },
+  project_went_quiet: {
+    name: "The work of a project has gone quiet",
+    says: {
+      met: "Every step has ended and nothing is awaited. The record holds what the condition asks: {project}",
+      not_met:
+        "Every step has ended and nothing is awaited. The record doesn't hold yet what the condition asks: {project}",
+      undetermined:
+        "Every step has ended and nothing is awaited. Whether the record holds what the condition asks can't be told: {project}",
+      cannot_be_computed:
+        "Every step has ended and nothing is awaited. There is no condition by which to tell how far it has come: {project}",
+    },
+  },
+  watched_source_news: {
+    name: "Something new at a source the project watches",
+    says: {
+      first: "A document was found at an address the project watches: {address}",
+      changed: "Another version was found at an address the project watches: {address}",
+      removed: "What the project watches is no longer at its address: {address}",
+    },
+  },
+  condition_gaps: {
+    name: "What the condition still needs",
+    says: {
+      stage: "Records are missing for what the condition asks: {count}. The project is {project}.",
+      connection: "Records are linked too weakly for what the condition asks: {count}. The project is {project}.",
+      evidence: "A question's evidence falls short of what the condition asks. The project is {project}.",
+      any_instance: "Nothing of what the condition asks about is held yet. The project is {project}.",
+      read_against_condition: "Read from the record as it stands now, against the project's condition.",
     },
   },
   wait_due: {
@@ -531,9 +582,13 @@ export const ITEMS = {
       contradiction_found:
         "The record holds something that contradicts a finding of edition {edition}, and neither the case nor its docket says so.",
       contradiction_unsure:
-        "The record holds something that contradicts a finding of edition {edition}. The case states a contradiction of that finding, and it can't be told whether it is this one.",
+        "The record holds something that contradicts a finding of edition {edition}. The case or its docket may say so already, and it can't be told whether what they disclose is this.",
       late_disclosure: "Edition {edition} would have to disclose something it doesn't. The docket has to say so.",
+      late_unsure:
+        "Edition {edition} would have to disclose something it doesn't. The docket may say so already, and it can't be told whether what it discloses is this.",
       listing_chosen: "A member chose this for the public docket. An owner lists it or declines.",
+      listing_unsure:
+        "This may be on the docket already. Your team's Civicsmith was put back from a copy that doesn't say what these entries list: {entries}. Compare it with them before you sign anything.",
       not_looked_for:
         "Not everything that edition {edition} may have to disclose could be looked for, so there may be more.",
     },

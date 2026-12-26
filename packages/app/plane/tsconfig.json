@@ -185,6 +185,9 @@
       "path": "../../slice/contradiction-acts"
     },
     {
+      "path": "../../slice/determinations"
+    },
+    {
       "path": "../../slice/docket"
     },
     {
@@ -237,6 +240,9 @@
     },
     {
       "path": "../../slice/project-stances"
+    },
+    {
+      "path": "../../slice/projects"
     },
     {
       "path": "../../slice/public-docket"
