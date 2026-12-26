@@ -1,6 +1,7 @@
 // The project's one bundle, `project_work`: its writer, its files, and the edges to the questions its condition
 // names. Each act is a file of its own, by its place in the project's order, so that a copy put back has every act in its
-// place, and an expunging rewrites one file alone.
+// place, and an expunging rewrites one file alone. The document itself has the words of the objective that stands, which a
+// search is told of, made anew at each write.
 import {
   type FrontMatterFields,
   type FrontMatterMap,
@@ -15,6 +16,7 @@ import {
   type BundleView,
   changeState,
   type GivenFile,
+  judge,
   promote,
   readBundle,
   readOwnFile,
@@ -39,6 +41,18 @@ export const registerEdges = (record: Parameters<typeof registerEdgeKind>[0]) =>
   );
 const NOTE = "the condition names it";
 const BODY = "## Acts\n\nEach act is a file of its own under `acts`, by its place in the project's order.\n";
+const OBJECTIVE = "\n## The objective as it stands\n\n";
+/** What a search is told of the objective, which is given the document alone: its words, on one line, so that nothing a
+ *  member writes reads as a heading; and whether a machine drafted them. Nothing where they were expunged. */
+type Searched = { readonly words: string; readonly drafted: boolean };
+function documentBody(objective: Held<"objective_stated"> | null): string {
+  const { words, drafted } = objective?.body.statement ?? { words: null, drafted: null };
+  return words === null ? BODY : `${BODY}${OBJECTIVE}${JSON.stringify({ words, drafted: drafted !== null })}\n`;
+}
+export function objectiveIn(body: string): Searched | null {
+  const [, line] = body.split(OBJECTIVE.trim());
+  return line === undefined ? null : (JSON.parse(line) as Searched);
+}
 const DOCUMENT = "bundle.md";
 const pathOf = (n: number): string => `acts/${String(n).padStart(6, "0")}.json`;
 
@@ -61,7 +75,7 @@ export type Indexed = {
   readonly by: Actor;
   readonly at: Instant;
 };
-const indexed = (row: Row): Indexed => ({
+export const indexed = (row: Row): Indexed => ({
   n: Number(row.n),
   act: String(row.act) as ActId,
   did: String(row.did) as Did,
@@ -75,6 +89,9 @@ export const actsOn = (state: State, project: Id<string>, subject: Subject): rea
   state
     .rows(project, sql`SELECT * FROM ${ACT} WHERE project = ${project} AND subject = ${subject} ORDER BY n`)
     .map(indexed);
+/** Every act of a project's, oldest first. */
+export const allActs = (state: State, project: Id<string>): readonly Indexed[] =>
+  state.rows(project, sql`SELECT * FROM ${ACT} WHERE project = ${project} ORDER BY n`).map(indexed);
 /** The last act on a thing, which the next act on it names. */
 export function lastOn(state: State, project: Id<string>, subject: Subject): Indexed | null {
   const [row] = state.rows(
@@ -102,6 +119,9 @@ export function bundleOf(state: State, project: Id<string>): Id<string> | null {
 }
 const fileOf = (state: State, project: Id<string>, bundle: Id<string>, path: string): string =>
   must(readOwnFile(state.record(project), state.whole(), bundle, path), "a file of the project's own").text;
+/** An act as a file of the project's document holds it, whatever the index says. */
+export const actInFile = (state: State, project: Id<string>, bundle: Id<string>, path: string): Held =>
+  actIn(fileOf(state, project, bundle, path));
 /** One act as its file holds it. */
 export function heldAt<D extends Did>(state: State, project: Id<string>, at: Pick<Indexed, "n" | "did">): Held<D> {
   const bundle = must(orAbsent(bundleOf(state, project)), "the project's bundle");
@@ -112,7 +132,8 @@ export function lastHeld<D extends Did>(state: State, project: Id<string>, subje
   const last = lastOn(state, project, subject);
   return last === null ? null : heldAt<D>(state, project, last);
 }
-const orAbsent = <T>(value: T | null) =>
+/** A value that may be lacking, for `must`. */
+export const orAbsent = <T>(value: T | null) =>
   value === null ? { ok: false as const, code: "absent" } : { ok: true as const, value };
 
 // ---- writing ----
@@ -179,6 +200,45 @@ export type With = {
   /** The state the act moves the bundle to. */
   readonly state?: "open" | "closed";
 };
+/** The version that the document would be with an act in it, from the one that stands. */
+function versionWith(
+  state: State,
+  project: Id<string>,
+  view: BundleView,
+  names: readonly Id<string>[] | undefined,
+  held: Held | null,
+): Parameters<typeof promote>[3] {
+  const path = held === null ? null : pathOf(held.n);
+  const fields = names === undefined ? view.fields : { ...view.fields, references: edgesTo(view, names) };
+  const stated = lastOn(state, project, "objective");
+  const isStated = held?.body.did === "objective_stated" && held.n >= (stated?.n ?? 0);
+  const objective = isStated ? held : stated === null ? null : heldAt(state, project, stated);
+  const body = documentBody(objective as Held<"objective_stated"> | null);
+  return {
+    target: { bundle: view.id, base: view.version },
+    writer: { writer: "authored" },
+    files: [
+      given(DOCUMENT, writeDocument(fields as Parameters<typeof writeDocument>[0] & FrontMatterFields, body)),
+      ...filesOf(state, project, view)
+        .filter((file) => file.path !== path)
+        .map((file) => given(file.path, file.text)),
+      ...(held === null || path === null ? [] : [given(path, textOf(held))]),
+    ],
+    resolves: [],
+  };
+}
+/** Whether the condition may name a question: the record lets no new edge lead to one that was dismissed for the team.
+ *  One that it names already stays. */
+export function isNameable(state: State, ctx: CallContext, project: Id<string>, question: Id<string>): boolean {
+  const bundle = must(orAbsent(bundleOf(state, project)), "the project's bundle");
+  const record = state.record(project);
+  const view = must(readBundle(record, state.whole(), bundle), "the project's bundle");
+  const standing = view.edges.filter(({ status }) => status === "confirmed").map(({ target }) => target);
+  if (standing.includes(question)) return true;
+  const write = versionWith(state, project, view, [...standing, question], null);
+  const found = must(judge(record, ctx, write), "a judgment of the project's work");
+  return !found.some(({ code }) => code === "edge_target_retired");
+}
 function revised(
   state: State,
   tx: Transaction,
@@ -190,21 +250,8 @@ function revised(
 ): void {
   const record = state.record(project);
   const view = must(readBundle(record, state.whole(), bundle), "the project's bundle");
-  const path = pathOf(held.n);
-  const fields = also.names === undefined ? view.fields : { ...view.fields, references: edgesTo(view, also.names) };
   const landed = must(
-    promote(record, tx, ctx, {
-      target: { bundle, base: view.version },
-      writer: { writer: "authored" },
-      files: [
-        given(DOCUMENT, writeDocument(fields as Parameters<typeof writeDocument>[0] & FrontMatterFields, view.body)),
-        ...filesOf(state, project, view)
-          .filter((file) => file.path !== path)
-          .map((file) => given(file.path, file.text)),
-        given(path, textOf(held)),
-      ],
-      resolves: [],
-    }),
+    promote(record, tx, ctx, versionWith(state, project, view, also.names, held)),
     "an act of a project",
   );
   if (landed.landed !== "promoted") throw new TypeError("projects: a version written in one transaction diverged");

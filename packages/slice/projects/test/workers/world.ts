@@ -9,7 +9,7 @@ import {
   type ProjectLifecycle,
   reactivateProject,
 } from "@civicsmith/kernel-authority";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, provideOp } from "@civicsmith/kernel-ops";
 import { openProjector } from "@civicsmith/kernel-record";
 import type { PackageDeclaration } from "@civicsmith/kernel-store";
@@ -22,12 +22,14 @@ import {
   startCaseDrafts,
 } from "@civicsmith/slice-case-drafts";
 import { FIND_PACKAGE, startFind } from "@civicsmith/slice-find";
+import { NETWORK_PACKAGE, startNetwork } from "@civicsmith/slice-network";
 import {
   PROJECT_JOURNAL_ITEMS,
   PROJECT_JOURNAL_PACKAGE,
   PROJECT_JOURNAL_TYPES,
   startProjectJournal,
 } from "@civicsmith/slice-project-journal";
+import { PUBLIC_READ_ITEMS, PUBLIC_READ_PACKAGE, startPublicRead } from "@civicsmith/slice-public-read";
 import {
   HYPOTHESIS_WORK,
   startUnderstanding,
@@ -38,6 +40,7 @@ import { MONEY_SUMS_PACKAGE, startMoneySums } from "@civicsmith/substrate-money-
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { actor, at, world as begin, type Given, START, starter, value, type World } from "@civicsmith/world";
 import { acquiringOf, interpretingOf, textKeepingOf } from "@civicsmith/world/intake-acquisition";
+import { attestingOf } from "@civicsmith/world/intake-attestations";
 import { captureFamilyOf, capturingOf, reviewingOf, withholdingOf } from "@civicsmith/world/intake-capture";
 import { fetchingOf } from "@civicsmith/world/intake-fetch";
 import { safetyOf } from "@civicsmith/world/intake-file-safety";
@@ -47,7 +50,7 @@ import { biasOf } from "@civicsmith/world/slice-bias";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { inquiriesOf, openerOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
 import { looksOf } from "@civicsmith/world/slice-looks";
-import { publicationOf } from "@civicsmith/world/slice-publication";
+import { publicationOf, publicDocketOf } from "@civicsmith/world/slice-publication";
 import { calendarOf } from "@civicsmith/world/substrate-calendar";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { interestChecksOf } from "@civicsmith/world/substrate-interest-checks";
@@ -58,7 +61,7 @@ import { traverseOf } from "@civicsmith/world/substrate-traverse";
 import { joiningOf, leaveLife, stancesOf } from "@civicsmith/world-stances";
 import { stepsOf } from "@civicsmith/world-stances/reevaluating";
 import { STANDING_ACTS_FAMILY_FORGETTERS, startStandingActsFamily } from "@civicsmith/world-standing-acts";
-import { PROJECTS_PACKAGE, PROJECTS_TYPES, startProjects } from "../../contract.ts";
+import { PROJECTS_ITEMS, PROJECTS_PACKAGE, PROJECTS_TYPES, startProjects } from "../../contract.ts";
 
 /** Authority as the acts on a project's life meet it: who last closed or opened each, and a call that is to be cut off
  *  before it lands, or once it has. */
@@ -258,19 +261,60 @@ export const journalOf = starter("slice-project-journal", (w) => {
   );
 });
 
+/** `slice/network`, which `slice/public-read` asks for what was sealed. */
+const networkOf = starter("slice-network", (w) => {
+  const none = () => [];
+  return value(
+    startNetwork({
+      ...given(w, NETWORK_PACKAGE),
+      store: w.holds(NETWORK_PACKAGE).store,
+      record: w.holds(NETWORK_PACKAGE).record(),
+      projector: value(openProjector(w.recordKernel, NETWORK_PACKAGE.name, ["head", "corpus", "meaning", "project"])),
+      worked: { steps: none, drafts: () => none, understanding: none, aspirations: none },
+      publication: publicationOf(w),
+      projects: w.authority.everyProject,
+      team: w.team,
+      attesting: attestingOf(w),
+    }),
+  );
+});
+/** `slice/public-read`, for the stake shown beside a case: no domain is asked and no key is read. */
+export const publicReadOf = starter("slice-public-read", (w) => {
+  const own = w.holds(PUBLIC_READ_PACKAGE);
+  return value(
+    startPublicRead({
+      ...given(w, PUBLIC_READ_PACKAGE),
+      store: own.store,
+      items: own.items(PUBLIC_READ_ITEMS),
+      publication: publicationOf(w),
+      docket: publicDocketOf(w),
+      network: networkOf(w),
+      team: w.team,
+      keys: { owners: () => null, revoked: () => null },
+      fetching: fetchingOf(w),
+      origin: () => null,
+      checker: null as never,
+    }),
+  );
+});
+/** The stakes that projects declare in their matters, which a test changes at any moment. */
+type Stakes = Map<Id<string>, { readonly stake: string | null; readonly since: Instant | null }>;
+export const stakesOf = starter("kernel-authority-stakes", (): Stakes => new Map());
+
 export const projectsOf = starter("slice-projects", (w) => {
   leaveLife(w);
   const own = w.holds(PROJECTS_PACKAGE);
   const { authority } = w;
   const { acts, operating } = operatingOf(w);
   const journal = journalOf(w);
+  const stakes = stakesOf(w);
   return value(
     startProjects({
       store: own.store,
       ops: own.ops,
       record: own.record(PROJECTS_TYPES),
       scheduler: own.scheduler,
-      items: null as never,
+      items: own.items(PROJECTS_ITEMS),
       stances: stancesOf(w),
       stancesJoining: joiningOf(w),
       journal: journal.journal,
@@ -282,7 +326,7 @@ export const projectsOf = starter("slice-projects", (w) => {
       aspiring: aspiringOf(w),
       caseDrafts: draftsOf(w),
       publication: publicationOf(w),
-      publicRead: null as never,
+      publicRead: publicReadOf(w),
       operating,
       acts,
       capturing: capturingOf(w),
@@ -295,7 +339,8 @@ export const projectsOf = starter("slice-projects", (w) => {
       everyProject: authority.everyProject,
       fence: authority.fence as never,
       lifecycle: authorityOf(w).lifecycle,
-      stake: () => null,
+      stake: (project) =>
+        w.here.projects.has(project) ? ((stakes.get(project) ?? { stake: null, since: null }) as never) : null,
       demandKinds: w.demandKinds,
       clock: w.clock,
       randomness: w.randomness,

@@ -69,6 +69,7 @@
     "@civicsmith/slice-import": "workspace:*",
     "@civicsmith/slice-import-keeping": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
+    "@civicsmith/slice-network": "workspace:*",
     "@civicsmith/slice-reevaluation": "workspace:*",
     "@civicsmith/slice-sweeps": "workspace:*",
     "@civicsmith/substrate-analysis": "workspace:*",

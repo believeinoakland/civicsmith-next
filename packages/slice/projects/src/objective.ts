@@ -8,7 +8,7 @@ import { readProgression } from "@civicsmith/substrate-calendar";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { type BodyOf, type Held, type NeedHeld, namedByNeed } from "./acts.ts";
-import { actsOn, heldAt, lastHeld, lastOn, writeAct } from "./documents.ts";
+import { actsOn, heldAt, isNameable, lastHeld, lastOn, writeAct } from "./documents.ts";
 import { actingIn, type Eyes, eyesOf } from "./eyes.ts";
 import { inOrder, keyed, needOf, questionsIn } from "./needs.ts";
 import { type Asked, pageOf } from "./pages.ts";
@@ -119,7 +119,7 @@ export async function stateObjectiveRun(state: State, ctx: CallContext, asked: O
 }
 
 /** The needs as they are kept, each found to name what the member may see, or why one is refused. */
-async function needsAsked(state: State, ctx: CallContext, asked: readonly AsData<C.Need>[]) {
+async function needsAsked(state: State, ctx: CallContext, project: Id<string>, asked: readonly AsData<C.Need>[]) {
   const needs: NeedHeld[] = [];
   for (const [i, one] of asked.entries()) {
     const position = i + 1;
@@ -127,7 +127,8 @@ async function needsAsked(state: State, ctx: CallContext, asked: readonly AsData
     if (!need.ok) return need;
     if (need.value.needs === "evidence") {
       const question = questionOf(state.given.inquiries, ctx, need.value.question);
-      if (!question.ok) return refuse("question_unknown", { items: [need.value.question] });
+      if (!question.ok || !isNameable(state, ctx, project, need.value.question))
+        return refuse("question_unknown", { items: [need.value.question] });
       needs.push(keyed(need.value));
       continue;
     }
@@ -161,7 +162,7 @@ export async function setConditionRun(state: State, ctx: CallContext, asked: Con
   const why = textOf("reason", asked.reason, TEXT_MAX.reason);
   if (!why.ok) return why;
   if (asked.needs.length > OBJECTIVE_MAX.needs) return refuse("too_many", facts({ bound: OBJECTIVE_MAX.needs }));
-  const needs = await needsAsked(state, ctx, asked.needs);
+  const needs = await needsAsked(state, ctx, project, asked.needs);
   if (!needs.ok) return needs;
   const followed = needs.value.flatMap((need) => (need.needs === "flow" ? [need.of] : []));
   const persons = await unacknowledged(state, ctx, "", [...new Set(followed)], asked.acknowledged);
@@ -169,6 +170,9 @@ export async function setConditionRun(state: State, ctx: CallContext, asked: Con
   const written = state.transact(ctx, project, (tx) => {
     const eyes = standing(state, ctx, project, "condition", was);
     if (!eyes.ok) return eyes;
+    // One may have been dismissed for the team since it was judged.
+    const over = questionsIn(needs.value).filter((question) => !isNameable(state, ctx, project, question));
+    if (over.length > 0) return refuse("question_unknown", { items: over });
     const kept = needsHeld(state, project).filter((need) => !eyes.value.shows([namedByNeed(need)]));
     const body: BodyOf<"condition_set"> = { did: "condition_set", needs: [...needs.value, ...kept], why: why.value };
     const also = { names: questionsIn(body.needs) };

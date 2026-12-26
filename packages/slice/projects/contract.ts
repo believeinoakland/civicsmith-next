@@ -156,8 +156,11 @@ import {
   caseReadiness as caseReadinessImpl,
   closeProject as closeProjectImpl,
   draftReport as draftReportImpl,
+  expungeFromProject as expungeFromProjectImpl,
+  flagsOn as flagsOnImpl,
   gapsOf as gapsOfImpl,
   instancesOf as instancesOfImpl,
+  lookedAtFlag as lookedAtFlagImpl,
   objectiveHistory as objectiveHistoryImpl,
   PROJECT_WORK_ID as PROJECT_WORK_IDImpl,
   PROJECTS_PACKAGE as PROJECTS_PACKAGEImpl,
@@ -165,13 +168,36 @@ import {
   progressOf as progressOfImpl,
   projectLife as projectLifeImpl,
   projectStage as projectStageImpl,
+  readProject as readProjectImpl,
   reopenProject as reopenProjectImpl,
   setCondition as setConditionImpl,
+  startFrom as startFromImpl,
   stateObjective as stateObjectiveImpl,
   watchWork as watchWorkImpl,
+  wordsKept as wordsKeptImpl,
 } from "./src/declare.ts";
+import {
+  PROJECTS_READINGS as PROJECTS_READINGSImpl,
+  projectsRebuild as projectsRebuildImpl,
+  projectWorkExpungedUnderHold as projectWorkExpungedUnderHoldImpl,
+  workChangedAfter as workChangedAfterImpl,
+} from "./src/feed.ts";
+import { PROJECTS_ITEMS as PROJECTS_ITEMSImpl } from "./src/items.ts";
 import { OBJECTIVE_MAX as OBJECTIVE_MAXImpl } from "./src/objective.ts";
+import {
+  concernsReader as concernsReaderImpl,
+  factsReader as factsReaderImpl,
+  focusReader as focusReaderImpl,
+  measurements as measurementsImpl,
+  objectiveReader as objectiveReaderImpl,
+  openGapReader as openGapReaderImpl,
+  PROJECTS_TEAM_TEXTS as PROJECTS_TEAM_TEXTSImpl,
+  projectPurposeWords as projectPurposeWordsImpl,
+  restingReader as restingReaderImpl,
+  standingReader as standingReaderImpl,
+} from "./src/readers.ts";
 import { INSTANCES_MAX as INSTANCES_MAXImpl } from "./src/sources.ts";
+import { showStake as showStakeImpl, stakeWatcher as stakeWatcherImpl } from "./src/stake.ts";
 import {
   registerEvaluations as registerEvaluationsImpl,
   registerNoneExists as registerNoneExistsImpl,
@@ -201,7 +227,7 @@ export const PROJECTS_PACKAGE: PackageDeclaration<ProjectScope> = PROJECTS_PACKA
  *  dated measurements go (`measurements`), since nothing makes them again; the gaps kept, which news was told and
  *  positions never leave. None is a source's. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const PROJECTS_READINGS: OwnerReadings;
+export const PROJECTS_READINGS: OwnerReadings = PROJECTS_READINGSImpl;
 
 /** The id kind of its one bundle type: `PWORK`, what a project set out to do. It is opaque, and no kind a leg may name.
  */
@@ -343,7 +369,7 @@ export const startProjects: (
  *  past its last position. The composition root registers it with the package that puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare const projectsRebuild: (projects: Projects) => OwnerRebuild;
+export const projectsRebuild: (projects: Projects) => OwnerRebuild = projectsRebuildImpl;
 /** What a refusal of a joined member's act begins with. */
 type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing | NotForYou;
 /** What a refusal of an owner's act begins with. Ownership is enough, with no capability besides. */
@@ -1054,12 +1080,8 @@ export type ProjectShown = {
  *  missing `gapsOf`'s: a page shows the three together. */
 // canon:2dqpv4 — The project's page always shows the objective, its condition and where the evidence stands
 // canon:m3nb22 — A count is a disclosure
-export declare const readProject: Op<
-  { readonly project: string },
-  ProjectShown,
-  ArgumentsMalformed | NotForYou,
-  "look"
->;
+export const readProject: Op<{ readonly project: string }, ProjectShown, ArgumentsMalformed | NotForYou, "look"> =
+  readProjectImpl;
 
 // ---- what else moved under a project's work ----
 
@@ -1073,24 +1095,24 @@ export type FlagShown = { readonly on: "work" | "selection" | "milestones" | Acc
 /** Takes a project, a position (or `null`) and a limit, and answers the flags that stand on it, a flag whose every
  *  cause is withheld from the caller left out, and the page saying so (rule: one page of three packages). */
 // canon:tnxf4b — The removal of cited material is never silent
-export declare const flagsOn: Op<
+export const flagsOn: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
   ProjectsPage<FlagShown>,
   ArgumentsMalformed | NotForYou | PositionMalformed,
   "look"
->;
+> = flagsOnImpl;
 /** Takes a project, what is flagged (`FlagShown`'s `on`), what the member found on looking, and the last instant they
  *  were shown (`FlagShown`'s `last`); and records that it was looked at, which clears the flag until something moves
  *  again. What they would change they change by its own act: this one changes nothing else, and is written by the
  *  package that keeps what is flagged, which clears no flag of the other two's. A stance that stands concluded is
  *  looked at by `lookedAgain` of `slice/project-stances`, and refused here. Rung: reasoned. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
-export declare const lookedAtFlag: Op<
+export const lookedAtFlag: Op<
   { readonly project: string; readonly on: string; readonly note: Wording; readonly seen: string },
   { readonly cleared: true },
   ActRefused | NotFlaggedHere | StanceConcluded | CauseWithheld | Moved | TextMalformed,
   "authored"
->;
+> = lookedAtFlagImpl;
 
 // ---- starting from another project ----
 
@@ -1126,12 +1148,12 @@ export type NotEmpty = "not_empty";
 // canon:5th8tp — Fork a project
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 // canon:7zybq2 — An owner of the project declares, changes or withdraws its bar, with a reason
-export declare const startFrom: Op<
+export const startFrom: Op<
   { readonly project: string; readonly from: string; readonly reason: string },
   { readonly brought: true } & NotBrought,
   OwnerRefused | ThingUnknown | NotEmpty | TextMalformed,
   "authored"
->;
+> = startFromImpl;
 
 // ---- every text kept, and removing what may not be held ----
 
@@ -1159,12 +1181,12 @@ export type WordsKept = KeptWords<
  *  `ownWords` of `slice/project-journal` gives them, with their acts, to that member alone. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-export declare const wordsKept: Op<
+export const wordsKept: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
   ProjectsPage<WordsKept>,
   ArgumentsMalformed | NotForYou | PositionMalformed,
   "look"
->;
+> = wordsKeptImpl;
 /** Takes a project, the acts whose words are to go, or else the id of something purged, the ground and why; and removes
  *  those words for good wherever this package and the other two keep them, a claim quoted from them among it, in every
  *  version of what holds them, leaving that the act was done, by whom and when, and a tombstone. The act of another
@@ -1196,7 +1218,7 @@ export declare const wordsKept: Op<
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export declare const expungeFromProject: Op<
+export const expungeFromProject: Op<
   {
     readonly project: string;
     readonly what: AsData<WordsNamed>;
@@ -1206,7 +1228,7 @@ export declare const expungeFromProject: Op<
   { readonly expunged: true | "not_said" },
   ActRefused | NothingThere | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown | TextMalformed,
   "authored"
->;
+> = expungeFromProjectImpl;
 
 // ---- what members are told ----
 
@@ -1243,11 +1265,11 @@ export type GapCode = Gap["lacks"] | "read_against_condition";
 // canon:yhdy2t — One check across many instances is one item with many instances
 // canon:rj5yxh — Civicsmith sends no email
 // canon:m3nb22 — A count is a disclosure
-export declare const PROJECTS_ITEMS: readonly [
+export const PROJECTS_ITEMS: readonly [
   wentQuiet: ItemKind<QuietCode>,
   watchedNews: ItemKind<WatchedCode>,
   gapsLeft: ItemKind<GapCode>,
-];
+] = PROJECTS_ITEMSImpl;
 
 // ---- for the packages below ----
 
@@ -1258,7 +1280,7 @@ export declare const PROJECTS_ITEMS: readonly [
 // canon:ejktdf — Search, traversal and the assistant's looking start inside the project's selection, with the whole record one visible step away
 // canon:emc1p6 — A project holds its selection of what bears on its objective by reference, never by copy
 // canon:sj96jq — The focus decides what is shown first, never what a member may see
-export declare const focusReader: (projects: Projects) => FocusReader;
+export const focusReader: (projects: Projects) => FocusReader = focusReaderImpl;
 /** The type of what is written here as a search is told of it, for the composition root to give to `slice/find`
  *  (`registerTeamText`): the objective's words. A search finds them only in their project. What was expunged is not
  *  found, and neither is whom or what the objective is about, since a colleague may not see an entity it names. Nothing
@@ -1267,7 +1289,7 @@ export declare const focusReader: (projects: Projects) => FocusReader;
 // canon:r8sy7g — The team's notes and what the documents say are searched by two arms, labeled apart
 // canon:m3nb22 — A count is a disclosure
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export declare const PROJECTS_TEAM_TEXTS: readonly TeamText[];
+export const PROJECTS_TEAM_TEXTS: readonly TeamText[] = PROJECTS_TEAM_TEXTSImpl;
 /** Takes the handle, and returns whether a project is open, closed or deactivated, which `slice/standing-acts` asks
  *  before a sweep runs, or a watch that stands for the sake of its work (`registerProjectStanding`): `deactivated` for
  *  one closed as abandoned, whatever was closed here besides, `closed` for any other closed here, and `null` for an id
@@ -1275,30 +1297,30 @@ export declare const PROJECTS_TEAM_TEXTS: readonly TeamText[];
  *  tells the answer only to one who sees the project. */
 // canon:d43k4p — A sweep does not run while unratified, paused, its project closed, or held
 // canon:tg3dnr — A project's states
-export declare const standingReader: (projects: Projects) => ProjectStandingReader;
+export const standingReader: (projects: Projects) => ProjectStandingReader = standingReaderImpl;
 /** Takes the handle, and returns the reader of the documents a live objective rests on (`slice/operations`'
  *  `registerRestingSources`, for `objective`): those placed in the instances its condition reads, and those the
  *  evidence it asks for rests on, of every open project that has one, as `project-gaps` last read them; `null` until it
  *  has read every one. */
 // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
-export declare const restingReader: (projects: Projects) => RestingReader;
+export const restingReader: (projects: Projects) => RestingReader = restingReaderImpl;
 /** Takes the handle, and returns what a project concerns, for the check of members' ties (`substrate/organisations`'
  *  `registerProjectConcerns`): the entities its objective, its condition and its questions are about and those it
  *  selected; the money facts it selected and those that concern an entity whom an amount of its condition is asked of,
  *  of what the call may see; and whether it has published. */
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
-export declare const concernsReader: (projects: Projects) => ProjectConcernsReader;
+export const concernsReader: (projects: Projects) => ProjectConcernsReader = concernsReaderImpl;
 /** Takes the handle, and returns what a register's filter is filled in from (`registerProjectFacts` of
  *  `slice/register-imports`): what the objective and questions are about, the days the objective covers, and the names
  *  of the places among them. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
-export declare const factsReader: (projects: Projects) => ProjectFactsReader;
+export const factsReader: (projects: Projects) => ProjectFactsReader = factsReaderImpl;
 /** Takes the handle, and returns whether work serves an open gap (`registerOpenGaps` of `slice/aspirations`): work on a
  *  question a condition asks evidence of; on a document of an instance that falls short; or on an entity such an
  *  instance follows. For `null` it is of any open project. It answers from what `project-gaps` last kept, orders work
  *  alone, and is told to nobody. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
-export declare const openGapReader: (projects: Projects) => OpenGapReader;
+export const openGapReader: (projects: Projects) => OpenGapReader = openGapReaderImpl;
 /** Takes the handle, and returns the measurements of the pursuit record (`registerPursuitSource` of
  *  `slice/aspirations`): each time a project's progress came to stand otherwise, dated, with no figure, of the projects
  *  asked, before the instant asked, none of one instant parted from another, for whoever the gate lets read that
@@ -1307,22 +1329,22 @@ export declare const openGapReader: (projects: Projects) => OpenGapReader;
 // canon:m3nb22 — A count is a disclosure
 // canon:z0917b — Pursuit record
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
-export declare const measurements: (projects: Projects) => PursuitSource;
+export const measurements: (projects: Projects) => PursuitSource = measurementsImpl;
 /** Takes the handle, and returns the words a project states itself in (`registerPurposeWords` of
  *  `intake/interpretation`): its objective, and what it is about, by name. It answers `null` for a question: the
  *  composition root joins it with `slice/inquiry`'s. */
-export declare const projectPurposeWords: (projects: Projects) => PurposeWordsReader;
+export const projectPurposeWords: (projects: Projects) => PurposeWordsReader = projectPurposeWordsImpl;
 /** Takes the handle, and returns whether a call may see an objective, for looks made because of one (`slice/looks`'
  *  `registerAuthority`, for `objective`): the act named is the project's work, by its `PWORK` id. */
 // canon:7senfn — Authority, for a look
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-export declare const objectiveReader: (projects: Projects) => ActReader;
+export const objectiveReader: (projects: Projects) => ActReader = objectiveReaderImpl;
 
 /** Takes the handle, and returns what is told of a project whose stake was just declared or cleared
  *  (`kernel/authority`'s `registerStakeWatcher`): it shows it as `showStake` does, and leaves alone a project that has
  *  published nothing. */
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
-export declare const stakeWatcher: (projects: Projects) => StakeWatcher;
+export const stakeWatcher: (projects: Projects) => StakeWatcher = stakeWatcherImpl;
 
 // ---- for the packages above ----
 
@@ -1336,10 +1358,8 @@ export type StakeUnread = "stake_unread";
  *  later change is shown by `project-stakes`. */
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
-export declare const showStake: (
-  projects: Projects,
-  project: Id<string>,
-) => Outcome<true, NothingPublished | StakeUnread>;
+export const showStake: (projects: Projects, project: Id<string>) => Outcome<true, NothingPublished | StakeUnread> =
+  showStakeImpl;
 
 /** A position in one project's feed of what was done here. Positions only increase. */
 export type ProjectWorkPosition = Branded<number, "ProjectWorkPosition">;
@@ -1364,12 +1384,13 @@ export type ProjectWorkChanged = {
  *  here in it since, in order: for a package above whose work rests on it, as a plan on the project's objective or its
  *  life. That authority's own act closed or opened it is told by authority. Internal: it applies no sight. */
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare const workChangedAfter: (
+export const workChangedAfter: (
   projects: Projects,
   project: Id<string>,
   after: ProjectWorkPosition | null,
   limit: number,
-) => { readonly changes: readonly ProjectWorkChanged[]; readonly next: ProjectWorkPosition | null };
+) => { readonly changes: readonly ProjectWorkChanged[]; readonly next: ProjectWorkPosition | null } =
+  workChangedAfterImpl;
 
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns the expungings
  *  of words kept here in it that went on while a litigation hold covered them, or could not be asked, in order, for the
@@ -1377,7 +1398,7 @@ export declare const workChangedAfter: (
  *  asked of, by which its placers are found: the project. One act that removed words of several of a project's packages
  *  stands in the feed of each. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const projectWorkExpungedUnderHold: (
+export const projectWorkExpungedUnderHold: (
   projects: Projects,
   project: Id<string>,
   after: ProjectWorkPosition | null,
@@ -1392,4 +1413,4 @@ export declare const projectWorkExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: ProjectWorkPosition | null;
-};
+} = projectWorkExpungedUnderHoldImpl;

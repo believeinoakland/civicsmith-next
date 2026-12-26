@@ -44,7 +44,8 @@ export type Body =
       readonly sources: readonly InvestigationSource[];
     }
   | { readonly did: "begun_from_another"; readonly from: Id<string>; readonly done: boolean; readonly why: Text }
-  | { readonly did: "flag_looked_at"; readonly note: Text }
+  /** `events` are the names of what the member was shown under the flag, which this settles. */
+  | { readonly did: "flag_looked_at"; readonly note: Text; readonly events: readonly string[] }
   | {
       readonly did: "expunged";
       readonly ground: ExpungeGround["ground"];

@@ -92,6 +92,7 @@ const act = <A, T extends JsonValue, K extends string>(
   name: string,
   parse: Parser<A>,
   rung: Rung = "reasoned",
+  irreversible: { readonly asksPassword: boolean } | null = null,
 ): Op<A, T, K, AuthoredNature> =>
   must(
     declareOp<A, "one", T, K, AuthoredNature>({
@@ -99,7 +100,8 @@ const act = <A, T extends JsonValue, K extends string>(
       name,
       classes: ["interface"],
       nature: "authored",
-      weight: { rung, neverUndone: false, effectOutside: false },
+      weight: { rung, neverUndone: irreversible !== null, effectOutside: false },
+      asksPassword: irreversible?.asksPassword,
       parse: parse as unknown as (input: unknown) => Outcome<A, K>,
     }),
     `the op ${name}`,
@@ -181,6 +183,21 @@ export const PARSE = {
   gapsOf: parser<ArgsOf<typeof C.gapsOf>>({ project: text, ...PAGE }),
   draftReport: parser<ArgsOf<typeof C.draftReport>>({ project: text, question: orNull(text), ...PAGE }),
   watchWork: parser<ArgsOf<typeof C.watchWork>>({ project: text, watched: yesNo, reason: text }),
+  readProject: parser<ArgsOf<typeof C.readProject>>({ project: text }),
+  flagsOn: parser<ArgsOf<typeof C.flagsOn>>({ project: text, ...PAGE }),
+  lookedAtFlag: parser<ArgsOf<typeof C.lookedAtFlag>>({ project: text, on: text, note: wording, seen: text }),
+  startFrom: parser<ArgsOf<typeof C.startFrom>>({ project: text, from: text, reason: text }),
+  wordsKept: parser<ArgsOf<typeof C.wordsKept>>({ project: text, ...PAGE }),
+  expungeFromProject: parser<ArgsOf<typeof C.expungeFromProject>>({
+    project: text,
+    what: either(fields({ acts: list(text) }), fields({ purged: text })),
+    ground: either(
+      fields({ ground: oneOf("unlawful_to_hold", "confidential") }),
+      fields({ ground: oneOf("court_order"), order: text }),
+      fields({ ground: oneOf("lawful_demand"), demandKind: text, demand: text }),
+    ),
+    reason: text,
+  }),
 };
 
 const said = shapes.text;
@@ -240,3 +257,26 @@ export const draftReport: typeof C.draftReport = look("draft_report", PARSE.draf
   }),
 });
 export const watchWork: typeof C.watchWork = act("watch_work", PARSE.watchWork, "reversible");
+export const readProject: typeof C.readProject = look("read_project", PARSE.readProject, {
+  purpose:
+    "Tells what a project set out to establish, what would decide it, how far the record has come, and what goes on in it.",
+  args: shapes.record("Which project.", PROJECT),
+});
+export const flagsOn: typeof C.flagsOn = look("flags_on", PARSE.flagsOn, {
+  purpose: "Lists what of a project's own work is to be looked at again, since something it cites moved.",
+  args: shapes.record("Whose flags.", { ...PROJECT, ...PAGED }),
+});
+export const lookedAtFlag: typeof C.lookedAtFlag = act("looked_at_flag", PARSE.lookedAtFlag);
+export const startFrom: typeof C.startFrom = act("start_from", PARSE.startFrom, "reversible");
+export const wordsKept: typeof C.wordsKept = look("words_kept", PARSE.wordsKept, {
+  purpose: "Lists every text that members wrote in a project, those replaced since among them, newest first.",
+  args: shapes.record("Whose words.", { ...PROJECT, ...PAGED }),
+});
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+export const expungeFromProject: typeof C.expungeFromProject = act(
+  "expunge_from_project",
+  PARSE.expungeFromProject,
+  "terminal",
+  { asksPassword: true },
+);

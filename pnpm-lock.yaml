@@ -8297,6 +8297,9 @@ importers:
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../looks
+      '@civicsmith/slice-network':
+        specifier: workspace:*
+        version: link:../network
       '@civicsmith/slice-reevaluation':
         specifier: workspace:*
         version: link:../reevaluation
