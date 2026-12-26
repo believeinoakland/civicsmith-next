@@ -49,12 +49,6 @@ export const bringingFor = either(
 );
 export const findings = either(word("all"), list(text, 1));
 export const stated = record({ gaps: list(text, 1), says: text });
-const letter = word("A", "B", "C", "D");
-export const effect = either(
-  record({ did: word("lowered"), axis: word("capture", "connection", "testimony"), to: letter }),
-  record({ did: word("excluded", "inference_refused") }),
-);
-export const statement = record({ of: word("case", "reader"), statement: text });
 export const place = either(
   record({ at: word("edition", "publisher_says") }),
   record({ at: word("acceptance"), acceptance: text }),

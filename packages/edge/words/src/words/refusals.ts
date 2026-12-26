@@ -3223,6 +3223,10 @@ export const OWNERS_REFUSALS = {
   import: {
     not_accepted: ["A finding named here is not accepted, or no longer.", "Reload the page to see which are."],
     nothing_there: ["There is nothing at that place that you can see.", "Reload the page to see what is there."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  "import-lens": {
+    text_malformed: REASON_TEXT_MALFORMED,
   },
   inquiry: {
     nothing_to_reopen: ["This question is already open.", "There is nothing more to do."],
@@ -3374,6 +3378,7 @@ export const OWNERS_REFUSALS = {
   following: OwnRefusals<typeof Following>;
   gathering: OwnRefusals<typeof Gathering>;
   import: OwnRefusals<typeof Import>;
+  "import-lens": OwnRefusals<typeof ImportLens>;
   inquiry: OwnRefusals<typeof Inquiry>;
   "interest-checks": OwnRefusals<typeof InterestChecks>;
   interpretation: OwnRefusals<typeof Interpretation>;

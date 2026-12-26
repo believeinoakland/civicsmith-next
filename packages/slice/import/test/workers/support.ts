@@ -5,11 +5,9 @@ import { MINUTE } from "@civicsmith/clock";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
 import type { Op } from "@civicsmith/kernel-ops";
-import { adoptBiasSet, createBiasSet, moveBiasSet } from "@civicsmith/slice-bias";
 import { citeLeg, withdrawLeg } from "@civicsmith/slice-citing";
 import { IMPORT_KEEPING_PACKAGE } from "@civicsmith/slice-import-keeping";
 import { openQuestion } from "@civicsmith/slice-inquiry";
-import { createEntity } from "@civicsmith/substrate-entities";
 import { type CallerName, type CasesEnv, id, value } from "@civicsmith/world-imported";
 import * as C from "../../contract.ts";
 import { type Options, world as wire } from "./world.ts";
@@ -151,35 +149,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const unrest = (on: string, leg: string) =>
     done("ann", withdrawLeg, { question: on, leg, reason: "No longer." } as never);
 
-  /** A statement of the team's own lens, or a project's, in force. */
-  async function declares(text: string, named: string, project: string | null = null): Promise<void> {
-    const { entity: subject } = await done("ann", createEntity, { kind: "office", label: named, aliases: [] });
-    const statement = {
-      id: null,
-      kind: "scrutiny",
-      effect: null,
-      subject,
-      text,
-      justification: "They were revised twice.",
-      citations: [],
-      overrides: null,
-      locked: false,
-      measure: null,
-      drafted: { text: null, justification: null },
-    };
-    const content = {
-      title: `How we read (${text.slice(0, 20)})`,
-      opening: null,
-      statements: [statement],
-      doesNotEnforce: "It checks no headline.",
-      source: null,
-      drafted: { title: null, opening: null, doesNotEnforce: null },
-    };
-    const { set } = await done("ann", createBiasSet, { project, content, standsAt: "proposed" } as never);
-    await done("ann", moveBiasSet, { set, revision: 1, to: "adopted", reason: "Agreed." } as never);
-    await done("ann", adoptBiasSet, { set, revision: 1, project, reason: "It is how we work." } as never);
-  }
-
   return Object.assign(w, {
     forgets,
     bring,
@@ -197,7 +166,6 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     question,
     rest,
     unrest,
-    declares,
   });
 }
 

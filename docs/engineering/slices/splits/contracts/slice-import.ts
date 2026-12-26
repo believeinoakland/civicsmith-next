@@ -1,8 +1,8 @@
 // What is still to come of the contract of `slice/import`. All else of it stands in the package, with its code; these
-// items come as the two packages above get theirs: `ImportHold`, and the start that answers it, with the first of the
-// two; `WrittenOnEdition` and its slot with `slice/import-lens`; `CaseWatched` and its slot, `ActAbove` with `noteAct`, and
-// `AcceptancesRaised` with its read, with `slice/import-arrivals`. The items of those two then leave the package's
-// contract, and `ImportStart` is as it is here.
+// items come as `slice/import-arrivals` gets its own: `CaseWatched` and its slot, `ActAbove` with `noteAct`, and
+// `AcceptancesRaised` with its read. The items of that package then leave this contract, and `ImportStart` and
+// `startImport` are as they are here. `ImportHold` and `registerWrittenOn`, the slot of `slice/import-lens`, are in the
+// package; their comments then speak of two slots and two packages, as here.
 
 import type { Capturing } from "@civicsmith/intake-capture";
 import type { KnownDemand } from "@civicsmith/intake-withholding";
@@ -20,17 +20,12 @@ import type {
   Actor,
   Clock,
   ExpungeGround,
-  GroundIncomplete,
-  HoldAnswer,
-  HoldInPlace,
-  HoldUnknown,
   PackageStore,
   Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
 import type {
   EditionInHand,
-  ImportedEditionId,
   ImportId,
   ImportPage,
   ImportsHeld,
@@ -93,29 +88,8 @@ export declare const startImport: (
   { readonly package?: string; readonly packageCode?: string }
 >;
 
-/** One of the two slots below is filled already. */
+/** One of the two slots is filled already. */
 export type ImportSlotFilled = "import_slot_filled";
-/** Removes, in the transaction given, every word that another package holds as written on an edition, leaving a
- *  tombstone for each, on the ground and under the answer of the hold it is given, in the member's name; or answers the
- *  refusal, and all is undone. It applies no sight: a hidden project's words go too, and no answer of `expungeImported`
- *  tells of them. */
-// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-// canon:d5kpaf — An expunging leaves a tombstone, never the content
-// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export type WrittenOnEdition = (
-  tx: Transaction,
-  edition: ImportedEditionId,
-  ground: ExpungeGround,
-  by: Actor,
-  hold: HoldAnswer,
-) => GroundIncomplete | HoldInPlace | HoldUnknown | null;
-/** Takes the hold and what removes the words that package keeps on an edition, and registers it; there is one. Until it
- *  is, no edition is expunged: the act is then a defect and throws, since words would be left. Where it throws, the
- *  whole expunging is undone. */
-export declare const registerWrittenOn: (
-  hold: ImportHold,
-  removes: WrittenOnEdition,
-) => Outcome<true, ImportSlotFilled>;
 /** Answers whether an imported case's docket is watched by any member. Every member may know it, so it takes no
  *  context. */
 // canon:pvj60k — A copy can watch the published cases it cites or follows, and tells the members whose work rests on a cited edition
