@@ -604,7 +604,7 @@ export type MovedCause =
   /** A calculation it states changed, its method note or a check of it included. */
   | "calculation_changed"
   /** A standard it states is held otherwise now: how its text may be had, or whether it binds the body; or one that it
-   *  doesn't name, or a policy kept from the public, was declared from a document it brings, or was released. */
+   *  doesn't name was declared from a document it brings, or a document that held such a text was expunged. */
   | "standard_changed"
   /** A register's row it states changed, went or came back. */
   | "register_changed"
@@ -912,7 +912,8 @@ export type CaseNotice =
       readonly why: "copy_unmade" | "copy_waiting" | "not_whole";
     }
   /** Of this document only the passages relied on go along, since it holds a text not known to be free to publish, whether
-   *  or not a leg names the standard whose it is: how the case cites that, and how it may be had. */
+   *  or not a leg names the standard whose it is: how the case cites that, and how it may be had. One of which it isn't
+   *  known whether it does is cited as itself, and how it may be had is undetermined. */
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   | {
       readonly notice: "passages_only";

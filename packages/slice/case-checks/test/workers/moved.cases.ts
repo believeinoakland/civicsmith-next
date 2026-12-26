@@ -219,6 +219,35 @@ export const Cases = casesObject({
       );
     },
 
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "what was served at the address of a standard that is sold is held to its passages and called no standard, once what held that is expunged too":
+    async (state, env) => {
+      const w = world(state, env);
+      const at = "https://institute.example/pc-7";
+      const { document } = await capture(w, at, MINUTES);
+      await w.pass(SECOND);
+      const { document: code } = await capture(w, at, "Pier Code 7.\n\nEvery pier is inspected.\n\nFinal.");
+      await normIn(w, code, standard());
+      const question = await finding(w, [{ document, place: paragraph(0) }]);
+      const draft = await drafted(w, [question], [document]);
+      const travels = async () => {
+        await w.pass(SECOND);
+        const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
+        const made = await composed(w, draft, { as }, "ann", worded(question));
+        const [one] = made.document?.materials ?? assert.fail(wants(made).join(", "));
+        assert.ok(one?.travels.as === "passages_only", one?.travels.as);
+        assert.deepEqual([one.travels.citedAs, one.travels.access, one.text], [one.sha256, "undetermined", null]);
+        return kept(made);
+      };
+      const of = await travels();
+      await w.pass(SECOND);
+      await w.done("ann", expungeDocument, { document: code, ground: { ground: "confidential" }, reason });
+      await w.settle();
+      assert.deepEqual(moved(w, of).causes, ["standard_changed"]);
+      await travels();
+    },
+
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
   "another case with its finding, a deletion, a removal and a change of who may prepare it are told as their causes":

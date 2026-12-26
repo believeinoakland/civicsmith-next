@@ -27,7 +27,7 @@ import { acknowledgedAct } from "./standing.ts";
 import { State } from "./state.ts";
 import { ACKNOWLEDGED } from "./tables.ts";
 import { personStood, stakesMark } from "./team.ts";
-import { bearsOnText } from "./unfree.ts";
+import { bearsOnText, heldStandard } from "./unfree.ts";
 import { asJson, isObject } from "./values.ts";
 
 type Checked = keyof typeof C.CHECKED;
@@ -169,7 +169,10 @@ const TOLD: Told = {
     if (one !== null && (one.material === document || use === "withdrawn"))
       looking.moveAt("material_not_in_use", "material_removed", one.material);
   },
-  documents_gone: (looking, of, { document }) => {
+  // What a text was that is gone is known no more, and then a document held to it is stated otherwise.
+  documents_gone: (looking, of, { document }, state) => {
+    const isHeldTo = of.document.materials.some(({ travels }) => travels.as === "passages_only");
+    if (isHeldTo && heldStandard(state, document)) looking.move("standard_misstated", "standard_changed");
     const one = statedBy(of, document);
     if (one === null) return;
     looking.expunged = true;
@@ -189,13 +192,12 @@ const TOLD: Told = {
       looking.moveAt("extract_misstated", "register_changed", one.material);
     }
   },
-  // One that the case doesn't name bears on it where its text lies in what the case brings. That another took its place
-  // is told of that one too.
+  // A standard that the case doesn't name bears on it where its text lies in what the case brings. One that took the
+  // place of another is a standard too, and is told of as declared.
   norms: (looking, { pins }, entry, state) => {
     const named = "norm" in entry ? [entry.norm] : entry.norms;
     const isNamed = named.some((norm) => pins.norms.includes(norm));
-    const isTexts =
-      !isNamed && "norm" in entry && entry.did !== "superseded" && bearsOnText(state, entry.norm, entry.did, pins);
+    const isTexts = !isNamed && "norm" in entry && entry.did === "declared" && bearsOnText(state, entry.norm, pins);
     if (isNamed || isTexts === true) looking.move("standard_misstated", "standard_changed");
     looking.untold ||= isTexts === null;
   },

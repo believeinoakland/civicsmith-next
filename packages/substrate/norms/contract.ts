@@ -1412,15 +1412,15 @@ export const keptTexts: (norms: Norms) => ((document: string) => ((place: Extent
   kept.keptTexts;
 
 /** Takes the handle and the call's context, and answers by document every norm whose text lies in it, one superseded
- *  too, with its kind and whether it is not public, as far as the call may see them (`normDocuments`). Of a passage that
- *  later norms of a line hold too, the last of those alone is told. */
+ *  too, with its kind, as far as the call may see them (`normDocuments`); and to the scheduler's call a document since
+ *  expunged too, so that nobody takes what it held for free. Of a passage that later norms of a line hold too, the last
+ *  of those alone is told; which passages one expunged held isn't known, so of that each is. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
 export const normsByDocument: (
   norms: Norms,
   ctx: CallContext,
-) => ReadonlyMap<string, readonly (Pick<Norm, "id" | "kind"> & { readonly notPublic: boolean })[]> =
-  kept.normsByDocument;
+) => ReadonlyMap<string, readonly Pick<Norm, "id" | "kind">[]> = kept.normsByDocument;
 
 /** How a norm stands on a date, whoever may see it: its kind, who declared it, the documents its text is in, each
  *  once, in the text's order (none where its text isn't held; one no longer held is left out), and the norm that
@@ -1627,9 +1627,9 @@ export type NormTaking<C extends string> = {
 /** Takes the hold, the call's context and a proposal being taken up, and makes what it proposes as the caller's own
  *  act and marks the proposal in one transaction, answering the id made. It refuses whatever that act refuses, with
  *  what it names (`OffendingItems`), and whatever `open` and `mark` refuse. It runs as `actCiting` runs an act, `open`
- *  being asked before each judging of the whole, so that a proposal decided meanwhile is refused as decided. `mark` runs
- *  last in the act's transaction, which its package joins with its own store handle; where it refuses or throws, nothing
- *  of the act stands, and its refusal is the answer. */
+ *  being asked before each judging of the whole, after a wait too: so a proposal decided meanwhile is refused as
+ *  decided, never for what that decision changed. `mark` runs last in the act's transaction, which its package joins
+ *  with its own store handle; where it refuses or throws, nothing of the act stands, and its refusal is the answer. */
 // canon:dt3xpm — A proposal becomes a norm only by a member's adopting act, and at most once
 // canon:fxd85v — Another package's handle may join a transaction open in the same scope
 export const takeUpInNorms: <C extends string>(

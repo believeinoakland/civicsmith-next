@@ -85,7 +85,9 @@ async function normBehind(making: Making, id: NormId, isNamed = false) {
   const documents = normDocuments(given.norms, making.ctx, id);
   if (!read.ok || !documents.ok) return null;
   const norm = read.value;
-  const had = await accessOf(making, { id, notPublic: norm.notPublic !== null });
+  // canon:8b69f1 — A case published from that project carries whole every policy document a relied-on finding rests on, the source withheld
+  const notPublic = norm.notPublic !== null && !norm.notPublic.releaseBy.includes(making.project);
+  const had = await accessOf(making, { id, notPublic });
   if (had === null) return null;
   const { access, detail } = had;
   if (access !== "free")

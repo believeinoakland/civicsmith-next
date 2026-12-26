@@ -6,14 +6,18 @@ import { beginUpload, captureAddress, filesInArchive, putUploadPart } from "@civ
 import { recordDisclosure } from "@civicsmith/intake-sources";
 import { approveRedaction, openToTeam, redactDocument, redactionsOf } from "@civicsmith/intake-withholding";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { moveVersion, writeVersion } from "@civicsmith/slice-citing";
+import { conclude, drawOn } from "@civicsmith/slice-project-stances";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { markPhoto } from "@civicsmith/slice-renditions";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { MINE, SECOND, value, type World } from "@civicsmith/world";
+import { SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { bring, capture, gatheringOf } from "@civicsmith/world/intake-capture";
 import { pagesOf } from "@civicsmith/world/intake-fetch";
 import { threatsOf } from "@civicsmith/world/intake-file-safety";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { paragraph } from "@civicsmith/world/slice-content";
+import { cited, opened } from "@civicsmith/world/slice-inquiry";
 import {
   calculated,
   column,
@@ -98,6 +102,38 @@ async function redacted(w: World, document: string, text: string): Promise<Id<st
   return approved?.document ?? assert.fail("not approved");
 }
 
+/** A question on a policy that isn't public, answered and concluded on by a project that may see it, each act knowingly. */
+async function policyFinding(w: World, norm: string): Promise<string> {
+  const question = await opened(w, "May anyone board at night?");
+  const leg = await cited(w, question, { target: { kind: "standard", norm, portion: null } } as never, {
+    limited: true,
+  });
+  const { seen } = await w.done("ann", readQuestion, { question });
+  const version = {
+    ...{
+      question,
+      seen,
+      derivedFrom: null,
+      name: "first",
+      description: "the account",
+      claim: "Nobody may board at night",
+    },
+    ...{ legs: [leg], grounds: [], regroupedWhy: null, drafted: null, limited: true },
+  };
+  await w.done("ann", writeVersion, version as never);
+  const moving = { question, version: "first", to: "accepted", reason: "It is how it stands.", limited: true };
+  await w.done("ann", moveVersion, moving as never);
+  await w.settle();
+  const { stance } = await w.done("ann", drawOn, { project: TIPS, question } as never);
+  const concluding = {
+    ...{ project: TIPS, question, version: "first", falsifier: { none: true }, falsifierDrafted: null },
+    ...{ comment: null, limited: true, seen: null, was: stance.act },
+  };
+  await w.done("ann", conclude, concluding as never);
+  await w.settle();
+  return question;
+}
+
 export const Cases = casesObject({
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
@@ -160,7 +196,8 @@ export const Cases = casesObject({
         ],
       );
       const [input] = made.evidence.facts.calculations?.[0]?.inputs ?? [];
-      const table = materials.find((one) => one.document === paid.document)?.sha256;
+      const stated = (document: string) => materials.find((one) => String(one.document) === document)?.sha256;
+      const table = stated(paid.document);
       assert.deepEqual([input?.carried, input?.sha256], [{ notCarried: table }, null]);
       const legs = made.evidence.facts.chain?.[0]?.legs ?? [];
       assert.deepEqual(
@@ -171,7 +208,7 @@ export const Cases = casesObject({
         one.notice === "passages_only" ? [[one.document, one.citedAs, one.access]] : [],
       );
       assert.deepEqual(told, [
-        [earlier, "PC 7-2020", "paywalled"],
+        [earlier, stated(earlier), "undetermined"],
         [copy, "PC 7-2020", "paywalled"],
         [paid.document, "PC 7-2020", "reading_room"],
       ]);
@@ -182,28 +219,25 @@ export const Cases = casesObject({
     },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
-  "a document that holds a policy its reader may not see goes along as its passages, and the case tells nothing of the policy":
+  // canon:8b69f1 — A case published from that project carries whole every policy document a relied-on finding rests on, the source withheld
+  "a policy that isn't public changes nothing of a document that holds it where no leg names it, and goes along whole in a case of its project":
     async (state, env) => {
       const w = world(state, env);
       const text = "Order 9.\n\nNobody boards after dusk.\n\nSigned.";
-      const { document } = await bring(w, text, { name: "order.txt", limitedTo: [MINE] });
+      const { document } = await bring(w, text, { name: "order.txt", limitedTo: [TIPS] });
       const citation = "Harbor Police Order 9";
-      const norm = await normIn(w, document, { kind: "policy", citation, restrictedTo: [MINE] });
+      const norm = await normIn(w, document, { kind: "policy", citation, restrictedTo: [TIPS] });
       await w.done("ann", openToTeam, { documents: [document], reason: "It may be shared." });
       await w.settle();
-      const draft = await drafted(w, [await finding(w, [{ document, place: paragraph(1) }])], [document]);
-      const citedBy = async (who: "ann" | "bo") => {
-        const made = await composed(w, draft, {}, who);
-        const { travels } = documentOf(made);
-        assert.deepEqual(travels.as === "passages_only" ? travels.access : travels.as, "undetermined");
-        return { made, citedAs: travels.as === "passages_only" ? travels.citedAs : null };
-      };
-      assert.equal((await citedBy("ann")).citedAs, citation);
-      const { made, citedAs } = await citedBy("bo");
-      assert.equal(citedAs, "order.txt");
-      const all = JSON.stringify([made, await judged(w, made, "bo")]);
+      const quoted = await finding(w, [{ document, place: paragraph(1) }]);
+      const draft = await drafted(w, [quoted], [document]);
+      const made = await composed(w, draft);
+      assert.equal(documentOf(made).travels.as, "cleaned_copy");
+      const all = JSON.stringify([made.evidence.facts, (await judged(w, made)).notices]);
       for (const hidden of [citation, norm]) assert.ok(!all.includes(hidden));
+      const named = await policyFinding(w, norm);
+      const next = await composed(w, await drafted(w, [named], [document]));
+      assert.equal(documentOf(next).travels.as, "cleaned_copy");
     },
 
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date

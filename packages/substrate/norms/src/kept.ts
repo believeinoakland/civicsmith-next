@@ -5,9 +5,9 @@ import { type Extent, extentRelation, type Rect } from "@civicsmith/found-passag
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { heldText, kindOf, notPublicOf, textKnown } from "./norms.ts";
+import { heldText, kindOf, textKnown } from "./norms.ts";
 import { canonical, json, text, within } from "./shapes.ts";
-import { NormsState } from "./state.ts";
+import { NO_SIGHT, NormsState } from "./state.ts";
 import { NORM, PLACE_UNDETERMINED } from "./tables.ts";
 
 const isKept = (state: NormsState, row: Row): boolean =>
@@ -77,18 +77,20 @@ export const keptTexts: typeof C.keptTexts = (norms) => {
 export const normsByDocument: typeof C.normsByDocument = (norms, ctx) => {
   const state = NormsState.of(norms).serve();
   const rows = state.rows(
-    sql`SELECT id, kind, held, detail, restricted FROM ${NORM} WHERE held_state = 'text' ORDER BY coalesce(place, write_order)`,
+    sql`SELECT id, kind, held, detail FROM ${NORM} WHERE held_state = 'text' ORDER BY coalesce(place, write_order)`,
   );
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const isGone = (document: string) => ctx.class === "scheduler" && !state.sees(NO_SIGHT, document);
   const told = new Map<string, NonNullable<ReturnType<ReturnType<typeof C.normsByDocument>["get"]>>>();
   for (const row of rows) {
     const id = text(row.id) as C.NormId;
     if (!state.sees(ctx, id) || !textKnown(state, ctx, row)) continue;
-    const norm = { id, kind: kindOf(row), notPublic: notPublicOf(state, ctx, row) !== null };
+    const norm = { id, kind: kindOf(row) };
     const later = [...after(state, row)].filter((one) => state.sees(ctx, one.id));
     // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
     const own = (heldText(row) ?? []).filter((one) => !isPlaced(one) || !later.some((next) => within(one, next.text)));
     for (const document of new Set(own.map((one) => one.document)))
-      if (state.sees(ctx, document)) told.set(document, [...(told.get(document) ?? []), norm]);
+      if (state.sees(ctx, document) || isGone(document)) told.set(document, [...(told.get(document) ?? []), norm]);
   }
   return told;
 };

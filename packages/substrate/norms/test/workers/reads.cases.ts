@@ -40,6 +40,7 @@ import {
   actor,
   captured,
   declaration,
+  expunged,
   hiddenEvent,
   inUse,
   norm,
@@ -468,9 +469,9 @@ export const Cases = casesObject({
         ...over,
       });
       const told = (document: string, ctx: CallContext) =>
-        (normsByDocument(w.norms, ctx).get(document) ?? []).map(({ id, kind, notPublic }) => [id, kind, notPublic]);
+        (normsByDocument(w.norms, ctx).get(document) ?? []).map(({ id, kind }) => [id, kind]);
       const first = await norm(w, code("reading_room"), doc);
-      for (const ctx of [w.ctx.bo, w.ctx.scheduler]) assert.deepEqual(told(doc, ctx), [[first.id, "standard", false]]);
+      for (const ctx of [w.ctx.bo, w.ctx.scheduler]) assert.deepEqual(told(doc, ctx), [[first.id, "standard"]]);
       assert.deepEqual(told(doc, w.ctx.assistant), []);
       const law = await norm(w, { held: { state: "text", text: [page(doc, 2)] } });
       const later = await norm(w, code("reading_room", { supersedes: first.id }), next);
@@ -479,8 +480,10 @@ export const Cases = casesObject({
       const mended = await norm(w, code("free", { supersedes: later.id }), next);
       assert.deepEqual(of(next), [mended.id]);
       const fenced = await norm(w, { kind: "policy", citation: "Policy 9", restrictedTo: [PROJECT_A] }, hidden);
-      assert.deepEqual(told(hidden, w.ctx.scheduler), [[fenced.id, "policy", true]]);
+      assert.deepEqual(told(hidden, w.ctx.scheduler), [[fenced.id, "policy"]]);
       assert.deepEqual(told(hidden, w.ctx.bo), []);
+      await expunged(w, doc, { ground: "confidential" });
+      assert.deepEqual([of(doc), told(doc, w.ctx.bo)], [[first.id, law.id], []]);
     },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
