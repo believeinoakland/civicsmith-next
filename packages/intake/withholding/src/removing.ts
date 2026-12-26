@@ -6,6 +6,7 @@ import { forgetGathered } from "@civicsmith/intake-gathering";
 import { forgetReviewed } from "@civicsmith/intake-review";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { filesUntold } from "@civicsmith/kernel-provenance";
 import {
   append,
   askHold,
@@ -63,6 +64,8 @@ export function remove(
   const { capture } = seen;
   const isAsked = capture !== null && ground.ground !== "confidential";
 
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  const untold = isAsked ? filesUntold(given.provenance, document) : [];
   const places = isAsked && state.published !== null ? state.published(capture) : [];
   forgetAbove(state, tx, document, { ground, by }, hold, "document");
   forgetGathered(given.gathering, tx, document, ground, by, hold, "document");
@@ -80,7 +83,7 @@ export function remove(
   if (capture !== null)
     keepBeside(state, tx, removal, {
       document,
-      capture,
+      captures: [capture, ...untold],
       limitedTo: facts.limitedTo,
       ground,
       numbers: gone.removals,

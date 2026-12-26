@@ -383,20 +383,24 @@ export type FollowsFiles = Following<DocumentWent | FileWent> & {
  *    itself, while what was read before waits: that was told with the first.
  *  - `remove` takes out of rows that stay whatever was read out of the document or states what it says, where that
  *    stood, and each id that is a digest of it; it leaves who did what and when, a member's own reason, and what keeps a
- *    row unshown that nobody is shown any more. A digest may stay by which the same text is known again in another file,
- *    where a rule of the canon needs it, it holds no word and no read answers it. It is given the hold's answer of the document, or, once that is purged,
+ *    row unshown that nobody is shown any more. Where the same text must still be known again in another file, by a rule
+ *    of the canon that the package cites there, a mark of it may stay: a digest keyed by a secret of the team's own
+ *    copy, and never a plain one. That secret leaves in no case, rendition, export for others, log or error, and no
+ *    answer says whether a digest matches. It is given the hold's answer of the document, or, once that is purged,
  *    of the whole store.
  *  - `under` is each of its tables whose bundle column names the document: their rows of it are expunged after `remove`,
  *    but for those that `stays` answers where a file went.
  *  - `elsewhere`, if anything goes by another hold: for each, what the hold is asked of (the whole store, for rows of no
  *    bundle, or a bundle of the package's own) and what then removes it, by an expunging, a row that must stay being
  *    added again without what was read. The document's own expunging, and what is told of it, says nothing of that hold:
- *    a package that gives any owes the package that keeps the holds a feed of them (`despiteHold`).
+ *    a package that gives any owes the package that keeps the holds a feed of them (`despiteHold`), as does each that
+ *    follows files.
  *
  *  None of them waits. Each removal is run again until all of them have been let through, so it finds nothing where it
  *  has run. A tombstone's key never holds what the document said. */
 // canon:2fvj3r — Expunging
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:tnxf4b — The removal of cited material is never silent
 export type OnceExpunged = {
   readonly store: PackageStore;
@@ -448,11 +452,14 @@ export type DespiteHold<P extends number> = {
   readonly hold: "in_place" | "unknown";
 };
 
-/** Takes a package's store and name, those of its tables whose rows go by a hold of their own (`elsewhere`), a position
- *  to read after (`null` for the start) and a limit (1 to 1,000), and returns the expungings of their rows that went on
+/** Takes a package's store and name, those of its tables whose rows go by a hold of their own (`elsewhere`) with,
+ *  where it follows files, `gaveWay` of its `ExpungedTables`, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns the expungings of their rows that went on
  *  under a hold, in order, one for each tombstone, for the feed that the package gives the package that keeps the
- *  holds. `next` is the position to read after, the one given where none is returned. What went by the hold on the
- *  document is told of with the document, and its tables are not named here. `P` is a type of the package's own, so that
+ *  holds. `next` is the position to read after, the one given where none is returned. What went by the hold on a
+ *  document expunged is told of with the document, and the tables in `under` are not named here. A document that stays
+ *  may come under a hold after its file gave way and before what was read out of that goes, which nobody else tells of:
+ *  the file's mark goes with those rows, by the same answer, so naming `gaveWay` gives one entry for each file, over the
+ *  document. Where the hold stood already as the file gave way, that is told of there too. `P` is a type of the package's own, so that
  *  a position of another's feed is never taken for one. A copy put back holds no answer of the hold's, so in it each
  *  made before reads `unknown`. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

@@ -935,8 +935,9 @@ export type OriginalReplaced = {
  *  the day, and neither the ground nor the member, which are another bundle's (`VersionReplaced`).
  *
  *  It is for the package that owns the bundle's type, in an act of its own that it has judged, and that sees to the
- *  bytes, both the new and the old. In the same transaction it sets off a cascade from the bundle with the cause
- *  `source_status`, by which the packages of other scopes learn to look (`originalsOf`). A bundle with no captured
+ *  bytes, both the new and the old. This sets off no cascade: that package sets one off from the bundle itself, with the
+ *  cause `source_status` (`cascade`), in the same transaction, since by that alone the packages of other scopes learn to
+ *  look (`originalsOf`). A bundle with no captured
  *  original is `capture_unknown`. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -963,7 +964,8 @@ export const replaceOriginal: (
 
 /** The digest of a bundle's captured original as it stands now, `null` where the bundle isn't live or states none; and
  *  each time an original of it gave way to another file (`replaceOriginal`), oldest first: when, and the ground and the
- *  member of the act it followed. */
+ *  member of the act it followed. No two are given the same instant: one in the millisecond of the last, or before it by
+ *  the clock, is given the next. */
 export type OriginalsOf = {
   readonly now: Sha256Hex | null;
   readonly gone: readonly { readonly at: Instant; readonly ground: ExpungeGround; readonly by: Actor }[];

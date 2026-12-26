@@ -67,6 +67,20 @@ export function keepRemovals(
 }
 
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export function filesUntold(provenance: Provenance, document: Id<string>): readonly Sha256Hex[] {
+  const kernel = Kernel.of(provenance);
+  const { gone } = originalsOf(kernel.hold, document);
+  const told = gone.findLastIndex(({ ground }) => ground.ground !== "confidential");
+  // The document is registered as a home of each of its files in the order that it held them.
+  return rows(
+    kernel,
+    sql`SELECT capture FROM ${REGISTER} WHERE document = ${document} ORDER BY write_order LIMIT ${gone.length}`,
+  )
+    .slice(told + 1)
+    .map((row) => text(row, "capture") as Sha256Hex);
+}
+
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:p832q6 — No transaction spans two scopes
 export function tellFileGone(
   provenance: Provenance,

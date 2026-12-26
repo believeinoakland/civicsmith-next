@@ -38,6 +38,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type DocumentWent,
   declareExpungedTables,
+  despiteHold,
   type ExpungedDocument,
   type FileWent,
   passageStands,
@@ -85,7 +86,8 @@ export const Cases = casesObject({
       const clock = { now: () => now };
       const w = await world(s, clock);
       let isHeld = false;
-      value(registerHoldCheck(w.store, async (over) => over.form === "whole" && isHeld));
+      let covered: Id<string> | null = null;
+      value(registerHoldCheck(w.store, async (over) => (over.form === "whole" ? isHeld : over.bundle === covered)));
       const operation = value(declareMechanicalOperation(w.notes, "take_passage", ["last_updated"]));
       const FACTS: PackageDeclaration<"meaning"> = {
         ...{ name: pkg("substrate-facts"), scope: "meaning", idKinds: [], dependsOn: [] },
@@ -267,6 +269,19 @@ export const Cases = casesObject({
       assert.equal(stands(fifth, "fifth"), false);
       await fire();
       assert.deepEqual([held(fifth), marks()], [["", "", "of the purged copy"], 0]);
+
+      // A hold placed on the letter once its file gave way, and before the rows go, is told of though they go.
+      const { bundle: sixth } = letter();
+      make("sixth", sixth);
+      await givesWay(sixth, court);
+      covered = sixth;
+      await fire();
+      assert.deepEqual([held(sixth), marks()], [["", "", ""], 0]);
+      const despite = despiteHold(store, FACTS.name, [CAPTION, FOLLOWED.gaveWay], null, 100).expunged;
+      assert.deepEqual(
+        despite.filter(({ over }) => over !== null).map(({ over, ground, by, hold }) => [over, ground, by, hold]),
+        [[sixth, "court_order", "ann", "in_place"]],
+      );
 
       const acts = tombstones(store, 0, 1000).tombstones.map(({ table: of, ground, by }) => [of, ground.ground, by]);
       assert.ok(acts.length > 0 && acts.every(([, , by]) => by === "ann"), "each by the member whose act it followed");

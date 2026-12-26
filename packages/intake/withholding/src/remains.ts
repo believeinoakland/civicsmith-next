@@ -9,7 +9,8 @@ import { HELD, HELD_CONFIDED, REDACTION, REMAINS, REMOVED } from "./tables.ts";
 
 /** Keeps what holds a removed document's bytes, once the document itself is gone: by the numbers provenance gave for
  *  those that are homes of them, and by name for the rest; and beside that whom the document was limited to, where
- *  anything holds them at all. So too for the bytes of a document that stays, once its file gave way. */
+ *  anything holds them at all. So too for the bytes of a document that stays, once its file gave way;
+ *  and in both for those of its files that went before, of which nobody was told (`filesUntold`). */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export function keepBeside(
   state: State,
@@ -17,14 +18,16 @@ export function keepBeside(
   removal: number,
   removed: {
     readonly document: string;
-    readonly capture: Sha256Hex;
+    readonly captures: readonly Sha256Hex[];
     readonly limitedTo: readonly string[] | null;
     readonly ground: ExpungeGround;
     readonly numbers: readonly RemovalNumber[];
   },
 ): void {
-  const { document, capture, limitedTo } = removed;
-  const named = namingOf(state.given.fileHold, capture);
+  const { document, captures, limitedTo } = removed;
+  const named = captures.flatMap((capture) =>
+    namingOf(state.given.fileHold, capture).map((one) => ({ ...one, capture })),
+  );
   const { numbers } = removed;
   const homes = new Set<string>(numbers.flatMap((number) => removalHolders(state.given.provenance, number)));
   const table = removed.ground.ground === "confidential" ? HELD_CONFIDED : HELD;
@@ -35,12 +38,12 @@ export function keepBeside(
   for (const holder of new Set(others.filter(({ as }) => as === "waiting_copy").map((one) => one.document)))
     runIn(
       tx,
-      sql`INSERT INTO ${table} (removal, document, copy) SELECT ${removal}, document, redaction FROM ${REDACTION} WHERE document = ${holder} AND copy = ${capture} AND state = 'waiting'`,
+      sql`INSERT INTO ${table} (removal, document, copy) SELECT ${removal}, document, redaction FROM ${REDACTION} WHERE document = ${holder} AND copy IN (SELECT value FROM json_each(${JSON.stringify(captures)})) AND state = 'waiting'`,
     );
-  const isWaiting = waitsOutside(state.given.fileHold, capture);
-  if (named.length === 0 && !isWaiting) return;
+  const waiting = captures.find((capture) => waitsOutside(state.given.fileHold, capture));
+  if (named.length === 0 && waiting === undefined) return;
   // A document of the same bytes says itself which they are; an archive and a file that waits don't.
-  const digest = isWaiting || others.some(({ as }) => as === "entry") ? capture : null;
+  const digest = waiting ?? others.find(({ as }) => as === "entry")?.capture ?? null;
   runIn(
     tx,
     sql`INSERT INTO ${REMAINS} (removal, document, limited_to, digest) VALUES (${removal}, ${document}, ${limitedTo === null ? null : JSON.stringify(limitedTo)}, ${digest})`,

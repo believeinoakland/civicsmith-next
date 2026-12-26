@@ -105,9 +105,10 @@ export function bytesCheck(kernel: Kernel): AuditCheckSpec<"capture_absent" | "c
 }
 
 /** What a capture's publication would leave unstated, given which of its homes' rows are open to the team now and which
- *  may be read where none is: `null` when there is neither. The homes that hold the bytes speak for them; one whose file
- *  gave way only where there is no other. One open home whose record states it all is enough; the
- *  others must each state it. Else it is all that theirs leave unstated. */
+ *  may be read where none is: `null` when there is neither. An open home settles it whatever a limited one holds, so
+ *  that no answer tells of one. Of the open ones, as of the limited ones read, those that hold the bytes speak for them,
+ *  and one whose file gave way only where no other does. One open home whose record states it all is enough; limited
+ *  ones must each state it. Else it is all that theirs leave unstated. */
 // canon:r6x1v0 — A capture may be published only with its route and authority stated
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 function unstated(
@@ -122,11 +123,11 @@ function unstated(
   );
   const homes = rows(kernel, sql`SELECT document, project, restricted_to FROM ${REGISTER} WHERE capture = ${capture}`);
   const named = [...homes, ...receipts];
-  const holding = named.filter((row) => holdsBytes(kernel, text(row, "document") as CheckSubject["id"], capture));
-  const all = [holding, named].find((some) => some.some((row) => isOpen(row) || mayRead(row)));
-  if (all === undefined) return null;
-  const open = all.filter(isOpen);
-  const documents = new Set((open.length > 0 ? open : all.filter(mayRead)).map((row) => row.document));
+  const open = named.filter(isOpen);
+  const read = open.length > 0 ? open : named.filter(mayRead);
+  if (read.length === 0) return null;
+  const holding = read.filter((row) => holdsBytes(kernel, text(row, "document") as CheckSubject["id"], capture));
+  const documents = new Set((holding.length > 0 ? holding : read).map((row) => row.document));
   const left = new Set<CaptureUnstated>();
   for (const document of documents) {
     const found = unstatedOf(receipts.filter((row) => row.document === document));

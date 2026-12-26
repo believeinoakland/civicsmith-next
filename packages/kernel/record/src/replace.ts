@@ -1,7 +1,7 @@
 // Putting another file in the place of the captured original of a live bundle, as what follows the expunging of another
 // bundle, a passage of which stood in that file: the live version is written anew over the new file alone, and every
 // version before it goes, with its tombstone.
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import { type Id, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type HoldInPlace, type HoldUnknown, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
@@ -93,9 +93,15 @@ export function replaceOriginal(
   const inline = (of: (typeof held)[number]["files"]) =>
     of.flatMap((one) => (one.held === "inline" ? [one.sha256] : []));
   const kept = new Set(inline(prepared.value.landing.files));
+  const last = originalsGoneIn([reach], bundle).at(-1);
+  const { at: landed } = prepared.value.landing;
+  const at =
+    last === undefined || Date.parse(last.at) < Date.parse(landed)
+      ? landed
+      : instantAt(Date.parse(last.at) + 1, "millisecond");
   for (const one of held) {
     remove(VERSIONS, { bundle, version: one.version });
-    add(reach, REPLACED, { bundle, project: reach.project, version: one.version, at: prepared.value.landing.at });
+    add(reach, REPLACED, { bundle, project: reach.project, version: one.version, at });
   }
   for (const sha256 of new Set(held.flatMap((one) => inline(one.files))))
     if (!kept.has(sha256)) remove(TEXTS, { bundle, sha256 });

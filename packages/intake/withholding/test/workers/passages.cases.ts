@@ -186,6 +186,40 @@ export const Cases = casesObject({
       assert.deepEqual(await told("bo"), []);
     },
 
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "whoever holds the first bytes is told once something goes on another ground, though a passage went on a confidence first":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [lease, paper] = [await w.bring("ann", SECRET), await w.bring("ann", OTHER)];
+      const letters: { readonly letter: InformationId; readonly holders: readonly InformationId[] }[] = [];
+      for (const n of [1, 2]) {
+        const text = `${LETTER} ${n}`;
+        const beside = await w.bring("ann", text, { limitedTo: [DUES] });
+        const outer = await w.bring("ann", zip({ "letter.pdf": text, "notes.txt": `Notes ${n}` }));
+        letters.push({ letter: await w.bring("bo", text), holders: [beside, outer].sort() });
+      }
+      const [one, two] = letters as [(typeof letters)[number], (typeof letters)[number]];
+      await expunge(w, lease, CONFIDENTIAL);
+      const goes = async (letter: InformationId, words: PassageGoing["words"]) =>
+        value(await removePassage(w.withholding, await w.as("scheduler"), { document: letter, words }));
+      const first = ["To the clerk: ", { of: lease }, `. And also: ${OTHER}. Yours.`] as const;
+      for (const { letter } of letters) await goes(letter, first);
+      const told = async () =>
+        (await w.items("ann")).map(({ subject, detail }) => `${subject?.id} ${detail?.code}`).sort();
+      assert.deepEqual(await told(), []);
+
+      await w.pass(DAY);
+      await expunge(w, paper, COURT);
+      await goes(one.letter, ["To the clerk: ", { of: lease }, ". And also: ", { of: paper }, ". Yours."]);
+      const byCourt = one.holders.map((document) => `${document} court_order`);
+      assert.deepEqual(await told(), byCourt);
+      // So too once the letter goes whole.
+      const { stillHeld } = await expunge(w, two.letter, UNLAWFUL);
+      assert.deepEqual([...stillHeld].sort(), two.holders);
+      const all = [...byCourt, ...two.holders.map((document) => `${document} unlawful_to_hold`)].sort();
+      assert.deepEqual(await told(), all);
+    },
+
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
   "a passage taken over from a letter whose own file gave way goes by the same act, each by the file it was read in":

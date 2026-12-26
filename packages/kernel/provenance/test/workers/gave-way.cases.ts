@@ -1,13 +1,14 @@
 // A document whose file gave way to another stays a home of the bytes it came with, and holds them no more: what every
 // reader of a home says of it.
 import assert from "node:assert/strict";
-import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id, ObjectTypeName, Sha256Hex } from "@civicsmith/kernel-grammar";
 import {
   auditPage,
   declareMechanicalOperation,
   deleteBundle,
   expungeHistory,
   type LargeFile,
+  promote,
   readBundle,
   replaceOriginal,
 } from "@civicsmith/kernel-record";
@@ -33,6 +34,8 @@ import {
   createDocument,
   digest,
   direct,
+  documentOf,
+  inline,
   inTx,
   large,
   refusedWith,
@@ -120,9 +123,16 @@ export const Cases = casesObject({
     assert.deepEqual(told(one.beside), [{ capture: one.bytes, ground: "court_order", on: DAY }]);
     assert.deepEqual(told(one.document), []);
     assert.deepEqual(removalHolders(w.provenance, one.removal ?? assert.fail("kept of no removal")), [one.beside]);
-    // The document that holds the bytes speaks for them, and the letter only to whoever is told of no other.
-    assert.deepEqual(captureUnstated(w.provenance, w.ctx.ann, one.bytes), ["route_unrecorded"]);
-    assert.deepEqual(captureUnstated(w.provenance, w.ctx.bo, one.bytes), []);
+    // The letter is open, so it settles what a publication must state, for the gate as for a caller, and neither tells of
+    // the limited document that alone holds the bytes and states nothing.
+    for (const ctx of [w.ctx.ann, w.ctx.bo]) assert.deepEqual(captureUnstated(w.provenance, ctx, one.bytes), []);
+    const files = [inline("bundle.md", documentOf("edition")), large("capture.bin", one.bytes)];
+    const target = { create: "edition" as ObjectTypeName, year: 2026, slug: null };
+    value(
+      inTx(w.editionsStore, (tx) =>
+        promote(w.editions, tx, w.ctx.bo, { target, writer: { writer: "authored" }, files, resolves: [] }),
+      ),
+    );
 
     // The audit asks for no bytes that went, and for all that are held.
     const audited = async (absent: Sha256Hex) =>

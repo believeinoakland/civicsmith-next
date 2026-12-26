@@ -23,7 +23,7 @@ import type {
 import { isHolding } from "./holding.ts";
 import { documentProject, Kernel, runIn, seenBy, visible } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { couldSee, keepRemovals } from "./removals.ts";
+import { couldSee, filesUntold, keepRemovals } from "./removals.ts";
 import { listingOf, projectOf, text } from "./rows.ts";
 import {
   DETERMINATIONS,
@@ -63,6 +63,7 @@ export function expungeDocument(
   if (documentProject(kernel, ctx, document) !== null) return refuse("document_live");
   const { captures, parts } = digestsHeld(kernel, own, document);
   const first = firstHomed(own, document);
+  const untold = ground.ground === "confidential" ? [] : filesUntold(provenance, document);
   const seenBefore = couldSee(kernel, own, ctx, document, ground);
   for (const table of OF_A_DOCUMENT) {
     if (runIn(own, sql`SELECT 1 AS held FROM ${table} WHERE document = ${document} LIMIT 1`).length === 0) continue;
@@ -79,7 +80,7 @@ export function expungeDocument(
   const still = stillHeld(kernel, own, named);
   const bytes = named.filter((digest) => !still.has(digest)).sort();
   const cutFrom = documentsCut(kernel, own, ctx, document, first);
-  const removals = keepRemovals(kernel, own, captures, ground, seenBefore);
+  const removals = keepRemovals(kernel, own, [...captures, ...untold], ground, seenBefore);
   return accept(
     Object.freeze({
       expunged: "document",

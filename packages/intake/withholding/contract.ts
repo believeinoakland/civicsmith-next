@@ -291,7 +291,9 @@ export type PassageRemoved = {
  *  go at once, the first act that no litigation hold stops, or else the first, is the one that the tombstones state and
  *  that other packages follow, and each is kept with its passage. Whoever may act on another document that holds the
  *  bytes of the file that went is told that they were removed elsewhere, on what ground and the day (`WITHHOLDING_ITEMS`),
- *  and never of this document; on the confidential ground nobody is. The litigation
+ *  and never of this document; on the confidential ground nobody is. Told with them, and once, is whoever may act on one
+ *  that holds a file that went from this document before on the confidential ground, since what goes now stood in that
+ *  file too. The litigation
  *  hold is asked of the document that stays: while one covers it, or can't be asked, a passage of a document expunged as
  *  confidential goes from it no more than any other named with it, nothing is changed, and the caller asks again later;
  *  on the other grounds it goes, and `expungedUnderHold` tells of it. The calling package has seen that the words given
@@ -780,7 +782,8 @@ export const approveRedaction: Op<
 /** What an expunging removed: the document; the ground; whether a litigation hold covered it or could not be asked,
  *  which the act records; the documents cut from it that the caller may see, each of which still states what it was cut
  *  from until it is expunged itself; and the documents the caller may see that hold its bytes still: one of the same
- *  bytes, an archive it was cut from, or a page it is a part of. That others hold them is not told here; whom it is
+ *  bytes, an archive it was cut from, or a page it is a part of; and, on any ground but the confidential, so of each
+ *  file that gave way in it before (`removePassage`) of which nobody was told. That others hold them is not told here; whom it is
  *  told is said by `WITHHOLDING_ITEMS`. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -1068,7 +1071,8 @@ export type BytesHeldCode = "removed_elsewhere" | ExpungeGround["ground"];
 
 /** The kind of item this package puts before members, for the composition root to bind to the catalog.
  *
- *  A To-do for each document that still holds the bytes of one that was expunged: addressed as `HolderTold` of
+ *  A To-do for each document that still holds the bytes of one that was expunged, or of a file that gave way in one
+ *  (`removePassage`): addressed as `HolderTold` of
  *  `intake/capture` says, naming to each caller only the projects they see, and seen only by who may see the document
  *  that remains, which is the one document it names. Where the other was removed as confidential, it is seen only by
  *  who could see that one too, and to anyone else nothing is told; on the other three grounds, which concern whoever

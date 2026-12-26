@@ -6,7 +6,7 @@ import { forgetGathered } from "@civicsmith/intake-gathering";
 import { forgetReviewed } from "@civicsmith/intake-review";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { tellFileGone } from "@civicsmith/kernel-provenance";
+import { filesUntold, tellFileGone } from "@civicsmith/kernel-provenance";
 import { originalsOf, wholeExpunging } from "@civicsmith/kernel-record";
 import { askHold, type HoldAnswer, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -172,6 +172,8 @@ export const removePassage: typeof C.removePassage = async (withholding, ctx, gi
         const held = heldBack(going, hold);
         if (held !== null) return refuse(held);
         const [act] = going as [(typeof going)[number]];
+        // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+        const captures = act.ground.ground === "confidential" ? [] : [capture, ...filesUntold(provenance, document)];
         const within = JSON.stringify(filesOf(state, document));
         // Read by the file that goes, whose receipt says it.
         const evidence = evidenceOf(state, ctx, document, capture);
@@ -180,21 +182,19 @@ export const removePassage: typeof C.removePassage = async (withholding, ctx, gi
           ...{ follows: act.follows, file: kept.value, evidence, answer: hold },
           removed: { class: "other", reason: REMOVED_WHY },
         });
-        const number = tellFileGone(provenance, tx, document, capture);
-        const isHeldYet = number !== null || namingOf(fileHold, capture).length > 0;
+        const numbers = captures.flatMap((file) => tellFileGone(provenance, tx, document, file) ?? []);
+        const isHeldYet = numbers.length > 0 || captures.some((file) => namingOf(fileHold, file).length > 0);
         for (const one of going) {
           const { source, went, follows, ground, by } = one;
           runIn(
             tx,
             sql`INSERT INTO ${PASSAGE} (document, source, went, follows, at, ground, by_actor, within) VALUES (${document}, ${source}, ${went}, ${follows}, ${at}, ${JSON.stringify(ground)}, ${by}, ${within})`,
           );
-          // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-          const isTold = one === act && isHeldYet && ground.ground !== "confidential";
+          const isTold = one === act && isHeldYet;
           if (hold.stands === false && !isTold) continue;
           const removal = keepRemoval(tx, document, { ground, by }, hold, at, true);
           const limitedTo = factsOf(state, [document])[0]?.limitedTo ?? null;
-          const numbers = number === null ? [] : [number];
-          if (isTold) keepBeside(state, tx, removal, { document, capture, limitedTo, ground, numbers });
+          if (isTold) keepBeside(state, tx, removal, { document, captures, limitedTo, ground, numbers });
         }
         return accept({ removed: "now" as const, came, elsewhere: elsewhereOf(state, document) });
       }),

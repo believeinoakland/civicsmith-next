@@ -307,7 +307,7 @@ export const PURGED = table({
 });
 
 /** Each version that went as another file took the place of its bundle's captured original (`replaceOriginal`), and when,
- *  one instant for all that went in one call. Its tombstone states the act that expunged another bundle, which a reader
+ *  one instant for all that went in one call, and later than that of any call before. Its tombstone states the act that expunged another bundle, which a reader
  *  of this one isn't told. A row names its bundle and holds nothing of it, so a purge of the bundle leaves it, as it
  *  leaves the cascades: what was read out of the file elsewhere is still to go. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground

@@ -66,6 +66,7 @@ import {
   registeredHomes as registeredHomesImpl,
 } from "./src/register.ts";
 import {
+  filesUntold as filesUntoldImpl,
   removalHolders as removalHoldersImpl,
   removedElsewhere as removedElsewhereImpl,
   tellFileGone as tellFileGoneImpl,
@@ -795,7 +796,9 @@ export type CaptureUnstated = RouteUnrecorded | HopUnattested | AuthorityUnstate
  *  unstated; none when they may be published by this rule. The homes open to the team now are read, those opened since
  *  they were registered included and those limited since left out, and one of them is enough whose every receipt states what it must: a home limited to
  *  projects neither holds back what the team can see nor stands in for it. Where none is open, the limited homes the
- *  call may see are read, and each must state it all, since nothing here says which of them is to be published. `null`
+ *  call may see are read, and each must state it all, since nothing here says which of them is to be published. Among
+ *  the homes so read, one whose file gave way to another (`Homed.emptied`) speaks only where none of them holds the
+ *  bytes still. `null`
  *  when provenance holds nothing of the bytes that the call may see, as for a file that was never captured. The gate
  *  judges each file of a bundle written in the published scope alike, save that, knowing no caller, it reads every
  *  limited home where none is open; this is for a package that prepares a publication which is no such bundle. */
@@ -1099,7 +1102,8 @@ export type RemovalNumber = Branded<number, "RemovalNumber">;
  *  documents cut from it, directly or through a container inside it, whose receipts still state its hops and its giver,
  *  each to be expunged itself where those may not be held either. Only those the caller may see are named: one it may
  *  not see is not mentioned, so an empty list says that the caller sees none. `removals` has one number for each capture
- *  of the document that other homes hold still, whoever may see those (`removalHolders`): it is for the
+ *  of the document that other homes hold still, whoever may see those (`removalHolders`), and on any ground but the
+ *  confidential for each of its `filesUntold` too: it is for the
  *  calling package alone. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
@@ -1181,11 +1185,19 @@ export const removedElsewhere: (
   document: Id<string>,
 ) => readonly RemovedElsewhere[] = removedElsewhereImpl;
 
-/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, a document and
- *  the capture whose place another file has just taken in it (`replaceOriginal` of `kernel/record`, in this same
- *  transaction), and keeps beside each other home that holds those bytes that they were removed elsewhere, on what
+/** Takes provenance's handle and a document, and answers the files that went from it on the confidential ground since
+ *  the last that went on another, the first first: of these nobody who holds the same bytes was told. Whatever goes from
+ *  the document later stood in them too, so when that goes on a ground that is told of, their holders are told with those
+ *  of the file that goes then. Internal: it applies no sight. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const filesUntold: (provenance: Provenance, document: Id<string>) => readonly Sha256Hex[] = filesUntoldImpl;
+
+/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, a document
+ *  whose file another has just taken the place of (`replaceOriginal` of `kernel/record`, in this same transaction), and
+ *  the capture that went, or one of those that were its `filesUntold` before; and keeps beside each
+ *  other home that holds those bytes that they were removed elsewhere, on what
  *  ground and when, as `expungeDocument` does, for whoever may act on that one (`removedElsewhere`): never of which
- *  document, nor that one stays. The ground is that of the act the change followed. On the confidential ground nothing is
+ *  document, nor that one stays. The ground is that of the act the last change followed, and the day is today's. On the confidential ground nothing is
  *  kept and nobody told. It answers the removal's number, for the calling package alone, or `null` where nothing is
  *  kept. A document whose file did not give way is a defect and throws. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground

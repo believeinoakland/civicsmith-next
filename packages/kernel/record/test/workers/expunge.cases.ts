@@ -27,6 +27,7 @@ import {
   focusOf,
   type HistoryExpunging,
   openVersionReader,
+  originalsOf,
   type Promoted,
   type Promotion,
   promote,
@@ -478,12 +479,17 @@ export const Cases = casesObject({
       const now = value(
         writeNote(w, { target: { bundle, base: first.version }, files: [inline("words.txt", "words it has")] }),
       ) as Promoted;
-      const replacing = (follows: Id<string>, ctx: CallContext = w.ctx.scheduler, over: Id<string> = bundle) =>
+      const replacing = (
+        follows: Id<string>,
+        ctx: CallContext = w.ctx.scheduler,
+        over: Id<string> = bundle,
+        words = "without it",
+      ) =>
         askHold(w.notesStore, { form: "bundle", bundle: over }, (hold) =>
           inTx(w.notesStore, (tx) =>
             replaceOriginal(w.notes, tx, ctx, {
               ...{ bundle: over, follows, operation: taking, hold },
-              file: large("letter.txt", "without it") as never,
+              file: large("letter.txt", words) as never,
             }),
           ),
         );
@@ -541,5 +547,15 @@ export const Cases = casesObject({
           ["court_order", "ann"],
         ],
       );
+
+      // Two that gave way at one instant of the clock are told apart, each with its own act.
+      stands = false;
+      value(await replacing(confidential.bundle, w.ctx.scheduler, bundle, "without either"));
+      const { gone } = originalsOf(w.notes, bundle);
+      assert.deepEqual(
+        gone.map((one) => one.ground.ground),
+        ["court_order", "confidential"],
+      );
+      assert.ok(Date.parse(String(gone[0]?.at)) < Date.parse(String(gone[1]?.at)));
     },
 });
