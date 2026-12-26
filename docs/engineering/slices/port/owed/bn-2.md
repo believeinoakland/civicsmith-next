@@ -8,7 +8,7 @@ Four flaw notices, each met whole: `n10tfk990` (`substrate/time`), `nsq30m5nw` a
 - `substrate/time`, the like of the flaw in the same package, mended too: `attest`, `setWhere` and taking up a proposed participant, which may give a first day; a status that `importSourceRows` brings; the id of a canceled event absorbed by `mergeEvents`; a purge that takes the notice canceling an event, also where a split left the status with another one, or an act comes before the alarm.
 - `substrate/time`: `setStatus`, `attest` and `setWhere` answer the event with `cascade` beside its fields, and `acceptTimeProposal` answers `cascade` beside `made`, so that nobody who reads the event from them has to change. `moved` of `importSourceRows` still tells only a when that moved.
 - `substrate/norms`: the scheduler's call is told what is held beside a text kept inside the team: portions, forces and known-through records. So `inForce` by a portion's path answers it as it answers a member. The text itself, a detail's parts in it, `isMeasure` and the search stay a member's.
-- `substrate/money-sums`: `reconcile` admits the scheduler's class too, as `summable` does: `slice/contradiction-acts` asks it of two amounts, and in the scheduler's call was refused without a word.
+- `substrate/money-sums`: `reconcile` admits the scheduler's class too, as `summable` does: `slice/contradiction` and `slice/contradiction-acts` ask it of two amounts in whatever call they are read, and take a refusal for no difference.
 
 ## Owed by others
 
