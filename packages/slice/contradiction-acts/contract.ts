@@ -905,10 +905,10 @@ export type LegShowsNothing = "leg_shows_nothing";
 export type KindUnfit = "kind_unfit";
 
 /** Takes a question opened of a candidate, how the member saw it, the version concluded on, what would overturn it or
- *  that nothing is stated, the mark of a machine's draft of that, whether it is a finding against an office
- *  (`againstOffice` of `slice/citing`), left out where nobody asked, which the conclusion then keeps, the persons in no
- *  public role the member means to name and whether something limited to a project is cited knowingly, neither said
- *  where it is left out, and what the conflict turned out to be; and concludes the question by its own conclusion, the resolution landing with it or not
+ *  that nothing is stated, the mark of a machine's draft of that, whether it is a finding against an office,
+ *  or `null` where that isn't asked (`againstOffice` of `slice/citing`), the persons in no public role the member means
+ *  to name and whether something limited to a project is cited knowingly, neither said where it is left out, and what
+ *  the conflict turned out to be; and concludes the question by its own conclusion, the resolution landing with it or not
  *  at all. Every obligation of a conclusion holds. No project's stance resolves a conflict, and no conclusion here does
  *  without its kind.
  *
@@ -937,7 +937,7 @@ export const concludeCandidate: Op<
     readonly version: string;
     readonly falsifier: { readonly stated: string } | { readonly none: true };
     readonly drafted: DraftMark | null;
-    readonly againstOffice?: OfficeAnswer | null;
+    readonly againstOffice: OfficeAnswer | null;
     readonly acknowledged?: readonly string[];
     readonly limited?: boolean;
     readonly turnedOut: TurnedOut;

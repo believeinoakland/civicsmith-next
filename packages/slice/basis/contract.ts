@@ -216,8 +216,7 @@ export type OfficeAnswer<W = string> =
       readonly action: W;
     };
 /** What a conclusion keeps of it: the answer; `null`, where nothing was to be asked; or `not_asked`, where it was
- *  concluded with nobody asked, though there was something to ask or that can't be told, as before this was asked at
- *  all. That is never read as a no. */
+ *  concluded before this was asked at all. That is never read as a no. */
 // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
 export type OfficeKept<W = string> = OfficeAnswer<W> | "not_asked" | null;
 /** The longest text of such an answer, in characters. */

@@ -14721,6 +14721,9 @@ importers:
       '@civicsmith/slice-ai-use':
         specifier: workspace:*
         version: link:../../slice/ai-use
+      '@civicsmith/slice-basis':
+        specifier: workspace:*
+        version: link:../../slice/basis
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../../slice/citing

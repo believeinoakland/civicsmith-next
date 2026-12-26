@@ -327,7 +327,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   ): Promise<ArgsOf<typeof C.concludeCandidate>> {
     await version(question, name, claim, who);
     const { seen } = await done(who, readQuestion, { question });
-    return { question, seen, version: name, falsifier: { none: true }, drafted: null, turnedOut };
+    const againstOffice = { against: false } as const;
+    return { question, seen, version: name, falsifier: { none: true }, drafted: null, againstOffice, turnedOut };
   }
 
   /** What contradiction puts before a member now. */

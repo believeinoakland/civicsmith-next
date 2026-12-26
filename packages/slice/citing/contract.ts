@@ -1120,17 +1120,25 @@ export type LensUntold = "lens_untold";
 //
 //   a leg, of either role                                    it is asked
 //   on a law, policy or standard, or on an occurrence        yes
-//   on a passage from which the record holds an act of an    yes
-//     office (`OfficeFinder.didThere`)
-//   on a passage of which that can't be told; one withheld   it can't be told: an answer is asked for all the same,
-//     from the caller                                          and what stands in the way is told as `whole` alone
-//   any other                                                no
+//   on a passage from which the record holds a rule's own    yes
+//     words, a duty or an act of an office
+//     (`OfficeFinder.bearsThere`)
+//   on a question with a conclusion of its own               as the legs that it stands on answer, by this table
+//   on a passage or a question of which it can't be told; on it can't be told: an answer is asked for all the same,
+//     a calculation, a connection, or a published or           and what stands in the way is told as `whole` alone
+//     imported finding, whose grounds aren't read here; one
+//     withheld from the caller
+//   on any other passage                                     no
 
-/** Words that a leg brings to it, as their source prints them, with the passage they stand in; `null` where they can't
- *  be read, are kept from the call, or are too long to stand beside others, so that the passage itself is opened. */
-export type OfficeWords = { readonly passage: CitedPassage; readonly words: string | null };
-/** What the record holds of one leg that bears on an office: the offices it finds, none twice; what says what one had
- *  to do; what says what one did; what bears on whether the rule applied, such as an amount and its limit; and whether
+/** Words that a leg brings to it, as their source prints them, with the passage they stand in: no passage where they stand
+ *  in a table's row or are a member's own; no words where they can't be read, were read by a machine, are kept from the
+ *  call, or are too long to stand beside others, so that the passage itself is opened. */
+export type OfficeWords =
+  | { readonly passage: CitedPassage; readonly words: string | null }
+  | { readonly passage: null; readonly words: string };
+/** What the record holds of one leg that bears on an office, for a question what it holds of the legs beneath: the offices
+ *  it finds, none twice, among them public bodies, which owe duties as offices do, and bodies of which nobody has said
+ *  whether they are public, by which not all is told; what says what one had to do; what says what one did; what bears on whether the rule applied, such as an amount and its limit; and whether
  *  all of it could be told. It says nothing of what the call may not see. */
 // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
 // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
@@ -1141,11 +1149,15 @@ export type OfficeFound = {
   readonly bears: readonly OfficeWords[];
   readonly whole: boolean;
 };
-/** What reads the dimensions for it, which this package doesn't depend on. `didThere` answers at once whether the
- *  record holds, from the passage a leg names, an act of an office that the call may see, and `null` where that can't be
- *  told; `found`, what is held of a leg's target, asked only of one that is, or may be, such a leg. */
+/** What reads the dimensions for it, which this package doesn't depend on. `isOffice` answers whether an
+ *  entity may be the office of a finding: an office, or a body that nobody has said is outside government. `bearsThere`
+ *  answers at once whether the record holds, from the passage a leg names, a rule's words, a duty or an act of an office
+ *  that the call may see, and `null` where that can't be told; `found`, what is held of a leg's target, asked only of one
+ *  that is, or may be, such a leg, and never of a question. */
+// canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
 export type OfficeFinder = {
-  readonly didThere: (ctx: CallContext, target: Extract<LegTarget, { readonly kind: "content" }>) => boolean | null;
+  readonly isOffice: (ctx: CallContext, entity: EntityId) => boolean;
+  readonly bearsThere: (ctx: CallContext, target: Extract<LegTarget, { readonly kind: "content" }>) => boolean | null;
   readonly found: (ctx: CallContext, target: LegTarget) => Promise<OfficeFound>;
 };
 /** A finder of offices is already registered. */
@@ -1178,7 +1190,8 @@ export const againstOffice: Op<
   "look"
 > = againstOfficeImpl;
 
-/** What is named as the office is none that the registry holds. */
+/** What is named as the office is neither an office nor a body that may be a public one (`OfficeFinder.isOffice`); until
+ *  there is a finder, an office alone is one. */
 export type NotAnOffice = "not_an_office";
 /** Why an answer on an office is not taken: none is given where one is asked for; it isn't of its form, facts telling
  *  the `part` at fault, with the `size` and `bound` of a text too long; a leg named, which a fact tells, is none of the
@@ -1202,7 +1215,7 @@ export const judgeOfficeAnswer: (
   OffendingItems
 > = judgeOfficeAnswerImpl;
 /** Takes the handle, the call's context, a question and a version of it, and returns whether it is asked, as
- *  `AgainstOffice.asked` tells it: for a package that states a conclusion made with nobody asked (`not_asked` of
+ *  `AgainstOffice.asked` tells it: for a package that states a conclusion made before anybody was asked (`not_asked` of
  *  `slice/basis`). It waits for nothing. */
 // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
 export const officeAsked: (
@@ -1596,9 +1609,8 @@ export const openFor: (
 > = openForImpl;
 /** Takes a package's hold, its open transaction, the context of a member's own act, a question it opened to conclude
  *  itself, and what `concludeQuestion` is given; and concludes it as that act does, so that what the package records of
- *  the conclusion lands with it, answering the conclusion and how the question now stands. Where the package leaves out
- *  what the member answered of an office, the conclusion is taken, and keeps that nobody was asked (`not_asked` of
- *  `slice/basis`) unless there was nothing to ask. */
+ *  the conclusion lands with it, answering the conclusion and how the question now stands. What the member answered of an
+ *  office is as due here as there: the package asks them (`againstOffice`). */
 // canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
 // canon:qwvnyq — Resolving is a member's attributed act, never silent, and never deletes or edits either side
 export const concludeFor: (
@@ -1611,7 +1623,7 @@ export const concludeFor: (
     readonly version: string;
     readonly falsifier: { readonly stated: string } | { readonly none: true };
     readonly drafted: DraftMark | null;
-    readonly againstOffice?: OfficeAnswer | null;
+    readonly againstOffice: OfficeAnswer | null;
     readonly acknowledged?: readonly string[];
     readonly limited?: boolean;
   },

@@ -9,14 +9,13 @@ import { conclusionRead, type LegJudged } from "@civicsmith/slice-question-readi
 import type * as C from "../contract.ts";
 import { acceptingRefused, judgeCarried, owedFrom, placeCarried } from "./accounts.ts";
 import type { ArgsOf } from "./declare.ts";
-import { answerJudged, unasked } from "./offices.ts";
+import { answerJudged } from "./offices.ts";
 import { course, type State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 import { versionNamed } from "./versions.ts";
 
-/** What is given to conclude. A package that concludes its own question may leave out what was answered of an office. */
-export type Concluding = Omit<ArgsOf<typeof C.concludeQuestion>, "question" | "seen" | "againstOffice"> &
-  Partial<Pick<ArgsOf<typeof C.concludeQuestion>, "againstOffice">>;
+/** What is given to conclude. */
+export type Concluding = Omit<ArgsOf<typeof C.concludeQuestion>, "question" | "seen">;
 
 /** What `writeHeld` refuses of a conclusion that its member is told by the same code. */
 export const CONCLUDING_PASSES = {
@@ -73,11 +72,10 @@ function planned(
   if (unmarked !== null) return unmarked;
   const accounted = falsifierJudged(ctx, falsifier, state.instant());
   if (!accounted.ok) return accounted;
-  const answered = againstOffice === undefined ? null : answerJudged(state, ctx, version.legs, againstOffice);
-  if (answered?.ok === false) return answered;
-  const office = answered === null ? unasked(state, ctx, version.legs) : answered.value.answer;
+  const answered = answerJudged(state, ctx, version.legs, againstOffice);
+  if (!answered.ok) return answered;
   const legs = version.state === "accepted" ? [] : version.legs;
-  return accept({ version, claim, falsifier: accounted.value, office, legs });
+  return accept({ version, claim, falsifier: accounted.value, office: answered.value.answer, legs });
 }
 
 /** Judges a conclusion before the transaction, and with it the legs that are cited anew by it. */

@@ -267,7 +267,11 @@ export const Cases = casesObject({
     let did: boolean | null = false;
     const act = [{ passage: { document, extent: paragraph(1) }, words: "Harbor Freight sent one invoice." }] as never;
     const found = { offices: [office], rule: [], act, bears: [], whole: true } as never;
-    const finder = { didThere: () => did, found: async () => found };
+    const finder = {
+      isOffice: (_: unknown, id: string) => id === office,
+      bearsThere: () => did,
+      found: async () => found,
+    };
     assert.ok(registerOfficeFinder(w.citing, finder).ok);
     assert.equal(registerOfficeFinder(w.citing, finder).ok, false);
     assert.deepEqual(await shown(), { asked: false, offices: [], legs: [], whole: true });
@@ -285,7 +289,25 @@ export const Cases = casesObject({
     assert.equal(await refused({ ...yes, duty: ["none"] }), "leg_unknown, leg none");
     assert.match(await refused({ ...yes, action: "a".repeat(2001) }), /^office_answer_malformed/);
     const given = { ...(await concluding(w, question, "One")), againstOffice: yes as never };
+
+    // A finding that rests on another question's conclusion is asked as that one's own legs are, and told what they are;
+    // of a question with no conclusion of its own, a project may have concluded it, so that can't be told.
+    const top = await asked(w, "Did the port keep its books?");
+    const beneath = await cited(w, top, { target: { kind: "inquiry", inquiry: question } } as never);
+    await w.done("ann", writeVersion, await writing(w, top, "Top", [beneath]));
+    const above = () => w.done("ann", againstOffice, { question: top, version: "Top" });
+    const nothing = { offices: [], rule: [], act: [], bears: [] };
+    assert.deepEqual(await above(), {
+      ...{ asked: null, offices: [], whole: false },
+      legs: [{ leg: beneath, ...nothing }],
+    });
     assert.deepEqual((await w.done("ann", concludeQuestion, given)).conclusion.againstOffice, yes);
+    assert.deepEqual(await above(), {
+      ...{ asked: true, offices: [office], whole: true },
+      legs: [{ leg: beneath, ...nothing, offices: [office], act }],
+    });
+    did = false;
+    assert.deepEqual(await above(), { asked: false, offices: [], legs: [], whole: true });
 
     // A leg that a member may not see is told of as something that can't be told, and an answer that names it is kept
     // from them whole.

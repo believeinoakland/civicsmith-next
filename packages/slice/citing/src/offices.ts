@@ -3,7 +3,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
 import { type LegTarget, OFFICE_TEXT_MAX, readOfficeAnswer } from "@civicsmith/slice-basis";
 import { type HeldLeg, heldQuestion } from "@civicsmith/slice-question-keeping";
-import { entityOf } from "@civicsmith/substrate-entities";
+import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
 import { named, State, seenIn } from "./state.ts";
@@ -17,24 +17,53 @@ export const registerOfficeFinder: typeof C.registerOfficeFinder = (citing, find
   return accept(true);
 };
 
+/** The most questions beneath a version that are read for what bears on an office, and the most words that one leg brings
+ *  of each side from them. */
+const BENEATH_MAX = 100;
+const BESIDE_MAX = 50;
+
+/** Of each question beneath a version whether its conclusion bears on an office, as far as it was read. */
+type Beneath = Map<string, boolean | null>;
+/** The legs that a question beneath was concluded on; `null` where that can't be told: the call may not see it, or it has
+ *  no conclusion of its own, though a project may have concluded it. */
+function legsBeneath(state: State, ctx: CallContext, id: string): readonly HeldLeg[] | null {
+  const question = heldQuestion(state.given.held, ctx, id);
+  if (!question.ok || question.value.conclusion === null) return null;
+  const found = versionNamed(state, ctx, question.value, question.value.conclusion.version);
+  return found === null ? null : legsOf(question.value, found);
+}
+function askedBeneath(state: State, ctx: CallContext, id: string, beneath: Beneath): boolean | null {
+  const known = beneath.get(id);
+  if (known !== undefined) return known;
+  if (beneath.size >= BENEATH_MAX) return null;
+  // Until it is read, a question that comes back to itself adds nothing to itself.
+  beneath.set(id, false);
+  const legs = legsBeneath(state, ctx, id);
+  const asked = legs === null ? null : askingOf(state, ctx, legs, beneath).asked;
+  beneath.set(id, asked);
+  return asked;
+}
 /** Whether one leg has the question asked, by what it rests on. */
-function askedBy(state: State, ctx: CallContext, target: LegTarget): boolean | null {
+function askedBy(state: State, ctx: CallContext, target: LegTarget, beneath: Beneath): boolean | null {
   switch (target.kind) {
     case "standard":
     case "occurrence":
       return true;
     case "content":
-      return state.offices === null ? null : state.offices.didThere(ctx, target);
+      return state.offices === null ? null : state.offices.bearsThere(ctx, target);
+    case "inquiry":
+      return askedBeneath(state, ctx, target.inquiry, beneath);
+    // What a calculation, a connection or a finding published elsewhere rests on isn't read here.
     default:
-      return false;
+      return null;
   }
 }
 type Asking = { readonly asked: boolean | null; readonly bearing: readonly HeldLeg[]; readonly withheld: boolean };
 /** Whether it is asked of a version's legs, by the table of the contract's section, with those that bear on it. */
 // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-function askingOf(state: State, ctx: CallContext, legs: readonly HeldLeg[]): Asking {
+function askingOf(state: State, ctx: CallContext, legs: readonly HeldLeg[], beneath: Beneath = new Map()): Asking {
   const seen = seenIn(state, ctx, legs);
-  const each = seen.map((leg) => ({ leg, asked: askedBy(state, ctx, leg.target) }));
+  const each = seen.map((leg) => ({ leg, asked: askedBy(state, ctx, leg.target, beneath) }));
   const withheld = seen.length < legs.length;
   const isAsked = (answer: boolean | null): boolean => each.some(({ asked }) => asked === answer);
   return {
@@ -74,12 +103,15 @@ export function answerJudged(state: State, ctx: CallContext, legs: readonly Held
     if (!leg.ok) return refuse(leg.code, { facts: [{ name: "leg", value: key }] as readonly RefusalFact[] });
     restsOn.push(leg.value.target);
   }
-  const held = entityOf(state.given.entities, ctx, office);
-  return held.ok && held.value.kind === "office" ? accept({ answer, restsOn }) : refuse("not_an_office");
+  return isOffice(state, ctx, office) ? accept({ answer, restsOn }) : refuse("not_an_office");
 }
-/** What a conclusion keeps where nobody was asked. */
-export const unasked = (state: State, ctx: CallContext, legs: readonly HeldLeg[]) =>
-  askingOf(state, ctx, legs).asked === false ? null : ("not_asked" as const);
+/** Whether an entity may be the office of a finding: by the finder, and by its kind alone until there is one. */
+// canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
+function isOffice(state: State, ctx: CallContext, id: EntityId): boolean {
+  if (state.offices !== null) return state.offices.isOffice(ctx, id);
+  const held = entityOf(state.given.entities, ctx, id);
+  return held.ok && held.value.kind === "office";
+}
 
 /** The legs of a version named from outside. */
 function legsNamed(state: State, ctx: CallContext, id: string, version: string) {
@@ -100,13 +132,41 @@ export const officeAsked: typeof C.officeAsked = (citing, ctx, question, version
 };
 
 const NOTHING: C.OfficeFound = { offices: [], rule: [], act: [], bears: [], whole: false };
+/** What several looks found, together: none twice, and at most so many words of each side. */
+function together(looks: readonly C.OfficeFound[]): C.OfficeFound {
+  const side = (of: "rule" | "act" | "bears") => [
+    ...new Map(looks.flatMap((look) => look[of].map((one) => [JSON.stringify(one), one] as const))).values(),
+  ];
+  const sides = { rule: side("rule"), act: side("act"), bears: side("bears") };
+  const cut = (words: readonly C.OfficeWords[]) => words.slice(0, BESIDE_MAX);
+  return {
+    offices: [...new Set(looks.flatMap(({ offices }) => offices))],
+    ...{ rule: cut(sides.rule), act: cut(sides.act), bears: cut(sides.bears) },
+    whole: looks.every(({ whole }) => whole) && Object.values(sides).every(({ length }) => length <= BESIDE_MAX),
+  };
+}
+/** What is found of what a leg rests on; of a question's conclusion, what is found of the legs that it stands on, each
+ *  question beneath told once. */
+async function foundOf(state: State, ctx: CallContext, target: LegTarget, told: Set<string>): Promise<C.OfficeFound> {
+  if (target.kind !== "inquiry") return (await state.offices?.found(ctx, target)) ?? NOTHING;
+  if (told.has(target.inquiry)) return together([]);
+  if (told.size >= BENEATH_MAX) return NOTHING;
+  told.add(target.inquiry);
+  const legs = legsBeneath(state, ctx, target.inquiry);
+  if (legs === null) return NOTHING;
+  const { bearing, withheld } = askingOf(state, ctx, legs);
+  const looks: C.OfficeFound[] = [];
+  for (const leg of bearing) looks.push(await foundOf(state, ctx, leg.target, told));
+  const found = together(looks);
+  return { ...found, whole: found.whole && !withheld };
+}
 // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
 export async function againstRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.againstOffice>) {
   const legs = legsNamed(state, ctx, args.question, args.version);
   if (!legs.ok) return legs;
   const { asked, bearing, withheld } = askingOf(state, ctx, legs.value);
   const found = await Promise.all(
-    bearing.map(async ({ leg, target }) => ({ leg, of: (await state.offices?.found(ctx, target)) ?? NOTHING })),
+    bearing.map(async ({ leg, target }) => ({ leg, of: await foundOf(state, ctx, target, new Set()) })),
   );
   return accept({
     asked,

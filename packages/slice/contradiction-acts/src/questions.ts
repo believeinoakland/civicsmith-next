@@ -293,7 +293,7 @@ type Concluding = {
   readonly version: string;
   readonly falsifier: { readonly stated: string } | { readonly none: true };
   readonly drafted: DraftMark | null;
-  readonly againstOffice?: OfficeAnswer | null;
+  readonly againstOffice: OfficeAnswer | null;
   readonly acknowledged?: readonly string[];
   readonly limited?: boolean;
   readonly turnedOut: C.TurnedOut;

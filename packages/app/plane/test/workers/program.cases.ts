@@ -379,7 +379,8 @@ export const Cases = casesObject({
         return (value.written ?? value) as T;
       };
       await does("record_team", { team: "harbor-watch" });
-      const bytes = "The Board approved the lease for $240,000.\n\nA lease over $250,000 is put to a vote.\n";
+      const bytes =
+        "The Board approved the lease for $240,000.\n\nA lease over $250,000 is put to a vote.\n\nHarbor Freight asked for the lease.\n";
       const { upload } = await does<{ upload: string }>("begin_upload", {
         sha256: createHash("sha256").update(bytes).digest("hex"),
         bytes: bytes.length,
@@ -499,7 +500,11 @@ export const Cases = casesObject({
       await cite(its, { document, place: at(0).extent });
       assert.deepEqual(await asked(its, "first"), { asked: false, offices: [], legs: [], whole: true });
       const date = { value: "2026-12-01", precision: "day", zone: "America/Los_Angeles" };
-      const event = await does<{ id: string; attestations: readonly { id: string }[] }>("hold_event_found", {
+      type Held = {
+        readonly id: string;
+        readonly attestations: readonly { readonly id: string; readonly by: { readonly datedFact: string } }[];
+      };
+      const event = await does<Held>("hold_event_found", {
         ...{ kind: "award", status: "scheduled", passage: at(0), directness: "direct", where: null },
         date: { passage: at(0), kind: "meeting", value: date, method: "read" },
         ...{ concerns: [], within: null },
@@ -509,21 +514,22 @@ export const Cases = casesObject({
         attestation: event.attestations[0]?.id,
       });
       const nobody = { stated: false };
-      for (const [para, figure] of [
-        [0, "$240,000"],
-        [1, "$250,000"],
-      ] as const)
-        await does("record_money_fact", {
-          ...{ figure, kind: "other", phase: "proposed", stage: null, adjusts: null, standing: null, basis: "cash" },
-          ...{
-            period: { period: date, fiscal: null },
-            debtPart: null,
-            payer: nobody,
-            payee: nobody,
-            balanceClass: null,
-          },
-          ...{ buys: null, concerns: [event.id], source: { passage: at(para) }, method: "typed", inquiry: null },
-        });
+      const states = async (figure: string, source: object) =>
+        (
+          await does<{ fact: string }>("record_money_fact", {
+            ...{ figure, kind: "other", phase: "proposed", stage: null, adjusts: null, standing: null, basis: "cash" },
+            ...{
+              period: { period: date, fiscal: null },
+              debtPart: null,
+              payer: nobody,
+              payee: nobody,
+              balanceClass: null,
+            },
+            ...{ buys: null, concerns: [event.id], source, method: "typed", inquiry: null },
+          })
+        ).fact;
+      const price = await states("$240,000", { passage: at(0) });
+      const limit = await states("$250,000", { passage: at(1) });
       await cite(its, { target: { kind: "standard", norm, portion: "12" } });
       const { offices, ...said } = await asked(its, "second");
       assert.deepEqual([...offices].sort(), [board, attorney].sort());
@@ -535,6 +541,73 @@ export const Cases = casesObject({
         ],
         whole: true,
       });
+
+      // A public body owes duties as an office does. Until somebody says that it is a public one, not all is told.
+      // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
+      const { entity: council } = await does<{ entity: string }>("create_entity", {
+        ...{ kind: "body", label: "The Council", aliases: [] },
+      });
+      const { obligation } = await does<{ obligation: string }>("declare_obligation", {
+        fields: {
+          ...{ modality: "duty", obligor: council, obligee: null, actingFor: null },
+          performance: { act: "Put a larger lease to a vote.", moneyFacts: [limit], reaches: [] },
+          source: { kind: "norm", norm, path: "12" },
+          ...{ commitsTo: null, trigger: { kind: "event", eventKind: "filing", entity: council } },
+          due: { basis: "commitment", date, cites: at(1) },
+          ...{ exceptions: [], enforcer: null, observers: [], matter: null, reported: [], delegation: null },
+          ...{ reviews: null, focus: null },
+        },
+        clause: "§ 12",
+      });
+      const under = async (name: string) => {
+        const { offices, whole } = await asked(its, name);
+        return [offices.includes(council), whole];
+      };
+      assert.deepEqual(await under("third"), [true, false]);
+      await does("set_sector", { entity: council, sector: "government", basis: null });
+      assert.deepEqual(await under("fourth"), [true, true]);
+
+      // The rule's own words, cited as a passage, are asked over as the rule is.
+      const rule = "A lease over $250,000 is put to a vote.";
+      const cites = await ask("What does the code ask?");
+      await cite(cites, { document, place: at(1).extent });
+      const read = await asked(cites, "first");
+      assert.deepEqual([...read.offices].sort(), [attorney, council].sort());
+      assert.deepEqual([read.asked, read.legs, read.whole], [true, [[[rule], [], ["$250,000"]]], true]);
+
+      // What set a duty running is another's act and no office's. What it was matched to is shown by the passage of the
+      // date alone where that states it, and a payment by where the figure it repeats was read, unless it was taken back.
+      const filing = await does<Held>("hold_event_found", {
+        ...{ kind: "filing", status: "scheduled", passage: at(2), directness: "direct", where: null },
+        date: { passage: at(2), kind: "meeting", value: date, method: "read" },
+        ...{ concerns: [council], within: null },
+      });
+      const voted = await does<Held>("hold_event", {
+        ...{ kind: "vote", status: "scheduled", where: null, concerns: [], within: null },
+        attestation: { datedFact: event.attestations[0]?.by.datedFact, passage: null },
+      });
+      const { occurrences } = await does<{ occurrences: readonly { key: string; trigger: { ref: string } }[] }>(
+        "occurrences_of",
+        { obligation, asOf: "2026-12-31T00:00:00Z", from: "2026-11-01", to: "2026-12-31" },
+      );
+      const occurrence =
+        occurrences.find(({ trigger }) => trigger.ref === filing.id)?.key ?? assert.fail("not set off");
+      const matched = (to: object) =>
+        does("match_occurrence", {
+          ...{ obligation, occurrence, event: null, exception: null, payment: null, reason: "As I read it.", ...to },
+        });
+      const due = await ask("Was the lease voted on in time?");
+      await cite(due, { target: { kind: "occurrence", obligation, occurrence } });
+      const [approved, filed] = ["The Board approved the lease for $240,000.", "Harbor Freight asked for the lease."];
+      await matched({ event: voted.id });
+      const { offices: owing, legs, whole } = await asked(due, "first");
+      assert.deepEqual([owing, whole], [[council], true]);
+      assert.deepEqual(legs, [[[rule], [approved], [filed, "$250,000", "$240,000"]]]);
+      const [repeated, takenBack] = [await states("$240,000", { fact: price }), await states("$1", { passage: at(0) })];
+      await matched({ payment: [repeated, takenBack] });
+      await does("withdraw_money_fact", { fact: takenBack, reason: "It was misread." });
+      const paid = await asked(due, "second");
+      assert.deepEqual([paid.legs, paid.whole], [[[[rule], [approved], [filed, "$250,000", "$240,000"]]], true]);
     },
 
   // canon:yjtmcf — Watch mark
