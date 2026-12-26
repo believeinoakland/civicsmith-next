@@ -59,7 +59,11 @@ export const CHECKED: typeof C.CHECKED = Object.freeze({
     "prepared",
     true,
   ),
-  chain_incomplete: line(["in_your_sight", "falsifier_stated", "cited_again"], ["preparer_changed"], ["now"]),
+  chain_incomplete: line(
+    ["in_your_sight", "falsifier_stated", "office_answered", "cited_again"],
+    ["preparer_changed"],
+    ["now"],
+  ),
   acceptance_incomplete: line(["acceptance_words"], ["acceptance_lapsed"], ["imports"]),
   metadata_missing: lineAs(["team_address"], [], [], "prepared", false),
 });

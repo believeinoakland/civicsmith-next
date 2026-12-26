@@ -102,6 +102,8 @@ export const caseChecksWant = vocabulary<Codes<At<CaseChecks.CaseWant, "want">>>
     "Something the case rests on is outside what you can see. Another owner who can see it can prepare it.",
   falsifier_stated:
     "The record doesn't hold what would show this finding to be wrong, nor that anyone accepted that nothing was named. It has to be said, or said again.",
+  office_answered:
+    "Whether this finding is against a public office hasn't been answered, or the words of the answer were removed for good. Conclude it again, and answer.",
   cited_again:
     "The case can't give this as it is cited. If it quotes a document in which something is covered, cite the whole paragraph, or another passage. If it is a connection or a duty that the record doesn't derive any more, cite it as it stands now, or do without it.",
   calculation_stated: "The case can't give this calculation yet.",
@@ -133,6 +135,12 @@ export const caseChecksNotice = vocabulary<Codes<At<CaseChecks.CaseNotice, "noti
   not_included: "This is not included in the case, which gives its fingerprint alone.",
   passages_only:
     "This document holds, or may hold, a text that isn't known to be free to publish. The case gives the passages relied on, how the text is cited and how it may be had, and not the document.",
+  search_left_out:
+    "A sentence cites this search, and the case leaves it out: it would give words of a text that isn't known to be free to publish, or tell whom that text names.",
+  cause_not_established:
+    "The case says of this finding that its cause is not established, since no cause was given with evidence that shows it.",
+  effect_left_out:
+    "The case leaves out the effect written for this finding, since no evidence was named that shows it.",
   conflict_stated: "The case states this contradiction in the record.",
   conflicts_not_looked_for:
     "Contradictions were looked for in what the case's own findings rest on, and not in what these findings beneath them rest on.",

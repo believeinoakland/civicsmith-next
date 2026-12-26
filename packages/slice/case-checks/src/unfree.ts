@@ -570,6 +570,31 @@ export const soldTextOf =
     return reached.map((one) => texts.known(one));
   };
 
+/** Whether words read of a document may be those of a text not known to be free, or of one from which they came: by the
+ *  judgment that holds the document itself to its passages, a member's word that such a text stands there included, asked
+ *  at once and in nobody's sight. What reads as text is no archive, so no file is looked for in it, and what is attached
+ *  to it says nothing of its own words. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const tellsUnfree = (state: State, document: Id<string>): boolean =>
+  unfreeAmong(state, [document]).has(document);
+/** Those of these documents. */
+export function unfreeAmong(state: State, documents: readonly string[]): ReadonlySet<string> {
+  const reached = documents.map(
+    (material): Reached => ({
+      material,
+      behind: materialBehind(state.given.evidencing, material as Id<string>),
+      inside: [],
+      archive: null,
+      opened: [],
+      goes: "copy",
+    }),
+  );
+  const texts = new Texts(state, reached);
+  const isUnfree = (one: Reached) => heldToIn(texts.standards, one).length > 0 || texts.isSaidHeld(one);
+  return new Set(reached.filter(isUnfree).map(({ material }) => material));
+}
+
 /** Whether a norm declared since a case was prepared bears on how a document of it travels, a file in it, or an
  *  archive that travels with one: it is a standard, and its text lies in it, or may. That may be free no more, or free
  *  now; and one that a later norm answers for since bore on it all the same. `null` where it can't be told. */

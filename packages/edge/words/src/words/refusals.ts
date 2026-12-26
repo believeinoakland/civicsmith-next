@@ -1277,6 +1277,10 @@ export const REFUSALS = {
     "This rests on a rule or a duty that binds the office, or may, and it isn't named as what the office had to do.",
     "Name it as what shows what the office had to do, or conclude on a version that leaves it out.",
   ],
+  office_duty_benchmark: [
+    "By what the record holds, this policy or standard doesn't bind the office, so it can't be what the office had to do.",
+    "Take it out of what the office had to do. Or, if it does bind the office, first record that the office adopted it or that a law imposes it, and conclude again.",
+  ],
   falsifier_malformed: ["What would prove this wrong must fit on one line.", "Shorten it to one line."],
   falsifier_unaccounted: [
     "It isn't said what would prove this wrong.",
