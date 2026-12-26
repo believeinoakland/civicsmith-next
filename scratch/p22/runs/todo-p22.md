@@ -84,3 +84,4 @@
 - 906 (K, Q) MERGED.
 - HANDED OVER: claude/six-filings (e97e6d03c; joined, checked, 17 mended; action-dates at 16dfb332e in it). Lands after action-dates: left.md, pr-body.md. Question to Bob qnje2dew5 (may a document's own words fill a letter by themselves; built as no): look for his answer first.
 - BOB ANSWERED qnje2dew5: "option 2". claude/six-filings was built by option 1: before it lands, a unit builds it: SAY="$(cat say-six-filings-join2.txt)" python3 land.py six-pieces-5-filings six-filings build (one writer; then its blind check by itself). Then left.md's landing.
+- HANDED OVER: claude/six-escalation (d8a1d2055; joined, checked, 6 mended). Lands after action-dates: left.md, pr-body.md. It waits for no other branch that changes slice/determinations/src/consumer.ts in other lines (whoever is second takes main in). Arch retires pwvwan with it.
