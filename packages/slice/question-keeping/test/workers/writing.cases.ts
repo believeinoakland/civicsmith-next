@@ -3,6 +3,7 @@ import { writeDocument } from "@civicsmith/kernel-grammar";
 import { promote, readBundle, readOwnFile } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  actsHeld,
   type HeldAct,
   type HeldLeg,
   type HeldNext,
@@ -11,6 +12,8 @@ import {
   type HeldVersion,
   heldFlag,
   limitWhenMade,
+  linesSeen,
+  movesSeen,
   openHeld,
   QUESTION_KEEPING_PACKAGE,
   writeHeld,
@@ -33,11 +36,25 @@ import {
   SURFACED,
   statement,
   versionOf,
+  type World,
   wait,
   write,
   wrote,
 } from "./support.ts";
-import { DUES, MINE, TIPS, value, world } from "./world.ts";
+import { DUES, id, MINE, TIPS, value, world } from "./world.ts";
+
+/** What a call is told of the acts on a question, the oldest first: by the lines of its history, and by the flag on one
+ *  that rests there. */
+const toldOf = (w: World, ctx: Ctx, question: HeldQuestion, above: HeldQuestion) => {
+  const lines = actsHeld(w.held, question.id, null, 100).toReversed();
+  const places = lines.map(({ place }) => place);
+  const seen = linesSeen(w.held, ctx, question.id, places);
+  const instants = heldFlag(w.held, above.id).map(({ at }) => at);
+  return {
+    lines: lines.filter((_, n) => seen[n] === "seen").map(({ did }) => did),
+    flag: movesSeen(w.held, ctx, question.id, instants),
+  };
+};
 
 export const Cases = casesObject({
   // canon:m9mq7p — A question asked in a member's own private matter stays there until the member makes it a team question
@@ -136,6 +153,80 @@ export const Cases = casesObject({
       [[["source_status", beneath.id]], [["source_status", beneath.id]]],
     );
   },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+  "of an act on what a member may not see they learn nothing: not by the flag above it, its line, nor what they judge by":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [ann, bo] = [await w.as("ann"), await w.as("bo")];
+      const open = on(content(await w.document(null)));
+      const [one, two] = [on(content(await w.document([MINE], "bo"))), on(content(await w.document([MINE], "bo")))];
+      const about = [{ document: await w.document([MINE], "bo") }];
+      const mine = asked(w, bo, { project: MINE, legs: [open], about });
+      const question = wrote(w, bo, mine, "made_team_question", { limitedTo: null });
+      const above = asked(w, ann, { words: "Was it lawful?", legs: [onQuestion(question)] });
+      const act = (did: HeldAct["did"], next: HeldNext, leg?: HeldLeg) => {
+        w.clock.advance(1);
+        const said = leg === undefined ? {} : { on: { leg: leg.leg, target: leg.target, stood: leg.stood } };
+        wrote(w, bo, w.read(bo, question.id), did, next, { said });
+      };
+      act("leg_cited", { live: { legs: [open, one], grounds: [] } }, one);
+      // That something is withheld is told, and from here on it is.
+      const { seen } = w.read(ann, question.id);
+      act("leg_cited", { live: { legs: [open, one, two], grounds: [] } }, two);
+      const by = "bo" as never;
+      const grounds = [{ label: "a", statement: "Both are needed", assertedBy: by, at: AT, drafted: null }];
+      const [first, second] = [
+        { ...one, ground: "a" },
+        { ...two, ground: "a" },
+      ];
+      act("legs_grouped", { live: { legs: [open, first, second], grounds }, structure: { by, at: AT } });
+      const applied = { ...first, applied: [statement(null)] };
+      act("statement_applied", { live: { legs: [open, applied, second], grounds } }, first);
+      act("subjects_tied", { about: [] });
+      assert.deepEqual(toldOf(w, ann, question, above), {
+        lines: ["asked", "made_team_question"],
+        flag: Array(5).fill("withheld"),
+      });
+      const read = w.read(ann, question.id);
+      assert.equal(read.seen, seen);
+      w.clock.advance(1);
+      wrote(w, ann, read, "reworded", { words: "Was there a vote?" });
+      assert.equal(toldOf(w, ann, question, above).flag.at(-1), "seen");
+      const lines = ["leg_cited", "leg_cited", "legs_grouped", "statement_applied", "subjects_tied", "reworded"];
+      assert.deepEqual(toldOf(w, bo, question, above), {
+        lines: ["asked", "made_team_question", ...lines],
+        flag: Array(6).fill("seen"),
+      });
+    },
+
+  // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
+  "whoever sees one thing that an act was on is told that the question moved, and of a thing released later is told then":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [ann, bo] = [await w.as("ann"), await w.as("bo")];
+      const event = id("EVT-2026-aaaaaaaaaaaaaaaa");
+      w.rows.set(event, [MINE]);
+      const open = on(content(await w.document(null)));
+      const stood = { limited: [MINE], startedBy: event, cited: null, through: [], compared: null };
+      const limited = on(content(await w.document(null)), { stood });
+      const question = asked(w, bo, { legs: [open] });
+      const above = asked(w, ann, { words: "Was it lawful?", legs: [onQuestion(question)] });
+      const cited = wrote(w, bo, question, "leg_cited", { live: { legs: [open, limited], grounds: [] } });
+      w.clock.advance(1);
+      wrote(w, bo, cited, "leg_withdrawn", {
+        live: { legs: [], grounds: [] },
+        withdrawn: [open, limited].map((leg) => ({ leg, by: "" as never, at: AT })),
+      });
+      assert.deepEqual(toldOf(w, ann, question, above).flag, ["withheld", "seen"]);
+      assert.deepEqual(toldOf(w, bo, question, above).flag, ["seen", "seen"]);
+      w.rows.set(event, null);
+      assert.deepEqual(toldOf(w, ann, question, above), {
+        lines: ["asked", "leg_cited", "leg_withdrawn"],
+        flag: ["seen", "seen"],
+      });
+    },
 
   // canon:tkrc1g — A version is frozen once written, and editing makes a new version
   "a statement of the team's comes off no version, whoever writes the document": async (state, env) => {
