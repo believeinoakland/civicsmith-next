@@ -50,8 +50,9 @@ export function flagStands(flag: ReevaluationFlag, question: Id<string>, seenAs:
 export const stanceFlags: typeof C.stanceFlags = (joining, ctx, project, after, limit) => {
   const state = Joining.of(joining);
   const eyes = eyesOf(state, ctx, project);
-  if (!eyes.ok) return { flags: [], next: null, withheld: false };
+  if (!eyes.ok) return { flags: [], next: null, withheld: false, sourceWithheld: false };
   let withheld = false;
+  let sourceWithheld = false;
   const found: { readonly n: number; readonly flag: C.FlagStands & { readonly on: C.StanceId } }[] = [];
   for (const held of stancesHeld(state, project)) {
     const flag = flagHeld(state, project, held.bundle);
@@ -59,11 +60,14 @@ export const stanceFlags: typeof C.stanceFlags = (joining, ctx, project, after, 
     const stance = stanceRead(state, project, held);
     if (stance.state === "concluded") continue;
     const seenAs = questionSeen(state, eyes.value, held.question);
-    if (seenAs === "withheld" || seenAs === "source") withheld = true;
+    if (seenAs === "source") sourceWithheld = true;
+    else if (seenAs === "withheld") withheld = true;
     else found.push({ n: stance.drawn.n, flag: { on: held.bundle, ...flagStands(flag, held.question, seenAs) } });
   }
-  const { items, next } = pageAfter(state, project, found, "rising", { after, limit });
-  return { flags: items.map(({ flag }) => flag), next, withheld };
+  // One left and drawn on again has the place of its last drawing, and not of its first.
+  const asDrawn = found.toSorted((a, b) => a.n - b.n);
+  const { items, next } = pageAfter(state, project, asDrawn, "rising", { after, limit });
+  return { flags: items.map(({ flag }) => flag), next, withheld, sourceWithheld };
 };
 
 /** Clears the record's flag on a stance in the transaction that wrote why. */

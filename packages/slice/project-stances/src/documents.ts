@@ -76,6 +76,8 @@ export type ActBody =
       readonly did: "applied";
       readonly statement: StatementRef;
       readonly leg: LegKey | null;
+      /** What the leg names, by which it is known who may be told of it; none for the claim. */
+      readonly names: readonly Id<string>[];
       readonly effect: AppliedStatement["effect"] | null;
       readonly fingerprint: LensFingerprint | null;
     }
@@ -210,17 +212,17 @@ export function stanceOn(state: State, project: Id<string>, question: string): S
   return stanceRead(state, project, { bundle: String(row.bundle) as C.StanceId, question: question as Id<string> });
 }
 
-/** What an act's file names that a reader of the bundle must see to be given it: the question of its stance, and the
- *  sets of the lens. */
+/** What an act's file names that a reader of the bundle must see to be given it: the question of its stance, the sets of
+ *  the lens, and what the leg names that a statement was applied to. */
 export const filesName: FileReferencesReader = ({ path, text }) => {
   if (actAt(path) === null) return null;
   const act = JSON.parse(text) as ActKept;
   const lens = act.did === "concluded" || act.did === "looked_again" ? act.lens.lens : null;
-  const sets = [
-    ...(act.did === "applied" ? [act.statement.set] : []),
+  const named = [
+    ...(act.did === "applied" ? [act.statement.set, ...act.names] : []),
     ...(lens?.inForce === true ? lens.sets.map(({ set }) => set) : []),
   ];
-  return [...(act.question === null ? [] : [act.question]), ...new Set(sets)].map((id) => ({ id }));
+  return [...(act.question === null ? [] : [act.question]), ...new Set(named)].map((id) => ({ id }));
 };
 
 // ---- writing ----

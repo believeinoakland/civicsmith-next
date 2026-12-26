@@ -227,9 +227,9 @@ export type DefaultBarReader = () => Bar | null | "undetermined";
  *  yet; its holds on ops, the scheduler and items, bound with `PROJECT_STANCES_ITEMS`; the handles of the packages it
  *  reads or tells; authority's readers; the team's default bar; the kinds of lawful demand; the clock and the
  *  randomness; and the scheduler's own context, admitted by the composition root once the whole Durable Object is
- *  started, by which a thing withheld is told from one no longer held (`thingsSeen`) and this package reads its own
- *  documents, whose showing `gate` judges, and under which nothing is written and nothing of another package's that is
- *  read is shown. */
+ *  started, by which this package reads what no caller's own sight can decide: whether a thing is withheld or held no
+ *  longer (`thingsSeen`), its own documents, whose showing `gate` judges, and what may be opened to the public
+ *  (`thinkingOf`); and in whose name its tables are made again in a copy put back. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type ProjectStancesStart = {
   readonly store: ProjectScopes;
@@ -1161,7 +1161,8 @@ export type CauseWithheld = "cause_withheld";
 
 /** Takes the hold, the call's context, a project the caller may read, a position (or `null`) and a limit, and returns
  *  the flags on what this package keeps: on each stance that does not stand concluded, one that does being
- *  `LookAgain`'s. One whose every cause is withheld from the caller is left out, and `withheld` says so. */
+ *  `LookAgain`'s. One whose every cause is withheld from the caller is left out, and `withheld` says so, or
+ *  `sourceWithheld` where it would tell of a source, as on a `ProjectsPage`. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const stanceFlags: (
   joining: StancesForProjects,
@@ -1173,6 +1174,7 @@ export const stanceFlags: (
   readonly flags: readonly (FlagStands & { readonly on: StanceId })[];
   readonly next: string | null;
   readonly withheld: boolean;
+  readonly sourceWithheld: boolean;
 } = stanceFlagsImpl;
 
 /** Takes the hold, the context of a member's own act, a project, one of those flags, what they found and the last
@@ -1212,7 +1214,8 @@ export type KeptWords<On extends string> = {
 
 /** Takes the hold, the call's context, a project the caller may read, a position (or `null`) and a limit, and returns
  *  every text members wrote in what this package keeps, those replaced among them, newest first. A text on a question
- *  that is withheld from the caller is left out, and `withheld` says so. */
+ *  that is withheld from the caller is left out, and `withheld` says so, or `sourceWithheld` where it would tell of a
+ *  source, as on a `ProjectsPage`. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const stanceWords: (
   joining: StancesForProjects,
@@ -1224,6 +1227,7 @@ export const stanceWords: (
   readonly words: readonly KeptWords<"bar" | "stance" | "conclusion" | "flag">[];
   readonly next: string | null;
   readonly withheld: boolean;
+  readonly sourceWithheld: boolean;
 } = stanceWordsImpl;
 
 /** Which words are to be expunged: those that acts wrote; or those that are withheld from every member since something

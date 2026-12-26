@@ -1,6 +1,6 @@
 # `w12-project-stances`: `slice/project-stances` with its code
 
-The package whole, its start in `app/plane`, its words in `edge/words`, and `tools/world-stances`. It rests on `claude/w11-reevaluation`, whose merge it waits for.
+The package whole, its start in `app/plane`, its words in `edge/words`, and `tools/world-stances`. It rests on `slice/reevaluation` with its code.
 
 ## Met
 
@@ -9,14 +9,13 @@ The package whole, its start in `app/plane`, its words in `edge/words`, and `too
 - `slice/project-stances`, of [`w8-question-family.md`](w8-question-family.md): `conclude` passes on `question_earlier`; `drawingsWillBeTold` and `drawingsAllTold` are called.
 - `slice/project-stances`, of [`w9-import-lens.md`](w9-import-lens.md): `importReader` fills `registerProjects`.
 - `slice/project-stances`, of [`w14-action-contracts.md`](w14-action-contracts.md): `tellsOfSource` takes the id of any act, whoever keeps it.
+- `slice/inquiry`, `Question` (its flaw notice `nt8wx8g3m`): it says by `concludedBy` which package alone concludes a question, until that one hands it back; so `conclude` refuses `concluded_elsewhere`.
+- `slice/project-journal`: `journalFlags` and `journalWords` answer `sourceWithheld` beside `withheld`, as the two here and `ProjectsPage` do.
 - `slice/restore` needs no line: its test lists what never leaves of the packages that its own world starts, and that world starts none of the question family. That the rebuild puts back every act in its place, and has every drawing told anew, is shown here (`test/workers/told.cases.ts`).
 
 ## Owed by others
 
-- `slice/question-keeping`, `QuestionChanged` (a flaw notice of it stands): an act on a leg that names something limited flags whatever rests on the question, for everybody. So a member who sees neither the document nor the hidden project is told that the question their project concluded on moved, and when (`m3nb22`, `s801ga`). *Recommended:* such an act sets off no cascade over the question; what rests on it learns of the leg by the causes worked out for each reader.
-
-- `slice/projects`, with its code: `stanceFlags` and `stanceWords` answer `withheld` alone, and `ProjectsPage` of `flagsOn` and `wordsKept` has `sourceWithheld` beside it. To a caller whom a published case alone let in, what would tell of a source is left out as withheld, without that reason. *Recommended:* both of these answers, and those of `slice/project-journal`, take `sourceWithheld` before `slice/projects` is written.
-- `slice/inquiry`, `Question` (a flaw notice of it stands): nothing tells another package that a question is concluded by the package that opened it, until it is handed back. So `conclude` can't refuse `concluded_elsewhere`, which it promises, and a project can conclude on a contradiction's question. *Recommended:* `Question.concludedBy`; the refusal is then one line in `concludeRun` (`src/acts.ts`).
+- `slice/question-keeping`, `QuestionChanged` (its flaw notice `nhz76abt1` stands): an act on a leg that names something limited flags whatever rests on the question, for everybody. So a member who sees neither the document nor the hidden project is told that the question their project concluded on moved, and when (`m3nb22`, `s801ga`). *Recommended:* such an act sets off no cascade over the question; what rests on it learns of the leg by the causes worked out for each reader.
 
 ## Decided
 
@@ -39,6 +38,9 @@ The package whole, its start in `app/plane`, its words in `edge/words`, and `too
 - A version that was expunged reads undetermined on every axis, with `whole` false, and never as another version. One accepted no longer is read as it stands; what moves under it is watched for by nobody, so `LookAgain.unread` says `version`, and `question` for one divided.
 - The record's flag is a cause to look again only where the stance stands concluded, as `stanceFlags` has it. A `conclude` that was shown it clears it, as `lookedAgain` does, or it would be told again once the conclusion is withdrawn.
 - What a member is said to have been shown settles only what stands as they act: a name in a stamp that is no cause then settles nothing.
+- Who may be told of a statement applied to a leg is judged by what the leg names (`thingsSeen`; to the public `openToAll`), which the act keeps. One kept back is in neither `applied`, `idle` nor the record, each of which says that something is; and taking it off is refused, `stance_unchanged`, to whoever may not see it. *Tradeoff:* one on a leg whose thing was purged is told to nobody, as `thingsSeen` has it; whoever still names it takes it off, and it ends as the project leaves the question.
+- What the scheduler doesn't see is not taken for nothing: a stance stays among those the item asks of while any cause is there, though a member settled it, since another may be told of it as another (`found_wrong_unseen`); and while its version rests on another team's finding, since a flag on that one's case is told to members alone. *Tradeoff:* such a stance is read again at each reading of a queue.
+- For a member away, the instant that names a cause is read from the feed of questions, from its start, since an op is not reached. *Tradeoff:* that reading costs the whole feed, where the question was set aside or divided or the version is accepted no longer, and nowhere else; and in a copy put back, whose feed begins anew, it says `unread` for what it can't tell.
 - **The item is asked of the stances under which something may have moved** (`needs_look`), and not of every conclusion at each reading of a queue. *Tradeoff:* it is there once the consumer has met what moved, at the next firing, and `readStance` says it at once.
 - Until `slice/projects` fills `registerLife` nothing says that a project is open, so only a conclusion that a published case rests on is told of as to be looked at again. It rests on it while the newest edition of a case of that project's has the finding, and that edition is neither withdrawn nor deleted.
 - The item is addressed to the member who concluded, while they take part, and to whoever reads it: `Addressed` has no form for all who have joined a project. Its instances are the causes, by their opaque names, since a thing that moved may have a title that the reader isn't to be told.
@@ -54,4 +56,7 @@ The package whole, its start in `app/plane`, its words in `edge/words`, and `too
 
 ## Must act
 
-- `slice/project-stances` `ProjectStancesStart`, `openToAll` -> none: the start's `whole` also reads the package's own documents; `openToAll` says of a row held what it said of one gone, and nobody has code that calls it.
+- `slice/project-stances` `stanceFlags`, `stanceWords` -> none: each answers `sourceWithheld` beside `withheld`, as `registerOpened` promises; `slice/projects`, which will join them, has no code yet.
+- `slice/project-stances` `ProjectStancesStart`, `openToAll` -> none: the comment of the start's `whole` says all that is read under it; `openToAll` says of a row held what it said of one gone, and nobody has code that calls it.
+- `slice/inquiry` `Question` -> none: a new field, `concludedBy`; those who read a question and conclude nothing need nothing of it.
+- `slice/project-journal` `journalFlags`, `journalWords` -> none: `sourceWithheld` beside `withheld`; whoever writes the package fills it, and `slice/projects`, which joins them, has no code yet.

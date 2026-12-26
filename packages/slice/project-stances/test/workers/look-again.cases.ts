@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { cascade, onProject, RECORD_PACKAGE } from "@civicsmith/kernel-record";
 import { type PackageDeclaration, projectStore, transact } from "@civicsmith/kernel-store";
-import { expungeFromQuestion, moveVersion } from "@civicsmith/slice-citing";
-import { readQuestion } from "@civicsmith/slice-question-reading";
+import { moveVersion } from "@civicsmith/slice-citing";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { opened } from "@civicsmith/world/slice-inquiry";
@@ -15,12 +14,15 @@ import {
   lookedAgain,
   PROJECT_STANCES_PACKAGE,
   readStance,
+  setStance,
   stanceFlags,
+  stanceOf,
   stancesNow,
+  stanceWords,
   withdrawConclusion,
 } from "../../contract.ts";
-import { asideForAll, concludedOn, concluding, last, on, PAGE, question, resting } from "./support.ts";
-import { joiningOf, stancesOf, world } from "./world.ts";
+import { asideForAll, concludedOn, concluding, expungeVersion, last, on, PAGE, question, resting } from "./support.ts";
+import { aboveOf, joiningOf, stancesOf, world } from "./world.ts";
 
 const RECORD = RECORD_PACKAGE as unknown as PackageDeclaration;
 const note = { words: "Mrs Vole found the minutes; it holds.", drafted: null };
@@ -78,6 +80,35 @@ export const Cases = casesObject({
     assert.deepEqual(await codes(w, its), []);
   },
 
+  // canon:zj8j2j — The obligation is derived on read from facts about the target
+  "what a member settled is settled for them while they are away, until it moves again": async (state, env) => {
+    const w = world(state, env);
+    const { question: its } = await question(w);
+    const { question: other } = await question(w, "Who signed the lease?");
+    for (const one of [its, other]) await concludedOn(w, one);
+    const away = async (one: string) => {
+      const got = value(await stanceOf(stancesOf(w), await w.as({ away: "bo" }), TIPS, one)).lookAgain;
+      assert.deepEqual(got, (await read(w, one)).lookAgain);
+      return got.causes.map(({ is }) => is).filter((is) => is !== "flagged");
+    };
+    const look = async (one: string) => {
+      const { stance, lookAgain } = await read(w, one);
+      await w.done("bo", lookedAgain, { ...on(one), note, seen: lookAgain.stamp, was: stance.act });
+    };
+    await asideForAll(w, its, true);
+    const move = async (to: "accepted" | "rejected") => {
+      await w.done("ann", moveVersion, { question: other, version: "first", to, reason: "Another lease." });
+      await w.pass(SECOND);
+    };
+    await move("rejected");
+    assert.deepEqual([await away(its), await away(other)], [["question_set_aside"], ["version_not_accepted"]]);
+    for (const one of [its, other]) await look(one);
+    assert.deepEqual([await away(its), await away(other)], [[], []]);
+    await move("accepted");
+    await move("rejected");
+    assert.deepEqual(await away(other), ["version_not_accepted"]);
+  },
+
   // canon:rmtb4v — Silence is earned, and only a member re-points a reference
   "a version that is accepted no longer, or was expunged, is a cause and is never read as nothing": async (
     state,
@@ -99,11 +130,7 @@ export const Cases = casesObject({
     // Looked at, it is no cause; and since what moves under it isn't watched for, that isn't told as nothing.
     assert.deepEqual([await codes(w, its), (await read(w, its)).stance.lookAgain], [[], null]);
 
-    const { seen } = await w.done("ann", readQuestion, { question: its });
-    await w.done("ann", expungeFromQuestion, {
-      ...{ question: its, seen, places: [{ at: "version", version: "first" }], reason: "It names her." },
-      ground: { ground: "confidential" },
-    } as never);
+    await expungeVersion(w, its);
     const after = await read(w, its);
     assert.deepEqual(await codes(w, its), ["version_expunged"]);
     assert.deepEqual([after.stance.conclusion?.claim, after.stance.stands?.holds], [null, false]);
@@ -149,6 +176,42 @@ export const Cases = casesObject({
     assert.deepEqual((await flags()).flags, []);
   },
 
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  "every flag is on some page, a stance drawn on again among them, and one kept for a source is said to be": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const joining = joiningOf(w);
+    const again = (await opened(w, "What did the dredging cost?")) as string;
+    const other = (await opened(w, "Who dredged the harbor?")) as string;
+    const { stance } = await w.done("ann", drawOn, on(again));
+    await w.done("ann", drawOn, on(other));
+    await w.done("ann", setStance, { ...on(again), to: "left", reason: "Later.", was: stance.act });
+    await w.done("ann", drawOn, on(again));
+    await flag(w, again);
+    await flag(w, other);
+    const page = async (after: string | null, limit: number, who = "bo") => {
+      const { flags, next, ...kept } = stanceFlags(joining, await w.as(who), TIPS, after, limit);
+      return { of: flags.map(({ moved }) => moved[0]?.source), next, kept };
+    };
+    const first = await page(null, 1);
+    assert.deepEqual([...first.of, ...(await page(first.next, 1)).of], [other, again]);
+    assert.deepEqual((await page(null, 10)).of, [other, again]);
+
+    aboveOf(w).opened.set(TIPS, "team");
+    aboveOf(w).tells.add(other);
+    const kept = { withheld: false, sourceWithheld: true };
+    assert.deepEqual(await page(null, 10, "dee"), { of: [again], next: null, kept });
+    assert.deepEqual((await page(null, 10)).kept, { withheld: false, sourceWithheld: false });
+    const { sourceWithheld } = stanceWords(joining, await w.as("dee"), TIPS, null, 10);
+    assert.equal(sourceWithheld, false);
+    aboveOf(w).tells.add(again);
+    const words = stanceWords(joining, await w.as("dee"), TIPS, null, 10);
+    assert.deepEqual([words.words, words.withheld, words.sourceWithheld], [[], false, true]);
+  },
+
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   "a stance's words go from every version of it, and with them the name of a version that was expunged": async (
@@ -178,14 +241,28 @@ export const Cases = casesObject({
     assert.deepEqual([after.stance.state, after.stance.act], ["concluded", acts[0]]);
     assert.equal(after.record.items.length, 3);
 
-    const { seen } = await w.done("ann", readQuestion, { question: its });
-    await w.done("ann", expungeFromQuestion, {
-      ...{ question: its, seen, places: [{ at: "version", version: "first" }], reason: "It names her." },
-      ground,
-    } as never);
+    await expungeVersion(w, its);
     assert.equal(await expunge(), 1);
     const [now] = stancesNow(stancesOf(w), TIPS, null);
     assert.deepEqual(now?.stands, { version: digest, digest });
     assert.deepEqual(await codes(w, its), ["version_expunged"]);
+  },
+
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "an act that wrote no text and named an expunged version held words, and is told to have once they are gone": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const joining = joiningOf(w);
+    const { question: its } = await question(w);
+    const { act } = await concludedOn(w, its);
+    await expungeVersion(w, its);
+    const ann = await w.as("ann");
+    const ground = { ground: "confidential" } as const;
+    const ask = async () => value(await askStanceWords(joining, ann, TIPS, { acts: [act] }, ground));
+    assert.deepEqual(await ask(), { held: [act], gone: [] });
+    value(await expungeStanceWords(joining, ann, TIPS, [act], ground, "She asked us."));
+    assert.deepEqual(await ask(), { held: [], gone: [act] });
   },
 });
