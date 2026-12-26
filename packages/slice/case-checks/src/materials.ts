@@ -48,7 +48,7 @@ export const shownLacking = (making: Making, one: Stated) =>
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 export async function materialsStated(making: Making): Promise<readonly CopyMaterial[] | null> {
   const stated: CopyMaterial[] = [];
-  const unfree = await UnfreeTexts.of(making);
+  const unfree = new UnfreeTexts(making);
   let isWhole = true;
   for (const { material, reliedOn } of making.reach.materials) {
     const one = making.stated(material);
@@ -115,11 +115,9 @@ async function travelsStated(
     return null;
   };
   switch (travels.as) {
-    case "whole": {
-      const archive = travels.is === "document" && travels.container?.travels ? travels.container.capture : null;
-      // One with such a text in another of its files stays, and the document goes without it.
-      return { as: "whole", container: archive === null || (await unfree.isWithin(archive)) ? null : archive };
-    }
+    case "whole":
+      // An archive with such a text in another of its files stays, and the document goes without it.
+      return { as: "whole", container: await unfree.archiveWith(one) };
     case "photo_copy":
       return {
         as: "photo_copy",

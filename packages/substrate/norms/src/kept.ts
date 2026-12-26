@@ -1,12 +1,14 @@
 // Which text lies in a document. The one answer to whether a place in it lies in a text kept inside the team: read at
 // once from the norms held, whoever asks. Whoever gives a document's words asks it, and keeps them from a caller that is
-// no member. And whose texts a document holds, by which a case knows what of it may be published.
+// no member. And whose texts a document holds, by which a case knows what of it may be published, wherever the text came
+// from again (`marks.ts`).
 import { type Extent, extentRelation, type Rect } from "@civicsmith/found-passages";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { bundleHeld } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
+import { marksOf, tieOf } from "./marks.ts";
 import { heldText, holdsKept, kindOf, textKept, textKnown } from "./norms.ts";
 import { canonical, json, text, within } from "./shapes.ts";
 import { NO_SIGHT, NormsState } from "./state.ts";
@@ -104,28 +106,42 @@ function* after(
 }
 
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export const normsByDocument: typeof C.normsByDocument = (norms, ctx) => {
+export const normsByDocument: typeof C.normsByDocument = (norms, ctx, asked) => {
   const state = NormsState.of(norms).serve();
   const rows = state.rows(
     sql`SELECT id, kind, held_state, held, detail FROM ${NORM} WHERE held_state = 'text' ORDER BY coalesce(place, write_order)`,
   );
   // canon:8ghvb1 — Undetermined is a first-class answer
-  const isGone = (document: string) => ctx.class === "scheduler" && !state.sees(NO_SIGHT, document);
-  const told = new Map<string, NonNullable<ReturnType<ReturnType<typeof C.normsByDocument>["get"]>>>();
+  const isTold = (document: string) =>
+    state.sees(ctx, document) || (ctx.class === "scheduler" && !state.sees(NO_SIGHT, document));
+  const lies = new Map<string, Omit<C.TextIn, "by">[]>();
   for (const row of rows) {
     const id = text(row.id) as C.NormId;
     if (!state.sees(ctx, id) || !textKnown(state, ctx, row)) continue;
-    const norm = { id, kind: kindOf(row) };
     // Of a text that is kept a correction alone answers, and of any other whichever later norm of its line holds it.
     // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
     // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
     const isKept = holdsKept(state, row);
     const correction = isKept ? correctionOf(state, row) : null;
-    if (correction !== null && state.sees(ctx, text(correction.id))) continue;
+    const isCorrected = correction !== null && state.sees(ctx, text(correction.id));
     const later = isKept ? [] : [...after(state, row)].filter((one) => state.sees(ctx, one.id));
-    const own = (heldText(row) ?? []).filter((one) => !isPlaced(one) || !later.some((next) => within(one, next.text)));
-    for (const document of new Set(own.map((one) => one.document)))
-      if (state.sees(ctx, document) || isGone(document)) told.set(document, [...(told.get(document) ?? []), norm]);
+    const passages = heldText(row) ?? [];
+    const own = passages.filter((one) => !isPlaced(one) || !later.some((next) => within(one, next.text)));
+    for (const document of new Set(passages.map((one) => one.document))) {
+      const stands = !isCorrected && own.some((one) => one.document === document);
+      if (isTold(document)) lies.set(document, [...(lies.get(document) ?? []), { id, kind: kindOf(row), stands }]);
+    }
+  }
+  const sources = [...lies].map(([document, held]) => ({ document, held, marks: marksOf(state, ctx, document, true) }));
+  const withText = sources.some(({ marks }) => marks.text.size > 0);
+  const told = new Map<string, readonly C.TextIn[]>();
+  for (const one of sources.length === 0 ? [] : new Set(asked)) {
+    const marks = marksOf(state, ctx, one, withText);
+    const all = sources.flatMap(({ document, held, marks: other }): readonly C.TextIn[] => {
+      const by = document === one ? "document" : tieOf(marks, other);
+      return by === null ? [] : held.map((norm) => ({ ...norm, by }));
+    });
+    if (all.length > 0) told.set(one, all);
   }
   return told;
 };

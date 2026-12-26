@@ -185,6 +185,33 @@ export const CHANGE = table(
   ]),
 );
 
+/** What tells the text of a norm's document again, kept once the document is expunged (`src/marks.ts`): by document, each
+ *  mark of its kind. A digest or an address holds no word of the text, and an address is kept as its own digest, since
+ *  one may be cut back for the words in it. Of a digest of the text the reading it was made of is kept beside it, and
+ *  `''` beside any other. An expunging of the document leaves its rows. They tell that bytes removed as confidential are
+ *  held elsewhere, so they leave for administrators alone. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+export const TEXT_MARK = table(
+  "text_mark",
+  "administrators_only",
+  "append-only",
+  ["document", "kind", "mark", "reading"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, kind TEXT NOT NULL, mark TEXT NOT NULL, reading TEXT NOT NULL)`,
+    sql`CREATE UNIQUE INDEX ${t}_by_document ON ${t} (document, kind, mark, reading)`,
+  ]),
+);
+
+/** The document after which the marks are next looked over, where one firing doesn't reach them all; no row else. */
+export const MARKED_TO = table(
+  "marked_to",
+  "never",
+  "mutable",
+  ["one"],
+  created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY, document TEXT NOT NULL)`]),
+);
+
 /** How norms follow the documents that are expunged. */
 export const EXPUNGED = declareExpungedTables();
 
@@ -216,6 +243,8 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DETAIL_NAMES,
   PLACE_UNDETERMINED,
   CHANGE,
+  TEXT_MARK,
+  MARKED_TO,
   EXPUNGED.read,
   EXPUNGED.gone,
   REWRITING,

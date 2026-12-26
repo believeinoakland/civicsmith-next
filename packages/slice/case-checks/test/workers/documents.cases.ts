@@ -4,7 +4,13 @@ import assert from "node:assert/strict";
 import { releaseHold, standingHolds } from "@civicsmith/intake-file-safety";
 import { beginUpload, captureAddress, filesInArchive, putUploadPart } from "@civicsmith/intake-gathering";
 import { recordDisclosure } from "@civicsmith/intake-sources";
-import { approveRedaction, openToTeam, redactDocument, redactionsOf } from "@civicsmith/intake-withholding";
+import {
+  approveRedaction,
+  expungeDocument,
+  openToTeam,
+  redactDocument,
+  redactionsOf,
+} from "@civicsmith/intake-withholding";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { moveVersion, writeVersion } from "@civicsmith/slice-citing";
 import { conclude, drawOn } from "@civicsmith/slice-project-stances";
@@ -95,7 +101,8 @@ async function redacted(w: World, document: string, text: string): Promise<Id<st
   const removals = [{ place, class: "identity", reason: "It is not for everybody." }] as const;
   await w.done("ann", redactDocument, { document, removals, copy: { made: "by_member", upload } });
   await w.settle();
-  const [made = assert.fail("no copy")] = (await w.done("ann", redactionsOf, { document })).redactions;
+  const { redactions } = await w.done("ann", redactionsOf, { document });
+  const made = redactions.find((one) => one.approved === null) ?? assert.fail("no copy");
   const approving = { redaction: made.redaction, copyTo: "team", reason: "The rest can be read." } as const;
   const { approved } = await w.done("ann", approveRedaction, approving);
   await w.settle();
@@ -216,6 +223,44 @@ export const Cases = casesObject({
       // Once the mark is corrected each copy goes along as it did.
       await normIn(w, code, { ...standard("free"), supersedes: norm, corrects: true });
       assert.deepEqual((await travelling()).how.slice(0, 2), before.how.slice(0, 2));
+    },
+
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "once the document that a sold standard was declared from is expunged, its text goes along whole in no other copy, whatever tells that it is one":
+    async (state, env) => {
+      const w = world(state, env);
+      const at = "https://institute.example/pc-7";
+      const words = "Pier Code 7.\n\nEvery pier is inspected.\n\nThe names are removed.";
+      const { document: original } = await capture(w, at, "Pier Code 7.\n\nEvery pier is inspected.\n\nBy A. Reed.");
+      const code = await redacted(w, original, words);
+      await normIn(w, code, standard());
+      const ground = { ground: "confidential" } as const;
+      await w.done("ann", expungeDocument, { document: code, ground, reason: "It was given in confidence." });
+      await w.settle();
+      const { document: again } = await bring(w, words, { name: "again.txt" });
+      const copy = await redacted(w, original, "Pier Code 7.\n\nEvery pier is inspected.\n\n[removed]");
+      const relaid = "PIER CODE 7.\n\nEvery pier\nis inspected.\n\nThe names are\nremoved.";
+      const { document: retyped } = await bring(w, relaid, { name: "retyped.txt" });
+      await w.pass(SECOND);
+      const { document: later } = await capture(w, at, "Pier Code 7.\n\nEvery pier is inspected.\n\nAnother day.");
+      const { document: apart } = await bring(w, "Pier Code 9.\n\nEvery pier is lit.", { name: "apart.txt" });
+      const documents = [again, copy, retyped, later, apart];
+      const question = await finding(
+        w,
+        documents.map((document) => ({ document, place: paragraph(1) })),
+      );
+      const made = await composed(w, await drafted(w, [question], documents));
+      const materials = made.evidence.facts.materials ?? assert.fail(wants(made).join(", "));
+      const told = documents.map((document) => {
+        const one = materials.find((material) => material.document === document) ?? assert.fail(document);
+        if (one.travels.as !== "passages_only") return one.travels.as;
+        const { access, citedAs } = one.travels;
+        return [access, citedAs === String(one.sha256) ? "itself" : citedAs, one.text];
+      });
+      const known = ["paywalled", "PC 7-2020", null];
+      assert.deepEqual(told, [known, known, known, ["undetermined", "itself", null], "cleaned_copy"]);
     },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent

@@ -244,7 +244,7 @@ export const Cases = casesObject({
       await w.pass(SECOND);
       await w.done("ann", expungeDocument, { document: code, ground: { ground: "confidential" }, reason });
       await w.settle();
-      assert.deepEqual(moved(w, of).causes, ["standard_changed"]);
+      assert.deepEqual(moved(w, of).causes, [], "it is held to them as it was");
       await travels();
     },
 

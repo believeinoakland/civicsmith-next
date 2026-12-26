@@ -279,9 +279,10 @@ export type CaseChecksStart = {
 
 /** Takes what this package is given; gives `slice/review-copies` its composer (`registerDraftComposer`), by which a
  *  review copy shows the evidence of a draft and what is missing from it, and `slice/docket-signing` what a case signed
- *  today would have to disclose (`registerLateDisclosures`, in the codes of `LateDisclosureCode`); provides every op
- *  below; and returns the handle, or refuses. Called once by the composition root, at startup, after
- *  `startCaseEvidence` of `slice/case-evidence`. It has no consumer.
+ *  today would have to disclose (`registerLateDisclosures`, in the codes of `LateDisclosureCode`), and `substrate/norms`
+ *  what tells of documents' texts (`registerTextsRead`); provides every op below; and returns the handle, or refuses.
+ *  Called once by the composition root, at startup, after `startCaseEvidence` of `slice/case-evidence`. It has no
+ *  consumer.
  *
  *  The composer composes by `composeCase` and judges by `judgeCase`, all of it. It gives each thing wanted as the check
  *  it would fail (`WANTED_AS`, `UNREAD_AS`), and each fault and want with who may be told it (`told`). A member who has
@@ -604,7 +605,7 @@ export type MovedCause =
   /** A calculation it states changed, its method note or a check of it included. */
   | "calculation_changed"
   /** A standard it states is held otherwise now: how its text may be had, or whether it binds the body; or one that it
-   *  doesn't name was declared from a document it brings, or a document that held such a text was expunged. */
+   *  doesn't name was declared whose text a document it brings holds, or may. */
   | "standard_changed"
   /** A register's row it states changed, went or came back. */
   | "register_changed"

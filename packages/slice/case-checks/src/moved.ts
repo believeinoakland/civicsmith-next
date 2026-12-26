@@ -27,7 +27,7 @@ import { acknowledgedAct } from "./standing.ts";
 import { State } from "./state.ts";
 import { ACKNOWLEDGED } from "./tables.ts";
 import { personStood, stakesMark } from "./team.ts";
-import { bearsOnText, heldStandard } from "./unfree.ts";
+import { bearsOnText } from "./unfree.ts";
 import { asJson, isObject } from "./values.ts";
 
 type Checked = keyof typeof C.CHECKED;
@@ -169,10 +169,7 @@ const TOLD: Told = {
     if (one !== null && (one.material === document || use === "withdrawn"))
       looking.moveAt("material_not_in_use", "material_removed", one.material);
   },
-  // What a text was that is gone is known no more, and then a document held to it is stated otherwise.
-  documents_gone: (looking, of, { document }, state) => {
-    const isHeldTo = of.document.materials.some(({ travels }) => travels.as === "passages_only");
-    if (isHeldTo && heldStandard(state, document)) looking.move("standard_misstated", "standard_changed");
+  documents_gone: (looking, of, { document }) => {
     const one = statedBy(of, document);
     if (one === null) return;
     looking.expunged = true;
