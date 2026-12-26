@@ -1,6 +1,6 @@
 # `slice/escalation`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/six-escalation-contracts.md`, with `six-names-2.md` beside it.
+A team presses an office, stage by stage, over one breach that a member determined, until it is put right or a member finds that there was none. The contract is `contract.ts`; it is this package's only export. Why each choice was made is in `docs/engineering/slices/port/owed/six-escalation-contracts.md`.
 
 ## Keys this package implements
 
@@ -28,6 +28,32 @@ The rules a change must keep stand at the head of `contract.ts`, each under its 
 
 Export classes: every row is exported, marked with its project; the secret behind `EscalationSeen`, never.
 
+## How it is built
+
+**What goes through states,** each table once as data, with the place that reads it:
+
+- How an escalation stands: `PURSUIT` (`src/effects.ts`), from which the record's machine is declared too. `standsOf` (`src/standing.ts`) reads it off the acts in their order, with the stage, since when, and the evaluation in force; no row says it.
+- The stages: `STAGE_EDGES` (`src/effects.ts`).
+- What each act sets off (whether its reason can be removed, where it is told): `EFFECTS` (`src/effects.ts`). What moves `EscalationSeen` is what `seenOf` covers.
+
+**Which one place answers each fact:**
+
+| Fact                                                                                                                                    | Answered by                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| may this call read what is of a project, how, and act there                                                                             | `readerOf` (`src/eyes.ts`), over `gate`; the only way to an escalation is `escalationSeen`, to a determination with its line `breachSeen` (`src/opening.ts`) |
+| would a word or a thing tell of a source                                                                                                | `tells`                                                                                                                                                      |
+| the reason of an act, and why it is gone                                                                                                | `whyOf`                                                                                                                                                      |
+| the line of a breach; its first determination, under which escalations and declines are kept; the norms pursued, and their one spelling | `lineFrom`, `firstOf`, `normsPursued`, `keyOf` (`src/line.ts`), read whole and shown by `shownTo`                                                            |
+| what stands in the way of opening or reopening                                                                                          | `inTheWay`                                                                                                                                                   |
+| what ending wants, at once and as the call sees the harm                                                                                | `exitNow`, `harmShown`; of an ended one `exitShown` (`src/exit.ts`)                                                                                          |
+| the letters and dates of an action, which actions rest on a line                                                                        | `src/courses.ts`                                                                                                                                             |
+| which kept facts a call may see                                                                                                         | `factsSeen` (`src/facts.ts`)                                                                                                                                 |
+| whose an escalation is                                                                                                                  | `whoseIs`, `withWhom` (`src/whole.ts`)                                                                                                                       |
+
+**An act** goes through `actOn` (`src/acts.ts`): judged, read for what must be waited for, judged again in its transaction, written; `keepAct` is the only writer of an act and its words. One on a determination goes through `onBreach`. An act's number comes from `last` and is never given twice, a purge or a copy put back notwithstanding, since the feed of removals reads on by it.
+
+A row's `over_bundle` is the escalation, or for a decline to escalate the determination declined, so that the litigation hold is asked of that one and a purge of it clears the decline.
+
 ## Dependencies
 
-`slice/action`, `slice/action-dates`, `slice/determinations`, `slice/guides`, `slice/litigation-holds`, `slice/project-stances`; `substrate/entities`, `substrate/norms`, `substrate/organisations`, `substrate/time`; `found/civil-time`, `found/passages`; `intake/file-safety`; `kernel/authority`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/record`, `kernel/store`, `kernel/work`. No third-party dependency.
+`slice/action`, `slice/action-dates`, `slice/determinations`, `slice/guides`, `slice/litigation-holds`, `slice/project-stances`; `substrate/entities`, `substrate/norms`, `substrate/organisations`, `substrate/time`; `found/civil-time`, `found/passages`; `intake/file-safety`; `kernel/authority`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/provenance` (`beginsWithAddress`, for a reason that nothing cuts), `kernel/record`, `kernel/store`, `kernel/work`. No third-party dependency.

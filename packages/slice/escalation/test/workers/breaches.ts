@@ -1,6 +1,12 @@
 // What the cases do again and again: a breach of two rules that a member determined, and what comes after it.
 import type { Id } from "@civicsmith/kernel-grammar";
-import { type DeterminationId, determine, linkCure, recordConsequence, supersede } from "@civicsmith/slice-determinations";
+import {
+  type DeterminationId,
+  determine,
+  linkCure,
+  recordConsequence,
+  supersede,
+} from "@civicsmith/slice-determinations";
 import { recordImposition } from "@civicsmith/substrate-norm-binding";
 import { declareNorm, recordKnownThrough } from "@civicsmith/substrate-norms";
 import { holdEvent } from "@civicsmith/substrate-time";
@@ -12,7 +18,6 @@ import {
   type EscalationEnding,
   type EscalationShown,
   endEscalation,
-  escalations,
   openEscalation,
   type PursuitChange,
 } from "../../contract.ts";
@@ -23,22 +28,35 @@ type Outcome = "compliant" | "noncompliant" | "unclear";
 /** What a determination finds of each of the two rules; one left out isn't judged. */
 export type Finds = { readonly publish?: Outcome; readonly vote?: Outcome };
 
+type Piece = Awaited<ReturnType<typeof passage>>;
 /** A breach: one of each thing, a second rule, and the determination that finds both broken. */
-export type Breach = OneOfEach & { readonly vote: string; readonly says: string; readonly did: string };
+export type Breach = OneOfEach & { readonly vote: string; readonly says: Piece; readonly did: Piece };
 const day = (text: string) => ({ value: text, precision: "day", zone: "America/Halifax" });
 const cited = async (w: World, one: OneOfEach, who: Who) => ({
   says: await passage(w, one.document, 0, who),
   did: await passage(w, one.document, 1, who),
 });
-const normsOf = ({ norm, vote, says, did }: Omit<Breach, keyof OneOfEach> & { norm: string }, finds: Finds, question: string) =>
-  ([[norm, finds.publish], [vote, finds.vote]] as const).flatMap(([id, outcome]) =>
+const normsOf = ({ norm, vote, says, did }: Omit<Breach, keyof OneOfEach> & { norm: string }, finds: Finds) =>
+  (
+    [
+      [norm, finds.publish],
+      [vote, finds.vote],
+    ] as const
+  ).flatMap(([id, outcome]) =>
     outcome === undefined
       ? []
       : [
           {
             ...{ norm: id, portion: null, outcome },
-            questions: outcome === "unclear" ? [question] : [],
-            rows: [{ requires: says, did: { piece: did }, reading: outcome === "compliant" ? "aligns" : "diverges", note: null }],
+            questions: outcome === "unclear" ? [{ ask: wrote("When was the lease due?"), acknowledged: [] }] : [],
+            rows: [
+              {
+                requires: says,
+                did: { piece: did },
+                reading: outcome === "compliant" ? "aligns" : "diverges",
+                note: null,
+              },
+            ],
           },
         ],
   ) as never;
@@ -47,12 +65,29 @@ export async function breach(w: World, project: Id<string> = TIPS, who: Who = "a
   const cites = { document: one.document, extent: paragraph(0) };
   const vote = await w.done(who, declareNorm, {
     ...{ citation: "Harbour Ordinance 9", kind: "ordinance", issuer: { entity: one.office } },
-    ...{ held: { state: "text", text: [cites] }, copy: { declared: "official", saysOfItself: [], currentThrough: null } },
-    ...{ period: { start: { stated: true, date: day("2020-01-01"), cites }, end: { stated: false } }, basis: { enactment: cites } },
+    ...{
+      held: { state: "text", text: [cites] },
+      copy: { declared: "official", saysOfItself: [], currentThrough: null },
+    },
+    ...{
+      period: { start: { stated: true, date: day("2020-01-01"), cites }, end: { stated: false } },
+      basis: { enactment: cites },
+    },
     ...{ supersedes: null, reason: "It binds the office too.", inquiry: null, restrictedTo: null, detail: null },
   } as never);
-  await w.done(who, recordKnownThrough, { norm: vote.id, through: at(START).slice(0, 10), source: cites, reason: "It was read." } as never);
-  await w.done(who, recordImposition, { norm: vote.id, body: one.office, by: { norm: vote.id, path: null }, cites, reason: "It names it." } as never);
+  await w.done(who, recordKnownThrough, {
+    norm: vote.id,
+    through: at(START).slice(0, 10),
+    source: cites,
+    reason: "It was read.",
+  } as never);
+  await w.done(who, recordImposition, {
+    norm: vote.id,
+    body: one.office,
+    by: { norm: vote.id, path: null },
+    cites,
+    reason: "It names it.",
+  } as never);
   const pieces = { vote: vote.id, ...(await cited(w, one, who)) };
   const both = { ...one, ...pieces };
   return { ...both, determination: await judgedAnew(w, both, { publish: "noncompliant", vote: "noncompliant" }, who) };
@@ -65,7 +100,7 @@ export async function judgedAnew(w: World, one: Breach, finds: Finds, who: Who =
       act: { event: one.event, office: one.office, shownBy: [one.did] },
       ...{ cause: null, comparison: null },
       findings: [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: one.question }],
-      norms: normsOf(one, finds, one.question),
+      norms: normsOf(one, finds),
     },
     reason: wrote("We looked again."),
   } as never);
@@ -80,7 +115,7 @@ export async function laterAct(w: World, one: Breach, project: Id<string>, who: 
   const { determination } = await w.done(who, determine, {
     ...{ project, act: { event: event.id, office: one.office, shownBy: [one.did] }, cause: null, comparison: null },
     findings: [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: one.question }],
-    norms: normsOf(one, { publish: "compliant", vote: "compliant" }, one.question),
+    norms: normsOf(one, { publish: "compliant", vote: "compliant" }),
   } as never);
   return determination;
 }
@@ -91,8 +126,17 @@ export const harmless = (w: World, determination: string, norm: string, who: Who
   w.done(who, recordConsequence, {
     determination,
     states: {
-      ...{ norm, portion: null, affected: { class: "The harbour's tenants" }, measure: { counts: "days" } },
-      ...{ extent: { assessed: { least: "0", most: "0" } }, period: { from: null, to: null }, followsBy: null },
+      ...{
+        norm,
+        portion: null,
+        affected: { is: "class", says: wrote("The harbour's tenants"), entity: null },
+        measure: { in: "people" },
+      },
+      ...{
+        extent: { state: "assessed", least: "0", most: "0", how: wrote("Nobody was turned away."), restsOn: [] },
+        period: { from: null, to: null },
+        followsBy: null,
+      },
     },
   } as never);
 
@@ -100,10 +144,6 @@ export const harmless = (w: World, determination: string, norm: string, who: Who
 
 export const open = async (w: World, determination: string, who: Who = "ann"): Promise<EscalationShown> =>
   (await w.done(who, openEscalation, { determination, reason: WHY })).escalation;
-export async function latest(w: World, who: Who = "ann"): Promise<string> {
-  const all = { project: null, determination: null, stage: null, state: null, after: null, limit: 1 };
-  return (await w.done(who, escalations, all)).items[0]?.escalation ?? "none";
-}
 export const change = (one: EscalationShown, to: PursuitChange) => ({
   ...{ escalation: one.escalation, seen: one.seen, change: to },
   reason: wrote(`So we ${to} it.`),

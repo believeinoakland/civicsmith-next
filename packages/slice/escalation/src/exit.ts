@@ -108,7 +108,8 @@ export async function exitShown(
     const consequences = await harmShown(state, reader, line);
     return { exit: { norms: seen, consequences, judgedAnew }, withheld: seen.length < norms.length };
   }
-  const visible = normsShown(shownTo(state, reader.ctx, line));
+  const shown = shownTo(state, reader.ctx, line);
+  const visible = normsShown(shown);
   if (ended.ending === "no_breach")
     return { exit: null, withheld: [...normsPursued(line).keys()].some((key) => !visible.has(key)) };
   const norms = ended.norms.map((kept) => {
@@ -120,8 +121,9 @@ export async function exitShown(
     return { norm, portion, now, restoredBy, seen: visible.has(keyOf({ norm, portion })) };
   });
   const seen = norms.filter((one) => one.seen).map(shownNorm);
+  const anew = norms.every(({ now }) => now === "compliant");
   return {
-    exit: { norms: seen, consequences: "addressed", judgedAnew: null },
+    exit: { norms: seen, consequences: "addressed", judgedAnew: anew ? judgedBy(shown.at(-1)) : null },
     withheld: seen.length < norms.length,
   };
 }
