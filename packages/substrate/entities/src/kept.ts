@@ -2,8 +2,17 @@
 // which texts are kept inside the team.
 import { readExtent } from "@civicsmith/found-passages";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { DocumentId, Entities, KeptReader, Resolution, Unresolved } from "../contract.ts";
-import { EntitiesState } from "./state.ts";
+import { type Row, sql } from "@civicsmith/kernel-store";
+import type { DocumentId, Entities, EntityId, KeptReader, LeftOut, Reference } from "../contract.ts";
+import { EntitiesState, text } from "./state.ts";
+import { REFERENCE, RESOLUTION, STALE } from "./tables.ts";
+
+/** A reference as a read holds it, with whether a later reading no longer gives it. */
+type Read = { readonly reference: Reference; readonly stale?: unknown };
+
+/** Tells of a document whether a reference in it is kept from a call, or `null` where none is. */
+export type KeptOf = (document: DocumentId) => IsKept | null;
+export type IsKept = (one: Read) => boolean;
 
 export function registerKeptReader(entities: Entities, kept: KeptReader): void {
   const state = EntitiesState.of(entities);
@@ -17,17 +26,20 @@ export function registerKeptReader(entities: Entities, kept: KeptReader): void {
 const isGivenAll = ({ class: is, session, away }: CallContext): boolean =>
   away || is === "scheduler" || (is === "interface" && session !== null);
 
+/** What a page of documents says to a call that anything may be kept from, whether or not anything was: said only where
+ *  something was, it would confirm that a kept text names the entity asked about. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const notCounted = (ctx: CallContext): LeftOut => (isGivenAll(ctx) ? {} : { membersOnly: true });
+
 /** Whether a resolution or an unresolved reference is kept from the call, by where its words stand; `null` for a
  *  document of which nothing is. The place of one that a later reading no longer gives is of an earlier reading, and
  *  nothing tells where that is by the current one, so it is kept wherever anything of its document is. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-export function keptIn(
-  state: EntitiesState,
-  ctx: CallContext,
-): (document: DocumentId) => ((one: Resolution | Unresolved) => boolean) | null {
+export function keptIn(state: EntitiesState, ctx: CallContext): KeptOf {
   // Until the slot is filled nothing says which texts are kept, so all are.
   const places = state.kept?.(ctx) ?? (isGivenAll(ctx) ? () => null : () => () => true);
-  return (document) => {
+  const asked = new Map<DocumentId, IsKept | null>();
+  const test = (document: DocumentId): IsKept | null => {
     const isKept = places(document);
     if (isKept === null) return null;
     return ({ reference, stale }) => {
@@ -35,4 +47,32 @@ export function keptIn(
       return stale !== undefined || !place.ok || isKept(place.extent);
     };
   };
+  return (document) => {
+    const known = asked.get(document);
+    const isKept = known === undefined ? test(document) : known;
+    asked.set(document, isKept);
+    return isKept;
+  };
+}
+
+/** Whether a reference is kept, by its row: its `body`, and in `gone` whether a later reading no longer gives it. */
+export const isRowKept = (isKept: IsKept, { body, gone }: Row): boolean =>
+  isKept({ reference: JSON.parse(text(body)) as Reference, ...(gone === 1 ? { stale: true } : {}) });
+
+/** The document's resolutions, to the entity where one is given, strongest first in the order that the reads of the
+ *  strongest pick by: those given to the call, and those kept from it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export function resolutionsApart(
+  state: EntitiesState,
+  isKept: IsKept,
+  document: DocumentId,
+  entity: EntityId | null,
+): { readonly given: readonly Row[]; readonly kept: readonly Row[] } {
+  const given: Row[] = [];
+  const kept: Row[] = [];
+  const rows = state.rows(
+    sql`SELECT r.*, f.body, f.unchecked, EXISTS (SELECT 1 FROM ${STALE} s WHERE s.document = r.document AND s.ref_key = r.ref_key) AS gone FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.document = ${document} AND (${entity} IS NULL OR r.entity = ${entity}) ORDER BY r.rank DESC, r.made_at, r.ref_key`,
+  );
+  for (const row of rows) (isRowKept(isKept, row) ? kept : given).push(row);
+  return { given, kept };
 }

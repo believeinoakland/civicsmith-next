@@ -9,9 +9,13 @@
 // reference stands in a text kept inside the team, or touches one, an op here gives it, with its resolution, to nobody
 // but a member, signed in or away, and the scheduler's own call: `keptFrom` of `intake/text`, by the slot
 // `registerKeptReader`, says which. One that a later reading no longer gives is kept so wherever anything of its document
-// is, since nothing tells where it would stand now. What is left out is said by `membersOnly` (`LeftOut`), naming
-// nothing; where that leaves nothing, the op refuses as `not_a_session`. A read through the handle leaves out nothing for
-// this, since grades are worked out by it: whoever answers a call with words it gave asks `keptFrom` first.
+// is, since nothing tells where it would stand now. `resolutionsFor` says what it left out by `membersOnly` (`LeftOut`),
+// naming nothing, and refuses as `not_a_session` where that leaves nothing. `concerns` and `namingDocuments`, which are
+// asked by an entity, answer as if what is kept were not held, and say `membersOnly` to every such caller, whether or not
+// anything was: to say it only where something was would confirm that a kept text names the entity. The read for
+// traversal answers so too, and its page has no place to say it. A read through the handle leaves out nothing for this,
+// since grades are worked out by it: whoever answers a call with words it gave asks `keptFrom` first.
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 
 import type { Validity } from "@civicsmith/found-civil-time";
@@ -246,8 +250,9 @@ export type KeptReader = (ctx: CallContext) => (document: string) => ((place: Ex
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const registerKeptReader: (entities: Entities, kept: KeptReader) => void = registerKeptReaderImpl;
 
-/** On an answer: `membersOnly` is present exactly where references were left out of it that are kept from the call (rule:
- *  what is kept inside the team). */
+/** On an answer: `membersOnly` says that references kept from the call are not in it. On `resolutionsFor` it is present
+ *  exactly where some were left out; on `concerns` and `namingDocuments`, to every caller that one could be kept from,
+ *  whether or not any was (rule: what is kept inside the team). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type LeftOut = { readonly membersOnly?: true };
 
@@ -679,24 +684,25 @@ export type ConcernedDocument = {
 
 /** Takes an entity, a position and a limit (at most 500), and answers a page of the documents that concern it: those
  *  holding a reference resolved to it, each with its strongest resolution, strongest first. A document with references
- *  kept from the call is answered by the strongest of the others, and is left out where there is none; `membersOnly` says
- *  of a page that some were kept in the documents it was read through, and where nothing is left it is refused as
- *  `not_a_session` (rule: what is kept inside the team). */
+ *  kept from the call is answered by the others alone, `since` too, and is left out where there is none (rule: what is
+ *  kept inside the team). */
 // canon:n8eedk — The record answers which documents concern an entity and which name it
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const concerns: Op<
   { readonly entity: string; readonly after: string | null; readonly limit: number },
   Page<ConcernedDocument> & LeftOut,
-  ArgumentsMalformed | EntityUnknown | PositionMalformed | NotASession,
+  ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
 > = concernsImpl;
 
 /** Takes an entity, a position and a limit (at most 500), and answers a page of the documents that name it: those
- *  holding a reference whose text or name is one of its aliases, resolved or not. */
+ *  holding a reference whose text or name is one of its aliases, resolved or not. One kept from the call doesn't count
+ *  (rule: what is kept inside the team). */
 // canon:n8eedk — The record answers which documents concern an entity and which name it
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const namingDocuments: Op<
   { readonly entity: string; readonly after: string | null; readonly limit: number },
-  Page<DocumentId>,
+  Page<DocumentId> & LeftOut,
   ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
 > = namingDocumentsImpl;

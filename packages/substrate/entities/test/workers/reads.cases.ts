@@ -1,6 +1,7 @@
 // The reverse reads and the reads of names: which documents concern an entity and which name it, the entities a
 // member's words name, and the labels of ids.
 import assert from "node:assert/strict";
+import { neighbours } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import {
   append,
@@ -33,7 +34,7 @@ import {
   testify,
   withdrawAlias,
 } from "../../contract.ts";
-import { act, actor, entity, ref, refusedWith, value, whole, world } from "./support.ts";
+import { act, actor, entity, id, ref, refusedWith, value, whole, world } from "./support.ts";
 
 const doc = (n: number) => `DOC-2026-000${n}`;
 
@@ -119,25 +120,47 @@ export const Cases = casesObject({
       const strong = (document: string) => ref(document, "fund:2310", "2310", null, KEPT_PAGE);
       const read = async (document: string, references: readonly ReturnType<typeof ref>[]) =>
         value(await act(w, resolve, { document, references }));
-      await read(doc(1), [strong(doc(1)), ref(doc(1), "Sewer Fund"), ref(doc(1), "Nobody")]);
+      await read(doc(1), [strong(doc(1))]);
+      w.clock.advance(1000);
+      await read(doc(1), [ref(doc(1), "Sewer Fund"), ref(doc(1), "Nobody")]);
       await read(doc(2), [strong(doc(2))]);
       await read(doc(3), [ref(doc(3), "Sewer Fund")]);
       await read(doc(4), [ref(doc(4), "Sewer Fund")]);
       // What stood on an open page in an earlier reading may stand in the kept text by the current one.
       value(await act(w, markReferencesStale, { document: doc(4), references: [ref(doc(4), "Sewer Fund")] }));
+      // A name of the entity, in the kept text alone.
+      await read(doc(6), [ref(doc(6), "Sewer Fund", null, null, KEPT_PAGE)]);
       const { ann, assistant } = w.ctx;
       const named = async (document: string, ctx = assistant) =>
         value(await act(w, resolutionsFor, { document }, ctx)).map((one) => [one.reference.text, one.membersOnly]);
       const concerned = (ctx = assistant, after: string | null = null) =>
         act(w, concerns, { entity: fund, after, limit: 1 }, ctx);
-      const whole = [value(await concerned(ann)), await named(doc(1), ann)];
-      assert.deepEqual(whole[1], [
+      const naming = async (ctx = assistant) => value(await act(w, namingDocuments, { entity: fund, limit: 10 }, ctx));
+      const walked = (node: string = fund, ctx = assistant) =>
+        value(
+          neighbours(w.reader, ctx, ENTITIES_PACKAGE.name, {
+            node: id(node),
+            kinds: null,
+            at: null,
+            after: null,
+            limit: 10,
+          }),
+        ).items.map((hop) => [hop.from, hop.grounds.grade?.letter]);
+      const everything = async () => [
+        await named(doc(1), ann),
+        value(await concerned(ann)),
+        await naming(ann),
+        walked(fund, ann),
+      ];
+      const whole = await everything();
+      assert.deepEqual(whole[0], [
         ["fund:2310", undefined],
         ["Sewer Fund", undefined],
         ["Nobody", undefined],
       ]);
 
-      refusedWith(await concerned(), "not_a_session");
+      const nothing = { items: [], next: null, membersOnly: true };
+      assert.deepEqual([value(await concerned()), await naming(), walked()], [nothing, nothing, []]);
       refusedWith(await act(w, resolutionsFor, { document: doc(3) }, assistant), "not_a_session");
       assert.deepEqual(await named(doc(5)), [], "where nothing is held nothing is left out");
 
@@ -160,26 +183,29 @@ export const Cases = casesObject({
         ;
         page = value(await concerned(assistant, after))
       ) {
-        told.push(...page.items.map((one) => [one.document, one.strongest.grade.letter, one.strongest.matched]));
+        told.push(...page.items);
         assert.equal(page.membersOnly, true);
         after = page.next;
         if (after === null) break;
       }
-      assert.deepEqual(told, [
-        [doc(1), "C", "Sewer Fund"],
-        [doc(3), "C", "Sewer Fund"],
-      ]);
-      assert.deepEqual([value(await concerned(ann)), await named(doc(1), ann)], whole, "a member reads what they did");
-      assert.equal(referencesIn(w.entities, assistant, doc(1) as never).length, 3, "a package is given them all");
-      // A document that the call may not see tells nothing of what is kept in it.
-      w.documents.delete(doc(1));
-      w.documents.delete(doc(2));
-      w.documents.delete(doc(4));
-      const open = value(await concerned());
       assert.deepEqual(
-        [open.items.map((one) => one.document), open.next, open.membersOnly],
-        [[doc(3)], null, undefined],
+        told.map((one) => [one.document, one.strongest.grade.letter, one.strongest.matched, one.since]),
+        told.map((one, i) => [doc(i === 0 ? 1 : 3), "C", "Sewer Fund", one.strongest.at]),
+        "nothing of a kept reference is told, the day it was resolved included",
       );
+      assert.equal(told.length, 2);
+      assert.deepEqual(await naming(), { items: [doc(1), doc(3)], next: null, membersOnly: true });
+      const free = [
+        [doc(1), "C"],
+        [doc(3), "C"],
+      ];
+      assert.deepEqual([walked(), walked(doc(1)), walked(doc(2))], [free, [free[0]], []]);
+      assert.deepEqual(await everything(), whole, "a member reads what they did");
+      assert.equal(referencesIn(w.entities, assistant, doc(1) as never).length, 3, "a package is given them all");
+      // The answer is the same where what is kept isn't held at all, so it confirms no guess at it.
+      const last = [value(await concerned(assistant, `c:2:${doc(1)}`)), await naming()];
+      for (const n of [2, 4, 6]) w.documents.delete(doc(n));
+      assert.deepEqual([value(await concerned(assistant, `c:2:${doc(1)}`)), await naming()], last);
     },
 
   "the reverse reads refuse an unknown entity, a limit outside 1 to 500 and a position they did not make": async (

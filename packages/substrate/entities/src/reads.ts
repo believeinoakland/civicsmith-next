@@ -1,6 +1,5 @@
 // The reverse reads: the documents that concern an entity and those that name it, each a page of the documents the
 // call may see; the entities a member's words name; and the directory of the entities held.
-import type { NotASession } from "@civicsmith/kernel-authority";
 import { canonicalJson, type Instant, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, type Statement, sql } from "@civicsmith/kernel-store";
@@ -18,7 +17,7 @@ import type {
   Resolution,
 } from "../contract.ts";
 import { ENTITY_KINDS, parseDirectory, parsePage, parseSubjects } from "./declare.ts";
-import { keptIn } from "./kept.ts";
+import { isRowKept, type KeptOf, keptIn, notCounted, resolutionsApart } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { entitiesOf, entityIdOf, heldEntity } from "./registry.ts";
 import { reportsOn, resolutionsOfRows } from "./resolve.ts";
@@ -52,8 +51,7 @@ function strongestPosition(position: string | null): Strongest | null {
 
 /** For each document holding a resolution to the entity and seen by the call, its strongest resolution, strongest
  *  first and then by document, after the position; at most `limit`, and whether more are held. Given what is kept from
- *  the call, a document is answered by the strongest that isn't, and left out where all are; `membersOnly` says that
- *  some of a document gone through were. */
+ *  the call, a document is answered by those alone that aren't, and left out where all are. */
 // canon:n8eedk — The record answers which documents concern an entity and which name it
 export function strongestAfter(
   state: EntitiesState,
@@ -61,30 +59,22 @@ export function strongestAfter(
   entity: EntityId,
   after: Strongest,
   limit: number,
-  keptOf: ReturnType<typeof keptIn> | null = null,
-): { readonly documents: readonly ConcernedDocument[]; readonly more: boolean } & LeftOut {
+  keptOf: KeptOf | null = null,
+): { readonly documents: readonly ConcernedDocument[]; readonly more: boolean } {
   const kept: Row[] = [];
   const read = (statement: Statement) => state.rows(statement);
-  let leftOut: LeftOut = {};
-  /** The row that a document with something kept from the call is answered by, by its document. */
-  const chosen = new Map<string, Row | null>();
-  const choose = (document: DocumentId, isKept: NonNullable<ReturnType<ReturnType<typeof keptIn>>>): Row | null => {
-    const all = state.rows(
-      sql`SELECT r.*, f.body, f.unchecked FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.entity = ${entity} AND r.document = ${document} ORDER BY r.rank DESC, r.made_at, r.ref_key`,
-    );
-    const given = resolutionsOfRows(read, all).map((one) => !isKept(one));
-    if (given.includes(false)) leftOut = { membersOnly: true };
-    return all[given.indexOf(true)] ?? null;
-  };
+  /** The resolutions of a document with something kept from the call, by the document. */
+  const apart = new Map<string, ReturnType<typeof resolutionsApart>>();
   /** What a document is answered by at the row's rank, if at that rank: its strongest, unless that is kept. */
   const answeredBy = (row: Row): Row | null => {
     const document = text(row.document) as DocumentId;
     if (!state.sees(ctx, document)) return null;
     const isKept = keptOf?.(document) ?? null;
     if (isKept === null) return row.rank === row.top ? row : null;
-    if (!chosen.has(document)) chosen.set(document, choose(document, isKept));
-    const one = chosen.get(document) ?? null;
-    return one !== null && one.rank === row.rank ? one : null;
+    const held = apart.get(document) ?? resolutionsApart(state, isKept, document, entity);
+    apart.set(document, held);
+    const [one] = held.given;
+    return one !== undefined && one.rank === row.rank ? one : null;
   };
   let cursor = after;
   for (;;) {
@@ -101,10 +91,13 @@ export function strongestAfter(
     cursor = { rank: Number(last.rank), document: text(last.document) };
   }
   const page = kept.slice(0, limit);
-  if (page.length === 0) return { documents: [], more: false, ...leftOut };
+  if (page.length === 0) return { documents: [], more: false };
   const documents = page.map((row) => text(row.document));
   const reports = reportsOn(read, documents);
-  const since = namedSince(read, reports, entity, documents);
+  const keptKeys = documents.flatMap((document) =>
+    (apart.get(document)?.kept ?? []).map((row) => `${document} ${text(row.ref_key)}`),
+  );
+  const since = namedSince(read, reports, entity, documents, keptKeys);
   const resolutions = resolutionsOfRows(read, page, reports);
   return {
     documents: resolutions.map((strongest, i) => {
@@ -112,11 +105,11 @@ export function strongestAfter(
       return { document, strongest, since: since.get(document) ?? strongest.at };
     }),
     more: kept.length > limit,
-    ...leftOut,
   };
 }
 
-/** Since when each document given has named the entity. A reference counts whether or not a reading still gives it, and
+/** Since when each document given has named the entity, by the references alone that aren't among those kept, each named
+ *  by its document and key. A reference counts whether or not a reading still gives it, and
  *  one reported as wrong only where every one is. The references nobody reported are read as one row for each document,
  *  and the others one by one, by when each was last resolved, which is what a report on it is judged by. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
@@ -126,9 +119,10 @@ function namedSince(
   reports: ReturnType<typeof reportsOn>,
   entity: EntityId,
   documents: readonly string[],
+  keptKeys: readonly string[],
 ): ReadonlyMap<string, Instant> {
   const rows = read(
-    sql`SELECT document, ${entity} AS entity, reported AS ref_key, max(made_at) AS made_at, min(first_at) AS first_at FROM (SELECT r.document, r.made_at, r.first_at, (SELECT d.ref_key FROM ${DISPUTE} d WHERE d.document = r.document AND d.ref_key = r.ref_key AND d.entity = r.entity LIMIT 1) AS reported FROM ${RESOLUTION} r WHERE r.entity = ${entity} AND r.document IN (SELECT value FROM json_each(${canonicalJson(documents)}))) GROUP BY document, reported ORDER BY first_at`,
+    sql`SELECT document, ${entity} AS entity, reported AS ref_key, max(made_at) AS made_at, min(first_at) AS first_at FROM (SELECT r.document, r.made_at, r.first_at, (SELECT d.ref_key FROM ${DISPUTE} d WHERE d.document = r.document AND d.ref_key = r.ref_key AND d.entity = r.entity LIMIT 1) AS reported FROM ${RESOLUTION} r WHERE r.entity = ${entity} AND r.document IN (SELECT value FROM json_each(${canonicalJson(documents)})) AND r.document || ' ' || r.ref_key NOT IN (SELECT value FROM json_each(${canonicalJson(keptKeys)}))) GROUP BY document, reported ORDER BY first_at`,
   );
   const since = new Map<string, Instant>();
   const standing = rows.filter((row) => row.ref_key === null || reports(row) === null);
@@ -166,7 +160,7 @@ export async function concernsRun(
   state: EntitiesState,
   ctx: CallContext,
   given: unknown,
-): Answer<Page<ConcernedDocument> & LeftOut, ArgumentsMalformed | EntityUnknown | PositionMalformed | NotASession> {
+): Answer<Page<ConcernedDocument> & LeftOut, ArgumentsMalformed | EntityUnknown | PositionMalformed> {
   const args = parsePage(given);
   if (!args.ok) return args;
   if (!whole(args.value.limit, DOCUMENTS_PAGE_MAX)) return refuse("arguments_malformed");
@@ -174,31 +168,24 @@ export async function concernsRun(
   if (entity === null) return refuse("entity_unknown");
   const after = strongestPosition(args.value.after);
   if (after === null) return refuse("position_malformed");
-  const { documents, more, ...leftOut } = strongestAfter(
-    state,
-    ctx,
-    entity,
-    after,
-    args.value.limit,
-    keptIn(state, ctx),
-  );
-  if (documents.length === 0 && leftOut.membersOnly) return refuse("not_a_session");
+  const { documents, more } = strongestAfter(state, ctx, entity, after, args.value.limit, keptIn(state, ctx));
   const last = documents[documents.length - 1];
   const next = more && last !== undefined ? `c:${rankOfGrade(last.strongest.grade.letter)}:${last.document}` : null;
-  return accept({ items: documents, next, ...leftOut });
+  return accept({ items: documents, next, ...notCounted(ctx) });
 }
 
 const rankOfGrade = (letter: "A" | "B" | "C" | "D" | null): number =>
   letter === "A" ? 4 : letter === "B" ? 3 : letter === "C" ? 2 : 1;
 
 /** A page of the documents that name the entity: those holding a reference whose text or name folds as one of its
- *  standing aliases does, resolved or not, in document order. */
+ *  standing aliases does, resolved or not, in document order; by no reference that is kept from the call. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:n8eedk — The record answers which documents concern an entity and which name it
 export async function namingDocumentsRun(
   state: EntitiesState,
   ctx: CallContext,
   given: unknown,
-): Answer<Page<DocumentId>, ArgumentsMalformed | EntityUnknown | PositionMalformed> {
+): Answer<Page<DocumentId> & LeftOut, ArgumentsMalformed | EntityUnknown | PositionMalformed> {
   const args = parsePage(given);
   if (!args.ok) return args;
   if (!whole(args.value.limit, DOCUMENTS_PAGE_MAX)) return refuse("arguments_malformed");
@@ -210,13 +197,23 @@ export async function namingDocumentsRun(
   let cursor = position === null ? "" : position.slice(2);
   const kept: DocumentId[] = [];
   const limit = args.value.limit;
+  const keptOf = keptIn(state, ctx);
+  /** Whether a reference that the call is given names the entity. */
+  const isNamed = (document: DocumentId): boolean => {
+    const isKept = keptOf(document);
+    if (isKept === null) return true;
+    const rows = state.rows(
+      sql`SELECT f.body, EXISTS (SELECT 1 FROM ${STALE} s WHERE s.document = f.document AND s.ref_key = f.ref_key) AS gone FROM ${REFERENCE} f WHERE f.document = ${document} AND (f.text_fold IN (SELECT fold FROM ${ALIAS} WHERE entity = ${entity} AND withdrawn_at IS NULL) OR f.name_fold IN (SELECT fold FROM ${ALIAS} WHERE entity = ${entity} AND withdrawn_at IS NULL))`,
+    );
+    return rows.some((row) => !isRowKept(isKept, row));
+  };
   for (;;) {
     const rows = state.rows(
       sql`SELECT DISTINCT document FROM ${REFERENCE} WHERE document > ${cursor} AND (text_fold IN (SELECT fold FROM ${ALIAS} WHERE entity = ${entity} AND withdrawn_at IS NULL) OR name_fold IN (SELECT fold FROM ${ALIAS} WHERE entity = ${entity} AND withdrawn_at IS NULL)) ORDER BY document LIMIT ${BATCH}`,
     );
     for (const row of rows) {
       const document = text(row.document) as DocumentId;
-      if (state.sees(ctx, document)) kept.push(document);
+      if (state.sees(ctx, document) && isNamed(document)) kept.push(document);
       if (kept.length > limit) break;
     }
     const last = rows[rows.length - 1];
@@ -225,7 +222,7 @@ export async function namingDocumentsRun(
   }
   const items = kept.slice(0, limit);
   const last = items[items.length - 1];
-  return accept({ items, next: kept.length > limit && last !== undefined ? `n:${last}` : null });
+  return accept({ items, next: kept.length > limit && last !== undefined ? `n:${last}` : null, ...notCounted(ctx) });
 }
 
 /** A page of the entities, of the kinds asked, whose label or one standing alias holds every word given, compared

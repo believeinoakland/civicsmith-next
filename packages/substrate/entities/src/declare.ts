@@ -440,14 +440,15 @@ export const resolutionsFor: Op<
 export const concerns: Op<
   PageArgs,
   Page<ConcernedDocument> & LeftOut,
-  ArgumentsMalformed | EntityUnknown | PositionMalformed | NotASession,
+  ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
 > = lookOp("documents_concerning", parsePage);
 
 // canon:n8eedk — The record answers which documents concern an entity and which name it
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const namingDocuments: Op<
   PageArgs,
-  Page<DocumentId>,
+  Page<DocumentId> & LeftOut,
   ArgumentsMalformed | EntityUnknown | PositionMalformed,
   "look"
 > = lookOp("documents_naming", parsePage);
