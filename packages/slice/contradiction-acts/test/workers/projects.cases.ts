@@ -4,7 +4,7 @@ import type * as L from "@civicsmith/slice-contradiction";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { DUES, TIPS, type World, world } from "./support.ts";
+import { DUES, sideTold, TIPS, type World, world } from "./support.ts";
 
 const LAWFUL = "The lease was lawful.";
 const UNLAWFUL = "The lease was unlawful.";
@@ -50,7 +50,7 @@ export const Cases = casesObject({
     const { held } = await w.shown(candidate);
     const [left, stands] = held.a ? (["b", "a"] as const) : (["a", "b"] as const);
     const none = await w.ask("ann", C.sayNoDifference, { candidate, reason: "None." });
-    const gone = [{ name: "side", value: left }];
+    const gone = [sideTold(left)];
     assert.deepEqual(none.ok ? null : [none.code, none.facts], ["side_not_held", gone]);
     const say = (wrong: L.SideName) => ({ candidate, wrong, reason: "The project changed its mind." });
     assert.equal(await w.refused("ann", C.sayOneIsWrong, say(stands)), "no_wrong_side");

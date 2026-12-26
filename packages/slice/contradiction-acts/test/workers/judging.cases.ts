@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import * as L from "@civicsmith/slice-contradiction";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { asked, type CallerName, type World, world } from "./support.ts";
+import { asked, type CallerName, sideTold, type World, world } from "./support.ts";
 
 type Given = {
   readonly label?: L.JudgmentLabel;
@@ -110,7 +110,7 @@ export const Cases = casesObject({
       reason: "They differ.",
     } as const;
     const answer = await w.ask("ann", C.proposeJudgment, { request: null, proposal });
-    assert.deepEqual(answer.ok ? null : [answer.code, answer.facts], ["quote_absent", [{ name: "side", value: "a" }]]);
+    assert.deepEqual(answer.ok ? null : [answer.code, answer.facts], ["quote_absent", [sideTold("a")]]);
     const quoted = { a: "90,000", b: "40,000" };
     const isFirst = words.b?.includes("90,000") === true;
     const right = isFirst ? quoted : { a: quoted.b, b: quoted.a };

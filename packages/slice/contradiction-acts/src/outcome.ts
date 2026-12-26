@@ -1,7 +1,7 @@
 // Makers of the shared result shapes, so every item answers in one form.
 import type { Accepted, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
-import type { SideName } from "@civicsmith/slice-contradiction";
+import { CONTRADICTION_PACKAGE, type Respect, type SideName } from "@civicsmith/slice-contradiction";
 
 export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
 
@@ -14,17 +14,15 @@ export function refuse<C extends string, D extends object>(code: C, detail: D): 
 export function refuse(code: string, detail: object = {}): Refused<string, object> {
   return { ok: false, code, ...detail };
 }
-/** The facts by which a refusal names several things of one kind. */
-export const factsOf = (name: string, values: readonly string[]): readonly RefusalFact[] =>
-  values.map((value) => ({ name, value }));
-export const refuseOf = <C extends string>(
-  code: C,
-  name: string,
-  values: readonly string[],
-): Refused<C, OffendingItems> => refuse(code, { facts: factsOf(name, values) });
-/** A refusal that tells which of the two sides it is about. */
+/** The facts by which a refusal names sides or respects: codes of `slice/contradiction`'s, which has their words. */
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+export const factsOf = (
+  ...[name, codes]: readonly ["side", readonly SideName[]] | readonly ["respect", readonly Respect[]]
+): readonly RefusalFact[] => codes.map((code) => ({ name, code, owner: CONTRADICTION_PACKAGE.name }));
 export const refuseSides = <C extends string>(code: C, sides: readonly SideName[]): Refused<C, OffendingItems> =>
-  refuseOf(code, "side", sides);
+  refuse(code, { facts: factsOf("side", sides) });
+export const refuseRespects = <C extends string>(code: C, respects: readonly Respect[]): Refused<C, OffendingItems> =>
+  refuse(code, { facts: factsOf("respect", respects) });
 /** Another package's refusal under a code of this one's or its own, with all that it told. */
 export function passOn<C extends string>(code: C, refused: object): Refused<C, OffendingItems> {
   const { ok: _, code: __, ...why } = refused as { ok: false; code: string };

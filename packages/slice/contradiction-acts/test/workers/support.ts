@@ -34,8 +34,10 @@ type Refusal = {
   readonly ok: false;
   readonly code: string;
   readonly items?: readonly string[];
-  readonly facts?: readonly { readonly name: string; readonly value?: unknown }[];
+  readonly facts?: readonly { readonly name: string; readonly value?: unknown; readonly code?: string }[];
 };
+/** How a refusal names a side. */
+export const sideTold = (side: string) => ({ name: "side", code: side, owner: L.CONTRADICTION_PACKAGE.name });
 type Who = CallerName | CallContext;
 
 export async function world(state: DurableObjectState, env: CasesEnv, options: Options = {}) {

@@ -9,7 +9,7 @@ import { readQuestion } from "@civicsmith/slice-question-reading";
 import { resolutionsFor } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { asked, DIFFERS, DUES, MINE, SECOND, TAKING, TIPS, text, type World, world } from "./support.ts";
+import { asked, DIFFERS, DUES, MINE, SECOND, sideTold, TAKING, TIPS, text, type World, world } from "./support.ts";
 
 const EXPLORING = { drafted: null, project: null, about: [], acknowledged: [] } as const;
 const SAID = { a: "as the city says", b: "as the firm says" } as const;
@@ -396,7 +396,7 @@ export const Cases = casesObject({
     const sides = await w.shown(lead);
     const limited = "passage" in sides.a.side ? "a" : "b";
     const named = answer.ok ? [] : (answer.facts ?? []).filter(({ name }) => name === "side");
-    assert.deepEqual(named, [{ name: "side", value: limited }]);
+    assert.deepEqual(named, [sideTold(limited)]);
     await w.takeUp(lead, { limited: true });
 
     const mine = await w.takeUp(candidate, { project: MINE });

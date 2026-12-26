@@ -37,7 +37,7 @@ import { mentionsOf, reportWrongResolution } from "@civicsmith/substrate-entitie
 import type * as C from "../contract.ts";
 import { type ActRefused, actedOn, areHeld, shownNow } from "./acting.ts";
 import { isStoodOn } from "./deciding.ts";
-import { type Answer, accept, factsOf, type Judged, passOn, refuse, refuseOf, refuseSides } from "./outcome.ts";
+import { type Answer, accept, factsOf, type Judged, passOn, refuse, refuseRespects, refuseSides } from "./outcome.ts";
 import { readFrom } from "./reads.ts";
 import { respectsRead } from "./recommendations.ts";
 import { respectsFor } from "./respects.ts";
@@ -204,7 +204,7 @@ export async function takeUpRun(
 // canon:sxt8qr — What a leg may rest on, and nothing else
 function uncitable(refused: OffendingItems): Judged<never, C.SideUncitable> {
   const { items, heldFor, outside, facts = [] } = refused;
-  const sides = facts.flatMap(({ name, value }) =>
+  const sides = facts.flatMap(({ name, value }): readonly SideName[] =>
     name === "place" ? [value === 1 || value === "1" ? "b" : "a"] : [],
   );
   return refuse("side_uncitable", {
@@ -251,8 +251,7 @@ export async function exploreRun(
     if (refused !== null) return refuse(refused);
     const one = candidateToActOn(given.acting, ctx, { question });
     if (one === null) return refuse("not_a_contradiction");
-    if (!respectsFor(one.a.side, one.b.side).includes(respect))
-      return refuseOf("respect_unknown", "respect", [respect]);
+    if (!respectsFor(one.a.side, one.b.side).includes(respect)) return refuseRespects("respect_unknown", [respect]);
     const open = exploredFor(state, ctx, question, respect).find((each) => each.state === "open");
     if (open !== undefined) return accept({ question: open.id, already: true });
     const position = positionRefused(state, ctx, args.project);
@@ -373,7 +372,8 @@ function turnedRead(
       return [];
     }),
   }));
-  if (absent.length > 0) return refuseOf("leg_shows_nothing", "leg", absent);
+  if (absent.length > 0)
+    return refuse("leg_shows_nothing", { facts: absent.map((leg) => ({ name: "leg", value: leg })) });
   return accept({ kind: "differ", respects: kept, said: turned.said });
 }
 

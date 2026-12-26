@@ -28,7 +28,7 @@ Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rul
 | `qk9pwfqd5`, `q04xw76cs`, `qrydrr2dx`, `q8vg3sxr5`, `qtwdp4caf`, `qjpmgrm8r`, 769 | nothing: built so | | |
 | `q8mcrynqk`, `qt1a9dbw8`, 774 | nothing: the first stays as it is, the second is built | `slice/content` | |
 | 776, no answer of his: a preliminary count dated after the certified one | built with pull request 739: the document that is held is told as the more final, whatever the dates | `intake/interpretation` | done |
-| `qe501ws1r`, `qz33zdg6k`, 773: two amounts for one payment, and a preliminary count beside the final one | nothing: the papers have both | `slice/contradiction`, `slice/contradiction-acts` | with their code |
+| `qe501ws1r`, `qz33zdg6k`, 773: two amounts for one payment, and a preliminary count beside the final one | done: `slice/contradiction` and `slice/contradiction-acts` have both, in code | none | |
 
 ## Owed by others
 

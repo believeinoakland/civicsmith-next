@@ -236,6 +236,7 @@ import {
   contestedReader,
   restingReader as contradictionResting,
   startContradiction,
+  UNSEEN_ITEMS,
 } from "@civicsmith/slice-contradiction";
 import {
   CONTRADICTION_ACTS_PACKAGE,
@@ -422,6 +423,7 @@ import {
   datasetsResting,
   rosterSource,
   startDatasets,
+  tableSources,
 } from "@civicsmith/substrate-datasets";
 import {
   ENTITIES_PACKAGE,
@@ -1403,32 +1405,38 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       bias,
     }),
   );
-  const contradictions = kept(
+  const { contradictions, acting } = kept(
     startContradiction({
       ...holds(CONTRADICTION_PACKAGE),
       ...common,
       record: recordOf(CONTRADICTION_PACKAGE),
-      work: workOf(CONTRADICTION_PACKAGE, CONTRADICTION_WORK),
-      items: itemsOf(CONTRADICTION_PACKAGE, CONTRADICTION_ITEMS),
+      items: itemsOf(CONTRADICTION_PACKAGE, UNSEEN_ITEMS),
       dimension: dimensionOf(CONTRADICTION_PACKAGE),
-      opener: kept(bindQuestionOpener(citing, CONTRADICTION_PACKAGE.name)),
       inquiries,
       reading,
       citing,
       contents,
       withholding,
+      safety,
       text,
       interpreting,
       entities,
       money,
       norms,
+      bindings: bindingResolver(datasets),
+      tables: tableSources(datasets),
     }),
   );
+  // The one package that is given `acting`: no other opens a candidate or keeps an act on one.
   kept(
     startContradictionActs({
       ...holds(CONTRADICTION_ACTS_PACKAGE),
       ...common,
-      contradictions,
+      work: workOf(CONTRADICTION_ACTS_PACKAGE, CONTRADICTION_WORK),
+      items: itemsOf(CONTRADICTION_ACTS_PACKAGE, CONTRADICTION_ITEMS),
+      acting,
+      opener: kept(bindQuestionOpener(citing, CONTRADICTION_ACTS_PACKAGE.name)),
+      citing,
       inquiries,
       reading,
       contents,

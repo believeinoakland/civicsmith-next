@@ -31,7 +31,7 @@ import { areHeld, isClosed } from "./acting.ts";
 import { RECOMMENDATION_WORK } from "./declare.ts";
 import { PAIRING_KEYS } from "./keys.ts";
 import { isTested } from "./measured.ts";
-import { type Answer, accept, type Judged, must, passOn, refuse, refuseOf } from "./outcome.ts";
+import { type Answer, accept, type Judged, must, passOn, refuse, refuseRespects } from "./outcome.ts";
 import { respectsFor } from "./respects.ts";
 import { type ActsState, actRefused } from "./state.ts";
 import { plain } from "./values.ts";
@@ -41,7 +41,7 @@ import { plain } from "./values.ts";
 export function areOffered({ a, b }: CandidateToActOn, named: readonly Respect[]): Judged<true, C.RespectUnknown> {
   const offered = respectsFor(a.side, b.side);
   const wrong = named.filter((respect, i) => !offered.includes(respect) || named.indexOf(respect) !== i);
-  return named.length === 0 || wrong.length > 0 ? refuseOf("respect_unknown", "respect", wrong) : accept(true);
+  return named.length === 0 || wrong.length > 0 ? refuseRespects("respect_unknown", wrong) : accept(true);
 }
 /** The respects a member named, each with the recommendation it is taken from, or why they cannot stand. */
 // canon:k5fkfs — Accepting a recommendation is an attributed act that names the proposal accepted
@@ -63,7 +63,7 @@ export function respectsRead<R extends { readonly respect: Respect; readonly acc
       (held) => held.proposal === accepted && held.respects.some((each) => each.respect === respect),
     );
   const absent = asked.filter((each) => !isOpen(each)).map(({ respect }) => respect);
-  if (absent.length > 0) return refuseOf("recommendation_unknown", "respect", absent);
+  if (absent.length > 0) return refuseRespects("recommendation_unknown", absent);
   return accept(asked.map((each) => ({ ...each, accepted: each.accepted as WorkProposalId | null })));
 }
 

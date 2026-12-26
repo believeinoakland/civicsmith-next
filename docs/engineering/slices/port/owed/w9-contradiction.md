@@ -1,6 +1,6 @@
 # `w9-contradiction`: `slice/contradiction` with its own code, the lower piece of its family
 
-The contract is [`slice-contradiction.ts`](../../splits/contracts/slice-contradiction.ts), as [`w9-contradiction-contracts.md`](w9-contradiction-contracts.md) and [`fg-contradiction-papers.md`](fg-contradiction-papers.md) have it. It lands with `slice/contradiction-acts`, which stands on this branch.
+The contract was written on paper, as [`w9-contradiction-contracts.md`](w9-contradiction-contracts.md) and [`fg-contradiction-papers.md`](fg-contradiction-papers.md) have it. It lands with `slice/contradiction-acts` ([`w9-contradiction-acts.md`](w9-contradiction-acts.md)).
 
 ## Met
 
@@ -50,22 +50,10 @@ One table's bytes may be declared from several documents, in the record as it is
 
 ## Size
 
-`contract.ts`: 90,512 bytes, past 90,000 since what was mended after the blind check, and under 100,000. Whoever adds a promise to it makes a cut first.
-
-## Owes
-
-For `slice/contradiction-acts`, on this branch:
-
-- `questionsToHandBack` and `noteHandedBack`, called by its consumer with `handBack` of `slice/citing`. A question that was concluded or set aside before is listed too.
-- Tests of `main` that prove what goes up, and that no test here has any more: of `telling.cases.ts`, the first two (the items of leads and duties); of `leaving.cases.ts`, the last (what pairs are formed from is made again); of `projects.cases.ts`, "two conclusions taken up are cited as their one question in each role", and the refusals `no_wrong_side`, `not_a_lead`, `not_plurality` and `side_not_held` where projects' conclusions are the two sides.
-
-At the landing, in `app/plane`, `edge/words`, `tools/world`, `tools/world-contradiction` and `ui/document`: as the contracts' page has it. `edge/words` needs the fact `words` of `nothing_there`, beside `side`, `respect` and `field`.
+`contract.ts`: 90,658 bytes, past 90,000 since what was mended after the blind check, and under 100,000. Whoever adds a promise to it makes a cut first.
 
 ## Must act
 
-- `slice/contradiction` `startContradiction`, `ContradictionStart` -> `app/plane`: with `tools/world-contradiction`, which is no package of the canon, take the hold beside the handle and give it to `slice/contradiction-acts` alone; `safety` and `bindings` come, the last being the `bindingResolver` of `substrate/datasets` that `substrate/money` is given too, `work` and `opener` go; `UNSEEN_ITEMS` in place of the five kinds. In the same landing.
-- `slice/contradiction` `SideShown`, `Respect`, `RespectFact`, `Resolution`, `RecommendationShown`, `CandidateShown` -> `ui/document`, `edge/words`: `standing`, no `superseded`, `takingOpens`, `firstActOpens`. In the same landing, but for the warnings, which are `ui/document`'s next job.
-- `slice/contradiction` `ConflictAsking`, `ConflictResponse`, `WordsExpunged` -> `ui/document`: show that a project's words were expunged, by whom and why, to its members. At its next job: until then the words are missing with no reason given, as on `main`.
-- `slice/contradiction` every item that went up -> none: `slice/contradiction-acts` has it, and its users take it from there already.
-- `slice/contradiction` `contradictionsExpungedUnderHold` -> none: `slice/action`, then `slice/litigation-holds`, have no code yet and read `over` in the paper.
-- `slice/contradiction` * -> none: the other items are as they were, but for words.
+- `slice/contradiction` `ConflictAsking`, `ConflictResponse`, `WordsExpunged` -> `ui/document`: show that a project's words were expunged, by whom and why, to its members. At its next job: until then the words are missing with no reason given, as before.
+- `slice/contradiction` `SideShown`, `CandidateShown`, `RecommendationShown` -> `ui/document`: at its next job, warn before a member's first act while `firstActOpens`, and before a respect is taken where `takingOpens`; and show a side's standing with its source's words (`screen.contradictions.first-act`, `screen.contradictions.taking-opens`).
+- `slice/contradiction` * -> none: the other packages are in step, take what went up from `slice/contradiction-acts` already, or have no code yet; the rest promises the same.

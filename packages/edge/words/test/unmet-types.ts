@@ -1193,8 +1193,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["ObservationText"],
   },
   "slice/contradiction": {
+    starting: ["RegistrationRefused"],
+    between_packages: ["ActToKeep", "ToDisclose"],
+  },
+  "slice/contradiction-acts": {
     starting: ["MeasuredRegistered", "RegistrationRefused"],
-    between_packages: ["Measured", "ToDisclose"],
+    between_packages: ["Measured"],
   },
   "slice/docket": {
     starting: ["LateDisclosuresRegistered", "RegistrationRefused"],

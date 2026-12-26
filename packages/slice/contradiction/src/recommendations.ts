@@ -1,7 +1,7 @@
 // The respects recommended for a candidate: held apart until a member decides, and shown to those who may see the run
 // each came from until one is taken.
 import { canonicalJson, type Instant } from "@civicsmith/kernel-grammar";
-import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { OpenProposal, OpenProposalsAsked, WorkProposalId, WorkRequestId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
@@ -19,6 +19,7 @@ import { accept, type Judged, refuse, textRead } from "./outcome.ts";
 import { Eyes } from "./sight.ts";
 import { ContradictionState, runIn, runOf } from "./state.ts";
 import { REASONS, RECOMMENDATION, RUN } from "./tables.ts";
+import { respectTold } from "./told.ts";
 import { asData, bit, json, limitOf, plain, textOrNull } from "./values.ts";
 import { WAYS } from "./ways.ts";
 
@@ -89,8 +90,7 @@ export function holdRecommendation(
   const reasons: { respect: C.Respect; reason: string }[] = [];
   for (const { respect, reason } of given) {
     const read = textRead("reason", reason, TEXT_MAX.reason);
-    const of: RefusalFact = { name: "respect", value: respect };
-    if (!read.ok) return { ...read, facts: [of, ...(read.facts ?? [])] };
+    if (!read.ok) return { ...read, facts: [respectTold(respect), ...(read.facts ?? [])] };
     reasons.push({ respect, reason: read.value });
   }
   const respects = canonicalJson(plain(given.map(({ respect }) => respect).sort()));

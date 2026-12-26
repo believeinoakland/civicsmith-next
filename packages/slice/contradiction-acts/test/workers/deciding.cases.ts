@@ -7,7 +7,7 @@ import { reopenQuestion } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { asked, DAY, DIFFERS, WEEK, world } from "./support.ts";
+import { asked, DAY, DIFFERS, sideTold, WEEK, world } from "./support.ts";
 
 export const Cases = casesObject({
   // canon:034d87 — Duty, in a contradiction
@@ -393,7 +393,7 @@ export const Cases = casesObject({
     for (const side of [claim("second"), claim("third"), claim("none"), { amount: "MNY-2026-aaaaaaaaaaaaaaaa" }])
       assert.equal(await flag(side, other.side), "side_unknown");
     const named = await w.ask("ann", C.flagCandidate, { a: other.side, b: claim("none"), reason: "They conflict." });
-    assert.deepEqual(named.ok ? [] : named.facts, [{ name: "side", value: "b" }]);
+    assert.deepEqual(named.ok ? [] : named.facts, [sideTold("b")]);
     assert.equal(await flag(one.side, one.side), "sides_one");
     assert.equal(await flag(all, first), "sides_one");
     const same = await w.claims("What did it cost?", one.claim);

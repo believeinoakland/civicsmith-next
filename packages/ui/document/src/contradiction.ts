@@ -2,7 +2,7 @@
 // record states of them, and how the matter stands. What a member does about it is in `settling.ts`; a side of which the
 // other may not be seen, in `unseen.ts`.
 
-import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
+import { type CodeIn, codeWord, foreignCodeWord } from "@civicsmith/edge-words";
 import {
   type Ask,
   called,
@@ -236,7 +236,9 @@ function factRow(
       : together(
           what === "document_kind"
             ? (kindWord(one.value) ?? undetermined(said("screen.contradiction.kind-unworded")))
-            : dateShown(one.value),
+            : what === "standing"
+              ? said(codeWord("calc.standing", one.value as CodeIn<"calc.standing">))
+              : dateShown(one.value),
           space,
           said("screen.contradiction.stated-by"),
           space,
@@ -246,7 +248,7 @@ function factRow(
     key: `fact-${what}`,
     mark: withIcon(what === "document_date" ? "timeline" : "document"),
     words: line(value(a), value(b)),
-    beneath: said(codeWord("contradiction", what)),
+    beneath: said(codeWord("contradiction.respect-fact.what", what)),
     end: said(
       same === null
         ? "screen.contradiction.fact-untold"

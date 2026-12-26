@@ -7,11 +7,12 @@ import type * as C from "../contract.ts";
 import { aboutRead, isOf } from "./about.ts";
 import { candidatesOver, type Joining, noConflictOf, type Stretch, seesThrough } from "./candidate.ts";
 import { MARKED_MAX, TEXT_MAX } from "./limits.ts";
-import { accept, type Judged, refuse, refuseSides, textRead } from "./outcome.ts";
+import { accept, type Judged, refuse, textRead } from "./outcome.ts";
 import { Stated } from "./shown.ts";
 import { inOrder, isTeams } from "./sides.ts";
 import { Eyes } from "./sight.ts";
 import { ContradictionState, runOf } from "./state.ts";
+import { refuseSides } from "./told.ts";
 import { raise } from "./write.ts";
 
 const NAMES = ["a", "b"] as const;

@@ -1509,7 +1509,7 @@ export const REFUSALS = {
   kind_unfit: ["These two things can't contradict each other in that way.", "Choose another of the kinds offered."],
   label_misplaced: ["That does not describe where these two disagree.", "Choose the other description."],
   leg_shows_nothing: [
-    "What you named to show the difference is not part of the finding, or is one of the two sides.",
+    "What you named to show the difference is not part of the finding, or is one of the two sides, which can show only a difference in time or in how settled each is.",
     "Name something else that shows it.",
   ],
   no_wrong_side: [
@@ -3146,7 +3146,7 @@ export const OWNERS_REFUSALS = {
   contracts: {
     text_malformed: REASON_TEXT_MALFORMED,
   },
-  contradiction: {
+  "contradiction-acts": {
     hunch_uncleared: [
       "This version rests on something that the question now holds as a hunch that was never cleared.",
       "Write another version from this one, in which that stays a hunch, and conclude on that.",
@@ -3357,7 +3357,7 @@ export const OWNERS_REFUSALS = {
   citing: OwnRefusals<typeof Citing>;
   content: OwnRefusals<typeof Content>;
   contracts: OwnRefusals<typeof Contracts>;
-  contradiction: OwnRefusals<typeof Contradiction>;
+  "contradiction-acts": OwnRefusals<typeof ContradictionActs>;
   datasets: OwnRefusals<typeof Datasets>;
   entities: OwnRefusals<typeof Entities>;
   export: OwnRefusals<typeof Export>;
