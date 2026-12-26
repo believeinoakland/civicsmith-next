@@ -125,7 +125,7 @@ export const caseChecksNotice = vocabulary<Codes<At<CaseChecks.CaseNotice, "noti
   judge_by_reading: "Read this yourself: whether it tells who the source is, or when, no check can say.",
   names_in_a_row: "A row of a register holds what may be a person's name.",
   name_in_small_letters:
-    "This may be a person's name, and the case gives no basis for naming them. If it is one, write it as a name and say why the case names them.",
+    "This may be a person's name, and the case gives no basis for naming them. If it is one, say why the case names them.",
   left_out: "This is left out, since it would tell the hour.",
   released_from_hold: "The safety check once held this file, and it was released.",
   not_included: "This is not included in the case, which gives its fingerprint alone.",

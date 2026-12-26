@@ -92,9 +92,22 @@ export const DUTY_OF: Readonly<Record<Modality, (whose: string, act: string) => 
   prohibition: (whose, act) => `the prohibition on ${whose} (${act})`,
   power: (whose, act) => `the power of ${whose} (${act})`,
 };
+/** What is said of a duty or a power that a member withdrew. */
+export const WITHDRAWN = "since withdrawn from the team's record";
 export const MATCHED = {
   duty_met: { relationship: "was met by", says: "This event met it." },
   power_used: { relationship: "was used in", says: "This event used it." },
+} as const;
+/** The same of an event that was canceled or put off, by which nothing is known to have been met or used. */
+export const MATCHED_UNHELD = {
+  duty_met: {
+    relationship: "was matched to",
+    says: "This event was said to meet it, and isn't known to have taken place.",
+  },
+  power_used: {
+    relationship: "was matched to",
+    says: "This event was said to use it, and isn't known to have taken place.",
+  },
 } as const;
 /** Which of the two a reader finds in no document of the case, in whole or in part. */
 export const UNDOCUMENTED = {

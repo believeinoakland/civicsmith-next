@@ -3,29 +3,33 @@
 import assert from "node:assert/strict";
 import { neighbours } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
+import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import type { ChainFinding } from "@civicsmith/slice-case-facts";
 import { drawCaseId } from "@civicsmith/slice-publication";
 import { createEntity, testify } from "@civicsmith/substrate-entities";
 import { holdPortion } from "@civicsmith/substrate-norms";
 import {
   declareObligation,
+  linkUse,
   matchOccurrence,
   OBLIGATIONS_PACKAGE,
   obligationKinds,
   occurrencesOf,
+  withdrawObligation,
 } from "@civicsmith/substrate-obligations";
 import { recordLine } from "@civicsmith/substrate-organisations";
 import { connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
-import { holdEventFound } from "@civicsmith/substrate-time";
+import { holdEventFound, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { at, SECOND, value, type World } from "@civicsmith/world";
+import { at, SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { capture } from "@civicsmith/world/intake-capture";
 import { everyDimension } from "@civicsmith/world/kernel-dimension";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import * as C from "../../contract.ts";
-import { composed, drafted, finding, kept, normOf, wants, worded } from "./support.ts";
+import { composerOf } from "../../src/composer.ts";
+import { composed, drafted, finding, judged, kept, normOf, wants, worded } from "./support.ts";
 import { checksOf, world } from "./world.ts";
 
 const portOf = async (w: World, label = "Port of Port Ellery") =>
@@ -46,8 +50,13 @@ async function legsOf(
   const legs = made.evidence.facts.chain?.[0]?.legs ?? assert.fail(`no chain: ${wants(made).join(", ")}`);
   return { question, legs, materials: made.evidence.facts.materials ?? [] };
 }
-/** A duty of an office to inspect its piers once, under a norm. */
-const dutyOf = async (w: World, port: string, norm: string): Promise<Id<"DUT">> =>
+/** A duty of an office to inspect its piers once, under a norm or what else is said; or a power to let that be. */
+const dutyOf = async (
+  w: World,
+  port: string,
+  norm: string,
+  given: object = { source: { kind: "norm", norm, path: null } },
+): Promise<Id<"DUT">> =>
   (
     await w.done("ann", declareObligation, {
       clause: "each year",
@@ -57,7 +66,6 @@ const dutyOf = async (w: World, port: string, norm: string): Promise<Id<"DUT">> 
         obligee: null,
         actingFor: null,
         performance: { act: "Inspect every pier", moneyFacts: [], reaches: [] },
-        source: { kind: "norm", norm, path: null },
         commitsTo: null,
         trigger: { kind: "date", date: day("2026-11-01") },
         due: { basis: "window", date: day("2026-12-01") },
@@ -69,9 +77,48 @@ const dutyOf = async (w: World, port: string, norm: string): Promise<Id<"DUT">> 
         delegation: null,
         reviews: null,
         focus: null,
+        ...given,
       },
     } as never)
   ).obligation as never;
+/** Has a member say that an event met a duty's one occurrence. */
+const matched = async (w: World, obligation: string, event: string) =>
+  await w.done("ann", matchOccurrence, {
+    ...{ obligation, occurrence: await occurrenceOf(w, obligation), event, exception: null, payment: null },
+    reason: "It is the one visit of the year.",
+  });
+/** The connection that the record derives now of a duty that was met, or a power that was used, as a leg names it. */
+async function derivedOf(w: World, obligation: string, is: "metBy" | "usedIn"): Promise<object> {
+  await w.pass(SECOND);
+  const relationship = obligationKinds(obligationsOf(w))[is];
+  const ask = { node: obligation, kinds: [relationship], at: at(w.clock.now()), after: null, limit: 10 } as const;
+  const owner = OBLIGATIONS_PACKAGE.name;
+  const { items } = value(neighbours(everyDimension(w), await w.as("ann"), owner, ask as never));
+  const [one = assert.fail("nothing is derived of it")] = items;
+  return { kind: "derived_connection", id: one.id, relationship, from: one.from, to: one.to, ...one.derivation };
+}
+/** The case of one finding on these targets as it is prepared and kept, and how to compose and judge it again. */
+async function preparedOn(w: World, targets: readonly object[], documents: readonly string[]) {
+  const question = await finding(
+    w,
+    targets.map((target) => ({ target }) as never),
+  );
+  const draft = await drafted(w, [question], documents);
+  await w.pass(SECOND);
+  const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
+  const again = async () => {
+    const made = await composed(w, draft, { as }, "ann", worded(question));
+    return { made, legs: made.evidence.facts.chain?.[0]?.legs ?? [] };
+  };
+  const { made } = await again();
+  const of = kept(made);
+  const moved = async () => [
+    C.whatMoved(checksOf(w), of, null).causes,
+    (await judged(w, of)).faults.flatMap(({ check, leg }) => (check === "finding_moved" ? [leg] : [])),
+  ];
+  assert.deepEqual(await moved(), [[], []]);
+  return { question, made, again, moved };
+}
 /** The one occurrence of a duty. */
 async function occurrenceOf(w: World, obligation: string): Promise<string> {
   const asOf = `${new Date(w.clock.now()).toISOString().slice(0, 19)}Z`;
@@ -80,12 +127,18 @@ async function occurrenceOf(w: World, obligation: string): Promise<string> {
   return first?.key ?? assert.fail("the duty has no occurrence");
 }
 /** An inspection that a document states on a day, held as an event concerning a body. */
-async function inspectedOn(w: World, document: string, about: string, value: string): Promise<string> {
+async function inspectedOn(
+  w: World,
+  document: string,
+  about: string,
+  value: string,
+  kind = "inspection",
+): Promise<string> {
   const passage = { document, extent: paragraph(0) };
   const when = { value, precision: "day", zone: "America/Los_Angeles" };
   const date = { passage, kind: "meeting", value: when, method: "read" };
   const { id } = await w.done("ann", holdEventFound, {
-    ...{ kind: "inspection", status: "scheduled", passage, date, directness: "direct" },
+    ...{ kind, status: "scheduled", passage, date, directness: "direct" },
     ...{ where: null, concerns: [about], within: null },
   } as never);
   return id;
@@ -203,24 +256,10 @@ export const Cases = casesObject({
       );
       const [first = assert.fail("no visit"), second = assert.fail("no second visit")] = papers;
       const duties = [await dutyOf(w, port, norm), await dutyOf(w, port, norm)];
-      const match = async (obligation: string, event: string) =>
-        await w.done("ann", matchOccurrence, {
-          ...{ obligation, occurrence: await occurrenceOf(w, obligation), event, exception: null, payment: null },
-          reason: "It is the one visit of the year.",
-        });
-      const { metBy } = obligationKinds(obligationsOf(w));
       const targets: object[] = [];
       for (const duty of duties) {
-        await match(duty, first.event);
-        await w.pass(SECOND);
-        const owner = OBLIGATIONS_PACKAGE.name;
-        const ask = { node: duty, kinds: [metBy], at: at(w.clock.now()), after: null, limit: 10 } as const;
-        const { items } = value(neighbours(everyDimension(w), await w.as("ann"), owner, ask as never));
-        const [met = assert.fail("nothing met the duty")] = items;
-        targets.push({
-          ...{ kind: "derived_connection", id: met.id, relationship: metBy, from: met.from, to: met.to },
-          ...met.derivation,
-        });
+        await matched(w, duty, first.event);
+        targets.push(await derivedOf(w, duty, "metBy"));
       }
       const documents = [code, first.document];
       const { question, legs, materials } = await legsOf(w, targets, documents);
@@ -239,7 +278,7 @@ export const Cases = casesObject({
       const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
       const of = kept(await composed(w, draft, { as }, "ann", worded(question)));
       assert.deepEqual(C.whatMoved(checksOf(w), of, null).causes, []);
-      for (const duty of duties) await match(duty, second.event);
+      for (const duty of duties) await matched(w, duty, second.event);
       assert.deepEqual(C.whatMoved(checksOf(w), of, null).causes, ["finding_moved"]);
       // Everything that stands in the way is told at once, and each by its leg.
       // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
@@ -253,6 +292,118 @@ export const Cases = casesObject({
       );
       assert.ok(!wants(again).includes("readable materials"));
     },
+
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  "a standard that is sold goes along as the passages relied on where a duty rests on it, and no leg names it": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const port = await portOf(w);
+    const detail = { designation: "PC 7", edition: "2020", editionDate: null, access: "paywalled", target: null };
+    const { document: code, norm } = await normOf(w, { kind: "standard", citation: "PC 7-2020", detail });
+    const { document } = await capture(w, "https://port.example.gov/visit", "The piers were inspected.\n\nVisit.");
+    const duty = await dutyOf(w, port, norm);
+    const occurrence = { kind: "occurrence", obligation: duty, occurrence: await occurrenceOf(w, duty) };
+    await matched(w, duty, await inspectedOn(w, document, port, "2026-11-20"));
+    for (const [target, documents] of [
+      [occurrence, [code]],
+      [await derivedOf(w, duty, "metBy"), [code, document]],
+    ] as const) {
+      const { materials } = await legsOf(w, [target], documents);
+      assert.deepEqual(
+        materials.map((one) => [one.document, one.travels.as, one.text === null]),
+        documents.map((one) => [one, one === code ? "passages_only" : "whole", one === code]),
+      );
+    }
+  },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "a use of a power that its member took back on a later day stands no more, and the case is told so": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const port = await portOf(w);
+    const { document: code, norm } = await normOf(w, {});
+    const { document } = await capture(w, "https://port.example.gov/waiver", "The visit was waived.\n\nWaiver.");
+    const event = await inspectedOn(w, document, port, "2026-11-20", "waiver");
+    const source = { kind: "norm", norm, path: null };
+    const power = await dutyOf(w, port, norm, { modality: "power", source });
+    const use = async (linked: boolean) =>
+      await w.done("ann", linkUse, { obligation: power, event, linked, reason: "The waiver says so." });
+    await use(true);
+    const { again, moved } = await preparedOn(w, [await derivedOf(w, power, "usedIn")], [code, document]);
+    await w.pass(3 * 24 * 60 * 60 * SECOND);
+    await use(false);
+    await w.pass(SECOND);
+    assert.deepEqual((await moved())[0], ["finding_moved"]);
+    assert.ok(wants((await again()).made).includes("cited_again"));
+  },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a duty since withdrawn and an event since canceled are said to be so, and judging finds what the look finds": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const port = await portOf(w);
+    const { document: code, norm } = await normOf(w, {});
+    const { document } = await capture(w, "https://port.example.gov/visit", "The piers were inspected.\n\nVisit.");
+    const event = await inspectedOn(w, document, port, "2026-11-20");
+    const [first, second] = [await dutyOf(w, port, norm), await dutyOf(w, port, norm)];
+    const occurrence = { kind: "occurrence", obligation: first, occurrence: await occurrenceOf(w, first) };
+    for (const duty of [first, second]) await matched(w, duty, event);
+    const targets = [occurrence, await derivedOf(w, first, "metBy"), await derivedOf(w, second, "metBy")];
+    const { again, moved } = await preparedOn(w, targets, [code, document]);
+
+    await w.done("ann", withdrawObligation, { obligation: first, reason: "It isn't owed." });
+    await w.pass(SECOND);
+    assert.deepEqual(await moved(), [["finding_moved"], [0, 1]]);
+    const { legs } = await again();
+    const since = "since withdrawn from the team's record";
+    assert.equal((legs[0] as Leg<"occurrence">).occurrence.duty, `Inspect every pier (${since})`);
+    assert.equal(
+      (legs[1] as Leg<"connection">).connection.from,
+      `the duty of Port of Port Ellery (Inspect every pier), ${since}`,
+    );
+
+    const attestation = { testimony: { basis: "It was called off." } };
+    await w.done("ann", setStatus, { event, status: "canceled", attestation } as never);
+    await w.pass(SECOND);
+    assert.deepEqual(await moved(), [["finding_moved"], [0, 1, 2]]);
+    const { to, relationship, asserted } = ((await again()).legs[2] as Leg<"connection">).connection;
+    assert.deepEqual(
+      [to, relationship, asserted.says],
+      [
+        "an inspection on a day not known, concerning Port of Port Ellery, canceled",
+        "was matched to",
+        "This event was said to meet it, and isn't known to have taken place.",
+      ],
+    );
+  },
+
+  // canon:fef1ad — The outside reviewer
+  "a duty that stands on a member's word alone is told to no reader outside, and one a law states is": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const port = await portOf(w);
+    const { norm } = await normOf(w, {});
+    const { document } = await capture(w, "https://port.example.gov/visit", "The piers were inspected.\n\nVisit.");
+    const event = await inspectedOn(w, document, port, "2026-11-20");
+    const source = { kind: "dependency", why: "It has to come first." };
+    const cites: DraftCite[] = [];
+    for (const duty of [await dutyOf(w, port, norm), await dutyOf(w, port, norm, { source })]) {
+      await matched(w, duty, event);
+      const question = await finding(w, [{ target: await derivedOf(w, duty, "metBy") } as never]);
+      cites.push({ to: "finding", question } as never);
+    }
+    const { mayShow } = composerOf(checksOf(w) as never);
+    assert.deepEqual(mayShow(TIPS, cites), [true, false]);
+  },
 
   // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
   "a connection of two documents that name one firm says so, by which rule, and that both are held": async (

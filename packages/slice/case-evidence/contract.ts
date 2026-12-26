@@ -400,7 +400,7 @@ export const reachOf: (evidencing: Evidencing, ctx: CallContext, asked: ReachAsk
 
 /** What stands behind a connection the record derives, by what it is: that two documents name one thing (`named_alike`),
  *  with the thing and the version of the rule that pairs them; or that an event met a duty or used a power, with both,
- *  the member who said so, and which of the two stands, in whole or in part, in no document (`undocumented`): on
+ *  the member who says so now, and which of the two stands, in whole or in part, in no document (`undocumented`): on
  *  somebody's word, or, for an event, in a source's own list. `target` is the connection as a case names it: a duty's or
  *  a power's as derived on the day it was cited as of, since a case takes that as a day alone, with the id made of it.
  *  `documents` are those that hold it and that the call may see, and `withheld` is whether others hold it. */
@@ -419,7 +419,8 @@ export type ConnectionBehind = {
       readonly undocumented: readonly ("duty" | "event")[];
     }
 );
-/** The record derives no such connection, for anybody, as of the day it is cited as of. */
+/** The record derives no such connection, for anybody, as of the day it is cited as of, or none now, as once whoever
+ *  matched the two took it back. */
 export type ConnectionUnderived = "connection_underived";
 /** The record derives it, and the call may not see it, or not what it joins. */
 export type ConnectionUnseen = "connection_unseen";

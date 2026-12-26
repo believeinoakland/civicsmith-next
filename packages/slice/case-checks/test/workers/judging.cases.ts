@@ -263,7 +263,11 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     const long = "Maria de la Cruz y Santos Fernandez";
-    await w.done("ann", createEntity, { kind: "person", label: "Jane Doe", aliases: ["Janey", "王小明", long] });
+    await w.done("ann", createEntity, {
+      kind: "person",
+      label: "Jane Doe",
+      aliases: ["Janey", "王小明", long, "ირაკლი დოე"],
+    });
     const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
     const question = await finding(w, [{ document, place: paragraph(0) }]);
     const draft = await drafted(w, [question], [document]);
@@ -283,6 +287,9 @@ export const Cases = casesObject({
     assert.deepEqual(await named("What Janey did"), ["Janey"]);
     assert.deepEqual(await named("何と王小明が"), ["王小明"]);
     assert.deepEqual(await named(`The lease of ${long}.`), [long]);
+    // A long one in small letters is told too, and one in a script that keeps its capitals for headings counts.
+    assert.deepEqual(await told(`The lease of ${long.toLowerCase()}`), { faults: [], notices: [long.toLowerCase()] });
+    assert.deepEqual(await told("What ირაკლი დოე did"), { faults: ["ირაკლი დოე"], notices: [] });
     assert.deepEqual(await named("What nobody named did"), []);
     await w.done("ann", createEntity, { kind: "person", label: "BILL DE BLASIO", aliases: ["de Blasio"] });
     assert.deepEqual(await named("The lease of Bill de Blasio"), ["Bill de Blasio"]);

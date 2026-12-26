@@ -60,16 +60,21 @@ function daysOf({ given }: State, asOf: string): readonly string[] {
   const day = typeof zone?.value === "string" ? localDay(asOf as never, zone.value) : null;
   return unique([...(typeof day === "string" ? [day] : []), asOf.slice(0, 10)]);
 }
-/** The connection as its owner derives it on the day the leg is cited as of; `null` for none, `undefined` where that
- *  can't be told. */
+/** The connection as its owner derives it as of the first of these days or instants on which it does; `null` for none,
+ *  `undefined` where that can't be told. */
 // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
-function derivedOn(state: State, ctx: CallContext, target: Target): Relationship | null | undefined {
+function derivedOn(
+  state: State,
+  ctx: CallContext,
+  target: Target,
+  on: readonly string[],
+): Relationship | null | undefined {
   const { dimensions } = state.given;
   const { from, to, method } = target;
   const kind = target.relationship as RelationshipKindName;
   const owner = ownerOf(dimensions, kind);
   if (owner === null) return undefined;
-  for (const asOf of daysOf(state, target.asOf)) {
+  for (const asOf of on) {
     const read = rederive(dimensions, ctx, owner, { kind, from, to, derivation: { method, asOf } });
     if (!read.ok) return undefined;
     if (read.value !== null) return read.value;
@@ -78,11 +83,16 @@ function derivedOn(state: State, ctx: CallContext, target: Target): Relationship
 }
 function ofDuty(state: State, ctx: CallContext, target: Target, is: "duty_met" | "power_used"): Answer {
   const whole = state.given.whole();
-  const derived = derivedOn(state, whole, target);
-  if (derived === undefined) return refuse("connection_unread");
-  if (derived === null) return refuse("connection_underived");
-  if (derivedOn(state, ctx, target) == null) return refuse("connection_unseen");
-  const { grounds, id, derivation } = derived;
+  const days = daysOf(state, target.asOf);
+  const derived = derivedOn(state, whole, target, days);
+  // A member may have taken it back since the day it was cited as of: then it stands no more, whatever that day held.
+  const standing = derived == null ? derived : derivedOn(state, whole, target, [state.instant()]);
+  if (derived === undefined || standing === undefined) return refuse("connection_unread");
+  if (derived === null || standing === null) return refuse("connection_underived");
+  if (derivedOn(state, ctx, target, days) == null) return refuse("connection_unseen");
+  const { id, derivation } = derived;
+  // Whoever says so now: another may have said it anew after whoever did first took it back.
+  const { grounds } = standing;
   const by: Actor | null = grounds.grade?.scale === "testimony" ? grounds.grade.author : null;
   const { from: obligation, to: event } = target;
   const [held, seen] = [whole, ctx].map((who) => behind(state, who, obligation, event));

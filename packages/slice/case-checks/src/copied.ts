@@ -315,7 +315,10 @@ export function mayShowCited(state: State, project: Id<string>, cites: readonly 
         return workNamed(given.importing, target as Parameters<typeof workNamed>[1]) !== null;
       case "derived_connection": {
         const read = connectionBehind(given.evidencing, whole, target);
-        return read.ok && read.value.documents.length > 0 && areOpen(read.value.documents);
+        if (!read.ok || read.value.documents.length === 0) return false;
+        // What stands on somebody's word alone is shown to nobody outside as what a document holds.
+        const isHeld = read.value.is === "named_alike" || read.value.undocumented.length === 0;
+        return isHeld && areOpen(read.value.documents);
       }
       // The event that set an occurrence running must be waited for.
       case "occurrence":
