@@ -14,8 +14,8 @@ import {
   putCaseFile,
 } from "@civicsmith/slice-import-keeping";
 import { at, value, type World } from "@civicsmith/world";
-import { keepingImportsOf } from "@civicsmith/world-stances/reevaluating";
 import { caseOf, LEASED, newKey, pack, TEAM } from "@civicsmith/world-imported";
+import { keepingImportsOf } from "@civicsmith/world-stances/reevaluating";
 import { DETERMINATIONS_PACKAGE, type FindingAsked } from "../../contract.ts";
 
 const PUBLISHER = "https://harbor.example.org";

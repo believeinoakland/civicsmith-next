@@ -23,7 +23,8 @@ import { must } from "./values.ts";
  *  - `unbound`: that one of these was withdrawn, by the same: one recorded anew is another fact.
  *  - `words`: that a question was reworded, by the question.
  *  - `work`: that what this team accepted of another's edition, checked or flagged in it changed, by the edition, or by
- *    each finding it concerns (`workThing`), or that its publisher says otherwise of itself or its stake. What else the publisher did is told by how the finding stands.
+ *    each finding it concerns (`workThing`); or that its publisher says otherwise of itself or its stake. What else the
+ *    publisher did is told by how the finding stands.
  *
  *  The last three make no determination fall, and tell only that one read otherwise for a while (`markOf`). */
 export type Feed = "norms" | "bindings" | "dates" | "questions" | "unbound" | "words" | "work";

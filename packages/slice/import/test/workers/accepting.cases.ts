@@ -351,7 +351,7 @@ export const Cases = casesObject({
         !w.changes().some(({ happened }) => happened === "publisher_said"),
         "a first page says nothing otherwise",
       );
-      const each = editions.map((edition) => ["publisher_said", edition, null]);
+      const each = editions.map((edition) => ["publisher_said", edition, null]).sort();
       const page = async (over: Parameters<typeof w.pageSays>[1]) => {
         await w.pageSays(at, { identity, ...over });
         return told().sort();

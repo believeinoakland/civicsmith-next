@@ -47,8 +47,8 @@ import { accept, refuse } from "./values.ts";
 
 /** What is pinned of a norm: its owners' answers, `null` where they couldn't be asked; how far the feeds went that tell
  *  what these turn on; how often each event that a refusal turns on had come to give no date or to give it again
- *  (`offsOf`); what it turned on whether it bound the office; and how the office was read, with the
- *  mark of the acts by which it was. */
+ *  (`offsOf`); what it turned on whether it bound the office; and how the office was read, with the mark of the acts by
+ *  which it was. */
 export type NormPin = {
   readonly then: NormThen | null;
   readonly mark: Mark;
