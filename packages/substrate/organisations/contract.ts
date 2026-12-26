@@ -546,7 +546,7 @@ export type Attribution = "team" | "project" | "cover" | "name";
  *  never combined; for a member's declared tie, the attribution its disclosure takes; who recorded it and when,
  *  marked machine-written where a rule wrote it; and its withdrawal, or `null`: its reason in the words of whoever
  *  withdrew it, or `null` where the source's own later row corrected the line, when `replacedBy` is the line that
- *  took its place, if the call may see that. It holds no amount. */
+ *  took its place, if the call may see that. */
 // canon:8b4704 — Line
 // canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
 // canon:xw2sj3 — Two-part grade
@@ -957,8 +957,7 @@ export const readLine: Op<{ readonly line: string }, Line, ArgumentsMalformed | 
 
 /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines
  *  are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a
- *  member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Lines are
- *  not walked here: a chain is a preset of the one exploration. */
+ *  member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. */
 // canon:g7n2jv — Lines are not walked by this dimension; every chain is a preset of the one exploration
 export const linesOf: Op<
   {
@@ -987,8 +986,7 @@ export type Structure = Truncated & {
   readonly undetermined: readonly { readonly line: Line; readonly why: string }[];
 };
 
-/** Takes an entity, a date and the structure kinds (or `null` for all), and answers its structure as of the date,
- *  never a member's declared tie (`LineEnd`). */
+/** Takes an entity, a date and the structure kinds (or `null` for all), and answers its structure as of the date. */
 // canon:2ks885 — The organizations ladder
 export const structureAt: Op<
   { readonly entity: string; readonly at: unknown; readonly kinds: readonly string[] | null },
@@ -1012,7 +1010,7 @@ export type HolderAt =
     };
 
 /** Takes an office (an entity of kind `office`) and a date, and answers who held it then, read over its `holds` lines
- *  alone, never a member's declared tie (`LineEnd`); an organisation-level line is never read as a holder. */
+ *  alone, never a member's declared tie (`LineEnd`). */
 // canon:0nexhf — From a name to a holder
 // canon:s2den0 — Who held an office on a date is undetermined when no line covers the date or two overlap
 // canon:qkn2ce — Holder
@@ -1024,8 +1022,7 @@ export const holderAt: Op<
 > = holderAtImpl;
 
 /** Takes the handle, the call's context, an office and a date, and answers who held it then, as `holderAt` does. Read
- *  by the packages above that need an office's holder (`substrate/obligations`), never to fill in an event's
- *  participant. */
+ *  by the packages above that need an office's holder (`substrate/obligations`). */
 // canon:1b822g — An event's participants are those a document states, never filled in from the office's holder
 export const holderOf: (
   organisations: Organisations,
@@ -1480,8 +1477,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  Expunging one expunges its disclosures and what the machine noticed of it. A line belongs to no one bundle, so the
  *  hold asked is any in place: while one is, or it cannot be told, the confidential ground is refused, and the other
  *  three proceed with that recorded on the tombstone, which `linesExpungedUnderHold` tells the package that keeps the
- *  holds, for those owed word of it: this act tells no one. A correction is a withdrawal, not this. Rung: terminal,
- *  and never undone. */
+ *  holds, for those owed word of it: this act tells no one. A correction is a withdrawal, not this. Rung: terminal. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
