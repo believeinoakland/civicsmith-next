@@ -1,0 +1,82 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/jurisdictions"
+    },
+    {
+      "path": "../../intake/capture"
+    },
+    {
+      "path": "../../intake/captured-files"
+    },
+    {
+      "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
+      "path": "../../intake/withholding"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/notice"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/provenance"
+    },
+    {
+      "path": "../../kernel/record"
+    },
+    {
+      "path": "../../kernel/scheduler"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../../kernel/work"
+    },
+    {
+      "path": "../content"
+    },
+    {
+      "path": "../contradiction"
+    },
+    {
+      "path": "../docket"
+    },
+    {
+      "path": "../inquiry"
+    },
+    {
+      "path": "../public-docket"
+    },
+    {
+      "path": "../publication"
+    },
+    {
+      "path": "../renditions"
+    },
+    {
+      "path": "../../substrate/time"
+    }
+  ]
+}

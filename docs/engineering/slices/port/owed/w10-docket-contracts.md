@@ -1,6 +1,6 @@
 # `w10-docket-contracts`: the contracts of `slice/docket`, `slice/docket-inbox` and `slice/docket-signing`, on paper
 
-The papers are [`slice-docket.ts`](../../splits/contracts/slice-docket.ts), [`slice-docket-inbox.ts`](../../splits/contracts/slice-docket-inbox.ts) and [`slice-docket-signing.ts`](../../splits/contracts/slice-docket-signing.ts), made from the contracts on the branches of pull requests 407 (`b7a0c4d63`) and 410 (`6dda75095`), with what `main` changed in `slice/docket`'s since, as it stood at `6292a6ffb`. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
+The papers are [`slice-docket.ts`](../../../../../packages/slice/docket/contract.ts), [`slice-docket-inbox.ts`](../../../../../packages/slice/docket-inbox/contract.ts) and [`slice-docket-signing.ts`](../../../../../packages/slice/docket-signing/contract.ts), made from the contracts on the branches of pull requests 407 (`b7a0c4d63`) and 410 (`6dda75095`), with what `main` changed in `slice/docket`'s since, as it stood at `6292a6ffb`. No package has changed. Sizes in bytes, formatted, and as a contract bound to its code:
 
 | Paper | Formatted | Bound |
 |---|---|---|

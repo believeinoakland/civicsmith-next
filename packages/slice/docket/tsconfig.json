@@ -10,15 +10,6 @@
       "path": "../../found/civil-time"
     },
     {
-      "path": "../../found/jurisdictions"
-    },
-    {
-      "path": "../../found/passages"
-    },
-    {
-      "path": "../../found/signatures"
-    },
-    {
       "path": "../../intake/attestations"
     },
     {
@@ -28,13 +19,7 @@
       "path": "../../intake/file-safety"
     },
     {
-      "path": "../../intake/gathering"
-    },
-    {
       "path": "../../intake/inbox"
-    },
-    {
-      "path": "../../intake/review"
     },
     {
       "path": "../../intake/sources"
@@ -49,16 +34,13 @@
       "path": "../../kernel/grammar"
     },
     {
-      "path": "../../kernel/notice"
-    },
-    {
       "path": "../../kernel/ops"
     },
     {
-      "path": "../../kernel/record"
+      "path": "../../kernel/provenance"
     },
     {
-      "path": "../../kernel/scheduler"
+      "path": "../../kernel/record"
     },
     {
       "path": "../../kernel/store"
@@ -67,31 +49,13 @@
       "path": "../../kernel/work"
     },
     {
-      "path": "../../slice/case-document"
-    },
-    {
-      "path": "../../slice/content"
-    },
-    {
-      "path": "../../slice/contradiction"
-    },
-    {
-      "path": "../../slice/inquiry"
-    },
-    {
-      "path": "../../slice/publication"
-    },
-    {
-      "path": "../../substrate/time"
-    },
-    {
-      "path": "../case-facts"
-    },
-    {
-      "path": "../case-judging"
-    },
-    {
       "path": "../public-docket"
+    },
+    {
+      "path": "../publication"
+    },
+    {
+      "path": "../renditions"
     }
   ]
 }

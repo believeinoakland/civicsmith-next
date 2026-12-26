@@ -132,6 +132,13 @@ import type {
 } from "@civicsmith/slice-docket";
 import type { CaseUnknown, EditionUnknown, EntryDay, EntryFrom, PublicDocket } from "@civicsmith/slice-public-docket";
 import type { Publication } from "@civicsmith/slice-publication";
+import {
+  DOCKET_INBOX_PACKAGE as DOCKET_INBOX_PACKAGEImpl,
+  SUBMISSION_BOUNDS as SUBMISSION_BOUNDSImpl,
+  SUBMISSION_BYTES_MAX as SUBMISSION_BYTES_MAXImpl,
+} from "./src/declare.ts";
+import { later } from "./src/later.ts";
+import { DOCKET_INBOX_READINGS as DOCKET_INBOX_READINGSImpl } from "./src/readings.ts";
 
 // ---- binding ----
 
@@ -141,12 +148,12 @@ import type { Publication } from "@civicsmith/slice-publication";
  *  None of its tables is a source's: what a sender gave lies in `intake/inbox`, whose tables leave as it says. */
 // canon:x5344y — Every package declares its scope, and the store hands out handles by scope
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const DOCKET_INBOX_PACKAGE: PackageDeclaration<MeaningScope>;
+export const DOCKET_INBOX_PACKAGE: PackageDeclaration<MeaningScope> = DOCKET_INBOX_PACKAGEImpl;
 
 /** What the package's rows name, for an export: documents, cases and inbox items by their ids, and no file of its own.
  *  */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const DOCKET_INBOX_READINGS: OwnerReadings;
+export const DOCKET_INBOX_READINGS: OwnerReadings = DOCKET_INBOX_READINGSImpl;
 
 /** The handle of this package, given by the composition root to the packages above. */
 export type DocketInbox = Branded<object, "DocketInbox">;
@@ -209,13 +216,13 @@ export type RegistrationRefused = "registration_refused";
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
-export declare const startDocketInbox: (
+export const startDocketInbox: (
   start: DocketInboxStart,
 ) => Outcome<
   DocketInbox,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = later("startDocketInbox");
 
 // ---- who has standing, and what they are told ----
 
@@ -236,12 +243,12 @@ export type ResponseTold = "subject_is_listed" | "withdrawal_is_told" | "stays_l
  *  so as to tell them. Admitted to a member's session and to the assistant. */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 // canon:qvby4n — Whoever sends a response is told first that it will be listed, and that taking it back is told of too
-export declare const subjectsOf: Op<
+export const subjectsOf: Op<
   { readonly case: string; readonly edition: number },
   { readonly subjects: readonly string[]; readonly told: readonly ResponseTold[] },
   ArgumentsMalformed | CaseUnknown | EditionUnknown,
   "look"
->;
+> = later("subjectsOf");
 
 /** Standing the team gave someone: the entry that gave it, by number; to whom, and why; the day; and the entry that
  *  ended it and its day, or `null`. A response that came before it ended, that day included, keeps the rights it gave,
@@ -259,12 +266,12 @@ export type StandingGiven = {
 /** Takes a case, a position (or `null`) and a limit, and answers the standing given on its docket, oldest first
  *  (`endOfGrant` of `slice/public-docket`). */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
-export declare const standingOf: Op<
+export const standingOf: Op<
   { readonly case: string; readonly after: string | null; readonly limit: number },
   DocketPageOf<StandingGiven>,
   ArgumentsMalformed | CaseUnknown | PositionMalformed,
   "look"
->;
+> = later("standingOf");
 
 // ---- what somebody outside sends ----
 
@@ -280,10 +287,10 @@ export type SenderClaims = "subject" | "holder" | "other";
  *  */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:wphg6m — A limit the team publishes is a bound it holds, counted in the same transaction as the write
-export declare const SUBMISSION_BOUNDS: ArrivalBounds;
+export const SUBMISSION_BOUNDS: ArrivalBounds = SUBMISSION_BOUNDSImpl;
 
 /** The largest file sent here: 8 MiB. */
-export declare const SUBMISSION_BYTES_MAX: 8_388_608;
+export const SUBMISSION_BYTES_MAX: 8_388_608 = SUBMISSION_BYTES_MAXImpl;
 
 /** What a sender is told before they send, each a fact of how a docket works. The first of them, `ResponseTold`,
  *  members are told too: that a response of the subject's is listed; that, taken back before then, it is still said to
@@ -330,7 +337,7 @@ export type SenderTold =
 // canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 // canon:qvby4n — Whoever sends a response is told first that it will be listed, and that taking it back is told of too
-export declare const docketDoor: Op<
+export const docketDoor: Op<
   { readonly case: string },
   {
     readonly editions: readonly number[];
@@ -341,7 +348,7 @@ export declare const docketDoor: Op<
   },
   ArgumentsMalformed | CaseUnknown,
   "look"
->;
+> = later("docketDoor");
 
 /** Takes a published case and the edition responded to, who the sender says they are, the name their response is to be
  *  listed under, what they hand over, a file or words, which are kept as a plain text file, and a contact or `null`;
@@ -352,7 +359,7 @@ export declare const docketDoor: Op<
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
 // canon:y34vs4 — Only an authenticated member's act writes record state
-export declare const sendToDocket: Op<
+export const sendToDocket: Op<
   {
     readonly case: string;
     readonly edition: number;
@@ -372,7 +379,7 @@ export declare const sendToDocket: Op<
   | BoundReached
   | FilesUnavailable,
   "authored"
->;
+> = later("sendToDocket");
 
 /** No item of the docket's kinds has that id. */
 export type SubmissionUnknown = "submission_unknown";
@@ -405,7 +412,7 @@ export type SubmissionStanding = "submission_standing";
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
 // canon:rmtktn — The consequences of a change are written before the record of the change
-export declare const fileSubmission: Op<
+export const fileSubmission: Op<
   {
     readonly item: string;
     readonly stated: AsData<Pick<FileStated, "evidence" | "letter" | "weighing">>;
@@ -422,7 +429,7 @@ export declare const fileSubmission: Op<
   | NotFiled
   | Exclude<FileItemCode, ItemUnknown | ItemStanding | FileNotWaiting>,
   "authored"
->;
+> = later("fileSubmission");
 
 /** The item claims no standing: any member discards it in the inbox. */
 export type NoClaimMade = "no_claim_made";
@@ -446,7 +453,7 @@ export type FileThere = "file_there";
  *  and does not show. Rung: reasoned. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
-export declare const setClaimAside: Op<
+export const setClaimAside: Op<
   { readonly item: string; readonly because: ClaimSetAsideFor; readonly reason: string },
   { readonly item: InboxId; readonly at: Instant },
   | ArgumentsMalformed
@@ -458,14 +465,14 @@ export declare const setClaimAside: Op<
   | FileThere
   | TextMalformed,
   "authored"
->;
+> = later("setClaimAside");
 
 /** Takes a case, a position (or `null`) and a limit, and answers the claims on it that owners set aside, newest first:
  *  the item, for what, why, `null` once that was expunged, by whom and when. It answers them in a team's copy put back
  *  too, where the item is locked or isn't held. Admitted to a member's session. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:xx89t3 — Every authored act is attributed
-export declare const claimsSetAside: Op<
+export const claimsSetAside: Op<
   { readonly case: string; readonly after: string | null; readonly limit: number },
   DocketPageOf<{
     readonly item: InboxId;
@@ -476,7 +483,7 @@ export declare const claimsSetAside: Op<
   }>,
   ArgumentsMalformed | NotASession | CaseUnknown | PositionMalformed,
   "look"
->;
+> = later("claimsSetAside");
 
 // ---- what the assistant may suggest ----
 
@@ -498,17 +505,17 @@ export type ResponseSuggestion = {
 /** The kind of work by which a member has responses to a case looked for among what the record holds. */
 // canon:3r4djs — How responses are found and placed after publication
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const RESPONSE_WORK: WorkKind<{ readonly case: string }, ResponseSuggestion>;
+export const RESPONSE_WORK: WorkKind<{ readonly case: string }, ResponseSuggestion> = later("RESPONSE_WORK");
 
 /** Takes a case, and asks for responses to it to be looked for: the request goes to the member, who may do it or hand
  *  it to the assistant by starting a run. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const askForResponses: Op<
+export const askForResponses: Op<
   { readonly case: string },
   { readonly request: string },
   ArgumentsMalformed | NotASession | CapabilityMissing | CaseUnknown | ForeignCode,
   "authored"
->;
+> = later("askForResponses");
 
 /** Takes a suggestion and holds it, labeled the machine's where the assistant sent it, until a member acts. Nothing is
  *  filed by it. It is judged as far as it can be before a member states anything (`judgeOutline` of `slice/docket`); by
@@ -518,7 +525,7 @@ export declare const askForResponses: Op<
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:3r4djs — How responses are found and placed after publication
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
-export declare const suggestResponse: Op<
+export const suggestResponse: Op<
   Proposed<ResponseSuggestion>,
   ProposalHeld,
   | ArgumentsMalformed
@@ -530,18 +537,18 @@ export declare const suggestResponse: Op<
   | FiledAlready
   | TextMalformed,
   "propose"
->;
+> = later("suggestResponse");
 
 /** Takes what `kernel/work` asks of such a read, and answers the suggestions no member has decided on, oldest first.
  *  One whose document the caller may not see is left out. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
-export declare const openSuggestedResponses: Op<
+export const openSuggestedResponses: Op<
   OpenProposalsAsked,
   readonly OpenProposal<ResponseSuggestion>[],
   ArgumentsMalformed,
   "look"
->;
+> = later("openSuggestedResponses");
 
 /** No open suggestion has that id, or the caller may not see it. */
 export type SuggestionUnknown = "suggestion_unknown";
@@ -557,21 +564,21 @@ export type SuggestionOther = "suggestion_other";
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:3r4djs — How responses are found and placed after publication
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
-export declare const takeUpResponse: Op<
+export const takeUpResponse: Op<
   Acceptance<ResponseSuggestion> & { readonly states: AsData<FilingStated>; readonly came: CameNamed | null },
   Filed,
   ArgumentsMalformed | NotASession | CapabilityMissing | SuggestionUnknown | SuggestionOther | NotFiled,
   "authored"
->;
+> = later("takeUpResponse");
 
 /** Takes a suggestion and why, or `null`, and sets it aside for good. Rung: terminal. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export declare const setResponseAside: Op<
+export const setResponseAside: Op<
   SettingAside,
   ProposalSetAside,
   ArgumentsMalformed | NotASession | CapabilityMissing | SuggestionUnknown | TextMalformed,
   "authored"
->;
+> = later("setResponseAside");
 
 // ---- what members are told ----
 
@@ -587,7 +594,7 @@ export type SubmissionWaitsCode = "claimed_response_waits" | "submission_waits";
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
-export declare const DOCKET_ITEMS: readonly [ItemKind<SubmissionWaitsCode>];
+export const DOCKET_ITEMS: readonly [ItemKind<SubmissionWaitsCode>] = later("DOCKET_ITEMS");
 
 // ---- removing what may not be held ----
 
@@ -599,7 +606,8 @@ export type DocketInboxPlace =
   { readonly at: "suggestion"; readonly suggestion: string } | { readonly at: "claim"; readonly item: string };
 
 /** Takes what is to go, the ground and why, and removes it for good, leaving that it was done, on what ground, why, by
- *  whom and when; the reason stays, so it repeats nothing of what goes. A claim stays set aside, and a suggestion as it
+ *  whom and when; the reason stays, so it repeats nothing of what goes, and one that begins with a web address is
+ *  refused (`TextMalformed`). A claim stays set aside, and a suggestion as it
  *  stood. A suggestion that was taken up goes with the words of its filing (`expungeFromDocket` of `slice/docket`), and
  *  by itself here. Why a claim was set aside goes though its item is locked, expunged or not held here
  *  (`claimsSetAside`), and `nothing_there` is said of one only where no such reason is held. Under a litigation hold
@@ -611,7 +619,8 @@ export type DocketInboxPlace =
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
-export declare const expungeFromDocketInbox: Op<
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export const expungeFromDocketInbox: Op<
   {
     readonly places: readonly DocketInboxPlace[];
     readonly ground: AsData<ExpungeGround>;
@@ -628,7 +637,7 @@ export declare const expungeFromDocketInbox: Op<
   | HoldUnknown
   | TextMalformed,
   "authored"
->;
+> = later("expungeFromDocketInbox");
 
 // ---- for the packages above ----
 
@@ -641,7 +650,7 @@ export type DocketInboxPosition = Branded<number, "DocketInboxPosition">;
  *  its placers are found, `null` for the whole store; the ground, by whom and when. A suggestion that went with its
  *  filing is told by `docketExpungedUnderHold` of `slice/docket` alone. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const docketInboxExpungedUnderHold: (
+export const docketInboxExpungedUnderHold: (
   docketInbox: DocketInbox,
   after: DocketInboxPosition | null,
   limit: number,
@@ -657,4 +666,4 @@ export declare const docketInboxExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: DocketInboxPosition | null;
-};
+} = later("docketInboxExpungedUnderHold");
