@@ -34,6 +34,8 @@ export type Plan = Answer<"readPlan">;
 export type Filter = Plan["filter"];
 export type Cut = NonNullable<Import["last"]["cut"]>;
 export type Row = Answer<"searchRegisters">["items"][number];
+export type HeldFile = Answer<"filesOfRegister">["items"][number];
+export type Between = Answer<"rowsBetween">;
 export type Figure = Register["bytes"];
 export type Column = Register["columns"][number];
 export type Role = Extract<Column, { readonly keeps: true }>["role"];
@@ -58,6 +60,10 @@ export type Reads = {
   readonly plan: Plan;
   readonly found: { readonly given: Answer<"searchRegisters">; readonly each: readonly Reading<Labeled>[] };
   readonly questions: Answer<"questions">;
+  readonly files: Answer<"filesOfRegister">;
+  readonly between: Between;
+  /** One row with its versions, and the rows of the same entry. */
+  readonly opened: { readonly given: Answer<"readRow">; readonly each: readonly Reading<Answer<"readRow">>[] };
   readonly looked: Answer<"search">;
   readonly followed: Answer<"follows">;
   readonly services: Answer<"alertServices">;
@@ -86,6 +92,20 @@ export type Memory = {
   readonly within: string | null;
   readonly sought: Sought | null;
   readonly on: Turned;
+  /** The register whose files are shown, and the page; the file a member is saying something of; the one chosen to be set
+   *  beside another; the two that stand side by side, which of their rows, and the page. */
+  readonly filesOf: string | null;
+  readonly filesOn: Turned;
+  readonly settling: string | null;
+  readonly first: HeldFile | null;
+  readonly pair: { readonly first: string; readonly second: string } | null;
+  readonly did: Between["items"][number]["did"];
+  readonly pairOn: Turned;
+  /** The differences made something to cite, by the two files and the row. */
+  readonly differs: readonly string[];
+  /** The row whose versions are shown, and the page. */
+  readonly opened: string | null;
+  readonly openedOn: Turned;
   /** What was made of rows: how each cited one is cited; and what stands open under one. */
   readonly cited: Readonly<Record<string, { readonly document: string; readonly address: string }>>;
   readonly legs: readonly string[];
@@ -120,6 +140,16 @@ export const BEGINS: Memory = {
   within: null,
   sought: null,
   on: [],
+  filesOf: null,
+  filesOn: [],
+  settling: null,
+  first: null,
+  pair: null,
+  did: "added",
+  pairOn: [],
+  differs: [],
+  opened: null,
+  openedOn: [],
   cited: {},
   legs: [],
   matching: null,
@@ -175,7 +205,27 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
           return ids.length === 0 ? [] : [taken(look(OPS.labelsOf, { ids }), (all): Labeled => all)];
         },
       ),
+    }),
+    ...((memory.sought !== null || memory.pair !== null) && {
       questions: look(OPS.questions, { states: ["open"], about: null, project: null, after: null, limit: MANY }),
+    }),
+    ...(memory.filesOf !== null && {
+      files: look(OPS.filesOfRegister, {
+        register: memory.filesOf,
+        part: null,
+        after: pageAt(memory.filesOn),
+        limit: PAGE,
+      }),
+    }),
+    ...(memory.pair !== null && {
+      between: look(OPS.rowsBetween, { ...memory.pair, which: memory.did, after: pageAt(memory.pairOn), limit: PAGE }),
+    }),
+    ...(memory.opened !== null && {
+      opened: each(look(OPS.readRow, { row: memory.opened, after: pageAt(memory.openedOn), limit: PAGE }), ({ row }) =>
+        amendingOf(row)
+          .slice(0, AMENDING_SHOWN)
+          .map((other) => look(OPS.readRow, { row: other, after: null, limit: 1 })),
+      ),
     }),
     ...(looked !== null && { looked }),
     followed: look(OPS.follows, {
@@ -190,6 +240,13 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
     alerts: look(OPS.alerts, { project: null, after: pageAt(memory.alertsOn), limit: MANY }),
   };
 }
+
+/** The rows held of the same entry as a row: the one it amends and those that amend it. */
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+export const amendingOf = ({ amendment: { of, by } }: Row): readonly string[] =>
+  [...(of === null || of === "not_held" ? [] : [of]), ...by].map(asText);
+/** The most of them that are shown with a row. */
+export const AMENDING_SHOWN = 20;
 
 /** A register among those listed. */
 export const registerIn = ({ all }: RegistersView["readings"], id: string | null): Register | null =>

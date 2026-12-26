@@ -30,7 +30,9 @@ import {
 import { choosing } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import { asked, asText, joined, line, orNull, sentences, space, turning } from "./parts.ts";
+import { sideBySide } from "./registers-between.ts";
 import { allStated, askedOf, besideBetter, coversSaid, type FileAsked, fileAsked, filesOf } from "./registers-files.ts";
+import { filesHeld } from "./registers-kept.ts";
 import { limitOf } from "./registers-listed.ts";
 import {
   askedSaid,
@@ -589,11 +591,30 @@ export function heldHere(view: RegistersView): View {
                     together(figure(one.held.rows), space, said("screen.registers.rows")),
                     lastReadSaid(one.held.lastRead),
                   ),
-                  says: limitOf(one.useLimit),
+                  says: together(
+                    limitOf(one.useLimit),
+                    layout(
+                      "acts",
+                      press({
+                        key: asText(one.register),
+                        label: "screen.registers.files-show",
+                        means: "screen.registers.files-show-means",
+                        tone: "quiet",
+                        on: memory.filesOf === one.register,
+                        does: () =>
+                          remember({
+                            ...{ filesOf: memory.filesOf === one.register ? null : asText(one.register), filesOn: [] },
+                            ...{ settling: null, first: null, pair: null, pairOn: [], covering: {} },
+                          }),
+                      }),
+                    ),
+                  ),
                 }),
               ),
             );
       }),
+      filesHeld(view),
+      sideBySide(view),
       state(asked(readings.imports), ({ given: { items, next }, each: standings }) =>
         items.length === 0
           ? null

@@ -52,18 +52,7 @@ What no design named, and the papers now say:
 
 ## Owed by others
 
-- `found/row-changes`: where a record and a field of a text end is one fact, and `partText` of `found/register-files` holds it. Once that has landed, `openRows` asks it, for delimited text and for JSON, having told the form itself. **With the first pull request below,** and until then there are two; no user of `partText` exists before it. Both take a record of at most 8,000,000 characters (`RECORD_CHARS_MAX`, `ROW_CHARS_MAX`). Its contract doesn't change. The other way round would have asked an item more of a contract that is being built.
-- `slice/looks`, as 403 brings it: the comment of `forgetLookWords` says that `slice/registers` calls it as an import is expunged, with each plan. By item 624 nobody does. It should name the forgetting of documents alone.
-- `slice/projects`, a contract alone: the comment on `factsReader` names `slice/register-imports`' `registerProjectFacts`. Its import is right already.
-- `slice/action`, then `slice/litigation-holds`: `rowsRemovedUnderHold` gives a line for each kept file, with `over`; and there is one feed more, `registerWordsExpungedUnderHold`, whose `over` is `null` where any hold in the team covers it.
-- `slice/case-preparation`, a contract alone: nothing. It keeps `registers: Registers`. That it states an address no longer told as `null` can now be done.
-- `app/plane`, **in the landing:** `startRegisterList` first, with `fetching`, `listed`, `time` and the hold on `REGISTERS_BUNDLES`, its package, its readings and, before `registersRebuild`, its rebuild joining their lists; `startRegisters` with `list` and without what it takes no longer; then `startRegisterImports` with `registers`, `list`, `acts` and its own holds: `REGISTER_IMPORTS_BUNDLES`, `REGISTER_WORK`, `REGISTERS_ITEMS`, `ALERT_KEY`, its own derived files. `interestSource`, `registerInterestTurns` and `standingBehind` take its handle. `REGISTER_IMPORTS_PACKAGE` joins the packages, the forgetters (before `REGISTERS_PACKAGE`) and `RESTING`, with `registerImportsResting`; its readings and, after `registersRebuild`, its rebuild join their lists.
-- `edge/words`, **in the landing:** `codes/slice-registers.ts` is parted in three, each code under its package; `RegisterForm` and what was left out stand under `slice/register-list`. New: `row_being_kept`, `unsearched`, the codes of `FileUnread`, an address no longer told, the facts above, and what `fg-registers-papers.md` names. `older_file` isn't added.
-- `ui/find`, **in the landing:** `lastRead` may be `null` (`src/registers-rows.ts`, `src/registers-import.ts`); what is kept of an address may have a later instant of its own (`since`); a kept file of a register a member named is shown with that register's name. `src/registers-watch.ts` asks the words of an alert's reasons under `slice/register-imports` (two places); `src/registers-rows.ts` shows a file's address that is `null` as no longer told; a search says where rows weren't searched (`unsearched`). At its next change: correcting a register starts from `Register.stated`. What a file covers, its date and two files side by side: `fg-registers-papers.md`.
-- `ui/subjects`: nothing.
-- **The plan of the splits, for the coordinator:**
-  - `splits/ORDER.md`, wave 9: `found/register-files` is in; then `register-list`, `registers` and `register-imports` together, after step 1 of `rulings-figures.md`. No job for the users. In "The likeliest to be compacted", `registers` has 89 of contract, two checkers, and "where it is cut next": two files side by side and evidence, above; its writing parts in two (below, "Owes").
-  - `splits/README.md` and the head of `splits/registers.md`: done with `fg-registers-papers`.
+What is still owed stands on [`w9-registers-family.md`](w9-registers-family.md).
 
 ## Owes
 
