@@ -111,6 +111,7 @@ import {
   withdrawRecurrence as withdrawRecurrenceImpl,
 } from "./src/declare.ts";
 import { calendarExpungedUnderHold as calendarExpungedUnderHoldImpl } from "./src/expunged.ts";
+import { stagesChangedAfter as stagesChangedAfterImpl } from "./src/feed.ts";
 import {
   dueDate as dueDateImpl,
   lateStage as lateStageImpl,
@@ -680,6 +681,38 @@ export const progressionsHolding: (
   ctx: CallContext,
   item: Id<string>,
 ) => readonly ProgressionKey[] = progressionsHoldingImpl;
+
+/** A position in the feed of what was done to stages. Positions only increase, and a team's copy put back goes on past
+ *  every position read before. */
+export type StagePosition = Branded<number, "StagePosition">;
+
+/** What was done to a stage of an instance, of which flow, following which entity, and when: an item was placed in it, or
+ *  taken out of it again; or its skip was discharged by an exception document. Or a version of the flow itself was
+ *  declared, which every instance of it is read against from then on: that names no entity and no stage. */
+export type StageChanged = {
+  readonly position: StagePosition;
+  readonly progression: ProgressionKey;
+  readonly at: Instant;
+} & (
+  | { readonly did: "placed" | "taken_out" | "discharged"; readonly entity: EntityId; readonly stage: string }
+  | { readonly did: "declared"; readonly entity: null; readonly stage: null }
+);
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 500 count, and returns
+ *  in order each thing done here by which an instance's stages come to read otherwise, once for each act that changed
+ *  something; and `next`, the position to read after: the one given where nothing followed. What was done before there
+ *  was a feed is not told: who begins to follow it reads the instances first (`instancesFor`), then what comes after.
+ *
+ *  Nothing else that moves a reading is told here: not what `substrate/time` tells of an event placed, its day, its
+ *  being canceled or put off, or that it was merged; not a connection's letter, nor what became of a document in the
+ *  record; not the local calendar or a norm's force; and not that a day passed. Nor is a decision on a question told,
+ *  which moves no stage. Internal: it names no item, applies no sight, and is for packages alone, never for a caller. */
+// canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
+export const stagesChangedAfter: (
+  calendar: Calendar,
+  after: StagePosition | null,
+  limit: number,
+) => { readonly changes: readonly StageChanged[]; readonly next: StagePosition | null } = stagesChangedAfterImpl;
 
 /** Takes the handle, and answers the name `kernel/dimension` gave calendar's one relationship kind, `placed_in_stage`:
  *  from an item standing in a stage (the head's rule "an item in a stage") to the entity its instance follows, graded

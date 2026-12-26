@@ -318,19 +318,21 @@ export type RegistrationRefused = "registration_refused";
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:aqe6nw — What a consumer costs a team
 export type ProjectsConsumer =
-  /** Reads what moved on steps, on what questions wait for and on watched sources (`stepsChangedAfter`,
-   *  `questionsChangedAfter`, `newsAfter`), and keeps for each project only when its work went quiet, and which news is
-   *  still to be told. What stands is worked out again at each reading, never taken from here. Once a day it clears a
-   *  flag on a project's work under which a purge left nothing that anybody could look at. */
+  /** Reads what moved on steps, on what questions wait for, on watched sources and in the stages of flows
+   *  (`stepsChangedAfter`, `questionsChangedAfter`, `newsAfter`, `stagesChangedAfter`), and keeps for each project only
+   *  when its work went quiet, which news is still to be told, and that its gaps are to be worked out again. What
+   *  stands is worked out again at each reading, never taken from here. Once a day it clears a flag on a project's work
+   *  under which a purge left nothing that anybody could look at. */
   // canon:p9sry9 — When the work goes quiet, the system shows once where the evidence stands against the condition
   // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
   | "project-moves"
-  /** Works out each project's gaps again when its objective, its condition or a question that this reads moved, and once
-   *  a day besides, by which alone it meets what changed in a flow (what is placed there, an amount, a relation), since
-   *  no feed tells of a stage. What the four readers below answer may be a day behind for that. It keeps them for
-   *  the order of work (`openGapReader`), with the documents they were read from (`restingReader`), and as dated
-   *  measurements (`measurements`); and whom a relation leads its amounts to (`concernsReader`). No answer about
-   *  progress is taken from what it keeps. */
+  /** Works out each project's gaps again when its objective, its condition, a question that this reads or a stage of an
+   *  instance that it reads moved, by what is placed there, taken out or discharged, or by its flow declared anew; and
+   *  once a day besides, by which alone it meets a day gone by, and what changed in how an item placed stands (its day,
+   *  its letter), in the local calendar, in an amount or in a relation. For those alone may what the four readers below
+   *  answer be a day behind. It keeps them for the order of work (`openGapReader`), with the documents they were read
+   *  from (`restingReader`), and as dated measurements (`measurements`); and whom a relation leads its amounts to
+   *  (`concernsReader`). No answer about progress is taken from what it keeps. */
   // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
   // canon:9543p5 — Progress toward the condition is computed from the record, never reported by a member
   | "project-gaps"
