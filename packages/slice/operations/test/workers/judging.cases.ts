@@ -204,6 +204,43 @@ export const Cases = casesObject({
     },
   // canon:e395cv — An information item's source status
   // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+  "a second change is anew though the first was told only after its source had served the document again": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const address = `${SITE}/notice/`;
+    const serveAt = (hour: string, nonce: string) =>
+      w.pages.set(address, { type: "text/html", body: notice(hour, nonce) });
+    const document = await w.fetched("ann", address, notice("six", "a81"), "text/html");
+    const [tips, hush] = [await watchOf(w, "ann", document, TIPS), await watchOf(w, "sam", document, HUSH)];
+    await w.settle();
+    const finding = await w.finding(document);
+    const pending = async (watch: string, who: CallerName) => (await looks(w, who, watch))[0]?.found.found;
+    w.here.scanning = false;
+    serveAt("nine", "a81");
+    await look(w, tips.watch);
+    w.here.scanning = true;
+    w.here.unscanned = w.sha256(notice("six", "b92"));
+    serveAt("six", "b92");
+    await look(w, hush.watch, "sam");
+    for (let tries = 0; tries < 12 && (await pending(tips.watch, "ann")) === "waiting"; tries++)
+      await w.pass(10 * MINUTE);
+    assert.deepEqual([await pending(tips.watch, "ann"), await pending(hush.watch, "sam")], ["changed", "waiting"]);
+    const first = (await source(w, document))?.since ?? "";
+    serveAt("nine", "a81");
+    await look(w, tips.watch);
+    w.here.unscanned = null;
+    await w.pass(8 * HOUR);
+    await w.pass(8 * HOUR);
+    assert.equal(await eventsOn(w, finding), 1);
+    await look(w, hush.watch, "sam");
+    assert.equal(await eventsOn(w, finding), 2);
+    assert.ok(((await source(w, document))?.since ?? "") > first);
+  },
+
+  // canon:e395cv — An information item's source status
+  // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
   "a change whose look waited until its source was gone is told, the document stays removed, and that is told once":
     async (state, env) => {
       const w = await world(state, env);

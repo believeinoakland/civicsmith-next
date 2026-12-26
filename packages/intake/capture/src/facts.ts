@@ -128,26 +128,36 @@ export const stateContentHash: typeof C.stateContentHash = (capturing, open, ctx
   return accept(true);
 };
 
+type SourceFound = Parameters<typeof C.recordSourceStatus>[6];
+
+/** Who told a change or a removal of a document's source, and when the source showed it to each. */
+const tellings = (tx: Transaction, document: string, told: string, over: 0 | 1) =>
+  runIn(
+    tx,
+    sql`SELECT teller, found_at FROM ${SOURCE_TOLD} WHERE document = ${document} AND told = ${told} AND is_over <= ${over}`,
+  );
+
+/** Whether what a call found is another change or removal than the same one found at an instant. */
+const isAnewSince = (found: SourceFound, last: unknown): boolean => found?.isAnew?.(String(last) as Instant) === true;
+
 /** Whether a change or a removal that a call tells of was told already, by another package and not by this one, whose
  *  second is another by its own account; and keeps that it was told. */
 function wasTold(
   tx: Transaction,
   document: string,
-  { told, isOver }: { readonly told: string; readonly isOver: boolean },
-  found: Parameters<typeof C.recordSourceStatus>[6],
+  { told, isOver, now }: { readonly told: string; readonly isOver: boolean; readonly now: Instant },
+  found: SourceFound,
 ): boolean {
   const over = isOver ? 1 : 0;
-  const by = runIn(
-    tx,
-    sql`SELECT teller FROM ${SOURCE_TOLD} WHERE document = ${document} AND told = ${told} AND is_over <= ${over}`,
-  );
+  const by = tellings(tx, document, told, over);
   const teller = found?.by ?? "";
-  const isKnown = teller !== "" && found?.isAnew !== true && by.length > 0 && !by.some((one) => one.teller === teller);
+  const isKnown =
+    teller !== "" && !by.some((one) => one.teller === teller) && by.some((one) => !isAnewSince(found, one.found_at));
   if (!isKnown)
     runIn(tx, sql`DELETE FROM ${SOURCE_TOLD} WHERE document = ${document} AND told = ${told} AND is_over = ${over}`);
   runIn(
     tx,
-    sql`INSERT INTO ${SOURCE_TOLD} (document, told, teller, is_over) VALUES (${document}, ${told}, ${teller}, ${over})`,
+    sql`INSERT INTO ${SOURCE_TOLD} (document, told, teller, is_over, found_at) VALUES (${document}, ${told}, ${teller}, ${over}, ${found?.at ?? now})`,
   );
   return isKnown;
 }
@@ -168,14 +178,16 @@ export const recordSourceStatus: typeof C.recordSourceStatus = (
   const row = documentRow(state, document);
   if (row === null || !seesDocument(state, ctx, document)) return refuse("document_unknown");
   const tx = state.join(open);
+  const now = state.instant();
   const version = status === "modified" && found?.served !== undefined ? sha256(found.served) : null;
+  const told = status === "removed" ? status : version;
   // A call that only flags tells of something older than how the source stands, which therefore ends nothing.
   if (only !== "flag") {
-    const now = state.instant();
+    const stood = told === null ? [] : tellings(tx, document, told, 0).map((one) => one.found_at);
     const isSame =
       status === row.source_status &&
-      found?.isAnew !== true &&
-      (status !== "modified" || (version !== null && version === row.source_served));
+      (status !== "modified" || (version !== null && version === row.source_served)) &&
+      (stood.length === 0 ? [row.source_at] : stood).some((last) => !isAnewSince(found, last));
     runIn(
       tx,
       sql`UPDATE ${DOCUMENT} SET source_status = ${status}, source_at = ${now}, source_since = ${isSame ? textOrNull(row.source_since) : now}, source_served = ${version} WHERE document = ${document}`,
@@ -188,11 +200,10 @@ export const recordSourceStatus: typeof C.recordSourceStatus = (
       );
     putChanged(tx, document);
   }
-  const told = status === "removed" ? status : version;
   if (only === "status" || (status !== "modified" && status !== "removed")) return accept({ flagged: [] });
   // One that only flags is over by now, but for a version since which the source showed no more than a shell.
   const isOver = only === "flag" && (status === "removed" || row.source_status !== "unwatchable");
-  if (told !== null && wasTold(tx, document, { told, isOver }, found)) return accept({ flagged: [] });
+  if (told !== null && wasTold(tx, document, { told, isOver, now }, found)) return accept({ flagged: [] });
   const reached = cascade(state.given.record, tx, ctx, { cause: "source_status", source: document });
   if (!reached.ok) throw new TypeError(`capture: a document was no source of an event (${reached.code})`);
   return accept({ flagged: reached.value.flagged });

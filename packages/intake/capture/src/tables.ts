@@ -50,12 +50,13 @@ export const DOCUMENT = table(
 
 /** Which changes and removals of a document's source were told, and by which packages, so that one that two of them find
  *  flags once. `told` is `removed`, or the digest of the version served instead, as `source_served` has it. `teller` is
- *  the name that a package gives itself, empty for one that gave none. The versions go once the source is told to stand
- *  unchanged or to be gone, and the removal once it is told to serve anything: the same is then a change anew. `is_over`
- *  marks one told when it was over already, which says nothing of the same found later. */
+ *  the name that a package gives itself, empty for one that gave none, and `found_at` when the source showed it.
+ *  The versions go once the source is told to stand unchanged or to be gone, and the removal once it is told to serve
+ *  anything: the same is then a change anew. `is_over` marks one told when it was over already, which says nothing of
+ *  the same found later. */
 // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
 export const SOURCE_TOLD = table("source_told", (t) => [
-  sql`CREATE TABLE ${t} (document TEXT NOT NULL, told TEXT NOT NULL, teller TEXT NOT NULL, is_over INTEGER NOT NULL, PRIMARY KEY (document, told, teller, is_over))`,
+  sql`CREATE TABLE ${t} (document TEXT NOT NULL, told TEXT NOT NULL, teller TEXT NOT NULL, is_over INTEGER NOT NULL, found_at TEXT NOT NULL, PRIMARY KEY (document, told, teller, is_over))`,
 ]);
 
 /** Every arrival of a document that is held, in the order they came. An arrival that is cut back is written anew under

@@ -23,7 +23,7 @@ import { PACKAGE_NAME } from "./names.ts";
 import { type Asking, heldAsking } from "./sight.ts";
 import { type OperationsState, plan, runIn, setReached } from "./state.ts";
 import { ADDRESS, LOOK, NEWS, SOURCE } from "./tables.ts";
-import { bit, isSet, msOf, nextCheck, numberOrNull, textOrNull, written } from "./values.ts";
+import { at, bit, isSet, msOf, nextCheck, numberOrNull, textOrNull, written } from "./values.ts";
 
 /** A judgment of a document a look met: what was found, and whether either version was drawn by a browser. */
 export type Judged = { readonly found: Found; readonly rendered: boolean };
@@ -222,7 +222,7 @@ const stand = (
   document: string,
   status: SourceStatus["status"],
   only?: "status" | "flag",
-  found?: { readonly served: string | null; readonly isAnew: boolean },
+  found?: { readonly served: string | null; readonly at: Instant; readonly isAnew: (last: Instant) => boolean },
 ): void =>
   void recordSourceStatus(
     state.given.capturing,
@@ -233,6 +233,7 @@ const stand = (
     only,
     found && {
       by: PACKAGE_NAME,
+      at: found.at,
       isAnew: found.isAnew,
       ...(found.served !== null && { served: found.served as Id<string> }),
     },
@@ -365,8 +366,8 @@ function writeSource(
       if (one === null) continue;
       const source = heldAs(one)?.source ?? null;
       const isOtherwise = source !== null && source.status !== status;
-      const isAnew = source?.status === status && standsOtherwise(state, look, found, one, msOf(source.at));
-      const finding = { served: document, isAnew };
+      const isAnew = (last: Instant) => standsOtherwise(state, look, found, one, msOf(last));
+      const finding = { served: document, at: at(servedAt(look)), isAnew };
       const isLate = isOvertaken(state, look, one, status);
       if ((flagged || isOtherwise) && !isDocumentTold(state, look, found, one)) {
         stand(state, tx, ctx, one, status, isLate ? "flag" : undefined, finding);
