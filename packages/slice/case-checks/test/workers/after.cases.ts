@@ -4,7 +4,15 @@ import assert from "node:assert/strict";
 import { recordGiver } from "@civicsmith/intake-sources";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
-import { sql, transact } from "@civicsmith/kernel-store";
+import {
+  bindPackage,
+  declareTable as declareStored,
+  openStore,
+  parseStoreName,
+  projectStore,
+  sql,
+  transact,
+} from "@civicsmith/kernel-store";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import { bytesOf, readyEvidence } from "@civicsmith/slice-case-evidence";
 import { expungeFromQuestion } from "@civicsmith/slice-citing";
@@ -24,8 +32,9 @@ import { publicationOf, publishedFamilyOf } from "@civicsmith/world/slice-public
 import { held, publishCase } from "@civicsmith/world-published/publishers";
 import * as C from "../../contract.ts";
 import { composerOf } from "../../src/composer.ts";
-import { runIn, type State } from "../../src/state.ts";
-import { TABLES } from "../../src/tables.ts";
+import { standingOf } from "../../src/standing.ts";
+import { runIn, State } from "../../src/state.ts";
+import { ACKNOWLEDGED, ACKNOWLEDGED_SALT, TABLES } from "../../src/tables.ts";
 import { calculated, column, composed, drafted, finding, judged, kept, pause, wants, worded } from "./support.ts";
 import { checksOf, evidenceOf, NOTHING_DETERMINED, slotsOf, world } from "./world.ts";
 
@@ -353,5 +362,32 @@ export const Cases = casesObject({
         worked.map((one) => one.draft),
         [draft],
       );
+    },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  "an acknowledgment kept before its word had a table of its own is held, without that word, and is asked for again":
+    async (state) => {
+      const steady = { fill: (into: Uint8Array) => void crypto.getRandomValues(into) };
+      const opened = () => value(openStore(state.storage, value(parseStoreName("team")), { now: () => 0 }, steady));
+      const { migrations } = ACKNOWLEDGED;
+      const first = value(declareStored({ ...ACKNOWLEDGED, migrations: migrations.slice(0, 1) } as never));
+      const tables = [first, ...TABLES.filter((one) => one !== ACKNOWLEDGED && one !== ACKNOWLEDGED_SALT)];
+      const before = value(bindPackage(opened(), { ...C.CASE_CHECKS_PACKAGE, tables }));
+      const by = { producedBy: { component: C.CASE_CHECKS_PACKAGE.name, version: "1" }, actor: "ann" as never };
+      transact(projectStore(before, project), by, (tx) => {
+        runIn(
+          tx,
+          sql`INSERT INTO ${first} (project, act, draft, kind, thing, finding, salt, stood, by_actor, at, gone) VALUES (${TIPS}, 1, 'd', 'own_matter', '', '', 's', 'x', 'ann', '2026-12-26T00:00:00.000Z', 0)`,
+        );
+        return { ok: true, value: true } as const;
+      });
+      const store = value(bindPackage(opened(), C.CASE_CHECKS_PACKAGE));
+      const now = new State({ store } as never);
+      const of = { kind: "own_matter", thing: "", finding: "" } as const;
+      assert.equal(
+        now.rows(project, sql`SELECT * FROM ${ACKNOWLEDGED}`).some((row) => "salt" in row),
+        false,
+      );
+      assert.deepEqual(standingOf(now, project, "d", of, { stood: "x" as never }), { is: "moved" });
     },
 });

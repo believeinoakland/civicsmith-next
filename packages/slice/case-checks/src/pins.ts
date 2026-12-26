@@ -26,7 +26,7 @@ export type FindingPin = {
   readonly key: string;
   readonly opens: Opens;
   readonly origins: string | null;
-  /** The office that it is a finding against, `null` for none. */
+  /** The office that it is a finding against, as it is read (`offices`), `null` for none. */
   readonly office: string | null;
 };
 export type MaterialPin = {
@@ -93,6 +93,9 @@ export type Pins = {
     readonly target: Extract<LegTarget, { readonly kind: "derived_connection" | "occurrence" }>;
     readonly mark: Sha256Hex | null;
   }[];
+  /** Each body or office it names from the record, with the one read in its place (`readAs` of `making.ts`): itself,
+   *  but for an office that an administrator corrected. */
+  readonly offices: readonly { readonly named: string; readonly read: string }[];
   /** Each standard it states, and each that makes one of them bind. */
   readonly norms: readonly string[];
   /** The bias sets it states, in force or not. */

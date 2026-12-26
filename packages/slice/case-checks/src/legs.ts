@@ -15,8 +15,9 @@ import type { Making } from "./making.ts";
 import { asCarried } from "./quoted.ts";
 
 type Of<K extends LegTarget["kind"]> = Extract<LegTarget, { readonly kind: K }>;
-/** Where a leg stands: its finding's question, and its place there, from 0. */
-export type At = { readonly question: Id<"INQ">; readonly leg: number };
+/** Where a leg stands: its finding's question, and its place there, from 0; and the office that finding is against,
+ *  `null` for none. */
+export type At = { readonly question: Id<"INQ">; readonly leg: number; readonly office: string | null };
 type Rests = LegRests | null;
 
 /** The edition of ours that has a finding, at the edition named; `null` where none is held. */

@@ -10,6 +10,7 @@ import { readQuestion } from "@civicsmith/slice-question-reading";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { holdPortion } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_PACKAGE } from "@civicsmith/substrate-obligations";
+import { correctOffice } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { capture } from "@civicsmith/world/intake-capture";
@@ -19,6 +20,7 @@ import { publicationOf } from "@civicsmith/world/slice-publication";
 import { joiningOf } from "@civicsmith/world-stances";
 import * as C from "../../contract.ts";
 import { composerOf } from "../../src/composer.ts";
+import { namedWithoutBasis } from "../../src/persons.ts";
 import type { State } from "../../src/state.ts";
 import {
   calculated,
@@ -30,6 +32,7 @@ import {
   kept,
   normIn,
   normOf,
+  pause,
   sheet,
   standard,
   wants,
@@ -48,6 +51,7 @@ async function answered(w: World, question: string, againstOffice: object) {
     ...{ project: TIPS, question, version: "first", ...said, againstOffice, was: stance.act },
   } as never);
   await w.settle();
+  await pause();
   await w.pass(SECOND);
   return made.stance;
 }
@@ -66,7 +70,10 @@ async function findingOn(w: World) {
   const [did = "", duty = ""] = basis.legs.map(({ leg }) => leg as string);
   const draft = await drafted(w, [question], [document, code]);
   const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
-  const made = () => composed(w, draft, { as }, "ann", worded(question));
+  const made = async () => {
+    await pause();
+    return composed(w, draft, { as }, "ann", worded(question));
+  };
   return { port, question, did, duty, made };
 }
 
@@ -109,6 +116,9 @@ export const Cases = casesObject({
         concerns.map(({ entity }) => entity),
         [port],
       );
+      const measured = (of: C.CaseComposed) =>
+        of.evidence.facts.chain?.[0]?.legs.flatMap((leg) => ("standard" in leg ? [leg.standard.binding.body] : []));
+      assert.deepEqual(measured(first), ["Port Office"], "the question is about nobody");
       assert.ok(!faults.some(({ check }) => check === "office_finding_unsupported" || check === "finding_moved"));
 
       const stance = await answered(w, question, {
@@ -128,6 +138,19 @@ export const Cases = casesObject({
       assert.deepEqual(C.whatMoved(checksOf(w), before, null).causes, ["finding_moved"]);
       assert.ok((await judged(w, before)).faults.some(({ check, leg }) => check === "finding_moved" && leg === null));
 
+      const right = await office(w, "Harbor Office");
+      const was = kept(second);
+      assert.deepEqual(C.whatMoved(checksOf(w), was, null).causes, []);
+      await w.done("ann", correctOffice, { office: port, to: right });
+      assert.deepEqual(C.whatMoved(checksOf(w), was, null).findings, [question]);
+      const corrected = await made();
+      assert.equal(corrected.evidence.facts.chain?.[0]?.againstOffice?.office, "Harbor Office");
+      assert.deepEqual(measured(corrected), ["Harbor Office"]);
+      assert.deepEqual(
+        (await judged(w, corrected)).concerns.map(({ entity }) => entity),
+        [right],
+      );
+
       const act = stance.conclusion?.act ?? assert.fail("not concluded");
       const ground = { ground: "unlawful_to_hold" } as const;
       value(
@@ -144,8 +167,12 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
-      const paid = await sheet(w, "paid.csv", [column("vendor")], ["V-1", "V-2"], true);
-      const steps = [{ as: "count", op: "count", from: "paid" }];
+      const paid = await sheet(w, "paid.csv", [column("vendor"), column("fund")], ["V-1,A", "V-2,A", "V-3,"], true);
+      const where = [{ field: "fund", test: "eq", value: "A" }];
+      const steps = [
+        { as: "of", op: "select", from: "paid", where },
+        { as: "count", op: "count", from: "of" },
+      ];
       const calculation = await calculated(w, {
         inputs: [{ name: "paid", ref: paid.ref }],
         recipe: { method: "bio-calc/2", inputs: [{ name: "paid", kind: "table" }], steps, output: "count" },
@@ -164,8 +191,42 @@ export const Cases = casesObject({
       const against = made.evidence.facts.chain?.[0]?.againstOffice ?? assert.fail(wants(made).join());
       const says = against.condition.says.split("\n\n");
       assert.match(says[0] ?? "", /^The document ".+", as a whole\.$/);
-      assert.deepEqual(says.slice(1), ["How many were paid? 2", "The pier went unseen"]);
+      assert.deepEqual(says.slice(1), [
+        "How many were paid? 2. 1 row could not be counted, and is set apart.",
+        "The pier went unseen",
+      ]);
     },
+
+  // canon:0pq0q9 — The check covers every place a case names someone
+  // canon:jvqnp3 — "Never name an individual except in official role" binds only Civicsmith's own voice and published surfaces
+  "a person named in a side of a finding against an office is looked for but where the words are a document's": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { port, question, did, duty, made } = await findingOn(w);
+    await w.done("ann", createEntity, { kind: "person", label: "Lena Ortiz", aliases: [] });
+    const none = { cause: null, effect: null, action: "Inspect the pier." };
+    await answered(w, question, { against: true, office: port, duty: [duty], did: [did], ...none });
+    const { document } = await made();
+    const [one] = document?.chain ?? [];
+    if (document === null || one?.againstOffice == null) assert.fail("it is not stated");
+    const { againstOffice } = one;
+    const [leg, rule] = one.legs;
+    if (leg === undefined || !("passages" in leg) || rule === undefined) assert.fail("it rests on no passage");
+    const quoted = "Lena Ortiz signed it.";
+    const legs = [{ ...leg, passages: leg.passages.map((passage) => ({ ...passage, quoted })) }, rule];
+    const ctx = await w.as("ann");
+    const named = (says: string) => {
+      const condition = { ...againstOffice.condition, says };
+      const chain = [{ ...one, legs, againstOffice: { ...againstOffice, condition } }];
+      const found = namedWithoutBasis(checksOf(w) as unknown as State, ctx, { ...document, chain } as never);
+      return found.map(({ name }) => name);
+    };
+    assert.deepEqual(named(quoted), []);
+    // As the claim of a finding of another team, or a title, stands beside it.
+    assert.deepEqual(named(`${quoted}\n\nLena Ortiz let the pier rot.`), ["Lena Ortiz"]);
+  },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
@@ -207,7 +268,10 @@ export const Cases = casesObject({
       });
       assert.deepEqual(shown(), [true, true]);
 
+      const taken = value(await composer.compose(await w.as("ann"), (await composed(w, draft)).asked.draft));
+      assert.equal(composer.stands(taken.rests), true);
       await normIn(w, document, standard());
+      assert.equal(composer.stands(taken.rests), false, "what it was taken from is held to its passages since");
       assert.deepEqual(await told(), { asked: ["Rule 4"], notices: [other], places: ["finding", "look", null] });
       assert.deepEqual(shown(), [false, false]);
 

@@ -1,6 +1,6 @@
 // The words a case gives in its own voice for what the record holds as a code: they are values of the document, in
 // English as all of it is, and are signed with it. Each says what the record holds and no more; none names anybody.
-import type { Figure } from "@civicsmith/found-calc";
+import type { Figure, UndeterminedCode } from "@civicsmith/found-calc";
 import type { Receipt } from "@civicsmith/kernel-provenance";
 import type { StandardAccess } from "@civicsmith/slice-case-facts";
 import type { WordsAbsent } from "@civicsmith/slice-content";
@@ -201,9 +201,45 @@ export const ANSWERS = {
   lower: "It is lower.",
   equal: "It is equal.",
   higher: "It is higher.",
-  undetermined: "That is undetermined.",
+  undetermined: (why: UndeterminedCode) => `That is undetermined: ${UNDETERMINED[why]}.`,
   workbook: "What the cells of its workbook give is stated with the calculation.",
   rows: (rows: number) => `A table of ${rows} ${rows === 1 ? "row" : "rows"}.`,
+} as const;
+/** Why a calculation came to nothing that can be told. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const UNDETERMINED: Readonly<Record<UndeterminedCode, string>> = {
+  division_by_zero: "it would be divided by zero",
+  divisor_spans_zero: "it would be divided by what may be zero",
+  approximate_unsettled: "an approximate figure doesn't settle it",
+  readings_overlap: "the two figures may be the same",
+  cell_empty: "a cell it needs is empty",
+  cell_mistyped: "a cell it needs can't be read as what its column holds",
+  locale_ambiguous: "a number it needs can be read in two ways",
+  condition_undecided: "whether a row counts can't be told",
+  range_unordered: "a range it needs can't be put in order",
+  time_undetermined: "its dates can't be counted or compared",
+  resolver_absent: "nothing tells which identifiers are the same",
+  identifier_unresolved: "an identifier it needs isn't known",
+  crosswalk_unmatched: "something it needs has no counterpart in the list it goes by",
+  total_undetermined: "a part of the total is undetermined",
+  input_undetermined: "something it is worked out from is undetermined",
+};
+/** What qualifies what a calculation came to, said after it. */
+// canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+export const QUALIFIED = {
+  undetermined: (rows: number) =>
+    rows === 1
+      ? "1 row could not be counted, and is set apart."
+      : `${rows} rows could not be counted, and are set apart.`,
+  outOfView: (inputs: number) =>
+    inputs === 1 ? "1 thing it was given is out of view." : `${inputs} things it was given are out of view.`,
+  withdrawn: (facts: number) =>
+    facts === 1
+      ? "1 amount it was given was withdrawn, and isn't counted."
+      : `${facts} amounts it was given were withdrawn, and aren't counted.`,
+  transfers: "It includes transfers between funds.",
+  moreCells: "Its workbook has other results too, which aren't stated.",
+  unread: "Not all that its workbook works out could be read.",
 } as const;
 /** A figure in digits, with what it is counted in. */
 export function figureSaid(figure: Figure): string {

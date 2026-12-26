@@ -14,7 +14,7 @@ import { calculationForCase } from "@civicsmith/substrate-analysis";
 import { labelOf, titleOf } from "./cited.ts";
 import { editionWith } from "./legs.ts";
 import type { Making } from "./making.ts";
-import { ANSWERS, AS_A_WHOLE, DUE, DUTY_OF, figureSaid } from "./said.ts";
+import { ANSWERS, AS_A_WHOLE, DUE, DUTY_OF, figureSaid, QUALIFIED } from "./said.ts";
 
 type StanceRead = Extract<Awaited<ReturnType<typeof stanceOf>>, { readonly ok: true }>["value"];
 type Yes<W> = Extract<OfficeAnswer<W>, { readonly against: true }>;
@@ -63,7 +63,7 @@ export async function officeAnswered(
   const isGone = action === null || cause?.says === null || effect?.says === null;
   const places = [...duty, ...did, ...(cause?.legs ?? []), ...(effect?.legs ?? [])];
   if (isGone || places.includes(-1)) return owed();
-  return { office: kept.office, duty, did, cause, effect, action } as Against;
+  return { office: making.readAs(kept.office), duty, did, cause, effect, action } as Against;
 }
 /** A text as its keeper gives it: bare, or with whether its words are gone. */
 type Said = string | { readonly words: string | null };
@@ -137,20 +137,31 @@ function occurrenceSaid({ duty, owedBy, owedTo, due }: CitedOccurrence): string 
   const day = due === null ? null : (due as { readonly value: string }).value;
   return `${DUTY_OF.duty(owedBy, duty)}${DUE(owedTo, day)}`;
 }
-/** A calculation by its question and what it came to. What a workbook's cells give stands with the calculation. */
+/** A calculation by its question, what it came to and what qualifies that. What a workbook's cells give stands with the
+ *  calculation, but where one alone gives a result. */
+// canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+// canon:8ghvb1 — Undetermined is a first-class answer
 function calculationSaid(making: Making, id: Id<"CALC">): string | null {
   const read = calculationForCase(making.state.given.analysis, making.ctx, id);
   if (!read.ok) return null;
   const { calculation, workbook } = read.value;
-  const { value } = calculation.results;
+  const { value, apart, transfersBetweenFunds } = calculation.results;
   const cells = workbook?.results.cells ?? [];
   const came = () => {
     if (workbook !== null) return cells.length === 1 ? String(cells[0]?.value) : ANSWERS.workbook;
     if ("figure" in value) return figureSaid(value.figure);
     if ("rows" in value) return ANSWERS.rows(value.rows);
-    return "comparison" in value ? ANSWERS[value.comparison] : ANSWERS.undetermined;
+    return "comparison" in value ? ANSWERS[value.comparison] : ANSWERS.undetermined(value.undetermined.why);
   };
-  return `${calculation.question} ${came()}`;
+  const qualified = (["undetermined", "outOfView", "withdrawn"] as const).flatMap((one) =>
+    apart[one] > 0 ? [QUALIFIED[one](apart[one])] : [],
+  );
+  if (transfersBetweenFunds) qualified.push(QUALIFIED.transfers);
+  if (workbook !== null && workbook.results.more + workbook.results.untold > 0) qualified.push(QUALIFIED.moreCells);
+  if (workbook?.results.allRead === false) qualified.push(QUALIFIED.unread);
+  const said = `${calculation.question} ${came()}`;
+  // A figure ends in no mark of its own, which parts it from what is said after it.
+  return qualified.length === 0 ? said : `${said.replace(/[^.]$/, "$&.")} ${qualified.join(" ")}`;
 }
 type Imported = Extract<CaseLeg["target"], { readonly kind: "imported_finding" }>;
 async function importedClaim(making: Making, { imported, edition, finding }: Imported): Promise<string | null> {

@@ -152,6 +152,7 @@ function looksNamed(making: Making, chain: NonNullable<ChainMade["chain"]>): rea
       if (!leftOut.includes(cite.look)) leftOut.push(cite.look);
       continue;
     }
+    for (const document of readFrom(read.value)) making.lookedIn.add(document);
     making.places.set(citeKey(cite), { to: "look", item: looks.length });
     const { level, state, at, lastSeen } = read.value;
     looks.push({ level, asked, outcome: FOUND[state], at: making.moment(lastSeen ?? at) });
@@ -161,19 +162,20 @@ function looksNamed(making: Making, chain: NonNullable<ChainMade["chain"]>): rea
 /** Whether what was looked for is words of a text not known to be free: a reference, as its document writes it, but where
  *  a passage of that document that a finding rests on says the same; or whom such a document names, where the search
  *  was a reading of it. An address isn't the text. */
-function isKeptBack(
-  making: Making,
-  chain: NonNullable<ChainMade["chain"]>,
-  { subject, authority }: Pick<LookRead, "subject" | "authority">,
-  asked: string,
-): boolean {
+function isKeptBack(making: Making, chain: NonNullable<ChainMade["chain"]>, look: LookIn, asked: string): boolean {
   const tells = (document: Id<string>) =>
     making.travelling.get(document)?.as === "passages_only" || tellsUnfree(making.state, document);
-  if (subject.kind === "reference")
-    return tells(subject.document) && !isRelied(chain, making.stated(subject.document)?.stated, asked);
-  if (subject.kind !== "entity") return false;
-  if (authority.kind === "extraction") return tells(authority.document);
-  return authority.kind === "derivation" && authority.from.some(tells);
+  const { subject } = look;
+  const isSaid = subject.kind === "reference" && isRelied(chain, making.stated(subject.document)?.stated, asked);
+  return !isSaid && readFrom(look).some(tells);
+}
+type LookIn = Pick<LookRead, "subject" | "authority">;
+/** The documents whose words a search gives: that of a reference; and of somebody, those they were read out of. */
+function readFrom({ subject, authority }: LookIn): readonly Id<string>[] {
+  if (subject.kind === "reference") return [subject.document];
+  if (subject.kind !== "entity") return [];
+  if (authority.kind === "extraction") return [authority.document];
+  return authority.kind === "derivation" ? authority.from : [];
 }
 const isRelied = (chain: NonNullable<ChainMade["chain"]>, stated: unknown, words: string): boolean =>
   chain.some(({ legs }) =>

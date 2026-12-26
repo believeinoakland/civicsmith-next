@@ -66,9 +66,10 @@ function statedAll(making: Making, documents: readonly string[]): readonly Sha25
   }
   return [...stated];
 }
-/** What the registry calls a body, a person or a thing; `null` for one the call may not see. */
+/** What the registry calls a body, a person or a thing, and an office that was corrected by the one it really is; `null`
+ *  for one the call may not see. */
 export const labelOf = (making: Making, id: string): string | null => {
-  const read = entityOf(making.state.given.entities, making.ctx, id);
+  const read = entityOf(making.state.given.entities, making.ctx, making.readAs(id));
   return read.ok ? read.value.label : null;
 };
 
@@ -111,7 +112,7 @@ export async function standardStated(
   const madeBy = "name" in issuer ? issuer.name : labelOf(making, issuer.entity);
   const heldIn = statedAll(making, documents);
   const text = portionWords(making, norm, portion, at);
-  const binding = bindingStated(making, id, at.question);
+  const binding = bindingStated(making, id, at);
   if (madeBy === null || heldIn === null || text === undefined || binding === null) return null;
   return {
     title: detail === null ? citation : `${detail.designation}, ${detail.edition}`,
@@ -153,17 +154,20 @@ const passageOf = ({ stated }: Stated, extent: Extent, quoted: string): CitedPas
   address: contentAddress(stated, extent, null, sha256),
 });
 
-/** Whether a standard binds the body measured against it, on the day the case is prepared. The body is the one the
- *  question is about, where it is about one alone: nothing else in the record says which one a leg measures. */
+/** Whether a standard binds the body measured against it, on the day the case is prepared. The body is the office that the
+ *  finding is against; of a finding against none, the one the question is about, where it is about one alone: nothing
+ *  else in the record says which one a leg measures. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:8ghvb1 — Undetermined is a first-class answer
-function bindingStated(making: Making, norm: Of<"standard">["norm"], question: Id<"INQ">): StandardBinding | null {
+function bindingStated(making: Making, norm: Of<"standard">["norm"], { question, office }: At): StandardBinding | null {
   const { given } = making.state;
   const asked = questionOf(given.inquiries, making.ctx, question);
   if (!asked.ok) return null;
-  const bodies = asked.value.about.flatMap((subject) => {
-    const read = "entity" in subject ? entityOf(given.entities, making.ctx, subject.entity) : null;
-    return read?.ok && BODIES.has(read.value.kind) ? [read.value] : [];
+  const about = asked.value.about.flatMap((subject) => ("entity" in subject ? [subject.entity as string] : []));
+  const measured = new Set((office === null ? about : [office]).map((one) => making.readAs(one)));
+  const bodies = [...measured].flatMap((one) => {
+    const read = entityOf(given.entities, making.ctx, one);
+    return read.ok && BODIES.has(read.value.kind) ? [read.value] : [];
   });
   const [body] = bodies;
   if (body === undefined || bodies.length > 1) return { answer: "undetermined", ...BODY_UNTOLD };
@@ -312,7 +316,7 @@ function eventSaid(making: Making, id: string): { readonly words: string; readon
   const when = dateGiven(event) as { readonly value: string; readonly precision: string } | null;
   const day = when === null ? UNDATED : ` of ${when.precision === "edtf" ? when.value : when.value.slice(0, 10)}`;
   const bodies = event.concerns.flatMap((one) => {
-    const read = entityOf(making.state.given.entities, making.ctx, one);
+    const read = entityOf(making.state.given.entities, making.ctx, making.readAs(one));
     return read.ok && BODIES.has(read.value.kind) ? [read.value.label] : [];
   });
   const concerning = bodies.length === 0 ? "" : `, concerning ${bodies.join(", ")}`;

@@ -18,6 +18,8 @@ import {
 } from "@civicsmith/slice-case-evidence";
 import type { AcceptedWork, CaseMoment, Credit, Travels } from "@civicsmith/slice-case-facts";
 import type { EvidencePart, MissingToldTo } from "@civicsmith/slice-review-copies";
+import type { EntityId } from "@civicsmith/substrate-entities";
+import { officeReadAs } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import type { MaterialPin, Pins } from "./pins.ts";
 import { opensOf } from "./seen.ts";
@@ -67,6 +69,7 @@ type Resting = Pick<
   | "acknowledged"
   | "calculations"
   | "derived"
+  | "offices"
   | "norms"
   | "sets"
   | "rows"
@@ -106,6 +109,7 @@ export class Making {
     acknowledged: [],
     calculations: [],
     derived: [],
+    offices: [],
     norms: [],
     sets: [],
     rows: [],
@@ -149,6 +153,8 @@ export class Making {
   readonly standards = new Map<string, Extract<Travels, { readonly as: "passages_only" }>>();
   /** What the files in each document are held as, and the archive that would travel with it, with the same (`pins.ts`). */
   readonly archives = new Map<string, Pick<MaterialPin, "inside" | "archive">>();
+  /** The documents whose words the searches stated give (`searched.ts`). */
+  readonly lookedIn = new Set<string>();
   readonly #credits = new Map<string, { readonly of: ContributionIn; readonly held: CreditHeld | null }>();
   readonly project: Id<string>;
   readonly state: State;
@@ -205,6 +211,15 @@ export class Making {
     return one === undefined || one.is === "unseen" || one.is === "gone" || one.is === "unread"
       ? null
       : (one as Stated);
+  }
+
+  /** An entity to name or to go by in the place of one that the record names: an office that was corrected is read as
+   *  the one it really is. Which was read is kept, so that a correction made since is found. */
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  readAs(named: string): EntityId {
+    const read = officeReadAs(this.state.given.organisations, named as EntityId);
+    if (!this.rests.offices.some((one) => one.named === named)) this.rests.offices.push({ named, read });
+    return read;
   }
 
   /** How a member is credited for something. Where no level is in force it is wanted, and the team is credited, which

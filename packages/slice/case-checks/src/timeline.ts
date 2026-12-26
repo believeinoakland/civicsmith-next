@@ -75,7 +75,7 @@ export function timelineStated(making: Making, chain: ChainMade): Timeline | nul
   }
   const events = new Map<string, { readonly event: Event; readonly names: Set<string> }>();
   for (const id of about) {
-    const entity = entityOf(given.entities, making.ctx, id);
+    const entity = entityOf(given.entities, making.ctx, making.readAs(id));
     const concerning = eventsOf(making, id);
     if (!entity.ok || concerning === null) return null;
     for (const event of concerning) {

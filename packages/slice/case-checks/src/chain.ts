@@ -127,9 +127,12 @@ async function findingStated(
   if (falsifier === null && one.seen) making.want({ want: "falsifier_stated", finding: one.question as QuestionId });
   if (one.version === null || one.claim === null || !one.seen) return null;
   const legs: CaseLeg[] = [];
+  const measured = office === null || office === "none" ? null : office.office;
   for (const [at, leg] of one.legs.entries()) {
     const fact = facts[at];
-    const rests = leg.seen ? await legRests(making, leg.target, { question: inquiry, leg: at }) : null;
+    const rests = leg.seen
+      ? await legRests(making, leg.target, { question: inquiry, leg: at, office: measured })
+      : null;
     if (fact === undefined || rests === null) continue;
     const { own, hunch, independentOf, applied, role, ground } = fact;
     legs.push({ ...rests, role, ground, facts: { own, hunch, independentOf, applied } });

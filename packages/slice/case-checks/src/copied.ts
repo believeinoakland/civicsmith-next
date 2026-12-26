@@ -33,7 +33,7 @@ import { pinsOf } from "./pins.ts";
 import { basesOf, givenBySlots, isObservation, seesMaterial, slotSees } from "./seen.ts";
 import type { State } from "./state.ts";
 import { stillOf } from "./still.ts";
-import { tellsUnfree } from "./unfree.ts";
+import { tellsUnfree, unfreeAmong } from "./unfree.ts";
 import { asJson, isObject } from "./values.ts";
 
 type Is = (cite: DraftCite) => boolean;
@@ -57,6 +57,8 @@ type Rests = {
   readonly opens: C.CaseKept["opens"];
   readonly at: Instant;
   readonly quoted: readonly { readonly from: Quoted; readonly stood: Sha256Hex | null }[];
+  /** The documents it states or gives a search's words of that were held to no passages as it was taken. */
+  readonly free: readonly string[];
 };
 /** How the words at a place read now, in the sight of the whole record, by a mark that only the project's secret makes;
  *  `null` where they can't be read, or no secret is held. */
@@ -75,6 +77,9 @@ function readsAs(state: State, project: string, from: Quoted): Sha256Hex | null 
  *  team's copy brings it: what is put back is drawn anew. */
 export function restsMade(state: State, composed: C.CaseComposed, making: Making): JsonValue {
   const { project, draft, stands } = composed.asked.draft;
+  const stated = making.reach.materials.flatMap(({ material }) => (isObservation(material) ? [] : [String(material)]));
+  const told = [...new Set([...stated, ...making.lookedIn])];
+  const unfree = unfreeAmong(state, told);
   const rests: Rests = {
     on: { project, draft, stands },
     pins: composed.pins,
@@ -82,6 +87,7 @@ export function restsMade(state: State, composed: C.CaseComposed, making: Making
     opens: composed.asked.opens,
     at: composed.asked.at,
     quoted: [...making.quoted.values()].map((from) => ({ from, stood: readsAs(state, project, from) })),
+    free: told.filter((one) => !unfree.has(one)),
   };
   return asJson(rests);
 }
@@ -103,8 +109,8 @@ function isQuestionOpen({ given }: State, project: string, question: string): bo
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export function standsStill(state: State, rests: JsonValue): boolean {
-  if (!isObject(rests) || !Array.isArray(rests.quoted)) return false;
-  const { on, pins: kept, evidencePins, opens, at, quoted } = rests as unknown as Rests;
+  if (!isObject(rests) || !Array.isArray(rests.quoted) || !Array.isArray(rests.free)) return false;
+  const { on, pins: kept, evidencePins, opens, at, quoted, free } = rests as unknown as Rests;
   const pins = pinsOf(kept);
   if (pins === null) return false;
   const { project } = on;
@@ -113,6 +119,9 @@ export function standsStill(state: State, rests: JsonValue): boolean {
     pins.findings.every(({ question }) => isQuestionOpen(state, project, question));
   if (!isOpen || !quoted.every(({ from, stood }) => stood !== null && readsAs(state, project, from) === stood))
     return false;
+  // One found since to hold a text not known to be free travels as its passages alone, and no search gives its words.
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  if (unfreeAmong(state, free).size > 0) return false;
   if (goneSince(state, { draft: on, pins, evidencePins, opens, at }) !== false) return false;
   // What the slots gave may be told of no more, with all that it rests on. What this case states itself is judged below.
   const reached = new Set(pins.materials.flatMap(({ material, behind }) => [material, ...behind]));

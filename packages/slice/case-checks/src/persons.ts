@@ -32,18 +32,36 @@ const SAID_OF_A_DOCUMENT: ReadonlySet<string> = new Set([
   "source.genuine.how",
   "releases.reasons",
 ]);
-/** Whether a text is what one side of a finding against an office says: that stands at its legs too, in the chain, and
- *  is looked through there. The claim of an edition published before stands nowhere else in the case. */
+/** Whether a text is what one side of a finding against an office says, which the case quotes in part (`sidesSaid`). */
 const isSideOf = (path: readonly string[]): boolean =>
   path.includes("againstOffice") && (path.includes("criteria") || path.includes("condition"));
-const claimsPublished = ({ chain }: CaseDocument): readonly TextAt[] =>
+/** What each such side says without the words that its legs quote of a document or a standard: another case's claim, a
+ *  title and what a calculation came to stand in the case's own words, and the first nowhere else in it. */
+// canon:0pq0q9 — The check covers every place a case names someone
+// canon:jvqnp3 — "Never name an individual except in official role" binds only Civicsmith's own voice and published surfaces
+const sidesSaid = ({ chain }: CaseDocument): readonly TextAt[] =>
   chain.flatMap(({ key, againstOffice, legs }) =>
-    [againstOffice?.criteria, againstOffice?.condition].flatMap((side) =>
-      typeof side === "object" && side.legs.some((at) => legs[at]?.target.kind === "published_case")
-        ? [{ text: side.says, at: { finding: key }, path: [] }]
-        : [],
-    ),
+    [againstOffice?.criteria, againstOffice?.condition].flatMap((side) => {
+      if (typeof side !== "object") return [];
+      const quoted = side.legs.flatMap((at) => quotedBy(legs[at]));
+      return [{ text: quoted.reduce(withoutQuoted, side.says), at: { finding: key }, path: [] }];
+    }),
   );
+type Leg = CaseDocument["chain"][number]["legs"][number];
+const quotedBy = (leg: Leg | undefined): readonly string[] => {
+  if (leg !== undefined && "passages" in leg) return leg.passages.map(({ quoted }) => quoted);
+  return leg !== undefined && "standard" in leg && leg.standard.text !== null
+    ? [`${leg.standard.citedAs}: ${leg.standard.text}`]
+    : [];
+};
+/** A side without one quotation, where that stands as `officeStated` puts it, whole and between blank lines: the same
+ *  words within a claim are the claim's. */
+function withoutQuoted(says: string, quoted: string): string {
+  if (quoted.trim() === "") return says;
+  const [all, one] = [`\n\n${says}\n\n`, `\n\n${quoted}\n\n`];
+  const at = all.indexOf(one);
+  return at < 0 ? says : `${all.slice(0, at)}\n\n${all.slice(at + one.length)}`;
+}
 /** Whether a text is the case's own words: not one of those fields, nor what a team is called, nor what is quoted of a
  *  standard. What the team has at stake it says itself. */
 // canon:jvqnp3 — "Never name an individual except in official role" binds only Civicsmith's own voice and published surfaces
@@ -175,7 +193,7 @@ type Named = { readonly name: string; readonly at: Partial<Where> };
  *  that may mean several people is borne out where one of them is; and one within a longer name of somebody's is a part
  *  of that. */
 function named(state: State, ctx: Ctx, document: CaseDocument, small: boolean) {
-  const texts = [...textsOf(document).filter(({ path }) => isItsWords(path)), ...claimsPublished(document)];
+  const texts = [...textsOf(document).filter(({ path }) => isItsWords(path)), ...sidesSaid(document)];
   const known = namesKnown(state, ctx, eachRun(texts, small));
   const based = new Set(basedIn(state, ctx, document));
   const written = new Map<string, Named>();

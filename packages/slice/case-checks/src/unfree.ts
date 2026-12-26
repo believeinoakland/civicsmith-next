@@ -280,14 +280,18 @@ export const heldToPassages: typeof C.heldToPassages = async (checking, ctx, doc
  *  no archive, so no file is looked for in it. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:8ghvb1 — Undetermined is a first-class answer
-export function tellsUnfree(state: State, document: Id<string>): boolean {
-  const reached = {
+export const tellsUnfree = (state: State, document: Id<string>): boolean =>
+  unfreeAmong(state, [document]).has(document);
+/** Those of these documents. */
+export function unfreeAmong(state: State, documents: readonly string[]): ReadonlySet<string> {
+  const reached = documents.map((document) => ({
     material: document,
-    behind: materialBehind(state.given.evidencing, document),
+    behind: materialBehind(state.given.evidencing, document as Id<string>),
     inside: [],
     archive: null,
-  };
-  return heldToIn(standardsIn(state, [reached]), reached).length > 0;
+  }));
+  const standards = standardsIn(state, reached);
+  return new Set(reached.flatMap((one) => (heldToIn(standards, one).length > 0 ? [one.material] : [])));
 }
 
 /** Whether a norm declared since a case was prepared bears on how a document of it travels, a file in it, or an
