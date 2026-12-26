@@ -25,11 +25,10 @@ function happenedIn(row: Row): readonly C.DocketMoved[] {
   const contests = (on: unknown, stands: boolean) =>
     on === null ? [] : [{ ...base, edition: Number(on), happened: "contests" as const, stands }];
   const kind = did === "marked_pressure" ? (String(pressure) as C.PressureKind) : null;
-  const marks = kind !== null || did === "unmarked_pressure" || (did === "taken_back" && pressure !== null);
   const all = [
     ...contests(ended, false),
     ...contests(begun, true),
-    ...(marks ? [{ ...base, edition: Number(edition), happened: "pressure" as const, kind }] : []),
+    ...(pressure === null ? [] : [{ ...base, edition: Number(edition), happened: "pressure" as const, kind }]),
   ];
   // Two places are kept for each act, so that a page may end between what one act did.
   return all.map((one, i) => ({ ...one, position: (Number(row.n) * 2 + i) as C.DocketPosition }));
@@ -42,7 +41,7 @@ export const docketMovedAfter: typeof C.docketMovedAfter = (docket, after, limit
   const most = limitOf(limit);
   const from = after ?? 0;
   const rows = state.rows(
-    sql`SELECT a.*, a.write_order AS n, f.case_id, f.project, (SELECT s.edition FROM ${STATED} s WHERE s.filing = a.filing AND s.act <= a.act ORDER BY s.act DESC LIMIT 1) AS edition FROM ${ACT} a JOIN ${FILING} f ON f.filing = a.filing WHERE a.write_order >= ${Math.floor(from / 2)} AND (a.contest_ended IS NOT NULL OR a.contest_begun IS NOT NULL OR a.did IN (${"marked_pressure"}, ${"unmarked_pressure"}) OR (a.did = ${"taken_back"} AND a.pressure IS NOT NULL)) ORDER BY a.write_order LIMIT ${most + 1}`,
+    sql`SELECT a.*, a.write_order AS n, f.case_id, f.project, (SELECT s.edition FROM ${STATED} s WHERE s.filing = a.filing AND s.act <= a.act ORDER BY s.act DESC LIMIT 1) AS edition FROM ${ACT} a JOIN ${FILING} f ON f.filing = a.filing WHERE a.write_order >= ${Math.floor(from / 2)} AND (a.contest_ended IS NOT NULL OR a.contest_begun IS NOT NULL OR a.pressure IS NOT NULL) ORDER BY a.write_order LIMIT ${most + 1}`,
   );
   const moved = rows
     .flatMap(happenedIn)

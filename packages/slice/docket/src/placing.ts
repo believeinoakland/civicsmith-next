@@ -9,6 +9,7 @@ import type * as C from "../contract.ts";
 import { barsOf, copiesFor } from "./bars.ts";
 import { writeAct } from "./filing.ts";
 import {
+  documentTold,
   filingHeld,
   filingSeen,
   filingsAfter,
@@ -33,7 +34,7 @@ export const filingFor: typeof C.filingFor = (docket, ctx, filing) => {
   const held = filingSeen(state, ctx, filing);
   if (held === null) return unknownFiling(filing);
   const { kind, project, seen } = held;
-  const { edition, document, who } = held.stated;
+  const { edition, who } = held.stated;
   const stands = standing(state, ctx, held);
   const [ended] = state.rows(
     sql`SELECT at FROM ${ACT} WHERE filing = ${held.filing} AND did IN (SELECT value FROM json_each(${JSON.stringify(ENDS)})) ORDER BY act DESC LIMIT 1`,
@@ -45,7 +46,7 @@ export const filingFor: typeof C.filingFor = (docket, ctx, filing) => {
     project,
     kind,
     states: statedShown(state, ctx, held),
-    document,
+    document: documentTold(state, held),
     stands,
     seen,
     owed: isOwed(kind, who, stands),

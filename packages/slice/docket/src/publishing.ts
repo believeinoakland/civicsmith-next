@@ -2,7 +2,7 @@
 // waited for is worked out first (`weigh`): which copy of a document would go, and whether anything of a person was found
 // in one of which nothing goes. All else is judged in the turn in which it is asked (`mayPublish`), by what bars a
 // filing (`bars.ts`).
-import { arrivalsOf, documentFacts, type InformationId } from "@civicsmith/intake-capture";
+import { arrivalsOf, arrivalsUntold, documentFacts, type InformationId } from "@civicsmith/intake-capture";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type HeldFile, readBundle } from "@civicsmith/kernel-record";
@@ -146,11 +146,12 @@ function lapsed(state: State, { copies, since }: OfWeighed, document: Informatio
   return carriageLapsed(state.given.renditions, [{ document, copy, container: null }], since).length > 0;
 }
 
-/** What a document came by, over all that it was cut or copied from: whether it was ever fetched signed in, or that
+/** What a document came by, over all that it was cut or copied from, and the limited ones its bytes came in untold: whether it was ever fetched signed in, or that
  *  can't be told; and whether no fetch ever brought it, so that a member supplied it, or that can't be told, as where
  *  what it was made from is gone. No sight is applied, since both are of the file itself. */
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
 function cameHow(state: State, document: InformationId): { readonly signedIn: boolean; readonly supplied: boolean } {
+  const { capturing } = state.given;
   const passed = new Set<string>();
   let [signedIn, supplied] = [false, true];
   for (const waiting: InformationId[] = [document]; ; ) {
@@ -158,8 +159,9 @@ function cameHow(state: State, document: InformationId): { readonly signedIn: bo
     if (one === undefined) return { signedIn, supplied };
     if (passed.has(one)) continue;
     passed.add(one);
-    const arrivals = arrivalsOf(state.given.capturing, one);
+    const arrivals = arrivalsOf(capturing, one);
     if (arrivals.length === 0) signedIn = true;
+    waiting.push(...arrivalsUntold(capturing, one));
     for (const { came, from, signedIn: its } of arrivals) {
       // One that is of a source alone brought no file.
       if (came !== "cited" && its !== false) signedIn = true;
@@ -238,7 +240,7 @@ function answer(why: readonly C.PublishBar[], what: () => Goes | null, more: Par
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 function mayTellWithdrawn(state: State, ctx: CallContext, { filing }: OfWeighed, held: Held | null): C.MayPublish {
   const its = held !== null && mustBeListed(held.kind, held.stated.who) ? withdrawalOf(state, ctx, held) : null;
-  const day = its?.known === "stands" ? its.day : null;
+  const day = its?.owes === "response_withdrawn" ? its.day : null;
   if (day === null) return answer([{ bar: "not_withdrawn" }], () => null);
   return answer(day === filing?.day ? [] : [AGAIN], () => NOTHING_GOES, { withdrawn: day });
 }

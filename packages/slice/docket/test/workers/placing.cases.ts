@@ -293,6 +293,8 @@ export const Cases = casesObject({
       await w.purged(copy);
       const left = await w.shown(filing);
       assert.deepEqual([left.states, left.removed, left.bars], [null, null, ["document_gone"]]);
+      // Nor is what was purged named to anybody.
+      assert.deepEqual([left.document, value(filingFor(w.docket, await w.as("ann"), filing)).document], [null, null]);
       assert.deepEqual(
         left.history.map(({ did, reason }) => [did, reason]),
         [

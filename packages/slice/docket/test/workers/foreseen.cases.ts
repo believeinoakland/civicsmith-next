@@ -134,11 +134,18 @@ export const Cases = casesObject({
       [false, false, true],
     );
 
-    // Taken back and filed again from its document, it keeps the arrival it was sent by, and nobody is asked.
+    // Taken back and filed again from its document, it keeps the arrival it was sent by, and nobody is asked. Whether
+    // what is from somebody else is that same sending is asked, and that the member can't tell is kept.
     const { seen } = await w.shown(filed.filing);
-    await w.done("ann", takeBackFiling, { filing: filed.filing, seen, reason: "Their name is misspelled." });
-    const again = w.states("response", { from: { who: "other", name: "Kim Li" } });
-    assert.equal(await w.filing(again, w.on(document)), "to_place");
+    await w.done("ann", takeBackFiling, { filing: filed.filing, seen, reason: "It is of another day." });
+    const from = (name: string) => w.states("response", { from: { who: "other", name } });
+    assert.equal(await w.filing(from("Lou Park"), w.on(document)), "arrival_unclear");
+    const { filing: untold } = await w.file(from("Lou Park"), w.on(document, "not_told"));
+    const { filing: again } = await w.file(from("Kim Lee"), w.on(document));
+    const sender = await w.gave(document, arrivals[2]?.at ?? "");
+    await w.pass(1000);
+    await w.withdrew(sender);
+    assert.deepEqual([(await w.shown(again)).withdrawn, (await w.shown(untold)).withdrawn], [w.today(), null]);
 
     await w.limit(document, [DUES]);
     const unseen = filingOfItem(w.docket, bo, item);

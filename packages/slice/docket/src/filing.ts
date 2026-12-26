@@ -19,6 +19,7 @@ import {
   parted,
   seesFiling,
   standing,
+  statedTo,
 } from "./held.ts";
 import {
   comesAnew,
@@ -30,6 +31,7 @@ import {
   keyAloneRemoved,
   saidRefused,
   sameFiled,
+  sameFrom,
   statedOf,
   statedRefused,
   subjectsOf,
@@ -68,14 +70,23 @@ const takenBy = (on: readonly Held[], edition: number): Taken => {
     unsure: came.some(({ arrival }) => arrival === null),
   };
 };
-/** The arrival by which something was sent to the docket whose filings were each taken back, and that no other filing
- *  came by since; `null` where there is none, or more than one. */
-const sentBefore = (on: readonly Held[], taken: Taken): ArrivalId | null => {
-  const known = on.flatMap(({ item, moved, came }) =>
-    item !== null && moved.did === "taken_back" && came?.arrival != null && !taken.by.has(came.arrival)
-      ? [came.arrival]
-      : [],
-  );
+/** The arrival by which the same was sent to the docket, from the same and about the same edition, whose filings were
+ *  each taken back, and that no other filing came by since; `null` where there is none, or more than one. Of what is
+ *  from somebody else, or of a filing that says no more from whom it was, the rule is gone by as of any other. */
+const sentBefore = (
+  state: State,
+  ctx: CallContext,
+  on: readonly Held[],
+  { edition, from }: Extract<C.FilingStated, { readonly kind: "response" }>,
+  taken: Taken,
+): ArrivalId | null => {
+  const known = on.flatMap((one) => {
+    const { item, moved, came, stated } = one;
+    if (item === null || moved.did !== "taken_back" || stated.edition !== edition) return [];
+    if (came?.arrival == null || taken.by.has(came.arrival)) return [];
+    const said = statedTo(state, ctx, one);
+    return said !== null && "from" in said && sameFrom(said.from, from) ? [came.arrival] : [];
+  });
   const [one, ...more] = new Set(known);
   return one !== undefined && more.length === 0 ? one : null;
 };
@@ -115,7 +126,13 @@ function judged(
   const came =
     sent !== null
       ? accept(sent)
-      : cameBy(state, ctx, { document, received, named: rests.came, known: sentBefore(on, taken), taken });
+      : cameBy(state, ctx, {
+          document,
+          received,
+          named: rests.came,
+          known: sentBefore(state, ctx, on, states, taken),
+          taken,
+        });
   if (!came.ok) return refuse(came.code, { items: [document] });
   const [before] = same;
   if (before !== undefined && !comesAnew(state, ctx, { document, came: came.value, received }))
@@ -239,7 +256,10 @@ export const fileFor: typeof C.fileFor = (docket, open, ctx, foreseen) => {
   if (already !== null)
     return seesFiling(state, ctx, already)
       ? accept(filedOf(state, ctx, already))
-      : refuse("document_unknown", { items: rests === null ? [] : [rests.document as InformationId] });
+      : refuse("document_unknown", {
+          items: rests === null ? [] : [rests.document as InformationId],
+          facts: [fieldFact("document")],
+        });
   const one = judged(state, ctx, foreseen.filing, foreseen.keys);
   if (!one.ok) return one;
 

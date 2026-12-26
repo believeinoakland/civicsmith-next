@@ -1,5 +1,6 @@
 // Removing for good what may not be held of a filing: its words, which all stand in `WORDS`, each part of an act by
 // itself. The rest of a filing holds none (`tables.ts`), so what is left needs no second look.
+import type { InformationId } from "@civicsmith/intake-capture";
 import type { InboxId } from "@civicsmith/intake-inbox";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, Op } from "@civicsmith/kernel-ops";
@@ -32,13 +33,17 @@ const TAKES: Readonly<Record<C.ExpungedPlace["at"], readonly Part[]>> = {
   filing: ["states", "reason", "pressure"],
   pressure: ["pressure"],
 };
-type Words = { readonly act: number; readonly part: string };
+type Words = { readonly act: number; readonly part: string; readonly document: string | null };
 /** The words held at a place, whether or not the call is told them. */
 function wordsAt(state: State, held: Held, at: C.ExpungedPlace["at"]): readonly Words[] {
   const rows = state.rows(
-    sql`SELECT act, part FROM ${WORDS} WHERE filing = ${held.filing} AND part IN (SELECT value FROM json_each(${JSON.stringify(TAKES[at])})) ORDER BY act, part`,
+    sql`SELECT act, part, document FROM ${WORDS} WHERE filing = ${held.filing} AND part IN (SELECT value FROM json_each(${JSON.stringify(TAKES[at])})) ORDER BY act, part`,
   );
-  return rows.map(({ act, part }) => ({ act: Number(act), part: String(part) }));
+  return rows.map(({ act, part, document }) => ({
+    act: Number(act),
+    part: String(part),
+    document: document === null ? null : String(document),
+  }));
 }
 
 /** Refuses a ground that isn't whole, that no profile lists, or that a litigation hold stands against. */
@@ -96,7 +101,7 @@ function take(
     });
   if (!isFiling) return;
   state.stop?.(tx, filing);
-  state.expunged?.(tx, { filing, ground, by, at: when });
+  state.expunged?.(tx, { filing, ground, by, at: when, hold });
 }
 
 function expunged(state: State, tx: Transaction, ctx: CallContext, args: Args, hold: HoldAnswer): Answer {
@@ -121,9 +126,26 @@ function expunged(state: State, tx: Transaction, ctx: CallContext, args: Args, h
   return accept({ stillInInbox });
 }
 
+/** The document of which the hold is asked: the one the filings named were filed on, where every word that is to go was
+ *  said on it; `null` for the whole store, whose answer alone covers words said on several or on none. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+function saidAllOn(state: State, ctx: CallContext, { places }: Args): InformationId | null {
+  const on = places.flatMap(({ at, filing }) => {
+    const held = filingSeen(state, ctx, filing);
+    return held === null ? [] : [held.document, ...wordsAt(state, held, at).map(({ document }) => document)];
+  });
+  const [one, ...more] = new Set(on);
+  return more.length === 0 ? ((one ?? null) as InformationId | null) : null;
+}
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-export const expungeRun = (state: State, ctx: CallContext, args: Args): Promise<Answer> =>
-  // One filing's words were said on several documents or on none, and the store asks of one or of the whole.
-  askHold(state.given.store, { form: "whole" }, (hold) =>
-    state.transact(ctx, (tx) => expunged(state, tx, ctx, args, hold)),
-  );
+export async function expungeRun(state: State, ctx: CallContext, args: Args): Promise<Answer> {
+  // A filing may be restated onto another document while the hold is asked, which is then asked anew.
+  for (;;) {
+    const bundle = saidAllOn(state, ctx, args);
+    const over = bundle === null ? ({ form: "whole" } as const) : ({ form: "bundle", bundle } as const);
+    const answer = await askHold(state.given.store, over, (hold) =>
+      saidAllOn(state, ctx, args) === bundle ? state.transact(ctx, (tx) => expunged(state, tx, ctx, args, hold)) : null,
+    );
+    if (answer !== null) return answer;
+  }
+}

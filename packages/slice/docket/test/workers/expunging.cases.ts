@@ -13,6 +13,7 @@ import {
   type ExpungedPlace,
   entryMoved,
   expungeFromDocket,
+  type FilingExpunged,
   fileFor,
   filingFor,
   filingsOwed,
@@ -105,13 +106,15 @@ export const Cases = casesObject({
     assert.equal((await may("withdrawn")).may, true);
     assert.deepEqual(await may("receipt"), { may: false, why: [{ bar: "sender_withdrew" }, { bar: "expunged" }] });
 
-    // Stated anew it is a filing like any other; one whose sender withdrew nothing is declined as expunged.
+    // Stated anew it is a filing like any other; one whose sender withdrew nothing is declined as expunged alone.
     await anew(w.states("response"), "It is worded without the name.");
     assert.equal((await w.shown(filing)).states?.kind, "response");
     const { filing: other } = await w.file(w.states("statement"), w.on(await w.fetched("said", w.letter())));
     assert.equal(await expunge(w, [at(other)]), "expunged");
     const now = await w.shown(other);
-    const answer = await w.done("bo", declineFiling, { ...declining, filing: other, seen: now.seen });
+    const still = { ...declining, filing: other, seen: now.seen };
+    assert.equal(await w.refused("bo", declineFiling, { ...still, because: "redacted" }), "cause_not_so");
+    const answer = await w.done("bo", declineFiling, still);
     assert.equal(answer.stands.is, "declined");
   },
 
@@ -152,19 +155,41 @@ export const Cases = casesObject({
     assert.deepEqual(
       [...first.expunged, ...rest.expunged].map(({ position: _, at: __, ...one }) => one),
       [
-        { filing, project: TIPS, over: null, ground: "unlawful_to_hold", by: "ann", hold: "unknown" },
+        { filing, project: TIPS, over: document, ground: "unlawful_to_hold", by: "ann", hold: "unknown" },
         { filing: second.filing, project: TIPS, over: null, ground: "court_order", by: "bo", hold: "in_place" },
       ],
     );
-    w.here.hold = false;
 
-    // A mark's note goes alone.
+    // A mark's note goes alone, and no hold on another document keeps what was said on this one.
+    w.here.hold = await w.fetched("minutes", w.letter());
     await w.done("ann", markPressure, { filing, pressure: "other", note: "They rang the clerk at home." });
     await w.limit(document, [DUES]);
     assert.equal(await expunge(w, [marks], confidential, { who: "dee" }), "nothing_there");
     assert.equal(await expunge(w, [marks], confidential), "expunged");
     assert.deepEqual([(await w.shown(filing)).pressure?.kind, (await w.shown(filing)).pressure?.note], ["other", null]);
   },
+
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "that a filing was expunged is told, and ends what is owed of it, though a purge took its newest words before":
+    async (state, env) => {
+      const w = await world(state, env);
+      const page = await w.fetched("minutes", w.letter());
+      const { filing } = await w.file(w.states("disclosure"), w.on(page));
+      const copy = await w.redacted(page, "identity", "The minutes, the street left out.\n");
+      const { seen } = await w.shown(filing);
+      const states = w.states("disclosure") as never;
+      await w.done("ann", restateFiling, { filing, seen, states, why: "The street is covered.", copy });
+      await w.purged(copy);
+      assert.equal(await expunge(w, [at(filing)]), "expunged");
+      // A note that goes later on another ground doesn't say why the filing went.
+      await w.done("ann", markPressure, { filing, pressure: "other", note: "They rang the clerk." });
+      assert.equal(await expunge(w, [{ at: "pressure", filing }], { ground: "confidential" }), "expunged");
+      const left = await w.shown(filing);
+      assert.deepEqual([left.removed?.ground, left.removed?.by, left.owed], [unlawful, "ann", true]);
+      assert.ok(left.bars.includes("expunged"));
+      const declining = { filing, seen: left.seen, because: "expunged", reason: "Nothing is left to list." } as const;
+      assert.equal((await w.done("bo", declineFiling, declining)).stands.is, "declined");
+    },
 
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -180,7 +205,7 @@ export const Cases = casesObject({
     await assert.rejects(asked(w, [at(filing)]));
     assert.notEqual((await w.shown(filing)).states, null);
 
-    const gone: unknown[] = [];
+    const gone: Parameters<FilingExpunged>[1][] = [];
     let fails = true;
     value(
       registerFilingExpunged(w.docket, (_, one) => {
@@ -206,7 +231,10 @@ export const Cases = casesObject({
     assert.equal(await expunge(w, [at(filing)]), "expunged");
     const now = await w.shown(filing);
     assert.deepEqual([now.stands.is, now.states], ["to_place", null]);
-    assert.deepEqual(gone.at(-1), { filing, ground: unlawful, by: "ann", at: now.history.at(-1)?.at });
+    // What the hold's check answered goes along, by which alone what goes with it can be expunged.
+    const { hold, ...went } = gone.at(-1) ?? assert.fail();
+    assert.deepEqual(went, { filing, ground: unlawful, by: "ann", at: now.history.at(-1)?.at });
+    assert.deepEqual({ ...hold }, { over: { form: "whole" }, stands: false });
   },
 
   // canon:3r4djs — How responses are found and placed after publication

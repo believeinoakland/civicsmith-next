@@ -7,6 +7,7 @@ import { editionsOf } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { archivedAt, barsOf, type Copies, copiesFor, gradeNow } from "./bars.ts";
 import {
+  documentTold,
   filingSeen,
   filingsBefore,
   type Held,
@@ -30,7 +31,8 @@ import { withdrawalOf } from "./withdrawal.ts";
 // canon:eft97f — A response whose sender nobody recorded may be published, and the owner is told first that a withdrawal couldn't be seen
 function shown(state: State, ctx: CallContext, held: Held, copies: Copies): C.FilingShown {
   const { filing, kind, item, found, by, at, project, seen } = held;
-  const { document, who } = held.stated;
+  const { who } = held.stated;
+  const document = documentTold(state, held);
   const states = statedShown(state, ctx, held);
   const stands = standing(state, ctx, held);
   const withdrawal = withdrawalOf(state, ctx, held);

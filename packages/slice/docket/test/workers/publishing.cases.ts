@@ -27,7 +27,7 @@ import {
   type WeighedToPublish,
   weigh,
 } from "../../contract.ts";
-import { type World, world } from "./world.ts";
+import { ARCHIVE, UNCOVERED, type World, world } from "./world.ts";
 
 const none = { is: "none" } as const;
 const SECRET = "the harbor bell rings at noon";
@@ -250,6 +250,20 @@ export const Cases = casesObject({
       const keyless = await w.file(w.states("statement", { origin: "Their page" }), w.on(copy));
       const its = goes(await judge(w, { filing: keyless.filing, as: "whole" }));
       assert.deepEqual([its.file?.signedIn, its.file?.supplied], [true, true]);
+
+      // The team holds these bytes openly, and they came once more in a limited archive that is gone: how that was
+      // fetched can't be told any more.
+      const open = await w.read(UNCOVERED);
+      const { filing: plain } = await w.file(w.states("response"), w.on(open));
+      const signedIn = async () => goes(await judge(w, { filing: plain, as: "whole" })).file?.signedIn;
+      const given = { came: "given", from: "a neighbor", where: null };
+      const zip = { name: "letters.zip", mediaType: "application/zip", arrival: given, limitedTo: [TIPS] };
+      const archive = await w.brought(ARCHIVE, zip as never);
+      await w.settle();
+      assert.equal(await signedIn(), false);
+      const going = { document: archive, ground: { ground: "unlawful_to_hold" }, reason: "it may not be held" };
+      await w.done("ann", expungeDocument, going as never);
+      assert.equal(await signedIn(), true);
     },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict

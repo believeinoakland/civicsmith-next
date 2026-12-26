@@ -37,6 +37,17 @@ import {
 
 const ABOVE = aboveOf([DOCKET_PACKAGE, MEMBER_SIGN_INS_PACKAGE]);
 
+const unpacked = (base64: string): Uint8Array => Uint8Array.from(atob(base64), (one) => one.charCodeAt(0));
+/** An archive of two letters; the same with a street covered in the first; and the words of the second, which both
+ *  hold alike. */
+export const ARCHIVE = unpacked(
+  "UEsDBBQAAAAAAAAAIlzSlZf9OwAAADsAAAAKAAAAbGV0dGVyLnR4dERlYXIgdGVhbSwgSSBsaXZlIGF0IDEyIEVsbSBTdHJlZXQgYW5kIHRoZSBsZWFzZSBpcyB3cm9uZy4KUEsDBBQAAAAAAAAAIlyYm2Z8PgAAAD4AAAAJAAAAb3RoZXIudHh0VGhlIHNlY29uZCBsZXR0ZXIgaW4gdGhlIGFyY2hpdmUgc2F5cyB0aGF0IHRoZSBsZWFzZSBpcyBmaW5lLgpQSwECFAMUAAAAAAAAACJc0pWX/TsAAAA7AAAACgAAAAAAAAAAAAAAgAEAAAAAbGV0dGVyLnR4dFBLAQIUAxQAAAAAAAAAIlyYm2Z8PgAAAD4AAAAJAAAAAAAAAAAAAACAAWMAAABvdGhlci50eHRQSwUGAAAAAAIAAgBvAAAAyAAAAAAA",
+);
+export const COVERED_ARCHIVE = unpacked(
+  "UEsDBBQAAAAAAAAAIlwsjiJYNwAAADcAAAAKAAAAbGV0dGVyLnR4dERlYXIgdGVhbSwgSSBsaXZlIGF0IFtjb3ZlcmVkXSBhbmQgdGhlIGxlYXNlIGlzIHdyb25nLgpQSwMEFAAAAAAAAAAiXJibZnw+AAAAPgAAAAkAAABvdGhlci50eHRUaGUgc2Vjb25kIGxldHRlciBpbiB0aGUgYXJjaGl2ZSBzYXlzIHRoYXQgdGhlIGxlYXNlIGlzIGZpbmUuClBLAQIUAxQAAAAAAAAAIlwsjiJYNwAAADcAAAAKAAAAAAAAAAAAAACAAQAAAABsZXR0ZXIudHh0UEsBAhQDFAAAAAAAAAAiXJibZnw+AAAAPgAAAAkAAAAAAAAAAAAAAIABXwAAAG90aGVyLnR4dFBLBQYAAAAAAgACAG8AAADEAAAAAAA=",
+);
+export const UNCOVERED = "The second letter in the archive says that the lease is fine.\n";
+
 type Kind = FilingStated["kind"];
 type Of<K extends Kind> = Extract<FilingStated, { readonly kind: K }>;
 
@@ -59,7 +70,11 @@ type Own = {
   /** A page fetched from an address that serves one already. */
   readonly fetchedAt: (address: string) => Promise<InformationId>;
   /** Has the team make a redacted copy of a document and open it, and answers the copy. */
-  readonly redacted: (document: string, removes: "security" | "identity", copy: string) => Promise<InformationId>;
+  readonly redacted: (
+    document: string,
+    removes: "security" | "identity",
+    copy: string | Uint8Array,
+  ) => Promise<InformationId>;
   /** Purges one document, and with it all that is kept by it. */
   readonly purged: (document: string) => Promise<void>;
   /** Runs what a package above does with the docket, in a transaction of its own. */
@@ -161,12 +176,16 @@ export async function world(state: DurableObjectState, env: CasesEnv): Promise<W
     await w.settle();
     return outcome.document as InformationId;
   }
-  async function redacted(document: string, removes: "security" | "identity", copy: string): Promise<InformationId> {
-    const bytes = bytesOf(copy);
+  async function redacted(
+    document: string,
+    removes: "security" | "identity",
+    copy: string | Uint8Array,
+  ): Promise<InformationId> {
+    const bytes = typeof copy === "string" ? bytesOf(copy) : copy;
     const { upload } = await w.done("ann", beginUpload, {
       sha256: sha256(bytes),
       bytes: bytes.length,
-      name: "copy.txt",
+      name: typeof copy === "string" ? "copy.txt" : "copy.zip",
       mediaType: null,
       arrival: { came: "given", from: "made by hand", where: null },
       evidence: "document",

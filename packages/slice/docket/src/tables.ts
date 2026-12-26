@@ -13,7 +13,7 @@
 // | whether it is owed | `isOwed` of `stands.ts`, from what it is and how it stands |
 // | whether it contests its edition | the newest row of `stated`; what an act changed of that, the act |
 // | its mark of pressure | its newest act that put one on or took one off (`marksOn` of `held.ts`) |
-// | that its words were expunged | the act of expunging, and the tombstone the store leaves |
+// | that its words were expunged | the act of expunging; on what ground, the tombstone the store leaves |
 //
 // What an expunging takes stands in `words` alone, so that what is left needs no second look: a row of `stated` holds
 // only what stays.
@@ -69,8 +69,8 @@ export const WORDS = table(
   { bundleColumn: "document" },
 );
 /** What was done on a filing, counted from 1 without a gap: `did` as `FilingAct` has it; the entry it was placed under
- *  and, of a withdrawal listed, the day that gives; why it was declined; the kind of a mark of pressure, or of the
- *  one that taking the filing back took off; what was expunged, `filing` or `pressure`; and the edition that the filing
+ *  and, of a withdrawal listed, the day that gives; why it was declined; the kind of the mark of pressure put on or
+ *  taken off, `null` where none stood; what was expunged, `filing` or `pressure`; and the edition that the filing
  *  contested no longer from then on, or contested. */
 export const ACT = table("act", ["filing", "act"], (t) => [
   sql`CREATE TABLE ${t} (filing TEXT NOT NULL, act INTEGER NOT NULL, did TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, entry INTEGER, day TEXT, because TEXT, pressure TEXT, expunged TEXT, contest_ended INTEGER, contest_begun INTEGER)`,

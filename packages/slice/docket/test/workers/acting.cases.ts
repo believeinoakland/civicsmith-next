@@ -8,6 +8,7 @@ import {
   arrivalsToName,
   type DeclinedFor,
   declineFiling,
+  docketMovedAfter,
   type FilingStated,
   markPressure,
   readFiling,
@@ -140,7 +141,14 @@ export const Cases = casesObject({
     const stated = w.states("disclosure", { printed: { is: "covered" } });
     const other = await w.redacted(await w.fetched("agenda", w.letter()), "identity", "The agenda, covered.\n");
     assert.equal(await restate(w, filing, stated, { copy: other }), "copy_not_fitting");
-    assert.equal(await restate(w, filing, stated, { copy: "INFO-2026-zzzzzzzzzzzzzzzz" }), "document_unknown");
+    const { seen } = await w.shown(filing);
+    const unheld = { filing, seen, states: stated as never, why: "It is covered.", copy: "INFO-2026-zzzzzzzzzzzzzzzz" };
+    assert.deepEqual(await w.ask("ann", restateFiling, unheld), {
+      ok: false,
+      code: "document_unknown",
+      items: [unheld.copy],
+      facts: [{ name: "field", code: "copy" }],
+    });
     const copy = await w.redacted(page, "identity", "The minutes, covered.\n");
     await w.done("ann", markPressure, { filing, pressure: "legal", note: "The clerk's street is on page 2." });
     await w.limit(copy, [DUES]);
@@ -183,7 +191,8 @@ export const Cases = casesObject({
     };
     const { filing: other } = await letter(OTHER);
     assert.equal(await decline(w, other, "not_listed", "ann"), "not_an_owner");
-    assert.equal(await decline(w, other, "expunged"), "arguments_malformed");
+    assert.equal(await decline(w, other, "expunged"), "cause_not_so");
+    assert.equal(await decline(w, other, "nothing_to_disclose"), "cause_not_so");
     assert.equal(await decline(w, other, "not_listed"), "declined");
     const { stands } = await w.shown(other);
     assert.ok(stands.is === "declined");
@@ -222,7 +231,11 @@ export const Cases = casesObject({
       return answer.ok ? (answer.value.pressure?.kind ?? null) : answer.code;
     };
     assert.equal(await mark(null, "There is none."), null);
-    assert.equal((await w.shown(filing)).history.length, 1);
+    // No mark stood, so nothing is told to others (`docketMovedAfter`), and what the member said is kept.
+    assert.deepEqual(docketMovedAfter(w.docket, null, 10).moved, []);
+    assert.deepEqual((await w.shown(filing)).history.map(({ did, reason }) => [did, reason]).slice(1), [
+      ["unmarked_pressure", "There is none."],
+    ]);
     assert.equal(await mark("legal", " "), "text_malformed");
     assert.equal(await mark("legal", "They say they will sue."), "legal");
     assert.equal(await mark("retaliation", "They called her employer."), "retaliation");
@@ -239,7 +252,15 @@ export const Cases = casesObject({
     const { history } = await w.shown(filing);
     assert.deepEqual(
       history.map(({ did }) => did),
-      ["filed", "marked_pressure", "marked_pressure", "taken_back", "marked_pressure", "unmarked_pressure"],
+      [
+        "filed",
+        "unmarked_pressure",
+        "marked_pressure",
+        "marked_pressure",
+        "taken_back",
+        "marked_pressure",
+        "unmarked_pressure",
+      ],
     );
     assert.equal(await w.refused("cy", readFiling, { filing: "DFIL-2026-zzzzzzzzzzzzzzzz" }), "filing_unknown");
   },

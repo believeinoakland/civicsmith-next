@@ -24,6 +24,7 @@ export function must<T>(
 
 /** Which part of what was given a refusal is about, as a code, since its words are the edge's. */
 export type Field =
+  | "because"
   | "case"
   | "copy"
   | "document"
