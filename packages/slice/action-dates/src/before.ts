@@ -6,7 +6,7 @@ import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { Eyes } from "./eyes.ts";
 import { disclosed } from "./page.ts";
-import { ruleDates } from "./proposed.ts";
+import { ruleDates, type StartsOf } from "./proposed.ts";
 import type { State } from "./state.ts";
 import { accept, inField, refuse } from "./values.ts";
 
@@ -21,13 +21,17 @@ export async function beforeStartingRun(
     countedFrom,
   }: {
     readonly states: Before;
-    readonly countedFrom: { readonly at: When } | { readonly event: string } | null;
+    readonly countedFrom: ({ readonly starts: string } & ({ readonly at: When } | { readonly event: string })) | null;
   },
 ) {
   const eyes = new Eyes(state, ctx);
   const event = countedFrom !== null && "event" in countedFrom ? (countedFrom.event as EventId) : null;
   if (event !== null && !eyes.sees(event)) return refuse("event_unknown", inField("event"));
-  const start = event === null ? (countedFrom as { readonly at: When } | null) : { event };
+  // A day starts the time of those rules alone that count from what it is the day of.
+  const starts: StartsOf = (_view, rule) => {
+    if (countedFrom === null || rule.starts !== countedFrom.starts) return [null];
+    return ["at" in countedFrom ? { at: countedFrom.at } : { event: countedFrom.event as EventId }];
+  };
   const judged = judgeStated(state.given.actions, ctx, states);
   if (!judged.ok) return judged;
   const { refusedFor, kind, rests, discloses, openWithOffice } = judged.value;
@@ -35,7 +39,7 @@ export async function beforeStartingRun(
   return accept({
     refusedFor: refusedFor.map(({ code }) => code),
     kind,
-    dates: kind === null ? [] : (ruleDates(eyes, states.kind, states.to, () => start) as C.ClockProposed[]),
+    dates: kind === null ? [] : (ruleDates(eyes, states.kind, states.to, starts) as C.ClockProposed[]),
     rests,
     discloses: whole.discloses,
     openWithOffice,

@@ -107,6 +107,17 @@ export const Cases = casesObject({
       ],
       risk: "file_with_caution",
     });
+    // What only asked for evidence stays context when it is let go; and nobody is named whom no record names.
+    const audience = { is: "audience", described: words(secret) } as const;
+    const open = await opened(w, office, { kind: "other", to: audience });
+    await sent(w, open, "2026-12-16", { by: "phone" });
+    const dropped = await opened(w, office);
+    await sent(w, dropped, "2026-12-17");
+    await ended(w, dropped);
+    const now = await told();
+    assert.ok(now.what?.includes("We sent a message to an audience"));
+    const end = now.what?.indexOf("Our records request to Harbour Master ended: we didn't go on with it") ?? -1;
+    assert.equal(now.is?.[end], "evidence_seeking");
     // An act may be cited by whoever sees its action, and told outside only where the record holds one of it.
     const ids = [asks, claims, inside, office].map(id);
     const seen = async (who: string) => sees(await w.as(who), TIPS, ids);
@@ -115,7 +126,7 @@ export const Cases = casesObject({
     assert.deepEqual(sees(null, TIPS, ids), [true, true, false, false]);
     assert.deepEqual(
       new Set(read(await w.as("ann"), TIPS, OF)?.acts.map((one) => one.action)),
-      new Set([asks, claims]),
+      new Set([asks, claims, open, dropped]),
     );
     assert.ok(!JSON.stringify(read(await w.as("ann"), TIPS, OF)).includes(secret));
     assert.equal(read(await w.as("dee"), MINE, OF), null);
@@ -157,7 +168,7 @@ export const Cases = casesObject({
     // What tells nothing outside moves nothing.
     await w.done("ann", recordReceived, replyTo(action, "2026-12-22"));
     await stated(w, action);
-    await changed(w, action, { set: "tier", tier: "file_freely" });
+    for (const tier of ["file_with_caution", "file_freely"] as const) await changed(w, action, { set: "tier", tier });
     await moved(w, action, { to: "awaiting" });
     assert.equal(isMoved(), false);
     const { entry } = await sent(w, action, "2026-12-22");
@@ -197,6 +208,28 @@ export const Cases = casesObject({
     preparedOf(w).held = { ...(held ?? assert.fail()), stands };
     assert.deepEqual(movedAfter(TIPS, OF, next), { moved: false, next });
     assert.ok(within.length > 0 && within.every((one) => one === null));
+    // Nothing held says whether two changes of the risk changed it and changed it back.
+    for (const tier of ["file_with_caution", "undetermined"] as const) await changed(w, action, { set: "tier", tier });
+    assert.equal(movedAfter(TIPS, OF, next), null);
+  },
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "that a release changed what the profile says, and another changed it back, can't be taken as nothing": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const action = await opened(w, await entity(w, "office", "Harbour Master", "ann"), { kind: "bylaw_complaint" });
+    await sent(w, action, "2026-12-15");
+    await w.settle();
+    const { next } = outwardActs(datesOf(w)).movedAfter(TIPS, OF, null) ?? assert.fail();
+    const released = async (jurisdiction: string) => {
+      const again = world(state, env, { jurisdiction });
+      await again.settle();
+      return outwardActs(datesOf(again)).movedAfter(TIPS, OF, next);
+    };
+    assert.deepEqual(await released("test-port-ellery"), { moved: false, next });
+    assert.equal((await released("oakland-alameda"))?.moved, true);
+    assert.equal(await released("test-port-ellery"), null);
   },
 
   // canon:havbwy — At signing, each open request for comment on the case is shown once as one line of fact, never a gate

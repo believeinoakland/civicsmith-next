@@ -458,6 +458,22 @@ export const ITEMS = {
       no_reply_by: "What is named here was due from them by {day}, and no reply is recorded. Did one come?",
       ours_not_done: "What is named here was due from your team by {day}, and isn't recorded as done. Was it done?",
       date_passed: "What is named here was due by {day}, and nothing says how that ended. What became of it?",
+      counted_by_law: "It is counted from {from}, by law: {citation}.",
+      counted_by_law_confirmed:
+        "It is counted in business days from {from}, by law: {citation}. A member confirmed the calendar.",
+      counted_by_law_unconfirmed:
+        "It is counted in business days from {from}, by law: {citation}. No member has confirmed the calendar.",
+      before_event: "It had to be done before what happens on {from}. No law sets this day.",
+      before_event_confirmed:
+        "It had to be done before what happens on {from}, counted in business days on a calendar that a member confirmed. No law sets this day.",
+      before_event_unconfirmed:
+        "It had to be done before what happens on {from}, counted in business days on a calendar that no member has confirmed. No law sets this day.",
+      stated_by_law: "The law that is cited states this day itself.",
+      stated_by_report: "A report recommends this day. No law sets it.",
+      stated_by_contract: "A contract states this day, which binds its parties. No law sets it.",
+      own_commitment: "They committed to this day themselves. No law sets it.",
+      own_window: "Your team set this day itself. No law sets it.",
+      stated_by_them: "The other side stated this day. No law sets it.",
     },
   },
   action_date_reminder: {
@@ -465,7 +481,7 @@ export const ITEMS = {
     says: { reminder: "You asked to be reminded of this." },
   },
   action_dates_left: {
-    name: "Dates that nobody is told of",
+    name: "Dates of somebody who left",
     says: {
       dates_of_one_who_left:
         "{member} was to be told of the dates named here, and takes no part here now. Dates still to come: {dates}. Name somebody else to answer for these actions.",

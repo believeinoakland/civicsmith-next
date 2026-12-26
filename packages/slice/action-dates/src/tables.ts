@@ -119,7 +119,8 @@ export const FEED = table(
   (t) => [sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, act TEXT NOT NULL UNIQUE, action TEXT NOT NULL)`],
   { mode: "mutable", derivedFrom: ["deed"] },
 );
-/** The last place given in the feed, which a purge must not hand out again, and what positions are sealed under. */
+/** The last place given in the feed, which a purge must not hand out again; what positions are sealed under; and what the
+ *  profile said when it was last noted (`profile.ts`). */
 export const KEPT = kept("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   bundleColumn: null,
 });

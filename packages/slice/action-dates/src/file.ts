@@ -11,7 +11,8 @@ import { datedActions } from "./held.ts";
 import { remindedOf } from "./reminders.ts";
 import { clockHeld } from "./shown.ts";
 import { isSession, type State } from "./state.ts";
-import { accept, isObject, refuse } from "./values.ts";
+import { accept, refuse } from "./values.ts";
+import { countedFrom, isConfirmed, traceOf } from "./worked-out.ts";
 
 /** A value of a file: its reserved marks written as the form has them, and no line break left bare. */
 const escaped = (words: string): string => words.replace(/[\\;,]/g, "\\$&").replace(/\r\n|\r|\n/g, "\\n");
@@ -58,13 +59,9 @@ function dueBy(kind: C.ClockBasis, shown: C.ClockHeld, trace: Readonly<Record<st
     : "The other side stated this day. No law sets it.";
 }
 /** Whether a member confirmed the calendar that business days were counted on. */
-// canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
 function countedOn(trace: Readonly<Record<string, unknown>>): string | null {
-  if (trace.count !== "business") return null;
-  const calendar = isObject(trace.calendar) ? trace.calendar : null;
-  const entries = Array.isArray(calendar?.entries) ? calendar.entries.filter(isObject) : [];
-  const confirmed =
-    entries.length > 0 && entries.every((one) => one.status === "confirmed" || one.status === "corrected");
+  const confirmed = isConfirmed(trace);
+  if (confirmed === null) return null;
   return confirmed
     ? "It is counted in business days, on a calendar that a member confirmed."
     : "It is counted in business days, on a calendar that no member has confirmed.";
@@ -72,12 +69,12 @@ function countedOn(trace: Readonly<Record<string, unknown>>): string | null {
 /** That a date is uncertain, between which days, and why. */
 function uncertain({ first, last }: Days, trace: Readonly<Record<string, unknown>>): string | null {
   if (first === last) return null;
-  const from = Array.isArray(trace.anchorDay) ? trace.anchorDay.map(String) : null;
+  const [from, to] = countedFrom(trace) ?? ["", ""];
   const why =
     trace.amended !== undefined
       ? "the rule's text changes while the time runs"
-      : from !== null
-        ? `the day it is counted from lies between ${from[0]} and ${from[1]}`
+      : from !== to
+        ? `the day it is counted from lies between ${from} and ${to}`
         : "the day it goes by isn't known exactly";
   return `It is uncertain: it may fall on any day from ${first} to ${last}, because ${why}.`;
 }
@@ -88,7 +85,7 @@ function entryOf(eyes: Eyes, date: HeldClock, asOf: string): readonly string[] |
   const due = shown?.due as DueDate | null | undefined;
   const days = due && "due" in due ? daysOf(due.due) : null;
   if (shown === null || !due || days === null) return null;
-  const trace = "trace" in due && isObject(due.trace) ? due.trace : {};
+  const trace = traceOf(due);
   const about = [
     dueBy(date.basis, shown, trace),
     countedOn(trace),

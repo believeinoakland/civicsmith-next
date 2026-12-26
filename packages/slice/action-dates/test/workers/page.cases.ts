@@ -87,6 +87,10 @@ export const Cases = casesObject({
     );
     assert.deepEqual([all[0]?.by, all[0]?.on, all[0]?.wrote?.words], ["bo", date?.clock, "Not owed."]);
     assert.deepEqual((await w.done("ann", actionHistory, { action, ...PAGE })).items, all);
+    // A page that holds all there is leads to no other.
+    const bare = await opened(w, await entity(w, "office", "Port Warden", "ann"));
+    const page = await w.done("ann", actionHistory, { action: bare, after: null, limit: 1 });
+    assert.deepEqual([page.items.length, page.next], [1, null]);
   },
 
   // canon:hjf749 — A member may download a one-off file of their own deadlines; a subscription feed is rejected

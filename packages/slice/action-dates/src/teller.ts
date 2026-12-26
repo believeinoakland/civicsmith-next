@@ -1,6 +1,6 @@
 // Who tells of a date (the contract's rule): one function, for what a date's page says, for the item of one that
 // passed, and for a step's own day.
-import { type ObligationId, type OccurrenceKey, startedBy } from "@civicsmith/substrate-obligations";
+import { type ObligationId, type OccurrenceKey, obligationOf, startedBy } from "@civicsmith/substrate-obligations";
 import { theDay, toSecond } from "./days.ts";
 import type { Eyes } from "./eyes.ts";
 import type { HeldClock } from "./held.ts";
@@ -12,7 +12,7 @@ import { must } from "./values.ts";
 const SENT = "requests_sent";
 
 /** The adopted duty that tells of a date to this call in this package's place, or `null` where none does and this one
- *  tells it: a duty that the call may see, that what the team sent set running, and that falls due on the same day.
+ *  tells it: a duty that stands and that the call may see, that what the team sent set running, and that falls due on the same day.
  *  What can't be read is no such duty, so that a date is told by somebody. */
 // canon:xenz0n — One date gives one reminder
 // canon:8ynaf1 — A deadline in a jurisdiction's profile is a generic obligation, and a records request's clock is one occurrence of the addressed office's obligation
@@ -32,8 +32,10 @@ export async function teller(
   );
   for (const { obligation, occurrence } of started) {
     const its = daysDue(occurrence.due as Parameters<typeof daysDue>[0]);
-    if (its !== null && its.first === due.first && its.last === due.last)
-      return { obligation, occurrence: occurrence.key };
+    if (its === null || its.first !== due.first || its.last !== due.last) continue;
+    // One withdrawn is still what the sending started, and tells nobody of anything.
+    const duty = obligationOf(state.given.obligations, ctx, obligation, state.today());
+    if (duty.ok && duty.value.withdrawn === null) return { obligation, occurrence: occurrence.key };
   }
   return null;
 }

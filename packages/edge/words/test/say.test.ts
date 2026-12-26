@@ -392,7 +392,7 @@ test("a sentence of an item asks only for the values its package gives with that
   const given: Readonly<Record<string, readonly string[]>> = {
     hold_unsaid: ["by"],
     hold_told: ["by"],
-    action_date_passed: ["day"],
+    action_date_passed: ["day", "from", "citation"],
     action_dates_left: ["member", "dates"],
     engine_worse: ["engine", "version", "was", "now", "documents", "probe", "on"],
     security_tool_in_trouble: ["tool"],

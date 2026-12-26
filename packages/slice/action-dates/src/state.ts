@@ -18,6 +18,8 @@
 // | Whether what somebody proposes could be done, and names nothing kept from the call | `judged` (`proposals.ts`) |
 // | When a date is to be told as passed, and whether it was | `passing` (`consumer.ts`), by the last `date_passed` in `deed` |
 // | What a case's record of actions holds of this family | `ofFamily` (`outward.ts`) |
+// | What that record takes from the profile, and how often it has changed | `profile.ts` |
+// | How a date was worked out, for whoever is told of it | `worked-out.ts` |
 //
 // What goes through states here, each as data in one place: a date and a reminder, by the tables of the contract's head;
 // and a proposal, `held`, then `taken` or `aside` for good, by its row in `proposal`:

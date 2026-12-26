@@ -57,10 +57,22 @@ export const Cases = casesObject({
     await w.settle();
     assert.equal(await passings(w, action), 1);
 
-    const attestation = { testimony: { basis: "It was put off.", date: day("2027-01-10") } };
-    const { attestations } = await w.done("ann", attest, { event, attestation });
-    const governs = { event, attestation: String(attestations.at(-1)?.id), reason: "The clerk wrote it later." };
-    await w.done("ann", chooseGoverning, governs);
+    const isOn = async (basis: string, on: string) => {
+      const attestation = { testimony: { basis, date: day(on) } };
+      const { attestations } = await w.done("ann", attest, { event, attestation });
+      const governs = { event, attestation: String(attestations.at(-1)?.id), reason: "The clerk wrote it later." };
+      await w.done("ann", chooseGoverning, governs);
+    };
+    // Found to have been due earlier still, it is the same item, with how that day comes about.
+    const [before_] = await w.items("ann", ACTION_DATES_PACKAGE);
+    await isOn("It was a day before.", "2026-12-25");
+    const [item, ...more] = await w.items("ann", ACTION_DATES_PACKAGE);
+    assert.deepEqual([item?.id, item?.summary.values, more], [before_?.id, { day: "2026-12-24" }, []]);
+    assert.deepEqual(item?.basis.derivation, {
+      shown: true,
+      how: { code: "before_event", values: { from: "2026-12-25" } },
+    });
+    await isOn("It was put off.", "2027-01-10");
     assert.deepEqual(await codes(w), []);
     await w.pass(16 * DAY);
     assert.deepEqual([await codes(w), await passings(w, action)], [["no_reply_by"], 2]);
