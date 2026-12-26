@@ -134,7 +134,8 @@ export interface Box {
 }
 
 /** The placed glyphs of a page with a link: the pieces with their ink points (null for a separator, or a glyph shown
- *  while the pen was unknown, which is counted in `unpositioned`), and the ink points of codes that decoded to nothing. */
+ *  while the pen was unknown, which is counted in `unpositioned`, as a stream of the page that was not read is), and the
+ *  ink points of codes that decoded to nothing. */
 export interface Placed {
   readonly pieces: readonly string[];
   readonly boxes: readonly (Box | null)[];
@@ -675,12 +676,25 @@ export async function extractPageText(
   if (!text.length && !undetermined.length && paintsImage && (!fontDict || (await showsText(doc, pageMap)) === false)) {
     undetermined.push(marker(pageIdx, "no-text-layer"));
   }
+  // What a stream that wasn't read shows is on the page all the same, and where isn't known.
+  const isShort = undetermined.some(({ reason }) => STREAM_UNREAD.has(reason));
   return {
     text,
     undetermined,
-    placed: pieceArray ? { pieces: pieceArray.items, boxes, undecodedCenters, unpositioned } : null,
+    placed:
+      pieceArray && !(isShort && text === "")
+        ? { pieces: pieceArray.items, boxes, undecodedCenters, unpositioned: unpositioned + (isShort ? 1 : 0) }
+        : null,
   };
 }
+
+/** The marks of a page that say a stream which may show text on it was not read. */
+const STREAM_UNREAD: ReadonlySet<Marker["reason"]> = new Set([
+  "content-stream-undecodable",
+  "content-stream-unresolvable",
+  "form-stream-undecodable",
+  "form-text-unread",
+]);
 
 /** A page reading that failed for a reason not foreseen. */
 export const failedPage = (doc: PdfDoc, page: number): PageReading => {

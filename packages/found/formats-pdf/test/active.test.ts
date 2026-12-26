@@ -307,10 +307,7 @@ test("a file is told wherever its specification stands, as an embedded file and 
       objs: { 50: SPEC, 60: { data: "locked" }, 90: ENC },
     }),
   );
-  assert.deepEqual(
-    locked.links.map((one: any) => one.target.why),
-    ["embedded-stream-undecodable"],
-  );
+  assert.deepEqual(locked.links, []);
 });
 
 // canon:8ghvb1 — Undetermined is a first-class answer

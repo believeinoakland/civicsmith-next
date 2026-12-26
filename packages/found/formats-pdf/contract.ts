@@ -263,7 +263,7 @@ export type LinkWhy =
   | "embedded-filespec-unresolved"
   /** The specification holds no embedded stream. */
   | "embedded-stream-absent"
-  /** The embedded stream could not be decoded, as in an encrypted document, or passed its ceiling. */
+  /** The embedded stream could not be decoded, or passed its ceiling. */
   | "embedded-stream-undecodable"
   /** An action the reader does not follow (`GoToR`, `Launch` and others); `action` names it. */
   | "unsupported-action"
@@ -679,7 +679,8 @@ export const pdfTitle: (bytes: unknown) => string | null = pdfTitleImpl;
 
 /** A whole reading: the header's version, the page count, the links and their counts, the tier-1 text, every page's
  *  images (null with the first page's reason when any page cannot be walked), the page boxes (null with no page),
- *  the active content, what the document says of itself, and the recoveries made. */
+ *  the active content, what the document says of itself, and the recoveries made. An encrypted document's links are
+ *  not looked for. */
 export interface PdfReading {
   readonly ok: true;
   readonly version: string;

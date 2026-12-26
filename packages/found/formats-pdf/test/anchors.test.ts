@@ -74,11 +74,14 @@ test("no rect, or no text read on the page, is stated: no-rect, text-not-read", 
     }),
   );
   assert.deepEqual(emb.links[0].anchor, a(null, "no-rect"));
-  // an encrypted document's text is not read, its links still are
+  // a page whose content can't be decoded has no text read, and its links are given still
+  const unread = await anchors({ dict: "/Filter /LZWDecode", data: "x" }, [[0, 0, 100, 100]]);
+  assert.deepEqual(unread, [a(null, "text-not-read")]);
+  // of an encrypted document neither is read
   const enc = await anchors("BT /F1 10 Tf 0 0 Td (x) Tj ET", [[0, 0, 100, 100]], {
     extraObjs: { 90: "<< /Filter /Standard /V 1 /R 2 /O (o) /U (u) /P -4 >>" },
   });
-  assert.deepEqual(enc, [a(null, "text-not-read")]);
+  assert.deepEqual(enc, []);
 });
 
 // canon:2c79mb — Every link is put in one of four partitions

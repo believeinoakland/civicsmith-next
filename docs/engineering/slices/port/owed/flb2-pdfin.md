@@ -5,7 +5,7 @@ The flaw notice `n5ebpyxhx` (`found/formats-pdf`).
 ## Met
 
 - `found/formats-pdf`: `n5ebpyxhx`. A file is told as a link and an active part `embedded-file` wherever its specification stands: `/AF` of any object, an action, rich media, a movie, a rendition, an attachment on no page, or an object that nothing leads to; each stream of `/EF` beside the first, and each that goes with it (`/RF`); a stream that calls itself an embedded file; and one, or a specification, that a later saving replaced. Bytes before the header, and after any end of the PDF, a second PDF among them, are told as the active part `joined-bytes`.
-- `found/formats-pdf`, met on the way: a 3D model's script (`/OnInstantiate`) is told as `javascript`; a value nested past the depth that is walked is told as `unread`, `over-bound`, and `links-unread`; and `readPdf` gives no hash of a file in a locked PDF, which was that of its locked bytes.
+- `found/formats-pdf`, met on the way: a 3D model's script (`/OnInstantiate`) is told as `javascript`; a value nested past the depth that is walked is told as `unread`, `over-bound`, and `links-unread`; and `readPdf` gives no links of an encrypted PDF, as its contract says and as the reading by ranges does: their addresses were locked text, and the hash of a file that of its locked bytes. A test held the contrary. And a link on a page whose content can't be decoded says that its words were not read, where it said that none stand there.
 
 ## Decided
 

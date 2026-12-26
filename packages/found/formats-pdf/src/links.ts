@@ -155,8 +155,7 @@ async function streamRecord(
   using: LinkReading,
 ): Promise<RawLink> {
   if (typeof stream === "string") return undetermined(source, stream, { name });
-  // The hash of a file in a locked PDF would be that of its locked bytes.
-  const digest = doc.isEncrypted() ? null : await digestOf(doc, stream, at, using);
+  const digest = await digestOf(doc, stream, at, using);
   if (digest === null) return undetermined(source, "embedded-stream-undecodable", { name });
   return { partition: "intra", target: { sha256: digest.sha256, name, bytes: digest.bytes }, source };
 }
@@ -360,10 +359,12 @@ export async function fileLinks(
   return links;
 }
 
-/** Every link of the document: each page's, then the files attached to the whole, then any other file in it. It notes where some may be missing. */
+/** Every link of the document: each page's, then the files attached to the whole, then any other file in it; none of an encrypted one. It notes where some may be missing. */
 export async function readLinks(doc: PdfDoc): Promise<RawLink[]> {
   const using = linkReading(null);
   const links: RawLink[] = [];
+  // Its addresses are locked text, and a file's hash would be that of its locked bytes.
+  if (doc.isEncrypted()) return links;
   for (let pageIdx = 0; pageIdx < doc.pageCount; pageIdx++) {
     const { linked, isShort } = await linkCount(doc, pageIdx, null);
     if (isShort) noteLinksUnread(doc);
