@@ -1723,6 +1723,13 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **856** [When an event's date has moved, and who is told](rulings/856.md). 26 December, a session, under Bob's delegation
 - **857** [A cited register row is known by its id, and a corrected period tells each row that loses something](rulings/857.md). 26 December, a session, under Bob's delegation
 - **858** [A sentence of an AI's tells every word of what bears it out](rulings/858.md). 26 December, a session, under Bob's delegation
+- **859** [How what moved under a finding is worked out and told](rulings/859.md). 26 December, a session, under Bob's delegation
+- **860** [How a team's copy tells which tables don't stand at one moment](rulings/860.md). 26 December, a session, under Bob's delegation
+- **861** [A project's stances are worked out from its acts, and each reader is told only what they may see of what moved](rulings/861.md). 26 December, a session, under Bob's delegation
+- **862** [How a project's journal is kept, and what can be named in it](rulings/862.md). 26 December, a session, under Bob's delegation
+- **863** [The open web in a run of the assistant's](rulings/863.md). 26 December, a session, under Bob's delegation
+- **864** [A case's evidence is read twice, and nothing it can't tell is taken for nothing](rulings/864.md). 26 December, a session, under Bob's delegation
+- **865** [A workbook's results are the cells that nothing in the file takes further, and no member is asked to name them](rulings/865.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
