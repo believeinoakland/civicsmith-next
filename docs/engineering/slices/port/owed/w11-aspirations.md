@@ -13,11 +13,6 @@ The package is whole, with what joins it to the program: its start, readings, re
 - `app/plane`, "to packages beneath, `workServes` in each one's shape": `slice/inquiry`, `slice/steps`, `slice/bias`, `intake/acquisition`, `slice/standing-acts` (where the slot of `slice/operations` now is), `slice/follow-readings` and `slice/standing`. So the rows of `OWED.md` and of [`w6-family.md`](w6-family.md) and [`w8-following-family.md`](w8-following-family.md) on the order of work are met.
 - Every package without code, "An act that can never be undone says in its declaration whether it asks for the password"; every unit that gives a package its code, "Its words": done for this package. It raises no item.
 
-## Owed by others
-
-- `slice/projects`: `registerOpenGaps` and `registerPursuitSource` for its measurements, with its code; `slice/action`: `registerPursuitSource` for its requests. Until then no work serves a gap, and a pursuit has neither, as the contract says.
-- `slice/litigation-holds`: `aspirationsExpungedUnderHold` stands among the feeds it is given.
-
 ## Changed in the contract
 
 - `reviseAspiration`, `reviseGoal`: `was` may be `null`, for a member who read that the words were expunged. The act that wrote them stays the same when they go, so by its id alone a revision wrote them back.

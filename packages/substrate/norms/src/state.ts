@@ -1,6 +1,6 @@
 // The core's state, which its handle is: what it was given at startup, the layers' registrations, the names
-// `kernel/dimension` gave the relationship kinds, and what stands beside norms. It holds nothing read from storage, so
-// nothing outlives a request; registration closes at `openNorms`, the slot at the first call served.
+// `kernel/dimension` gave the relationship kinds, what stands beside norms, and what tells of documents' texts. It holds
+// nothing read from storage, so nothing outlives a request; registration closes at `openNorms`, the slots at the first call served.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
@@ -53,6 +53,7 @@ export class NormsState {
   readonly kindInfo = new Map<RelationshipKindName, KindInfo>();
   opened = false;
   beside: C.BesideNorms | null = null;
+  texts: C.TextsRead | null = null;
   /** The operation by which a norm's bundle is written without what an expunged document said, once registered. */
   operation: MechanicalOperation | null = null;
   #served = false;
@@ -66,7 +67,7 @@ export class NormsState {
     return value;
   }
 
-  /** Marks that a call has been served, which closes the slot, and answers the state. */
+  /** Marks that a call has been served, which closes the slots, and answers the state. */
   // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
   serve(): this {
     this.#served = true;

@@ -49,14 +49,8 @@ Written to its contract, by [`six-determinations-contracts.md`](six-determinatio
 - `slice/case-checks` `DeterminationsForCases`: `movedAfter` is told in `words` what the case states of a determination's cause and of outcomes, since nothing here could know which words a case states; `restsOn` may say `removed`, since a removal is neither a document nor untold: a copy that states the rest stands, where a sentence is covered.
 - `slice/determinations` `DeterminationsChanged`: `cause_expunged`, in the place of `expunged` where words of the cause went: a case states those and no other words.
 
-## Owed by others
-
-- `slice/case-judging`: the flaw `nry9681wc` on `DocumentCheck`: `benchmark_called_violation` judges a determination's words with their quotations in, as a member's cause that quotes "violated". Nothing here waits for it.
-
 ## Owes
 
-- `app/plane`: `registerOwnActs` once `slice/action-keeping` has its code: whichever lands second fills the slot. Until then no success states a cause or is carried into a case. `registerDeterminations` of `slice/case-checks` is filled here.
-- `app/plane`: a source of `registerRemovedUnderHold` from `successesExpungedUnderHold`, with `over`, once `slice/litigation-holds` has its code.
 - `slice/restore`'s test starts nothing for this package, which rebuilds no table, as with `slice/determinations`.
 - No test here states a determination on another team's finding: the world of tests it rests on brings none in, as with `slice/determinations`.
 

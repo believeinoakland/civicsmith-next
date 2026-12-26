@@ -20,7 +20,6 @@
 
 ## Owed by others
 
-- `slice/escalation`, with its code: `escalationActs` gives each act with the escalation's id, and answers `sees` ("Must act").
 - `app/plane`: `openRequestsFor` to `registerOpenRequests` once `slice/case-signing` is started, and `registerReplyFollower` with `slice/plan-replies`.
 
 ## Decided
@@ -60,7 +59,6 @@
 
 ## Must act
 
-- `slice/action-dates` `OutwardActSource` -> `slice/escalation`: `read` of `escalationActs` gives each act as `{ action, act }`, `action` being the escalation's id, by which a draft cites it, with `expunged` in what moved, whether any words it gave were removed for good; and it answers `sees`: for a call, whether it sees the escalation; for `null`, whether anything of it is public. On `main` it has no code, and its contract type-checks as it stands; the code is on `claude/six-escalation` (`src/outward.ts`).
 - `slice/action-dates` `ClockProposed`, `beforeStarting`, `deadlinesFile` -> none: no screen asks them yet. `entry` is the letter a date goes by, `due` may be a `DueUntold`, and the kind is a `KindOffered`. `countedFrom` says what the day is the start of (`starts`), since one day is not the start of every rule's time. `slice/plans` names `beforeStarting` in a comment alone, which stands.
 - `slice/action-dates` `takeReminder` -> none: `slice/plans` keeps its own reminder wherever `null` is answered, as before. It has no code yet.
 - `slice/action-dates` `ACTION_DATES_ITEMS` -> none: the item's derivation has codes of its own, `DateWorkedOutCode`, with their words in `edge/words`, met here.

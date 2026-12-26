@@ -816,7 +816,7 @@ export function everyForm(): CaseDocument {
     concludedUnder: "another",
     againstOffice: {
       office: "The office of dredging",
-      criteria: { says: "It is to be bid for", legs: [] },
+      criteria: "none_cited",
       condition: { says: "It was not bid for", legs: [] },
       cause: "not_established",
       effect: null,

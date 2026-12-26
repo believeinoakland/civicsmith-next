@@ -184,6 +184,13 @@ function notFree({ doc, legs }: Reading): ReadonlySet<Material["sha256"]> {
   return new Set([...held, ...said]);
 }
 
+/** Whether a document that goes along as its passages says of its text what no leg on a standard held in it does. Where
+ *  each standard named there is free, the text it is held to its passages for is one that no leg names. */
+// canon:n8h7sd — Access is held with every standard: free, reading room, or paywalled
+function disagrees(named: ReadonlySet<StandardAccess> | undefined, access: StandardAccess): boolean {
+  return named?.has(access) === false && [...named].some((one) => one !== "free");
+}
+
 /** Whether what is rested on is measured against a standard that does not bind, one that does, or something the document
  *  cannot say that of. */
 type Measured = { readonly loose: boolean; readonly binding: boolean; readonly beyond: boolean };
@@ -744,7 +751,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ...doc.materials
         .filter(({ is, sha256: one, travels }) =>
           travels.as === "passages_only"
-            ? is === "observation" || (!besides.has(one) && held.get(one)?.has(travels.access) === false)
+            ? is === "observation" || (!besides.has(one) && disagrees(held.get(one), travels.access))
             : travels.as === "covered_copy"
               ? is === "observation"
               : (is === "document" || is === "observation") && travels.as.endsWith("_copy"),
@@ -940,10 +947,20 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     doc.chain
       .filter(({ againstOffice: against, legs }) => {
         if (against === null) return false;
-        const { criteria, condition, cause, effect, recommendation } = against;
-        const taken = [criteria, condition, cause, effect].filter((one) => one !== null && one !== "not_established");
+        const { office, criteria, condition, cause, effect, recommendation } = against;
+        const taken = [criteria, condition, cause, effect].filter((one) => one !== null && typeof one !== "string");
+        // The page says in fixed words that none is cited, which what a leg states can show to be false. A rule of which
+        // it is undetermined whether it binds the office is cited too: only a benchmark is none the office had to meet.
+        // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+        // canon:nh6ewp — The published form of an obligation-against-act finding
+        const isCited = legs.some((leg) =>
+          "standard" in leg
+            ? leg.standard.binding.answer !== "benchmark" && leg.standard.binding.body === office
+            : "occurrence" in leg && leg.occurrence.owedBy === office,
+        );
         return (
-          [against.office, ...(recommendation === null ? [] : [recommendation])].some(blank) ||
+          [office, ...(recommendation === null ? [] : [recommendation])].some(blank) ||
+          (criteria === "none_cited" && isCited) ||
           taken.some((one) => blank(one.says) || one.legs.length === 0 || one.legs.some((leg) => leg >= legs.length))
         );
       })

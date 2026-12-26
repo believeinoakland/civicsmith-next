@@ -105,6 +105,7 @@ import {
 import { DOCKET_PACKAGE, DOCKET_READINGS } from "@civicsmith/slice-docket";
 import { DOCKET_INBOX_PACKAGE, DOCKET_INBOX_READINGS } from "@civicsmith/slice-docket-inbox";
 import { DOCKET_SIGNING_PACKAGE, DOCKET_SIGNING_READINGS } from "@civicsmith/slice-docket-signing";
+import { ESCALATION_PACKAGE, ESCALATION_READINGS } from "@civicsmith/slice-escalation";
 import { carriedAs, EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
 import { FIND_PACKAGE, type Finding, findRebuild } from "@civicsmith/slice-find";
 import {
@@ -355,6 +356,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   CASE_PREPARATION_PACKAGE,
   LITIGATION_HOLDS_PACKAGE,
   ACTION_DATES_PACKAGE,
+  ESCALATION_PACKAGE,
   GUIDES_PACKAGE,
   RUN_WEB_PACKAGE,
   EXPORT_PACKAGE,
@@ -457,6 +459,7 @@ export const READINGS: readonly OwnerReadings[] = [
   CASE_PREPARATION_READINGS,
   LITIGATION_HOLDS_READINGS,
   ACTION_DATES_READINGS,
+  ESCALATION_READINGS,
   GUIDES_READINGS,
   RUN_WEB_READINGS,
   EXPORT_READINGS,

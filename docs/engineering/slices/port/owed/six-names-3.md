@@ -22,10 +22,6 @@ The names job of [`six-plans-contracts.md`](six-plans-contracts.md), "In what or
 - `slice/plans`: what `six-names-2.md` owed it. Its paper has the ending of an escalation, and names `textsOfAction` alone, so nothing of `TextOfAction.sent` is said here.
 - `edge/words`: it names `slice/plan-replies` among what it is tested with, as its test asks of every package.
 
-## Owed by others
-
-- `slice/action-dates`: the comments of `ReplyFollower` and `registerReplyFollower` name `slice/plans` for the follower and for `startedByReply`; both are `slice/plan-replies`'. With its code (`nzg03wq9j`).
-
 ## Owes
 
 - The code of the two, by "Owes" of `six-plans-contracts.md`, with the words of `edge/words` and the root's part.
