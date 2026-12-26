@@ -912,6 +912,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       worked: {
         steps: () => [],
         drafts: () => () => [],
+        preparations: () => ({ evidence: () => [], checks: () => [], prepared: () => [] }),
         understanding: () => [],
         aspirations: () => [],
         cures: () => [],

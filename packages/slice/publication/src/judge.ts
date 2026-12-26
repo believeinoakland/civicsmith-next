@@ -188,7 +188,8 @@ export const foreseeEdition: typeof Contract.foreseeEdition = (publication, give
   if (!kernel.owns(signer, document.project)) return accept([{ refused: "signer_not_owner", detail: {} }]);
   const act: Judging = { document, signer, owed: evidenceFiles(document), text: written(given), key: null };
   const foreseen: EditionForeseen[number][] = [];
-  for (const one of against(kernel, act, kernel.now(), askDrawn(kernel))) {
+  // The ledger of ids is asked in a commit alone, and none can be opened within another's.
+  for (const one of against(kernel, act, kernel.now(), () => true)) {
     if (one === "held") continue;
     const { ok: _, code, ...detail } = one;
     foreseen.push({ refused: code, detail });

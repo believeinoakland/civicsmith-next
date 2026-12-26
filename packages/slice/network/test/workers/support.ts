@@ -93,6 +93,7 @@ import {
   NETWORK_PACKAGE,
   type Network,
   type NetworkStart,
+  type PreparationsWorked,
   type RowWorked,
   sealHealth,
   sealsBehind,
@@ -242,6 +243,8 @@ export type Now = {
   /** What was done on steps, on the drafts of a project, and on hypotheses and what was noticed, and the rest, in order. */
   readonly steps: RowWorked[];
   readonly drafts: RowWorked[];
+  /** What was done to prepare a project's cases, by the package that keeps it. */
+  readonly preparations: Readonly<Record<keyof PreparationsWorked, RowWorked[]>>;
   readonly understanding: RowWorked[];
   readonly aspirations: RowWorked[];
   readonly cures: RowWorked[];
@@ -279,6 +282,7 @@ export async function bound(
     alarm: null,
     steps: [],
     drafts: [],
+    preparations: { evidence: [], checks: [], prepared: [] },
     understanding: [],
     aspirations: [],
     cures: [],
@@ -366,6 +370,11 @@ export async function bound(
     worked: {
       steps: rowsOf(() => now.steps),
       drafts: (project) => rowsOf(() => now.drafts.filter((one) => one.project === project)),
+      preparations: (project) => {
+        const of = (which: keyof PreparationsWorked) =>
+          rowsOf(() => now.preparations[which].filter((one) => one.project === project));
+        return { evidence: of("evidence"), checks: of("checks"), prepared: of("prepared") };
+      },
       understanding: rowsOf(() => now.understanding),
       aspirations: rowsOf(() => now.aspirations),
       cures: rowsOf(() => now.cures),
