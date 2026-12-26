@@ -1,0 +1,244 @@
+// The bytes of a register's file as they come, from its source or from a document of the record, for `openRegisterFile`,
+// which asks for them from a place on. A source is asked anew only for what the body still open can't give.
+import {
+  type Body,
+  type FetchRefusal,
+  fetchAddress,
+  type PublicAddress,
+  readPublicAddress,
+  type Served,
+} from "@civicsmith/intake-fetch";
+import { readForUse } from "@civicsmith/intake-file-safety";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import type { PackageName } from "@civicsmith/kernel-store";
+import type { RunEvent } from "./moves.ts";
+import type { State } from "./state.ts";
+import { nameOf } from "./values.ts";
+
+export const FETCH = nameOf("intake-fetch");
+export const FILES = nameOf("found-register-files");
+export const SAFETY = nameOf("intake-file-safety");
+
+/** Why a file's bytes stopped coming: what it does to the run, why, whether the source was asked anything, and from when
+ *  it may be asked again. */
+export class Stopped extends Error {
+  readonly event: Extract<RunEvent, "held_off" | "failed" | "file_refused" | "ended_early">;
+  readonly cut:
+    | { readonly why: "source"; readonly code: ForeignCode }
+    | { readonly why: "file_changed" }
+    | { readonly why: "source_whole" };
+  readonly owner: PackageName;
+  readonly until: Instant | null;
+  readonly wasAsked: boolean;
+  readonly status: number | null;
+  constructor(
+    event: Stopped["event"],
+    cut: Stopped["cut"],
+    more: { owner?: PackageName; until?: Instant | null; wasAsked?: boolean; status?: number | null } = {},
+  ) {
+    super(cut.why);
+    this.event = event;
+    this.cut = cut;
+    this.owner = more.owner ?? FETCH;
+    this.until = more.until ?? null;
+    this.wasAsked = more.wasAsked ?? false;
+    this.status = more.status ?? null;
+  }
+}
+
+/** What a source told of its file as it was first given, by which a later answer is known to be of the same file. */
+export type Given = {
+  readonly etag: string | null;
+  readonly lastModified: string | null;
+  readonly size: number | null;
+  /** Whether it serves the file from a byte on: only by a strong entity tag is what comes later known to be the same. */
+  readonly inStretches: boolean | null;
+  readonly servedFrom: string;
+  /** Every address its bytes came by. */
+  readonly addresses: readonly string[];
+  readonly at: Instant;
+};
+const givenBy = (served: Served): Given => {
+  const { observed, validators } = served;
+  const isStrong = validators.etag !== null && !validators.etag.startsWith("W/");
+  const ranges = observed.headers
+    .find(({ name }) => name.toLowerCase() === "accept-ranges")
+    ?.value.trim()
+    .toLowerCase();
+  return {
+    etag: validators.etag,
+    lastModified: validators.lastModified,
+    size: observed.statedBytes,
+    inStretches: !isStrong || ranges === "none" ? false : ranges === "bytes" ? true : null,
+    servedFrom: observed.servedFrom,
+    addresses: [observed.requested, ...observed.redirects.map((one) => one.to), observed.servedFrom],
+    at: observed.at,
+  };
+};
+
+/** The most bytes one file may have, and the most that are read of one that its source serves only whole, which has to
+ *  come in one go. */
+export const FILE_BYTES_MOST = 64 * 1024 ** 3;
+export const WHOLE_BYTES_MOST = 128 * 1024 ** 2;
+/** How much of what was given last is held, so that a stretch goes on where a row began. */
+const HELD_BYTES = 1024 * 1024;
+const DOCUMENT_PIECE = 4 * 1024 * 1024;
+
+/** A file's bytes, as `RegisterBytes` of `found/register-files` has them. `end` is called once whoever reads is done. */
+export interface FileBytes {
+  readonly size: number | null;
+  readonly given: Given | null;
+  from(offset: number): AsyncIterable<Uint8Array>;
+  end(): Promise<void>;
+}
+
+type Directed = Parameters<typeof fetchAddress>[2]["directedBy"];
+export class SourceBytes implements FileBytes {
+  given: Given | null;
+  private body: Body | null = null;
+  /** The last pieces given, and the byte that follows them. */
+  private held: { readonly at: number; readonly bytes: Uint8Array }[] = [];
+  private next = 0;
+  private readonly state: State;
+  private readonly ctx: CallContext;
+  private readonly address: PublicAddress;
+  private readonly directedBy: Directed;
+  constructor(state: State, ctx: CallContext, address: string, directedBy: Directed, given: Given | null) {
+    const read = readPublicAddress(address);
+    if (!read.ok) throw new Stopped("file_refused", { why: "source", code: read.code as unknown as ForeignCode });
+    this.state = state;
+    this.ctx = ctx;
+    this.address = read.value;
+    this.directedBy = directedBy;
+    this.given = given;
+  }
+  get size(): number | null {
+    return this.given?.size ?? null;
+  }
+  /** Asks the source for the file from a byte on, before anything of it is read. */
+  async open(offset: number): Promise<void> {
+    await this.end();
+    const before = this.given;
+    if (offset > 0 && before !== null && before.inStretches === false) {
+      throw new Stopped("file_refused", { why: "source_whole" });
+    }
+    const etag = before?.etag ?? null;
+    const answer = await fetchAddress(
+      this.state.given.fetching,
+      this.ctx,
+      { address: this.address, directedBy: this.directedBy, signIn: null, purpose: "capture" },
+      {
+        routes: "publisher",
+        mostBytes: FILE_BYTES_MOST,
+        answerWithinMs: 60_000,
+        unlessChanged: null,
+        from: offset > 0 && etag !== null ? { offset, etag } : null,
+      },
+    );
+    if (!answer.ok) throw stoppedBy(answer, answer.source.asked !== "no");
+    const served = answer.value;
+    if (served.answer !== "served") throw new TypeError("register imports: unchanged, though nobody asked by it");
+    this.body = served.body;
+    const now = givenBy(served);
+    if (before !== null && (before.etag !== now.etag || before.lastModified !== now.lastModified)) {
+      await this.end();
+      throw new Stopped("file_refused", { why: "file_changed" }, { wasAsked: true });
+    }
+    // A source that was asked for the rest and gives the whole again serves no stretch.
+    const isWhole = offset > 0 && served.body.begins === 0;
+    this.given = before === null ? now : isWhole ? { ...before, inStretches: false } : before;
+    if (isWhole && (now.size === null || now.size > WHOLE_BYTES_MOST)) {
+      await this.end();
+      throw new Stopped("file_refused", { why: "source_whole" }, { wasAsked: true });
+    }
+    this.next = served.body.begins;
+    this.held = [];
+  }
+  async *from(offset: number): AsyncGenerator<Uint8Array> {
+    const begins = this.held[0]?.at ?? this.next;
+    if (this.body === null || offset < begins) await this.open(offset);
+    // What a place lies behind is passed over, of a body that began earlier.
+    for (const { at, bytes } of [...this.held]) {
+      if (at + bytes.length > offset) yield at >= offset ? bytes : bytes.subarray(offset - at);
+    }
+    for (;;) {
+      const got = await this.body?.next();
+      if (got === undefined) return;
+      if (!got.ok) {
+        const event =
+          got.code === "body_interrupted" ? "failed" : got.code === "body_too_large" ? "file_refused" : "held_off";
+        this.body = null;
+        throw new Stopped(event, { why: "source", code: got.code as ForeignCode }, { wasAsked: true });
+      }
+      if (got.value === null) return;
+      const at = this.next;
+      this.next += got.value.length;
+      this.held.push({ at, bytes: got.value });
+      while (this.held.length > 1 && this.next - (this.held[1]?.at ?? 0) >= HELD_BYTES) this.held.shift();
+      if (this.given?.inStretches === false && this.next > WHOLE_BYTES_MOST) {
+        throw new Stopped("file_refused", { why: "source_whole" }, { wasAsked: true });
+      }
+      if (this.next > offset) yield at >= offset ? got.value : got.value.subarray(offset - at);
+    }
+  }
+  async end(): Promise<void> {
+    const { body } = this;
+    this.body = null;
+    this.held = [];
+    await body?.stop();
+  }
+}
+
+/** What a refusal of fetch's does to a run. Whatever only says that our own pace, the team's browser or the pause held it
+ *  back is no failure of the source's. */
+function stoppedBy(refusal: FetchRefusal, wasAsked: boolean): Stopped {
+  const until = "until" in refusal ? (refusal.until as Instant | null) : null;
+  const status = "status" in refusal ? (refusal.status as number | null) : null;
+  const cut = { why: "source", code: refusal.code as ForeignCode } as const;
+  const more = { until, wasAsked, status };
+  switch (refusal.code) {
+    case "source_failed":
+    case "redirect_refused":
+      return new Stopped("failed", cut, more);
+    case "source_refused":
+      return new Stopped(until === null ? "failed" : "held_off", cut, more);
+    case "own_host":
+    case "private_address":
+    case "act_not_in_force":
+    case "address_not_covered":
+      return new Stopped("file_refused", cut, more);
+    default:
+      return new Stopped("held_off", cut, more);
+  }
+}
+
+export class DocumentBytes implements FileBytes {
+  readonly given = null;
+  private readonly state: State;
+  private readonly ctx: CallContext;
+  private readonly document: string;
+  readonly size: number;
+  private constructor(state: State, ctx: CallContext, document: string, size: number) {
+    this.state = state;
+    this.ctx = ctx;
+    this.document = document;
+    this.size = size;
+  }
+  static async of(state: State, ctx: CallContext, document: string): Promise<DocumentBytes> {
+    const { size } = await DocumentBytes.read(state, ctx, document, 0, 1);
+    return new DocumentBytes(state, ctx, document, size);
+  }
+  private static async read(state: State, ctx: CallContext, document: string, offset: number, length: number) {
+    const got = await readForUse(state.given.safety, ctx, document as Id<string>, null, { offset, length });
+    if (got.ok) return got.value;
+    const event = got.code === "files_unavailable" ? "held_off" : "ended_early";
+    throw new Stopped(event, { why: "source", code: got.code as ForeignCode }, { owner: SAFETY });
+  }
+  async *from(offset: number): AsyncGenerator<Uint8Array> {
+    for (let at = offset; at < this.size; at += DOCUMENT_PIECE) {
+      yield (await DocumentBytes.read(this.state, this.ctx, this.document, at, DOCUMENT_PIECE)).bytes;
+    }
+  }
+  async end(): Promise<void> {}
+}

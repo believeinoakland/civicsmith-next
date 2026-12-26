@@ -1,4 +1,220 @@
-// The tables, each with its export class. None is written yet.
-import type { TableDeclaration } from "@civicsmith/kernel-store";
+// The tables of the whole package, each with its export class. No statement applies a call's sight, so every read does.
+//
+// **Which one place answers each fact.**
+//
+// | Fact | Its one place |
+// |---|---|
+// | what moves a reading or a count, and to what | `MOVES` (`moves.ts`), which `run` and `run_file` follow |
+// | how many bytes and rows a file came to | `run_file`, its line; every sum is made as it is read |
+// | which rows a reading added, changed or put behind | `slice/registers` (`keptOf`), never here |
+// | what a call may see, who may act, why a thing doesn't run | `sees`, `mayAct` and `running` (`state.ts`) |
+// | whether an import is watched | `import`, its `watched` and `why_not` |
+// | what a member confirmed that a part's files cover, and what they had been shown then | `import_covers`; of a reading, `run_file`, taken from it as it began |
+// | by what filter a file was asked | `asked`, written with the first rows marked of it |
+// | whose act a plan was | `plan_maker`, which outlives the plan |
+//
+// A reading and a plan's count are of one shape and of one table of moves, in tables of their own: a reading's travel in
+// an export, and a count's never do.
+import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { must } from "./values.ts";
 
-export const TABLES: readonly TableDeclaration[] = Object.freeze([]);
+type Creating = Parameters<Parameters<typeof declareTable>[0]["migrations"][number]["statements"]>[0];
+type Spec = Parameters<typeof declareTable>[0];
+const table = (
+  name: string,
+  create: (table: Creating) => readonly Statement[],
+  more: Partial<Spec> = {},
+): TableDeclaration =>
+  must(
+    declareTable({
+      name,
+      mode: "mutable",
+      key: [],
+      purge: "clear",
+      exportClass: "exported",
+      bundleColumn: null,
+      migrations: [{ step: 1, statements: create }],
+      ...more,
+    }),
+    `the table ${name}`,
+  );
+const NEVER = { exportClass: "never" } as const;
+
+/** An import: `alike` tells two of one register, parts, filter and project to be one. `why_not` is what no other row
+ *  tells of why it isn't watched: `member_chose`, `ended` or `source_whole`; the rest of `NotWatched` is judged afresh. */
+export const IMPORT = table(
+  "import",
+  (t) => [
+    sql`CREATE TABLE ${t} (import TEXT PRIMARY KEY, register TEXT NOT NULL, parts TEXT, filter TEXT NOT NULL, project TEXT, alike TEXT NOT NULL UNIQUE, behind TEXT NOT NULL, since TEXT NOT NULL, watched INTEGER NOT NULL, why_not TEXT, until TEXT, made TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_register ON ${t} (register)`,
+  ],
+  { key: ["import"], bundleColumn: "import" },
+);
+export const IMPORT_COVERS = table(
+  "import_covers",
+  (t) => [
+    sql`CREATE TABLE ${t} (import TEXT NOT NULL, part TEXT NOT NULL, covers TEXT NOT NULL, shown TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (import, part))`,
+  ],
+  { key: ["import", "part"], bundleColumn: "import" },
+);
+
+/** One reading or count: `owner` is the import or the plan, `source` an `ImportFrom`, `file` which of its files is in
+ *  hand, counted from 0. */
+const runTable = (name: string, more: Partial<Spec>) =>
+  table(
+    name,
+    (t) => [
+      sql`CREATE TABLE ${t} (run TEXT PRIMARY KEY, owner TEXT NOT NULL, register TEXT NOT NULL, stamp TEXT NOT NULL, filter TEXT NOT NULL, source TEXT NOT NULL, document TEXT, project TEXT, by_actor TEXT NOT NULL, because TEXT NOT NULL, began TEXT NOT NULL, ended TEXT, state TEXT NOT NULL, file INTEGER NOT NULL, cut TEXT)`,
+      sql`CREATE INDEX ${t}_by_owner ON ${t} (owner, began)`,
+      sql`CREATE INDEX ${t}_by_state ON ${t} (state, register)`,
+    ],
+    { key: ["run"], ...more },
+  );
+/** One file of a run. `number` narrows the filter where the file is an answer for one; `covers`, `shown` and
+ *  `confirmed` are what a member confirmed of its part and what they had been shown then; `stated` what they said of its
+ *  date and standing besides; `said` what the file says of itself, once it was opened; `data`, `dated` and `standing`
+ *  what it is taken to be. The figures are counted anew where it begins anew. */
+const fileTable = (name: string, more: Partial<Spec>) =>
+  table(
+    name,
+    (t) => [
+      sql`CREATE TABLE ${t} (run TEXT NOT NULL, n INTEGER NOT NULL, part TEXT NOT NULL, address TEXT, number TEXT, covers TEXT, shown TEXT, confirmed TEXT, stated TEXT, reason TEXT, said TEXT, dated TEXT, standing TEXT, got TEXT, listed TEXT, bytes INTEGER NOT NULL DEFAULT 0, rows INTEGER NOT NULL DEFAULT 0, wanted INTEGER NOT NULL DEFAULT 0, wanted_bytes INTEGER NOT NULL DEFAULT 0, undetermined INTEGER NOT NULL DEFAULT 0, unread INTEGER NOT NULL DEFAULT 0, was_cut INTEGER NOT NULL DEFAULT 0, emptied TEXT NOT NULL DEFAULT '{}', left_out TEXT NOT NULL DEFAULT '[]', added INTEGER NOT NULL DEFAULT 0, changed INTEGER NOT NULL DEFAULT 0, behind INTEGER NOT NULL DEFAULT 0, gone INTEGER NOT NULL DEFAULT 0, not_found INTEGER NOT NULL DEFAULT 0, held INTEGER NOT NULL DEFAULT 0, passed_over INTEGER NOT NULL DEFAULT 0, compared_to TEXT, PRIMARY KEY (run, n))`,
+    ],
+    { key: ["run", "n"], ...more },
+  );
+export const READING = runTable("reading", { bundleColumn: "owner" });
+export const READING_FILE = fileTable("reading_file", {});
+export const COUNT = runTable("count", NEVER);
+export const COUNT_FILE = fileTable("count_file", NEVER);
+
+/** By what number each file whose first rows were marked was asked, `null` for the whole filter: asked for as long as the
+ *  file is held, so it stays where the reading began that file anew. */
+export const ASKED = table(
+  "asked",
+  (t) => [
+    sql`CREATE TABLE ${t} (reading TEXT NOT NULL, sha256 TEXT NOT NULL, number TEXT, PRIMARY KEY (reading, sha256))`,
+  ],
+  { key: ["reading", "sha256"] },
+);
+
+/** What a run under way works with: the register as it was when it began; what the source told it of the file in hand;
+ *  where to read on from, which may hold up to 32 KB of the file's text as its source wrote it; failures in a row; when
+ *  it is to be taken up again; and the claim on it. Nothing lists, searches or exports it, and its row goes as the run
+ *  ends, however it does. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:amzw46 — A claim carries its time and expires by itself
+export const WORK = table(
+  "work",
+  (t) => [
+    sql`CREATE TABLE ${t} (run TEXT PRIMARY KEY, register TEXT NOT NULL, read TEXT NOT NULL, given TEXT, place TEXT, failures INTEGER NOT NULL DEFAULT 0, due TEXT NOT NULL, claim TEXT, claimed_until TEXT)`,
+  ],
+  { key: ["run"], ...NEVER },
+);
+/** A piece of rows set aside, a derived file of this package's: `what` came, is covered, or is to be kept; `blocks` says
+ *  where each of its blocks lies and between which rows. One whose run has none any more is let go by the upkeep. */
+export const PIECE = table(
+  "piece",
+  (t) => [
+    sql`CREATE TABLE ${t} (digest TEXT PRIMARY KEY, run TEXT NOT NULL, what TEXT NOT NULL, n INTEGER NOT NULL, blocks TEXT NOT NULL, gone INTEGER NOT NULL DEFAULT 0)`,
+    sql`CREATE INDEX ${t}_by_run ON ${t} (run, what, n)`,
+  ],
+  { key: ["digest"], ...NEVER },
+);
+
+/** A look still to be written: of a file that begins anew by an act that no call makes, as a document's removal is. */
+export const LOOK_OWED = table(
+  "look_owed",
+  (t) => [sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, address TEXT NOT NULL)`],
+  NEVER,
+);
+
+/** A plan: what was asked, its files as the plan was shown them, and what was worked out as it was made. */
+export const PLAN = table(
+  "plan",
+  (t) => [
+    sql`CREATE TABLE ${t} (plan TEXT PRIMARY KEY, maker TEXT NOT NULL, made TEXT NOT NULL, register TEXT NOT NULL, stamp TEXT NOT NULL, parts TEXT, filter TEXT NOT NULL, source TEXT NOT NULL, document TEXT, project TEXT, files TEXT NOT NULL, worked TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_made ON ${t} (made)`,
+  ],
+  { key: ["plan"], ...NEVER },
+);
+/** Whose act a plan was: by it the log of looks tells its maker alone of what a count asked, once the plan is
+ *  forgotten too. */
+export const PLAN_MAKER = table(
+  "plan_maker",
+  (t) => [sql`CREATE TABLE ${t} (plan TEXT PRIMARY KEY, maker TEXT NOT NULL)`],
+  { key: ["plan"], ...NEVER },
+);
+
+/** An alert asked for, one for each number and project; `told` is what the service last told of, `count_from` the entry
+ *  after which entries are new. */
+export const ALERT = table(
+  "alert",
+  (t) => [
+    sql`CREATE TABLE ${t} (alert TEXT PRIMARY KEY, service TEXT NOT NULL, identifier TEXT NOT NULL, project TEXT, behind TEXT NOT NULL, since TEXT NOT NULL, state TEXT NOT NULL, until TEXT, asked TEXT, told TEXT, count_from TEXT, made TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_number ON ${t} (service, identifier)`,
+  ],
+  { key: ["alert"], bundleColumn: "alert" },
+);
+/** That a service was connected, by whom and when, `null` once it is off. */
+export const ALERT_SERVICE = table(
+  "alert_service",
+  (t) => [sql`CREATE TABLE ${t} (service TEXT PRIMARY KEY, connected_by TEXT, connected_at TEXT)`],
+  { key: ["service"] },
+);
+/** What a service's key is sealed as, and how the service answers it. */
+export const SERVICE_KEY = table(
+  "service_key",
+  (t) => [
+    sql`CREATE TABLE ${t} (service TEXT PRIMARY KEY, secret TEXT NOT NULL, refused_at TEXT, unreachable_since TEXT, due TEXT)`,
+  ],
+  { key: ["service"], ...NEVER },
+);
+
+/** Who asked for a piece of the assisted part, and what, by the request's id. */
+export const WORK_ASKED = table(
+  "work_asked",
+  (t) => [
+    sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, by_actor TEXT NOT NULL, project TEXT, want TEXT NOT NULL, at TEXT NOT NULL)`,
+  ],
+  { key: ["request"], ...NEVER },
+);
+export const PROPOSAL = table(
+  "proposal",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY AUTOINCREMENT, proposal TEXT NOT NULL UNIQUE, request TEXT, session TEXT, project TEXT, content TEXT NOT NULL, made TEXT NOT NULL, state TEXT NOT NULL, taken TEXT)`,
+  ],
+  { key: ["proposal"], ...NEVER },
+);
+
+/** The acts that removed words of a register while a litigation hold stood, or could not be asked. */
+export const UNDER_HOLD = table(
+  "under_hold",
+  (t) => [
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
+  ],
+  NEVER,
+);
+/** The secret that positions are sealed under, and how far each feed was read. */
+export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], NEVER);
+
+export const TABLES: readonly TableDeclaration[] = Object.freeze([
+  IMPORT,
+  IMPORT_COVERS,
+  READING,
+  READING_FILE,
+  ASKED,
+  COUNT,
+  COUNT_FILE,
+  WORK,
+  PIECE,
+  LOOK_OWED,
+  PLAN,
+  PLAN_MAKER,
+  ALERT,
+  ALERT_SERVICE,
+  SERVICE_KEY,
+  WORK_ASKED,
+  PROPOSAL,
+  UNDER_HOLD,
+  KEPT,
+]);

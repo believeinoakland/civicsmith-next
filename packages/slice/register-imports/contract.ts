@@ -139,11 +139,21 @@ import type {
 import type { Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
 import {
   ALERT_ID as ALERT_IDImpl,
+  ALERT_KEY as ALERT_KEYImpl,
   IMPORT_ID as IMPORT_IDImpl,
+  planImport as planImportImpl,
+  prefillFilter as prefillFilterImpl,
+  REGISTER_IMPORTS_BUNDLES as REGISTER_IMPORTS_BUNDLESImpl,
   REGISTER_IMPORTS_PACKAGE as REGISTER_IMPORTS_PACKAGEImpl,
+  readPlan as readPlanImpl,
+  stopCounting as stopCountingImpl,
 } from "./src/declare.ts";
 import { later } from "./src/later.ts";
 import { REGISTER_IMPORTS_READINGS as REGISTER_IMPORTS_READINGSImpl } from "./src/readings.ts";
+import {
+  registerProjectFacts as registerProjectFactsImpl,
+  startRegisterImports as startRegisterImportsImpl,
+} from "./src/start.ts";
 
 // ---- binding ----
 
@@ -178,11 +188,11 @@ export type AlertId = Id<"RALERT">;
 // canon:c7fqcp — Standing intent takes two forms, both recorded state written by a member
 // canon:fycvfs — A project's interest in material is a property of the project
 // canon:97q32s — A member authors every transition that binds
-export const REGISTER_IMPORTS_BUNDLES: readonly [BundleType, BundleType] = later("REGISTER_IMPORTS_BUNDLES");
+export const REGISTER_IMPORTS_BUNDLES: readonly [BundleType, BundleType] = REGISTER_IMPORTS_BUNDLESImpl;
 
 /** What the key of an alert service is sealed for, given by the root to `bindSecretsPackage`. It opens in a member's
  *  session and in the scheduler's calls. */
-export const ALERT_KEY: SecretPurpose = later("ALERT_KEY");
+export const ALERT_KEY: SecretPurpose = ALERT_KEYImpl;
 
 /** This package's handle, given by the composition root to what fills its slots or reads by it. */
 export type RegisterImports = Branded<object, "RegisterImports">;
@@ -284,7 +294,7 @@ export const startRegisterImports: (
   RegisterImports,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startRegisterImports");
+> = startRegisterImportsImpl;
 
 /** What this package's exported rows say to whoever checks an export of the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -318,7 +328,7 @@ export type ProjectFactsReader = (ctx: CallContext, project: Id<string>) => Proj
 export const registerProjectFacts: (
   importing: RegisterImports,
   reader: ProjectFactsReader,
-) => Outcome<true, SlotFilled> = later("registerProjectFacts");
+) => Outcome<true, SlotFilled> = registerProjectFactsImpl;
 
 /** Takes a register and a project, and answers a filter filled in from what the project is about, as far as the
  *  register's columns allow: by number where the registry holds one of that register's for a person or organization,
@@ -336,7 +346,7 @@ export const prefillFilter: Op<
   },
   ArgumentsMalformed | NotASession | RegisterUnknown | ProjectUnknown,
   "look"
-> = later("prefillFilter");
+> = prefillFilterImpl;
 
 // ---- what an import would add ----
 
@@ -503,7 +513,7 @@ export const planImport: Op<
   ImportPlan,
   ArgumentsMalformed | NotASession | CapabilityMissing | ImportRefused | SourceUnread,
   "authored"
-> = later("planImport");
+> = planImportImpl;
 
 /** The caller made no plan of that id, or it is over a week old. */
 export type PlanUnknown = "plan_unknown";
@@ -514,7 +524,7 @@ export const readPlan: Op<
   ImportPlan,
   ArgumentsMalformed | NotASession | PlanUnknown,
   "look"
-> = later("readPlan");
+> = readPlanImpl;
 
 /** Takes a plan of the caller's, and stops its count. Admitted to any session of its maker. */
 export const stopCounting: Op<
@@ -522,7 +532,7 @@ export const stopCounting: Op<
   ImportPlan,
   ArgumentsMalformed | NotASession | PlanUnknown | NothingUnderWay,
   "authored"
-> = later("stopCounting");
+> = stopCountingImpl;
 
 // ---- bringing one in ----
 
