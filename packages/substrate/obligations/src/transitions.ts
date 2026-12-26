@@ -9,6 +9,7 @@ import { append, type Statement, sql, type Transaction } from "@civicsmith/kerne
 import type { LiveDeadline } from "@civicsmith/substrate-calendar";
 import type { Page } from "@civicsmith/substrate-entities";
 import { dueAsked, isOccurrenceKey, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
+import type { LimitedTo } from "@civicsmith/substrate-time";
 import type {
   ObligationId,
   Occurrence,
@@ -28,7 +29,7 @@ import { lastAhead } from "./how-far.ts";
 import { givenNow, recorded } from "./named.ts";
 import { dayOf, deriveOccurrence, type Instance, instancesOf, transitionOf, windowStart } from "./occurrences.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { type Rests, sameMatch, transitionSight } from "./rests.ts";
+import { limitsOf, NOBODY, type Rests, sameMatch, transitionSight } from "./rests.ts";
 import { canonical, isCalendarDateText, json, pageLimit, placeless, secondOf, text, textOrNull } from "./shapes.ts";
 import { inTransaction, type ObligationsState, runIn } from "./state.ts";
 import { EVENTS_UNREAD, OBLIGATION, RUN, TRANSITION } from "./tables.ts";
@@ -310,6 +311,16 @@ export const changeSeenRead = (
   ctx: CallContext,
   { obligation, occurrence, state: reached, asOf }: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
 ): boolean => changeOf(state, transitionSight(state, ctx), [obligation, occurrence, reached, asOf]) !== undefined;
+
+/** Who may see one recorded change, asked with a sight of the whole record. */
+export function changeLimitsRead(
+  state: ObligationsState,
+  whole: CallContext,
+  { obligation, occurrence, state: reached, asOf }: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
+): LimitedTo {
+  const row = changeOf(state, transitionSight(state, whole), [obligation, occurrence, reached, asOf]);
+  return row === undefined ? NOBODY : limitsOf(state, whole, row);
+}
 
 /** Where in the order recorded a page after the position goes on from, or `null` where the position names no recorded
  *  change the call may see. */

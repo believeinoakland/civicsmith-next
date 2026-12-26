@@ -84,7 +84,7 @@ import type {
   VocabularyUnknown,
 } from "@civicsmith/substrate-obligation-forms";
 import type { BindingReader, Organisations } from "@civicsmith/substrate-organisations";
-import type { EventId, EventKind, Time } from "@civicsmith/substrate-time";
+import type { EventId, EventKind, LimitedTo, Time } from "@civicsmith/substrate-time";
 import {
   acceptObligationsProposal as acceptObligationsProposalImpl,
   arisingIn as arisingInImpl,
@@ -113,6 +113,7 @@ import { obligationsExpungedUnderHold as obligationsExpungedUnderHoldImpl } from
 import { obligationsChangedAfter as obligationsChangedAfterImpl } from "./src/feed.ts";
 import {
   bindingReader as bindingReaderImpl,
+  changeLimits as changeLimitsImpl,
   changeSeen as changeSeenImpl,
   commitmentsReader as commitmentsReaderImpl,
   everyDutyMet as everyDutyMetImpl,
@@ -1010,6 +1011,18 @@ export const changeSeen: (
   ctx: CallContext,
   change: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
 ) => boolean = changeSeenImpl;
+
+/** Takes the handle, the context of the scheduler's own calls and one recorded change, as `changeSeen` does, and answers
+ *  who may see it, for a package that chooses whom something goes to: shown to nobody. It never names as let in who may
+ *  not see it, and may leave out who may: an event counts as limited by each of its attestations, and a change that rests
+ *  on measured evidence or on a money fact of a table, or that isn't recorded, as seen by nobody. The item of a trigger
+ *  source is not judged: its own package says who sees it. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const changeLimits: (
+  obligations: Obligations,
+  whole: CallContext,
+  change: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
+) => LimitedTo = changeLimitsImpl;
 
 /** A position in the feed of overdue occurrences: what the last change read says of itself, telling nothing of how many
  *  were recorded before it. Made only by `overdueNoticed`. */

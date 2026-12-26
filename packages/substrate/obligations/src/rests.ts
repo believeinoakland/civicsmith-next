@@ -11,9 +11,17 @@ import { clauseAt } from "@civicsmith/substrate-contracts";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
-import { type AttestationId, type Event, type EventId, eventOf } from "@civicsmith/substrate-time";
+import {
+  type AttestationId,
+  type Event,
+  type EventId,
+  eventOf,
+  type LimitedTo,
+  limitedTo,
+} from "@civicsmith/substrate-time";
 import type { EvidenceAsk, InForceRead, Match, ObligationId, OccurrenceTrigger } from "../contract.ts";
-import { type Gone, goneSeen, seenHeld } from "./held.ts";
+import { factIn } from "./behind.ts";
+import { type Gone, goneSeen, seenBy, seenHeld } from "./held.ts";
 import { isObject, json, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
@@ -195,4 +203,45 @@ export function transitionSight(state: ObligationsState, ctx: CallContext): (row
     }
     return seen !== null && restsSeen(state, ctx, row, seen);
   };
+}
+
+/** The limits of what nobody is taken to see. */
+export const NOBODY: LimitedTo = [[]];
+/** The limits on who may see a recorded change, by all that `transitionSight` judges but a matter's proceeding and a
+ *  trigger source's item, read with a sight of the whole record. What can't be told is seen by nobody: so too, which of an
+ *  event's attestations a reader has to see is not told apart, and each of them counts. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function limitsOf(state: ObligationsState, whole: CallContext, row: Record<string, unknown>): LimitedTo {
+  const held = seenHeld(state, whole, row.obligation);
+  const rests = json<Rests>(row.rests);
+  if (held === null || rests.evidence !== null) return NOBODY;
+  const by = (id: string): LimitedTo => held.gone.get(id)?.limitedTo ?? limitedTo(state.time, id as Id<string>);
+  const byFact = (id: string): LimitedTo => {
+    const documents = held.gone.has(id) ? [id] : factIn(state, whole, id);
+    return documents.length === 0 ? NOBODY : documents.flatMap(by);
+  };
+  const byEvent = (id: string): LimitedTo => {
+    const event = eventOf(state.time, whole, id);
+    return event.ok ? event.value.attestations.flatMap((one) => by(one.id)) : NOBODY;
+  };
+  const named = held.versions.map(({ fields }) => seenBy(state, () => whole, fields, held.gone));
+  const trigger = json<OccurrenceTrigger>(row.trigger);
+  const inForce = idsIn(json<{ readonly sourceInForce: InForceRead }>(row.derivation).sourceInForce);
+  const dated = rests.dated ?? [];
+  const events = [
+    ...[rests.match?.event ?? null, trigger.kind === "event" ? trigger.ref : null],
+    ...[...dated.map(({ event }) => event), ...inForce.filter((id) => id.startsWith("EVT-"))],
+  ];
+  const statuses = [rests.status ?? null, ...dated.map(({ putOffBy }) => putOffBy)];
+  const others = [
+    ...named.flatMap((one) => one.held),
+    ...inForce.filter((id) => !id.startsWith("EVT-")),
+    ...(row.documents === null ? [] : json<readonly string[]>(row.documents)),
+  ];
+  return [
+    ...[...new Set(events)].flatMap((id) => (id === null ? [] : byEvent(id))),
+    ...statuses.flatMap((id) => (id === null ? [] : by(id))),
+    ...others.flatMap((id) => (id === null ? NOBODY : by(id))),
+    ...[...named.flatMap(({ facts }) => facts), ...(rests.match?.payment ?? [])].flatMap(byFact),
+  ];
 }

@@ -66,6 +66,12 @@ export const planAt: typeof C.planAt = (plans, ctx, id) => {
   });
 };
 
+/** The change of an occurrence's state that a thing named is. */
+export function changeNamed(id: string): Pick<Transition, "obligation" | "occurrence" | "state" | "asOf"> {
+  const [obligation, occurrence, state, asOf] = JSON.parse(id);
+  return { obligation, occurrence, state, asOf };
+}
+
 /** What one call sees of the things a plan names. Each is asked of its owner once a call, as the call may see it; what
  *  is not seen and what is not held answer alike, `null` or `false`. It answers at once. */
 export class Eyes {
@@ -138,11 +144,7 @@ export class Eyes {
     if (kind === "reply") return this.entry(id) !== null;
     if (kind === "action") return this.action(id) !== null;
     if (kind === "escalation") return this.#seesEscalation(id, rows);
-    if (kind === "change") {
-      const [obligation, occurrence, state, asOf] = JSON.parse(id);
-      const change = { obligation, occurrence, state, asOf } as Transition;
-      return changeSeen(this.state.given.obligations, this.ctx, change);
-    }
+    if (kind === "change") return changeSeen(this.state.given.obligations, this.ctx, changeNamed(id));
     return this.seesHeld(id);
   }
   /** Whether the call sees an escalation of a matter of the plan's, one taken off since too. */

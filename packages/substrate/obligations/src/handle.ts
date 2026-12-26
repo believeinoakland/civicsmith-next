@@ -37,6 +37,7 @@ import { dayBand, isWords, text, whole } from "./shapes.ts";
 import { ObligationsState } from "./state.ts";
 import { OBLIGATION } from "./tables.ts";
 import {
+  changeLimitsRead,
   changeSeenRead,
   liveDeadlinesRead,
   overdueNoticedRead,
@@ -207,6 +208,9 @@ export const transitionsFor: typeof C.transitionsFor = (obligations, ctx, ask) =
 
 export const changeSeen: typeof C.changeSeen = (obligations, ctx, change) =>
   changeSeenRead(ObligationsState.of(obligations).serve(), ctx, change);
+
+export const changeLimits: typeof C.changeLimits = (obligations, whole, change) =>
+  changeLimitsRead(ObligationsState.of(obligations).serve(), whole, change);
 
 export const startedBy: typeof C.startedBy = (obligations, ctx, source, item, asOf) =>
   startedByRun(ObligationsState.of(obligations).serve(), ctx, source, item, asOf);
