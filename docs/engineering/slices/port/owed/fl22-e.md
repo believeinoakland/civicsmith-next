@@ -7,6 +7,10 @@ In a team's copy put back, an entry that became public after the tables of `slic
 - `slice/docket`: "A response that its sender withdrew can be filed again from another arrival".
 - `slice/docket-signing`: "After a copy of the team is put back, a response that was listed can stand as owed", and flaw `nf4ymd91k`.
 
+## Owed by others
+
+- `slice/public-docket`, for `slice/docket-signing` (flaw `nqc19yxcy`): an internal read of which document an entry brings. Without it, in a copy put back that lacks a disclosure's row in `brought`, a deletion of the copy it carries doesn't say which document of the record that was made from. `main` keeps it there, and tells it by the document alone.
+
 ## Must act
 
 - `slice/docket` `FilingShown`, `FilingAct`, `MayPublish`, `EntryDid`, `entryMoved`, `readFiling`, `filings`, `mayPublish` -> none: `withdrawnOnce` is added beside what was there, and who did an act may be `null`, which no package reads; `slice/docket-signing` is brought into step here.

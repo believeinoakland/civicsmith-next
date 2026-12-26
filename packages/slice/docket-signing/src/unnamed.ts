@@ -4,10 +4,16 @@
 import { compareInstants, type Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { type FilingFits, type FilingId, filingsFitting } from "@civicsmith/slice-docket";
-import { type EditionRef, type EntryBody, type PublishedEntry, putBackAt } from "@civicsmith/slice-public-docket";
+import {
+  docketEntryAt,
+  type EditionRef,
+  type EntryBody,
+  type PublishedEntry,
+  putBackAt,
+} from "@civicsmith/slice-public-docket";
 import { entriesOf } from "./entries.ts";
 import type { State } from "./state.ts";
-import { PLACED } from "./tables.ts";
+import { ANSWERED, PLACED } from "./tables.ts";
 
 /** The kinds of entry that list a filing, a disclosure among them, which an owner may have written instead. */
 const LISTS: ReadonlySet<EntryBody["kind"]> = new Set([
@@ -64,7 +70,24 @@ export function mayBeListed(state: State, of: Id<"CASE">): ReadonlyMap<FilingId,
   return entries;
 }
 
-/** Whether a disclosure stands on an edition's docket of which nothing here says what of what is owed it answered, if
- *  anything. */
-export const mayBeAnswered = (state: State, { case: of, edition }: EditionRef): boolean =>
-  unnamedOn(state, of).some(({ entry }) => entry.kind === "disclosure" && entry.says.entry.edition === edition);
+/** Whether a disclosure stands on an edition's docket, from before a copy was put back, of which nothing here says what
+ *  of what is owed it answered, if anything. What one answered is kept in a table of its own, which may have been read
+ *  into the copy before the row of its placing was. */
+export function mayBeAnswered(state: State, { case: of, edition }: EditionRef): boolean {
+  const at = putBackAt(state.given.publicDocket);
+  if (at === null) return false;
+  const isOf = ({ kind, says, takenBack, publishedAt }: PublishedEntry): boolean =>
+    kind === "disclosure" &&
+    says.entry.edition === edition &&
+    takenBack === null &&
+    compareInstants(publishedAt, at) <= 0;
+  const unsaid = state.rows(
+    sql`SELECT entry FROM ${PLACED} WHERE case_id = ${of} AND place = 'disclosure' AND placing NOT IN (SELECT placing FROM ${ANSWERED})`,
+  );
+  return (
+    unsaid.some((row) => {
+      const entry = docketEntryAt(state.given.publicDocket, of, Number(row.entry));
+      return entry.ok && isOf(entry.value);
+    }) || unnamedOn(state, of).some(({ entry }) => isOf(entry))
+  );
+}

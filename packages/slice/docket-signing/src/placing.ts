@@ -24,13 +24,14 @@ import {
   type EntryDay,
   PUBLIC_DOCKET_PACKAGE,
   type PublishedEntry,
+  type PublishedPosition,
   putBackAt,
   readDocketEntry,
   readyEntry,
   type VerifiedEntry,
   verifyDocketEntry,
 } from "@civicsmith/slice-public-docket";
-import { armCaseFiles } from "@civicsmith/slice-publication";
+import { armCaseFiles, whereStands } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { type Budget, carryingEnds, carryOn, giveUpFile, PARTS_A_RUN, willCarry } from "./carrying.ts";
 import { CREDENTIALS, PLACING_ID } from "./declare.ts";
@@ -342,6 +343,21 @@ const isDone = (state: State, what: typeof COPY_FOLLOWED | typeof COPY_MATCHED):
   const at = putBackAt(state.given.publicDocket);
   return at === null || state.kept(what) === String(at);
 };
+/** Keeps of which document the copy is that a filing's entry states, where a copy put back lacks that. The filing may
+ *  rest on another by now, and then nothing is kept. */
+function broughtByFiling(state: State, tx: Transaction, { entry, says }: PublishedEntry, filing: FilingId): void {
+  const its = filingFor(state.given.docket, state.given.whole(), filing);
+  const document = its.ok ? its.value.document : null;
+  if (document === null) return;
+  const { case: of } = says.entry;
+  let after: PublishedPosition | null = null;
+  do {
+    const page: ReturnType<typeof whereStands> = whereStands(state.given.publication, document, after, 200);
+    for (const one of page.items)
+      if ("docket" in one && one.docket.case === of && one.docket.entry === entry) keepBrought(tx, of, entry, document);
+    after = page.next;
+  } while (after !== null);
+}
 const FOLLOWED_TO = "copy_followed_to";
 /** How many of these a firing looks at. */
 const PLACED_AT_ONCE = 50;
@@ -360,7 +376,9 @@ function filingsFollowed(state: State): boolean {
       if (row.filing === null || !entry.ok) continue;
       const session = row.session === null ? null : (String(row.session) as NonNullable<Signer["session"]>);
       const by = { placing: String(row.placing) as C.PlacingId, by: String(row.by_actor) as Actor, session };
-      saidPlaced(state, tx, String(row.filing) as FilingId, entry.value, by);
+      const filing = String(row.filing) as FilingId;
+      broughtByFiling(state, tx, entry.value, filing);
+      saidPlaced(state, tx, filing, entry.value, by);
     }
     const last = rows.at(-1);
     if (last !== undefined && rows.length === PLACED_AT_ONCE) return accept(keep(tx, FOLLOWED_TO, Number(last.n)));
@@ -384,14 +402,12 @@ function unnamedFollowed(state: State): boolean {
   const after = state.kept(MATCHED_TO) ?? "";
   const cases = [...casesOf(state, null)].map((one) => one.case).sort(byName((one) => one));
   const next = cases.filter((one) => one > after).slice(0, CASES_AT_ONCE);
-  const found = next.flatMap((of) => listedBy(unnamedOn(state, of)).map((one) => ({ of, ...one })));
+  const found = next.flatMap((of) => listedBy(unnamedOn(state, of)));
   state.transact(null, (tx) => {
-    for (const { of, entry, filing } of found) {
+    for (const { entry, filing } of found) {
       const its = must(filingFor(state.given.docket, state.given.whole(), filing), "a filing that an entry fits");
       if (!isToPlace(its, null)) continue;
-      const { body } = entry.says.entry;
-      if ("captured" in body && body.captured !== null && its.document !== null)
-        keepBrought(tx, of, entry.entry, its.document);
+      broughtByFiling(state, tx, entry, filing);
       saidPlaced(state, tx, filing, entry, { placing: null, by: null, session: null });
     }
     const last = next.at(-1);
