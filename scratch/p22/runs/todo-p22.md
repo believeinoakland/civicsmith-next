@@ -87,3 +87,6 @@
 - HANDED OVER: claude/six-escalation (d8a1d2055; joined, checked, 6 mended). Lands after action-dates: left.md, pr-body.md. It waits for no other branch that changes slice/determinations/src/consumer.ts in other lines (whoever is second takes main in). Arch retires pwvwan with it.
 - HANDED OVER: claude/six-case-signing (a9458b548; joined, checked, 7 mended, main at 2fa026889 in it). ALL THAT IT RESTS ON IS ON MAIN: it can land at once, ahead of 888 and 908 if they aren't in (whoever is second takes main in; ask Arch only if it orders otherwise): left.md, pr-body.md.
 - 912 = success-records, auto-merge OFF; a reader over its late mends; then merged.sh 912 with n0cd7hk4d,nehfdky7q,nhekq2s1j,nhycx3q0h,nscep1k0p,n3bnaecag,nvw7c5mk3,nxkdzv5js.
+- 912 read (one leak mended, 726311216); merged.sh runs. Lines for nn1h913mj sent to Arch.
+- 912 (success-records) MERGED, 8 notices closed. action-keeping can land. claude/sm-22-b and claude/dt-1 are in main by it.
+- THE END OF PORT #22: nothing runs; every branch is handed over or merged. Port #23's: action-keeping, action, litigation-holds, action-dates, case-signing, escalation, filings (first Bob's option 2), M with J and L (first Bob's option 2 on duties), then counsel-packets, plans, plan-replies, assistant.
