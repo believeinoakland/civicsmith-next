@@ -23,7 +23,7 @@ import { Beneath, isNoted, keepBehind, keepLimits, keepNames } from "./behind.ts
 import { PACKAGE_NAME, PRODUCED_BY, STALING_ID } from "./declare.ts";
 import { behindOf, WORKBOOK_NAME } from "./documents.ts";
 import { heldAs, heldOrNone, hold } from "./held.ts";
-import { calculationRow, inputsHeld, refStands, refsHeld, THRESHOLD_NAME } from "./inputs.ts";
+import { calculationRow, inputsHeld, measureSeen, refStands, refsHeld, THRESHOLD_NAME } from "./inputs.ts";
 import { judgedOtherwise } from "./judged.ts";
 import { must } from "./outcome.ts";
 import { behindProposal, isNamedSeen } from "./proposals.ts";
@@ -195,9 +195,10 @@ function tellGone(state: AnalysisState, tx: Transaction, ctx: CallContext, docum
     const [lost] = [...refsHeld(state, row)].find(([, ref]) => !refStands(state, ctx, id, ref)) ?? [];
     if (lost !== undefined) return { id, input: lost };
     if (row.workbook !== null) return { id, input: WORKBOOK_NAME };
-    // Every input stands, so what went says how settled a figure is, or is another state of one, or is the threshold's.
-    const other = row.threshold === null ? inputsHeld(state, id)[0]?.name : THRESHOLD_NAME;
-    return { id, input: judgedOtherwise(state, ctx, row) ?? other ?? THRESHOLD_NAME };
+    // Before the figures, one of which may have come to read otherwise by something else.
+    if (!measureSeen(state, ctx, row)) return { id, input: THRESHOLD_NAME };
+    // Every input stands, so what went says how settled a figure is, or is another state of one.
+    return { id, input: judgedOtherwise(state, ctx, row) ?? inputsHeld(state, id)[0]?.name ?? THRESHOLD_NAME };
   });
   for (const { id, input } of told) {
     const staling = must(allocateId(tx, STALING_ID, state.year(), null), "a staling's id");
