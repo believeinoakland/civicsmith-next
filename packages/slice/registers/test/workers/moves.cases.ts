@@ -99,6 +99,29 @@ const seenBy = (w: World, who: string, ...readings: readonly Reading[]): void =>
       : [];
 };
 
+/** Two files of one row leave its year one after another, and are corrected back, before and after its key came in anew. */
+async function leftInTurn(w: World, order: readonly string[]): Promise<void> {
+  const read = await named(w);
+  const first = await reads(w, read, csv(ADA), { on: "2024-02-01" });
+  await reads(w, read, csv(ADA, ""), { on: "2024-06-01" });
+  const ada = await idOf(w, first, "Ada Lane");
+  for (const on of order) await corrected(w, read, on, 2023);
+  assert.deepEqual(await found(w, read), ["Ada Lane 100.00 stands 2023"]);
+  const other = (await rowAt(w, ada)).row;
+  const before = told(w).length;
+  await corrected(w, read, "2024-06-01", 2024);
+  const now = await rowAt(w, ada);
+  assert.deepEqual([now.row, now.year, now.versions], [ada, "2024", [["100.00", "last", "2024-06-01"]]]);
+  assert.deepEqual([(await rowAt(w, other)).row, (await rowAt(w, other)).asOf], [other, "2024-02-01"]);
+  assert.deepEqual(told(w).slice(before), ["period_corrected"]);
+  // The key comes in by another file while the row is away: that row has it, and there are never two.
+  await corrected(w, read, "2024-06-01", 2023);
+  const third = await reads(w, read, csv("Ada Lane,120.00,F-1"), { on: "2024-04-01" });
+  for (const on of order) await corrected(w, read, on, 2024);
+  assert.deepEqual(await found(w, read), ["Ada Lane 100.00 stands 2024"]);
+  assert.equal((await rowAt(w, ada)).row, await idOf(w, third, "Ada Lane"));
+}
+
 export const Cases = casesObject({
   // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
   "a file whose period is corrected leaves what later files found as it stood": async (state, env) => {
@@ -138,6 +161,33 @@ export const Cases = casesObject({
       "Ben Stone 50.00 stands 2023",
       "Ben Stone 50.00 stands 2024",
     ]);
+  },
+
+  // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
+  // canon:nnapet — The store is accretive
+  "a row that its files left, the first of them first, is held again by the later one": async (state, env) =>
+    await leftInTurn(world(state, env), ["2024-02-01", "2024-06-01"]),
+  // canon:kq53rp — Files of different periods of a register stand side by side, and neither replaces the other
+  "a row that its files left, the later of them first, is held again by it": async (state, env) =>
+    await leftInTurn(world(state, env), ["2024-06-01", "2024-02-01"]),
+
+  // canon:nnapet — The store is accretive
+  "a row looked for no longer stays so, and the only one of its key, as its files leave and are corrected back": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const read = await named(w);
+    await reads(w, read, csv(ADA), { on: "2024-02-01" });
+    const second = await reads(w, read, csv("Ada Lane,120.00,F-1"), { on: "2024-03-01" });
+    await reads(w, read, csv(ADA, ""), { on: "2024-06-01" });
+    const ground = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", expungeDocument, { document: String(second.kept?.document), ground, reason: "An error." });
+    await w.settle();
+    const before = await found(w, read);
+    assert.deepEqual(before, ["Ada Lane 100.00 not_read 2024"]);
+    for (const year of [2023, 2024]) for (const on of ["2024-06-01", "2024-02-01"]) await corrected(w, read, on, year);
+    assert.deepEqual(await found(w, read), before);
   },
 
   // canon:nnapet — The store is accretive
