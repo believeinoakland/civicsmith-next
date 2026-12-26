@@ -1,11 +1,12 @@
-// Whether the pieces that a determination and the harm under it name still stand in the newest copy of their document.
+// Whether the pieces that a determination and the harm under it name still stand in the newer copies of their document.
 // No feed tells here that a document was captured anew, so a round of the consumer asks it of each piece, and keeps the
 // answer for each pairing of a piece and a copy. A comparison waits, so it is made before the transaction that keeps it.
 import { canonicalJson, type Instant } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { affectedBy, type PieceNamed, survivesIn } from "@civicsmith/slice-content";
 import type * as C from "../contract.ts";
-import { newestCopy, pieceKey } from "./evidence.ts";
+import { newerCopies, pieceKey } from "./evidence.ts";
+import type { Eyes } from "./eyes.ts";
 import {
   type ConsequenceKept,
   type ConsequenceStated,
@@ -18,6 +19,7 @@ import {
   statementsOn,
   supersededBy,
 } from "./kept.ts";
+import { copiesSettled, NONE_SETTLED } from "./shown.ts";
 import { harmReadUnder } from "./standing.ts";
 import { runIn, type State } from "./state.ts";
 import { IN_COPY, STOOD } from "./tables.ts";
@@ -58,8 +60,10 @@ function namedWith(state: State, kept: DeterminationKept): ReadonlyMap<string, N
 }
 
 export type Compared = Named & { readonly copy: string; readonly stands: boolean | null };
-/** Compares the pieces of a determination and its harm with the newest copy of each one's document, up to so many, and
- *  says whether that was all of them. A pairing is compared once, or again at each round while it can't be told. */
+/** Compares the pieces of a determination and its harm with every newer copy of each one's document that no look settled,
+ *  up to so many, and says whether that was all of them: the newest of all may be one that a reader doesn't see. A
+ *  pairing is compared once, or again at each round while it can't be told. */
+// canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
 // canon:0tm14p — A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined
 export async function compared(
@@ -71,17 +75,21 @@ export async function compared(
   const kept = determinationKept(state, determination);
   const found: Compared[] = [];
   for (const { about, piece } of kept === null ? [] : namedWith(state, kept).values()) {
-    const copy = await newestCopy(state, piece);
-    if (copy === null) continue;
-    const row = state.row(
-      sql`SELECT stands, at FROM ${IN_COPY} WHERE about = ${about} AND document = ${piece.document} AND address = ${piece.address} AND copy = ${copy}`,
-    );
-    if (row !== null && (row.stands !== null || String(row.at) >= began)) continue;
-    if (found.length === most) return { found, isAll: false };
-    const { contents, whole } = state.given;
-    const survives = await survivesIn(contents, whole(), piece, copy);
-    const becomes = survives.ok ? affectedBy(survives.value) : "undetermined";
-    found.push({ about, piece, copy, stands: becomes === "undetermined" ? null : becomes === "unaffected" });
+    const { known, gone } = copiesKnown(state, about, pieceKey(piece)) ?? NONE_SETTLED;
+    const settled = new Set([...known, ...gone]);
+    for (const copy of (newerCopies(state, piece.document) ?? []).filter((one) => !settled.has(one))) {
+      const row = state.row(
+        sql`SELECT stands, at FROM ${IN_COPY} WHERE about = ${about} AND document = ${piece.document} AND address = ${piece.address} AND copy = ${copy}`,
+      );
+      if (row !== null && (row.stands !== null || String(row.at) >= began)) continue;
+      if (found.length === most) return { found, isAll: false };
+      const { contents, whole } = state.given;
+      const survives = await survivesIn(contents, whole(), piece, copy);
+      // One removed since is no copy to tell of.
+      if (!survives.ok && survives.code === "document_unknown") continue;
+      const becomes = survives.ok ? affectedBy(survives.value) : "undetermined";
+      found.push({ about, piece, copy, stands: becomes === "undetermined" ? null : becomes === "unaffected" });
+    }
   }
   return { found, isAll: true };
 }
@@ -97,21 +105,16 @@ export function keepCompared(state: State, tx: Transaction, kept: DeterminationK
 
 // ---- what a look settles ----
 
-/** What a member who looks again pins of every piece that a determination and its harm name: the copies known before, and
- *  each that was compared since. One that came and wasn't compared yet stays to be told of, since the look couldn't
- *  show it. */
+/** What a member who looks again pins of every piece that a determination and its harm name: the copies settled before,
+ *  and each by which they were told that the piece is gone. Any other stays to be told of. */
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
-export function copiesAtLook(state: State, kept: DeterminationKept): ReadonlyMap<string, readonly Pinned[]> {
+// canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+export function copiesAtLook(eyes: Eyes, kept: DeterminationKept): ReadonlyMap<string, readonly Pinned[]> {
   const pins = new Map<string, Pinned[]>();
-  for (const { about, piece } of namedWith(state, kept).values()) {
+  for (const { about, piece } of namedWith(eyes.state, kept).values()) {
     const name = pieceKey(piece);
-    const compared = state
-      .rows(
-        sql`SELECT copy FROM ${IN_COPY} WHERE about = ${about} AND document = ${piece.document} AND address = ${piece.address} AND stands IS NOT NULL`,
-      )
-      .map(({ copy }) => String(copy));
-    const copies = new Set([...(copiesKnown(state, about, name) ?? []), ...compared]);
-    pins.set(about, [...(pins.get(about) ?? []), { what: "piece", name, pin: written([...copies].sort()) }]);
+    const pin = written(copiesSettled(eyes, about, name));
+    pins.set(about, [...(pins.get(about) ?? []), { what: "piece", name, pin }]);
   }
   return pins;
 }

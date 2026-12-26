@@ -81,6 +81,8 @@ import type {
   FalsifierMalformed,
   FalsifierUnaccounted,
   FrozenStrength,
+  OfficeAnswer,
+  OfficeKept,
 } from "@civicsmith/slice-basis";
 import type { Bias, LensFingerprint, LensStamp, StatementRef, WorkProductSource } from "@civicsmith/slice-bias";
 import type {
@@ -89,6 +91,7 @@ import type {
   ConcludedElsewhere,
   EffectMalformed,
   HunchUncleared,
+  OfficeAnswerRefused,
   StatementNotInForce,
   VersionLegless,
   VersionNotAccepted,
@@ -694,12 +697,15 @@ export type FalsifierKept = Falsifier | { readonly stated: null; readonly gone: 
  *  project's stance.
  *  - `concluded`: the version adopted; its claim, word for word, read at each reading from `slice/citing`, which holds
  *    it (`versionStanding`), and `null` once it was expunged there; what would overturn it, or that none was stated,
- *    with who accepted that and when; and a comment, which is no evidence.
+ *    with who accepted that and when; what its author answered when asked whether it is a finding against an office,
+ *    words that are gone being said so and never read as a no, and all of it `withheld` where a leg it names is kept
+ *    from the caller; and a comment, which is no evidence.
  *  - `looked_again`: that a member looked at what had moved and the conclusion stands, with their note.
  *  - `withdrawn`: that it was taken back, and why. The first two carry the lens they were made under. */
 // canon:sbm7k6 — A project's record of conclusions and withdrawals is append-only, and the latest entry is its stance
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
 // canon:gwrwm8 — "No falsifier stated" is a first-class value that names who accepted the absence and when
+// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
 // canon:9b0gb8 — Every work product cites the manifest in force when it was made
 export type ConclusionEntry = { readonly act: ActId; readonly by: Actor; readonly at: Instant } & (
   | {
@@ -709,6 +715,7 @@ export type ConclusionEntry = { readonly act: ActId; readonly by: Actor; readonl
       readonly claim: string | null;
       readonly falsifier: FalsifierKept;
       readonly falsifierDrafted: DraftMark | null;
+      readonly againstOffice: OfficeKept<Written> | "withheld";
       readonly comment: Written | null;
       readonly lens: LensStamp;
     }
@@ -869,8 +876,9 @@ export const standOn: Op<
   "authored"
 > = standOnImpl;
 /** Takes a project, a question it draws on, the version concluded on, what would overturn it, stated or said to be
- *  absent, with the mark of a machine's draft of that, a comment or `null`, whether something limited that the version
- *  cites is cited knowingly, the stamp of what they were shown to look at again (`LookAgain`), or `null` where they
+ *  absent, with the mark of a machine's draft of that, whether it is a finding against an office, or `null` where that
+ *  isn't asked (`againstOffice` of `slice/citing`, which shows what it is asked over), a comment or `null`, whether
+ *  something limited that the version cites is cited knowingly, the stamp of what they were shown to look at again (`LookAgain`), or `null` where they
  *  were shown nothing, and the last act on the stance they saw; and concludes for the project, which adopts that
  *  version's claim word for word and stands on it from then on. A version the member wrote themselves is accepted by
  *  the same act (`acceptOwnVersion` of `slice/citing`, whose refusals are passed on as they are). Concluding again, on
@@ -887,6 +895,7 @@ export const standOn: Op<
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
 // canon:dj84ef — A conclusion's falsifier is accounted for: stated, or its absence stated
 // canon:5b31a1 — Concluding with no falsifier is refused unless the member explicitly says there is none
+// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
 // canon:30aymh — The bar is never a gate on strength, a leg or concluding; it refuses mechanically at publication and an outward act
 // canon:2k0v3e — A check that needs another scope's state reads it before the commit and records what it relied on
 export const conclude: Op<
@@ -896,6 +905,7 @@ export const conclude: Op<
     readonly version: string;
     readonly falsifier: { readonly stated: string } | { readonly none: true };
     readonly falsifierDrafted: DraftMark | null;
+    readonly againstOffice: OfficeAnswer | null;
     readonly comment: Wording | null;
     readonly limited: boolean;
     readonly seen: string | null;
@@ -919,6 +929,7 @@ export const conclude: Op<
   | QuestionOver
   | FalsifierUnaccounted
   | FalsifierMalformed
+  | OfficeAnswerRefused
   | TextMalformed,
   "authored"
 > = concludeImpl;

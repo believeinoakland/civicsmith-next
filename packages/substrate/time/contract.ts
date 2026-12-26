@@ -99,12 +99,14 @@ import {
   attestationSeen as attestationSeenImpl,
   datedFactOf as datedFactOfImpl,
   EVENTS_CONCERNING_MAX as EVENTS_CONCERNING_MAXImpl,
+  eventAttestedOnce as eventAttestedOnceImpl,
   eventDateHeld as eventDateHeldImpl,
   eventDocuments as eventDocumentsImpl,
   eventGrade as eventGradeImpl,
   eventIdsConcerning as eventIdsConcerningImpl,
   eventKinds as eventKindsImpl,
   eventListed as eventListedImpl,
+  eventMovesGone as eventMovesGoneImpl,
   eventOffs as eventOffsImpl,
   eventOf as eventOfImpl,
   eventPutOffFrom as eventPutOffFromImpl,
@@ -1272,6 +1274,14 @@ export const dateGiven: (event: Pick<Event, "putOff" | "status" | "when">) => Ev
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export const eventDateHeld: (time: Time, id: unknown) => Event["when"] = eventDateHeldImpl;
 
+/** Takes the handle and an event's id, and answers, of each attestation it holds, the documents it rests on, none for
+ *  one that rests on none; those deleted, expunged or purged since among them. For a package that tells of a change after
+ *  the event's documents are gone, and judges by the record who could see each as it went. Internal: it applies no
+ *  sight, and names no document to anybody. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const eventAttestedOnce: (time: Time, id: Id<string>) => readonly (readonly DocumentId[])[] =
+  eventAttestedOnceImpl;
+
 /** Takes the handle, the call's context and a dated fact's id, as an attestation names it (`AttestedBy`), and answers the
  *  dated fact as `datedFactsFor` does, whatever the call's class; or `null` where none is held or the call may not see
  *  its document. Read by the packages that show where an event's day comes from. */
@@ -1430,6 +1440,15 @@ export type ChangesSeen<Handle, Change> = (
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 export const eventMovesSeen: ChangesSeen<Time, { readonly source: Id<string>; readonly at: Instant }> =
   eventMovesSeenImpl;
+
+/** Answers, of each cascade, named as for `eventMovesSeen`, the documents whose going set it off: those deleted, expunged
+ *  or purged by which the date stood. None where an act set it off, or where several at that instant weren't set
+ *  off by the same. For a package that counts all that goes with one document as one change. Internal: it applies no sight. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const eventMovesGone: (
+  time: Time,
+  changes: readonly { readonly source: Id<string>; readonly at: Instant }[],
+) => readonly (readonly DocumentId[])[] = eventMovesGoneImpl;
 
 /** Takes an event as a read gave it, and answers the grade by which it is connected to what it is placed with, on the
  *  connection scale: its governing attestation's letter; a testimony's grade as it is; and undetermined where that read

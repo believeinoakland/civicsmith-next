@@ -83,11 +83,18 @@ export async function askRun(
   state: ActsState,
   ctx: CallContext,
   { candidate }: { readonly candidate: string },
-): Answer<{ readonly request: string }, ArgumentsMalformed | NotASession | CapabilityMissing | NotOpen | ForeignCode> {
+): Answer<
+  { readonly request: string },
+  ArgumentsMalformed | NotASession | CapabilityMissing | NotOpen | C.PairMembersOnly | ForeignCode
+> {
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
   const one = standingFor(state, ctx, candidate);
   if (!one.ok) return one;
+  // The request may be handed to the assistant, for which one that is for members alone isn't there.
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  if (candidateToActOn(state.given.acting, ctx, { candidate, forAnyone: true }) === null)
+    return refuse("pair_members_only");
   const asked = await askForWork(state.given.work, ctx, RECOMMENDATION_WORK, { candidate: one.value.candidate }, null);
   return asked.ok ? accept({ request: asked.value.request }) : refuse(asked.code as ForeignCode);
 }

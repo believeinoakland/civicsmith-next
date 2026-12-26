@@ -369,8 +369,8 @@ export const CHANGE = table(
 );
 
 /** Whom each cascade that time set off is told to: the event or the participant it was set off over; two instants that
- *  enclose the cascade's; and whom (`Readers`, as JSON), by the documents they see, each by its id. It holds no day and no
- *  word. */
+ *  enclose the cascade's; and whom (`Readers`, as JSON), by the documents they see, each by its id, with those by whose
+ *  going it was set off. It holds no day and no word. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const MOVED_FOR = table(
   "moved_for",

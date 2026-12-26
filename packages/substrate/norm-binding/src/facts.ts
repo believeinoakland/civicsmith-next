@@ -44,6 +44,7 @@ import { type FactKind, factKind, tell } from "./feed.ts";
 import { accept, refuse } from "./outcome.ts";
 import { proposalRow } from "./proposal-sight.ts";
 import { textRefused, toldPart } from "./refusals.ts";
+import type { Sees } from "./seen-once.ts";
 import {
   calendarDate,
   canonical,
@@ -433,17 +434,26 @@ export function* standingFacts(state: BindingState): Iterable<Named> {
 }
 
 /** Whether the call may see every norm that the fact's row names, the document each of its passages lies in, a
- *  restriction included, and every event; and whether what it was read from still stands. */
+ *  restriction included, and every event, and what it was read from still stands: as things are; or, given how the call
+ *  saw them once (`seenOnce`), whatever became of them since. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-export function rowSeen(state: BindingState, ctx: CallContext, kind: FactKind, row: Row): boolean {
+export function rowSeen(
+  state: BindingState,
+  ctx: CallContext,
+  kind: FactKind,
+  row: Row,
+  once: Sees | null = null,
+): boolean {
   const named = namedBy(kind, row);
   const { norms, passages, events } = named;
+  const now: Sees = { document: (one) => state.sees(ctx, one), event: (one) => state.seesEvent(ctx, one) };
+  const sees = once ?? now;
   return (
     norms.every((norm) => state.sees(ctx, norm)) &&
-    passages.every((one) => state.sees(ctx, one.document)) &&
-    passagesStand(state, named) &&
-    events.every((event) => state.seesEvent(ctx, event))
+    passages.every((one) => sees.document(one.document)) &&
+    (once !== null || passagesStand(state, named)) &&
+    events.every(sees.event)
   );
 }
 
@@ -452,11 +462,12 @@ export function factSeen(
   state: BindingState,
   ctx: CallContext,
   id: string,
+  once: Sees | null = null,
 ): { readonly kind: FactKind; readonly row: Row } | null {
   const kind = factKind(state, id);
   if (kind === null) return null;
   const [row] = state.rows(sql`SELECT * FROM ${TABLE_OF[kind]} WHERE id = ${id}`);
-  return row !== undefined && rowSeen(state, ctx, kind, row) ? { kind, row } : null;
+  return row !== undefined && rowSeen(state, ctx, kind, row, once) ? { kind, row } : null;
 }
 
 /** Withdraws a standing fact with a reason, kept with who withdrew it and when. */

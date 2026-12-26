@@ -276,6 +276,11 @@ function wordsHeld(call: Call, lane: Lane, field: string, { thing }: Found<never
   const shown = item.shown.filter(({ part }) => part === name);
   return shown.some(({ value }) => value === null) ? null : shown.map(({ value }) => String(value));
 }
+/** Whether a thing may hold more in a field than the call is told, as a document that also holds a text kept from it
+ *  may name others. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const isHeldInPart = (call: Call, lane: Lane, field: string, { thing }: Found<never>): boolean =>
+  lane === "documents" && field === "about" && call.keptIn((thing as DocumentHeld).document) !== null;
 const keysOf = (held: Holding | null): readonly string[] | null => {
   if (held === null) return [];
   if (held.holds === "keys") return held.keys;
@@ -336,7 +341,7 @@ export function valuesCounted(
   let undetermined = 0;
   const all = countOfLane(ready, (found) => {
     const held = wordsHeld(call, ready.lane, field, found);
-    if (held === null) undetermined += 1;
+    if (held === null || isHeldInPart(call, ready.lane, field, found)) undetermined += 1;
     for (const value of new Set(held ?? [])) values.set(value, (values.get(value) ?? 0) + 1);
   });
   const inOrder = [...values].map(([value, n]) => ({ value, n })).sort((a, b) => b.n - a.n || byText(a.value, b.value));
