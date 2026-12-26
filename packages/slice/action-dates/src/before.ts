@@ -4,10 +4,9 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { judgeAddressee, judgeStated } from "@civicsmith/slice-action";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { EventId } from "@civicsmith/substrate-time";
-import type * as C from "../contract.ts";
 import { Eyes } from "./eyes.ts";
 import { disclosed } from "./page.ts";
-import { ruleDates, type StartsOf } from "./proposed.ts";
+import { eachOnce, ruleDates, type StartsOf } from "./proposed.ts";
 import type { State } from "./state.ts";
 import { accept, inField, refuse } from "./values.ts";
 
@@ -43,7 +42,7 @@ export async function beforeStartingRun(
   return accept({
     refusedFor: refusedFor.map(({ code }) => code),
     kind,
-    dates: kind === null ? [] : (ruleDates(eyes, states.kind, to, starts) as C.ClockProposed[]),
+    dates: kind === null ? [] : eachOnce(ruleDates(eyes, states.kind, to, starts)),
     rests,
     discloses: whole.discloses,
     openWithOffice,

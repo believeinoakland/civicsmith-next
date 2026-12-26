@@ -15,6 +15,7 @@ import {
   type ClockStands,
   clocks,
   clocksProposed,
+  deadlinesFile,
   remindMe,
   settleClock,
   stateClock,
@@ -24,6 +25,7 @@ import {
   clock,
   day,
   ended,
+  officesMade,
   opened,
   receivedOn,
   sent,
@@ -195,10 +197,43 @@ export const Cases = casesObject({
       ["foia_appeal_response", second],
     ]);
     // What counts from an act of the body's is on no letter, whenever that was received.
-    const council = await entity(w, "office", "Oakland City Council", "ann");
-    const demand = await opened(w, council, { kind: "brown_act_demand" });
+    const demand = await opened(w, (await officesMade(w))("City Council/Oakland City Council"), {
+      kind: "brown_act_demand",
+    });
     await sent(w, demand, second.value, { receipt: receivedOn(second.value) });
     assert.deepEqual(await counted(demand), [["brown_act_cure", second]]);
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:pmgp2e — A deadline is proposed from a rule and adopted by a member, in one act, and none is invented
+  "a date taken up for one letter leaves the other's proposed, and the file says why its day is uncertain": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env, { jurisdiction: "oakland-alameda" });
+    const office = await entity(w, "office", "Harbour Master", "ann");
+    const laws = [{ level: "federal", citation: words("5 U.S.C. § 552"), norm: null }] as const;
+    const action = await opened(w, office, { kind: "federal_records_request", laws });
+    const law = String((await shown(w, action)).laws[0]?.law);
+    // Neither says when it was received.
+    for (const on of ["2026-11-02", "2026-12-01"]) await sent(w, action, on, { stage: "request" });
+    const wanting = async () =>
+      (await w.done("ann", clocksProposed, { action })).dates.filter(
+        ({ states: { basis } }) => "rule" in basis && basis.rule === "foia_response",
+      );
+    const taken = async (at: ReturnType<typeof day>) => {
+      const [one] = await wanting();
+      const { basis, owedBy } = one?.states ?? assert.fail();
+      const names = { ...basis, anchor: { at } };
+      await stated(w, action, { basis: names, owedBy, law, proposed: one?.proposed ?? null });
+      return (await wanting()).length;
+    };
+    assert.deepEqual([await taken(day("2026-12-07")), await taken(day("2026-12-08"))], [1, 0]);
+    const { file } = await w.done("ann", deadlinesFile, { actions: [action] });
+    assert.match(
+      file.replaceAll("\r\n ", ""),
+      /because its time may start up to 10 calendar days after the receipt\\, where/,
+    );
   },
 
   // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
@@ -209,8 +244,9 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env, { jurisdiction: "oakland-alameda" });
     const at = day("2026-11-02");
-    const proposed = async (name: string) => {
-      const asked = states(await entity(w, "office", name, "ann"));
+    const made = await officesMade(w);
+    const proposed = async (office: string) => {
+      const asked = states(office);
       const { dates } = await w.done("ann", beforeStarting, { states: asked, countedFrom: { starts: "received", at } });
       return dates.map(({ due, states: { basis } }) => [
         (basis as { rule: string }).rule,
@@ -218,8 +254,8 @@ export const Cases = casesObject({
       ]);
     };
     const [state_, city] = ["records_response", "immediate_disclosure"];
-    assert.deepEqual(await proposed("California State Controller's Office"), [[state_, true]]);
-    assert.deepEqual(await proposed("Harbour Master"), [
+    assert.deepEqual(await proposed(made("State Controller/California State Controller's Office")), [[state_, true]]);
+    assert.deepEqual(await proposed(await entity(w, "office", "Harbour Master", "ann")), [
       [state_, true],
       [city, ["office_level_unknown", true]],
     ]);

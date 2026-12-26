@@ -6,6 +6,7 @@ import type { DueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { byKey } from "./basis.ts";
 import type { Eyes } from "./eyes.ts";
 import { clocksOf, type HeldClock } from "./held.ts";
 import { takenBack } from "./shown.ts";
@@ -61,15 +62,15 @@ export const startsIn =
     return starts.length === 0 ? [null] : starts;
   };
 
-/** A date of a rule, office and start, named by nothing else, so that the same one is proposed under one name. */
-const nameOf = ({ rule, office, anchor }: Pick<RuleBasis, "rule" | "office"> & { anchor: Start | null }): string =>
-  `rule.${sha256(canonicalJson(asJson({ rule, office, anchor })))}`;
+/** A date of a rule and start, named by nothing else, so that the same one is proposed under one name. Whose hours it is
+ *  counted by doesn't matter: that moves once a profile names the office. */
+const nameOf = ({ rule, anchor }: Pick<RuleBasis, "rule"> & { readonly anchor: Start | null }): string =>
+  `rule.${sha256(canonicalJson(asJson({ rule, anchor })))}`;
 
 const OWED: Readonly<Record<string, C.OwedBy>> = { body: "them", group: "us" };
 type SpokenTo = Parameters<typeof ruleForOffice>[3];
 /** Each date that the active profiles' rules give for a kind of action to whom it speaks to, counted from each start that
- *  `from` answers for the rule, undetermined where that is `null`; two that are one in all are one. None is given of a
- *  rule for other bodies than the one it is judged by; one of which that can't be told says so, and beside it what the
+ *  `from` answers for the rule, undetermined where that is `null`. None is given of a rule for other bodies than the one it is judged by; one of which that can't be told says so, and beside it what the
  *  date is if it is. */
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
@@ -78,7 +79,7 @@ export function ruleDates(eyes: Eyes, kind: string, to: SpokenTo, from: StartsOf
   const { actions, profiles } = eyes.state.given;
   const { view } = profiles();
   const venue = kindForOffice(actions, eyes.ctx, kind, to)?.venue ?? null;
-  const dates = listOf(view, "deadlines").flatMap((one) => {
+  return listOf(view, "deadlines").flatMap((one) => {
     if (one.applies_to !== kind) return [];
     const [rule, starts] = [String(one.rule), String(one.starts)];
     const whose = ruleForOffice(actions, eyes.ctx, kind, to, rule);
@@ -101,29 +102,34 @@ export function ruleDates(eyes: Eyes, kind: string, to: SpokenTo, from: StartsOf
       };
     });
   });
-  return [...new Map(dates.map((one) => [one.proposed, one])).values()];
 }
+/** Two dates that are one in all, once. */
+export const eachOnce = (dates: readonly C.ClockProposed[]): readonly C.ClockProposed[] => [
+  ...new Map(dates.map((one) => [one.proposed, one])).values(),
+];
 
-/** What a rule's date is counted from, at whichever office or venue. */
-const countOf = ({ rule, anchor }: Pick<RuleBasis, "rule"> & { readonly anchor: unknown }): string =>
-  canonicalJson(asJson({ rule, anchor }));
-/** Whether a member stated a rule's date already, whatever became of it, but for one whose letter was taken back. Whose
- *  hours it was counted by doesn't matter: that moves once a profile names the office. */
-const isStated = (eyes: Eyes, dates: readonly HeldClock[], { proposed, states: { basis } }: C.ClockProposed): boolean =>
-  dates.some(
-    (date) =>
-      !takenBack(eyes, date) &&
-      (date.takesUp === proposed ||
-        ("rule" in date.basis && "rule" in basis && countOf(date.basis) === countOf(basis))),
-  );
+const isStarted = ({ states: { basis } }: C.ClockProposed): boolean => "anchor" in basis && basis.anchor !== null;
+/** Those of the dates given that no member stated, whatever became of it, but for one whose letter was taken back. Of
+ *  several letters whose start isn't recorded, a date taken up is one's alone, and the others still want theirs. */
+function unstated(eyes: Eyes, held: readonly HeldClock[], given: readonly C.ClockProposed[]) {
+  const started = new Set(given.filter(isStarted).map((one) => one.proposed));
+  const stated = held
+    .filter((date) => !takenBack(eyes, date))
+    .map(({ basis, takesUp }) => ({ takesUp, name: byKey(basis) ? nameOf(basis) : null }));
+  return given.filter((one) => {
+    const { proposed } = one;
+    if (isStarted(one)) return !stated.some(({ takesUp, name }) => takesUp === proposed || name === proposed);
+    const wanting = given.filter((other) => other.proposed === proposed).length;
+    const taken = stated.filter(({ takesUp, name }) => takesUp === proposed && (name === null || !started.has(name)));
+    return taken.length < wanting;
+  });
+}
 /** The dates that rules give for an action, and that nobody has stated or waived. */
 export function datesProposed(eyes: Eyes, id: string): readonly C.ClockProposed[] | null {
   const action = eyes.action(id);
   if (action === null) return null;
-  const dates = clocksOf(eyes.state, id);
   const isRecords = kindNow(eyes.state.given.actions, action.kind)?.own === "records_request";
   const to = { office: action.to.is === "office" ? action.to.office : null, follows: action.follows?.action ?? null };
-  return ruleDates(eyes, action.kind, to, startsIn(eyes.entries(id), isRecords)).filter(
-    (one) => !isStated(eyes, dates, one),
-  );
+  const given = ruleDates(eyes, action.kind, to, startsIn(eyes.entries(id), isRecords));
+  return eachOnce(unstated(eyes, clocksOf(eyes.state, id), given));
 }

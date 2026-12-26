@@ -4,7 +4,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import type * as C from "../contract.ts";
 import { goesOn, inOrder } from "./dates.ts";
-import { type Days, dayAfter, daysOf, theDay, toSecond } from "./days.ts";
+import { type Days, dayAfter, daysOf, toSecond } from "./days.ts";
 import { Eyes } from "./eyes.ts";
 import type { HeldClock } from "./held.ts";
 import { datedActions } from "./held.ts";
@@ -67,25 +67,21 @@ function countedOn(trace: Readonly<Record<string, unknown>>): string | null {
     : "It is counted in business days, on a calendar that no member has confirmed.";
 }
 /** That a date is uncertain, between which days, and why: each reason that its count tells. */
-function uncertain(
-  { first, last }: Days,
-  trace: Readonly<Record<string, unknown>>,
-  basis: C.ClockBasis,
-): string | null {
+function uncertain({ first, last }: Days, trace: Readonly<Record<string, unknown>>): string | null {
   if (first === last) return null;
   const [from, to] = countedFrom(trace) ?? ["", ""];
   const delay = isObject(trace.startDelay) ? trace.startDelay : null;
-  const start = "anchor" in basis && "at" in basis.anchor ? basis.anchor.at : null;
+  const notes = Array.isArray(trace.notes) ? trace.notes.filter(isObject) : [];
   const whys = [
     trace.amended === undefined ? null : "the rule's text changes while the time runs",
     delay === null
       ? null
       : `its time may start up to ${delay.days} ${delay.count} days after the receipt, where ${delay.when} (${delay.citation})`,
-    // The days a late start adds are told above, and what they were added to is the start's own.
-    delay !== null && start !== null && theDay(start) === null ? "the day of the receipt isn't known exactly" : null,
-    trace.amended === undefined && delay === null && from !== to
-      ? `the day it is counted from lies between ${from} and ${to}`
+    // The days a late start adds are told above. What they were added to is uncertain where the start covers several days.
+    delay !== null && notes.some(({ code }) => code === "anchor_spans_days")
+      ? "the day of the receipt isn't known exactly"
       : null,
+    delay === null && from !== to ? `the day it is counted from lies between ${from} and ${to}` : null,
   ].filter((one) => one !== null);
   const why = whys.length === 0 ? "the day it goes by isn't known exactly" : whys.join(", and because ");
   return `It is uncertain: it may fall on any day from ${first} to ${last}, because ${why}.`;
@@ -101,7 +97,7 @@ function entryOf(eyes: Eyes, date: HeldClock, asOf: string): readonly string[] |
   const about = [
     dueBy(date.basis, shown, trace),
     countedOn(trace),
-    uncertain(days, trace, date.basis),
+    uncertain(days, trace),
     shown.owedBy === "us" ? "The team owes this." : null,
     shown.owedBy === "them" ? "The other side owes this." : null,
   ].filter((one) => one !== null);
