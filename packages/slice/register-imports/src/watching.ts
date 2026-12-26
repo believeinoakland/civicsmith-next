@@ -10,6 +10,7 @@ import type { RegisterRead, RowFilter } from "@civicsmith/slice-registers";
 import type * as C from "../contract.ts";
 import { asksByName } from "./asking.ts";
 import { changedIn } from "./bundles.ts";
+import { ALERT_MOVES } from "./moves.ts";
 import { lastRunOf, workOf } from "./runs.ts";
 import { keepIn, runIn, type Standing, type State, standingFrom } from "./state.ts";
 import { ALERT, IMPORT, READING } from "./tables.ts";
@@ -123,7 +124,10 @@ export function endWatching(state: State, ctx: CallContext): number {
     if (!isOver(state, { until: orNothing(row.until) })) continue;
     state.transact(ctx, (tx) => {
       const id = String(row.alert);
-      runIn(tx, sql`UPDATE ${ALERT} SET state = 'ended', counting = NULL WHERE alert = ${id}`);
+      runIn(
+        tx,
+        sql`UPDATE ${ALERT} SET state = ${ALERT_MOVES.standing.day_passed ?? null}, counting = NULL WHERE alert = ${id}`,
+      );
       changedIn(state, tx, ctx, id, { to: "stopped", reason: "ended" });
       return accept(true);
     });

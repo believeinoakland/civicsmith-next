@@ -9,6 +9,7 @@ import type { WatchEnd } from "@civicsmith/slice-operations";
 import { type FileCovers, filterFor, type RegisterRead, sourceFileOf } from "@civicsmith/slice-registers";
 import type { Behind } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
+import { alertSeen } from "./alerts.ts";
 import { alikeKey, filesFor } from "./asking.ts";
 import { begunIn, changedIn } from "./bundles.ts";
 import { IMPORT_BUNDLE } from "./declare.ts";
@@ -35,20 +36,10 @@ import {
   sameCovers,
   settledRefused,
 } from "./settled.ts";
-import {
-  importHeld,
-  importSeen,
-  inSession,
-  mayAct,
-  runIn,
-  type Standing,
-  type State,
-  sees,
-  standingFrom,
-} from "./state.ts";
+import { importHeld, importSeen, inSession, mayAct, runIn, type Standing, type State, standingFrom } from "./state.ts";
 import { ALERT, IMPORT, IMPORT_COVERS, READING, READING_FILE, WORK } from "./tables.ts";
 import { importAs } from "./told.ts";
-import { accept, orNothing, parsed, refuse, refuseWith, textOrNull, written } from "./values.ts";
+import { accept, orNothing, parsed, refuse, refuseWith, written } from "./values.ts";
 import { forbidden, forbids, isOver, today, unwatchedIn, watchedNow } from "./watching.ts";
 
 type Answered<T, K extends string> = Promise<Outcome<T, K, OffendingItems>>;
@@ -475,17 +466,10 @@ function standingSeen(state: State, ctx: CallContext, id: string): StandingHeld 
     const { project, behind, until } = held;
     return { id: held.import, project, behind, until, stands: watchedNow(state, ctx, held) === null, of: "import" };
   }
-  const [row] = state.rows(sql`SELECT * FROM ${ALERT} WHERE alert = ${id}`);
-  if (row === undefined || !sees(ctx, textOrNull(row.project))) return null;
-  const until = orNothing<WatchEnd>(row.until);
-  return {
-    id: String(row.alert) as C.AlertId,
-    project: textOrNull(row.project),
-    behind: String(row.behind) as Actor,
-    until,
-    stands: row.state === "standing" && !isOver(state, { until }),
-    of: "alert",
-  };
+  const alert = alertSeen(state, ctx, id);
+  if (alert === null) return null;
+  const { project, behind, until } = alert;
+  return { id: alert.alert, project, behind, until, stands: alert.state === "standing", of: "alert" };
 }
 type StandingAsked = "not_a_session" | "capability_missing" | "standing_unknown" | "not_joined" | "act_standing";
 /** The thing standing that a member may act on, or why not. */

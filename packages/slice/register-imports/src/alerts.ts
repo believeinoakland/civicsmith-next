@@ -14,6 +14,7 @@ import { begunIn, changedIn } from "./bundles.ts";
 import { docketOf, type Entry, entriesAt, HOST, REQUESTS_A_DAY } from "./courtlistener.ts";
 import { ALERT_BUNDLE, ALERT_KEY } from "./declare.ts";
 import { dayRefused } from "./imports.ts";
+import { ALERT_MOVES, type AlertState } from "./moves.ts";
 import { inSession, mayAct, runIn, running, type State, sees } from "./state.ts";
 import { ALERT, ALERT_SERVICE, ALERT_TOLD, SERVICE_KEY } from "./tables.ts";
 import { accept, limitOf, orNothing, refuse, refuseWith, textOrNull, written } from "./values.ts";
@@ -23,6 +24,12 @@ type Answered<T, K extends string> = Promise<Outcome<T, K, OffendingItems>>;
 
 // ---- an alert as it is held ----
 
+// canon:7mrdfh — A follow may carry an end date, after which it ends by itself
+function stateNow(state: State, row: Row): AlertState {
+  const held = String(row.state) as AlertState;
+  return (isOver(state, { until: orNothing(row.until) }) ? ALERT_MOVES[held].day_passed : undefined) ?? held;
+}
+
 export type AlertHeld = {
   readonly alert: C.AlertId;
   readonly service: C.AlertServiceName;
@@ -30,7 +37,8 @@ export type AlertHeld = {
   readonly project: string | null;
   readonly behind: Actor;
   readonly since: Instant;
-  readonly state: "standing" | "stopped" | "ended";
+  /** How it stands now: one whose last day passed has ended, also before the upkeep has written so. */
+  readonly state: AlertState;
   readonly until: WatchEnd | null;
   readonly asked: Instant | null;
   readonly countFrom: number | null;
@@ -38,33 +46,30 @@ export type AlertHeld = {
   readonly counting: { readonly next: PublicAddress; readonly entries: number; readonly newest: Entry } | null;
   readonly made: Instant;
 };
-const alertFrom = (row: Row): AlertHeld => ({
+const alertFrom = (state: State, row: Row): AlertHeld => ({
   alert: String(row.alert) as C.AlertId,
   service: String(row.service) as C.AlertServiceName,
   identifier: String(row.identifier),
   project: textOrNull(row.project),
   behind: String(row.behind) as Actor,
   since: String(row.since) as Instant,
-  state: String(row.state) as AlertHeld["state"],
+  state: stateNow(state, row),
   until: orNothing(row.until),
   asked: textOrNull(row.asked) as Instant | null,
   countFrom: row.count_from === null || row.count_from === undefined ? null : Number(row.count_from),
   counting: orNothing(row.counting),
   made: String(row.made) as Instant,
 });
-/** Whether an alert stands: no member stopped it, and its last day hasn't passed. */
-// canon:7mrdfh — A follow may carry an end date, after which it ends by itself
-const standsNow = (state: State, alert: AlertHeld): boolean => alert.state === "standing" && !isOver(state, alert);
 export const alertsStanding = (state: State): readonly AlertHeld[] =>
   state
     .rows(sql`SELECT * FROM ${ALERT} WHERE state = 'standing' ORDER BY made, alert`)
-    .map(alertFrom)
-    .filter((alert) => standsNow(state, alert));
+    .map((row) => alertFrom(state, row))
+    .filter((alert) => alert.state === "standing");
 /** The only way to an alert for a call: one it may not see is not there for it. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export function alertSeen(state: State, ctx: CallContext, asked: string): AlertHeld | null {
   const [row] = state.rows(sql`SELECT * FROM ${ALERT} WHERE alert = ${asked}`);
-  const held = row === undefined ? null : alertFrom(row);
+  const held = row === undefined ? null : alertFrom(state, row);
   return held !== null && sees(ctx, held.project) ? held : null;
 }
 
@@ -72,8 +77,7 @@ export function alertSeen(state: State, ctx: CallContext, asked: string): AlertH
  *  stands behind, and what its service says of the team's key. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 export function whyNotRunning(state: State, alert: AlertHeld): readonly C.AlertNotRunning[] {
-  if (alert.state === "stopped") return ["stopped"];
-  if (!standsNow(state, alert)) return ["ended"];
+  if (alert.state !== "standing") return [alert.state];
   const connection = connectionOf(state, alert.service);
   const key: readonly C.AlertNotRunning[] =
     connection === null ? ["not_connected"] : connection.refusedAt !== null ? ["key_refused"] : [];
@@ -252,8 +256,9 @@ export async function askRun(
     const [row] = state.rows(
       sql`SELECT * FROM ${ALERT} WHERE service = ${service} AND identifier = ${identifier} AND project IS ${asked.project}`,
     );
-    const held = row === undefined ? null : alertFrom(row);
-    if (held !== null && standsNow(state, held)) return accept({ id: held.alert, stood: true });
+    const held = row === undefined ? null : alertFrom(state, row);
+    const to = held === null ? "standing" : ALERT_MOVES[held.state].asked;
+    if (held !== null && to === undefined) return accept({ id: held.alert, stood: true });
     if (isFull(state)) return refuse("alerts_full");
     const at = state.instant();
     const until = asked.until === null ? null : { day: asked.until, by: ctx.caller, at };
@@ -292,8 +297,9 @@ export async function stopAlertRun(
   const done = state.transact(ctx, (tx) => {
     const held = alertSeen(state, ctx, asked.alert);
     if (held === null) return refuse("standing_unknown");
-    if (!standsNow(state, held)) return refuse("act_standing");
-    runIn(tx, sql`UPDATE ${ALERT} SET state = 'stopped', counting = NULL WHERE alert = ${held.alert}`);
+    const to = ALERT_MOVES[held.state].stopped;
+    if (to === undefined) return refuse("act_standing");
+    runIn(tx, sql`UPDATE ${ALERT} SET state = ${to}, counting = NULL WHERE alert = ${held.alert}`);
     changedIn(state, tx, ctx, held.alert, { to: "stopped", reason: "stopped" });
     return accept(held.alert);
   });
@@ -313,7 +319,7 @@ export async function alertsRun(
   const all = state
     .rows(sql`SELECT a.*, (SELECT MAX(t.at) FROM ${ALERT_TOLD} t WHERE t.alert = a.alert) AS last FROM ${ALERT} a`)
     .map((row) => ({
-      held: alertFrom(row),
+      held: alertFrom(state, row),
       place: `${textOrNull(row.last) ?? ""} ${String(row.made)} ${String(row.alert)}`,
     }))
     .filter(({ held }) => sees(ctx, held.project))

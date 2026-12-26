@@ -1,7 +1,7 @@
 // The table by which a reading and a plan's count go on, walked whole.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DOING, MOVES, moveOf, type RunEvent, type RunState } from "../src/moves.ts";
+import { ALERT_MOVES, DOING, MOVES, moveOf, type RunEvent, type RunState } from "../src/moves.ts";
 
 const EVENTS: readonly RunEvent[] = [
   "given",
@@ -69,4 +69,17 @@ test("every state answers every event, each has a way to an end, and nothing lea
     [after("count", true), after("reading", true), after("reading", false)],
     ["done", "verdict", "done"],
   );
+});
+
+// canon:7mrdfh — A follow may carry an end date, after which it ends by itself
+test("an alert is stopped or ends once, and only a member's asking has it stand again", () => {
+  const ways = Object.entries(ALERT_MOVES).flatMap(([from, moves]) =>
+    Object.entries(moves).map(([by, to]) => `${from} ${by} ${to}`),
+  );
+  assert.deepEqual(ways, [
+    "standing stopped stopped",
+    "standing day_passed ended",
+    "stopped asked standing",
+    "ended asked standing",
+  ]);
 });

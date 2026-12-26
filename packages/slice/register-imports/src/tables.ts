@@ -14,7 +14,7 @@
 // | by what filter a file was asked | `asked`, written with the first rows marked of it |
 // | whose act a plan was | `plan_maker`, which outlives the plan |
 // | which reading a turn of a watched import is | `reading`, its `counted` (`interests.ts`) |
-// | whether an alert stands | `alert`, its `state` and last day (`standsNow`, `alerts.ts`) |
+// | whether an alert stands | `alert`, its `state` and last day (`stateNow`, `alerts.ts`), moved by `ALERT_MOVES` (`moves.ts`) |
 // | what an alert last told | `alert_told`, its last row |
 // | whether a service is connected | `service_key`, whether it has a row; by whom and when, `alert_service` |
 //

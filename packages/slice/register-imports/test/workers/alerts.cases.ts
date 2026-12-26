@@ -54,12 +54,13 @@ export const Cases = casesObject({
       const ask = { ...SERVICE, identifier: "00123", project: null, until: null };
       assert.equal(await w.refused("ann", askForAlert, ask), "not_connected");
       assert.equal(await w.refused("ann", connectAlerts, { ...SERVICE, key: "another" }), "key_refused");
-    // Its requests keep a pace of their own.
-    w.clock.advance(HOUR);
+      // Its requests keep a pace of their own.
+      w.clock.advance(HOUR);
       assert.equal(await w.refused("ann", connectAlerts, { ...SERVICE, key: "two\nlines" }), "secret_malformed");
       holding.status = 0;
       assert.equal(await w.refused("ann", connectAlerts, { ...SERVICE, key: KEY }), "source_unread");
       holding.status = null;
+      w.clock.advance(HOUR);
       const { connected, full } = await connects(w);
       assert.deepEqual([connected?.by, full], ["ann", false]);
       assert.deepEqual(w.keeps(REGISTER_IMPORTS_PACKAGE, KEY), []);

@@ -1,5 +1,6 @@
 // What moves a reading of a register, and a plan's count: the table at `ImportReading`, standing here once as data. Every
-// write of a run's state goes through `moveOf`; what fits nowhere in it is a defect or a write of an earlier turn.
+// write of a run's state goes through `moveOf`; what fits nowhere in it is a defect or a write of an earlier turn. And
+// what moves an alert: the table at `Alert`.
 
 export type RunState = "to_do" | "arriving" | "aside" | "comparing" | "keeping" | "verdict" | "taking" | "done" | "cut";
 
@@ -130,3 +131,14 @@ export const CAN_BEGIN_ANEW: readonly RunState[] = ["to_do", "arriving", "aside"
 /** After how many failures in a row a reading is cut, and how long it waits after each before, in minutes. */
 export const FAILURES_MOST = 5;
 export const WAITS_AFTER_FAILURE = [1, 5, 15, 60] as const;
+
+export type AlertState = "standing" | "stopped" | "ended";
+/** Where an act or its last day leads an alert; what is left out doesn't fit there. One asked for while it stands is the
+ *  one that stands. That it is paused, its service off or its key refused is no state of it, and is asked each time. */
+export const ALERT_MOVES: Readonly<
+  Record<AlertState, Partial<Readonly<Record<"asked" | "stopped" | "day_passed", AlertState>>>>
+> = {
+  standing: { stopped: "stopped", day_passed: "ended" },
+  stopped: { asked: "standing" },
+  ended: { asked: "standing" },
+};
