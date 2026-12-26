@@ -289,6 +289,29 @@ export const Cases = casesObject({
       assert.deepEqual(await marks(w, plan.plan), [pressed, ["phase_opened", "no_answer", second]]);
     },
 
+  // canon:m3nb22 — A count is a disclosure
+  "a phase that a duty opened is told as opened to nobody who may not see the request that set the duty running":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await deeds.breach(w);
+      const question = await asked(w, "Was the pier leased twice?");
+      const { plan } = await opens(w, { project: null, about: [breachOf(one), { question, infraction: false }] });
+      const requests = { kind: "source", source: "requests_sent" };
+      const obligation = await deeds.duty(w, one.office, "2027-01-02", "2027-01-10", requests);
+      await lays(w, plan.plan, [
+        phase("no_answer", { starts: { on: "occurrence", obligation, occurrence: null, state: "overdue" } }),
+      ]);
+      const hidden = await deeds.started(w, one, { kind: "records_request" });
+      const receipt = { at: on("2027-01-02"), how: "received", means: null, on: null, held: null } as never;
+      await deeds.recorded(w, hidden, "sent", "2027-01-02", { receipt });
+      const action = await deeds.started(w, one, { project: null });
+      w.clock.advance(25 * DAY);
+      await w.settle();
+      const reply = await replied(w, action);
+      assert.deepEqual(await marks(w, plan.plan), [["phase_opened", "no_answer", reply]]);
+      assert.deepEqual(await marks(w, plan.plan, "cy"), []);
+    },
+
   // canon:xenz0n — One date gives one reminder
   "a reminder moves to the action's clock once its date stands there, by a date stated or as one that moved comes to be the same":
     async (state, env) => {

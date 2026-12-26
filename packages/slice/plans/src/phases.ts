@@ -3,8 +3,7 @@
 // out from the layouts, the judgments and the decisions held and from what matters and duties read, by the door's sight.
 // What has to be waited for is asked first (`waitFor`), so that an act judges a phase again inside its transaction.
 import { compareInstants, type Instant } from "@civicsmith/kernel-grammar";
-import { call } from "@civicsmith/kernel-ops";
-import { type Occurrence, occurrenceAt, occurrencesFor, transitionsOf } from "@civicsmith/substrate-obligations";
+import { type Occurrence, occurrenceAt, occurrencesFor, transitionsFor } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import type { PhaseStood, PhasesOf } from "./answers.ts";
 import { doneFor, firstReached } from "./done.ts";
@@ -49,14 +48,16 @@ export function laidOf(rows: PlanRows, scenario: string, { key, starts }: PhaseH
 // ---- what has to be waited for ----
 
 /** An occurrence of a duty as its changes of state are read: the day of what set it running and of the first day it may
- *  be due, each `null` where none is known; when it was first recorded; and how it stands now. */
+ *  be due, each `null` where none is known; when it was first recorded; how it stands now; what set it running, as
+ *  things a call must see to be told of it; and which it is, by its duty and its key. */
 type OccurrenceKnown = {
   readonly triggered: string | null;
   readonly due: string | null;
   readonly known: Instant | null;
   readonly changes: readonly { readonly state: string; readonly at: Instant }[];
   readonly state: string | null;
-  readonly event: string | null;
+  readonly setBy: readonly Named[];
+  readonly which: readonly [obligation: string, occurrence: string];
 };
 /** The occurrences that a start may go by, the first set running first; whether another may be missing; and whether the
  *  one named is held and the call may not see it. */
@@ -71,28 +72,38 @@ export type Waited = {
 /** A start to be told, with the day since which it is laid out so. */
 export type Wanted = { readonly starts: C.PhaseStart; readonly from: string | null };
 
-const known = ({ trigger, due, transitions, state }: Occurrence): OccurrenceKnown => ({
-  triggered: trigger.when?.value ?? null,
-  due: daysOfDue(due)?.first ?? null,
-  known: transitions[0]?.at ?? null,
-  changes: transitions,
-  state,
-  event: trigger.kind === "event" ? trigger.ref : null,
+/** What set an occurrence running: an event, or a request sent, as the one source that sets duties running gives them. */
+function setBy({ kind, ref }: Occurrence["trigger"]): readonly Named[] {
+  if (kind === "event") return [{ kind, id: ref }];
+  return kind === "source" ? [{ kind: "reply", id: ref }] : [];
+}
+const known = (obligation: string, occurrence: Occurrence): OccurrenceKnown => ({
+  triggered: occurrence.trigger.when?.value ?? null,
+  due: daysOfDue(occurrence.due)?.first ?? null,
+  known: occurrence.transitions[0]?.at ?? null,
+  changes: occurrence.transitions,
+  state: occurrence.state,
+  setBy: setBy(occurrence.trigger),
+  which: [obligation, occurrence.key],
 });
 /** One occurrence, named. Where the duty's present terms give it no more, what was recorded of it stands. */
 async function readNamed({ state, ctx }: Eyes, obligation: string, occurrence: string, asOf: string) {
-  const { obligations, ops } = state.given;
+  const { obligations } = state.given;
   const ask = { obligation, occurrence, asOf };
   const read = await occurrenceAt(obligations, ctx, ask);
-  if (read.ok) return { occurrences: [known(read.value.occurrence)], whole: true, unseen: false };
-  const kept = await everyItem((after) =>
-    call(ops, ctx, transitionsOf, { obligation, occurrence, knownOn: null, after, limit: PLANS_PAGE_MAX }),
-  );
+  if (read.ok) return { occurrences: [known(obligation, read.value.occurrence)], whole: true, unseen: false };
+  const recorded = (by: typeof ctx) =>
+    everyItem((after) =>
+      transitionsFor(obligations, by, { obligation, occurrence, knownOn: null, after, limit: PLANS_PAGE_MAX }),
+    );
+  const kept = await recorded(ctx);
   if (kept !== null && kept.length > 0) {
-    const one = { triggered: null, due: null, known: null, changes: kept, state: null, event: null };
+    const which = [obligation, occurrence] as const;
+    const one = { triggered: null, due: null, known: null, changes: kept, state: null, setBy: [], which };
     return { occurrences: [one], whole: true, unseen: false };
   }
-  const unseen = (await occurrenceAt(obligations, state.given.whole(), ask)).ok;
+  const whole = state.given.whole();
+  const unseen = (await occurrenceAt(obligations, whole, ask)).ok || ((await recorded(whole)) ?? []).length > 0;
   return { occurrences: [], whole: false, unseen };
 }
 /** Every occurrence set running from a day on, and those of a year ahead, by which it is told how early one may fall due.
@@ -107,7 +118,7 @@ async function readFrom({ state, ctx }: Eyes, obligation: string, from: string, 
   const { occurrences, undated, unread } = near.value;
   return {
     occurrences: occurrences
-      .map(known)
+      .map((one) => known(obligation, one))
       .toSorted((one, other) => (one.triggered ?? "").localeCompare(other.triggered ?? "")),
     whole: unread.length === 0 && undated.every(({ state: is }) => is === "discharged"),
     unseen: false,
@@ -231,11 +242,12 @@ function changedTo({ occurrences, whole }: DutyRead, state: string): Pick<Came, 
     const before = occurrences
       .slice(0, n)
       .some((other) => other.known !== null && compareInstants(other.known, at) <= 0);
-    return before ? [] : [{ at, event: one.event }];
+    // What the change rests on beside, as what met it, those who recorded it say.
+    const change: Named = { kind: "change", id: JSON.stringify([...one.which, at]) };
+    return before ? [] : [{ at, by: [...one.setBy, change] }];
   });
   const [first] = came.toSorted((one, other) => compareInstants(one.at, other.at));
-  if (first !== undefined)
-    return { at: first.at, by: first.event === null ? [] : [{ kind: "event", id: first.event }] };
+  if (first !== undefined) return first;
   // It stands so, and no change is recorded that the call may see: nobody can say since when.
   return { at: whole && occurrences[0]?.state !== state ? null : "undetermined", by: [] };
 }

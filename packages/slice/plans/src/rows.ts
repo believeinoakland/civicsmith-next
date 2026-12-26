@@ -34,7 +34,9 @@ export type WordsAt = { readonly act: C.PlanActId; readonly slot: string };
 
 /** Something a call must see to be given what turned on it. `findings` are all that a determination rests on, by its id:
  *  seen by a call from which nothing of it is withheld, as how well it is borne out is told to no other. A `cure` is a
- *  determination that shows a matter put right: where the call may not see it, nothing tells of what turned on it. */
+ *  determination that shows a matter put right: where the call may not see it, nothing tells of what turned on it. An
+ *  `escalation` is always named beside the matter whose breach it pursues; a
+ *  `change` is one of an occurrence's state, by its duty, its key and when it was recorded. */
 export type Named = {
   readonly kind:
     | "matter"
@@ -44,6 +46,8 @@ export type Named = {
     | "cure"
     | "reply"
     | "action"
+    | "escalation"
+    | "change"
     | "norm"
     | "entity"
     | "event"

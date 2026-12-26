@@ -2,7 +2,7 @@
 // again, set aside and restored; what a member who sees less is told and keeps; and what the plan points out of itself.
 import assert from "node:assert/strict";
 import { declareNorm } from "@civicsmith/substrate-norms";
-import { matchOccurrence, occurrencesOf } from "@civicsmith/substrate-obligations";
+import { matchOccurrence, occurrencesOf, reviseObligation } from "@civicsmith/substrate-obligations";
 import { holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, DUES, TIPS, type Who, type World } from "@civicsmith/world";
@@ -216,6 +216,15 @@ export const Cases = casesObject({
       } as never);
       await pass(w, 0);
       assert.deepEqual(await now(), { ...overdue, late: "2027-01-12" });
+
+      // The duty written again gives that occurrence no more, and what was recorded of it stands, for the consumer too.
+      const trigger = { kind: "date", date: on("2027-01-03") };
+      await w.done("ann", reviseObligation, { obligation, changes: { trigger }, reason: "It ran from the third." });
+      await deeds.recorded(w, action, "received", "2027-01-12");
+      await pass(w, 0);
+      assert.equal((await now()).late, "2027-01-12");
+      const opened = (await reads(w, plan.plan)).marks.flatMap((one) => ("phase" in one ? [String(one.phase)] : []));
+      assert.ok(opened.includes("late"));
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer

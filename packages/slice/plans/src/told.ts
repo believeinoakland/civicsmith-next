@@ -35,6 +35,9 @@ function limitsOn(rows: PlanRows, eyes: Eyes, { kind, id }: Named): readonly (Pr
     const held = eyes.determination(id);
     return held === null ? NOWHERE : [[held.project]];
   }
+  // It is of the project of the determination it pursues, which the matter named beside it is limited to.
+  // A change is of a duty, and what set that running is named beside it too.
+  if (kind === "escalation" || kind === "change") return [];
   if (kind === "reply" || kind === "action") {
     const action = eyes.action(kind === "action" ? id : (eyes.entry(id)?.action ?? ""));
     return action === null ? NOWHERE : [action.project === null ? null : [action.project]];

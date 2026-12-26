@@ -198,10 +198,16 @@ export const Cases = casesObject({
     await w.pass(DAY);
     assert.deepEqual([heard(), await items(w)], [["settled"], []]);
 
+    // Its case is published once another has its place: both are told of.
+    const by = { ...breach, findings: [held] };
+    const { determination: other } = await w.done("ann", supersede, { determination: id, by, reason: says("Anew.") });
+    await w.settle();
+    heard();
     now = { is: "published", as: edition } as unknown as HeldState;
     moved.push({ preparation: "PREP-1" as never, at: at(w.clock.now()) });
     await w.settle();
-    assert.deepEqual([heard(), on()], [["republished"], ["live"]]);
+    assert.deepEqual([heard(), on()], [["republished", "republished"], ["live"]]);
+    for (const each of [id, other]) assert.equal(listening(w)(each).at(-1), "republished");
     assert.equal(outcomeStands(determinationsOf(w), part.consequence)?.stands, false);
     await w.pass(DAY);
     assert.deepEqual(heard(), []);

@@ -159,6 +159,8 @@ export const standsOf: StandsOf = ({ done, escalation, untold }) => {
   return untold.escalation || (untold.action && BEFORE_ACTING.includes(word)) ? "undetermined" : word;
 };
 
+/** What was done that some of the words a phase waits for say. */
+const DONE_BY: Readonly<Partial<Record<string, Done["did"]>>> = { acting: "sent_else", fixed: "cured" };
 type Happened = { readonly at: Instant; readonly done?: Done; readonly move?: EscalationMove };
 const STATES: ReadonlySet<string> = new Set<EscalationState>(["open", "suspended", "stopped", "ended"]);
 
@@ -173,6 +175,13 @@ export const firstReached: FirstReached = ({ done, moves, untold }, reaches) => 
   const so = new Set<Done["did"]>();
   /** The newest opened first. */
   const open: { readonly escalation: EscalationId; state: EscalationState; stage: string }[] = [];
+  /** A move alone lets what was done before it tell where the matter stands: once it is reopened, that it is acted on. */
+  const movedBy = (move: EscalationMove | undefined, at: Instant): readonly Named[] => [
+    ...(move === undefined ? [] : [{ kind: "escalation", id: move.escalation } as const]),
+    ...done
+      .filter((one) => one.at !== null && compareInstants(one.at, at) <= 0 && one.did === DONE_BY[reaches])
+      .map(({ by }) => by),
+  ];
   for (const { at, done: one, move } of happened) {
     if (one !== undefined) so.add(one.did);
     if (move !== undefined) {
@@ -184,7 +193,7 @@ export const firstReached: FirstReached = ({ done, moves, untold }, reaches) => 
     }
     const its = picked(open);
     if (wordBy(so, its?.state ?? null) === reaches || its?.stage === reaches)
-      return { at, by: one === undefined ? [] : [one.by] };
+      return { at, by: one === undefined ? movedBy(move, at) : [one.by] };
   }
   return null;
 };
