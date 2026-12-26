@@ -1322,13 +1322,17 @@ export const contradictionsExpungedUnderHold: (
 
 // ---- for the packages above, and below ----
 
-/** Takes the handle, the call's context and at most `MARKED_MAX` sides, and returns what `marksOn` answers, for a
- *  package that shows a side of its own; more than that is a defect and throws. */
+/** What a leg names, as its marks are asked for: a side, or the whole of a norm, whose `portion` is `null`. */
+export type SideRestedOn = Side | { readonly rule: { readonly norm: NormId; readonly portion: null } };
+/** Takes the handle, the call's context and at most `MARKED_MAX` things that legs name, and returns what `marksOn`
+ *  answers of each, and what lies in it beside: of a passage, the marks of the amounts read from it too; of a whole norm,
+ *  those of every portion of it that is a side. It is for a package that shows or weighs what a leg rests on; more than
+ *  that is a defect and throws. */
 // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
 export const tensionsOn: (
   contradictions: Contradictions,
   ctx: CallContext,
-  sides: readonly Side[],
+  sides: readonly SideRestedOn[],
 ) => readonly SideMarks[] = tensionsOnImpl;
 
 /** One conflict that a case resting on a finding must disclose, as whoever publishes may be told it: how it stands;
@@ -1369,7 +1373,11 @@ export type Disclosures = ContradictionPage<ToDisclose> & { readonly whole: bool
  *  A conflict is in the answer though the member may not see its other side, in whatever hidden project that is, a
  *  member's own private matter among them, of which the answer tells nothing. One that only a run over a hidden project
  *  has judged is not. A side found wrong is in no conflict any more and is not here: `tensionsOn` says it, for whoever
- *  publishes to be shown beside this. It blocks nothing: a case is refused only for one it does not disclose. */
+ *  publishes to be shown beside this. It blocks nothing: a case is refused only for one it does not disclose.
+ *
+ *  It may be asked in the system's own context too, by what tells nobody of a conflict they may not see: each whose two
+ *  sides are held is then `in_tension`, `explained` or `held_irreconcilable`, and none `unseen`; and of a side's document
+ *  the title is `null` and the date `not_read`, since ops alone tell them. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:g2hjvc — The disclosure reaches one level, and says so
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
@@ -1385,8 +1393,10 @@ export const conflictsToDisclose: (
 
 /** A position in the feed of what changed here. Positions only increase. */
 export type ContradictionPosition = Branded<number, "ContradictionPosition">;
-/** Something that changed between two sides: the candidate; both sides, and whether each is held still; its weight and
- *  where it stands now, as the whole record has it; the side found wrong, or `null`; and when. */
+/** Something that changed between two sides: the candidate; both sides, and whether each is held still; the documents an
+ *  amount was read from (`readFrom`), by which whoever cites a passage rests on it, several where its table was declared
+ *  from several, and none for any other side; its weight and where it stands now, as the whole record has it; the side
+ *  found wrong, or `null`; and when. */
 // canon:1z5vwa — A stale mark moves nothing by itself; findings resting on that side get a re-evaluation notice
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 export type ContradictionChanged = {
@@ -1395,6 +1405,7 @@ export type ContradictionChanged = {
   readonly a: Side;
   readonly b: Side;
   readonly held: { readonly a: boolean; readonly b: boolean };
+  readonly readFrom: { readonly a: readonly Id<string>[]; readonly b: readonly Id<string>[] };
   readonly weight: Weight;
   readonly state: CandidateState;
   readonly stale: SideName | null;
