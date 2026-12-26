@@ -1,6 +1,6 @@
 # `fl22-j`: once a document is expunged, what five dimensions read out of it goes
 
-The flaw notices `nnkv475yw` (`substrate/entities`), `nh6ngtmtb` (`substrate/people`), `nr991nqsq` (`substrate/organisations`), `nyf25jxyw` (`substrate/ties`) and `nbpt7z43f` (`substrate/money`), and `n9451g4j7` (`substrate/organisations`), met in these packages. In the program `nnkv475yw`, `nh6ngtmtb` and `nbpt7z43f` stay open until what "Owed by others" names is done. Each package has a consumer that `whenExpunged` of `kernel/passages` makes. `n3bnaecag` (`substrate/organisations`, `officeActsMark`) is not in it: it is mended on `claude/sm-22-b`.
+The flaw notices `nnkv475yw` (`substrate/entities`), `nh6ngtmtb` (`substrate/people`), `nr991nqsq` (`substrate/organisations`), `nyf25jxyw` (`substrate/ties`) and `nbpt7z43f` (`substrate/money`), and `n9451g4j7` (`substrate/organisations`), met in these packages. What `app/plane` and `substrate/datasets` owed is done in [`fl22-m.md`](fl22-m.md). Each package has a consumer that `whenExpunged` of `kernel/passages` makes. `n3bnaecag` (`substrate/organisations`, `officeActsMark`) is not in it: it is mended on `claude/sm-22-b`.
 
 ## Met
 
@@ -21,20 +21,15 @@ The flaw notices `nnkv475yw` (`substrate/entities`), `nh6ngtmtb` (`substrate/peo
 - `substrate/organisations`: a proposed match keeps the names of its fields and no value (`n9451g4j7`), and a migration takes the values out of those held.
 - `substrate/entities`, `substrate/people`, `substrate/organisations`: a purge of a document leaves identifiers, person facts and lines, as before this unit: taking them would tell nobody, and would bring back an earlier `linesAboveMark`.
 
-## Owed by others
-
-- `app/plane`: register the three consumers at startup, before the scheduler starts, each with its package's own hold on the scheduler (`registerEntitiesExpunged` takes entities' hold on the record too). Until then these three packages remove nothing. And `tiesExpungedUnderHold` to `registerRemovedUnderHold`, once `slice/litigation-holds` has its code on `main`.
-- `substrate/datasets`: call `expungeTableFacts` for each binding of a table whose document is expunged, with `null` as it marks the document and with what `whenExpunged` gives as it removes it. Until then the facts written from the table stay, seen by nobody.
-
 ## Must act
 
-- `substrate/entities` `registerEntitiesExpunged` -> `app/plane`: call it once at startup with entities' holds on the scheduler and the record.
-- `substrate/people` `registerPeopleExpunged` -> `app/plane`: call it once at startup with people's hold on the scheduler.
-- `substrate/money` `registerMoneyExpunged` -> `app/plane`: call it once at startup with money's hold on the scheduler.
-- `substrate/money` `expungeTableFacts` -> `substrate/datasets`: call it for each binding of an expunged document's table, as the document is marked and as it is removed.
+- `substrate/entities` `registerEntitiesExpunged` -> none: `app/plane` calls it at startup here ([`fl22-m.md`](fl22-m.md)).
+- `substrate/people` `registerPeopleExpunged` -> none: `app/plane` calls it at startup here.
+- `substrate/money` `registerMoneyExpunged` -> none: `app/plane` calls it at startup here.
+- `substrate/money` `expungeTableFacts` -> none: `substrate/datasets` calls it here, as the document is marked and as it is removed.
 - `substrate/entities` `resolutionsChangedAfter` -> none: it tells of more entities, and each reader derives again as for any other.
 - `substrate/money` `moneyMoved` -> none: it moves once more, and another run is due as for any other move.
 - `substrate/entities` `identifierStatedIn`, `addIdentifier` -> none: the first is new, and `substrate/people` uses it here; the second keeps one statement more, and so refuses one given again over a period in which another entity holds the identifier (`identifier_held`), as it refuses a first one.
 - `substrate/organisations` `OrganisationsProposal`, `Candidate` -> none: no code but its own makes or reads a proposed match, and what `samePersonCandidates` answers is as before.
 - `substrate/organisations` `LineSeenBy`, `startOrganisations` -> none: `substrate/people`, which alone reads the first, needs no change; the second registers one consumer more and is given what it was given.
-- `substrate/ties` `DerivationMade`, `startTies`, `TiesUnderHoldPosition`, `TiesExpungedDespiteHold`, `tiesExpungedUnderHold` -> none: a derivation may name no strongest connection, as before; `startTies` is given what it was given; the rest are new, and wait for `slice/litigation-holds`.
+- `substrate/ties` `DerivationMade`, `startTies`, `TiesUnderHoldPosition`, `TiesExpungedDespiteHold`, `tiesExpungedUnderHold` -> none: a derivation may name no strongest connection, as before; `startTies` is given what it was given; the rest are new, and `app/plane` gives them to `slice/litigation-holds` here.

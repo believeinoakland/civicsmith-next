@@ -4,7 +4,7 @@ The flaw notices `n3j4w5ps3` (`substrate/datasets`), `n0yvv2abf` and `nh2xfqeqs`
 
 ## Met
 
-- `substrate/datasets`, `substrate/analysis`, in [`fl22-f.md`](fl22-f.md), "Owed by others"; `app/plane` and `substrate/datasets`, in [`fl22-j.md`](fl22-j.md), "Owed by others"; `app/plane`, in [`fl22-l.md`](fl22-l.md), `bindingsFollowExpunged` and the three feeds for `slice/litigation-holds`.
+- `substrate/datasets`, `substrate/analysis`, in [`fl22-f.md`](fl22-f.md), "Owed by others"; `app/plane` and `substrate/datasets`, which [`fl22-j.md`](fl22-j.md) needed: its three consumers, its feed and `expungeTableFacts`; `app/plane`, which [`fl22-l.md`](fl22-l.md) needed: `bindingsFollowExpunged` and the three feeds for `slice/litigation-holds`.
 - `slice/determinations`: nothing is left of what this unit was to change there. 903 put `officesReadFor` in place of `officeActsMark`, with its comments, and `standing.cases.ts` shows that a first confirmation leaves a breach live ([`fl22-o.md`](fl22-o.md)).
 
 ## Decided
@@ -29,6 +29,10 @@ The flaw notices `n3j4w5ps3` (`substrate/datasets`), `n0yvv2abf` and `nh2xfqeqs`
 - `substrate/obligations`: `occurrencesFor` reads events by the read of `substrate/time` that takes a call of any class, as `occurrenceAt` does, since the op beneath refuses the scheduler's.
 - `app/plane`: the feeds of what went though a hold stood, of `substrate/ties`, `norm-binding`, `obligations`, `money-sums`, `datasets` and `analysis`, are given to `slice/litigation-holds`, which is on `main` since.
 - `app/plane`: what picks a member's cures out of the feed of `slice/determinations` stands in a file of its own (`src/cures.ts`), so that a plain test proves it.
+
+## A fault still open
+
+- `substrate/datasets`, `substrate/analysis`: the key of an expunged table, a digest of its cells, stays in the rows that name it. `whenExpunged` of `kernel/passages` asks that each id that is a digest of what was read go, and items [521](../../../../harvest/rulings/521.md) and [921](../../../../harvest/rulings/921.md) read `d5kpaf` so: whoever can read the store can test a guess at a small table. `tableSources` promises to answer by that key. Either the key gives way to a stand-in wherever it is named, which `slice/contradiction` and `substrate/money` have to follow, or the contract of `kernel/passages` allows this one.
 
 ## Must act
 

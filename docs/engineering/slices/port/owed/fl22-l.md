@@ -27,15 +27,10 @@ The flaw notices `nm0cjpkhb` (`substrate/norm-binding`), `n8zddmx2v` (`substrate
 - `substrate/obligations`: a passage whose place was untold (`ObligationVersion.passagesUndetermined`) is answered only where the call may see its document. That of the proposal an obligation was adopted from was answered to who may not.
 - In each, rows of no document go by the hold's answer for the whole store (`5qbxm3`), so any hold in the team delays a confidential removal of them, and `despiteHold`'s feed tells those that went under one.
 
-## Owed by others
-
-- `app/plane` (unit M): `bindingsFollowExpunged(bindings, scheduler)` at startup. **Until then the consumer of `substrate/norm-binding` doesn't run in the program.** The other two run from their package's start.
-- `app/plane`: `bindingsExpungedUnderHold`, `moneySumsExpungedUnderHold` and `obligationsExpungedUnderHold` to `registerRemovedUnderHold`, once `slice/litigation-holds` has its code on `main`.
-
 ## Must act
 
-- `substrate/norm-binding` `bindingsFollowExpunged` -> `app/plane`: call it at startup, with the package's hold on the scheduler, after `startNormBinding`.
-- `substrate/norm-binding` `BindingsUnderHold`, `bindingsExpungedUnderHold` -> none: they are new, and wait for `slice/litigation-holds`.
+- `substrate/norm-binding` `bindingsFollowExpunged` -> none: `app/plane` calls it at startup here ([`fl22-m.md`](fl22-m.md)).
+- `substrate/norm-binding` `BindingsUnderHold`, `bindingsExpungedUnderHold` -> none: they are new, and `app/plane` gives them to `slice/litigation-holds` here.
 - `substrate/norm-binding` `BindingChanged`, `bindingsChangedAfter` -> none: the code `withdrawn` is told in one case more, and `slice/determinations` acts on it as on a withdrawal, which is right here.
 - `substrate/money-sums` `AmountCheck`, `contractChecks`, `flowChecks` -> `ui/subjects`: where `shareSourceGone` is there, say that the source of the share is no longer held and that the share may be stated again, in place of the words of `no_threshold_stated`. Until it does, the check reads undetermined for want of a stated share, so nothing goes on in silence.
 - `substrate/money-sums` `CheckParameter`, `Detector`, `detectors`, `stateCheckParameter` -> none: `value` may be `null` and `cites` has a further form, `{ sourceGone: true }`; no package reads either, and the act never answers them.
