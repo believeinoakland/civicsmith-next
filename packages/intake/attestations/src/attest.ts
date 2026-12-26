@@ -45,6 +45,7 @@ import type {
   Attestations,
   AttestFailure,
   Attesting,
+  CameThrough,
   NotArchivable,
   TeamReceipt,
   TeamSignature,
@@ -183,7 +184,9 @@ export function oweAttestations(
   const locator = arrival.hops[0]?.asserts.locator;
   if (locator?.locator === "address" && arrival.fetched && arrival.route !== "unpacked")
     keepIndexRows(state.fetching, tx, document, locator.address);
-  keepPlace(state, tx, arrival, stated);
+  const { route, fetch } = arrival;
+  const through = { route, member: fetch?.onBehalfOf ?? null, signedIn: (fetch?.signedInAs ?? null) !== null };
+  keepArrivalPlace(attesting, tx, document, through, stated.place);
   if (arrival.route === "unpacked") return;
   if (stated.givenByPerson) {
     // One over an arrival no person gave shows as much, and more may be shown of it.
@@ -217,16 +220,17 @@ const stampedForNoPerson = (tx: Transaction, capture: Sha256Hex, document: strin
     sql`SELECT 1 AS held FROM ${ATTESTATION} WHERE capture = ${capture} AND document = ${document} AND token_digest IS NOT NULL AND arrival = 'not_given' LIMIT 1`,
   ).length > 0;
 
-/** Keeps the place a document came through signed in, so that its expunging can forget it. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-function keepPlace(
-  { signIns }: AttestationsState,
+export function keepArrivalPlace(
+  attesting: Attesting,
   tx: Transaction,
-  { document, route, fetch }: Receipt,
-  { place }: ArrivalStated,
+  document: Id<string>,
+  { route, member, signedIn }: CameThrough,
+  place: ArrivalStated["place"],
 ): void {
-  if (fetch === null || fetch.signedInAs === null) return;
-  if (place !== null) return keepDocumentPlace(signIns, tx, document, { member: fetch.onBehalfOf, place });
+  if (member === null || !signedIn) return;
+  const { signIns } = AttestationsState.of(attesting);
+  if (place !== null) return keepDocumentPlace(signIns, tx, document, { member, place });
   if (route === "direct" || route === "with_page")
     throw new TypeError("attestations: a capture fetched signed in states the place it was signed in at");
 }

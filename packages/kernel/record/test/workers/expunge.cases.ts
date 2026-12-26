@@ -560,12 +560,15 @@ export const Cases = casesObject({
       const said = ["of the copy", "and more of it"];
       const on = (base: Promoted) => ({ bundle, base: base.version });
       const worded = value(reading(on(last), said, false, "## Question\nAn older secret.\n")) as Promoted;
-      const tabled = value(reading(on(worded), said, false, undefined, "an old table")) as Promoted;
+      const like = "last_updated: the lease ends in May, says Jane Roe.";
+      const lined = value(reading(on(worded), said, false, `## Question\n${like}\n`)) as Promoted;
+      const tabled = value(reading(on(lined), said, false, undefined, "an old table")) as Promoted;
       const anew = value(reading(on(tabled), said)) as Promoted;
       value(await past(until));
       const kept = value(bundleHistory(terms.hold, w.ctx.ann, bundle, 0, 10)).revisions.map(({ version }) => version);
       assert.deepEqual(kept, [anew.version, last.version, clean.version]);
       assert.ok(!everythingHeld(w).includes("An older secret"));
+      assert.ok(!everythingHeld(w).includes("Jane Roe"), "a line of the body is no field that the record computes");
       const gone = { bundle, base: anew.version, reason: "It is no longer needed." };
       value(inTx(terms.store, (tx) => deleteBundle(terms.hold, tx, w.ctx.bo, gone)));
       value(await past(until));

@@ -46,13 +46,14 @@ export const REMOVED = table(
 );
 /** One row for each document of which a passage was taken out of one that stays: when, by whose act and on what ground,
  *  which are those of that document's own expunging; and the files that the one that stays held then as an archive, by
- *  their documents (`within`, a list). The day alone is ever told, so that nobody learns from the document that stays
- *  which other it was. */
+ *  their documents (`within`, a list); and whether it was limited to projects then, 1 too where a purge had taken what
+ *  would tell, so that a copy put back, which doesn't know what was purged, tells nobody more. The day alone is ever
+ *  told, so that nobody learns from the document that stays which other it was. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const PASSAGE = table(
   "passage",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, within TEXT NOT NULL, PRIMARY KEY (document, source))`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, within TEXT NOT NULL, limited INTEGER NOT NULL, PRIMARY KEY (document, source))`,
   ],
   { key: ["document", "source"], bundleColumn: "document", exportClass: "administrators_only" },
 );

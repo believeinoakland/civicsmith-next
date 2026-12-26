@@ -1,6 +1,6 @@
 // The one act by which a file becomes a document, and what is judged before it.
 
-import { oweAttestations } from "@civicsmith/intake-attestations";
+import { keepArrivalPlace, oweAttestations } from "@civicsmith/intake-attestations";
 import { CAPTURE_LIMITS, keptFiles, nameFile, namingOf } from "@civicsmith/intake-captured-files";
 import {
   canonicalJson,
@@ -345,8 +345,15 @@ function recordArrival(state: State, tx: Transaction, ctx: CallContext, arriving
   if (came === "unpacked" && from !== null) putAbove(state, tx, document, from, false);
   if (filing.note !== null) putNote(tx, arrival, document, filing.note);
   recordPurpose(state, tx, document, filing.purpose, behindOf(ctx, filing), at);
+  // Nothing is owed over bytes that gave way, nor over the team's own copy, and the place they came through is kept.
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  const isGone = hasGivenWay(state, document, file.capture);
+  if (isGone || isCopy) {
+    const through = { route: observed.route, member: fetchedFor(observed, page), signedIn: signedIn === true };
+    keepArrivalPlace(state.given.attesting, tx, document, through, filing.place);
+  }
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-  if (hasGivenWay(state, document, file.capture)) return { arrival, at };
+  if (isGone) return { arrival, at };
   // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
   nameFile(state.given.fileHold, tx, file.capture, {
     as: "document",

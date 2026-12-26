@@ -360,7 +360,8 @@ export const removePassage: (
  *  organisation, that something read in that file went. Of what the act took, each passage of a document removed as
  *  confidential must be of one that the call could see, by what that one was limited to as it was removed; one act that
  *  took passages on a confidence and on another ground is so told to nobody who couldn't see the first. `false` where
- *  nothing is kept of that act, or a purge has since taken the document that the passage was of. */
+ *  nothing is kept of that act, or where that document was limited and a purge has taken to whom, in a copy put back
+ *  too; of one that was open all are told still. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const passageToldOf: (
   withholding: WithholdingActs,

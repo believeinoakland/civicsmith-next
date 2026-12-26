@@ -471,14 +471,14 @@ export type NotePlace = { readonly of: Id<string>; readonly field: string };
 
 /** A field as its package holds it: whether it has room for one thing or for several, and what would stand in it were no
  *  file ever to give way, the rows that `passageStands` hides and those the call may not see among the rest: the package
- *  leaves none out, and says of each what it takes to see it. `about` is `party` where the note would stand on a person
- *  or an organisation, as on a contract's party, an entity's page or a tie, and is left out for all else, as of a law, a
- *  proceeding or a contract itself: what went is then told as `WentReader` lets it. */
+ *  leaves none out, and says of each what it takes to see it. `about` says what the note would stand on: `party`, a
+ *  person or an organisation, as on a contract's party, an entity's page or a tie, where what went is told as
+ *  `WentReader` lets it; or `other`, all else, as a law, a proceeding or a contract itself. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export type NotedField = {
   readonly holds: "one" | "several";
   readonly rests: readonly ReadThen[];
-  readonly about?: "party";
+  readonly about: "party" | "other";
 };
 
 /** Takes the call's context, a letter that stays and an instant at which a file of it gave way, as `originalsOf` of
