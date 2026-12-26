@@ -145,5 +145,13 @@ export const Cases = casesObject({
     const entry = value(docketEntryAt(w.publicDocket, of, 1));
     assert.deepEqual([entry.copyDeleted?.by, entry.says.entry.body.kind], [2, "disclosure"]);
     assert.equal(await w.refused("bo", beforeDeletion, deletionOf(of, { copyOf: 2 })), "nothing_carried");
+
+    // Of a copy that isn't the document's own file, of which nothing here tells, as in a team's copy put back.
+    const RAW = "The stake is ten shares. Written by Ada Reyes.\n";
+    const taken = await w.fetched("raw", RAW);
+    const cleaned = { as: "cleaned_copy", copy: held("The stake is ten.\n"), nothingToClean: false } as const;
+    const sealed = { ...captured, sha256: fileOf(`sealed: ${RAW}`), sealed: true, copy: cleaned };
+    await placedBeside(w, of, { kind: "disclosure", shelf: "listed", says, captured: sealed }, {}, taken);
+    assert.deepEqual((await w.done("bo", beforeDeletion, deletionOf(of, { copyOf: 3 }))).held, [taken]);
   },
 });

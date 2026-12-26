@@ -148,7 +148,7 @@ export const entryMoved: typeof C.entryMoved = (docket, open, filing, did) => {
   const tx = state.join(open);
   const held = filingHeld(state, filing);
   if (held === null) return unknownFiling(filing);
-  const isGoingOn = held.placing === did.placing;
+  const isGoingOn = did.placing !== null && held.placing === did.placing;
   const items = [filing];
   if (did.did === "going_on") {
     if (state.stop === null) throw new Error("docket: nothing is registered that stops a placing, so none may begin");

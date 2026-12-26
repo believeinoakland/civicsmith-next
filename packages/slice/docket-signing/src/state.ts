@@ -32,7 +32,8 @@
 // | why an owner said so | `reasons`, or, once that was expunged, that it was, `expunged` and its tombstone |
 // | how a conflict stood, and since when | `conflicts`, and the feed of `slice/contradiction` past what was read of it |
 // | whether an edition discloses a conflict, and what the docket owes | nowhere: it is worked out at each reading |
-// | of which document the copy is that an entry carries | `brought` |
+// | of which document the copy is that an entry carries | nowhere: the public docket keeps it (`documentBroughtBy`) |
+// | what an entry lists or answered of which a copy put back tells nothing | nowhere: what it may be is worked out at each reading (`unnamed.ts`) |
 // | how a cited passage stands in a newer copy, and whether a place still carries what was removed | nowhere: it is worked out at each reading |
 import { localDay } from "@civicsmith/found-civil-time";
 import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
