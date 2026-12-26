@@ -5,6 +5,7 @@ Stands on [`flb2-k.md`](flb2-k.md), beside `flb2-q1`, and lands with them.
 ## Met
 
 - `substrate/norm-binding`, `substrate/money-sums`, `substrate/obligations`, `substrate/datasets`, `substrate/analysis`: what each read out of a letter's old file is hidden from the moment the file gives way, and removed by the act it followed; what is read in the copy stays (`files: true`). The same question, `stands` of each package's `src/state.ts`, hides what was read of a document from the moment it is deleted, and not first from the consumer's run. Each names `gaveWay` in its feed of what went under a hold.
+- `substrate/standards`, tests alone: two assertions of `incorporate.cases.ts` name the field that `binds` answers more, `removed`.
 - All five: whoever may see the letter is told that something read there was removed, and the day, by `removedNotes` of `kernel/passages` alone, beside what may lack it; to anybody else nothing is said (`tnxf4b`, `3d7khy`; decided by the discussion session, 26 December 2026).
 - `substrate/obligations`: a duty adopted from the clause that `flb2-p1` tells of stays, by the time its version was made, and says that the clause went (`passagesRemoved`), as that page's "Must act" on `clauseAt` asks.
 - `substrate/norm-binding`: a proposal that was removed, or whose file gave way, while a member took it up is refused `proposal_unknown`; it threw.
@@ -13,7 +14,6 @@ Stands on [`flb2-k.md`](flb2-k.md), beside `flb2-q1`, and lands with them.
 
 ## Owed by others
 
-- `substrate/standards`, test alone, at the landing: two assertions of `test/workers/incorporate.cases.ts` compare the whole answer of `binds`, which has one field more, `removed: []`.
 - `substrate/entities`, `substrate/money`, `substrate/ties`, `substrate/organisations`, `substrate/people` (`flb2-q1`): that they answer nothing old from the commit on, and `expungeTableFacts` with a file. A duty or a calculation that rests on the old file by a money fact alone, and money's `AdoptedBinding.standingRemoved`, which `substrate/datasets` gives already, rest on it.
 - `substrate/norms`, `substrate/time`: the same of a norm's text, an in-force answer and an event read in the old file. Where the in-force answer comes to carry a note, `binds` of `substrate/norm-binding` takes it as a premise and hands it on.
 - `ui/subjects`, `ui/document`: Standard, Duty, an office's duties, a table, the amount checks and the letter's own page say what these notes tell, by the sentence that `edge/words` holds since `flb2-p1`.
@@ -35,7 +35,7 @@ Stands on [`flb2-k.md`](flb2-k.md), beside `flb2-q1`, and lands with them.
 
 ## Must act
 
-- `substrate/norm-binding` `binds`, `bindsAt`, `bindsWithout`, `BindingRead` -> `slice/determinations`: compare what a norm said as one call and as the whole sight read it without `binds.removed` (`readsAsItIs` in `src/standing.ts`), and keep a pin's answer without it (`normThen`); else whoever isn't told of a confidence that went is told that something is withheld from them. Type what it shows as `BindingRead`, so that who reads a determination is told. Before `app/plane` calls `registerSentLetters`.
+- `substrate/norm-binding` `binds`, `bindsAt`, `bindsWithout`, `BindingRead` -> `slice/determinations`: type `NormShown.binds` as `BindingRead`, since it answers `removed` already, in the caller's own sight, and its contract doesn't say so; for an act of two days give what either day's answer tells (`bindsOver` of `src/norms.ts` drops the last day's); and leave `removed` out of what `markOf` of `src/reading.ts` seals, since a case says nothing of it and its check would fall by the note alone. What it pins of an answer (`namingOf`) takes the ids of norms, and none of the note.
 - `substrate/norm-binding` `binds`, `bindsAt`, `bindsWithout`, `BindingRead` -> `slice/case-checks`, `substrate/standards`: whoever prepares a case, or asks which edition was in force for a body, is told what went of the answer; hand `removed` on beside it, and put none of it in what is published.
 - `substrate/norm-binding` `WhomItBinds` -> `ui/subjects`: say beside the adoptions and the impositions that one went, by `adoptionsRemoved` and `impositionsRemoved`.
 - `substrate/norm-binding` `adoptionsOf` -> `substrate/standards`: with the newer edition's adoption gone the older is answered as in force; ask `binds` of each edition for the body and hand on its `removed` with the edition in force.
