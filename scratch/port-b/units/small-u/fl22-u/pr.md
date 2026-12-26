@@ -23,7 +23,7 @@ After a team's copy is put back, a case's docket may have public entries that th
 
 ## How it was checked
 
-`pnpm check` of `slice/docket-signing`, `slice/docket`, `slice/public-docket` and `edge/words` passes, `slice/docket-signing` on the code as it is here, with `main` merged in. OTHERS One case walks the whole table over the docket's own code: unnamed entries, lacking ones with and without a name here, a listing whose taking back is lacking too, a second copy put back, and a last number mistyped. Not shown by a test: a number overstated and carried into a second copy.
+`pnpm check` of `slice/docket-signing`, `slice/docket`, `slice/public-docket` and `edge/words` passes on the code as it is here, with `main` merged in. One case walks the whole table over the docket's own code: unnamed entries, lacking ones with and without a name here, a listing whose taking back is lacking too, a second copy put back, and a last number mistyped. Not shown by a test: a number overstated and carried into a second copy.
 
 Read blind twice, and the mends of the second read once more by the same reader. The first read's faults were mended, and the second found them so, and two more, mended since:
 
@@ -44,6 +44,8 @@ Nobody outside this branch. `docs/engineering/slices/port/owed/fl22-u.md` states
 ## Technical decisions (for harvest map §6)
 
 **What a copy put back can't tell of a docket is told as that, in one table.** *Read by the session, under items 533 and 874:* (1) An entry that the copy lacks and that something here names with its filing counts as listing it; that it may have been taken back since is told by `taken_back`. (2) A filing counts from when it was first filed, not from when it last waited. (3) The last hundred lacking entries are named, and `notAllNamed` says that there are more. (4) The taking back of a lacking entry is put on the newest edition, since its own isn't known; the owner reads the text first. (5) Where a caller may not see the filing, the entry it stands by is told as one that may be of anything, so nothing is revealed. (6) The doubt that an entry was taken back leaves by the general "resolve", as three other To-dos of the docket do, and adds no act (item 874 turned one down for a like case). (7) Where the taking back is lacking too, an owner takes the entry back once more, and every lacking entry after it is then named as one that may have done the same again, its taking back among them. *Tradeoffs:* somebody may put that To-do away without looking, while `docketOwes` goes on saying that it can't be told; an owner who can't give the digest of an entry that something here names can't settle the numbers, and the team begins a new case, as `NumbersStand` has it; and readers may see two entries that take the same one back.
+
+New since that list, on packages that this branch doesn't change, and landed past too (item 533): `n07h8sw8j` (`slice/sweeps`), `n4v6swqf7` (`slice/follow-readings`), `nbnvd8dr9` (`slice/registers`), `nrsw9aafg` (`slice/projects`) and `ny5j1sk55` (`substrate/money`). Nothing here uses what they are about.
 
 ## Left open
 

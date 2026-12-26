@@ -73,3 +73,7 @@
 - 893 = W on its way, merged.sh 893 n8k331wqm. Port B #2 at work (892). ntwvbw1v6 (ui/published) unassigned: told Arch
 - 893 landed, told Arch
 - U: c4cd8bfad, read by ab8c4575; if clean: push, PR with pr.md (update the line on blind reads), auto-merge, merged.sh <pr> nrbh5qnw7,nq3q1vx5b
+- 895 (case-checks) on main: tools/world starts the REAL substrate/standards: conflict in g2, S, V (take main's file; tests declare a kept standard through the real package; recipe p19/small-p22-g2/real-standards.md). g2: a65a8b2 merges; S: af72a5c7 told; V: tell its lander.
+- 883 on its way (fa26b656d), merged.sh 883. U: read OK at 9ece839f5+merge main, checks running (bly3541cn), then PR
+- U = PR 898 on its way; merged.sh 898 nrbh5qnw7,nq3q1vx5b
+- 883 landed, told Arch
