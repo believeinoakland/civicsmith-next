@@ -162,6 +162,16 @@ export function confirmedHere(
   if (isDocument && shownStamp === null) lacking.push("timestamp");
   if (isDocument && one.fromAddress && !one.source.withheld && shownArchive === null) lacking.push("archive_save");
 
+  // Any the team holds counts, one over the original of a sealed fingerprint too.
+  const heldAt = [
+    ...stamps.map(({ at }) => at),
+    ...(held?.attempts ?? []).flatMap((one) =>
+      one.kind === "timestamp" && one.outcome === "held" ? [one.states ?? one.at] : [],
+    ),
+  ];
+  const isEarlier = heldAt.some((at) => shownStamp === null || at < shownStamp.at);
+  const earlier = one.source.withheld ? (isEarlier ? "left_out" : "none") : null;
+
   // Once a document comes to travel as a copy, or its timestamp is left out, what was asked for its timestamp before
   // counts no more.
   const last = askedAgainOf(state, draft, one.material);
@@ -185,8 +195,10 @@ export function confirmedHere(
       inTheCase: isShown(account),
     })),
     lacking,
+    earlier,
     waits: stands === "waits",
     due: stands === "waits" ? due : null,
+    archiveUnasked: lacking.includes("archive_save") && held !== null && held.noArchiveSave !== null,
     askedAgain: stands === "not_asked" ? null : (last?.at ?? null),
     stamp,
     archive,

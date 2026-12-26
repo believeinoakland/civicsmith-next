@@ -46,7 +46,7 @@ const NEVER_LEFT = [
   "meaning__slice_bias__position_key",
 ];
 /** How far work on the clock had come, which begins again: a page's plan, what is made of a document and its links are
- *  made again, and an archive's file is given again as sound. */
+ *  made again, an archive's file is given again as sound, and time reads what was deleted from the start. */
 const BEGUN_AGAIN = [
   "corpus__intake_gathering__plan",
   "corpus__intake_gathering__sound",
@@ -57,6 +57,7 @@ const BEGUN_AGAIN = [
   "corpus__intake_review__making",
   "head__slice_network__positions",
   "meaning__slice_bias__pass",
+  "meaning__substrate_time__deletions_read",
   "published__slice_publication__archiving",
 ];
 /** The captured files, each given again to whoever judges files, and each document due again, under the next number; how
