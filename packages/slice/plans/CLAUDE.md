@@ -1,6 +1,6 @@
 # `slice/plans`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/contracts/plans-build.md` and `docs/engineering/slices/port/owed/six-plans-contracts.md`, with `six-names-3.md` beside it, and why what is proposed for a plan is a package above it in `docs/engineering/slices/splits/plans.md`. The contract stands at the size at which a package is cut again: nothing is added to it without as much taken out.
+The contract is `contract.ts`; it is this package's only export. Its code is written part by part; an item still declared has none yet. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/contracts/plans-build.md` and `docs/engineering/slices/port/owed/six-plans-contracts.md`, with `six-names-3.md` beside it, and why what is proposed for a plan is a package above it in `docs/engineering/slices/splits/plans.md`. The contract stands at the size at which a package is cut again: nothing is added to it without as much taken out.
 
 ## Keys this package implements
 
@@ -25,6 +25,27 @@ The rules a change must keep stand at the head of `contract.ts`, each under its 
 
 Export classes: plans with their matters, options, scenarios, preparation, notes and every act on them are exported, each of a project marked with it; reminders, what the consumer last compared and its position, and the secret behind `PlanSeen`, never.
 
+## How it is built
+
+What goes through states, and which one place answers each fact, stand at the head of `src/state.ts`, with the tables of states as data. Read it before adding a row, a state or a second way to work something out.
+
+| Where            | What                                                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/tables.ts`  | The tables of every part, and what each column holds                                                                                        |
+| `src/rows.ts`    | What is held of one plan, typed, with no sight applied: `rowsOf`, `PlanRows`                                                                |
+| `src/sight.ts`   | Who comes to a plan (`doorOf`), what a call sees of what it names (`Eyes`), what is withheld (`Withheld`), which marks and acts it is given |
+| `src/words.ts`   | Members' words: read (`writtenAt`), and an act as it is written (`Writing`)                                                                 |
+| `src/seen.ts`    | What a member was shown, as `PlanSeen`                                                                                                      |
+| `src/acting.ts`  | The wrap of every act on a plan, `actOn`: judged, waited for, judged again in the transaction, written, told to the record                  |
+| `src/surface.ts` | The plan as `kernel/record` holds it: its type, its opening (`beginPlan`) and moves (`move`), and the document a search reads               |
+| `src/expunge.ts` | Removing for good, and the feed of what went on under a hold                                                                                |
+| `src/answers.ts` | The types of what the parts of matters and of scenarios answer for all the others                                                           |
+
+- Whoever waited, or wrote, takes the rows and the eyes anew: each is a view of one moment.
+- A table names words by the act and slot they stand under, never the words; a text sent back unchanged keeps the act that wrote it (`Writing.replace`), so expunging that act empties every place.
+- `Eyes` of a call and those of the whole record (`wholeDoor`) never mix: the first for what is shown, the second for what is compared.
+- The title, the options and the scenarios' names stand once more in the plan's document in the record, since a search is given a bundle and no handle. `tellRecord` makes it anew in every commit, and an expunging removes the versions that held the words. It holds what the record takes in one document: past some 900 KB of words the oldest options' details aren't found by a search.
+
 ## Dependencies
 
-`slice/action`, `slice/action-dates`, `slice/case-facts`, `slice/determinations`, `slice/escalation`, `slice/filings`, `slice/find`, `slice/guides`, `slice/inquiry`, `slice/litigation-holds`, `slice/project-journal`, `slice/project-stances`, `slice/watches`; `substrate/calendar`, `substrate/entities`, `substrate/norms`, `substrate/obligations`, `substrate/time`; `found/passages`; `intake/file-safety`, `intake/withholding`; `kernel/authority`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/passages`, `kernel/record`, `kernel/scheduler`, `kernel/store`, `kernel/work`. No third-party dependency.
+`slice/action`, `slice/action-dates`, `slice/case-facts`, `slice/determinations`, `slice/escalation`, `slice/filings`, `slice/find`, `slice/guides`, `slice/inquiry`, `slice/litigation-holds`, `slice/project-journal`, `slice/project-stances`, `slice/watches`; `substrate/calendar`, `substrate/entities`, `substrate/norms`, `substrate/obligations`, `substrate/time`; `found/civil-time` (the team's day), `found/passages`; `intake/file-safety`, `intake/withholding`; `kernel/authority`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/passages`, `kernel/provenance` (whether a reason begins with an address), `kernel/record`, `kernel/scheduler`, `kernel/store`, `kernel/work`. No third-party dependency.

@@ -195,6 +195,20 @@ import type {
   OccurrenceUnknown,
 } from "@civicsmith/substrate-obligations";
 import type { EventUnknown, Time } from "@civicsmith/substrate-time";
+import {
+  expungeFromPlan as expungeFromPlanImpl,
+  MATTER_ID as MATTER_IDImpl,
+  OPTION_ID as OPTION_IDImpl,
+  PLAN_ID as PLAN_IDImpl,
+  PLANS_PACKAGE as PLANS_PACKAGEImpl,
+  SCENARIO_ID as SCENARIO_IDImpl,
+} from "./src/declare.ts";
+import { plansExpungedUnderHold as plansExpungedUnderHoldImpl } from "./src/expunge.ts";
+import { PLANS_READINGS as PLANS_READINGSImpl } from "./src/readings.ts";
+import { planAt as planAtImpl } from "./src/sight.ts";
+import { startPlans as startPlansImpl } from "./src/start.ts";
+import { PLAN_TEAM_TEXTS as PLAN_TEAM_TEXTSImpl, PLAN_TYPES as PLAN_TYPESImpl } from "./src/surface.ts";
+import { PLAN_MAX as PLAN_MAXImpl, PLANS_PAGE_MAX as PLANS_PAGE_MAXImpl } from "./src/values.ts";
 
 // ---- binding ----
 
@@ -205,29 +219,29 @@ import type { EventUnknown, Time } from "@civicsmith/substrate-time";
  *  the team something, so none is a source's. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
-export declare const PLANS_PACKAGE: PackageDeclaration<MeaningScope>;
+export const PLANS_PACKAGE: PackageDeclaration<MeaningScope> = PLANS_PACKAGEImpl;
 /** What its rows name, for an export. */
-export declare const PLANS_READINGS: OwnerReadings;
+export const PLANS_READINGS: OwnerReadings = PLANS_READINGSImpl;
 /** A plan's id kind: prefix `PLAN`, opaque, so that no gap tells of one somebody may not see. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const PLAN_ID: IdKind<"PLAN">;
+export const PLAN_ID: IdKind<"PLAN"> = PLAN_IDImpl;
 /** A plan's id. */
 export type PlanId = Id<"PLAN">;
 /** The id kind of one matter of one plan: prefix `MATTER`, opaque. It is registered with the record as a kind of
  *  row, seen by whoever sees its plan and what it is about, so that a reply may be linked to the matter that arose
  *  from it. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const MATTER_ID: IdKind<"MATTER">;
+export const MATTER_ID: IdKind<"MATTER"> = MATTER_IDImpl;
 /** The id of a matter of a plan. */
 export type MatterId = Id<"MATTER">;
 /** An option's id kind: prefix `OPTION`, opaque. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const OPTION_ID: IdKind<"OPTION">;
+export const OPTION_ID: IdKind<"OPTION"> = OPTION_IDImpl;
 /** An option's id. */
 export type OptionId = Id<"OPTION">;
 /** A scenario's id kind: prefix `SCEN`, opaque. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const SCENARIO_ID: IdKind<"SCEN">;
+export const SCENARIO_ID: IdKind<"SCEN"> = SCENARIO_IDImpl;
 /** A scenario's id. */
 export type ScenarioId = Id<"SCEN">;
 /** Whether a plan is open, paused or closed. */
@@ -235,12 +249,12 @@ export type ScenarioId = Id<"SCEN">;
 export type PlanState = "open" | "paused" | "closed";
 /** A plan's bundle type, with those states: between `open` and `paused` either way, and from either to `closed`, which
  *  is the end. */
-export declare const PLAN_TYPES: readonly BundleType[];
+export const PLAN_TYPES: readonly BundleType[] = PLAN_TYPESImpl;
 /** What of a plan a search of the team's texts may find (`registerTeamText`): its title, its options and its
  *  scenarios' names. Whoever sees the plan finds them, so what is wanted of a matter, which fewer may see, is not
  *  among them, nor is a comment, a review or a report. */
 // canon:5besgf — Fields and arms are resolved from registries, and the vocabulary a member can use is published
-export declare const PLAN_TEAM_TEXTS: readonly TeamText[];
+export const PLAN_TEAM_TEXTS: readonly TeamText[] = PLAN_TEAM_TEXTSImpl;
 /** Answers whether a finding a determination rests on falls short of the evidence bar of a project, `false` where
  *  the project declares none, and `null` where the finding's strength or the bar can't be read in the call. The
  *  composition root makes it from the packages that keep findings and `barOf` of `slice/project-stances`. */
@@ -318,20 +332,20 @@ export type PlansConsumer = "plan-reexamination";
  *  who holds contribute and, for a plan of a project, has joined it. */
 // canon:6yerxn — A member takes every act that commits the team
 // canon:7616x2 — A plan is never published, and a counsel packet is never published or fileable as it stands
-export declare const startPlans: (
+export const startPlans: (
   start: PlansStart,
 ) => Outcome<
   Plans,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startPlansImpl;
 /** Takes the handle, and returns what plans does over its own tables once a team's copy is put back: the consumer
  *  goes on from the end of each feed, what it compares with is made anew from how things stand, and what promises
  *  were met is asked again. Nothing is marked for a reply recorded before. */
 export declare const plansRebuild: (plans: Plans) => OwnerRebuild;
 /** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
  *  number as 1. */
-export declare const PLANS_PAGE_MAX: 200;
+export const PLANS_PAGE_MAX: 200 = PLANS_PAGE_MAXImpl;
 /** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more that
  *  the call may see follows. */
 // canon:m3nb22 — A count is a disclosure
@@ -342,7 +356,7 @@ export type PlansPage<T> = { readonly items: readonly T[]; readonly next: string
  *  a closing note or a report. A plan holds any number of options and scenarios. */
 // canon:h850gk — A plan holds any number of scenarios, and one set aside is kept and may be restored
 // canon:m3nb22 — A count is a disclosure
-export declare const PLAN_MAX: {
+export const PLAN_MAX: {
   readonly matters: 50;
   readonly dates: 20;
   readonly phases: 50;
@@ -350,7 +364,7 @@ export declare const PLAN_MAX: {
   readonly title: 200;
   readonly note: 2000;
   readonly long: 8000;
-};
+} = PLAN_MAXImpl;
 /** The id of one act on a plan, opaque. Everything a member wrote was written by an act, and is named by it. */
 export type PlanActId = Branded<string, "PlanActId">;
 /** Something a member wrote: the act that wrote it; the words, or `null` with why they are gone, expunged, or kept
@@ -1337,7 +1351,7 @@ export type PlanAt = {
  *  plan). It answers at once. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
-export declare const planAt: (plans: Plans, ctx: CallContext, id: unknown) => Outcome<PlanAt, PlanUnknown>;
+export const planAt: (plans: Plans, ctx: CallContext, id: unknown) => Outcome<PlanAt, PlanUnknown> = planAtImpl;
 /** Takes the handle and where a reply is, or would be, recorded: the action, its project or `null`, and the projects
  *  linked to that one by a reply (`linkedTo` of `slice/action`); and returns the open and paused plans it reaches:
  *  those of any of these projects; or, for an action of no project, the plan that action came from, and those of no
@@ -1429,7 +1443,7 @@ export declare const mattersOutside: (plans: Plans) => OutsideReader;
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const expungeFromPlan: Op<
+export const expungeFromPlan: Op<
   {
     readonly what: readonly { readonly act: string }[];
     readonly ground: AsData<ExpungeGround>;
@@ -1438,7 +1452,7 @@ export declare const expungeFromPlan: Op<
   { readonly expunged: true },
   OpenRefused | NothingThere | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown,
   "authored"
->;
+> = expungeFromPlanImpl;
 
 // ---- what members are told ----
 
@@ -1498,8 +1512,8 @@ export declare const planMarkable: (plans: Plans) => MarkableReader;
  *  expungings that went on under a hold, `over` being the plan, for `slice/litigation-holds`
  *  (`registerRemovedUnderHold`). Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const plansExpungedUnderHold: (
+export const plansExpungedUnderHold: (
   plans: Plans,
   after: string | null,
   limit: number,
-) => ReturnType<RemovedUnderHoldSource>;
+) => ReturnType<RemovedUnderHoldSource> = plansExpungedUnderHoldImpl;

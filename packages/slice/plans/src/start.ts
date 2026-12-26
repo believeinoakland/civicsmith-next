@@ -1,0 +1,64 @@
+// Starting: what is registered with other packages, every op provided, and the handle made.
+import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
+import { registerFocusReader, registerRowKind } from "@civicsmith/kernel-record";
+import type * as C from "../contract.ts";
+import * as D from "./declare.ts";
+import { expungeRun } from "./expunge.ts";
+import { rowsOf, rowsOfMatter } from "./rows.ts";
+import { doorOf } from "./sight.ts";
+import { State } from "./state.ts";
+import { PLAN_TYPES } from "./surface.ts";
+import { accept, refuse } from "./values.ts";
+
+type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
+
+/** Whether the call sees a matter, taken off since or not: with its plan and what it is about. */
+const seesMatter = (state: State, ctx: CallContext, id: string): boolean => {
+  const door = doorOf(state, ctx, rowsOfMatter(state, id)?.plan);
+  const matter = door?.rows.matter(id) ?? null;
+  return door !== null && matter !== null && door.eyes.seesMatter(matter);
+};
+
+export const startPlans: typeof C.startPlans = (start) => {
+  const state = new State(start);
+  const { record } = start;
+  const registrations: readonly (readonly [string, () => Registered])[] = [
+    ["kernel/record", () => registerRowKind(record, D.MATTER_ID, (id, ctx) => seesMatter(state, ctx, id))],
+    ...PLAN_TYPES.map(
+      ({ name }) =>
+        [
+          "kernel/record",
+          () =>
+            registerFocusReader(record, name, (bundle) => {
+              const rows = rowsOf(state, bundle);
+              if (rows === null) return refuse("focus_unknown");
+              return accept<readonly Id<string>[]>(rows.project === null ? [] : [rows.project]);
+            }),
+        ] as const,
+    ),
+  ];
+  for (const [name, register] of registrations) {
+    const done = register();
+    if (!done.ok) return refuse("registration_refused", { package: name, packageCode: done.code });
+  }
+  /** Provides an op, its arguments read by its own parser, so that a package's call is held to what a request is. */
+  const provide = <A, T extends JsonValue, K extends string, N extends Nature>(
+    op: Op<A, T, K, N>,
+    parse: D.Parser<A>,
+    run: (state: State, ctx: CallContext, args: A) => Promise<Outcome<NoInfer<T>, NoInfer<K>, OffendingItems>>,
+  ) =>
+    provideOp(
+      start.ops,
+      op,
+      async (ctx, given) => {
+        const args = parse(given);
+        return args.ok ? run(state, ctx, args.value) : (args as unknown as Outcome<T, K, OffendingItems>);
+      },
+      null,
+      null,
+    );
+  const provided = [provide(D.expungeFromPlan, D.PARSE.expungeFromPlan, expungeRun)];
+  for (const one of provided) if (!one.ok) return refuse(one.code);
+  return accept(state.handle);
+};

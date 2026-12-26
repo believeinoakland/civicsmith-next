@@ -1,0 +1,64 @@
+// What the part of matters and the part of scenarios answer for every other: one function each, by the types here, and
+// nobody works the same out again. Each takes the door it reads by, a call's own or the whole record's (`wholeDoor`), so
+// what is shown and what is compared never mix. Whatever can't be told, or turns on what is withheld from the door,
+// reads `undetermined`, and never as not so.
+import type { Instant } from "@civicsmith/kernel-grammar";
+import type { EscalationListed } from "@civicsmith/slice-escalation";
+import type * as C from "../contract.ts";
+import type { JudgmentHeld, MatterHeld, Named, PhaseHeld, ScenarioHeld } from "./rows.ts";
+import type { Door } from "./sight.ts";
+
+// ---- matters ----
+
+/** Whether a matter that the door sees is one to plan for (the contract's rule "one matter"). */
+export type LiveOf = (door: Door, matter: MatterHeld) => boolean;
+
+/** How well a matter is borne out, and whether it may be an infraction. It waits, since how strong a finding is does. */
+export type GroundOf = (
+  door: Door,
+  matter: MatterHeld,
+) => Promise<{ readonly support: C.MatterSupport; readonly infraction: boolean }>;
+
+/** Something done about a matter, with when it was recorded and what it turned on: the door sees all of it. */
+export type Done = {
+  readonly did: "drafted" | "approved" | "chance_to_fix" | "sent_else" | "cured";
+  readonly at: Instant;
+  readonly by: Named;
+};
+/** What was done about a matter (the contract's rule), in the order recorded; its escalation, by the rule's choice, with
+ *  the first day it was at each stage and in each state; and whether something that could turn a word on it is withheld
+ *  or can't be read. A cure that is withheld is as none, and doesn't count for that. */
+export type DoneAbout = {
+  readonly done: readonly Done[];
+  readonly escalation: EscalationListed | null;
+  readonly reached: readonly { readonly is: EscalationListed["stage"] | "stopped" | "ended"; readonly at: Instant }[];
+  readonly untold: boolean;
+};
+export type DoneFor = (door: Door, matter: MatterHeld) => Promise<DoneAbout>;
+/** Where a matter stands, and since when it stood so at first: `at` is `null` for `nothing_yet` and `undetermined`. */
+export type StandsOf = (about: DoneAbout) => C.MatterStands;
+/** The first instant at which a matter stood so or its escalation was at that stage, with what that turned on; `null`
+ *  where it never did, and `undetermined` where that can't be told. */
+export type FirstReached = (
+  about: DoneAbout,
+  reaches: Extract<C.PhaseStart, { readonly on: "matter" }>["reaches"],
+) => { readonly at: Instant; readonly by: readonly Named[] } | "undetermined" | null;
+
+// ---- scenarios ----
+
+/** A phase as it stands (the contract's rule "how a phase starts"): whether it has started, the day, `null` where it
+ *  hasn't or that can't be told; what that turned on; its checkpoint's day, `null` for none and before the start; and
+ *  the judgment that counts, or `null`. */
+export type PhaseStood = {
+  readonly phase: PhaseHeld;
+  readonly started: boolean | "undetermined";
+  readonly on: string | null;
+  readonly turnedOn: readonly Named[];
+  readonly due: string | null;
+  readonly judged: JudgmentHeld | null;
+};
+/** Every phase of a scenario as it stands, in the order laid out. One call works out all of them, since each may hang on
+ *  another. */
+export type PhasesOf = (door: Door, scenario: ScenarioHeld) => Promise<readonly PhaseStood[]>;
+/** Whether a judgment still counts, by the same rule. */
+export type JudgmentCounts = (stood: PhaseStood, scenario: ScenarioHeld, judgment: JudgmentHeld) => boolean;
