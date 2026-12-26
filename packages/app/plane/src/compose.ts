@@ -341,6 +341,7 @@ import {
   PUBLIC_READ_ITEMS,
   PUBLIC_READ_PACKAGE,
   type PublicRead,
+  publicAddressOf,
   startPublicRead,
 } from "@civicsmith/slice-public-read";
 import {
@@ -413,6 +414,12 @@ import {
   restingReader as stepsResting,
   stepTimeline,
 } from "@civicsmith/slice-steps";
+import {
+  SUCCESS_RECORDS_PACKAGE,
+  SUCCESS_RECORDS_TEAM_TEXTS,
+  SUCCESS_RECORDS_TYPES,
+  startSuccessRecords,
+} from "@civicsmith/slice-success-records";
 import { STANDING_WORK, SWEEPS_ITEMS, SWEEPS_PACKAGE, startSweeps } from "@civicsmith/slice-sweeps";
 import {
   HYPOTHESIS_WORK,
@@ -1809,6 +1816,27 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       held: heldCases,
     }),
   );
+  // `slice/case-checks` and `slice/action-keeping` have no code yet: nobody asks what a case is given
+  // (`determinationsForCases`), and no success states a cause or goes into a case until the second fills its slot.
+  const successes = kept(
+    startSuccessRecords({
+      ...holds(SUCCESS_RECORDS_PACKAGE),
+      ...common,
+      record: recordOf(SUCCESS_RECORDS_PACKAGE, SUCCESS_RECORDS_TYPES),
+      determinations: determining,
+      stances,
+      inquiries,
+      reading,
+      publication,
+      editionAddress: (at) => publicAddressOf(publicRead, { at: "case", case: at.case, edition: at.edition }),
+      importing,
+      contents,
+      norms,
+      bindings,
+      time,
+      entities,
+    }),
+  );
   // Every dimension has registered by now, which a search needs.
   const searched = ["corpus", "meaning", "project"] as const;
   const finding = kept(
@@ -2032,6 +2060,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     FOLLOW_TEAM_TEXT,
     ...OPERATIONS_TEAM_TEXTS,
     ...DETERMINATIONS_TEAM_TEXTS,
+    ...SUCCESS_RECORDS_TEAM_TEXTS,
   ] as readonly TeamText[])
     kept(registerTeamText(finding, text));
   kept(registerMarks(finding, marksReader(watches)));
@@ -2111,6 +2140,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     reevaluating,
     stances,
     determining,
+    successes,
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));
 

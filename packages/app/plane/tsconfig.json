@@ -272,6 +272,9 @@
       "path": "../../slice/steps"
     },
     {
+      "path": "../../slice/success-records"
+    },
+    {
       "path": "../../slice/sweeps"
     },
     {

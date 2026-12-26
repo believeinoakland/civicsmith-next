@@ -66,6 +66,7 @@ import type * as ReviewCopies from "@civicsmith/slice-review-copies";
 import type * as Standing from "@civicsmith/slice-standing";
 import type * as StandingActs from "@civicsmith/slice-standing-acts";
 import type * as Steps from "@civicsmith/slice-steps";
+import type * as SuccessRecords from "@civicsmith/slice-success-records";
 import type * as Sweeps from "@civicsmith/slice-sweeps";
 import type * as Understanding from "@civicsmith/slice-understanding";
 import type * as Watches from "@civicsmith/slice-watches";
@@ -129,6 +130,7 @@ type OfOps =
   | RefusedBy<typeof ContradictionActs>
   | RefusedBy<typeof Packets>
   | RefusedBy<typeof Determinations>
+  | RefusedBy<typeof SuccessRecords>
   | RefusedBy<typeof Docket>
   | RefusedBy<typeof Export>
   | RefusedBy<typeof Filings>
@@ -1317,6 +1319,25 @@ export const REFUSALS = {
     "A cause is given, and no rule is found broken for it to explain.",
     "Leave the cause out, or look again at what you found.",
   ],
+  already_carried: ["This waits for the case's next edition already.", "There is nothing more to do."],
+  carried_unknown: [
+    "Nothing of that kind waits for a case that you can see, or it waits no more.",
+    "Reload the page to see what still waits.",
+  ],
+  cause_own_act_only: [
+    "Only your team's own acts show this, and those can't show what brought it about.",
+    "Cite what somebody else said, did or recorded. Without that, you may still tell the order of events.",
+  ],
+  nothing_to_carry: [
+    "This is nothing that a case may state now: a later record took its place, it isn't said to be put right, or the breach it is of is no longer found.",
+    "Look at it as it now stands. If the rule is kept now, record what changed for the better, and carry that.",
+  ],
+  own_acts_unreadable: [
+    "Whether this is your team's own act can't be told right now.",
+    "Try again. If it goes on, leave out what brought the change about.",
+  ],
+  success_unknown: ["There is no such record of success that you can see.", "Go back to the list."],
+  success_unshown: ["Nothing shows what changed.", "Cite a passage or an answered question that shows it."],
   cause_unshown: [
     "Nothing shows this cause.",
     "Cite what shows it, or leave it out: the determination then says that the cause isn't established.",
@@ -3413,6 +3434,14 @@ export const OWNERS_REFUSALS = {
     ],
     text_malformed: REASON_TEXT_MALFORMED,
   },
+  "success-records": {
+    case_unknown: [
+      "There is no published case of this project by that name.",
+      "Choose a case of the project that the record belongs to.",
+    ],
+    day_malformed: ["That is not a day in the calendar, or it lies ahead.", "Check the day on which it changed."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   "import-arrivals": {
     nothing_there: [
       "There is nothing of that entry here: neither what it says nor a reason listed for it.",
@@ -3575,6 +3604,7 @@ export const OWNERS_REFUSALS = {
   contracts: OwnRefusals<typeof Contracts>;
   "contradiction-acts": OwnRefusals<typeof ContradictionActs>;
   determinations: OwnRefusals<typeof Determinations>;
+  "success-records": OwnRefusals<typeof SuccessRecords>;
   datasets: OwnRefusals<typeof Datasets>;
   entities: OwnRefusals<typeof Entities>;
   export: OwnRefusals<typeof Export>;

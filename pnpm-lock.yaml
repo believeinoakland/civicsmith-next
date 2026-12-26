@@ -292,6 +292,9 @@ importers:
       '@civicsmith/slice-steps':
         specifier: workspace:*
         version: link:../../slice/steps
+      '@civicsmith/slice-success-records':
+        specifier: workspace:*
+        version: link:../../slice/success-records
       '@civicsmith/slice-sweeps':
         specifier: workspace:*
         version: link:../../slice/sweeps

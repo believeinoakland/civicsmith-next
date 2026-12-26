@@ -99,6 +99,7 @@
     "@civicsmith/slice-standing": "workspace:*",
     "@civicsmith/slice-standing-acts": "workspace:*",
     "@civicsmith/slice-steps": "workspace:*",
+    "@civicsmith/slice-success-records": "workspace:*",
     "@civicsmith/slice-sweeps": "workspace:*",
     "@civicsmith/slice-understanding": "workspace:*",
     "@civicsmith/slice-watches": "workspace:*",

@@ -150,6 +150,12 @@ import {
   standingActsRebuild,
 } from "@civicsmith/slice-standing-acts";
 import { STEPS_PACKAGE, STEPS_READINGS } from "@civicsmith/slice-steps";
+import {
+  SUCCESS_RECORDS_PACKAGE,
+  SUCCESS_RECORDS_READINGS,
+  type Successes,
+  successRecordsRebuild,
+} from "@civicsmith/slice-success-records";
 import { SWEEPS_PACKAGE, SWEEPS_READINGS, type Sweeps, sweepsRebuild } from "@civicsmith/slice-sweeps";
 import {
   UNDERSTANDING_PACKAGE,
@@ -270,6 +276,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   REEVALUATION_PACKAGE,
   PROJECT_STANCES_PACKAGE,
   DETERMINATIONS_PACKAGE,
+  SUCCESS_RECORDS_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
   GUIDES_PACKAGE,
@@ -357,6 +364,7 @@ export const READINGS: readonly OwnerReadings[] = [
   REEVALUATION_READINGS,
   PROJECT_STANCES_READINGS,
   DETERMINATIONS_READINGS,
+  SUCCESS_RECORDS_READINGS,
   CASE_DRAFTS_READINGS,
   REVIEW_COPIES_READINGS,
   GUIDES_READINGS,
@@ -460,6 +468,7 @@ export const rebuildsOf = (made: {
   readonly reevaluating: Reevaluating;
   readonly stances: ProjectStances;
   readonly determining: Determinations;
+  readonly successes: Successes;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
@@ -495,6 +504,7 @@ export const rebuildsOf = (made: {
   reevaluationRebuild(made.reevaluating),
   projectStancesRebuild(made.stances),
   determinationsRebuild(made.determining),
+  successRecordsRebuild(made.successes),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
 ];

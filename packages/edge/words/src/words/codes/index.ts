@@ -210,6 +210,7 @@ import { sealFormat, sealFormatUnmet } from "./slice-seal-format.ts";
 import { standing } from "./slice-standing.ts";
 import { standingActs, standingActsActEntryDid } from "./slice-standing-acts.ts";
 import { steps, stepsStepProposalPropose } from "./slice-steps.ts";
+import { successRecords } from "./slice-success-records.ts";
 import { sweeps } from "./slice-sweeps.ts";
 import { understanding } from "./slice-understanding.ts";
 import { watches, watchesUnmet } from "./slice-watches.ts";
@@ -445,6 +446,7 @@ export const VOCABULARIES = {
   "standing-acts": standingActs,
   "standing-acts.act-entry.did": standingActsActEntryDid,
   steps,
+  "success-records": successRecords,
   "steps.step-proposal.propose": stepsStepProposalPropose,
   sweeps,
   understanding,

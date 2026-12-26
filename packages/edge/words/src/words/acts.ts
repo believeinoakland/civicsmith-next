@@ -525,6 +525,15 @@ export const ACTS = {
   apply_statement: ["Apply a bias statement", "What it asks is applied here, and shown."],
   ask_for_versions: ["Ask for ways to argue this", "Members see your request among the work to be done."],
   change_leg: ["Change", "What it does for the answer is worked out anew. What it was stays in the history."],
+  record_success: [
+    "Record what changed for the better",
+    "It says what changed, when and what shows it. It rates nothing, and a later record can take its place.",
+  ],
+  carry_outcome: [
+    "Carry this into the case",
+    "It waits for the case's next edition, where an owner decides. Nothing is published by it.",
+  ],
+  withdraw_carried: ["Take this back", "It waits for the case no more. You can carry it again."],
   determine: [
     "Record a determination",
     "It says, in your name, whether the act kept each rule. It stays in the record, and a later one can take its place.",
@@ -1272,6 +1281,10 @@ export const WARNED_ACTS = {
   expunge_from_determinations: [
     "Remove these words for good",
     "What was written there is destroyed, and whom it names as harmed. Who did what and when stays, and so does every outcome. This can never be undone.",
+  ],
+  expunge_from_success_records: [
+    "Remove these words for good",
+    "What was written there is destroyed. Who did what and when stays. An outcome without its words goes into no case. This can never be undone.",
   ],
   expunge_from_reevaluations: [
     "Remove these words for good",
