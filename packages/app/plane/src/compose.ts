@@ -101,6 +101,7 @@ import {
   joinedReader,
   joinedSinceReader,
   lastJoinedReader,
+  lifecycleReader,
   ownerAdditionBallotsReader,
   ownerlessProjectsReader,
   ownerRemovalBallotsReader,
@@ -109,6 +110,7 @@ import {
   projectFence,
   projectReader,
   registerKeepAway,
+  registerStakeWatcher,
   requestsAnsweredReader,
   requestsWaitingReader,
   stakeReader,
@@ -211,6 +213,8 @@ import {
   type AspirationPosition,
   type Aspiring,
   aspirationsChangedAfter,
+  registerOpenGaps,
+  registerPursuitSource,
   startAspirations,
   workServes,
 } from "@civicsmith/slice-aspirations";
@@ -295,7 +299,14 @@ import {
   registerOwnerReadings,
   startExport,
 } from "@civicsmith/slice-export";
-import { FIND_PACKAGE, registerMarks, registerTeamText, startFind, type TeamText } from "@civicsmith/slice-find";
+import {
+  FIND_PACKAGE,
+  registerFocus,
+  registerMarks,
+  registerTeamText,
+  startFind,
+  type TeamText,
+} from "@civicsmith/slice-find";
 import {
   FOLLOW_READINGS_PACKAGE,
   watchedReader as followingWatched,
@@ -338,6 +349,7 @@ import {
   forgetLookWords,
   LOOKS_PACKAGE,
   leadsLeftOut,
+  registerAuthority,
   registerEntityReader,
   registerFrontierSource,
   startLooks,
@@ -373,6 +385,23 @@ import {
   PROJECT_STANCES_TYPES,
   startProjectStances,
 } from "@civicsmith/slice-project-stances";
+import {
+  concernsReader,
+  factsReader,
+  focusReader,
+  measurements,
+  objectiveReader,
+  openGapReader,
+  PROJECTS_ITEMS,
+  PROJECTS_PACKAGE,
+  PROJECTS_TEAM_TEXTS,
+  PROJECTS_TYPES,
+  projectPurposeWords,
+  restingReader as projectsResting,
+  stakeWatcher,
+  standingReader,
+  startProjects,
+} from "@civicsmith/slice-projects";
 import { PUBLIC_DOCKET_PACKAGE, startPublicDocket } from "@civicsmith/slice-public-docket";
 import {
   claimedHost,
@@ -410,6 +439,7 @@ import {
   REGISTERS_ITEMS,
   registerImportsResting,
   registerInterestTurns,
+  registerProjectFacts,
   standingBehind as registersBehind,
   startRegisterImports,
 } from "@civicsmith/slice-register-imports";
@@ -588,6 +618,7 @@ import {
   registerPositionReader as organisationsPositions,
   overlapKinds,
   partyReader,
+  registerProjectConcerns,
   registerRosterSource,
   registerTieItems,
   startOrganisations,
@@ -1910,7 +1941,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       analysis,
     }),
   );
-  const { stances } = kept(
+  const { stances, joining: stancesJoining } = kept(
     startProjectStances({
       ...holds(PROJECT_STANCES_PACKAGE),
       ...common,
@@ -1978,7 +2009,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       entities,
     }),
   );
-  const { journal } = kept(
+  const { journal, joining: journalJoining } = kept(
     startProjectJournal({
       ...holds(PROJECT_JOURNAL_PACKAGE),
       ...common,
@@ -2019,6 +2050,34 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   draftsMade = drafts;
+  const pursued = kept(
+    startProjects({
+      ...holds(PROJECTS_PACKAGE),
+      ...common,
+      record: recordOf(PROJECTS_PACKAGE, PROJECTS_TYPES),
+      items: itemsOf(PROJECTS_PACKAGE, PROJECTS_ITEMS),
+      stances,
+      stancesJoining,
+      journal,
+      journalJoining,
+      inquiries,
+      reading,
+      steps,
+      understanding,
+      aspiring,
+      caseDrafts: drafts,
+      publication,
+      publicRead,
+      operating,
+      acts,
+      capturing,
+      entities,
+      calendar,
+      money,
+      lifecycle: lifecycleReader(projects),
+      stake: stakeReader(projects),
+    }),
+  );
   const reviewCopies = kept(
     startReviewCopies({
       ...holds(REVIEW_COPIES_PACKAGE),
@@ -2189,7 +2248,16 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
   kept(registerPublishedReader(withholding, publishedPlaces(publication)));
 
-  kept(registerPurposeWords(interpreting, purposeWordsReader(reading)));
+  // Of a question its own package tells, and of a project the one that keeps what it is after.
+  const [ofQuestion, ofProject] = [purposeWordsReader(reading), projectPurposeWords(pursued)];
+  kept(
+    registerPurposeWords(interpreting, (ctx, purpose) => {
+      const told = [ofQuestion(ctx, purpose), ofProject(ctx, purpose)].flatMap((words) =>
+        words === null ? [] : [words],
+      );
+      return told.length === 0 ? null : told.flat();
+    }),
+  );
   kept(registerCited(contents, citedReader(reading)));
   const rowsAt = rowPlaces(registers);
   kept(registerRowPlaces(contents, rowsAt));
@@ -2251,12 +2319,15 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       };
     }),
   );
-  // The head knows a project that is deactivated, and of none that it is closed.
-  kept(
-    registerProjectStanding(acts, (project) =>
-      owners(project) === null ? null : common.activeProject(project) ? "open" : "deactivated",
-    ),
-  );
+  kept(registerRestingSources(operating, "objective", projectsResting(pursued)));
+  kept(registerProjectStanding(acts, standingReader(pursued)));
+  kept(registerFocus(finding, focusReader(pursued)));
+  kept(registerProjectConcerns(organisations, concernsReader(pursued)));
+  kept(registerProjectFacts(bringingIn, factsReader(pursued)));
+  kept(registerOpenGaps(aspiring, openGapReader(pursued)));
+  kept(registerPursuitSource(aspiring, "projects", measurements(pursued)));
+  kept(registerAuthority(looks, "objective", objectiveReader(pursued)));
+  kept(registerStakeWatcher(projects, stakeWatcher(pursued)));
   kept(registerStandingQuestions(watches, standingWatches(standing)));
   kept(registerMarkable(watches, "question", questionMarkable(reading)));
   for (const text of [
@@ -2266,6 +2337,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ...OPERATIONS_TEAM_TEXTS,
     ...DETERMINATIONS_TEAM_TEXTS,
     ...PROJECT_JOURNAL_TEAM_TEXTS,
+    ...PROJECTS_TEAM_TEXTS,
   ] as readonly TeamText[])
     kept(registerTeamText(finding, text));
   kept(registerMarks(finding, marksReader(watches)));
@@ -2352,6 +2424,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     checking,
     journal,
     preparing,
+    pursued,
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));
 
