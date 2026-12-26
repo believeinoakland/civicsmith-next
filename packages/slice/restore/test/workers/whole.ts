@@ -607,7 +607,7 @@ export async function whole(
       ...(await bound(NETWORK_PACKAGE)),
       record: recordOf(NETWORK_PACKAGE),
       projector: value(openProjector(record, NETWORK_PACKAGE.name, ["head", "corpus", "meaning", "project"])),
-      worked: { steps: () => [], drafts: () => () => [], understanding: () => [] },
+      worked: { steps: () => [], drafts: () => () => [], understanding: () => [], aspirations: () => [] },
       scheduler: value(bindSchedulerPackage(scheduler, NETWORK_PACKAGE)),
       publication,
       projects: everyProjectReader(root),
