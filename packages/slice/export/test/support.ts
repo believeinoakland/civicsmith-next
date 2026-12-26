@@ -191,6 +191,7 @@ export function written(from: Draft): Written {
     began: "2026-12-22T09:30:00.000Z",
     made: "2026-12-22T10:30:00.000Z",
     tables: from.tables,
+    apart: [],
     leftOut: [{ owner: OWNER, what: "private_leads" }],
     ids: [{ prefix: "DOC", year: 2026, from: 101 }],
     counts: {

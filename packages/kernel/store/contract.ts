@@ -29,6 +29,7 @@ import {
   exportRows as exportRowsImpl,
   exportTables as exportTablesImpl,
   exportTombstones as exportTombstonesImpl,
+  exportWrites as exportWritesImpl,
   nameExporter as nameExporterImpl,
 } from "./src/export.ts";
 import {
@@ -951,12 +952,19 @@ export type LimitMalformed = "limit_malformed";
  *  that moved the other way is in two: where the last page gives another count than the first, the table is read again
  *  from its start, or whoever reads the copy is told. A row added, or changed in its place, does not count. It is `null`
  *  for a full-text table, of which it can't be told, and it does not see a row that an `OR REPLACE` removed for a
- *  value it held outside its primary key. */
+ *  value it held outside its primary key.
+ *
+ *  `writes` is a count that has grown wherever anything was written in the table since an earlier page of it was read,
+ *  a row added or changed in its place too, or a migration run: while it is the same (`exportWrites`), every page read
+ *  at it stands as it was read. It does not tell how much was written. It is `null` for a full-text table too, and for
+ *  one the storage object does not hold yet. Counting begins with the first reading of a table's first page and does
+ *  not end with the export: from then on every row written in the table costs a look-up of its count. */
 export type ExportedRows = {
   readonly exportClass: Exported | AdministratorsOnly;
   readonly rows: readonly Row[];
   readonly next: string | null;
   readonly moves: number | null;
+  readonly writes: number | null;
 };
 
 /** Takes the exporter, a scope, a table by its owner and name, the position to read after (`null` for the start) and a
@@ -974,6 +982,14 @@ export const exportRows: (
   after: string | null,
   limit: number,
 ) => Outcome<ExportedRows, TableUnknown | RowsWithheld | PositionMalformed | LimitMalformed> = exportRowsImpl;
+
+/** How the `writes` of a table stand now, by the table's owner and name. */
+export type ExportedWrites = { readonly owner: PackageName; readonly table: TableName; readonly writes: number };
+
+/** Takes the exporter and a scope, and returns how the `writes` of every table there stand whose rows travel and of
+ *  which a page was ever read; one of which none is told is left out. It reads no row of them, and writes nothing. The
+ *  tables whose every page was read at the count they have now stand together as they were read, at this one moment. */
+export const exportWrites: (exporter: Exporter, scope: Scope) => readonly ExportedWrites[] = exportWritesImpl;
 
 /** A tombstone as it travels, with the class of the table it stands in and, in the project scope, the project it was
  *  left in (`null` in any other), and without what the litigation hold's check answered: whoever reads the export may
