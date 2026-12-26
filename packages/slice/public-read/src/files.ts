@@ -1,10 +1,9 @@
-// Every file the door serves. What an order withholds is judged again at each read, and what may be shown inside a page
-// is only what Civicsmith itself wrote.
+// Every file the door serves. What may be shown inside a page is only what Civicsmith itself wrote.
 import { type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { RangeMalformed } from "@civicsmith/kernel-store";
 import { type CaseFormat } from "@civicsmith/slice-case-document";
 import { MANIFEST_PATH, readCaseFilePath } from "@civicsmith/slice-case-judging";
-import { type EditionRef, type EntryRef, type OrderRef } from "@civicsmith/slice-public-docket";
+import type { EditionRef, EntryRef } from "@civicsmith/slice-public-docket";
 import {
   caseFileOf,
   type FilePlace,
@@ -21,11 +20,10 @@ import type { Kernel } from "./kernel.ts";
 import { copiedSlug, teamKeys, writePublishedKeys } from "./keys.ts";
 import { casesLacking } from "./later.ts";
 import { accept, refuse } from "./outcome.ts";
-import { openingDeletedBy, openingOf, openingOrder } from "./seals.ts";
-import { pathJudge } from "./shown.ts";
+import { openingOf } from "./seals.ts";
 import { utf8 } from "./text.ts";
 
-type FileOutcome = Outcome<PublicFile, PublicRefusal, { readonly order?: EntryRef }>;
+type FileOutcome = Outcome<PublicFile, PublicRefusal, { readonly by?: EntryRef }>;
 type FileTarget = Exclude<PublicTarget, PageTarget>;
 
 const TEXT = "text/plain; charset=utf-8";
@@ -58,10 +56,8 @@ const own = (bytes: Uint8Array, name: string, media: string): PublicFile => ({
 /** How a place in the published record says its file may be shown, `null` for one that came from outside. */
 type Showing = { readonly name: string; readonly media: string } | null;
 
-/** How a file of a digest is shown for standing at a place. Its name is of the path there, or of its digest alone where an
- *  order withholds what the path is made with. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-function showingAt(place: FilePlace, digest: Sha256Hex, pathBy: (place: FilePlace) => OrderRef | null): Showing {
+/** How a file is shown for standing at a place, by a name of the path there. */
+function showingAt(place: FilePlace): Showing {
   if ("docket" in place) {
     const { docket } = place;
     return place.as === "entry" ? { name: `${docket.case}-docket-${docket.entry}.json`, media: JSON_TEXT } : null;
@@ -70,7 +66,6 @@ function showingAt(place: FilePlace, digest: Sha256Hex, pathBy: (place: FilePlac
   const its = `${place.at.case}-${place.at.edition}`;
   if (place.path === MANIFEST_PATH) return { name: `${its}-manifest.json`, media: JSON_TEXT };
   const entry = readCaseFilePath(place.path);
-  const named = (name: string): string => (pathBy(place) === null ? name : digest);
   switch (entry?.is) {
     case "complete_edition":
       return { name: `${its}.html`, media: "text/html; charset=utf-8" };
@@ -79,11 +74,11 @@ function showingAt(place: FilePlace, digest: Sha256Hex, pathBy: (place: FilePlac
     case "case_signature":
       return { name: `${its}.md.sig`, media: TEXT };
     case "finding":
-      return { name: `${named(`${its}-${entry.finding}`)}.json`, media: JSON_TEXT };
+      return { name: `${its}-${entry.finding}.json`, media: JSON_TEXT };
     case "finding_signature":
-      return { name: `${named(`${its}-${entry.finding}.json`)}.sig`, media: TEXT };
+      return { name: `${its}-${entry.finding}.json.sig`, media: TEXT };
     case "material_signature":
-      return { name: `${named(entry.material)}.sig`, media: TEXT };
+      return { name: `${entry.material}.sig`, media: TEXT };
     default:
       return null;
   }
@@ -104,9 +99,8 @@ function published(kernel: Kernel, digest: Sha256Hex): FileOutcome {
   if (!size.ok) return size;
   const found = whereIs(publication, digest);
   const places = found.ok ? found.value : [];
-  const pathBy = pathJudge(publication);
   let showing: Showing = null;
-  for (const place of places) showing ??= showingAt(place, digest, pathBy);
+  for (const place of places) showing ??= showingAt(place);
   return accept({
     sha256: digest,
     size: size.value,
@@ -114,7 +108,6 @@ function published(kernel: Kernel, digest: Sha256Hex): FileOutcome {
     media: showing?.media ?? BYTES,
     show: showing === null ? "download" : "in_page",
     laterMissing: casesLacking(kernel, places),
-    // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
     read: async (range) => {
       const read = await readPublishedFile(publication, digest, range);
       return read.ok ? accept(read.value.bytes) : read;
@@ -123,23 +116,13 @@ function published(kernel: Kernel, digest: Sha256Hex): FileOutcome {
 }
 
 /** An opened seal, asked for by the digest of its text. */
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 function opening(kernel: Kernel, digest: Sha256Hex): FileOutcome {
   const opened = openingOf(kernel, digest);
   if (opened === null) return refuse("file_unknown");
-  const refusal = () => {
-    const gone = openingDeletedBy(kernel, opened);
-    if (gone !== null) return refuse("file_deleted", { order: gone });
-    const order = openingOrder(kernel, opened);
-    return order === null ? null : refuse("file_withheld", { order });
-  };
-  const refused = refusal();
-  if (refused !== null) return refused;
   const { at, shown } = opened;
   return accept({
     ...own(utf8(shown.text), `${at.case}-${at.edition}-seal-${shown.week}.json`, JSON_TEXT),
     laterMissing: casesLacking(kernel, [opened]),
-    read: async (range) => refusal() ?? ranged(utf8(shown.text), range),
   });
 }
 
@@ -154,8 +137,6 @@ function completeEdition(kernel: Kernel, ref: EditionRef): FileOutcome {
   const { publication } = kernel.start;
   const caseFile = caseFileOf(publication, ref);
   if (caseFile.ok) return published(kernel, caseFile.value.completeEdition);
-  if (caseFile.code === "edition_deleted")
-    return refuse("file_deleted", caseFile.order === undefined ? {} : { order: caseFile.order });
   return publishedEdition(publication, { case: ref.case, edition: 1 }).ok
     ? refuse("edition_unknown")
     : refuse("case_unknown");

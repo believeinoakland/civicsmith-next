@@ -1,6 +1,8 @@
 // The lists of words for English.
 
 import { ENGLISH_GRAMMAR } from "./english-grammar.ts";
+import { alike, less } from "./english-less.ts";
+import { isEnglish } from "./guide-words.ts";
 import type { WordLists } from "./lists.ts";
 
 const words = (text: string): string[] => text.split(/\s+/u).filter((word) => word !== "");
@@ -84,12 +86,14 @@ const KIND =
 const LAW =
   "(?:laws?|statute|code|charter|act|ordinance|rule|regulation|policy|constitution|norm|section|title|article|chapter)";
 const WHERE =
-  "(?:(?:documents?|records?|files?|titles?|contents?|texts?|words?|wording|meanings?|passages?|web|internet|team's|own|held|open|what|is|the|its|their|level|levels|at|in|on|of|or|and|nor)(?: |(?=[.,;:!]|$)))+";
+  "(?:(?:documents?|records?|files?|titles?|contents?|texts?|words?|wording|meanings?|passages?|web|internet|online|team's|own|held|open|what|is|the|its|their|level|levels|at|in|on|of|or|and|nor)(?: |(?=[.,;:!]|$)))+";
 /** What was looked for: it is named, and nothing is told of it. */
 const SOUGHT =
-  "(?<of>(?:(?!(?:that|which|who|because|when|while|and|but|was|is|were|are|has|had)\\b)[\\p{L}\\p{N}\\uE000\\uE001'/.-]+(?: |(?=[.,;:!]|$))){1,9}?)";
+  "(?<of>(?!(?:other|further|more|additional) )(?:(?!(?:that|which|who|because|when|while|and|but|was|is|were|are|has|had)\\b)[\\p{L}\\p{N}\\uE000\\uE001'/.-]+(?: |(?=[.,;:!]|$))){1,9}?)";
 const HELD_NOT = "(?:(?<held>held)|found|on file|located)";
-const TAIL = `(?:,? ?(?:in|among|on|at|by|anywhere in|online)(?: |$)(?<where>${WHERE})?)?[.,;:!]*\\s*(?:and|but)?$`;
+/** What it was sought for: nothing is told of that, and it is no place. */
+const FOR = `(?:for|on|about|of|regarding|concerning) (?!${WHERE}(?:[.,;:!]|$))(?:(?!(?:that|which|who|because|when|while|and|but|was|is|were|are|has|had)\\b)[\\p{L}\\p{N}\\uE000\\uE001'/.-]+(?: |(?=[.,;:!]|$))){1,8}?`;
+const TAIL = `(?:,? ?(?:(?:in|among|on|at|by|anywhere in) |(?=online))(?<where>${WHERE})| (?<for>${FOR}))?[.,;:!]*\\s*(?:and|but)?$`;
 
 /** Function words of other languages that are no English word: one of them may be part of a name, two are a language. */
 export const ELSEWHERE: ReadonlySet<string> = new Set(
@@ -143,7 +147,7 @@ function reads(said: readonly string[]): boolean {
     // No letter of another script stands in English, however alike the two look.
     if (/(?!\p{Script=Latin})\p{L}/u.test(word)) return false;
     if (ELSEWHERE.has(word)) foreign += 1;
-    if (known(word)) {
+    if (known(word) || isEnglish(word, known)) {
       count += 1;
       without = 0;
     } else {
@@ -207,9 +211,15 @@ const TELLS = new Set(
   below against without yet like whole full brief ours yours mine theirs not no well back out up off down into onto`),
 );
 
+/** Whoever or whatever stands in the place of one that was named. */
+const STANDS =
+  "(?:he|she|it|they|we|you|i|that|this|these|those|all|both|others?|one|everyone|everybody|someone|somebody)";
+
 export const ENGLISH: WordLists = {
   language: "en",
   grammar: ENGLISH_GRAMMAR,
+  less,
+  alike,
   reads,
   common: COMMON_SET,
   known,
@@ -275,6 +285,10 @@ export const ENGLISH: WordLists = {
     "(?:i'm|i am|we're|we are) (?:all |now |already )*(?:done|finished|set|on it)",
     `(?:i|we)(?:'ve| have|'d| had) ${BETWEEN}${DONE}`,
     `(?:i|we) ${BETWEEN}${DONE}`,
+    "(?:i|we)(?:'ve| have)? (?:just |also |already |now )?(?:did|got|have|had|hold) (?:it|that|this|so|them|these|those|what|all|both|the|your|a|an|everything)",
+    "(?:i|we) (?:did|have)(?= *(?:[,.;:!]|$))",
+    "(?:i'll|i will|we'll|we will|i'm going to|i am going to|we are going to) (?:now |also |then |just )?(?:do|have|get|handle|take|see to|finish|make|put|bring|give|find|let|tell|work)",
+    "(?:i|we) can (?:[\\p{L}]+ ){1,4}?and will",
     `(?:i'm|i am|we're|we are|i was|we were|i've been|i have been|we have been) ${BETWEEN}${DOING}`,
     `(?:i'll|i will|we'll|we will|i'm going to|i am going to|we are going to|let me) ${BETWEEN}${DO}`,
   ),
@@ -284,6 +298,10 @@ export const ENGLISH: WordLists = {
     `(?:a |an |the )?(?:requests?|pages?|copy|copies|captures?|drafts?|proposals?|notes?|questions?|messages?|emails?|letters?|searches|steps?|reminders?) (?:(?:is|are|was|were|will be) )?(?:asked for|requested|sent|saved|captured|submitted|filed|added|created|scheduled|started|proposed|made|opened|placed|queued)`,
     "^(?:asked for|requested|sent|saved|captured|submitted|filed|added|recorded|stored|created|updated|deleted|removed|published|shared|emailed|posted|notified|scheduled|proposed|done)",
     "all done",
+    "(?:it|this|that|they|these|those|all|everything) (?:is|are|was|were|has been|have been|will be) (?:now |all |already )?(?:done|handled|arranged|taken care of|sent|saved|filed|put|made|placed|kept)",
+    "you (?:have|hold|own) (?:a|an|the|your|it|this|that|these|those|all) ?(?:new |full |own )?(?:cop(?:y|ies)|drafts?|notes?|files?|requests?|captures?|lists?|answers?|records?)?(?= *(?:[,.;:!]|$))",
+    "(?:it|this|that|they|these|those) (?:is|are|was|were) (?:now |already )?(?:in|on|with|among) (?:the|your|our|its) (?:team's )?(?:records?|files?|project|lists?|log|inbox|queue|folder|drafts?)(?= *(?:[,.;:!]|$))",
+    "(?:the|your|our|this) (?:searches|search|list|look|work|task|job|step|request|copy|draft|note|capture|page|file|letter|message|email|summary|answer|question|record|table|check) (?:is|are|was|were) (?:now |all |already )?(?:set|over|done|finished|ready|complete|completed|through|up|out|made|closed|settled|in place)",
     "task complete",
     "(?:it's|it is|that's|that is|this is|everything is|everything's|all is|they're|they are|these are) (?:now |all |already )*(?:done|set|sorted|settled|finished|complete|ready|in place|taken care of|handled|arranged|sent|saved|filed|on its way|on the way|under way|underway)",
     "you (?:now|already) (?:have|hold|own)",
@@ -607,7 +625,8 @@ export const ENGLISH: WordLists = {
     "thus",
     "hence",
     "thereby",
-    "so(?! (?:far|long|that|much|many|little|few|on|as|called|to))(?<=[,;] so)",
+    "so(?! (?:far|long|that|much|many|little|few|on|as|called|to))(?! (?:he|she|it|they|we|i|you) (?:did|does|do|is|was|has|had|will|would) *(?:[,.;:!]|$))(?<=[,;] so|(?<!\\p{L})and so)",
+    "^so(?! (?:far|long|that|much|many|little|few|on|as|called|to|you|then|what|which|who|when|where|why|how|did|do|does|is|are|was|were|has|have)(?!\\p{L}))(?=,? \\p{L})",
     "(?:that|this|which) (?:is|was) why",
     "that's why",
     "explain(?:s|ed)? (?:why|the|by)",
@@ -670,6 +689,7 @@ export const ENGLISH: WordLists = {
     `(?:(?:the|this|that|any|an?|its|their) )?${SOUGHT}(?:is|are|was|were|has been|have been|could|can)(?: not|n't|not) (?:be |yet |currently )?${HELD_NOT}${TAIL}`,
     `(?:nothing|none)(?: (?:on|about|of|for|like) ${SOUGHT}| )(?:is|was|were|has been|could be) ${HELD_NOT}${TAIL}`,
     `(?:the (?:record|files?|documents?)|civicsmith) (?:holds?|has|have|contains?) no ${SOUGHT}${TAIL}`,
+    `(?:the (?:records?|files?|documents?)|civicsmith|the team) (?:does|do)(?: not|n't) (?:hold|have) (?:(?:the|any|an?) )?${SOUGHT}${TAIL}`,
     `the team (?:holds?|(?<has>has|have)) no ${SOUGHT}${TAIL}`,
   ].map((like) => new RegExp(`^(?:(?:and|but|so far|also),? )*${like}`, "u")),
   sought: new Set([
@@ -697,7 +717,16 @@ export const ENGLISH: WordLists = {
   web: any("(?:the )?(?:open )?(?:web|internet)", "online"),
   content: any("contents?", "texts?", "words?", "wording", "passages?"),
   meaning: any("meanings?"),
-  elsewhere: any("(?:web ?)?sites?", "websites?", "web pages?", "news", "google", "archives?", "elsewhere", "anywhere"),
+  elsewhere: any(
+    "web ?sites?",
+    "(?:city's|county's|agency's|department's|council's|vendor's|its|their|official) sites?",
+    "(?:held|found|on file|located)(?: anywhere)? (?:in|on|at|by|among) (?:[\\p{L}'-]+ ){0,3}?(?:sites?|news)",
+    "web pages?",
+    "google",
+    "archives?",
+    "elsewhere",
+    "anywhere",
+  ),
   rule: any(
     "must(?: not|n't)?",
     "shall(?: not)?",
@@ -723,6 +752,45 @@ export const ENGLISH: WordLists = {
   asksOf:
     /^\W*(?:(?:and|but|so) )?(?:(?:why|how(?: come| much| long| often| far)?)(?= (?:do|does|did|is|are|was|were|has|have|had|the|an?|it|they)\b)|(?:when|where)(?= (?:did|was|were|had) (?!(?:you|it|this|that|they|these|those|i|we)\b)))/u,
   wonders: /^(?:what|why|how|whether|which|who|when|where)\b(?!.*\b(?:is|was|are|were)\b)/u,
+  answers: any(
+    "(?:yes|yeah|yep|indeed|exactly|correct|absolutely|certainly)",
+    "^\\W*(?:no|right|true|sure|of course)(?= *(?:[,.;:!]|$))",
+    "(?:answer|reply|response)(?: to (?:it|this|that|your question|the question))? (?:is|was) (?:yes|no|so|that|this|him|her|it|them)",
+    `(?<!\\b(?:whether|if|what|how|when|why|where|who|which|as) )${STANDS} (?:is|are|was|were|am|do|does|did|has|have|had|will|would|can|could)(?: (?:not|never|also|all|well|indeed|now|then|just|really|still|already))*(?: (?:it|so|that|this|them|him|her|he|she|they|one|all|known|established|true|settled|there|here|out|up|over|done|both|you|us|me|mine|yours))*(?= *(?:[,.;:!]|$))`,
+    "(?:it|this|that) (?:is|was) (?:(?:just|exactly) )?(?:as|what|like) (?:you|he|she|they)",
+    "as you (?:say|said|ask|asked|thought|think|know|see|wrote)(?= *(?:[,.;:!]|$))",
+    "(?:match|matches|agrees?|same as|like|confirms?|supports?|bears? out|fits) (?:with )?(?:what you|you|your|that|it)",
+    "(?:records?|documents?|reports?|sources?|files?|figures?|texts?|passages?) (?:all |both |also )?(?:agrees?|matches|match|confirms?)(?= *(?:[,.;:!]|$))",
+    "(?:has|have|holds?|shows?|says?|had|held) (?:it all|all of it|so)",
+    "(?:it|this|that) is all(?! (?:about|of))",
+    "this matters",
+  ),
+  speaksOf: new Set(
+    words(`
+      document documents record records report reports source sources file files page pages passage passages quote quotes
+      figure figures amount amounts number numbers date dates total version versions copy copies part parts piece pieces
+      point points rest remainder detail details list lists timeline order sequence table question questions contrast
+      comparison difference measure baseline baselines cause period day summary note notes account accounts subject topic
+      search searches below above following follows follow next first second third last lastly finally then also here now
+      turning turn regarding concerning similarly separately together moreover furthermore additionally meanwhile
+      otherwise accordingly sum short brief briefly asked asking ask by name names looked look answer`),
+  ),
+  beyond:
+    /(?:,|;)? (?:and|but|so) (?=(?:so |yes|no |the |it |he |she |they |this |that |we |i |his |her |their |a |an ))/u,
+  unsettled: new Set(
+    words(`
+      planned plan due expected requested request asked recommended recommendation estimated estimate projected proposed
+      scheduled target maximum max minimum min limit cap ceiling overrun last previous prior former next refused rejected
+      denied disputed pending draft forecast budgeted intended anticipated original initial revised tentative average
+      median remaining outstanding unpaid owed owing increase decrease before after offered offer quoted claimed alleged
+      requires required reversed voided waived canceled cancelled rescinded revoked withdrawn refunded hypothetical`),
+  ),
+  plain: new Set(
+    words(`
+      id value result results date day time state status standing outcome decision disposition determination answer text
+      claim fact statement currency label name title heading citation what about subject kind description measure note
+      actual money sum on at`),
+  ),
   speaksToAsker:
     /^(?:so |then |here )?you(?:'re|'ve| are| have)? (?:also |now )?(?:ask|asks|asked|asking|want|wanted|say|said|wrote|mention|mentioned|mean|meant|describe|described|name|named)\b/u,
 };

@@ -491,9 +491,8 @@ function* ownOf(document: CaseDocument): Generator<Own> {
     const at = { material: material.sha256 };
     for (const { did: text, at: on } of material.custody) yield { text, on, at };
     if (material.is === "observation") continue;
-    const { author, selfAttested, releases, leftVisible } = material;
+    const { author, selfAttested, releases } = material;
     if ("undetermined" in author) yield { text: author.basis, on: author.asOf, at };
-    for (const { reason: text } of leftVisible) yield { text, at, hour: "draft_words" };
     if (selfAttested !== null) yield { text: selfAttested.reason, on: selfAttested.at, at, hour: "draft_words" };
     for (const one of releases)
       if (one.how === "members") for (const text of one.reasons) yield { text, on: one.day, at };
@@ -556,7 +555,6 @@ const OF_ITS_COMING: ReadonlySet<string> = new Set([
   "author.basis",
   "custody[].who.reason",
   "selfAttested.reason",
-  "leftVisible[].reason",
   "releases[].reasons[]",
 ]);
 
@@ -574,7 +572,7 @@ function* toldOfItself(material: Unnamed): Generator<HourToldBy> {
     if (timesBeside(text, near).length > 0 || (OF_ITS_COMING.has(pattern) && timesFor(text, near).length > 0))
       yield pattern === "attestations[].signed.statement"
         ? "signed_account"
-        : pattern === "source.knows.words" || pattern === "selfAttested.reason" || pattern === "leftVisible[].reason"
+        : pattern === "source.knows.words" || pattern === "selfAttested.reason"
           ? "draft_words"
           : "record_words";
   }

@@ -107,7 +107,7 @@ import type {
 } from "@civicsmith/slice-case-document";
 import type { SearchLevel } from "@civicsmith/slice-case-facts";
 import type { Inquiries } from "@civicsmith/slice-inquiry";
-import type { CaseUnknown, EditionRef, EditionUnknown, Stamp } from "@civicsmith/slice-public-docket";
+import type { CaseUnknown, EditionRef, EditionUnknown } from "@civicsmith/slice-public-docket";
 import type { Publication, RemovedFrom } from "@civicsmith/slice-publication";
 import {
   askForDrafting as askForDraftingImpl,
@@ -241,7 +241,7 @@ export type DraftAside = "draft_aside";
  *  that can be kept as it stands: it holds a control character, or it names a person, or whom the case is addressed to,
  *  who may be one, and holds a telephone number or a street address, by `found/jurisdictions`' `contactFinder`. It is
  *  never cut (rule: what a refusal tells). */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type TextMalformed = "text_malformed";
 
 /** A list holds more than its bound in `DRAFT_LIMITS`, or the same thing twice; or the draft would be longer than a
@@ -442,7 +442,7 @@ export type CommentUnknown = "comment_unknown";
 // canon:586dnd — A case is addressed to someone, for something; a finding to no one
 // canon:2cw2bn — Every published work product carries the standard metadata
 // canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 export type DraftWords = {
   readonly title: string | null;
@@ -595,12 +595,12 @@ type WordsRefused =
 /** Takes a project, a published case of its own whose next edition this would be, or `null` for a new case, and a title
  *  or `null`; starts a draft and answers it, or refuses. One that names a case begins from its newest edition: its
  *  findings with their roles, its title unless one is given, whom it is addressed to and for what, its area, its
- *  related work and its scope, save what a court order withholds. The scope comes with what it cites from the draft
- *  that edition was published from; where none was named, or its scope was expunged, it is not begun for the member. A
- *  part begun so is by the member who starts the draft, and keeps the mark of a machine's draft where the edition says
- *  that it had one (`Began`). The account and the other statements are written afresh and never begun for the member. A
- *  case of another project is refused as one not held. Several drafts of one case may stand at once. Nothing of the
- *  case changes. The evidence is drawn as `writeDraft` draws it. Rung: reversible. */
+ *  related work and its scope. The scope comes with what it cites from the draft that edition was published from;
+ *  where none was named, or its scope was expunged, it is not begun for the member. A part begun so is by the
+ *  member who starts the draft, and keeps the mark of a machine's draft where the edition says that it had one
+ *  (`Began`). The account and the other statements are written afresh and never begun for the member. A case of
+ *  another project is refused as one not held. Several drafts of one case may stand at once. Nothing of the case
+ *  changes. The evidence is drawn as `writeDraft` draws it. Rung: reversible. */
 // canon:mhq2kj — Draft a review copy
 // canon:w2wh7f — Anyone with edit permission writes a draft; only the project's owner issues or revokes a grant
 // canon:krb8v7 — A published case is revised only as a new edition
@@ -608,7 +608,6 @@ type WordsRefused =
 // canon:r61a2m — The acknowledgment is fresh for each edition
 // canon:qpfzb5 — Why the acknowledgment is checked for freshness and the manifest is not
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
-// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export const startDraft: Op<
   { readonly project: string; readonly case: string | null; readonly title: string | null },
   DraftWritten,
@@ -743,10 +742,10 @@ export const drafts: Op<
 /** Takes a draft, and answers it as it is written: what a list shows, and every part, each finding, cite and disclosure
  *  the caller may not see said to be unseen in its place; and whether words written over now are kept (`keptVersions`),
  *  so that whoever writes knows it. `before` is, of a draft that would be a next edition, what was taken since from the
- *  edition before it, by a court order or as its document was destroyed, and why; where that edition was deleted whole,
- *  the stamp that says so, and why; or `null` where nothing was: the draft builds on that edition's conclusions, which
- *  weren't changed by it, though what the edition still carries may support them no longer. The words are the project's and are given whole. Admitted to a member who has joined the
- *  project, and to the assistant in a run over it. */
+ *  edition before it as a document of it was destroyed, and why; or `null` where nothing was: the draft builds on
+ *  that edition's conclusions, which weren't changed by it, though what the edition still carries may support them
+ *  no longer. The words are the project's and are given whole. Admitted to a member who has joined the project, and
+ *  to the assistant in a run over it. */
 // canon:k291yh — Joined participants can list a project's drafts, under the same fence as reading one
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:9gnsh8 — Whoever would build on an edition from which a document was removed is told so, and encouraged to rely on the next edition
@@ -755,7 +754,7 @@ export const readDraft: Op<
   DraftListed & {
     readonly parts: DraftParts;
     readonly keepsVersions: boolean;
-    readonly before: RemovedFrom | { readonly deleted: Extract<Stamp, { readonly is: "deleted" }> } | null;
+    readonly before: RemovedFrom | null;
   },
   ArgumentsMalformed | DraftUnknown,
   "look"
@@ -1258,7 +1257,7 @@ export const takeOutWords: (
 /** Takes the handle, a text and what it is, and returns it as it is kept, without the space around it, or refuses it as
  *  a draft's own are (`TextMalformed`): `name` is a person's, on one line and with no telephone number or street
  *  address; `words` are what somebody says, a comment or a reason, within `DRAFT_LIMITS.comment`. It keeps nothing. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const textKept: (
   drafts: CaseDrafts,
   text: string,

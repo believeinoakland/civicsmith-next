@@ -15,6 +15,7 @@ import {
   caseOf,
   clearing,
   DAY,
+  documentDeletion,
   finding,
   json,
   LEASE_Q,
@@ -22,12 +23,12 @@ import {
   newCase,
   now,
   OTHER_PROJECT,
-  order,
   PROJECT,
   place,
   publish,
   refused,
   revised,
+  runCaseFiles,
   value,
   type World,
   world,
@@ -51,7 +52,7 @@ const comeBack = (w: World): void => {
 
 export const Cases = casesObject({
   // canon:36t8tj — The checks before signing
-  // canon:7g44pt — A new edition or docket entry that brings a document an order names is refused, in whichever form it comes
+  // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
   "an owner is told of everything that would refuse a case, and anyone else that they own nothing of it": async (
     state,
     env,
@@ -63,22 +64,15 @@ export const Cases = casesObject({
     const fine = caseOf(two, { title: "The same lease again" });
     assert.deepEqual(value(foreseen(fine)), []);
 
-    const by = { case: one, entry: await place(w, one, order("seal", [{ part: "material", material: MINUTES }])) };
-    const words = {
-      case: one,
-      entry: await place(w, one, order("seal", [{ part: "field", edition: 1, at: "title" }])),
-    };
+    const by = { case: one, entry: await place(w, one, documentDeletion(MINUTES)) };
+    await runCaseFiles(w);
     w.clock.advance(-2 * DAY);
     const doc = claiming(two, CLAIM, 4);
     const told = value(foreseen(doc));
     const codes = told.map(({ refused: code }) => code);
-    assert.deepEqual(
-      new Set(codes),
-      new Set(["finding_edition_differs", "material_under_order", "words_under_order", "signing_misdated"]),
-    );
+    assert.deepEqual(new Set(codes), new Set(["finding_edition_differs", "material_unlawful", "signing_misdated"]));
     assert.deepEqual(told[0], { refused: "finding_edition_differs", detail: { finding: "lease" } });
-    assert.ok(told.some(({ detail }) => json(detail) === json({ file: MINUTES, order: by })));
-    assert.ok(told.some(({ detail }) => json(detail) === json({ at: "title", order: words })));
+    assert.ok(told.some(({ detail }) => json(detail) === json({ file: MINUTES, by })));
     // Signing refuses it for the first of these.
     const [first] = told;
     refused(await clearing(w, doc), first?.refused ?? "", first?.detail);

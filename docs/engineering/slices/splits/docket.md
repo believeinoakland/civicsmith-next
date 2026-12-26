@@ -1,6 +1,6 @@
 # `slice/docket`, `slice/docket-inbox` and `slice/docket-signing`
 
-> The contracts are in [`contracts/`](contracts/), and hold where this drawing says otherwise: `docket` 88 KB, `docket-inbox` 41, `docket-signing` 88. `fileFor` takes what was foreseen; who has standing is `docket-inbox`'s; `FilingRests`, `grantEnded` and the signing's `DeletionGround` are gone: see [`w10-docket-contracts.md`](../port/owed/w10-docket-contracts.md).
+> The contracts are the packages' own, and hold where this drawing says otherwise: `docket` 86 KB, `docket-inbox` 40, `docket-signing` 79. `fileFor` takes what was foreseen; who has standing is `docket-inbox`'s; `FilingRests`, `grantEnded` and the signing's `DeletionGround` are gone: see [`w10-docket-family.md`](../port/owed/w10-docket-family.md).
 
 > **Written anew, not moved** (item 530, 24 December 2026). All three packages are written from the contracts, which stand on the two branches, and nobody who writes them opens the branches' code or `main`'s. The line between them stands. **`slice/docket-inbox` is taken out before the docket is written** (decided by the session, the same day): the main reason against it, that it would open again 210 KB of source written and read already, no longer holds.
 

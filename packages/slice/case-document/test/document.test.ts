@@ -6,7 +6,6 @@ import {
   CASE_FORMAT,
   CASE_LIMITS,
   type CaseDocument,
-  caseEvidence,
   fixedWords,
   readCaseDocument,
   writeCaseDocument,
@@ -17,7 +16,6 @@ import {
   ANA,
   calculation,
   caseOf,
-  DELETED,
   DREDGING,
   day,
   digest,
@@ -167,7 +165,7 @@ test("facts that are none, or lack a field, or have one of another type or one n
     "stakes.matter",
     "risk",
     "actions[3].when",
-    "previous.findings[1].claim.withheldBy.entry",
+    "previous.findings[1].claim",
     "timeline.weDid[0].source",
     "contradictions[0].sides[1]",
     "contradictions[0].standing",
@@ -435,36 +433,6 @@ test("what a first edition states of a change is on its page, and one that state
     assert.ok(page.includes(heading) && page.includes(`\n${words}`), words);
     assert.ok(writeCompleteEdition(doc, digest("x"), [], null).includes('<section id="what_changed">'));
   }
-});
-
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
-test("an edition whose predecessor was deleted says that it was published and deleted, and where that is said, and is read back", () => {
-  const before = { edition: 1, document: digest("edition one"), deletedBy: DELETED };
-  const doc = caseOf({ edition: 2, previous: before });
-  const text = writeCaseDocument(doc);
-  assert.deepEqual(readCaseDocument(text), { ok: true, value: doc });
-  const words = fixedWords(CASE_FORMAT);
-  const says = words["label.edition_deleted"]
-    .replace("{edition}", "1")
-    .replace("{ground}", words["deleted.court_order"])
-    .replace("{entry}", "4")
-    .replace("{case}", doc.case)
-    .replace("{on}", "2026-09-04")
-    .replace("{document}", before.document);
-  assert.ok(text.includes(says));
-  assert.ok(caseEvidence(doc).of({ to: "previous_edition" })?.texts.includes(says), "a sentence may rest on it");
-  // Nothing it said stands beside, since nobody can compare it with anything now.
-  for (const over of [{ title: "The lease" }, { findings: [] }, { preparedAt: instant() }])
-    assert.equal(
-      malformedAt((facts: Facts) => Object.assign(facts["previous"] as Facts, over), doc),
-      `previous.${Object.keys(over)[0]}`,
-    );
-  // It is an entry of this case's own docket, on the one ground there is.
-  for (const over of [{ case: "CASE-2025-0007-pier" }, { ground: "unlawful_to_hold" }, { on: "2026-09" }])
-    assert.equal(
-      malformedAt((facts: { previous: { deletedBy: Facts } }) => Object.assign(facts.previous.deletedBy, over), doc),
-      `previous.deletedBy.${Object.keys(over)[0]}`,
-    );
 });
 
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
