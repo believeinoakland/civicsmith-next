@@ -12,6 +12,14 @@ import { enPhrases } from "./en-phrases.ts";
 
 const R = String.raw;
 
+// "Mob." is a crowd and a bid's mobilization too, "Res." a reserve and a resolution, "Tele." a budget's line and "ph" an
+// hour's, so digits written as an amount, or as a number that a year begins, are none that such a word makes a telephone's.
+/** Such digits from their first on: seven run together, or eight that end in 00 or that a year begins; "1 250 000";
+ *  "1 1250000"; two long sums; thousands throughout; and a year with more after a dash. */
+const AMOUNT = R`(?:(?:\d{7}|\d{6}00|(?:19|20)\d{6})(?![ .\/·-]?\d)|\d \d{3} \d{3}(?! ?\d)|\d \d{5,7}(?!\d)|\d{6,} \d{5,}|\d{1,3}000(?: \d{1,3}000)+(?!\d)|(?:19|20)\d\d-\d)`;
+/** The same, up to their last. */
+const AMOUNT_END = R`(?:(?<!\d[ .\/·-]?)(?:\d{7}|\d{6}00|(?:19|20)\d{6})|(?<!\d ?)\d \d{3} \d{3}|(?<!\d)\d \d{5,7}|\d{5,} \d{6,}|(?<!\d)\d{1,3}000(?: \d{1,3}000)+|(?<!\d)(?:19|20)\d\d-\d{3,8})`;
+
 /** The shared list of English words, by kind. Its basis is that of a shipped list whose sources (the documents it was
  *  measured on) have not yet been read again, which every word carries but those of the `unmeasured` kinds. */
 export const en: {
@@ -737,8 +745,8 @@ export const en: {
     phone_words: [
       {
         pattern: {
-          // Not the pH of water or soil, "pH 6.55-8.55".
-          re: R`(?:telephones?|(?:cell)?phones?|tel|ph(?!\.?[\s:=]*\d{1,2}\.\d{1,2}(?!\d|\.\d))|mobile|cell|cellular|landline|fax|whatsapp)(?:(?:\.\s*|\s+)(?:account|phone|no|nos|number|numbers)\b)?(?:\.?\s+(?:is|was|at|on)\b)?`,
+          // Not the pH of water or soil, "pH 6.55-8.55", nor a phase with its years or an amount, "Ph. 2 2025-26".
+          re: R`(?:telephones?|(?:cell|hand)?phones?|tel|ph(?!\.?[\s:=]*(?:\d{1,2}\.\d{1,2}(?!\d|\.\d)|\d[\s,:–-]{1,3}(?:(?:19|20)\d\d(?:\s?[\/–-]\s?(?:\d\d)?\d\d)?|\d{5,7}(?:\.\d\d)?)(?![\s.-]?\d)))|(?:mob|cel|tele|teleph)(?=\.?\s{0,3}(?:phone|no|nos|number|numbers)\b)|mobile|cell|cellular|landline|fax|whatsapp)(?:(?:\.\s*|\s+)(?:account|phone|no|nos|number|numbers)\b)?(?:\.?\s+(?:is|was|at|on)\b)?`,
         },
       },
       {
@@ -760,6 +768,17 @@ export const en: {
           re: R`(?:call|text|reach|contact|phone|whatsapp)(?:l?ed|ing)?(?:\s{1,3}[^\s\d]{1,20}){0,4}\s{1,3}(?:at|on|from)`,
         },
       },
+      // "mob. 612 345 678", "612 345 678 (his mob)".
+      {
+        pattern: {
+          re: R`(?:mob|cel|tele|teleph|phn|sms)(?=\.?[^\S\r\n]{0,3}[#=*–-]?[^\S\r\n]{0,3}\(?(?!${AMOUNT})\d(?:[ ().\/·-]{0,3}\d){6})`,
+        },
+      },
+      {
+        pattern: { re: R`(?<=\(\s?(?:my|his|her|their|our|your|work|home|new|old)\s)(?:mob|cel)(?=\.?\s?[),;/&])` },
+      },
+      // A message's word, and no file's ending.
+      { pattern: { re: R`(?<!\.)txt(?=\s{1,3}\(?\d(?:[\s().-]{0,2}\d){6})` } },
       // The letter of a signature or a card, "M: 612 345 678".
       { pattern: { re: R`[cfhmptw](?=\s?:[\s(]*\d(?:[\s().\/-]{0,3}\d){6})` } },
       // The same with no colon, "M 612 345 678", "T. 612 345 678". It is none right after an initial, as in "P.C.",
@@ -786,9 +805,23 @@ export const en: {
         },
       },
       { pattern: { re: R`(?:text|call|whatsapp)\s+(?:only|or\s+(?:call|text)|me|him|her|them|us|any\s?time)` } },
+      {
+        pattern: {
+          re: R`(?<!${AMOUNT_END}[^\S\r\n]{0,3}[,;:\/|–-]?[^\S\r\n]{0,3})(?:mob|cel|ph)(?=\.?[^\S\r\n]{0,3}(?:$|[\r\n,;|)]))`,
+        },
+      },
     ],
-    // With a colon, "home: 612 345 678", or in brackets on either side, "612 345 678 (h)".
-    phone_side_words: [{ pattern: { re: R`(?:home|work|office|direct|mob|[cfhmptw])` } }],
+    // With a colon, "home: 612 345 678", or in brackets on either side, "612 345 678 (h)". The longer list's
+    // words mean other things too, "WA" a state, so that one takes a colon and nine digits.
+    phone_side_words: [
+      { pattern: { re: R`(?:home|work|office|direct|mob|[cfhmptw])` } },
+      {
+        pattern: {
+          re: R`(?<!${AMOUNT_END}\s{0,3}[(\[]\s?)(?:cel|tele|teleph|phn|sms|txt|hm|wk|ofc|hp|res(?:idence)?|contact(?=\s?:))(?!\.?\s?[:)\]]{1,2}\s{0,3}${AMOUNT})`,
+        },
+      },
+      { pattern: { re: R`wa(?=\s?:[\s(]{0,4}\d(?:[ ().\/·-]{0,3}\d){8})` } },
+    ],
     reference_words: [
       {
         pattern: {
