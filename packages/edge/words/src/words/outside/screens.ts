@@ -889,9 +889,19 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.contradictions-means": {
     en: "Places where the record holds two things that disagree. The explanation is the team's own.",
   },
+  "screen.published.contradictions-beneath": {
+    en: "The findings this case puts forward rest, directly or through others, on findings that it does not put forward, which are listed here. What these claim, and what they rest on, was not looked through for contradictions unless this case puts it forward itself, or a finding that it puts forward rests on it directly. So there may be contradictions that are not listed.",
+  },
+  "screen.published.contradictions-finding": { en: "finding {finding}" },
   "screen.published.contradictions-none": { en: "The team disclosed no contradictions in this edition." },
+  "screen.published.contradictions-reach": {
+    en: "This reaches one level: what each finding this case puts forward claims, and what each thing it rests on directly points at, in the versions this case fixes. A contradiction deeper than that is not looked for here.",
+  },
   "screen.published.contradictions-say": {
-    en: "Each is a contradiction with something a finding rests on directly. Contradictions further down are not looked for here.",
+    en: "A contradiction with what a finding that this case puts forward claims, or with something it rests on directly.",
+  },
+  "screen.published.contradictions-unshown": {
+    en: "The findings this case puts forward rest, directly or through others, on one or more findings that are not shown here. What those claim, and what they rest on, was not looked through for contradictions unless this case puts it forward itself, or a finding that it puts forward rests on it directly. So there may be contradictions that are not listed.",
   },
   "screen.published.copy-leaves-out": {
     en: "The copy leaves out some of the file's hidden details, since they could show what is covered.",
