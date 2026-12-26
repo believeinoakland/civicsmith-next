@@ -115,14 +115,13 @@ export function standsStill(state: State, rests: JsonValue): boolean {
     pins.findings.every(({ question }) => isQuestionOpen(state, project, question));
   if (!isOpen || !quoted.every(({ from, stood }) => stood !== null && readsAs(state, from) === stood)) return false;
   if (goneSince(state, { draft: on, pins, evidencePins, opens, at }) !== false) return false;
-  // What the slots gave may be told of no more, with all that it rests on.
-  if (!eachOf(givenBySlots(pins), (cite) => slotSees(state, null, project, cite)).every(Boolean)) return false;
+  // What the slots gave may be told of no more, with all that it rests on. What this case states itself is judged below.
   const reached = new Set(pins.materials.flatMap(({ material, behind }) => [material, ...behind]));
   let isTold = false;
   readOn(state, "sources", project, pins.heads.feeds.sources, ({ document }: EntryOf<"sources">) => {
     isTold ||= reached.has(document);
   });
-  if (isTold) return false;
+  if (isTold || !mayShowCited(state, project, givenBySlots(pins), reached).every(Boolean)) return false;
   const { lapsed, untold } = stillOf(state, null, on, evidencePins);
   return lapsed.length === 0 && !untold;
 }
@@ -261,10 +260,18 @@ export const seesCited = (state: State, ctx: CallContext, project: Id<string>, c
   });
 };
 
-/** Whether what each cite names, with all it rests on, may be told to a reader outside the team now. */
+/** Whether what each cite names, with all it rests on, may be told to a reader outside the team now. A document among
+ *  `stated` is one that the copy asked about states or has behind what it states, with its source as the public may be
+ *  shown them: whether that source may be named is no question then. It is `null` where a sentence is asked about, which
+ *  may repeat words of a determination that were removed; a copy states none of them, or is told of it otherwise. */
 // canon:fef1ad — The outside reviewer
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
-export function mayShowCited(state: State, project: Id<string>, cites: readonly DraftCite[]): readonly boolean[] {
+export function mayShowCited(
+  state: State,
+  project: Id<string>,
+  cites: readonly DraftCite[],
+  stated: ReadonlySet<string> | null = null,
+): readonly boolean[] {
   const { given } = state;
   const conflictOf = conflictsOf(state, cites);
   const whole = given.whole();
@@ -276,6 +283,7 @@ export function mayShowCited(state: State, project: Id<string>, cites: readonly 
   const isDocumentOpen = (id: string): boolean => {
     const document = id as Id<string>;
     if (!isOpenIn(state, project, document)) return false;
+    if (stated?.has(document)) return true;
     if (isObservation(document)) return observationsNamed(given.contents, whole, [document])[0]?.withdrawn === null;
     const use = useOf(given.safety, whole, document, null);
     const rests = restsOf(given.sources, whole, document, "public");
@@ -352,6 +360,16 @@ export function mayShowCited(state: State, project: Id<string>, cites: readonly 
     return factOf(given.money, whole, side.amount).ok && readFrom.length > 0 && areOpen(readFrom);
   };
 
+  type Determined = Parameters<C.DeterminationsForCases["restsOn"]>[1][number];
+  const isDeterminedShown = (one: Determined): boolean => {
+    const [rests] = state.determinations?.restsOn(project, [one]) ?? [];
+    if (rests === undefined || rests === null) return false;
+    return rests.every((on) => {
+      if ("removed" in on) return stated !== null;
+      return "document" in on ? isDocumentOpen(on.document) : isLegOpen(on, new Set());
+    });
+  };
+
   return eachOf(cites, (cite) => {
     switch (cite.to) {
       case "finding":
@@ -389,9 +407,10 @@ export function mayShowCited(state: State, project: Id<string>, cites: readonly 
         return one !== null && isSideShown(one.a, one.readFrom.a) && isSideShown(one.b, one.readFrom.b);
       }
       case "action":
+        return state.outwardActs?.sees(null, project, [cite.action])[0] === true;
       case "determination":
       case "outcome":
-        return slotSees(state, null, project, cite);
+        return isDeterminedShown(cite);
       case "level":
         return true;
       case "exclusion":

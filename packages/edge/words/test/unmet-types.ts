@@ -261,7 +261,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
   },
   "found/civil-time": {
-    between_packages: ["Band", "FiscalTrace", "PeriodsCompared", "Side", "SpanUnit", "UndeterminedCode"],
+    between_packages: ["Band", "FiscalTrace", "LevelGiven", "PeriodsCompared", "Side", "SpanUnit", "UndeterminedCode"],
   },
   "found/court-citations": {
     between_packages: ["CitationsUndetermined", "DataSource"],
@@ -1396,6 +1396,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["DeterminationsConsumer"],
     between_packages: ["BreachRestored", "BreachStands", "DeterminationsChanged"],
   },
+  "slice/success-records": {
+    starting: ["RegistrationRefused", "SlotFilled"],
+  },
   "slice/project-journal": {
     starting: ["RegistrationRefused"],
     names: ["ProjectJournalConsumer"],
@@ -1559,6 +1562,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "KindNotTheLayers",
       "KindsClosed",
       "NormChanged",
+      "OverrideHeld",
       "RegistrationMalformed",
     ],
   },

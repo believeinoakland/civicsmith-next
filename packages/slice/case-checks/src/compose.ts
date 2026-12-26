@@ -275,6 +275,7 @@ async function composedOnce(
     stakes: stakesMark(state, draft.project),
     acts: slots.acts,
     determinations: slots.stated,
+    causes: slots.causes,
     carried: slots.carried,
     leftOut: { ...making.rests.leftOut, ...slots.leftOut },
   };

@@ -37,6 +37,9 @@ export const EFFECTS = Object.freeze({
     }
   >
 >);
+/** What the feed says in the place of `expunge`'s own, where the words of a determination's cause went: a case that
+ *  states the cause has to know that from any other removal. */
+export const CAUSE_GONE: Did = "cause_expunged";
 /** An act on a record here, by its name. */
 export type EffectOf = keyof typeof EFFECTS;
 /** The acts by which a member looked at a determination, the making of it among them. */

@@ -15,7 +15,7 @@ test("Each of the first profile's records laws names its first-request window; t
   const foia: any = law(p, "Freedom of Information Act");
   assert.equal(foia.response, "foia_response");
   const win: any = rule(p, foia.response);
-  assert.equal(win.applies_to, "records_request");
+  assert.equal(win.applies_to, "federal_records_request");
   assert.equal(win.citation, "5 U.S.C. § 552(a)(6)(A)(i)", "a first request is clause (i)'s, never the appeal's (ii)");
   assert.equal(win.amount, 20);
   assert.equal(win.count, "business");
@@ -37,12 +37,15 @@ test("A response naming no deadline, or one that does not apply to a records req
   const other: any = get(FIRST);
   law(other, "Freedom of Information Act").response = "claim_presentation_other";
   assert.equal(validate(other).ok, false, "a rule that binds a claim is no records window");
+  const states: any = get(FIRST);
+  law(states, "Freedom of Information Act").response = "records_response";
+  assert.equal(validate(states).ok, false, "nor is one of a request that doesn't name the law");
   const typed: any = get(FIRST);
   law(typed, "Freedom of Information Act").response = 7;
   assert.equal(validate(typed).ok, false);
   const ok: any = get(FIRST);
   law(ok, "Freedom of Information Act").response = "foia_appeal_response";
-  assert.equal(validate(ok).ok, true, "control: any records_request rule of the profile is accepted");
+  assert.equal(validate(ok).ok, true, "control: any rule of a request that names the law is accepted");
 });
 
 test("The federal deadlines carry their labels; an empty label is refused; combine keeps a label and withholds a disagreement", () => {

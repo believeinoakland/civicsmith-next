@@ -236,8 +236,10 @@ export const startImportKeeping: (
  *  the case, with every edition held that it reaches; what was read of its publisher's pages, or a check or the removing
  *  of an edition beside them, changed how those `reached` stand with it (`PublisherStanding`), or how the key of a move that reached
  *  them stands, though the publisher did nothing that is told here: once for the call that changed it, and not where
- *  only the time of a reading is another; or a document it has was expunged, `here` (`removeDocument`) or where it is
- *  filed, on that ground and under that answer of the hold, told once for each edition that lost a file of it. */
+ *  only the time of a reading is another; what is held of the publisher's word on itself or on its stake
+ *  (`PublisherSays`) came to be other words, by a page or by an expunging (`forgetSaid`), told with every edition of the
+ *  case held then, or a page lists otherwise what it took from those `reached` (`MaterialTaken`), and neither of the
+ *  first page that says it; or a document it has was expunged, `here` (`removeDocument`) or where it is filed, on that ground and under that answer of the hold, told once for each edition that lost a file of it. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 export type ImportsHeldChange = { readonly imported: ImportId; readonly by: Actor | null } & (
@@ -254,7 +256,7 @@ export type ImportsHeldChange = { readonly imported: ImportId; readonly by: Acto
       readonly move: MoveNumber;
       readonly takenBack: boolean;
     }
-  | { readonly happened: "publisher_read"; readonly reached: readonly ImportedEditionId[] }
+  | { readonly happened: "publisher_read" | "publisher_said"; readonly reached: readonly ImportedEditionId[] }
   | {
       readonly happened: "document_gone";
       readonly edition: ImportedEditionId;
@@ -892,7 +894,8 @@ export type PageSaid = {
  *  was said earlier, never of what a page read later said. Words expunged here are not kept again, only that they were; and of an edition listed, its digest,
  *  and each withdrawal and document's deletion it is stamped with, by its entry, with the reason the
  *  stamp gives, but one that was expunged (`forgetMove`). Where an edition held then stands otherwise with its
- *  publisher, it tells of it (`ImportsHeldTold`). */
+ *  publisher, or what is held of the publisher's word on itself, its stake or what it took from an edition is
+ *  another, it tells of it (`ImportsHeldTold`). */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const keepSaid: (writing: ImportsHeldWriter, tx: Transaction, imported: ImportId, said: PageSaid) => void =
   keepSaidImpl;
@@ -1327,8 +1330,8 @@ export const removeDocument: (
   answer: HoldAnswer,
 ) => "nothing_held" | GroundIncomplete | HoldInPlace | HoldUnknown | null = removeDocumentImpl;
 /** Takes the writing handle, an open transaction, an imported case, the ground, the member and the hold's answer, and
- *  removes what the publisher's page says of itself, so that none of these words is kept again; or answers that nothing
- *  of it is held, or the refusal. */
+ *  removes what the publisher's page says of itself, so that none of these words is kept again, and tells of it
+ *  (`ImportsHeldTold`); or answers that nothing of it is held, or the refusal. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
