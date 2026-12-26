@@ -23,6 +23,7 @@ import { type Norm, normDocuments, normOf, portionOf } from "@civicsmith/substra
 import { obligationOf, occurrenceAt } from "@civicsmith/substrate-obligations";
 import { readStandard } from "@civicsmith/substrate-standards";
 import { connectionFrom } from "@civicsmith/substrate-ties";
+import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
 import { asCarried } from "./quoted.ts";
 import { BINDING_NOW, BINDING_UNTOLD, BODY_UNTOLD, HOW_TO_READ, NAMING, PAIRED_BY } from "./said.ts";
@@ -61,7 +62,7 @@ const labelOf = (making: Making, id: string): string | null => {
 export async function standardStated(
   making: Making,
   { norm: id, portion }: Of<"standard">,
-  question: Id<"INQ">,
+  at: At,
 ): Promise<CitedStandard | null> {
   const { given } = making.state;
   const read = normOf(given.norms, making.ctx, id);
@@ -73,7 +74,7 @@ export async function standardStated(
   const { issuer, citation } = norm;
   const madeBy = "name" in issuer ? issuer.name : labelOf(making, issuer.entity);
   const heldIn = statedAll(making, documents.value);
-  const text = portionWords(making, norm, portion);
+  const text = portionWords(making, norm, portion, at);
   if (madeBy === null || heldIn === null || text === undefined) return null;
 
   // How a text may be had is held of a standard alone. A law, a policy or an order is a public body's own words, and is
@@ -93,7 +94,7 @@ export async function standardStated(
           access,
           howToRead: HOW_TO_READ[access],
         });
-  const binding = bindingStated(making, id, question);
+  const binding = bindingStated(making, id, at.question);
   if (binding === null) return null;
   making.rests.norms.push(id);
   return {
@@ -109,7 +110,12 @@ export async function standardStated(
 
 /** The words of the portion relied on, `null` for a leg on the whole or a text that isn't held, and `undefined` where
  *  they can't be read, or stand under what the copy covers. */
-function portionWords(making: Making, norm: Norm, portion: Of<"standard">["portion"]): string | null | undefined {
+function portionWords(
+  making: Making,
+  norm: Norm,
+  portion: Of<"standard">["portion"],
+  at: At,
+): string | null | undefined {
   if (portion === null || norm.held.state !== "text") return null;
   const { given } = making.state;
   const held = portionOf(given.norms, making.ctx, norm.id, portion);
@@ -121,7 +127,7 @@ function portionWords(making: Making, norm: Norm, portion: Of<"standard">["porti
   const quoted = read.value.parts.flatMap(({ says, text }) => (says === "document" ? [text] : [])).join("\n\n");
   if (quoted === "") return null;
   making.quote({ document: document as Id<string>, extent: extent as Extent });
-  return asCarried(making, one, passageOf(one, extent as Extent, quoted))?.quoted;
+  return asCarried(making, one, passageOf(one, extent as Extent, quoted), at)?.quoted;
 }
 const passageOf = ({ stated }: Stated, extent: Extent, quoted: string): CitedPassage => ({
   capture: stated,

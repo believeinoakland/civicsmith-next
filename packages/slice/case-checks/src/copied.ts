@@ -5,7 +5,14 @@ import { contactCutter } from "@civicsmith/found-jurisdictions";
 import { useOf } from "@civicsmith/intake-file-safety";
 import { restsOf, withdrawalsWaiting } from "@civicsmith/intake-sources";
 import { passageText } from "@civicsmith/intake-text";
-import { canonicalJson, type Id, type JsonValue, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import {
+  canonicalJson,
+  type Id,
+  type Instant,
+  type JsonValue,
+  type Sha256Hex,
+  sha256,
+} from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { lensFor } from "@civicsmith/slice-bias";
@@ -28,6 +35,7 @@ import { eventDocuments, eventListed, limitedTo } from "@civicsmith/substrate-ti
 import type * as C from "../contract.ts";
 import { type EntryOf, readOn } from "./feeds.ts";
 import type { Making, Quoted } from "./making.ts";
+import { goneSince } from "./moved.ts";
 import { pinsOf } from "./pins.ts";
 import { isObservation, seesMaterial } from "./seen.ts";
 import type { State } from "./state.ts";
@@ -51,6 +59,8 @@ type Rests = {
   readonly on: DraftHere;
   readonly pins: C.CasePins;
   readonly evidencePins: C.CaseKept["evidencePins"];
+  readonly opens: C.CaseKept["opens"];
+  readonly at: Instant;
   readonly quoted: readonly { readonly from: Quoted; readonly stood: Sha256Hex | null }[];
 };
 /** How the words at a place read now, in the sight of the whole record; `null` where they can't be read. */
@@ -70,6 +80,8 @@ export function restsMade(state: State, composed: C.CaseComposed, making: Making
     on: { project, draft, stands },
     pins: composed.pins,
     evidencePins: composed.evidencePins,
+    opens: composed.asked.opens,
+    at: composed.asked.at,
     quoted: [...making.quoted.values()].map((from) => ({ from, stood: readsAs(state, from) })),
   };
   return asJson(rests);
@@ -87,13 +99,13 @@ function isQuestionOpen({ given }: State, project: string, question: string): bo
   return to === null || to.includes(project as Id<string>);
 }
 
-/** Whether all that a copy was drawn from may still be shown so, to a reader outside too. A document whose source may be
+/** Whether all that a copy was drawn from is held and may still be shown so, to a reader outside too. A document whose source may be
  *  told otherwise since counts as one that may not, since only a member's session can be told how. */
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export function standsStill(state: State, rests: JsonValue): boolean {
   if (!isObject(rests) || !Array.isArray(rests.quoted)) return false;
-  const { on, pins: kept, evidencePins, quoted } = rests as unknown as Rests;
+  const { on, pins: kept, evidencePins, opens, at, quoted } = rests as unknown as Rests;
   const pins = pinsOf(kept);
   if (pins === null) return false;
   const { project } = on;
@@ -101,6 +113,14 @@ export function standsStill(state: State, rests: JsonValue): boolean {
     pins.materials.every(({ material }) => isOpenIn(state, project, material as Id<string>)) &&
     pins.findings.every(({ question }) => isQuestionOpen(state, project, question));
   if (!isOpen || !quoted.every(({ from, stood }) => stood !== null && readsAs(state, from) === stood)) return false;
+  if (goneSince(state, { draft: on, pins, evidencePins, opens, at }) !== false) return false;
+  // What the slots gave may be told of no more, with all that it rests on.
+  const given = [
+    ...pins.acts.map((action) => ({ to: "action", action })),
+    ...pins.determinations.map((determination) => ({ to: "determination", determination })),
+    ...pins.carried.map((carried) => ({ to: "outcome", carried })),
+  ] as unknown as readonly DraftCite[];
+  if (!eachOf(given, (cite) => slotSees(state, null, project, cite)).every(Boolean)) return false;
   const reached = new Set(pins.materials.flatMap(({ material, behind }) => [material, ...behind]));
   let isTold = false;
   readOn(state, "sources", project, pins.heads.feeds.sources, ({ document }: EntryOf<"sources">) => {
@@ -317,11 +337,13 @@ export function mayShowCited(state: State, project: Id<string>, cites: readonly 
         return false;
     }
   };
-  /** The accounts a finding is shown by: the version this project stands on, or, where it stands on none, all. */
+  /** The accounts a finding is shown by: the version this project stands on, none where that was removed; or, where it
+   *  stands on none, all. */
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   const accountsOf = (question: string): readonly BasisHeld[] => {
     const all = basesOf(state, whole, question) ?? [];
-    const own = all.filter(({ version }) => version !== null && version === stands.get(question));
-    return own.length > 0 ? own : all;
+    const own = stands.get(question);
+    return own === undefined ? all : all.filter(({ version }) => version === own);
   };
   const isQuestionShown = (question: string, beneath: ReadonlySet<string> = new Set()): boolean => {
     if (beneath.has(question)) return true;

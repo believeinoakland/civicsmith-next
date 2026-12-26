@@ -24,8 +24,8 @@ export function opensOf(state: State, ctx: CallContext, id: Id<string>): Opens {
 }
 
 /** Whether a member may see all that a case states, no call of theirs being asked: a document by having joined a
- *  project that opens it, now and as it was composed; a question or a member's account also while one that opens it
- *  isn't hidden. */
+ *  project that opens it, now and as it was composed; a standard not public by having joined one that keeps it; and a
+ *  question, a member's account, or a calculation by the project it was made in, also while that isn't hidden. */
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
 export function maySeeAll({ given }: State, member: Actor, pins: Pins): boolean {
   const isJoined = (project: string) => given.joined(project as Id<string>, member);
@@ -37,7 +37,17 @@ export function maySeeAll({ given }: State, member: Actor, pins: Pins): boolean 
       isObservation(material)
         ? everyList(opens, isOpen)
         : everyList(opens, isJoined) && everyList(limitedTo(given.time, material as Id<string>), isJoined),
-    )
+    ) &&
+    pins.norms.every((id) => {
+      const norm = normOf(given.norms, given.whole(), id as Parameters<typeof normOf>[2]);
+      return norm.ok && (norm.value.notPublic === null || norm.value.notPublic.releaseBy.some(isJoined));
+    }) &&
+    pins.calculations.every(({ calculation }) => {
+      const read = calculationForCase(given.analysis, given.whole(), calculation);
+      if (!read.ok) return read.code !== "calculation_unknown";
+      const { focus } = read.value.calculation;
+      return focus === null || isOpen(focus);
+    })
   );
 }
 

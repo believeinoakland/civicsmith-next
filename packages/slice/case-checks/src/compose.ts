@@ -24,6 +24,7 @@ import { calculationsStated } from "./calculations.ts";
 import { type ChainMade, chainStated } from "./chain.ts";
 import { contradictionsStated } from "./conflicts.ts";
 import { headsOf } from "./feeds.ts";
+import { groundsPinned } from "./grounds.ts";
 import { Making } from "./making.ts";
 import { materialsStated } from "./materials.ts";
 import { thinkingStated, tiesStated } from "./opened.ts";
@@ -179,6 +180,8 @@ async function composedOnce(
     for (const { entry } of chosen) making.want({ want: "in_your_sight", entry });
   for (const part of reach.unread) making.unread(part);
 
+  // Taken before the chain is stated, so that nothing slips between.
+  const grounds = groundsPinned(making);
   const chain = await chainStated(making, stands);
   const materials = await making.part("materials", () => materialsStated(making));
   const calculations = await making.part("calculations", () => calculationsStated(making));
@@ -252,9 +255,11 @@ async function composedOnce(
     heads,
     stands: [...stands],
     findings: chain.pins,
+    grounds: chain.pins.some(({ origins }) => origins === null) ? grounds : null,
     materials: making.materialPins(),
     ties: tiesMark(given.organisations, draft.project),
     stakes: stakesMark(state, draft.project),
+    acts: slots.acts,
     determinations: slots.stated,
     carried: slots.carried,
     leftOut: { ...making.rests.leftOut, ...slots.leftOut },

@@ -1990,7 +1990,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   // Until the packages that keep a team's outward acts and its determinations are here, there are none of either.
-  const unmoved = () => ({ moved: false, next: "0" });
+  const unmoved = () => ({ moved: false, expunged: false, next: "0" });
   const unseen = (_ctx: unknown, _project: unknown, named: readonly unknown[]) => named.map(() => false);
   kept(
     registerOutwardActs(checking, {

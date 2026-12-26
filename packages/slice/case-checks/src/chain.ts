@@ -21,7 +21,7 @@ import {
   isFindingKey,
 } from "@civicsmith/slice-case-facts";
 import { readVersion } from "@civicsmith/slice-citing";
-import { questionOf } from "@civicsmith/slice-inquiry";
+import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { stanceOf } from "@civicsmith/slice-project-stances";
 import { editionsOfFinding, findingEdition } from "@civicsmith/slice-publication";
 import { type FindingResolved, originsMark, readQuestion } from "@civicsmith/slice-question-reading";
@@ -117,6 +117,7 @@ async function findingStated(
 ): Promise<ChainFinding | null> {
   const inquiry = one.question as unknown as Id<"INQ">;
   const falsifier = falsifierOf(making, stance, one.question);
+  if (falsifier === null && one.seen) making.want({ want: "falsifier_stated", finding: one.question as QuestionId });
   if (one.version === null || one.claim === null || falsifier === null || !one.seen) return null;
   const legs: CaseLeg[] = [];
   for (const [at, leg] of one.legs.entries()) {
@@ -135,7 +136,7 @@ async function findingStated(
     question: one.words,
     version: one.version,
     claim: one.claim,
-    // No record says in this form that a finding is against an office (the unit's page, "Owed by others").
+    // No record says in this form that a finding is against an office.
     againstOffice: null,
     falsifier,
     legs,

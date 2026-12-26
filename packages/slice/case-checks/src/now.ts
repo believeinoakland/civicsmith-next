@@ -21,10 +21,13 @@ const once = (faults: readonly C.CaseFault[]): readonly C.CaseFault[] => [
 /** Each movement as the fault of the check it voids: a check doesn't hold once what it covered changed, though it was
  *  changed back. One whose check the last look doesn't ask is told by its cause alone. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-const faultsOf = ({ movements }: Look): readonly C.CaseFault[] =>
-  movements.flatMap(({ check, cause: _, ...at }) =>
+const faultsOf = ({ movements, refused }: Look): readonly C.CaseFault[] => [
+  ...movements.flatMap(({ check, cause: _, ...at }) =>
     check === null || !isLast(check) ? [] : [faultOf(check as Check, at)],
-  );
+  ),
+  // What the published record would refuse is a fault, though it is no change of the case.
+  ...refused.map((one) => faultOf("not_publishable", one)),
+];
 
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
@@ -91,5 +94,6 @@ function composedLooked(composed: C.CaseComposed): Looked {
     text,
     document: composed.document ?? document,
     isNew: asked.as === null,
+    at: asked.at,
   };
 }

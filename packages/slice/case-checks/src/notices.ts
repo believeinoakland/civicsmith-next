@@ -230,6 +230,11 @@ const NOTICES: { readonly [N in C.CaseNotice["notice"]]: (noticing: Noticing) =>
         { finding: asQuestion(finding), conflict: candidate as never, stated: says, unseen, readInPart, acknowledged },
       ];
     }),
+  // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+  conflicts_not_looked_for: ({ now: { pins } }) => {
+    const findings = pins.findings.flatMap(({ question, role }) => (role === null ? [asQuestion(question)] : []));
+    return findings.length === 0 ? [] : [{ findings }];
+  },
   own_side_found_wrong: foundWrong,
   // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
   look_again: (noticing) =>

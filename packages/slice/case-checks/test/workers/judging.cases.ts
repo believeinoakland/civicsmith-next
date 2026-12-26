@@ -2,10 +2,13 @@
 // judged again, says what moved since and nothing else.
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import { nameDraft } from "@civicsmith/slice-case-drafts";
 import { readyEvidence } from "@civicsmith/slice-case-evidence";
 import { declareBar } from "@civicsmith/slice-project-stances";
 import { drawCaseId } from "@civicsmith/slice-publication";
+import { acknowledgeStatement, draftFor } from "@civicsmith/slice-review-copies";
 import { createEntity } from "@civicsmith/substrate-entities";
+import { holdPortion } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { placed, published } from "@civicsmith/world/editions";
@@ -14,9 +17,11 @@ import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { conflict } from "@civicsmith/world/slice-contradiction";
 import { publicationOf } from "@civicsmith/world/slice-publication";
+import { caseDraftsOf, reviewCopiesOf } from "@civicsmith/world-drafts";
 import * as C from "../../contract.ts";
-import { composed, drafted, finding, judged, kept, wants, worded } from "./support.ts";
-import { slotsOf, world } from "./world.ts";
+import type { State } from "../../src/state.ts";
+import { composed, drafted, finding, judged, kept, normOf, wants, worded, written } from "./support.ts";
+import { checksOf, slotsOf, world } from "./world.ts";
 
 const MINUTES = "Item 7. The Board approved the lease.\n\nNo vote was taken.";
 const codes = (one: C.CaseJudged) => one.faults.map(({ check }) => check);
@@ -136,6 +141,37 @@ export const Cases = casesObject({
       );
     },
 
+  // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
+  "a member's word on their own matter is taken too of a draft that was named for its edition, and whose statement was read":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const question = await finding(w, [document]);
+      const draft = await drafted(w, [question], [document]);
+      const { left_out } = worded(question);
+      await written(w, draft, { left_out });
+      const read = async () => value(draftFor(reviewCopiesOf(w), await w.as("ann"), TIPS, draft));
+      const { draft: whole } = await read();
+      const statement = whole.parts.left_out.stamp as string;
+      await w.done("bo", acknowledgeStatement, { project: TIPS, draft, statement, words: "I read what is left out." });
+      const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
+      const { seen } = await read();
+      const ctx = await w.as("ann");
+      const drafts = caseDraftsOf(w);
+      value(
+        (checksOf(w) as unknown as State).transact(ctx, TIPS, (tx) =>
+          nameDraft(drafts, tx, ctx, TIPS, whole.draft, seen, as),
+        ),
+      );
+      (w.here.projects.get(TIPS) ?? assert.fail("no project")).ownMatter = true;
+      const made = await composed(w, draft, { as });
+      const want = made.wants.find((one) => one.want === "own_matter_stated");
+      if (want?.want !== "own_matter_stated") assert.fail("it is not wanted");
+      const act = { project: TIPS, draft, shown: want.shown as string, of: { ownMatter: true } } as const;
+      await w.done("ann", C.acknowledgeForCase, act);
+      assert.deepEqual(wants(await composed(w, draft, { as })), []);
+    },
+
   // canon:0pq0q9 — The check covers every place a case names someone
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   "a person the case names without a basis is told to its owners by name, and so is where it tells what a copy covers":
@@ -157,6 +193,21 @@ export const Cases = casesObject({
       ]);
       const people = [{ key: "a", name: "Dana Ruiz", basis: "act", cites: [{ to: "finding", question }] }];
       assert.deepEqual(await found({ ...says, title: "Dana Ruiz and the lease", people }), []);
+
+      // What a standard says of a person is its own, as what any document says is where a leg quotes it.
+      const { document: code, norm } = await normOf(
+        w,
+        {},
+        "Pier Code 7.\n\nDana Ruiz inspects every pier.\n\nIn force.",
+      );
+      const passage = { document: code, extent: paragraph(1) };
+      await w.done("ann", holdPortion, { norm, path: "1.01.2", passage, requires: [] } as never);
+      const target = { kind: "standard", norm, portion: "1.01.2" };
+      const measured = await finding(w, [{ target } as never]);
+      const made = await composed(w, await drafted(w, [measured], [code]), {}, "ann", worded(measured));
+      assert.match(made.text ?? wants(made).join(", "), /Dana Ruiz/);
+      const { faults } = await judged(w, made);
+      assert.ok(!faults.some(({ check }) => check === "person_without_basis"));
     },
 
   // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason

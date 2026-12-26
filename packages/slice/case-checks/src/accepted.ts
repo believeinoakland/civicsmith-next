@@ -9,7 +9,7 @@ import { isObject } from "./values.ts";
 const isExpunged = (words: unknown): boolean => isObject(words) && "expungedBy" in words;
 /** Another team's finding as the case states it, `null` where no acceptance of it is in force. A gap that nobody has
  *  put into words yet, or whose words were expunged, is wanted of whoever accepted it (`at`: the leg that rests on it,
- *  `null` for a determination's). */
+ *  `null` for a determination's, of which none is stated then). */
 // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
 export async function acceptedStated(
   making: Making,
@@ -54,5 +54,9 @@ export async function acceptedStated(
   }
   if (!isUnsaid) return stated;
   if (at !== null) making.want({ want: "acceptance_words", finding: at.question as never, leg: at.leg });
+  else {
+    making.want({ want: "acceptance_words", accepted: finding });
+    making.unread("determinations");
+  }
   return null;
 }

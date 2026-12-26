@@ -236,6 +236,60 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a case is void once a person it names is known, or it is a member's own matter, and not by what was so before it":
+    async (state, env) => {
+      const w = world(state, env);
+      await BRINGS.lens_changed(w, undefined as never);
+      await w.pass(SECOND);
+      const { of } = await prepared(w);
+      const causes = (one: C.CaseKept = of) => {
+        const look = moved(w, one);
+        return [look.causes, look.untold, look.expunged];
+      };
+      assert.deepEqual(causes(), [[], false, false]);
+      // From a position that is held no more the feed of declared biases begins again.
+      const pins = of.pins as unknown as { readonly heads: { readonly feeds: object } };
+      const heads = { ...pins.heads, feeds: { ...pins.heads.feeds, lens: "a position purged since" } };
+      assert.deepEqual(causes({ ...of, pins: { ...pins, heads } as never }), [[], false, false]);
+
+      place(w).ownMatter = true;
+      assert.deepEqual(causes(), [["check_fails"], false, false]);
+      place(w).ownMatter = false;
+      slotsOf(w).gone = true;
+      assert.deepEqual(causes(), [[], false, true]);
+      slotsOf(w).gone = false;
+      await w.done("ann", createEntity, { kind: "person", label: "Harbor Board", aliases: [] });
+      assert.deepEqual(causes(), [["check_fails"], false, false]);
+    },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "a document deleted from the edition before voids no next edition that does without it": async (state, env) => {
+    const w = world(state, env);
+    const { document, bytes } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+    const other = await capture(w, "https://port.example.gov/agenda", "Item 7. The lease.");
+    const question = await finding(w, [{ document, place: paragraph(0) }]);
+    const papers = [
+      { document, bytes },
+      { document: other.document, bytes: other.bytes },
+    ] as const;
+    const first = await published(w, { project: TIPS, question, papers });
+    await w.pass(SECOND);
+    const draft = await drafted(w, [question], [document], { of: first.case });
+    await w.pass(SECOND);
+    const words = { ...worded(question), what_changed: worded(question).says };
+    const made = await composed(w, draft, { as: { case: first.case, edition: 2 } as never }, "ann", words);
+    const of = kept(made);
+    assert.deepEqual(moved(w, of).causes, []);
+    const deletion = {
+      ...{ kind: "document_deletion", shelf: "listed", material: sha256(other.bytes) },
+      ...{ ground: { is: "unlawful_to_hold" }, reason: "It names a child." },
+    } as const;
+    await placed(w, first, deletion as never, null);
+    assert.deepEqual(moved(w, of).causes, []);
+  },
+
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date

@@ -30,6 +30,12 @@ export type MaterialPin = {
   /** Whether the case tells of who gave it, names them or withholds them: a change of that is a cause. */
   readonly tells: boolean;
 };
+/** What tells whose legs share an origin where no mark can: each document the case reaches with its capture, and a mark
+ *  over who issued each and every line between bodies. */
+export type Grounds = {
+  readonly documents: readonly { readonly document: string; readonly capture: Sha256Hex }[];
+  readonly mark: Sha256Hex;
+};
 export type Pins = {
   readonly form: 1;
   /** The form of the text and the checks it was judged by: another program's case is void. */
@@ -41,6 +47,8 @@ export type Pins = {
   readonly heads: Heads;
   readonly stands: readonly (readonly [string, string])[];
   readonly findings: readonly FindingPin[];
+  /** `null` where each finding has a mark of its own. */
+  readonly grounds: Grounds | null;
   readonly materials: readonly MaterialPin[];
   readonly sides: readonly SideHeld[];
   /** The conflicts that bear on the case, each with its finding, by which acknowledgment the case states it, what it
@@ -87,6 +95,7 @@ export type Pins = {
   /** The readers' comments it carries, and the grants by which it names a reader, of a comment or an acknowledgment. */
   readonly comments: readonly string[];
   readonly grants: readonly string[];
+  readonly acts: readonly string[];
   readonly determinations: readonly string[];
   readonly carried: readonly string[];
   /** What the case leaves out, which its owners alone are told (`CaseNotice`): how many events of its timeline; the

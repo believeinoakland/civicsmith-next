@@ -5,7 +5,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { sql } from "@civicsmith/kernel-store";
-import { draftHeld } from "@civicsmith/slice-case-drafts";
+import { draftHeld, draftNaming } from "@civicsmith/slice-case-drafts";
 import { type AsShown, CASE_PREPARATION_TEXT_MAX } from "@civicsmith/slice-case-evidence";
 import { draftFor } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
@@ -58,10 +58,13 @@ async function standsAs(
   for (const opens of of.kind === "own_matter" ? (["closed", "public"] as const) : (["closed"] as const)) {
     const read = draftFor(state.given.copies, ctx, project as Id<string>, draft);
     if (!read.ok) return null;
+    // A draft of a new case prepared before is named for an edition already, by which who read its statement is told.
+    const { draft: whole } = read.value;
+    const as = editionOf(whole) ?? draftNaming(state.given.caseDrafts, whole.project, whole.draft)?.as ?? null;
     const made = await composeCase(state as unknown as C.Checking, ctx, {
-      draft: read.value.draft,
+      draft: whole,
       opens,
-      as: editionOf(read.value.draft),
+      as,
       attested: null,
       at: state.instant(),
     });

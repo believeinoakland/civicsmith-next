@@ -2,7 +2,7 @@
 // goes by what the case keeps of what it rests on (`pins.ts`): the feeds from where they stood, each thing's mark, and
 // how what no feed tells stands now. Each movement is found as the check that it voids, with the cause: the table's own
 // (`checked.ts`), which `VOIDED` holds every one to.
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { CASE_FORMAT, type CaseDocument, CHECKS_VERSION, readCaseDocument } from "@civicsmith/slice-case-document";
 import { draftHeld } from "@civicsmith/slice-case-drafts";
@@ -14,10 +14,11 @@ import { standingMark } from "@civicsmith/substrate-analysis";
 import { tiesMark } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { FORESEEN_VOIDS } from "./checked.ts";
-import { counselIn, type Found, peopleMoved, saidGone } from "./checks.ts";
+import { counselIn, type Found, OF_THE_TEXT, peopleMoved, saidGone } from "./checks.ts";
 import { ruleKey, sideKey } from "./conflicts.ts";
 import { type EntryOf, type FeedName, type Heads, type Kept, lastAct, readOn, slotMoved } from "./feeds.ts";
 import { foresee } from "./foreseen.ts";
+import { groundsMark } from "./grounds.ts";
 import { type Pins, pinsOf } from "./pins.ts";
 import { maySeeAll } from "./seen.ts";
 import { acknowledgedAct } from "./standing.ts";
@@ -36,6 +37,8 @@ export type Looked = Pick<C.CaseKept, "draft" | "opens" | "evidencePins"> & {
   readonly text: string | null;
   readonly document: CaseDocument;
   readonly isNew: boolean;
+  /** When it was prepared. */
+  readonly at: Instant;
 };
 export type Look = {
   readonly movements: readonly Movement[];
@@ -43,6 +46,8 @@ export type Look = {
   readonly untold: boolean;
   readonly expunged: boolean;
   readonly mark: C.MovedMark;
+  /** What the published record would refuse it for that voids nothing, and is `untold`. */
+  readonly refused: readonly Found[];
 };
 /** How far everything was dealt with: each feed's position, and each mark that the case couldn't be given as it was
  *  composed, or that couldn't be told since, as it stood then. */
@@ -55,6 +60,7 @@ const markOf = (mark: C.MovedMark | null): Mark | null => {
 /** One look, and what it finds. */
 class Looking {
   readonly movements: Movement[] = [];
+  readonly refused: Found[] = [];
   readonly findings = new Set<string>();
   readonly marks: Record<string, string | null> = {};
   untold = false;
@@ -175,7 +181,9 @@ const TOLD: Told = {
   bindings: (looking, { pins }, { norms }) => {
     if (norms.some((norm) => pins.norms.includes(norm))) looking.move("standard_misstated", "standard_changed");
   },
-  lens: (looking, { pins, draft }, entry) => {
+  // From a position that was purged the feed begins again, and tells of acts that the case was composed after.
+  lens: (looking, { pins, draft, at }, entry) => {
+    if (Date.parse(entry.at) < Math.floor(Date.parse(at) / 1000) * 1000) return;
     const isHere =
       "project" in entry
         ? entry.project === null || entry.project === draft.project
@@ -186,7 +194,7 @@ const TOLD: Told = {
     const { pins, document } = of;
     const isStated = (edition: number) =>
       pins.editions.some((one) => one.case === entry.case && one.edition === edition);
-    if (entry.happened === "withdrawn" || entry.happened === "document_deleted") {
+    if (entry.happened === "withdrawn") {
       if (isStated(entry.edition)) looking.move("edition_misstated", "edition_overtaken");
     } else if (entry.happened === "published") {
       const isOwn = entry.case === (pins.case ?? document.case);
@@ -205,7 +213,8 @@ const TOLD: Told = {
         }
       }
     }
-    // That an entry was placed, a link added or an archive written moves no edition.
+    // That a document was deleted from an edition, an entry placed, a link added or an archive written moves none: a
+    // case is judged by its own documents.
   },
   evidence: (looking, { pins, draft }, { draft: on, did, material }) => {
     if (on !== draft.draft) return;
@@ -268,13 +277,13 @@ export const LAPSED: Readonly<Record<EvidenceLapsed, readonly [Checked, C.MovedC
 };
 
 /** Whether a thing's mark is the one the case was composed from. Where the case was given none, it is held to the mark
- *  it had when the case was last dealt with; and where none can be told, that is told until it was dealt with so. */
+ *  it had when the case was last dealt with; and where none can be told now, that is told at every look. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 function markStands(looking: Looking, after: Mark | null, key: string, pinned: string | null, now: string | null) {
   looking.marks[key] = now;
-  const isDealtWith = after !== null && Object.hasOwn(after.marks, key);
-  const was = pinned ?? (isDealtWith ? (after.marks[key] ?? null) : null);
+  const was = pinned ?? after?.marks[key] ?? null;
   if (was !== null && now !== null) return was === now;
-  if (!(isDealtWith && (after.marks[key] ?? null) === now)) looking.untold = true;
+  looking.untold = true;
   return true;
 }
 const ACKNOWLEDGED_AS = {
@@ -304,6 +313,55 @@ function acknowledgedMoved(looking: Looking, state: State, { pins, draft }: Look
   }
 }
 
+type OfSlots = Pick<Heads, "outward_acts" | "determinations">;
+/** Reads both slots on from where they stood. One that can't tell from there, or at all, is told of as untold. */
+function slotsMoved(looking: Looking, state: State, { pins, draft }: Looked, from: OfSlots): OfSlots {
+  const { project } = draft;
+  const asked = {
+    draft: draft.draft,
+    case: pins.case as Id<"CASE"> | null,
+    findings: pins.findings.flatMap(({ question, role }) => (role === null ? [] : [question as QuestionId])),
+  };
+  const told = (was: string | null, moved: (after: string | null) => C.SlotMoved, onMove: () => void) => {
+    const one = slotMoved(() => moved(was));
+    if (one === null || was === null) looking.untold = true;
+    else {
+      if (one.moved) onMove();
+      looking.expunged ||= one.expunged;
+    }
+    return one?.next ?? was;
+  };
+  return {
+    outward_acts: told(
+      from.outward_acts,
+      (was) => state.outwardActs?.movedAfter(project, asked, was) ?? null,
+      () => looking.move("actions_misstated", "actions_changed"),
+    ),
+    determinations: told(
+      from.determinations,
+      (was) => state.determinations?.movedAfter(project, asked, was) ?? null,
+      () => looking.move("determination_misstated", "determination_changed"),
+    ),
+  };
+}
+
+/** The feeds that tell of something removed for good. */
+const REMOVING = ["stances", "questions", "imports", "documents_gone", "observations", "rows"] as const;
+/** Whether something that a copy of a draft states or quotes was removed for good since it was composed; `null` where
+ *  that can't be told. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export function goneSince(state: State, of: Pick<Looked, "draft" | "opens" | "evidencePins" | "pins" | "at">) {
+  const document = { materials: [] } as unknown as CaseDocument;
+  const looked: Looked = { ...of, document, text: null, isNew: false };
+  const looking = new Looking(of.pins, document);
+  const { heads } = of.pins;
+  for (const feed of REMOVING) readFeed(looking, state, looked, feed, heads.feeds[feed]);
+  slotsMoved(looking, state, looked, heads);
+  acknowledgedMoved(looking, state, looked, heads.acknowledged);
+  if (looking.ask(() => saidGone(state, of.draft.project, of.pins), false)) return true;
+  return looking.expunged || (looking.untold ? null : false);
+}
+
 /** What of a case has moved, over every feed, mark and state it rests on. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look {
@@ -318,40 +376,28 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
     (Object.keys(TOLD) as FeedName[]).map((feed) => [feed, readFeed(looking, state, of, feed, from.feeds[feed])]),
   ) as Heads["feeds"];
 
-  const asked = {
-    draft: draft.draft,
-    case: pins.case as Id<"CASE"> | null,
-    findings: pins.findings.flatMap(({ question, role }) => (role === null ? [] : [question as QuestionId])),
-  };
-  /** A slot that can't tell from where it stood, or at all, is told of as untold. */
-  const slotTold = (was: string | null, moved: (after: string | null) => C.SlotMoved, onMove: () => void) => {
-    const told = slotMoved(() => moved(was));
-    if (told === null || was === null) looking.untold = true;
-    else if (told.moved) onMove();
-    return told?.next ?? was;
-  };
-  const outward = slotTold(
-    from.outward_acts,
-    (was) => state.outwardActs?.movedAfter(project, asked, was) ?? null,
-    () => looking.move("actions_misstated", "actions_changed"),
-  );
-  const determined = slotTold(
-    from.determinations,
-    (was) => state.determinations?.movedAfter(project, asked, was) ?? null,
-    () => looking.move("determination_misstated", "determination_changed"),
-  );
+  const slots = slotsMoved(looking, state, of, from);
   const acknowledged = lastAct(state, project, draft.draft);
   acknowledgedMoved(looking, state, of, from.acknowledged);
 
   // By the act or the mark.
   const stands = new Map(pins.stands.map(([question, version]) => [question as Id<string>, version]));
   for (const { question, version, origins } of pins.findings) {
+    // No mark could be made of this one: what it turns on is asked of the whole case, below.
+    if (origins === null) continue;
     const now = looking.ask(
       () => originsMark(given.reading, { question: question as QuestionId, version, stands }),
       null,
     );
     if (!markStands(looking, after, `origins ${question}`, origins, now))
       looking.moveOf("independence_misstated", "check_fails", question);
+  }
+  if (pins.grounds !== null) {
+    const { documents, mark } = pins.grounds;
+    const now = looking.ask(() => groundsMark(state, documents), null);
+    // That something they turn on changed may have changed nothing: only judging the case again tells.
+    looking.untold ||= now === null || now !== (after?.marks.grounds ?? mark);
+    looking.marks.grounds = now;
   }
   for (const { calculation, mark } of pins.calculations) {
     const now = looking.ask(() => standingMark(given.analysis, calculation as Id<"CALC">), null);
@@ -378,6 +424,13 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
     for (const found of peopleMoved(pins.people, people, document))
       looking.move("person_without_basis", "check_fails", found);
   }
+  // The names the record holds of a person may be kept since, and so may that this is a member's own matter.
+  const judging = { state, ctx: given.whole(), project, document };
+  for (const found of looking.ask(() => OF_THE_TEXT.person_without_basis(judging), []))
+    looking.move("person_without_basis", "check_fails", found);
+  const isSaid = pins.acknowledged.some((act) => acknowledgedAct(state, project, act)?.kind === "own_matter");
+  if (!isSaid && looking.ask(() => given.ownMatter(project), false))
+    looking.move("person_without_basis", "check_fails");
   if (looking.ask(() => saidGone(state, project, pins), false)) {
     looking.expunged = true;
     looking.move("material_not_in_use", "material_removed");
@@ -389,8 +442,10 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
   if (foreseen?.unread != null) looking.move(null, "check_fails");
   for (const refused of foreseen?.refused ?? []) {
     const cause = refused.why === undefined ? null : FORESEEN_VOIDS[refused.why];
-    if (cause === null) looking.untold = true;
-    else looking.move("not_publishable", cause, refused);
+    if (cause === null) {
+      looking.untold = true;
+      looking.refused.push(refused);
+    } else looking.move("not_publishable", cause, refused);
   }
   // Last, what may be told of a source; whoever asks in a member's session asks it once more in that.
   const still = looking.ask(() => evidenceStill(given.evidencing, null, draft, of.evidencePins), null);
@@ -402,7 +457,7 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
 
   const mark: Mark = {
     form: 1,
-    heads: { feeds, outward_acts: outward, determinations: determined, acknowledged },
+    heads: { feeds, ...slots, acknowledged },
     marks: looking.marks,
   };
   return {
@@ -411,6 +466,7 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
     untold: looking.untold,
     expunged: looking.expunged,
     mark: asJson(mark) as C.MovedMark,
+    refused: looking.refused,
   };
 }
 /** Reads a feed on from a position; one that throws is told as untold, and is read from there again. */
@@ -424,10 +480,10 @@ function readFeed<F extends FeedName>(looking: Looking, state: State, of: Looked
 
 /** A prepared case as it is looked at, or `null` where it was prepared for a form or by checks that this program writes
  *  no more. */
-export function lookedOf({ draft, text, opens, pins: kept, evidencePins }: C.CaseKept): Looked | null {
+export function lookedOf({ draft, text, opens, pins: kept, evidencePins, at }: C.CaseKept): Looked | null {
   const [pins, read] = [pinsOf(kept), readCaseDocument(text)];
   if (pins === null || !read.ok || pins.format !== CASE_FORMAT || pins.checks !== CHECKS_VERSION) return null;
-  return { draft, opens, evidencePins, pins, text, document: read.value, isNew: false };
+  return { draft, opens, evidencePins, pins, text, document: read.value, isNew: false, at };
 }
 export const movedOf = ({ movements, findings, untold, expunged, mark }: Look): C.CaseMoved => ({
   causes: [...new Set(movements.map(({ cause }) => cause))],
