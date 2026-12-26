@@ -184,6 +184,8 @@ export type Slots = {
   moved: { outward: number; determined: number };
   /** Whether what a slot gave was removed for good. */
   gone: boolean;
+  /** What each determination and outcome rests on. */
+  restsOn: ReturnType<C.DeterminationsForCases["restsOn"]>[number];
   /** Whether nobody may be told of what the slots give. */
   hides: boolean;
   /** What the package that keeps outcomes was told is published, and whether it can be told at all. */
@@ -209,6 +211,7 @@ export const slotsOf = starter(
     determined: NOTHING_DETERMINED,
     moved: { outward: 0, determined: 0 },
     gone: false,
+    restsOn: [],
     hides: false,
     published: [],
     isAway: false,
@@ -293,6 +296,7 @@ export const checksOf = starter("slice-case-checks", (w) => {
     C.registerDeterminations(checking, {
       read: async () => slots.determined,
       sees: seen,
+      restsOn: (_project, named) => named.map(() => slots.restsOn),
       published: (project, carried, as) => {
         if (slots.isAway) throw new Error("it can't be told");
         slots.published.push([project, carried, as]);

@@ -82,7 +82,7 @@ import type {
   Randomness,
   Transaction,
 } from "@civicsmith/kernel-store";
-import type { Axis, Bar, FrozenStrength } from "@civicsmith/slice-basis";
+import type { Axis, Bar, FrozenStrength, LegTarget } from "@civicsmith/slice-basis";
 import type { Bias, DebtStands } from "@civicsmith/slice-bias";
 import type {
   CaseDetermination,
@@ -1231,7 +1231,7 @@ export const caseWasPublished: (
   pins: CasePins,
 ) => void = caseWasPublishedImpl;
 
-/** Takes the handle and a project, tells `slice/determinations` of every outcome of a published edition it hasn't been
+/** Takes the handle and a project, tells `slice/success-records` of every outcome of a published edition it hasn't been
  *  told of (`published` of `DeterminationsForCases`), and returns whether none is left. `slice/case-preparation` calls
  *  it right after the commit that closed the case, and its consumer again until none is left. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -1315,7 +1315,7 @@ export const acknowledgedAfter: (
 
 // ---- the slots higher packages fill ----
 
-// `slice/action-dates` fills the first of these and `slice/determinations` the second. Until each has, no case is
+// `slice/action-dates` fills the first of these and `slice/success-records` the second. Until each has, no case is
 // prepared: the parts it would give can't be read, and are wanted as such.
 
 /** What `slice/action-dates` says of a project's outward acts for its case: each act the case's record of actions is to
@@ -1388,6 +1388,7 @@ export type StatedInCase = {
   readonly credit: (member: Actor) => Credit;
   readonly moment: (at: Instant) => CaseMoment;
 };
+type DeterminedNamed = { readonly determination: Id<string> } | { readonly carried: string };
 /** What the package that keeps determinations gives a case.
  *  - `read` takes the call's context, a project, the case being made, `null` for one with no edition yet, its findings
  *    and how the case states things, and answers in the case document's own form: every determination of the project
@@ -1401,10 +1402,11 @@ export type StatedInCase = {
  *    and it stays carried until an edition states it. It answers `null` where it cannot be read, and says in `unseen`
  *    whether it left out any that the call may not see, which is wanted of the owner as any part out of their sight is.
  *    It is a promise, since what it states of another team's finding is one.
- *  - `sees` answers at once whether a call, or, for `null`, a reader outside the team, may be told of each
- *    determination, or outcome by the act that carried it, with all that it rests on.
+ *  - `sees` answers at once whether a call may be told of each determination, or outcome by the act that carried it,
+ *    with all that it rests on; and `restsOn`, what that is, whoever may see it: each document, and anything else as a
+ *    leg names it; `null` where not all can be told. By that the composer judges whether a reader outside may be.
  *  - `published` takes a project, outcomes it gave as stated and the edition that states them, after which they wait
- *    for none. It is called once the closing of the case is committed, since `slice/determinations` lives in another
+ *    for none. It is called once the closing of the case is committed, since `slice/success-records` lives in another
  *    scope, and again until it returned. A second call changes nothing.
  *  - `movedAfter` tells, after a position of its own, whether anything `read` would give of a case has changed, though
  *    it was changed back, and the position to ask from next; `null` where that can't be told, when no case is told as
@@ -1435,11 +1437,11 @@ export type DeterminationsForCases = {
     readonly drafted: readonly MachineDraft[];
     readonly unseen: boolean;
   } | null>;
-  readonly sees: (
-    ctx: CallContext | null,
+  readonly sees: (ctx: CallContext, project: Id<string>, named: readonly DeterminedNamed[]) => readonly boolean[];
+  readonly restsOn: (
     project: Id<string>,
-    named: readonly ({ readonly determination: Id<string> } | { readonly carried: string })[],
-  ) => readonly boolean[];
+    named: readonly DeterminedNamed[],
+  ) => readonly (readonly ({ readonly document: Id<string> } | Exclude<LegTarget, { kind: "content" }>)[] | null)[];
   readonly published: (project: Id<string>, carried: readonly string[], as: EditionRef) => void;
   readonly movedAfter: (
     project: Id<string>,
@@ -1449,7 +1451,7 @@ export type DeterminationsForCases = {
 };
 /** What determinations give is already registered. */
 export type DeterminationsRegistered = "determinations_registered";
-/** Takes the handle and what `slice/determinations` gives, and registers it; there is one. Until it is, what the team
+/** Takes the handle and what `slice/success-records` gives, and registers it; there is one. Until it is, what the team
  *  determined cannot be read, so no case is prepared: one that left a determination out in silence might not be
  *  whole. */
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently

@@ -449,6 +449,7 @@ import {
   stepTimeline,
 } from "@civicsmith/slice-steps";
 import {
+  determinationsForCases,
   SUCCESS_RECORDS_PACKAGE,
   SUCCESS_RECORDS_TEAM_TEXTS,
   SUCCESS_RECORDS_TYPES,
@@ -2080,7 +2081,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       team,
     }),
   );
-  // Until the packages that keep a team's outward acts and its determinations are here, there are none of either.
+  // This build has no `slice/action-dates`, so no act is recorded of which a case could be silent.
+  // canon:8ghvb1 — Undetermined is a first-class answer
   const unmoved = () => ({ moved: false, expunged: false, next: "0" });
   const unseen = (_ctx: unknown, _project: unknown, named: readonly unknown[]) => named.map(() => false);
   kept(
@@ -2090,17 +2092,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       movedAfter: unmoved,
     }),
   );
-  kept(
-    registerDeterminations(checking, {
-      read: async () => ({
-        ...{ determinations: [], outcomes: [], undetermined: [], ended: [], waiting: [], carried: [], drafted: [] },
-        unseen: false,
-      }),
-      sees: unseen,
-      published: () => undefined,
-      movedAfter: unmoved,
-    }),
-  );
+  kept(registerDeterminations(checking, determinationsForCases(successes)));
   const guides = kept(
     startGuides({
       ...holds(GUIDES_PACKAGE),

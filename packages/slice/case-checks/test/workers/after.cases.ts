@@ -1,6 +1,7 @@
 // What follows a case: the acknowledgments and outcomes of one that was published, a reason removed for good, what a
 // copy put back keeps, what a review copy may still show and its sentences cite, and what a published case owes.
 import assert from "node:assert/strict";
+import { recordGiver } from "@civicsmith/intake-sources";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { sql, transact } from "@civicsmith/kernel-store";
@@ -13,8 +14,9 @@ import { readQuestion } from "@civicsmith/slice-question-reading";
 import { declareTable } from "@civicsmith/substrate-datasets";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { rebuilt } from "@civicsmith/workers-test/copies";
-import { DAY, SECOND, TIPS, value, type World } from "@civicsmith/world";
-import { capture } from "@civicsmith/world/intake-capture";
+import { DAY, DUES, SECOND, TIPS, value, type World } from "@civicsmith/world";
+import { arrivedAt, bring, capture, limit } from "@civicsmith/world/intake-capture";
+import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { keyOf } from "@civicsmith/world/keys";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { conflict } from "@civicsmith/world/slice-contradiction";
@@ -193,6 +195,54 @@ export const Cases = casesObject({
     assert.equal(composer.stands(drawn.rests), false);
     assert.deepEqual(composer.mayShow(project, cites), [false, false, false, true, false, false]);
   },
+
+  // canon:fef1ad — The outside reviewer
+  // canon:877fx6 — Consent is obtained for any source identity a case would reveal
+  "a sentence on a determination or an outcome is shown outside while what that rests on may go outside, and is covered else":
+    async (state, env) => {
+      const w = world(state, env);
+      const composer = composerOf(checksOf(w) as unknown as State);
+      const slots = slotsOf(w);
+      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const question = await finding(w, [{ document, place: paragraph(0) }]);
+      const draft = await drafted(w, [question], [document]);
+      slots.determined = { ...NOTHING_DETERMINED, carried: ["ACT-one"] };
+      const drawn = value(await composer.compose(await w.as("ann"), (await composed(w, draft)).asked.draft));
+      const cites = [
+        { to: "determination", determination: "DTM-one" },
+        { to: "outcome", carried: "ACT-one" },
+      ] as unknown as readonly DraftCite[];
+      const shown = () => [composer.mayShow(project, cites), composer.stands(drawn.rests)];
+      const calculation = "CALC-2026-aaaaaaaaaaaaaaaa" as Id<"CALC">;
+      const inquiry = { kind: "inquiry", inquiry: question as Id<"INQ"> } as const;
+      slots.restsOn = [{ document: document as Id<string> }, inquiry];
+      assert.deepEqual(shown(), [[true, true], true]);
+      slots.restsOn = [inquiry, { kind: "calculation", calculation }];
+      assert.deepEqual(shown(), [[false, false], false], "one thing that can't be told is enough");
+      slots.restsOn = null;
+      assert.deepEqual(shown(), [[false, false], false]);
+
+      const { document: letter } = await bring(w, "The clerk's letter.");
+      const arrived = arrivedAt(w, letter);
+      await w.done("ann", recordGiver, {
+        document: letter,
+        arrived,
+        giver: "no_one",
+        reason: "It lay on the counter.",
+      });
+      slots.restsOn = [{ document: letter as Id<string> }];
+      assert.deepEqual(shown(), [[true, true], true]);
+      await limit(w, letter, [DUES]);
+      assert.deepEqual(shown(), [[false, false], false]);
+
+      // The case states a document whose source may not be named, and withholds the source; a sentence isn't shown.
+      const { document: given } = await bring(w, "The lease was approved.\n\nNobody voted.");
+      await givenBySomeone(w, given);
+      const its = await drafted(w, [await finding(w, [given])], [given]);
+      slots.restsOn = [{ document: given as Id<string> }];
+      const again = value(await composer.compose(await w.as("ann"), (await composed(w, its)).asked.draft));
+      assert.deepEqual([composer.mayShow(project, cites), composer.stands(again.rests)], [[false, false], true]);
+    },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   "a copy stands no more, and shows no finding by another account of it, once the claim it states was removed for good":

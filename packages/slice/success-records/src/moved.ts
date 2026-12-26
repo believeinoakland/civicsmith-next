@@ -1,6 +1,7 @@
 // Whether anything a case is given may have changed since a position: by what happened here and beneath since, though it
 // was undone, and by how everything stands now, though nobody noted it yet. A position holds how far each feed was read,
-// and a mark of how things stood.
+// a mark of how things stood, and the determinations a case was given, since one that another took the place of is still
+// what a case prepared before says.
 //
 // | It is told of | By |
 // |---|---|
@@ -27,7 +28,7 @@ import { type QuestionId, type QuestionPosition, questionsChangedAfter } from "@
 import { type ProjectPosition, projectChangedAfter } from "@civicsmith/slice-project-stances";
 import { type Carried, carriedHeld, evidenceOf, waitingFor } from "./outcomes.ts";
 import { restsNow, showsOtherwise } from "./own-acts.ts";
-import type { State } from "./state.ts";
+import type { Happened, State } from "./state.ts";
 import { replacedBy } from "./successes.ts";
 import { FEED } from "./tables.ts";
 import { writtenIn } from "./words.ts";
@@ -42,19 +43,25 @@ type Position = {
   readonly questions: number | null;
   readonly project: number | null;
   readonly stood: string;
+  /** Each determination it was given, at any time. */
+  readonly given: readonly string[];
 };
 /** Everything a case was given before any position: nothing. */
 const markOf = (stands: readonly unknown[]): string => sha256(JSON.stringify(stands));
-const START: Position = { here: null, determinations: null, questions: null, project: null, stood: markOf([]) };
-const written = ({ here, determinations, questions, project, stood }: Position): string =>
-  JSON.stringify([here, determinations, questions, project, stood]);
+const START: Position = {
+  ...{ here: null, determinations: null, questions: null, project: null },
+  ...{ stood: markOf([]), given: [] },
+};
+const written = ({ here, determinations, questions, project, stood, given }: Position): string =>
+  JSON.stringify([here, determinations, questions, project, stood, given]);
 function positionIn(text: string): Position | null {
   try {
-    const [here, determinations, questions, project, stood, ...more] = JSON.parse(text) as unknown[];
+    const [here, determinations, questions, project, stood, given, ...more] = JSON.parse(text) as unknown[];
     const places = [here, determinations, questions, project];
     const isPlace = (one: unknown) => one === null || Number.isSafeInteger(one);
-    if (more.length > 0 || typeof stood !== "string" || !places.every(isPlace)) return null;
-    return { here, determinations, questions, project, stood } as Position;
+    const isGiven = Array.isArray(given) && given.every((one) => typeof one === "string");
+    if (more.length > 0 || typeof stood !== "string" || !isGiven || !places.every(isPlace)) return null;
+    return { here, determinations, questions, project, stood, given } as Position;
   } catch {
     return null;
   }
@@ -74,6 +81,8 @@ function readOn<T, P extends number>(
   }
 }
 const PAGE = 500;
+/** That the words an outcome was carried in were removed for good. */
+const EXPUNGED: Happened = "carried_expunged";
 
 /** Whether what an outcome is of rests on a held finding. */
 const isOnHeld = (state: State, { of }: Carried): boolean =>
@@ -141,7 +150,7 @@ export function movedSince(state: State, project: Id<string>, of: MovedOf, after
   const { stood, told, breaches, questions } = now;
   const here = readOn(from.here, (last) => {
     const rows = state.rows(
-      sql`SELECT position, what, case_id FROM ${FEED} WHERE project = ${project} AND position > ${last ?? 0} ORDER BY position LIMIT ${PAGE}`,
+      sql`SELECT position, did, what, case_id FROM ${FEED} WHERE project = ${project} AND position > ${last ?? 0} ORDER BY position LIMIT ${PAGE}`,
     );
     return { found: rows, next: rows.length === 0 ? last : Number(rows.at(-1)?.position) };
   });
@@ -161,9 +170,18 @@ export function movedSince(state: State, project: Id<string>, of: MovedOf, after
     const one = carriedHeld(state, carried);
     return one !== null && !isOnHeld(state, one);
   };
+  const carried = here.found.filter(
+    ({ what, case_id }) => of.case !== null && case_id === of.case && isTold(String(what)),
+  );
+  const given = new Set([...from.given, ...told]);
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  const expunged =
+    carried.some(({ did }) => did === EXPUNGED) ||
+    judged.found.some(({ determination, did }) => did === "expunged" && given.has(determination));
   const moved =
     stood !== from.stood ||
-    here.found.some(({ what, case_id }) => of.case !== null && case_id === of.case && isTold(String(what))) ||
+    expunged ||
+    carried.length > 0 ||
     judged.found.some(
       ({ determination, did }) =>
         (TELLS.has(did) && told.has(determination)) || (did === "cure_moved" && breaches.has(determination)),
@@ -176,6 +194,7 @@ export function movedSince(state: State, project: Id<string>, of: MovedOf, after
     questions: asked.next,
     project: answered.next,
     stood,
+    given: [...given],
   };
-  return { moved, next: written(next) };
+  return { moved, expunged, next: written(next) };
 }
