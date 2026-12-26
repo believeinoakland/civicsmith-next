@@ -95,6 +95,12 @@
     },
     {
       "path": "../review-copies"
+    },
+    {
+      "path": "../action-dates"
+    },
+    {
+      "path": "../litigation-holds"
     }
   ]
 }
