@@ -28,9 +28,10 @@ const started = starter("intake-acquisition", (w) => {
     randomness: w.randomness,
   });
   value(registerTextReader(tiesOf(w), textReader(family.text)));
-  // `slice/find`'s index stands in here as one that keeps nothing, since nothing is read without one.
+  // Where the test doesn't start `slice/find`, its index stands in here as one that keeps nothing, since nothing is read
+  // without one.
   const nothing = (): void => undefined;
-  value(registerTextIndex(family.text, { take: nothing, drop: nothing, current: nothing }));
+  if (!w.finds) value(registerTextIndex(family.text, { take: nothing, drop: nothing, current: nothing }));
   return family;
 });
 /** What was read of a document. It isn't named `textOf`, which is an op of acquisition. */

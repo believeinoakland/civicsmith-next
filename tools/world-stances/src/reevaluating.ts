@@ -9,7 +9,7 @@ import { IMPORT_KEEPING_PACKAGE, startImportKeeping } from "@civicsmith/slice-im
 import { REEVALUATION_ITEMS, REEVALUATION_PACKAGE, startReevaluation } from "@civicsmith/slice-reevaluation";
 import type { Renditions } from "@civicsmith/slice-renditions";
 import { STEP_WORK, STEPS_ITEMS, STEPS_PACKAGE, startSteps } from "@civicsmith/slice-steps";
-import { at, starter, value } from "@civicsmith/world";
+import { at, starter, value, type World } from "@civicsmith/world";
 import { attestingOf } from "@civicsmith/world/intake-attestations";
 import { capturingOf, gatheringOf, reviewingOf, withholdingOf } from "@civicsmith/world/intake-capture";
 import { safetyOf } from "@civicsmith/world/intake-file-safety";
@@ -25,7 +25,8 @@ import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 
-export const reevaluatingOf = starter("slice-reevaluation", (w) => {
+/** What each package here is given of the world, beside its own holds. */
+function givenOf(w: World) {
   const { authority, clock, randomness, demandKinds, demandKnown, jurisdiction, team } = w;
   const { contribute, position, owners, hidden, counselMatter, activeMember, joined, fence } = authority;
   const own = (of: PackageDeclaration, types: readonly BundleType[] = []) => {
@@ -54,6 +55,24 @@ export const reevaluatingOf = starter("slice-reevaluation", (w) => {
     today: () => at(clock.now()).slice(0, 10),
     whole: w.whole,
   };
+  return { gives, own };
+}
+
+/** The steps, whose handle the packages above take as well. */
+export const stepsOf = starter("slice-steps", (w) => {
+  const { gives, own } = givenOf(w);
+  return value(
+    startSteps({
+      ...gives,
+      ...own(STEPS_PACKAGE),
+      work: w.holds(STEPS_PACKAGE).work([STEP_WORK]),
+      items: w.holds(STEPS_PACKAGE).items(STEPS_ITEMS),
+    }),
+  );
+});
+
+export const reevaluatingOf = starter("slice-reevaluation", (w) => {
+  const { gives, own } = givenOf(w);
   const docket = value(
     startDocket({
       ...gives,
@@ -82,14 +101,7 @@ export const reevaluatingOf = starter("slice-reevaluation", (w) => {
       writing,
     }),
   );
-  const steps = value(
-    startSteps({
-      ...gives,
-      ...own(STEPS_PACKAGE),
-      work: w.holds(STEPS_PACKAGE).work([STEP_WORK]),
-      items: w.holds(STEPS_PACKAGE).items(STEPS_ITEMS),
-    }),
-  );
+  const steps = stepsOf(w);
   return value(
     startReevaluation({
       ...gives,

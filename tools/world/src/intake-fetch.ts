@@ -48,7 +48,7 @@ const started = starter("intake-fetch", (w) => {
     value(registerMandateReader(fetching, kind, (ctx, act) => mandates.get(kind)?.(ctx, act) ?? null));
     value(registerActReader(provenance, kind, () => true));
   }
-  value(registerUnattendedGate(fetching, () => true));
+  if (!w.standsBehind) value(registerUnattendedGate(fetching, () => true));
   return { fetching, pages, ownBrowser, mandates };
 });
 export const fetchingOf = (w: World) => started(w).fetching;
