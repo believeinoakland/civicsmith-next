@@ -184,7 +184,7 @@ export const Cases = casesObject({
     // canon:va61b6 — A hypothesis is never edited in place; revising and withdrawing are appended
     const next = { ...stated({ statement: said("Somebody else was paid.") }), hypothesis: id, reason: said("Anew.") };
     w.clock.advance(1000);
-    await w.done("ann", reviseHypothesis, { ...next, was: left.hypothesis.statement.act });
+    await w.done("ann", reviseHypothesis, { ...next, was: null });
     assert.equal((await read(w, "ann", id)).hypothesis.statement.words, "Somebody else was paid.");
   },
 
