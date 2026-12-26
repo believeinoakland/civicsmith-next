@@ -127,17 +127,21 @@ export const registerProjectReader: (
 ) => Outcome<true, ProjectReaderRegistered> = registerProjectReaderImpl;
 
 /** Answers the id of every project there is, hidden and closed ones included. Read at each use, never kept by the
- *  record, and only to find what cites a bundle for a caller whose sight is every project; a narrower sight names its
- *  own. No answer shows an id it gave, nor their count, to a caller of a narrower sight. */
+ *  record, and for two things only: to find what cites a bundle for a caller whose sight is every project, a narrower
+ *  sight naming its own; and to find which project holds a bundle, for `focusOf`, which has no caller and whose answer
+ *  is shown to no member. No answer shows an id it gave, nor their count, to a caller of a narrower sight. */
 // canon:gse9ge — Retirement is refused while a live edge cites the item
+// canon:6v3f9w — Nothing named in a litigation hold is purged
 // canon:m3nb22 — A count is a disclosure
 export type EveryProjectReader = () => readonly Id<string>[];
 
 /** Takes the record kernel and the reader of every project the package that keeps the projects offers, and registers
  *  it; there is one. Called once by the composition root, at startup. Where a package of the projects' scope is bound
- *  and none is registered, or it fails, whatever needs it throws and writes nothing: a retirement, a gated deletion
- *  and the audit of a retired bundle, for a caller whose sight is every project. */
+ *  and none is registered, or it fails, a retirement, a gated deletion and the audit of a retired bundle, for a caller
+ *  whose sight is every project, throw and write nothing; and `focusOf`, where it must look in the projects, refuses
+ *  with `focus_unknown`. */
 // canon:gse9ge — Retirement is refused while a live edge cites the item
+// canon:6v3f9w — Nothing named in a litigation hold is purged
 export const registerEveryProjectReader: (
   record: RecordKernel,
   reader: EveryProjectReader,
@@ -493,9 +497,11 @@ export type ExpungedEntry = {
 
 // ---- focus ----
 
-/** The owner cannot say now which projects the bundle belongs to: its reader refused, threw or gave no answer of
- *  the shape promised; or the bundle's type is no longer held. Asked again, it may be said. Never read as naming none:
- *  a litigation hold's check then answers that it cannot tell, and nothing is purged. */
+/** Which projects the bundle belongs to cannot be said now: its owner's reader refused, threw or gave no answer of the
+ *  shape promised; the bundle's type is no longer held; or no team-wide scope holds it and the projects could not be
+ *  read, so that it may be held in one of them or nowhere. Asked again, it may be said, but not while the program runs
+ *  where no reader of every project is registered (`registerEveryProjectReader`). Never read as naming none: a
+ *  litigation hold's check then answers that it cannot tell, and nothing is purged. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 export type FocusUnknown = "focus_unknown";
 /** The owner of the bundle's type registered no focus reader, so no later asking answers either while the program runs.
