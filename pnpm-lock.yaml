@@ -825,6 +825,9 @@ importers:
       '@civicsmith/slice-case-judging':
         specifier: workspace:*
         version: link:../../slice/case-judging
+      '@civicsmith/slice-case-signing':
+        specifier: workspace:*
+        version: link:../../slice/case-signing
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../../slice/citing
@@ -1081,9 +1084,6 @@ importers:
       '@civicsmith/slice-case-preparation':
         specifier: workspace:*
         version: link:../../slice/case-preparation
-      '@civicsmith/slice-case-signing':
-        specifier: workspace:*
-        version: link:../../slice/case-signing
       '@civicsmith/slice-docket':
         specifier: workspace:*
         version: link:../../slice/docket

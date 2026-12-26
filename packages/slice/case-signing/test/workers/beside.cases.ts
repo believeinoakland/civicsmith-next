@@ -1,5 +1,6 @@
 // What stands beside the act: askings, what was judged of a project's thinking, what is held to be linked, and who is told.
 import assert from "node:assert/strict";
+import * as store from "@civicsmith/kernel-store";
 import { setDraftAside, startDraft, takeUpDraft } from "@civicsmith/slice-case-drafts";
 import type { DividedFrom } from "@civicsmith/slice-case-facts";
 import { divideQuestion } from "@civicsmith/slice-citing";
@@ -8,6 +9,7 @@ import { gate, tellsOfSource } from "@civicsmith/slice-project-stances";
 import { publishedEdition } from "@civicsmith/slice-publication";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
 import { DUES, member, project, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { cited, opened } from "@civicsmith/world/slice-inquiry";
@@ -18,7 +20,7 @@ import { fileNow, moveFile, moveFilesOf, oweFiles } from "../../src/files.ts";
 import { type FileEvent, type FileState, State } from "../../src/state.ts";
 import type { Case } from "./stand-in/case-preparation.ts";
 import { filesOf, named, papersOf, prepared, signed, toSign, WAITS } from "./support.ts";
-import { signingOf, world } from "./world.ts";
+import { preparingOf, signingOf, world } from "./world.ts";
 
 const SOURCE = { a: "a".repeat(64) as never, b: "b".repeat(64) as never };
 const told = async (w: World, who: Who, its: Case, things: readonly string[]) =>
@@ -337,4 +339,33 @@ export const Cases = casesObject({
         assert.equal(fileNow(its, of, digest)?.state ?? "gone", to[event] ?? from, `${from}, ${event}`);
       }
   },
+
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "in a copy put back what was cleared of a project's thinking is judged again, and what tells of a source still does":
+    async (state, env) => {
+      const w = world(state, env);
+      const its = await prepared(w, { over: { opens: "team" } });
+      assert.deepEqual(await judges(w, its, { "st-1": false, "st-2": true }), ["tells_of_none", "tells"]);
+      await signed(w, its);
+      assert.equal(isKept(w, "st-1"), false);
+      const taken = takeCopy(store as never, state, w.store, C.CASE_SIGNING_PACKAGE.name);
+      const { cases } = preparingOf(w);
+      await state.storage.deleteAll();
+      const again = world(state, env);
+      await again.ready();
+      putBack(store as never, again.store, C.CASE_SIGNING_PACKAGE.name, taken);
+      for (const [preparation, one] of cases) preparingOf(again).cases.set(preparation, one);
+      rebuilt(C.caseSigningRebuild(signingOf(again)));
+      const stands = await told(again, "ann", its, ["st-1", "st-2"]);
+      assert.deepEqual(
+        stands.map((one) => [one.stands, one.last?.by]),
+        [
+          ["not_judged", "ann"],
+          ["tells", "ann"],
+        ],
+      );
+      assert.deepEqual(await judges(again, its, { "st-1": false }), ["tells_of_none"]);
+      assert.equal(isKept(again, "st-1"), false);
+    },
 });

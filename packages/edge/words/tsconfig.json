@@ -211,6 +211,9 @@
       "path": "../../slice/case-judging"
     },
     {
+      "path": "../../slice/case-signing"
+    },
+    {
       "path": "../../slice/citing"
     },
     {

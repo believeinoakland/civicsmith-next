@@ -586,6 +586,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "intake/file-safety",
     "slice/case-drafts",
     "slice/case-evidence",
+    "slice/case-signing",
     "slice/contradiction",
     "slice/docket",
     "slice/find",

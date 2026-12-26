@@ -409,6 +409,14 @@ export const ACTS = {
     "Choose the case this belongs to",
     "The draft becomes a next edition of that case, or a new one. Its readers lose their link.",
   ],
+  ask_to_sign: [
+    "Ask an owner to sign",
+    "The project's owners are asked to prepare this draft's case and sign it. You can take it back.",
+  ],
+  judge_thinking: [
+    "Save what tells of a source",
+    "What you say tells of no withheld source can be read wherever the project's thinking is opened. The rest stays back. You can judge again.",
+  ],
   start_case_draft: ["Start a draft", "A new draft begins. Nothing is published."],
   take_up_case_draft: ["Take this draft up again", "It goes on as it was. Nobody outside is invited to it."],
   take_up_drafting: ["Take this up", "The part is yours from now on."],
@@ -1117,6 +1125,14 @@ export const ACTS = {
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
 // canon:a7gkpc — What an act does is protected where the act is signed, terminal, irreversible or outward, since it is the warning before the act
 export const WARNED_ACTS = {
+  sign_case: [
+    "Sign and publish",
+    "Your signature stands on this edition, its findings and its evidence for good, and everybody can read it from now on. It can never be taken back: a correction is a new edition.",
+  ],
+  go_on_publishing: [
+    "Go on publishing",
+    "The rest of the files of the case you signed are carried, and once all are, everybody can read it for good. It can never be taken back: a correction is a new edition.",
+  ],
   declare_expertise: [
     "Declare this expertise",
     "Members see it beside your name from now on, and questions about it may come to you. You can't take it back.",

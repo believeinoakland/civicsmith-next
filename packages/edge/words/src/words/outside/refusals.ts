@@ -383,4 +383,11 @@ export const REFUSED_WORDS = {
   "refusal.fact.chosen": "Chosen",
   "refusal.fact.more": "More such figures, not named here",
   "refusal.fact.cause": "What moved, by its own id",
+  // What stands in the way of a case.
+  "refusal.fact.check": "Check that fails",
+  "refusal.fact.want": "Still needed",
+  "refusal.fact.finding": "Finding",
+  "refusal.fact.account": "Which signed account of it, in order",
+  "refusal.fact.case": "Case",
+  "refusal.fact.entry": "Entry of the case's docket",
 } as const;

@@ -132,6 +132,7 @@ import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
 import { caseDraftsLastChangeWhat } from "./slice-case-drafts.ts";
 import { caseEvidence } from "./slice-case-evidence.ts";
+import { caseSigning, caseSigningStoppedBy } from "./slice-case-signing.ts";
 import { citing, citingLegInIn, citingNarrowerPartBecause } from "./slice-citing.ts";
 import { content, contentUnmet } from "./slice-content.ts";
 import {
@@ -460,6 +461,8 @@ export const VOCABULARIES = {
   "publication.edition-refusal": publicationEditionRefusal,
   "case-drafts.last-change.what": caseDraftsLastChangeWhat,
   "case-evidence": caseEvidence,
+  "case-signing": caseSigning,
+  "case-signing.stopped-by": caseSigningStoppedBy,
   renditions,
   "renditions.carried.is": renditionsCarriedIs,
   "renditions.photo-copy-stands.is": renditionsPhotoCopyStandsIs,
