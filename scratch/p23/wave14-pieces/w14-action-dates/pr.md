@@ -16,6 +16,8 @@ BEFORE IT IS OPENED: take out this head (three lines); take out what has landed 
 - `slice/network`: a week in which a member only recorded a letter, or stated or settled a date of an action, is counted (`mdtadz`). `app/plane` gives it both feeds; a line names its place in the feed and no action.
 - `app/plane` starts it and hands on its readers; `edge/words` has its words; `ui/find` can mark an action.
 
+- Proposes a rule's date only for the bodies it is for (`flb2-foia.md`, "Must act"): none where the rule is for others, and where that can't be told, that it can't, with no day.
+
 ## How it was checked
 
 Its cases run over the real packages beneath. A blind check read it against its contract and found fifteen faults, all real and all mended, each with a test but one: how seldom the consumer looks again at a date that can move isn't tested, since the tests' world doesn't show the alarm. `pnpm check` of `slice/action-dates`, `slice/action` and `edge/words` passed; so did that of `slice/network` and `app/plane` after the last change; `slice/plans` and `slice/escalation` type-check.
@@ -24,6 +26,7 @@ Its cases run over the real packages beneath. A blind check read it against its 
 
 - `slice/action-dates` `OutwardActSource` -> `slice/escalation`: `escalationActs` gives each act as `{ action, act }`, with the escalation's id, and answers `sees`. Its code is on claude/six-escalation.
 - `slice/action-dates` `beforeStarting` -> none: `countedFrom` gains `starts`, what the day named is the start of. No screen asks it yet.
+- `slice/action-dates` `ClockProposed`, `beforeStarting`, `deadlinesFile` -> none: `due` may be a `DueUntold`, and the kind is a `KindOffered`; no screen asks them yet.
 - `slice/action-dates` `ACTION_DATES_ITEMS` -> none: `DateWorkedOutCode` is new, and `edge/words` has its words here.
 - `slice/action-dates` `ActionDatesStart`, `ActionProposal`, `ClockProposed`, `outwardActs` -> none: met in `app/plane` and `edge/words` here. `anchor` of `ClockProposed` may be `null`.
 - `slice/action-dates` `takeReminder`, `clocksProposed`, `ActionDatesConsumer`, `BasisMalformed`, `ReplyFollower`, `registerReplyFollower` -> none: comments alone.
@@ -31,11 +34,10 @@ Its cases run over the real packages beneath. A blind check read it against its 
 
 ## Technical decisions (harvest map §6)
 
-**slice/action-dates, as it is built** (a session, under Bob's delegation, items 208 and 243). (a) A rule's time is counted from the letters it is about: an answer from each request, the decision of an appeal from each letter asking to reconsider. Where that can't be told, the member names the start. *Reading.* (b) A day a date was met is held to the day of the place it is due in. (c) A date that an event, a closure or a calendar may move is looked at once a day until its passing is told, then ever more seldom. *Tradeoff:* a date brought back to life may be told late; each reading is right at once. (d) Whether a case's record of actions moved is `null`, "can't be told", where two changes of a risk, or of the profile, may have undone each other. *Tradeoff:* the case reads undetermined until it is checked again. (e) What a proposal held goes as it is taken up; that it was made, and by whom, stays. *Tradeoff:* the machine's words before a member's edit can't be read again. (f) An act is cited from a draft by its action, so a draft can't point to the first of two letters of one action. (g) `takeReminder` keeps a reminder only for a member who joined the action's project; else the plan keeps its own. (h) `deadlinesFile` writes its own sentences, since a file is no screen.
+**slice/action-dates, as it is built** (a session, under Bob's delegation, items 208 and 243). (a) A rule's time is counted from the letters it is about: an answer from each request, the decision of an appeal from each letter asking to reconsider. Where that can't be told, the member names the start. *Reading.* (b) A day a date was met is held to the day of the place it is due in. (c) A date that an event, a closure or a calendar may move is looked at once a day until its passing is told, then ever more seldom. *Tradeoff:* a date brought back to life may be told late; each reading is right at once. (d) Whether a case's record of actions moved is `null`, "can't be told", where two changes of a risk, or of the profile, may have undone each other. *Tradeoff:* the case reads undetermined until it is checked again. (e) What a proposal held goes as it is taken up; that it was made, and by whom, stays. *Tradeoff:* the machine's words before a member's edit can't be read again. (f) An act is cited from a draft by its action, so a draft can't point to the first of two letters of one action. (g) `takeReminder` keeps a reminder only for a member who joined the action's project; else the plan keeps its own. (h) `deadlinesFile` writes its own sentences, since a file is no screen. (i) A rule that can't be told to be for the office stands in the list with that reason, so that a member who knows may state its date; what a member stated isn't judged by it again.
 
 ## Left open
 
-- The Oakland profile applies the federal deadlines to `records_request`, whose `laws` leave out the Freedom of Information Act; so `slice/action` refuses the stage `reconsideration` there, and the date of a federal appeal is undetermined until a member states it. A line of `found/jurisdictions`, not of this package.
 - `openRequestsFor` waits for `slice/case-signing`, `registerReplyFollower` for `slice/plan-replies`.
 - The rest is on [the unit's page](docs/engineering/slices/port/owed/w14-action-dates.md).
 

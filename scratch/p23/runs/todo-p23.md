@@ -38,3 +38,16 @@
 - 19:30 land-fl23-a again: 914 (ci failed) and 915 (conflict) hold nobody (rule now in later.md).
 - 19:35 the rule on what holds a unit back is in rule-land.txt, which start.py, land.py and pieces-on.py add to every landing.
 - 19:40 main fails slice/follow-readings 'more than a firing's work' until 918 (claude/sm-b2-host) is in: after it, merge main into any PR that failed on it.
+- 19:48 919 = sm-23-a, auto-merge OFF: dd0cb2a6d (mends after the check) is being read by another; then merged.sh 919 n6ks9bw8x,nkt1v63kk.
+- 19:52 904's Must act done: action-keeping 88765c3f7 (main at 912 in), action 7e2ee3f21, action-dates f2c1e07f2 (found/jurisdictions copied). ACCEPTED: an unknown federal office is still offered what holds for every body the law binds, with level null said. A reader is over 5c130d5e8, d67f88323, ddcb6831b, 9debeb0f0, f2c1e07f2. Then LAND action-keeping (Arch: next), action.
+- OWED by six-filings before it lands (after fl23-d): src/blanks.ts:279-286,368 (City portal in a County request; not_recorded in a federal one), src/basis.ts:131,146 goesToVenue false for a federal request, lines.ts:55, outgoing.ts:74.
+- 19:58 ARCH #16 = session_018BhceetqmC1yjDNhG3iEyb (verified in ARCH-HANDOFF.md), took over; next free item 912, it gives numbers. 918 on main: merge main into any branch whose ci failed on follow-readings.
+- 20:05 919's late read: L1-L3 small, the reader mends them on sm-23-a; the coordinator reads that commit; then merged.sh 919 n6ks9bw8x,nkt1v63kk.
+- 20:08 Arch #16: DON'T take claude/sm-b2-x into M yet (four points being mended; Arch writes). 914 landed. action-dates waits only for nxbavn8mg.
+- 20:12 the read of the FOIA commits: K1-K4 (action-keeping), D1-D5 (action-dates), in foia/read.md; the writer mends them, action-keeping FIRST; the reader reads the mends; then action-keeping lands.
+- 20:20 919: d05b9c70d read by the coordinator, sound; merged.sh runs. Next start, when room: M.
+- 20:22 X stands (ca9b404f6): M takes it in place of J; closes nmsnp2n9k.
+- 20:28 STARTED small-p22-m (M).
+- 20:35 fl23-d DONE: six-filings at fb3be57e3 (12 found, mended). HOLDS ITS LANDING: nesz30c95 (intake/withholding: unit g, STARTED small-p23-g, from main) and n4fh9ga3g (slice/action). After g and action-dates are on main: UNIT H on claude/six-filings: merge main; call g's item from filings-expunged; slice/action says it on the entry; the County/federal fixes (blanks.ts, basis.ts, lines.ts, outgoing.ts); one BLIND CHECK over fb3be57e3 and all of that; then it lands.
+- 20:45 action-keeping READY at 57c7f542a, all read. FIRST in the next free place: python3 land.py wave14-pieces-2-action-keeping w14-action-keeping land; then merged.sh with n5w9a03y0,nt86ycmd0,nt33ek19d.
+- 20:50 919 MERGED. Arch had given nesz30c95 to Port B #2: told Arch that it is built here (sm-23-g). n43xr942b (slice/case-judging: a document's access is held to those of the named standards that are NOT free; let be where each named is free; 919 mended only a duty's case) must be mended on claude/sm-23-e before it lands. n4fh9ga3g with unit H.

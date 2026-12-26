@@ -6,17 +6,17 @@ Repairs in `slice/case-checks` after its first landing, and a leg on a connectio
 - **A name counts where it is written as the record writes it.** "may grant" no longer holds a case back for May Grant; two to twelve such words are told to the owner by a new notice, `name_in_small_letters`. Names are also looked for in what the team itself says of a document. A shorter name within a longer one that is borne out, and a name that several people have, no longer hold the case.
 - **A leg on a duty met or a power used can be told.** `connectionBehind` of `slice/case-evidence` is the one place that answers what stands behind a derived connection: its ends, who says so, the documents that hold it, and what stands in no document. `reachOf` goes by it, and so does the case. One that the record derives no more is wanted as `cited_again`.
 - **What was withdrawn, canceled or taken back is said so,** on an occurrence too, and a prepared case is void once a connection or an occurrence it states reads otherwise.
-- **A standard that is sold and stands behind a duty or a power is quoted and not carried,** as one that a leg names is.
+- **A standard that is sold and stands behind a duty or a power is quoted and not carried,** as one that a leg names is. Where one document holds that standard and another that a leg names, `slice/case-judging` no longer refuses the case for the two being had differently.
 - An owner is no longer given the id of a question they may not see; a late disclosure of a workbook that differed can be told; of one finding everything in the way is told; and a falsifier removed for good isn't said never to have been stated.
 - The words for all of this are in `edge/words`. `app/plane` gives `slice/case-evidence` what it now takes.
 
 ## How it was checked
 
-With `main` at 494d4f159 merged in (16d6247ff), `pnpm check` passed for `slice/case-checks`, `slice/case-evidence`, `slice/case-preparation`, `app/plane` and `edge/words`. What `main` gained since (916) is documents and `tools/build-cache`, which this branch doesn't touch; it merges without a conflict. `canon package-keys --check --since origin/main` says the key lists are right. `ci` runs the rest.
+With `main` at 18266739b merged in (d1edaacda), `pnpm typecheck` passed for everything, and `pnpm check` for `slice/case-checks` and `slice/case-judging`, as committed in d05b9c70d. `pnpm check` passed for `slice/case-evidence`, `slice/case-preparation`, `app/plane` and `edge/words` before that merge (16d6247ff), and wasn't run for them again. `canon package-keys --check --since origin/main` says the key lists are right. `ci` runs the rest.
 
-A blind reader found nine points (V1 to V8, A1). All are settled: V5 in the contract and the notice's words, the others in code or comments, V1, V2, V3, V4, V6 and V7 each with a case that shows it. **No separate session has read those mends** (dd0cb2a6d).
+A blind reader found nine points (V1 to V8, A1). All are settled: V5 in the contract and the notice's words, the others in code or comments, V1, V2, V3, V4, V6 and V7 each with a case that shows it. A separate session then read those mends (dd0cb2a6d, ad05c52a4) and found nothing told to one who may not see it, nor a member named at another level than they chose. It found three smaller faults and mended them itself (d05b9c70d): a document that holds two standards, had differently, held the case; a name of six words or more that begins and ends in small letters was only told in the notice; and a duty that can't be stated now could have a standard told as misstated that hadn't changed. The first has a case that shows it. **Nobody but its writer has read d05b9c70d.**
 
-No test shows: a leg on a power used (`used_in`), which goes the way of a duty met; that `conflicts_not_looked_for` leaves out a question the caller may not see; three of the four new places where names are looked for (how a source knows, what shows a document genuine, why it was released); a late disclosure after a workbook differed; a long name with a capital at one end only; and how long looking for names takes on a very large case.
+No test shows: the second and third of those; that `conflicts_not_looked_for` leaves out a question the caller may not see; three of the four new places where names are looked for (how a source knows, what shows a document genuine, why it was released); a late disclosure after a workbook differed; a long name with small letters at an end; and how long looking for names takes on a very large case.
 
 ## Contract changes, and who must act
 
@@ -25,6 +25,7 @@ Nobody else must act. `canon merged --dry-run` says that the merge would raise n
 - `slice/case-evidence` `CaseEvidenceStart` takes `time`, `money`, `dimensions` and `bindingOf`: `app/plane` gives them, and so does the tests' world of `slice/case-preparation`, both here.
 - `slice/case-evidence` `connectionBehind`, `ConnectionBehind`, `ConnectionUnderived`, `ConnectionUnseen` and `ConnectionUnread` are new, and `reachOf` says that a leg on what the record gives no more is no unread part. `slice/case-checks` alone goes by them.
 - `slice/case-checks` `CaseNotice` has `name_in_small_letters`, and `CHECKED` has `finding_moved` told by `pinned` too: `edge/words` alone reads them, and is in step.
+- `slice/case-judging` `DocumentCheck`: `material_not_presentable` finds less, as said above, and its code stays. `edge/words`, `slice/case-checks`, `slice/review-copies` and `tool/case-checker` go by the code or run the check, and nobody must act.
 - Comments alone: `CaseFault` (when a name counts), `Wanted` (`falsifier_stated`, `cited_again`), `MoveTold`, and `tellOutcomes`, `DeterminationsForCases` and `registerDeterminations`, which name `slice/success-records` now. Nobody must act.
 - `caseStates`, on which `nkt1v63kk` asked who must act: nobody. It promises what it did.
 

@@ -1,5 +1,13 @@
 # slice/action: whole and ready, waits to land after claude/w14-action-keeping (branch claude/w14-action, pushed at 3e6c3576)
 
+## 26 December 2026, after 912: pushed at 7e2ee3f21
+- claude/w14-action-keeping at 88765c3f7 is merged in, and by it main at 912: 9debeb0f0 (one conflict, edge/words test/unmet-types.ts), 7e2ee3f21 (its page alone).
+- ddcb6831b: this package's share of flb2-foia: `KindOffered` in what `actionKinds` and `judgeStated` answer.
+- NOT READ BY ANY CHECKER: 9debeb0f0 (the conflict), ddcb6831b.
+- Passed on that code: `pnpm typecheck`; `pnpm check` of slice/action, edge/words, app/plane; biome ended by itself; package-keys agree. The dry run raises, besides what stands below, `actionKinds` and `judgeStated` on slice/action-dates, which its branch meets.
+
+(What follows is older; where the two differ, the above governs.)
+
 No pull request is open. Its text is pr.md, beside this file. The page: docs/engineering/slices/port/owed/w14-action.md.
 
 DONE on 26 December, by two commits:

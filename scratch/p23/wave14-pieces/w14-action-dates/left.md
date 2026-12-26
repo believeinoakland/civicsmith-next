@@ -1,5 +1,17 @@
 # claude/w14-action-dates: whole, waits to land (pushed at 16dfb332e; no pull request open)
 
+## 26 December 2026, after 912: pushed at f2c1e07f2
+- 904 is here as a copy: c2a5f15e8 holds packages/found/jurisdictions as main has it at 912. Main isn't merged: it conflicts in 9 files (app/plane compose.ts and own.ts; slice/network, 5; slice/success-records src/for-cases.ts; tools/world-drafts src/drafts.ts). The later merge meets the same content of found/jurisdictions.
+- Neither claude/w14-action nor claude/w14-action-keeping is merged. The one commit of each that this part can't be written without is picked: 9965fe766 (5c130d5e8) and 1e21eb581 (ddcb6831b), since a rule's bodies are judged by `forOffice` and a federal appeal by `kindNow`. The later merge meets the same content; the page of w14-action-keeping was left out of the pick.
+- f2c1e07f2: this package's share of flb2-foia.
+- NOT READ BY ANY CHECKER: f2c1e07f2; the picks are the two commits named in the other units' left.md.
+- Passed on that code: `pnpm typecheck`; `pnpm check` of slice/action-dates and edge/words; biome ended by itself; package-keys agree. app/plane is not changed by this and was not checked again.
+- IT WAITS BESIDES FOR the mend of nf5xgbknc (found/civil-time) on main: until then a federal date reads as one day, and a request to the County received on a Saturday is counted by the City's rule. When it is in, see that `uncertain` of src/file.ts says the right reason of a rule with `start_delay` (it reads the rule in the profile; no case shows it).
+- The question for the coordinator at the end below is answered: 904 mended it.
+- The dry run says of found/jurisdictions and slice/case-checks "who must act is not stated": both come of main not being merged here.
+
+(What follows is older; where the two differ, the above governs.)
+
 The pull request's text is pr.md, beside this file. The page: docs/engineering/slices/port/owed/w14-action-dates.md. account.md is the joining's account.
 
 MENDED at 16dfb332e: slice/network counts a week in which a member only recorded a letter, or stated or settled a date (NetworkStart.worked.actions and .dates, given by
