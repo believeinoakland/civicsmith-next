@@ -1,0 +1,15 @@
+# Findings (blind)
+
+V1 defect packages/slice/content/src/making.ts:151 - any place but the whole document whose `read` is `not_read` is refused `place_without_text`; before, only an unread pdf page was. intake/text answers `not_read` for a place that was read and is empty wherever the document misses anything nobody can place, an unread picture included. Probe (check/probe.cases.ts): the empty cell B1 of a docx table in a document that also shows one unread picture is refused with reason `not_read`; the same cell without the picture is accepted. Breaks fq1zhh (the comment above the line cites it).
+
+V2 defect packages/slice/operations/src/judging.ts:259-265 with 294-300 - isTold answers true for any later undetermined copy once anything was flagged, a removal in between notwithstanding. Probe (check/probe2.cases.ts): undetermined copy b flagged, status modified; removal confirmed, status removed; undetermined copy c served again: flagged false and the document still reads `removed` though its source serves a document. writeSource rewrites only a status `unchanged`. Before the change a new copy was flagged and wrote `modified`. Breaks j2vacr and the contract's "What is written on the document".
+
+V3 defect packages/slice/contradiction/src/pairing.ts:272-278 (judging.ts:148 keeps it) - a pair with a side read in part, judged `unrelated` or `precision`, makes the key's report `none_in_conflict` ("These were compared, and none contradicts another."), and `noConflict` stands with no word that it was made on text half read. Probe (check/probe3.cases.ts): unread 1, none "none_in_conflict". Nothing kept with the judgment says so, so once the page is read (a rule side keeps its key) it stands as a judgment of the whole and the pair is not told as to be judged. Breaks the task's (a): nothing is taken for none on text that is missing; 8ghvb1; 6yqdpr.
+
+V4 gap packages/slice/contradiction/src/sight.ts:263 - of a rule's text over one answer's length (`passage_over`) `readInPart` is told `false` though nobody looked, and KeyReport.unread leaves the pair out. Every other refusal, `place_outside` and a picture cited as itself among them, is told as `not_read` with readInPart true, worded "Nobody has read what stands at this place". Breaks SideShown.readInPart and 8ghvb1.
+
+V5 gap packages/slice/contradiction/src/judging.ts:63 - `through`, the words of the passage both sides rest on, is given to whoever judges as "" where nobody read it, and without a mark where it was read in part, while the sides are marked. Breaks (a) and 8ghvb1.
+
+V6 gap packages/ui/find/src/find-in-found.ts:107-108,189 - an item whose number was left out is drawn with blank words, or a label with a hole in it, and nothing on the row says that something was left out: `read.item.facts.leftOut` is never read by any screen. Breaks the task's (c) "what was left out is said", vkn739/8ghvb1.
+
+V7 gap packages/ui/find/src/find-results.ts:175-200 - a cited passage found is shown with "some may stand outside" (wordsWider) but not that more may stand there than was read (readInPart), which ui/document now says wherever it shows such words. 8ghvb1.

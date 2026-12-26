@@ -1,7 +1,0 @@
-node_modules/
-dist/
-# The tier of that name is source.
-!/packages/dist/
-.turbo/
-*.tsbuildinfo
-.wrangler/
