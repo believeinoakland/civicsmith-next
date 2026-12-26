@@ -543,7 +543,16 @@ function recover(
     tell(tx, register, row.row, "period_corrected", at);
   }
   // A row of the other data that the file had, and whose id names another since, is held there again, by what the file
-  // said of it then; where its key came in there since, the row of that key has the file's word.
+  // said of it then. Where its key came in there since, the row of that key has the file's word; but where the key is on
+  // more than one row of either, only one that reads the same has it (`RowId`).
+  const isOnlyOne = other.filter((one) => textOf(one) !== null).length === 1;
+  const cameIn = (text: number): RowRow | undefined => {
+    const held = other.filter((one) => !one.frozen && namedBy(state, one).length === 0);
+    const reads = (one: RowRow): boolean =>
+      (ready.says.get(one.n) ?? []).some((say) => say.text !== null && alike(say.text, text));
+    const free = held.filter((one) => textOf(one) === null);
+    return free.find(reads) ?? (isOnlyOne && held.length === 1 ? free[0] : undefined);
+  };
   for (const row of other) {
     const text = textOf(row);
     const named = namedBy(state, row);
@@ -551,14 +560,13 @@ function recover(
     // What went above has the file's word in these data already.
     if (text === null || last === undefined || named.some(({ n }) => going.some((went) => went.n === n))) continue;
     const inTo = named.find(({ data }) => data === to);
-    const one =
-      inTo ?? other.find((held) => !held.frozen && textOf(held) === null && namedBy(state, held).length === 0) ?? row;
+    const one = inTo ?? cameIn(text) ?? row;
     if (one !== row && textOf(one) !== null) continue;
     settled.add(one.n);
     runIn(tx, sql`UPDATE ${ROW} SET into_row = NULL WHERE n = ${one.n}`);
     if (one !== row && inTo === undefined) runIn(tx, sql`UPDATE ${ROW} SET into_row = ${one.n} WHERE n = ${row.n}`);
     restate(m, one, { ...move(one), finding: one === row ? null : { file, did: "reads", text, isOpen: true } });
-    if (inTo === undefined) tell(tx, register, last.row, "period_corrected", at);
+    if (one.n !== last.n) tell(tx, register, last.row, "period_corrected", at);
   }
   return group.filter((row) => !settled.has(row.n));
 }
