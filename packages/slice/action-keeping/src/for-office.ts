@@ -13,21 +13,24 @@ import { isObject, textOf } from "./values.ts";
 const LEVELS = ["state", "county", "city", "district"] as const satisfies readonly C.OfficeLevel[];
 /** The level of an office's body: by the profile's entry it was made from, else by the entries it is named by, role and
  *  body together, else body alone. A role's title alone tells nothing. `null` where none is found, or some that aren't of
- *  one level. A corrected office is the one it reads as, and what it was made from or named tells nothing. */
+ *  one level. */
 // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
-// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 function levelOf(state: State, office: EntityId | null): C.OfficeLevel | null {
   if (office === null) return null;
   const { entities, organisations, profiles, whole } = state.given;
   const plain = (name: unknown): string => String(name).trim().toLowerCase();
-  const [id, ctx] = [officeReadAs(organisations, office), whole()];
-  const made = seededOffice(organisations, ctx, id)?.rule.entry;
-  const held = entityOf(entities, ctx, id);
-  const names = new Set(held.ok ? [held.value.label, ...held.value.aliases].map(plain) : []);
+  const [ids, ctx] = [[office, officeReadAs(organisations, office)], whole()];
+  const made = new Set(ids.map((id) => seededOffice(organisations, ctx, id)?.rule.entry));
+  const names = new Set(
+    ids.flatMap((id) => {
+      const held = entityOf(entities, ctx, id);
+      return held.ok ? [held.value.label, ...held.value.aliases].map(plain) : [];
+    }),
+  );
   const offices = listOf(profiles().view.counterparties);
   const named =
     [
-      offices.filter(({ role, body }) => made === `counterparties/${role}/${body}`),
+      offices.filter(({ role, body }) => made.has(`counterparties/${role}/${body}`)),
       offices.filter(({ role, body }) => names.has(plain(`${role}, ${body}`))),
       offices.filter(({ body }) => names.has(plain(body))),
     ].find((found) => found.length > 0) ?? [];

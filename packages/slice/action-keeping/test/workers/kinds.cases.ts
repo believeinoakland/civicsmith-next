@@ -1,7 +1,6 @@
 // What is said of a kind of action.
 import assert from "node:assert/strict";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import { correctOffice } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { kindForOffice, kindNow } from "../../contract.ts";
@@ -71,8 +70,7 @@ export const Cases = casesObject({
     // canon:vrby7r — Reconsideration is a stage on the request; mediation, an ethics complaint and a court petition are new linked actions
     // A petition is judged by the body whose records were asked for, and never by the court.
     const court = { name: "Alameda County Superior Court" };
-    const asked = await entity(w, "office", "Controller, Finance Department");
-    const request = await opened(w, asked);
+    const request = await opened(w, await entity(w, "office", "Controller, Finance Department"));
     const petition = await told("records_petition", court.name, request);
     assert.deepEqual(petition, ["city", court, [[state_, null]]]);
     const unknown = "request_unknown";
@@ -82,8 +80,5 @@ export const Cases = casesObject({
       { untold: unknown, named },
       [[state_, unknown]],
     ]);
-    // Corrected, the office asked is the one it really is, and what it was named tells nothing.
-    await w.done("ann", correctOffice, { office: asked, to: await entity(w, "office", ofState) });
-    assert.deepEqual(await told("records_petition", court.name, request), ["state", null, [[state_, null]]]);
   },
 });
