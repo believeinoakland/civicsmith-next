@@ -68,27 +68,36 @@ export const Cases = casesObject({
     },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
   // canon:6v3f9w — Nothing named in a litigation hold is purged
-  "a text kept under a litigation hold goes once words it quotes were removed though the hold stood": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const { draft } = await ready(w);
-    const on = { project: TIPS, draft };
-    const { comment } = await w.done("bo", commentOnDraft, { ...on, on: null, text: "Ask Vera Holt." });
-    await write(w, draft, { comments: [comment] });
-    const { preparation } = await prepare(w, draft);
-    const keeps = () => w.keeps(PACKAGE, "Vera Holt").length > 0;
-    w.here.hold = TIPS;
-    await w.done("ann", C.endHold, { project: TIPS, preparation, reason: "It has to be." });
-    await w.pass(2 * DAY);
-    assert.equal(keeps(), true);
-    const ground = { ground: "unlawful_to_hold" } as const;
-    await w.done("ann", expungeFromDraft, { ...on, places: [{ at: "comment", comment }], ground, reason: "It must." });
-    await w.pass(2 * DAY);
-    assert.equal(keeps(), false);
-  },
+  "a text kept under a litigation hold goes once words it quotes were removed though the hold stood, with no digest left":
+    async (state, env) => {
+      const w = world(state, env);
+      const { draft } = await ready(w);
+      const on = { project: TIPS, draft };
+      const { comment } = await w.done("bo", commentOnDraft, { ...on, on: null, text: "Ask Vera Holt." });
+      await write(w, draft, { comments: [comment] });
+      const { preparation, sha256 } = await prepare(w, draft);
+      const read = value(readCaseDocument((await readBack(w, preparation)).text ?? ""));
+      const digests = [sha256, ...read.materials.flatMap((one) => [one.sha256, one.text])];
+      const keeps = () => w.keeps(PACKAGE, "Vera Holt").length > 0;
+      w.here.hold = TIPS;
+      await w.done("ann", C.endHold, { project: TIPS, preparation, reason: "It has to be." });
+      await w.pass(2 * DAY);
+      assert.equal(keeps(), true);
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", expungeFromDraft, {
+        ...on,
+        places: [{ at: "comment", comment }],
+        ground,
+        reason: "It must.",
+      });
+      await w.pass(2 * DAY);
+      assert.equal(keeps(), false);
+      assert.ok(digests.length > 2);
+      for (const digest of digests) assert.deepEqual(digest === null ? [] : w.keeps(PACKAGE, digest), []);
+      assert.equal((await readBack(w, preparation)).sha256, null);
+    },
 
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   // canon:8ghvb1 — Undetermined is a first-class answer
