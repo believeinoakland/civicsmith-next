@@ -2,7 +2,14 @@
 // source who may be named, a register's row, and one that holds a text not free to publish.
 import assert from "node:assert/strict";
 import { releaseHold, standingHolds } from "@civicsmith/intake-file-safety";
-import { beginUpload, captureAddress, filesInArchive, putUploadPart } from "@civicsmith/intake-gathering";
+import {
+  beginUpload,
+  captureAddress,
+  fileOnItsOwn,
+  filesInArchive,
+  partsOf,
+  putUploadPart,
+} from "@civicsmith/intake-gathering";
 import { heldDocument } from "@civicsmith/intake-review";
 import { recordDisclosure } from "@civicsmith/intake-sources";
 import {
@@ -375,6 +382,38 @@ export const Cases = casesObject({
       assert.deepEqual([now.travels.access, now.travels.citedAs], ["undetermined", now.stated]);
       assert.deepEqual([now.files, now.mayNot], [[], true]);
       assert.notEqual(now.texts, before.texts);
+    },
+
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  "a picture served with a page that a sold standard was declared from may not go whole, whoever asks and though the page is expunged":
+    async (state, env) => {
+      const w = world(state, env);
+      const [at, picture] = ["https://institute.example/pc-7", "https://institute.example/fig-1.png"];
+      pagesOf(w).set(picture, { type: "image/png", body: PIXEL });
+      const words = `<!doctype html><p>Pier Code 7.</p><p>Every pier is inspected.</p><img src="${picture}">`;
+      const weighing = { classification: "fact", criticality: "supporting" } as const;
+      pagesOf(w).set(at, { type: "text/html", body: new TextEncoder().encode(words) });
+      const page = await w.done("ann", captureAddress, {
+        ...{ address: at, page: "as_served", archiveSave: "declined", signIn: null, weighing },
+        purpose: { question: null, project: null },
+      });
+      if (page.outcome !== "captured") assert.fail(page.outcome);
+      await w.settle();
+      const { items } = await w.done("ann", partsOf, { document: page.document, after: null, limit: 9 });
+      const part = items[0]?.held?.capture ?? assert.fail("the picture isn't held");
+      const { document } = await w.done("ann", fileOnItsOwn, { page: page.document, part, weighing });
+      const mayNot = async () => {
+        const [held] = [await w.done("bo", heldDocument, { document })];
+        return [held.servedWith, await heldToPassages(checksOf(w), await w.as("bo"), document)];
+      };
+      assert.deepEqual(await mayNot(), [page.document, false]);
+      await normIn(w, page.document, standard(), 2);
+      assert.deepEqual(await mayNot(), [page.document, true]);
+      const ground = { ground: "confidential" } as const;
+      await w.done("ann", expungeDocument, { document: page.document, ground, reason: "It was given in confidence." });
+      await w.settle();
+      assert.deepEqual(await mayNot(), [null, true]);
     },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent

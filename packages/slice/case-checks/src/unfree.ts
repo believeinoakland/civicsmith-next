@@ -9,6 +9,7 @@ import { heldDocument } from "@civicsmith/intake-review";
 import { passageParts, textsHeld } from "@civicsmith/intake-text";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
+import { materialBehind } from "@civicsmith/slice-case-evidence";
 import type { StandardAccess, Travels } from "@civicsmith/slice-case-facts";
 import { type NormId, normOf, normsByDocument, type TextIn, type TextsRead } from "@civicsmith/substrate-norms";
 import { readStandard, type StandardDetail } from "@civicsmith/substrate-standards";
@@ -266,17 +267,9 @@ async function heldAs({ state, ctx }: Asking, document: string) {
 export const heldToPassages: typeof C.heldToPassages = async (checking, ctx, document) => {
   const state = State.of(checking);
   const asking = { state, ctx };
-  const held = await heldAs(asking, document);
-  if (held === null) return true;
-  const behind: string[] = [];
-  const from = [held];
-  for (let one = from.pop(); one !== undefined; one = from.pop())
-    for (const each of [one.cutFrom, one.servedWith, one.redactedFrom]) {
-      if (each === null || each === document || behind.includes(each)) continue;
-      behind.push(each);
-      const next = await heldAs(asking, each);
-      if (next !== null) from.push(next);
-    }
+  if ((await heldAs(asking, document)) === null) return true;
+  // Whatever stands behind it, whether or not the call may see that or it is held still, as of a case's own documents.
+  const behind = materialBehind(state.given.evidencing, document);
   const reached = { material: document, behind, inside: await filesIn(asking, document), archive: null };
   const standards = standardsIn(state, [reached]);
   return heldToIn(standards, reached).length > 0 || isInsideHeld(standards, reached);

@@ -1249,8 +1249,9 @@ export const caseStates: (checking: Checking, pins: CasePins, documents: readonl
 
 /** Takes the handle, the call's context and a document, and returns whether it may not be published whole: `true` where
  *  it holds the text of a standard not known to be free to publish, or may, in whatever copy; where a file in it does,
- *  if it is an archive, however deep; and where any of that can't be told, as of one the call may not see. For whoever
- *  else publishes a document: a case is held to the same by `composeCase`. It names no standard. */
+ *  if it is an archive, however deep; and where any of that can't be told, as of one the call may not see. Whoever asks,
+ *  it goes by all that stands behind it, and gives no reason. For whoever else publishes a document: a case is held to
+ *  the same by `composeCase`. */
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const heldToPassages: (checking: Checking, ctx: CallContext, document: Id<string>) => Promise<boolean> =
