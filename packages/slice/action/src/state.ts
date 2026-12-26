@@ -8,7 +8,7 @@ import { parseActor, type Row, read, run, type Statement, type Transaction, tran
 import { actionOf, sightOf, writeAction } from "@civicsmith/slice-action-keeping";
 import { gate } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
-import { PRODUCED_BY } from "./name.ts";
+import { PACKAGE_NAME, PRODUCED_BY } from "./name.ts";
 import { idsOf, isObject, must, type Refusal, refuse } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
@@ -119,7 +119,11 @@ export function writes<K extends Codes>(
   if (done.ok) return done;
   if (!(may as readonly string[]).includes(done.code))
     throw new TypeError(`action: a write of ${write.write} was refused (${done.code})`);
-  return done as Refusal<K>;
+  // The words of a code it tells are this package's, whoever's op hands the refusal on.
+  const facts = done.facts?.map((fact) =>
+    "code" in fact && fact.owner === undefined ? { ...fact, owner: PACKAGE_NAME } : fact,
+  );
+  return { ...done, ...(facts === undefined ? {} : { facts }) } as Refusal<K>;
 }
 
 // ---- the team's day ----

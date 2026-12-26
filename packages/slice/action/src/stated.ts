@@ -56,7 +56,8 @@ function stepFor(
   if (asked === null) return accept(null);
   const step = stepOf(state.given.steps, ctx, asked);
   if (!step.ok) return refuse(step.code, { items: [asked as never] });
-  return step.value.state === "planned"
+  // One set aside before anybody started it has nobody who did it.
+  return step.value.state === "planned" || step.value.doer === null
     ? refuse("step_not_started", { items: [step.value.step] })
     : accept(step.value.step);
 }

@@ -391,6 +391,15 @@ export const ITEMS = {
       worked_out_from: "Worked out from the record as it stands now, by what the project's conclusion rests on.",
     },
   },
+  action_basis_moved: {
+    name: "What an action rests on has changed",
+    says: {
+      basis_undetermined:
+        "An action rests on a determination that reads undetermined now. Look at it before anything more is sent.",
+      basis_superseded: "An action rests on a determination, and a later one has taken its place since.",
+      breach_not_found: "An action says that a rule was broken, and a determination it rests on no longer finds that.",
+    },
+  },
   determination_undetermined: {
     name: "A determination to look at again",
     says: {

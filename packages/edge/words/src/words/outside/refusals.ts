@@ -350,7 +350,7 @@ export const REFUSED_WORDS = {
   "refusal.fact.file": "File",
   "refusal.fact.index": "Piece",
   "refusal.fact.state": "How it stands",
-  "refusal.fact.ground": "Set of reasons",
+  "refusal.fact.ground": "Reasons",
   "refusal.fact.side": "Which of the two",
   "refusal.fact.respect": "How they may differ",
   "refusal.fact.words": "Words asked for",

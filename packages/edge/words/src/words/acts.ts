@@ -554,6 +554,32 @@ export const ACTS = {
     "It waits for the case's next edition, where an owner decides. Nothing is published by it.",
   ],
   withdraw_carried: ["Take this back", "It waits for the case no more. You can carry it again."],
+  create_action: ["Start this action", "It is planned, and nothing is sent. Members who can see the project see it."],
+  change_action: ["Change", "What it said before stays in the history."],
+  change_with_reason: ["Change", "What it said before stays in the history, with your reason."],
+  move_action: [
+    "Move this action",
+    "Where it stood stays in the history, with your reason. Its dates stay as they are.",
+  ],
+  record_no_response: [
+    "Record that no reply came",
+    "It is kept as a fact, and says of nobody that they broke a rule. A reply that comes after all is recorded beside it.",
+  ],
+  record_receipt: ["Record when they received it", "It takes the place of what was said of it before."],
+  take_back_entry: [
+    "Say that this was recorded by mistake",
+    "It stays readable and counts for nothing any more. A question or a project opened from it stays.",
+  ],
+  lay_out_reply: ["Set out the reply", "What the reply says of each claim stands as you found it. It rates nothing."],
+  say_not_quotable: ["Say whether it may be quoted", "Their own words that say so are kept beside the reply."],
+  link_arisen: ["Say what came of this reply", "The two are shown together to whoever may see both."],
+  ask_from_action: ["Ask a question about this", "It is opened as a question of the same project, tied to this entry."],
+  mark_reply_pressure: [
+    "Mark this as pressure on the team",
+    "It is listed with the other pressure on your team. The reply stays as it came.",
+  ],
+  record_promise: ["Record a promise", "Everybody who sees the action sees it. It is never published."],
+  end_promise: ["End this promise", "It stays readable, with your reason."],
   determine: [
     "Record a determination",
     "It says, in your name, whether the act kept each rule. It stays in the record, and a later one can take its place.",

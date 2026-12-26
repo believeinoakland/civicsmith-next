@@ -1,6 +1,6 @@
 // What an action states as it is started: judged whole, and as the member who starts it may see it.
 import assert from "node:assert/strict";
-import { planStep, startStep } from "@civicsmith/slice-steps";
+import { planStep, setStepAside, startStep } from "@civicsmith/slice-steps";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, DUES, member, project, TIPS, value } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
@@ -134,5 +134,12 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", createAction, states(office, { forStep })), "step_not_started");
     await w.done("ann", startStep, { step: forStep, takeOver: false });
     assert.equal((await started(w, office, { forStep })).step, forStep);
+    const other = await w.done("ann", planStep, {
+      ...{ work: "Count the boats at the pier.", place: { on: "project", project: TIPS }, project: TIPS },
+      ...{ day: null, apart: [], start: false },
+    });
+    // Set aside before anybody started it, it is still nobody's.
+    await w.done("ann", setStepAside, { step: other.step.step, reason: null });
+    assert.equal(await w.refused("ann", createAction, states(office, { forStep: other.step.step })), "step_not_started");
   },
 });

@@ -7,9 +7,7 @@ import { DUES, TIPS, value } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { actionKinds, changeAction, suggestOffices } from "../../contract.ts";
-import { change, changeFor, move, shown, started, words, world } from "./world.ts";
-
-const code = (done: object) => (done as { readonly code?: string }).code ?? "done";
+import { change, changeFor, code, move, shown, started, words, world } from "./world.ts";
 
 export const Cases = casesObject({
   // canon:343836 — A write over a stale base is never silently applied

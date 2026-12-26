@@ -68,7 +68,6 @@ export function jurisdictionOf(choice: ProfilesReader, stated: TeamZoneReader) {
     },
     demandKinds,
     demandKnown: (kind: string) => demandKinds().includes(kind),
-    actionKinds: () => listed("action_kinds"),
     // canon:hwj2wk — A document's origin system: a member's declaration first, else a host that names one origin; never a per-document table a machine applies
     systemOf: (address: string) => systemOf(jurisdiction(), [address]).origin,
     systemKnown: (system: string) => {
