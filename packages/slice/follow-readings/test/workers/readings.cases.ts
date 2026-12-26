@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { recordSourceStatus } from "@civicsmith/intake-capture";
 import { keepBrowser } from "@civicsmith/intake-fetch";
 import { releaseHold, standingHolds } from "@civicsmith/intake-file-safety";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { transact } from "@civicsmith/kernel-store";
 import type { Found } from "@civicsmith/slice-operations";
 import { pauseFetching, resumeFetching } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -814,5 +816,44 @@ export const Cases = casesObject({
     assert.deepEqual([between?.before, latest?.before, latest?.wrote], [text, between?.document, "modified"]);
     // Once for each version: the one released late is told of too, and the latest was told of before.
     assert.deepEqual([await w.flagged(text), await w.flagged(between?.document ?? "")], [2, 1]);
+  },
+
+  // canon:j2vacr — A detected change or removal sets the source's status and flags everything that cites the document
+  "a change that another package told before flags again only where the source was found otherwise in between": async (
+    state,
+    env,
+  ) => {
+    const w = await begun(state, env);
+    const served = { body: "The register." };
+    w.here.pages.set(addressOf(one), served);
+    w.moves("made", registerOf(one));
+    await w.settle();
+    const document = (await last(w)).document ?? assert.fail();
+    const flags: number[] = [];
+    // The other package's look came with the one made here, and then before the source served the first version again.
+    for (const [bad, before] of [
+      ["The register, amended.", 0],
+      ["The register, amended once more.", 30 * HOUR],
+    ] as const) {
+      w.here.threats.set(sha256(bad), ["Win.Test.EICAR_HDB-1"]);
+      await after(w, served);
+      const waiting = await after(w, { body: bad });
+      const ctx = await w.as("ann");
+      const by = { producedBy: { component: "the-cases", version: "1" } as never, actor: ctx.caller };
+      const found = {
+        by: "slice/operations",
+        served: waiting.document as Id<string>,
+        at: at(Date.parse(waiting.at) - before),
+      };
+      const told = transact(w.aboveStore, by, (tx) =>
+        recordSourceStatus(w.capturing, tx, ctx, document, "modified", undefined, found),
+      );
+      assert.equal(told.ok, true);
+      flags.push(await w.flagged(document));
+      await released(w);
+      assert.equal((await last(w)).wrote, "modified");
+      flags.push(await w.flagged(document));
+    }
+    assert.deepEqual(flags, [1, 1, 2, 3]);
   },
 });
