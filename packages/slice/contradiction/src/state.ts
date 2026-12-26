@@ -89,13 +89,21 @@ export class ContradictionState {
   /** The secret positions are sealed under, drawn where the store holds none, as at the first start and in a copy put
    *  back. */
   secret(): string {
-    const held = () => textOrNull(this.row(sql`SELECT secret FROM ${SECRET} WHERE one = 1`)?.secret);
-    const secret = held();
-    if (secret !== null) return secret;
+    const held = this.secretHeld();
+    if (held !== null) return held;
+    return this.write(null, (tx) => this.secretIn(tx));
+  }
+  /** The same in a transaction that is open, drawn there where none is held. */
+  secretIn(tx: Transaction): string {
+    const held = this.secretHeld();
+    if (held !== null) return held;
     const made = drawn(this.given.randomness);
-    this.write(null, (tx) => runIn(tx, sql`INSERT INTO ${SECRET} (one, secret) VALUES (1, ${made})`));
+    runIn(tx, sql`INSERT INTO ${SECRET} (one, secret) VALUES (1, ${made})`);
     return made;
   }
+  /** The secret, or `null` where none is held yet, and so nothing is kept under one. */
+  readonly secretHeld = (): string | null =>
+    textOrNull(this.row(sql`SELECT secret FROM ${SECRET} WHERE one = 1`)?.secret);
 
   /** How far a feed was read, or another mark of the consumer's stands; `null` at its start. */
   reached(name: string): number | null {

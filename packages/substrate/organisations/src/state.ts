@@ -10,6 +10,7 @@ import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import {
   type Clock,
   type PackageStore,
+  type Randomness,
   type Row,
   read,
   run,
@@ -56,6 +57,7 @@ export class OrgState {
   readonly money: Money;
   readonly jurisdiction: JurisdictionReader;
   readonly cover: CoverReader;
+  readonly randomness: Randomness;
   readonly #clock: Clock;
   kinds: KindNames | null = null;
   /** Whether organisations has served a call: from then on no slot is filled. */
@@ -81,6 +83,7 @@ export class OrgState {
     this.money = given.money;
     this.jurisdiction = given.jurisdiction;
     this.cover = given.cover;
+    this.randomness = given.randomness;
     this.#clock = given.clock;
   }
 

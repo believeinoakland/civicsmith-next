@@ -3,7 +3,7 @@
 // keeps every row's outcome; and the resolver money's slot is filled with.
 import { hasLeftOut } from "@civicsmith/found-jurisdictions";
 import { type Extent, readExtent } from "@civicsmith/found-passages";
-import { canonicalJson, type Instant, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
 import { arm, type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { append, type Row, sql } from "@civicsmith/kernel-store";
@@ -36,7 +36,9 @@ import {
   canonicalCell,
   cellWhy,
   crossed,
+  declarationOf,
   declarationSeen,
+  declarationsNamed,
   declarationsOf,
   isTableKept,
   rowFrom,
@@ -52,6 +54,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { about, roleRefused, textRefused } from "./refusals.ts";
 import { dataOf, givenDate } from "./said.ts";
 import { isObject, json, memberReason, NAME_MAX, PROSE_MAX, seqAfter, text, wholeIn } from "./shapes.ts";
+import { keyedDigest, secretOf, standInOf } from "./stand-in.ts";
 import { DatasetsState, isMember, runIn } from "./state.ts";
 import { DATA_TABLE, INGEST, INGEST_OUTCOME, MONEY_BINDING, TABLE_ROW } from "./tables.ts";
 
@@ -104,7 +107,7 @@ function valueRead(role: string, value: string): boolean {
   }
 }
 
-type Roles = Readonly<Record<string, { readonly column: string } | { readonly value: string }>>;
+export type Roles = Readonly<Record<string, { readonly column: string } | { readonly value: string }>>;
 
 type RolesRefused = { readonly refused: string | null };
 const isRefused = (roles: Roles | RolesRefused): roles is RolesRefused => "refused" in roles;
@@ -131,18 +134,22 @@ function rolesOf(value: unknown, cols: readonly Column[]): Roles | RolesRefused 
   return missing === undefined ? out : { refused: missing };
 }
 
+/** The crosswalks' tables through which the roles of a binding read whom a column names, each with its role. */
+const throughOf = (roles: Roles, cols: readonly Column[]) =>
+  Object.entries(roles).flatMap(([role, given]) => {
+    const resolves = "column" in given ? cols.find((one) => one.name === given.column)?.resolves : null;
+    return resolves && "crosswalk" in resolves ? [{ role, crosswalk: resolves.crosswalk }] : [];
+  });
+export const crosswalksOf = (roles: Roles, cols: readonly Column[]): readonly TableKey[] =>
+  throughOf(roles, cols).map(({ crosswalk }) => crosswalk);
+
 /** The first role mapped to a column that is resolved through a crosswalk's table the call may not see, or `null`: whom
  *  such a column names is told by that crosswalk alone, so a fact written through it is seen only with it. A table's
  *  columns are part of its key, so every declaration of it has the same. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
-function unseenThrough(state: DatasetsState, ctx: CallContext, roles: Roles, cols: readonly Column[]): string | null {
-  for (const [role, given] of Object.entries(roles)) {
-    const resolves = "column" in given ? cols.find((one) => one.name === given.column)?.resolves : null;
-    if (resolves && "crosswalk" in resolves && tableRow(state, ctx, resolves.crosswalk) === null) return role;
-  }
-  return null;
-}
+const unseenThrough = (state: DatasetsState, ctx: CallContext, roles: Roles, cols: readonly Column[]): string | null =>
+  throughOf(roles, cols).find(({ crosswalk }) => tableRow(state, ctx, crosswalk) === null)?.role ?? null;
 
 /** The first adoption of a binding over a declaration of its table the call may see, or `null`: one adopted over a
  *  declaration made in a project fenced from the call is never answered to it, nor by whom or when; nor is any whose
@@ -150,13 +157,13 @@ function unseenThrough(state: DatasetsState, ctx: CallContext, roles: Roles, col
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 function bindingRow(state: DatasetsState, ctx: CallContext, key: string): Row | null {
-  const held = state.rows(sql`SELECT * FROM ${MONEY_BINDING} WHERE key = ${key} ORDER BY made_at, declaration`);
-  const [one] = held;
-  const [declared] = one === undefined ? [] : declarationsOf(state, text(one.data_table));
-  if (one === undefined || declared === undefined) return null;
-  if (unseenThrough(state, ctx, json<Roles>(one.roles), json<readonly Column[]>(declared.columns)) !== null)
-    return null;
-  return held.find((row) => declarationSeen(state, ctx, Number(row.declaration))) ?? null;
+  const row = state
+    .rows(sql`SELECT * FROM ${MONEY_BINDING} WHERE key = ${key} ORDER BY made_at, declaration`)
+    .find((one) => declarationSeen(state, ctx, Number(one.declaration)));
+  const declared = row === undefined ? undefined : declarationOf(state, Number(row.declaration));
+  if (row === undefined || declared === undefined) return null;
+  const unseen = unseenThrough(state, ctx, json<Roles>(row.roles), json<readonly Column[]>(declared.columns));
+  return unseen === null ? row : null;
 }
 
 /** The declaration of a binding's table that facts are written from: the one it was adopted over, or another the call
@@ -215,7 +222,16 @@ export async function adoptBindingRun(
       : roleRefused(roles.refused, Object.hasOwn(ROLES, roles.refused));
   const unseen = unseenThrough(state, ctx, roles, cols);
   if (unseen !== null) return roleRefused(unseen, true);
-  const key = sha256(canonicalJson({ table: text(table.key), roles: roles as unknown as JsonValue }));
+  // The roles name columns, and the key stays once the table is expunged.
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  const [tableKey, said] = [text(table.key), roles as unknown as JsonValue];
+  // A copy put back has another secret, so one adopted before is known by its table and roles.
+  // canon:t9qem8 — Money facts written from a table are attributed to the machine, and no row is written twice
+  const [adopted] = state.rows(
+    sql`SELECT key FROM ${MONEY_BINDING} WHERE data_table = ${tableKey} AND roles = ${canonicalJson(said)} LIMIT 1`,
+  );
+  const of = { table: standInOf(state, tableKey), roles: said };
+  const key = adopted === undefined ? keyedDigest(secretOf(state, ctx), "binding", of) : text(adopted.key);
   const held = bindingRow(state, ctx, key);
   if (held !== null) return accept(bindingOf(held));
   state.write(ctx, (tx) =>
@@ -223,11 +239,12 @@ export async function adoptBindingRun(
       append(tx, MONEY_BINDING, {
         key,
         declaration: Number(table.seq),
-        data_table: text(table.key),
-        roles: canonicalJson(roles as unknown as JsonValue),
+        data_table: tableKey,
+        roles: canonicalJson(said),
         reason,
         author: ctx.caller,
         made_at: state.now(),
+        document: table.document ?? null,
       }),
       "a binding",
     ),
@@ -273,9 +290,8 @@ export async function writeMoneyRun(
       return refuse("arguments_malformed");
   }
   const at = state.now();
-  const key = sha256(
-    canonicalJson({ binding: text(binding.key), rows: asked as JsonValue, by: ctx.caller, at }),
-  ) as IngestKey;
+  const of = { binding: text(binding.key), rows: asked as JsonValue, by: ctx.caller, at };
+  const key = keyedDigest(secretOf(state, ctx), "ingest", of) as IngestKey;
   // Asked twice at the same instant, it is one request.
   if (state.rows(sql`SELECT 1 AS held FROM ${INGEST} WHERE key = ${key}`).length > 0) return accept({ ingest: key });
   const total = asked === null ? held.length : asked.length;
@@ -402,11 +418,17 @@ export function ingestConsumer(state: DatasetsState): ConsumerSpec {
  *  refusal, with money's code, and so is a page whose document is no longer released for use, which no new fact cites.
  *  The page and its outcomes are written together, so a repeated firing tries no row twice. */
 async function ingestPage(state: DatasetsState, ctx: CallContext, ingest: Row): Promise<void> {
-  const [binding] = state.rows(sql`SELECT * FROM ${MONEY_BINDING} WHERE key = ${text(ingest.binding)} LIMIT 1`);
   const key = text(ingest.key);
+  const [binding] = state.rows(
+    sql`SELECT * FROM ${MONEY_BINDING} WHERE key = ${text(ingest.binding)} AND declaration = ${Number(ingest.adopted)}`,
+  );
   const next = Number(ingest.next);
   const total = Number(ingest.total);
-  if (binding === undefined) throw new TypeError("datasets: an ingest names no held binding");
+  // A purge of the document takes the adoption, and with it all that could still be written.
+  if (binding === undefined) {
+    state.write(ctx, (tx) => runIn(tx, sql`UPDATE ${INGEST} SET done = 1 WHERE key = ${key}`));
+    return;
+  }
   const table = text(binding.data_table);
   const [held] = state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE seq = ${Number(ingest.declaration)}`);
   if (held === undefined) throw new TypeError("datasets: an ingest names no held declaration");
@@ -438,7 +460,10 @@ async function ingestPage(state: DatasetsState, ctx: CallContext, ingest: Row): 
   state.write(ctx, (tx) => {
     for (const [i, outcome] of outcomes.entries())
       must(
-        append(tx, INGEST_OUTCOME, { ingest: key, seq: start + i, outcome: JSON.stringify(outcome) }),
+        append(tx, INGEST_OUTCOME, {
+          ...{ ingest: key, seq: start + i, outcome: JSON.stringify(outcome) },
+          document: held.document ?? null,
+        }),
         "an ingest's outcome",
       );
     const moved = next + pageRows.length;
@@ -509,14 +534,19 @@ export function bindingResolver(datasets: Datasets): BindingResolver {
   };
 }
 
-/** Where a table was read from, by each of its declarations: those a call sees, or, with no call's context, every one,
- *  whether or not its document is held still. */
+/** Where a table was read from, by each of its declarations: those a call sees of the key, or, with no call's context,
+ *  every one of the table so named, whether or not its document is held still. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function tableSources(datasets: Datasets): TableSourcesReader {
   const state = DatasetsState.of(datasets);
-  return (ctx, table) =>
-    declarationsOf(state.serve(), table).flatMap((row): readonly TableSource[] => {
+  return (ctx, table) => {
+    const rows = ctx === null ? declarationsNamed(state.serve(), table) : declarationsOf(state.serve(), table);
+    return rows.flatMap((row): readonly TableSource[] => {
       const passage = ctx === null || tableSeen(state, ctx, row) ? passageOf(row) : null;
-      return passage == null ? [] : [{ passage, at: text(row.made_at) as Instant }];
+      const standIn = row.stand_in === null ? standInOf(state, text(row.key)) : text(row.stand_in);
+      return passage == null
+        ? []
+        : [{ passage, at: text(row.made_at) as Instant, standIn: (standIn ?? table) as TableKey }];
     });
+  };
 }

@@ -6,6 +6,7 @@ import { PACKAGE_NAME } from "./declare.ts";
 import {
   DATA_TABLE,
   DRAW,
+  EXPUNGED,
   FROZEN_SET,
   HELD_LIST,
   INGEST,
@@ -25,11 +26,12 @@ function naming(digest: unknown): RowNames | null {
   return read.ok ? { ...said, names: [{ held: "file", files: "captured", sha256: read.value, size: null }] } : null;
 }
 
-/** A declaration names the captured file its table was read from, and a frozen table of uses none. */
+/** A declaration names the captured file its table was read from; a frozen table of uses names none, nor does one whose
+ *  document is expunged. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 const DECLARED: TableReading = Object.freeze({
   says: Object.freeze(["names"] as const),
-  read: ({ capture, document }: Row) => naming(document === null ? null : capture),
+  read: ({ capture, document }: Row) => naming(document === null || capture === "" ? null : capture),
 });
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -48,6 +50,7 @@ export const DATASETS_READINGS: OwnerReadings = Object.freeze({
     [DRAW.name]: SAYS_NOTHING,
     [VISIT.name]: SAYS_NOTHING,
     [HELD_LIST.name]: SAYS_NOTHING,
+    [EXPUNGED.gone.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

@@ -1,9 +1,29 @@
 // What the acts on a check's parameter and a detector's version refuse and admit, by what they cite and what they are given;
-// and what they keep that rests on a document about to be limited to some projects.
+// and what they keep that rests on a document about to be limited to some projects, or expunged.
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { defineDetector, parametersResting, stateCheckParameter } from "../../contract.ts";
-import { act, detector, document, entity, onPage, PROJECT_A, PROJECT_B, world, wrote } from "./support.ts";
+import {
+  contractChecks,
+  defineDetector,
+  detectors,
+  moneySumsExpungedUnderHold,
+  parametersResting,
+  stateCheckParameter,
+} from "../../contract.ts";
+import {
+  act,
+  detector,
+  document,
+  entity,
+  expunged,
+  fireOnce,
+  looked,
+  onPage,
+  PROJECT_A,
+  PROJECT_B,
+  world,
+  wrote,
+} from "./support.ts";
 
 export const Cases = casesObject({
   "two versions of a detector defined at once are each numbered": async (s) => {
@@ -67,5 +87,60 @@ export const Cases = casesObject({
       await share(word, contract);
       await wrote(w, defineDetector, { ...detector(word), detector: id });
       assert.deepEqual(resting(), []);
+    },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a parameter states nothing once the document it cites is expunged, and says that its source is gone to whoever could see it, until it is stated again":
+    async (s) => {
+      const w = await world(s);
+      const cites = { passage: onPage(document(w, true), 47) };
+      const contract = await entity(w, "contract", "Paving contract");
+      const check = "change_orders_against_award";
+      const share = (of: unknown, value = "47.17%") =>
+        wrote(w, stateCheckParameter, { check, name: "share", value, cites: of, contract: null });
+      await share({ memberWord: "The charter's earlier limit." }, "10%");
+      await share(cites);
+      await wrote(w, defineDetector, {
+        ...detector(cites),
+        parameters: [{ name: "share", value: "0.4713", cites }],
+      });
+      const kept = (words = ["page 47", "0.4713", "0.4717"]) =>
+        [...s.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'")]
+          .map(({ name }) => String(name))
+          .filter((name) => name.includes("substrate_money_sums"))
+          .filter((name) => {
+            const rows = JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]);
+            return words.some((one) => rows.includes(one));
+          });
+      const read = async (ctx = w.ctx.ann) => {
+        const [found] = await looked(w, detectors, {}, ctx);
+        const one = (await looked(w, contractChecks, { contract, chosen: null }, ctx)).find((of) => of.check === check);
+        return {
+          parameters: found?.parameters.map((of) => [of.value, of.cites]),
+          why: one !== undefined && "undetermined" in one && one.undetermined,
+          gone: one?.shareSourceGone,
+        };
+      };
+      const [value] = (await read()).parameters?.[0] ?? [];
+      const why = "no_threshold_stated";
+      const gone = { parameters: [[null, { sourceGone: true }]], why, gone: true };
+      const untold = { parameters: [[null, null]], why, gone: undefined };
+      await expunged(w, cites.passage.document, { ground: "confidential" });
+      assert.deepEqual(await read(), { parameters: [[value, null]], why: "no_award_held", gone: undefined });
+      w.holds.stands = true;
+      await fireOnce(w);
+      assert.equal(kept().length, 2);
+      assert.deepEqual([await read(), await read(w.ctx.bo)], [gone, untold], "told while a hold keeps the passage");
+      w.holds.stands = false;
+      w.clock.advance(86_400_000);
+      await fireOnce(w);
+      assert.deepEqual(kept(), []);
+      assert.deepEqual([await read(), await read(w.ctx.bo)], [gone, untold]);
+      assert.deepEqual(moneySumsExpungedUnderHold(w.sums, null, 10).expunged, []);
+      await share({ memberWord: "The charter's limit." });
+      const { why: next, gone: said } = await read();
+      assert.deepEqual([next, said], ["no_award_held", undefined]);
     },
 });
