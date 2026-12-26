@@ -21,12 +21,12 @@ export function must<T>(
 
 /** The names by which a refusal here tells a fact; each has its words in the edge tier. */
 export const FACT = { field: "field", size: "size", bound: "bound", reason: "reason" } as const;
-const fact = (name: string, value: string | number): RefusalFact => ({ name, value });
-/** Which field of what was given is at fault, by the name the op's arguments give it. */
-export const atField = (field: string): OffendingItems => ({ facts: [fact(FACT.field, field)] });
+const figure = (name: string, value: number): RefusalFact => ({ name, value });
+/** Which field of what was given is at fault, by the name the op's arguments give it, which has its words there too. */
+export const atField = (field: string): OffendingItems => ({ facts: [{ name: FACT.field, code: field }] });
 /** Something over its bound: which field, how much it holds, and how much it may. */
 export const overBound = (field: string, size: number, bound: number): OffendingItems => ({
-  facts: [fact(FACT.field, field), fact(FACT.size, size), fact(FACT.bound, bound)],
+  facts: [{ name: FACT.field, code: field }, figure(FACT.size, size), figure(FACT.bound, bound)],
 });
 /** Why, by a code of this package's. */
 export const because = (code: string): OffendingItems => ({ facts: [{ name: FACT.reason, code }] });

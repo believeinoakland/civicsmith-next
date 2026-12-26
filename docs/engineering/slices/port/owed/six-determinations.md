@@ -35,7 +35,32 @@ Written to its contract, by [`six-determinations-contracts.md`](six-determinatio
   - *A cure is linked by the newest determination of its line, live,* and any other is refused as an act on it would be. The order a member stated between the two acts is read before the transaction, since only waiting answers it; the dates are compared again within it.
   - *`undetermined` of `consequencesOf` counts* what reads undetermined, by a member or by a calculation. A figure that can't be read any more is in no count, and says so itself.
 
+- `slice/determinations`: `n307xd1gf`, in `expungeFromDeterminations`: the words of any act, a person named as harmed with the piece that names them, and what a comparison says; `np71q4whx`: `norm_moved` is told and put before members like any other cause.
+- *In lists, the consumer, items and expunging, where nothing says it:*
+  - *The consumer goes round all determinations,* a batch at a firing, whenever something moved by which any could fall, and once a day whatever the feeds told. Which determinations a norm's or an event's change reaches can't be told by the ids named alone, since a norm's answer turns on others. *Tradeoff:* a change that reaches one looks at all of them; a team that determined anything has one wake a day (`aqe6nw`), and one that didn't none.
+  - *A round takes them in the order they were made and begins anew only once it is through,* so what waited longest comes first, and none waits behind one that moves often.
+  - *That a document was captured anew is told by no feed that this package is given,* so the daily round asks it of each piece (`readPassage` of `kernel/passages`, then `survivesIn`). A piece that can't be compared yet says nothing and is asked again the next day. *Tradeoff:* a day at most until a page tells of it.
+  - *Of a newer copy that a reader may not see nothing is told them,* not that something is withheld either (`kjh8hf`).
+  - *A held finding whose case is published is kept as published from then on, at every look.* So "not yet known to be published" means that the round hasn't come to it, and nothing has to be asked of the prepared case; and a copy put back tells `republished` no second time.
+  - *Whether a cure stood when that was last told is kept* (`cure_told`), so whatever moves it, the date of either act too, is told once.
+  - *A To-do is not shown to a member from whom every cause is withheld,* nor to one whom a published case alone lets in: its codes are the causes, and an item names nothing its reader may not see. *Tradeoff:* the first reads "undetermined" on the page alone.
+  - *To list by a finding* names one of the team's by its question, and another team's by its edition as it is held here, since their own ids are compared with none of ours.
+  - *Why something was expunged is itself no words to expunge* (`nothing_there`), as the contract has it that this can't be cut later.
+  - *That a determination was expunged from is told for each record,* and of a comparison nothing is told, since no determination is changed by it.
+  - *The person named in one part and in the one that took its place* is named by two acts, and goes with each.
+  - *In a copy put back, what moved since a look is counted by when it did,* since a place in the feed of the record's cascades reads there no more. *Tradeoff:* what moved in the very millisecond of a look counts as before it.
+  - *Which field a refusal is about is told as a code,* with its words in `edge/words`.
+- `app/plane` starts it, with its package, readings, rebuild, team texts, work and items; `edge/words` has its words.
+
 - `tools/world-stances` gives `importingOf` beside `reevaluatingOf`, since this package's world needs both; what it started for `slice/import` alone, the standing acts, is out, as `slice/import` takes none since 827. `slice/project-stances`' own copy (`test/workers/reevaluating.ts`) still hands them over, which no longer compiles: that is `claude/w12-project-stances`'.
+
+## Owes
+
+- `app/plane`: `HeldCases` stands in for "no case was ever prepared", since `slice/case-preparation` has no code: whichever lands its code gives `heldFindings`, `heldStateOf` and `heldMovedAfter` there (`heldCases` in `src/compose.ts`).
+- `app/plane`: a source of `registerRemovedUnderHold` from `determinationsExpungedUnderHold`, with `over`, once `slice/litigation-holds` has its code.
+- `app/plane`: `registerDeterminations` of `slice/case-checks` and `registerOwnActs` are `slice/success-records`'.
+- `slice/restore`'s test starts nothing for this package: it lists what a copy brings back of the packages that rebuild a table, and this one rebuilds none.
+- `substrate/analysis`: the comment of `calculationForCase` adds "and `slice/determinations`, for a figure", with its next change.
 
 ## Contract changed
 

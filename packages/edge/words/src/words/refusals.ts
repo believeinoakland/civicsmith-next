@@ -35,6 +35,7 @@ import type * as Citing from "@civicsmith/slice-citing";
 import type * as Content from "@civicsmith/slice-content";
 import type * as Contradiction from "@civicsmith/slice-contradiction";
 import type * as ContradictionActs from "@civicsmith/slice-contradiction-acts";
+import type * as Determinations from "@civicsmith/slice-determinations";
 import type * as Docket from "@civicsmith/slice-docket";
 import type * as Export from "@civicsmith/slice-export";
 import type * as Filings from "@civicsmith/slice-filings";
@@ -125,6 +126,7 @@ type OfOps =
   | RefusedBy<typeof Content>
   | RefusedBy<typeof Contradiction>
   | RefusedBy<typeof ContradictionActs>
+  | RefusedBy<typeof Determinations>
   | RefusedBy<typeof Docket>
   | RefusedBy<typeof Export>
   | RefusedBy<typeof Filings>
@@ -1291,6 +1293,100 @@ export const REFUSALS = {
     "There is nothing to show. A case that carries the document itself gives its own fingerprint.",
   ],
   never_drafted: ["The assistant never drafts this part.", "Write it yourself."],
+  act_differs: [
+    "The new determination judges another event or another office.",
+    "Make it on its own, and leave this one as it is.",
+  ],
+  act_unshown: ["Nothing shows that this was done.", "Cite the passage of a document that shows it."],
+  addressed_unshown: [
+    "Nothing shows that this part was put right.",
+    "Cite what shows it, or say that it has not been put right.",
+  ],
+  already_revised: ["A later version has taken this one's place already.", "Open the newer one, and change that."],
+  amount_malformed: [
+    "One of these amounts isn't a plain number, the most is less than the least, or the currency isn't a three-letter code.",
+    "Write each amount in figures, the least first, and a currency such as USD.",
+  ],
+  calculation_stale: [
+    "This calculation was made too long ago to be read back whole.",
+    "Make it again, and choose the new one.",
+  ],
+  cause_of_no_breach: [
+    "A cause is given, and no rule is found broken for it to explain.",
+    "Leave the cause out, or look again at what you found.",
+  ],
+  cause_unshown: [
+    "Nothing shows this cause.",
+    "Cite what shows it, or leave it out: the determination then says that the cause isn't established.",
+  ],
+  comparison_unknown: [
+    "There is no such comparison that you can see, or it was used or set aside already, or it is of another act.",
+    "Choose one from the list of those still open.",
+  ],
+  consequence_unknown: ["There is no such record of harm that you can see.", "Go back to the determination."],
+  cure_stands: [
+    "This breach has a cure already, and it still stands.",
+    "End that link first, if it was made in error.",
+  ],
+  cure_unknown: [
+    "There is no such cure that you can see, or its link was ended already.",
+    "Go back to the determination of the breach.",
+  ],
+  denominator_missing: [
+    "This calculation doesn't say what it is out of, so it doesn't show how often a rule was kept.",
+    "Choose one that says how many cases it counts and out of how many.",
+  ],
+  determination_moved: [
+    "Something this determination rests on has changed since you read it.",
+    "Read it again as it now stands, then decide.",
+  ],
+  determination_superseded: [
+    "A later determination has taken this one's place.",
+    "Open the latest one, and act on that.",
+  ],
+  determination_unsettled: [
+    "This determination reads undetermined, since something it rests on no longer stands or can't be read.",
+    "Look at it again first, and say whether what was found still holds.",
+  ],
+  findings_missing: ["No finding is named for this to rest on.", "Choose at least one."],
+  norm_binding_undetermined: [
+    "Whether this rule binds the office can't be told, so nothing can be found to break it.",
+    "Settle with the rule whether it binds the office, or find the outcome unclear.",
+  ],
+  norm_not_binding: [
+    "This rule doesn't bind the office: the office can fall short of it, and can't break it.",
+    "Choose a rule that binds the office, or find another outcome.",
+  ],
+  norm_not_in_force: [
+    "This rule was not in force on the day of the act.",
+    "Choose the version that was, or check the date of the act.",
+  ],
+  norms_malformed: ["No rule is named, or the same one twice.", "Name each rule once."],
+  not_a_breach: [
+    "This determination doesn't find that rule broken, so nothing followed from a breach of it.",
+    "Choose a rule that it finds broken.",
+  ],
+  not_a_cure: [
+    "That determination doesn't show that this breach was cured.",
+    "Choose one of a later act of the same office that kept the same rule. If the dates don't say which act came first, say so between the two events.",
+  ],
+  person_not_named: [
+    "This passage doesn't name that person, as the document is read now.",
+    "Choose the passage that names them, or say first whom the name in it means.",
+  ],
+  question_not_open: [
+    "This question is no longer open: it was answered, set aside or divided.",
+    "Reopen it, or ask another.",
+  ],
+  questions_missing: ["The outcome is unclear, and no question is named that would settle it.", "Name or ask one."],
+  rows_missing: [
+    "Nothing sets what this rule requires beside what was done.",
+    "Add at least one comparison to each rule. One you find kept or broken needs a passage or a calculation that shows what was done.",
+  ],
+  unit_differs: [
+    "This figure is in another unit or currency than the part, or says none.",
+    "Choose the unit the figure is in, or another figure.",
+  ],
   bar_unchanged: ["The project's bar is that already.", "There is nothing more to do."],
   moved: [
     "Somebody has changed this since you read it, or there is something new to look at.",
@@ -2204,7 +2300,6 @@ export const REFUSALS = {
   hypothesis_unknown: ["There is no such hypothesis that you can see.", "Go back to the question to see those held."],
   hypothesis_withdrawn: ["This hypothesis was withdrawn.", "Hold one like it anew."],
   made_unknown: ["There is no such thing that you can see.", "Choose it again."],
-  moved: ["This has changed since you read it.", "Read it again as it now stands, then decide."],
   not_the_holder: [
     "This hypothesis is another member's.",
     "Hold one of your own, or say what speaks for or against this one.",
@@ -3299,6 +3394,18 @@ export const OWNERS_REFUSALS = {
     nothing_there: ["There is nothing at that place that you can see.", "Reload the page to see what is there."],
     text_malformed: REASON_TEXT_MALFORMED,
   },
+  determinations: {
+    day_malformed: [
+      "That is not a day in the calendar, the last day comes before the first, or it lies ahead.",
+      "Check both days. One that isn't known may be left open.",
+    ],
+    fact_withdrawn: ["This figure was withdrawn.", "Choose another figure, or say yourself how much it was."],
+    not_a_contradiction: [
+      "This question wasn't opened from a contradiction, or you can't see both its sides.",
+      "Name what is required and what was done yourself.",
+    ],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   "import-arrivals": {
     nothing_there: [
       "There is nothing of that entry here: neither what it says nor a reason listed for it.",
@@ -3460,6 +3567,7 @@ export const OWNERS_REFUSALS = {
   content: OwnRefusals<typeof Content>;
   contracts: OwnRefusals<typeof Contracts>;
   "contradiction-acts": OwnRefusals<typeof ContradictionActs>;
+  determinations: OwnRefusals<typeof Determinations>;
   datasets: OwnRefusals<typeof Datasets>;
   entities: OwnRefusals<typeof Entities>;
   export: OwnRefusals<typeof Export>;

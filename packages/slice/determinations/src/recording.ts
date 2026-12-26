@@ -119,7 +119,7 @@ function take(
   slot: Slot,
   bound: "statement" | "note",
 ): Judged<true, C.TextMalformed | "arguments_malformed"> {
-  const taken = textOf(given, slot, bound);
+  const taken = textOf(given, slot === "undetermined" ? "why" : slot, bound);
   if (!taken.ok) return taken;
   texts.set(slot, taken.value);
   return accept(true);

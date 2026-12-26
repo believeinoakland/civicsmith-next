@@ -68,6 +68,7 @@
     "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-contradiction": "workspace:*",
     "@civicsmith/slice-contradiction-acts": "workspace:*",
+    "@civicsmith/slice-determinations": "workspace:*",
     "@civicsmith/slice-docket": "workspace:*",
     "@civicsmith/slice-docket-inbox": "workspace:*",
     "@civicsmith/slice-export": "workspace:*",

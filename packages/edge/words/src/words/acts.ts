@@ -525,6 +525,43 @@ export const ACTS = {
   apply_statement: ["Apply a bias statement", "What it asks is applied here, and shown."],
   ask_for_versions: ["Ask for ways to argue this", "Members see your request among the work to be done."],
   change_leg: ["Change", "What it does for the answer is worked out anew. What it was stays in the history."],
+  determine: [
+    "Record a determination",
+    "It says, in your name, whether the act kept each rule. It stays in the record, and a later one can take its place.",
+  ],
+  supersede_determination: [
+    "Judge this anew",
+    "The new determination takes this one's place. The earlier one stays readable, with your reason.",
+  ],
+  reevaluate_determination: [
+    "Say that it still stands",
+    "Every outcome stays as it was found. What you were shown counts as looked at until it changes again.",
+  ],
+  ask_for_comparison: [
+    "Ask for a comparison",
+    "It sets the act beside each rule, and never says which outcome that is.",
+  ],
+  propose_comparison: [
+    "Send a comparison",
+    "It is held apart until a member uses it for a determination, or sets it aside. It never says whether a rule was broken.",
+  ],
+  record_consequence: [
+    "Record what the breach did",
+    "It says whom it reached, how much and when. That the harm came of the act stays unproven until a question shows it.",
+  ],
+  revise_consequence: [
+    "Change this part",
+    "The new one takes its place. The earlier one stays readable, with your reason.",
+  ],
+  state_addressed: [
+    "Say whether this was put right",
+    "Your statement and what shows it are added to those before it. None is changed.",
+  ],
+  link_cure: [
+    "Record what cured this breach",
+    "It links the breach to a later act that kept the rule. It says nothing of the harm done.",
+  ],
+  end_cure: ["End this link", "It stays readable as ended, with your reason."],
   declare_bar: [
     "Set the project's bar",
     "The project's questions are held to it when a case is published, and nowhere before. What was published keeps its own.",
@@ -1230,6 +1267,11 @@ export const WARNED_ACTS = {
   expunge_applied_words: [
     "Remove these words for good",
     "Why the statement was applied, and why it was taken off, is destroyed. That it was applied stays. This can never be undone.",
+  ],
+  set_comparison_aside: ["Set this comparison aside", "It is no longer offered, and can't be taken up again."],
+  expunge_from_determinations: [
+    "Remove these words for good",
+    "What was written there is destroyed, and whom it names as harmed. Who did what and when stays, and so does every outcome. This can never be undone.",
   ],
   expunge_from_reevaluations: [
     "Remove these words for good",

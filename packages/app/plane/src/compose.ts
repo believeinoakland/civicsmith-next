@@ -248,6 +248,15 @@ import {
   startContradictionActs,
 } from "@civicsmith/slice-contradiction-acts";
 import {
+  COMPARISON_WORK,
+  DETERMINATIONS_ITEMS,
+  DETERMINATIONS_PACKAGE,
+  DETERMINATIONS_TEAM_TEXTS,
+  DETERMINATIONS_TYPES,
+  type HeldCases,
+  startDeterminations,
+} from "@civicsmith/slice-determinations";
+import {
   DOCKET_ITEMS,
   DOCKET_PACKAGE,
   restingReader as docketResting,
@@ -1485,7 +1494,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   // The one package that is given `acting`: no other opens a candidate or keeps an act on one.
-  kept(
+  const contradictionActs = kept(
     startContradictionActs({
       ...holds(CONTRADICTION_ACTS_PACKAGE),
       ...common,
@@ -1769,6 +1778,37 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       defaultBar: teamDefaultBarReader(instance),
     }),
   );
+  // `slice/case-preparation` has no code yet, so no case was ever prepared, and there is none to rest on.
+  const heldCases: HeldCases = {
+    findings: () => ({ held: [], untold: false }),
+    stands: () => null,
+    movedAfter: (_project, after) => ({ moved: [], next: after }),
+  };
+  const determining = kept(
+    startDeterminations({
+      ...holds(DETERMINATIONS_PACKAGE),
+      ...common,
+      record: recordOf(DETERMINATIONS_PACKAGE, DETERMINATIONS_TYPES),
+      work: workOf(DETERMINATIONS_PACKAGE, [COMPARISON_WORK]),
+      items: itemsOf(DETERMINATIONS_PACKAGE, DETERMINATIONS_ITEMS),
+      opener: kept(bindQuestionOpener(citing, DETERMINATIONS_PACKAGE.name)),
+      inquiries,
+      contradictions: contradictionActs,
+      publication,
+      reevaluating,
+      stances,
+      importing,
+      contents,
+      norms,
+      bindings,
+      time,
+      entities,
+      organisations,
+      analysis,
+      money,
+      held: heldCases,
+    }),
+  );
   // Every dimension has registered by now, which a search needs.
   const searched = ["corpus", "meaning", "project"] as const;
   const finding = kept(
@@ -1991,6 +2031,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     biasSetText(bias),
     FOLLOW_TEAM_TEXT,
     ...OPERATIONS_TEAM_TEXTS,
+    ...DETERMINATIONS_TEAM_TEXTS,
   ] as readonly TeamText[])
     kept(registerTeamText(finding, text));
   kept(registerMarks(finding, marksReader(watches)));
@@ -2069,6 +2110,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     finding,
     reevaluating,
     stances,
+    determining,
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));
 

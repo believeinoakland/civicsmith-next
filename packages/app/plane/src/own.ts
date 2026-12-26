@@ -60,6 +60,12 @@ import {
   CONTRADICTION_ACTS_READINGS,
   CONTRADICTION_REBUILD,
 } from "@civicsmith/slice-contradiction-acts";
+import {
+  DETERMINATIONS_PACKAGE,
+  DETERMINATIONS_READINGS,
+  type Determinations,
+  determinationsRebuild,
+} from "@civicsmith/slice-determinations";
 import { DOCKET_PACKAGE, DOCKET_READINGS } from "@civicsmith/slice-docket";
 import { DOCKET_INBOX_PACKAGE, DOCKET_INBOX_READINGS } from "@civicsmith/slice-docket-inbox";
 import { carriedAs, EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
@@ -263,6 +269,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   DOCKET_INBOX_PACKAGE,
   REEVALUATION_PACKAGE,
   PROJECT_STANCES_PACKAGE,
+  DETERMINATIONS_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
   GUIDES_PACKAGE,
@@ -349,6 +356,7 @@ export const READINGS: readonly OwnerReadings[] = [
   DOCKET_INBOX_READINGS,
   REEVALUATION_READINGS,
   PROJECT_STANCES_READINGS,
+  DETERMINATIONS_READINGS,
   CASE_DRAFTS_READINGS,
   REVIEW_COPIES_READINGS,
   GUIDES_READINGS,
@@ -451,6 +459,7 @@ export const rebuildsOf = (made: {
   readonly finding: Finding;
   readonly reevaluating: Reevaluating;
   readonly stances: ProjectStances;
+  readonly determining: Determinations;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
@@ -485,6 +494,7 @@ export const rebuildsOf = (made: {
   findRebuild(made.finding),
   reevaluationRebuild(made.reevaluating),
   projectStancesRebuild(made.stances),
+  determinationsRebuild(made.determining),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
 ];
