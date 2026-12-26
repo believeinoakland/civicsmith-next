@@ -1083,8 +1083,19 @@ export type EvaluationSettings = {
 
 /** A workbook as a case carries it: its capture's digest and document; each standing binding, with the rectangle bound,
  *  the input it is tied to (named as in the inputs beside it: a table by its key, with the range taken, its header row
- *  1; a figure by the binding's id, with the passage cited), and how many of its cells agree and differ; and what the
- *  latest recompute found, with the engine, or `null` where none was asked for. */
+ *  1; a figure by the binding's id, with the passage cited), and how many of its cells agree and differ; its results;
+ *  and what the latest recompute found, with the engine, or `null` where none was asked for.
+ *
+ *  `results` are the cells its results stand in, in the file's order, each with the value the file holds, as text, by no
+ *  statement of a member: every formula cell that no other formula reads, a chart being none; and one that gives a number
+ *  other than zero, where whatever reads it gives none (a text, true or false, an error or zero, as a check of a total
+ *  does) or is hidden. While a binding stands, only those are told that rest on a cell bound, through any run of formulas,
+ *  or may; and one in a hidden sheet, row or column is told only where no other is. Where no result rests on a cell bound,
+ *  the bindings leave none out. An empty text is none.
+ *  At most 1,000 `cells` are told, numbers before others, and `more` is how many there are besides. `untold` counts those
+ *  of which the file holds no value, or a telephone number or a street address was left out. `allRead` is `false` where a
+ *  formula could not be read, or it can't be told which cells one reads (`INDIRECT`, a table's column): a cell told may
+ *  then be one that it reads. */
 // canon:fp4kz9 — What the case file holds
 // canon:kss8r6 — A workbook in a case is disclosed as recomputed by the instance's engine, or as not recomputed here
 export type WorkbookForCase = {
@@ -1098,6 +1109,12 @@ export type WorkbookForCase = {
     readonly agree: number;
     readonly differ: number;
   }[];
+  readonly results: {
+    readonly cells: readonly { readonly sheet: string; readonly cell: string; readonly value: string }[];
+    readonly more: number;
+    readonly untold: number;
+    readonly allRead: boolean;
+  };
   readonly recompute: Recompute | null;
 };
 

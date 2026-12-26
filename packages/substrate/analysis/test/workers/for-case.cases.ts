@@ -26,6 +26,7 @@ import {
   page,
   payment,
   refusedWith,
+  remade,
   spreadsheet,
   table,
   targetPolicy,
@@ -334,9 +335,72 @@ export const Cases = casesObject({
         { ...at(tied.id, "A1"), source: { input: fees.key, range: "B2", cites: null }, agree: 1, differ: 0 },
         { ...at(cited.id, "A2"), source: { input: cited.id, range: null, cites }, agree: 0, differ: 1 },
       ],
+      results: { cells: [], more: 0, untold: 0, allRead: true },
       recompute,
     });
   },
+
+  // canon:fp4kz9 — What the case file holds
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a workbook's results are the cells no formula takes further, a checked total among them, and once cells are bound those that rest on them":
+    async (s) => {
+      const w = await world(s);
+      const number = (number: string) => ({ number });
+      const month = (name: string, fees: string, twice: string) => ({
+        name,
+        rows: [[number(fees), { formula: "A1*2", cached: number(twice) }]],
+      });
+      const total = [
+        [{ formula: "SUM(Jan:Feb!B1)", cached: number("300") }],
+        [{ formula: "A1-Jan!B1-Feb!B1", cached: number("0") }],
+        [{ formula: 'IF(A1=300,"ok","no")', cached: { text: "ok" } }],
+        [{ formula: "Jan!C1+7", cached: number("7") }],
+        [{ formula: 'Jan!A1&""', cached: { text: "Call 510-555-0123" } }],
+        [{ formula: "A1/2", cached: number("150.0000000000") }],
+      ];
+      const shown = spreadsheet([
+        month("Jan", "100", "200"),
+        month("Feb", "50", "100"),
+        { name: "Total", rows: total },
+      ]);
+      const book = capture(
+        w,
+        remade(shown, "xl/worksheets/sheet3.xml", "worksheet", (sheet) =>
+          sheet.replace('<row r="6">', '<row r="6" hidden="1">').replace("150.0000000000", "150"),
+        ),
+      );
+      const { calculation } = await wrote(w, addWorkbook, { capture: book, question: "q", period: YEAR, focus: null });
+      const results = () => value(carried(w, calculation)).workbook?.results;
+      const told = (cells: Readonly<Record<string, string>>) =>
+        Object.entries(cells).map(([cell, value]) => ({ sheet: "Total", cell, value }));
+      assert.deepEqual(results(), {
+        cells: told({ A1: "300", A2: "0", A3: "ok", A4: "7" }),
+        more: 0,
+        untold: 1,
+        allRead: true,
+      });
+      const source = { figure: figure("50"), cites: page(captured(w)) };
+      await wrote(w, bindWorkbookInput, { calculation, sheet: "Feb", range: "A1", source });
+      assert.deepEqual(results(), { cells: told({ A1: "300", A2: "0", A3: "ok" }), more: 0, untold: 0, allRead: true });
+    },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "of many results the first thousand are told, figures before words, and a formula whose cells can't be told is said":
+    async (s) => {
+      const w = await world(s);
+      const word = { formula: 'C1&""', cached: { text: "over" } };
+      // The last names its cells as an OpenDocument spreadsheet does.
+      const last = { formula: 'of:=[.B1]+INDIRECT("C1")', cached: { number: "8" } };
+      const rows = [[word, { formula: "C1*2", cached: { number: "8" } }], ...Array(1_000).fill([word]), [last]];
+      const book = capture(w, spreadsheet([{ name: "Model", rows }]));
+      const { calculation } = await wrote(w, addWorkbook, { capture: book, question: "q", period: YEAR, focus: null });
+      const results = value(carried(w, calculation)).workbook?.results;
+      assert.deepEqual([results?.cells.length, results?.more, results?.allRead], [1_000, 2, false]);
+      assert.deepEqual(results?.cells.slice(-2), [
+        { sheet: "Model", cell: "A999", value: "over" },
+        { sheet: "Model", cell: "A1002", value: "8" },
+      ]);
+    },
 
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
   "a calculation a caller may not see whole is carried to them as an absent one, and one made before what it read was kept is refused":
