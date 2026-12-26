@@ -174,8 +174,8 @@ export const READ_AS: Readonly<
   "slice/action": {
     action: ["MoveAsked", "OverrideGroundAsked"],
     "action-keeping": ["AddresseeAsked", "ReceivedAsked", "SaidByAsked"],
-    // Told by the acts of `slice/action-dates` that record a letter.
-    refusal: ["AmountMalformed", "DocumentMissing", "StageRefused", "StatusUnknown"],
+    // Told by the acts of `slice/action-dates` that record a letter, or remove words.
+    refusal: ["AmountMalformed", "DemandKindUnlisted", "DocumentMissing", "StageRefused", "StatusUnknown"],
   },
   "slice/action-keeping": {
     // What `slice/action` passes on is said under it.
@@ -191,7 +191,7 @@ export const READ_AS: Readonly<
       "SentStage",
       "WhoseMove",
     ],
-    "action-dates": ["DisclosureHeld"],
+    "action-dates": ["ActionDeed", "ActionField", "DisclosureHeld"],
     refusal: [
       "ActionMoved",
       "AddresseeFixed",
@@ -201,6 +201,7 @@ export const READ_AS: Readonly<
       "MoveIllegal",
       "NoReplyOwed",
       "NothingChanged",
+      "NothingThere",
       "PromiseUnknown",
     ],
   },
@@ -632,6 +633,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   proposal_set_aside: ["substrate/norm-binding"],
   proposal_unknown: [
     "intake/interpretation",
+    "slice/action-dates",
     "slice/bias",
     "slice/following",
     "slice/guides",

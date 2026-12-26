@@ -49,7 +49,7 @@ export const Cases = casesObject({
     assert.deepEqual(await told(w, "bo"), [
       {
         code: "no_reply_by",
-        values: { what: "Their answer", day: "2026-12-25" },
+        values: { day: "2026-12-25" },
         addressed: [{ to: "member", member: "ann" }],
       },
     ]);

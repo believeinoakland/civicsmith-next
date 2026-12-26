@@ -1,6 +1,7 @@
 // Makers of the shared result shapes, and readers of values from outside. Pure.
 import type { Accepted, JsonValue, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { RefusalFact } from "@civicsmith/kernel-ops";
+import { parsePackageName } from "@civicsmith/kernel-store";
 
 export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
 export function refuse<C extends string>(code: C): Refused<C>;
@@ -65,7 +66,42 @@ export const textOf = (value: unknown): string | null => (value === null || valu
 export const jsonOf = <T>(value: unknown): T => JSON.parse(String(value)) as T;
 export const asJson = (value: unknown): JsonValue => value as JsonValue;
 
-/** What a refusal tells beyond its code: which part of what was given is wrong, and more where there is more. */
-export const inField = (field: string, more: Readonly<Record<string, number>> = {}): { facts: RefusalFact[] } => ({
-  facts: [{ name: "field", value: field }, ...Object.entries(more).map(([name, value]) => ({ name, value }))],
+/** Which part of what was given a refusal is about, each with its word in `edge/words`. */
+export type Field =
+  | "basis"
+  | "cites"
+  | "claims"
+  | "demand_kind"
+  | "entry"
+  | "event"
+  | "ground"
+  | "law"
+  | "laws"
+  | "level"
+  | "citation"
+  | "met_on"
+  | "norm"
+  | "note"
+  | "of"
+  | "office"
+  | "on"
+  | "progression"
+  | "proposed"
+  | "reason"
+  | "said"
+  | "says"
+  | "seeks"
+  | "stage"
+  | "why";
+const NAME = must(parsePackageName("@civicsmith/slice-action-dates"), "the package's name");
+/** What a refusal tells beyond its code: which part of what was given is wrong, and more where there is more. The part is
+ *  told with whose word it is, since a package above hands it on. */
+export const inField = (
+  field: Field,
+  more: Readonly<Partial<Record<"size" | "bound", number>>> = {},
+): { facts: RefusalFact[] } => ({
+  facts: [
+    { name: "field", code: field, owner: NAME },
+    ...Object.entries(more).map(([name, value]) => ({ name, value })),
+  ],
 });

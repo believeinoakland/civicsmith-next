@@ -1112,21 +1112,15 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["ActionConsumer"],
     // Which part a change is of, which the act that makes it names.
     shape: ["ActionChange", "ChangeIn", "ReasonedChange"],
-    // `slice/action-dates`, whose act expunges, declares its own.
-    between_packages: ["DemandKindUnlisted"],
+  },
+  "slice/action-dates": {
+    between_packages: ["DateChanged"],
+    names: ["ActionDatesConsumer"],
   },
   "slice/action-keeping": {
     starting: ["RegistrationRefused"],
-    // Each is met with the page and the history of an action, which are `slice/action-dates`'.
-    between_packages: [
-      "ActionDeed",
-      "ActionField",
-      "ActionSays",
-      "ActionWrite",
-      "ExpungedInAction",
-      "NothingThere",
-      "OwnActionKind",
-    ],
+    // A kind of the product's own is named to a member as one of a profile's is, by its key alone.
+    between_packages: ["ActionSays", "ActionWrite", "ExpungedInAction", "OwnActionKind"],
   },
   "slice/ai-accounts": {
     between_packages: ["AccountsHeld", "AccountWaits", "CallCredential", "KeptFromServing"],

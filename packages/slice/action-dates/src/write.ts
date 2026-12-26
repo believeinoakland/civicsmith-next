@@ -12,7 +12,7 @@ import { SLOTS } from "./held.ts";
 import { datesProposed } from "./proposed.ts";
 import { actRefused, keep, runIn, type State } from "./state.ts";
 import { CLOCK, DEED, FEED, WORDS } from "./tables.ts";
-import { accept, inField, must, refuse } from "./values.ts";
+import { accept, type Field, inField, must, refuse } from "./values.ts";
 
 // ---- one act ----
 
@@ -58,7 +58,7 @@ export const put = (tx: Transaction, action: string, act: string, slot: string, 
   );
 
 /** Why words can't be kept, or `null`: they are blank, or longer than the bound. */
-export function wordsRefused(field: string, { words }: Wording, bound: number) {
+export function wordsRefused(field: Field, { words }: Wording, bound: number) {
   const size = [...words].length;
   if (words.trim() === "") return refuse("text_malformed", inField(field));
   return size > bound ? refuse("text_malformed", inField(field, { size, bound })) : null;

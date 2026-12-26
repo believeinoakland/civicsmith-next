@@ -18,7 +18,20 @@ import {
   recordReceived,
   settleClock,
 } from "../../contract.ts";
-import { actionsOf, clock, datesOf, day, holdsOf, opened, replyTo, sent, shown, stated, words, world } from "./world.ts";
+import {
+  actionsOf,
+  clock,
+  datesOf,
+  day,
+  holdsOf,
+  opened,
+  replyTo,
+  sent,
+  shown,
+  stated,
+  words,
+  world,
+} from "./world.ts";
 
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
 const CONFIDENTIAL = { ground: "confidential" } as const;

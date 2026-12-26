@@ -25,7 +25,7 @@ import { toldOf } from "./consumer.ts";
 import { goesOn, inOrder } from "./dates.ts";
 import { PACKAGE_NAME, recordReceived, remindMe, settleClock } from "./declare.ts";
 import { Eyes } from "./eyes.ts";
-import { clockById, SLOTS } from "./held.ts";
+import { clockById, type HeldClock, SLOTS } from "./held.ts";
 import { everyAction } from "./page.ts";
 import { reminderOf } from "./reminders.ts";
 import { readingOf } from "./shown.ts";
@@ -66,6 +66,11 @@ export const ACTION_DATES_ITEMS: typeof C.ACTION_DATES_ITEMS = Object.freeze([PA
 
 const to = (op: AnyOp, on: ItemRef): ItemAct<AnyOp> => ({ op, on });
 const clockRef = (clock: C.ClockId): ItemRef => ({ kind: "action_date", id: clock });
+/** A date by what it says is due, which an item names beside its action: its sentence holds nobody's words. */
+const named = (eyes: Eyes, date: HeldClock) => ({
+  ...clockRef(date.clock),
+  title: eyes.written(date, { act: date.act, slot: SLOTS.says }).written.words,
+});
 const inCase = (project: ActionHeld["project"]) =>
   project === null ? null : ({ kind: "project", id: project } as const);
 const allOf = (told: readonly Actor[]): Addressed | null => {
@@ -124,15 +129,14 @@ const passedDates = (state: State): ItemProducerSpec => ({
       if (stands !== "overdue" || days === null || last?.day !== days.last) return null;
       if ((await teller(eyes, date)) !== null) return null;
       const on: ItemRef = { kind: "action", id: date.action };
-      const what = eyes.written(date, { act: date.act, slot: SLOTS.says }).written.words;
-      const says = { code: PASSED_AS[date.owedBy], values: { what, day: days.last } } as const;
+      const says = { code: PASSED_AS[date.owedBy], values: { day: days.last } } as const;
       const told = toldOfAction(state.given.actions, date.action);
       const owners = action.project === null ? null : ([{ to: "owners", project: action.project }] as const);
       return {
         kind: PASSED,
         key: `${date.clock} ${days.last}`,
         subject: { ...on, title: action.name.words },
-        instances: [],
+        instances: [named(eyes, date)],
         case: inCase(action.project),
         summary: says,
         detail: says,
@@ -174,17 +178,16 @@ const reminders = (state: State): ItemProducerSpec => ({
       const date = clockById(state, by);
       const action = date === null ? null : eyes.action(date.action);
       if (date === null || action === null) return null;
-      const { days, stands } = readingOf(eyes, date);
+      const { stands } = readingOf(eyes, date);
       const { stands: asked, on } = reminderOf(state, by, ctx.caller, date.settled !== null || stands === "taken_back");
       if (asked !== "come" || on === null) return null;
-      const what = eyes.written(date, { act: date.act, slot: SLOTS.says }).written.words;
-      const says = { code: "reminder", values: { what, day: days?.last ?? null } } as const;
+      const says = { code: "reminder", values: {} } as const;
       return {
         kind: REMINDED,
         // Asked for again on a later day, it is another.
         key: `${date.clock} ${on}`,
         subject: { kind: "action", id: date.action, title: action.name.words },
-        instances: [],
+        instances: [named(eyes, date)],
         case: inCase(action.project),
         summary: says,
         detail: says,
@@ -236,20 +239,17 @@ const leftBehind = (state: State): ItemProducerSpec => ({
       const [first] = dates;
       if (first === undefined) return null;
       const says = { code: "dates_of_one_who_left", values: { member, dates: dates.length } } as const;
-      const named = dates.map(({ date }) => ({
-        ...clockRef(date.clock),
-        title: eyes.written(date, { act: date.act, slot: SLOTS.says }).written.words,
-      }));
+      const instances = dates.map(({ date }) => named(eyes, date));
       const on: ItemRef = { kind: "action", id: first.date.action };
       return {
         kind: LEFT,
         key: by,
         subject: { kind: "member", id: member, title: member },
-        instances: named,
+        instances,
         case: inCase(project),
         summary: says,
         detail: says,
-        basis: { rests: named.map(({ kind, id }) => ({ kind, id })), derivation: null },
+        basis: { rests: instances.map(({ kind, id }) => ({ kind, id })), derivation: null },
         door: null,
         // Another contact is told of what comes due from then on.
         options: [to(changeAction, on)],
