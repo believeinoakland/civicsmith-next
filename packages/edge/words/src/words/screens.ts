@@ -1517,7 +1517,7 @@ export const SCREEN_WORDS = {
     en: "An outside service can tell your team when a federal court docket changes. It is asked once a day, on your team's own free key.",
   },
   "screen.registers.amended-by": { en: "Rows held that amend it: {count}." },
-  "screen.registers.amends-it": { en: "amends it" },
+  "screen.registers.amends-it": { en: "an amendment of it" },
   "screen.registers.amounts": { en: "Amounts" },
   "screen.registers.ask-across": { en: "Ask across the registers" },
   "screen.registers.ask-across-why": {
@@ -1718,7 +1718,7 @@ export const SCREEN_WORDS = {
   "screen.registers.in-whole": { en: "every row" },
   "screen.registers.inside": { en: "The file inside the archive" },
   "screen.registers.inside-help": { en: "Only where the file is an archive that holds several." },
-  "screen.registers.is-amended": { en: "it amends this one" },
+  "screen.registers.is-amended": { en: "the entry it amends" },
   "screen.registers.its-last-day": { en: "Its last day" },
   "screen.registers.its-own-word": { en: "This is the service's own word, and nothing to cite." },
   "screen.registers.kept-in": { en: "The row is kept in" },
