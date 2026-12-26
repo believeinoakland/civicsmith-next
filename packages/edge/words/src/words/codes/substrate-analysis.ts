@@ -141,6 +141,8 @@ export const analysis = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>(
     steps: "The steps taken",
     limitations: "What it can't show",
     measures_on: "The day it measures",
+    measures: "What it measures, as the source puts it",
+    words: "The source's own words",
     calculation_kinds: "The kinds of calculation",
     lint_kinds: "The remarks a check can make",
     check_outcomes: "What a check can come to",
