@@ -604,6 +604,47 @@ export const Cases = casesObject({
       }
     },
 
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a telephone number in a workbook's text is held nowhere and bound to nothing, and is compared as the file has it":
+    async (s) => {
+      const w = await world(s, {
+        sheets: worker({ B1: "Call 510-555-0123", B3: "Call 510-555-0147" }, null, { kind: "text" }),
+      });
+      const cached = { text: "Call 510-555-0123" };
+      const rows = [
+        [{ text: "510-555-0123" }, { formula: '"Call "&A1', cached }],
+        [{ number: "5105550188" }, { text: "Ada Park" }],
+        [{ text: "A1" }, { formula: 'HYPERLINK("tel:510-555-0123","Call "&A1)', cached }],
+      ];
+      const id = await added(w, spreadsheet([{ name: "Model", rows }]));
+      const t = value(
+        await table(w, "name,pay\r\nAda Park,5105550188\r\n510-555-0147,7\r\n", [
+          column("name"),
+          column("pay", "number"),
+        ]),
+      ).written;
+      const bind = (range: string, of: string) =>
+        act(w, bindWorkbookInput, { calculation: id, sheet: "Model", range, source: { table: t.key, range: of } });
+      refusedWith(await bind("A1", "B2"), "range_refused");
+      refusedWith(await bind("B2", "A2:A3"), "range_refused");
+      value(await bind("A2", "B2"));
+      const { outcome, counts, differing } = await wrote(w, recomputeWorkbook, { calculation: id });
+      assert.deepEqual([outcome, counts.agree, counts.differ], ["differs", 1, 1]);
+      const left = "Call [telephone number left out]";
+      assert.deepEqual(differing, [{ sheet: "Model", cell: "B3", cached: left, computed: left }]);
+      const [compared] = (await looked(w, readWorkbook, { calculation: id })).comparisons;
+      assert.deepEqual([compared?.agree, compared?.differ], [1, 0]);
+      const { sql } = s.storage;
+      const held = sql
+        .exec(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND (name LIKE '%analysis%' OR name LIKE '%datasets%')",
+        )
+        .toArray()
+        .map(({ name }) => JSON.stringify(sql.exec(`SELECT * FROM "${name}"`).toArray()))
+        .join("\n");
+      assert.ok(held.includes("Ada Park") && !held.includes("555-0"));
+    },
+
   // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
   // canon:2r71bh — Nothing about a workbook is a gate
   "a workbook is worked out again as it is accepted, and accepted whatever that finds, which is kept and answered":

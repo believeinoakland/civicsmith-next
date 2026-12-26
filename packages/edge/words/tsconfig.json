@@ -229,6 +229,9 @@
       "path": "../../slice/export"
     },
     {
+      "path": "../../slice/counsel-packets"
+    },
+    {
       "path": "../../slice/filings"
     },
     {
@@ -304,6 +307,9 @@
       "path": "../../slice/review-copies"
     },
     {
+      "path": "../../slice/run-kinds"
+    },
+    {
       "path": "../../slice/seal-format"
     },
     {
@@ -317,6 +323,9 @@
     },
     {
       "path": "../../slice/sweeps"
+    },
+    {
+      "path": "../../slice/understanding"
     },
     {
       "path": "../../slice/watches"

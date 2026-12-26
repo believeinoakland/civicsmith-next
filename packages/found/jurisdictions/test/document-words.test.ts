@@ -150,6 +150,7 @@ test("a heading's words of contacts: each says which it is, and a language given
     ["phone_heading_words", "street"],
     ["address_part_heading_words", "country"],
     ["other_address_heading_words", "word"],
+    ["counting_heading_words", "whole"],
   ] as const)
     assert.ok(hasError(words({ [kind]: word("x", value) }), "value_invalid", `language_words.${kind}[0].value`), kind);
 });

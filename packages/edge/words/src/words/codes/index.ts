@@ -206,11 +206,13 @@ import {
 import { renditions, renditionsCarriedIs, renditionsPhotoCopyStandsIs } from "./slice-renditions.ts";
 import { restore } from "./slice-restore.ts";
 import { reviewCopiesUnmet } from "./slice-review-copies.ts";
+import { runKinds, runKindsAskedForIs } from "./slice-run-kinds.ts";
 import { sealFormat, sealFormatUnmet } from "./slice-seal-format.ts";
 import { standing } from "./slice-standing.ts";
 import { standingActs, standingActsActEntryDid } from "./slice-standing-acts.ts";
 import { steps, stepsStepProposalPropose } from "./slice-steps.ts";
 import { sweeps } from "./slice-sweeps.ts";
+import { understanding } from "./slice-understanding.ts";
 import { watches, watchesUnmet } from "./slice-watches.ts";
 import { webSearch } from "./slice-web-search.ts";
 import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./substrate-analysis.ts";
@@ -437,6 +439,8 @@ export const VOCABULARIES = {
   "renditions.carried.is": renditionsCarriedIs,
   "renditions.photo-copy-stands.is": renditionsPhotoCopyStandsIs,
   restore,
+  "run-kinds": runKinds,
+  "run-kinds.asked-for.is": runKindsAskedForIs,
   "seal-format": sealFormat,
   standing,
   "standing-acts": standingActs,
@@ -444,6 +448,7 @@ export const VOCABULARIES = {
   steps,
   "steps.step-proposal.propose": stepsStepProposalPropose,
   sweeps,
+  understanding,
   watches,
   "web-search": webSearch,
   analysis,

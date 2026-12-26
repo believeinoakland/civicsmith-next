@@ -996,6 +996,34 @@ export const ACTS = {
     "Your words stand beside what you checked, under your name. They change nothing in it.",
   ],
   ...OUTSIDE_ACTS,
+  hold_hypothesis: [
+    "Keep this as a hypothesis",
+    "It is yours, needs no evidence, and nothing rests on it. Whoever sees the question and everything it names can see it, unless it is held in a hidden project.",
+  ],
+  revise_hypothesis: ["Reword", "The earlier words stay in its history."],
+  withdraw_hypothesis: ["Withdraw", "It stays readable, and joins nothing any more. One like it can be held anew."],
+  say_bearing: [
+    "Say how this bears on it",
+    "Your judgment stands beside the others'. It changes no answer and no strength.",
+  ],
+  ask_for_hypotheses: ["Ask what might explain this", "Members see your request among the work to be done."],
+  propose_hypothesis: ["Propose a hypothesis", "It is nobody's until a member takes it up."],
+  take_up_hypothesis: [
+    "Take up this hypothesis",
+    "It becomes yours. One that the assistant proposed stays marked as having come from it.",
+  ],
+  write_note: ["Write a private note", "Only you ever read it."],
+  revise_note: ["Change this note", "The earlier text is kept nowhere."],
+  note_became: ["Say what you made of this note", "Only you are told."],
+  decide_noticed: [
+    "Decide on this",
+    "It is taken into your project's objective, left for later or set aside, for your project alone. You can decide again.",
+  ],
+  ask_of_noticed: [
+    "Make this a question",
+    "Your team can work on it from now on. Nothing is said of who noticed it for whom.",
+  ],
+  surface_noticed: ["Raise a question", "It waits until a member takes it up."],
 } satisfies Readonly<Record<string, ActPair>>;
 
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
@@ -1288,5 +1316,15 @@ export const WARNED_ACTS = {
   release_policy: [
     "Open this policy to the whole team",
     "Every member can read it from now on. This can never be undone.",
+  ],
+  take_up_hypothesis_for_team: [
+    "Take this up and open it to your team",
+    "It becomes yours, and whoever sees the question can see it and what was proposed. It can never be kept to the hidden project again.",
+  ],
+  set_hypothesis_aside: ["Set aside", "The proposal is kept and never taken up. This can never be undone."],
+  delete_note: ["Delete this note", "It is destroyed, and nothing shows that you kept it. This can never be undone."],
+  expunge_from_hypotheses: [
+    "Remove these words for good",
+    "They are destroyed wherever they show. What was done, by whom and when, stays. A proposal still open closes. This can never be undone.",
   ],
 } satisfies Readonly<Record<string, ActPair>>;

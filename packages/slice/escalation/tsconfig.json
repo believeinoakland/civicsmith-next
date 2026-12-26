@@ -7,6 +7,9 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/civil-time"
+    },
+    {
       "path": "../../found/passages"
     },
     {
@@ -34,16 +37,22 @@
       "path": "../../kernel/work"
     },
     {
-      "path": "../../slice/action"
+      "path": "../action"
     },
     {
-      "path": "../../slice/determinations"
+      "path": "../action-dates"
     },
     {
-      "path": "../../slice/guides"
+      "path": "../determinations"
     },
     {
-      "path": "../../slice/project-stances"
+      "path": "../guides"
+    },
+    {
+      "path": "../litigation-holds"
+    },
+    {
+      "path": "../project-stances"
     },
     {
       "path": "../../substrate/entities"
@@ -56,12 +65,6 @@
     },
     {
       "path": "../../substrate/time"
-    },
-    {
-      "path": "../action-dates"
-    },
-    {
-      "path": "../litigation-holds"
     }
   ]
 }

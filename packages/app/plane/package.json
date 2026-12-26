@@ -100,6 +100,7 @@
     "@civicsmith/slice-standing-acts": "workspace:*",
     "@civicsmith/slice-steps": "workspace:*",
     "@civicsmith/slice-sweeps": "workspace:*",
+    "@civicsmith/slice-understanding": "workspace:*",
     "@civicsmith/slice-watches": "workspace:*",
     "@civicsmith/slice-web-search": "workspace:*",
     "@civicsmith/substrate-analysis": "workspace:*",
