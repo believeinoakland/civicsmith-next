@@ -560,13 +560,12 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  between them; it takes the fewest words it fits. A letter and its mark are one character, however the heading or the
  *  pattern writes them. To a word of counting `#` and `%` are words too.
  *
- *  Seven more, `UNMEASURED` too, tell `contactFinder` what digits beside them are: what names a parcel of land's
+ *  Six more, `UNMEASURED` too, tell `contactFinder` what digits beside them are: what names a parcel of land's
  *  number right before it, "APN" or "parcel no." (`parcel_words`); what says that a telephone number stands right after
  *  it or, in parentheses, right before, "tel", "mobile", "call", or "reach her at", its other words among it
  *  (`phone_words`); what says so right after digits with no parentheses, "612 345 678 mobile" (`phone_after_words`);
  *  what says so by a colon after it or by its brackets, "home: 612 345 678", "612 345 678 (h)" (`phone_side_words`);
- *  the abbreviations and labels that say so in any of these places, "mob" (`phone_short_words`), and those of them that
- *  name figures too, so that round thousands beside them are none, "res" (`phone_figure_words`); and what names a number
+ *  the abbreviations and labels that say so in any of these places, "mob" (`phone_short_words`); and what names a number
  *  of another kind right before it, as a case's, an account's or a permit's (`reference_words`), "case no." or "permit
  *  number". */
 // canon:r36beb — "Find in this", and browse
@@ -805,36 +804,35 @@ export type ContactFinder = {
  * `phone_side_words`, with a colon before the digits or in brackets on either side of them, "home: 612 345 678", "(m)
  * 612 345 678", "612 345 678 (work)", and so any other word for a telephone in brackets; and a word of
  * `phone_after_words` right after them on their line, with a blank or one sign between, "612 345 678 mobile", unless
- * digits follow that word, which it then speaks for. A capital with no colon is none right after "-", an initial
- * ("P.C."), a figure of one to four digits, or what a letter names one of ("Lot C", "Section C"). Whatever the sign,
- * but for a letter with a colon, which takes digits of any shape, these are none by theirs: a postal code with four
- * digits more, "94612-2034", before a word in brackets too, but not "11 91234-5678", a number of Brazil's; years and
- * spans of them; two clock hours that a dash joins, "0900-1700"; a range of two fives less than 2,000 apart, or of two
- * fours that begin with 1 or 2 and are less than 100 apart, the lower first; a court's docket, "22-01234"; a figure with one decimal point; and a section of a code,
- * "17.128.110". But for these, what is no telephone's can't be told from one and is marked: a name's initial and a sum
- * or an employee's number after it, "Lee, Pat M. 1234567"; a row such as "F 100 200 300"; "W 1 234 567"; "1 234 567
- * fax". And "no." or "number" is a sign before 7 digits or more where a line, a comma, a colon, a parenthesis or a word
- * such as "her" or "new" stands before it, "Pat Lee, no. 612 345 678", but where a docket's number or a year begins
- * them; so an identifier that nothing right before it names is marked, "Smith v. Jones, No. 21-1234567".
+ * digits follow that word, which it then speaks for; "telephone" and "cellular" are such only where no other word
+ * follows, as in code titles. A capital with no colon is none right after "-", an initial ("P.C."), a figure of one
+ * to four digits, or what a letter names one of ("Lot C", "Section C"). Whatever the sign, but for a letter with a
+ * colon, which takes digits of any shape, these are none by theirs: a postal code with four digits more, "94612-2034",
+ * before a word in brackets too, but not "11 91234-5678", a number of Brazil's; years and spans of them; two clock
+ * hours that a dash joins, "0900-1700"; a range of two fives less than 2,000 apart, or of two fours that begin with 1
+ * or 2 and are less than 100 apart, the lower first; a court's docket, "22-01234"; a figure with one decimal point; and
+ * a section of a code, "17.128.110". But for these, what is no telephone's can't be told from one and is marked: a
+ * name's initial and a sum or an employee's number after it, "Lee, Pat M. 1234567"; a row such as "F 100 200 300"; "W 1
+ * 234 567"; "1 234 567 fax". And "no." or "number" is a sign before 7 digits or more where a line, a comma, a colon, a
+ * parenthesis or a word such as "her" or "new" stands before it, "Pat Lee, no. 612 345 678", but where a docket's
+ * number or a year begins them; so an identifier that nothing right before it names is marked, "Smith v. Jones, No.
+ * 21-1234567".
  *
- * By an abbreviation or a label, 7 digits or more beside it are a number, as by any slighter sign and but for the same
- * shapes, however round they are: "mob. 612 345 678", "mob. 5512000", "mob. 5550 1200". So what a bid asks for its
- * mobilization is marked too, "Mob. 1250000" or "Mob. 12500 13000", until a member says that it is no number. Those of
- * `phone_short_words` mean a telephone first: "mob", "cel", "teleph", "phn", "sms", "txt", "facsimile", "TTY", "TDD",
- * and "ph" after the digits; "hm", "wk", "ofc" and "residence" with a colon or in parentheses; and "contact",
- * "contacts", "contact details" and, where a line or an item begins, "off" with a colon. Those of `phone_figure_words`
- * name figures as well: "tele", a budget's line, and "fx"; "hp" and "res" with a colon or in parentheses; and with a
- * colon "cells", "O" and "D" before digits in groups or nine or more, and "WA", a state too, before 8 digits or more.
- * Beside these alone, round thousands are none: one sum or several with blanks between, each of 8 digits at most that
- * end in 000, run together or as "1 250 000" is, "Tele. 1250000", "WA: 125000 130000"; other figures there are marked,
- * "Tele. 12540 13215".
+ * By an abbreviation or a label that can mean a telephone (`phone_short_words`), whatever else it means, 7 digits or
+ * more beside it are a number, as by any slighter sign and but for the same shapes, however round they are: "mob. 612
+ * 345 678", "mob. 5512000", "Tele. 5550 1200". So what a bid asks for its mobilization, a budget's line, votes and a
+ * state's count are marked too, "Mob. 1250000", "Tele. 12500 13000", "D: 5512345", "WA: 7705310", until a member says
+ * that they are no number. These are "mob", "cel", "tele", "teleph", "phn", "sms", "txt", "facsimile", "fx", "TTY",
+ * "TDD", and "ph" after the digits; "hm", "wk", "ofc", "residence", "res", "hp" and "cells" with a colon or in
+ * parentheses; "O", "D" and "WA" with a colon before the digits, or alone in parentheses; and with a colon "contact",
+ * "contacts", "contact details" and, where a line or an item begins, "off".
  *
  * Those that need no colon stand before the digits, with a point, a blank, a colon, "is" or a sign between, or a line's
  * end; in parentheses or brackets on either side, with up to two words before them there and one after, "612 345 678
  * (mob, evenings)", "(Pat mob)"; or right after the digits: "mob" and "cel" whatever follows but a word such as
- * "violence" or "members", and the others where no other word follows, "612 345 678 mob. Call after 5." None of those
- * that take a colon or parentheses is one beside a year and more after a dash, "Res: 2023-0512". "Cel. 91234-5678" is a
- * number, not a postal code.
+ * "violence" or "members", and the others where no other word follows, "612 345 678 mob. Call after 5." "Res" is none
+ * beside a year and more after a dash, a resolution's number, "Res: 2023-0789", nor "D" before a date as a PDF file
+ * writes it, "D:20190304". "Cel. 91234-5678" is a number, not a postal code.
  *
  * By its shape alone: 9 to 12 digits that begin with 0, run together, or in groups of two or more, as "06 12 34 56 78",
  * "020 7946 0958", "(0)20 7946 0958", "030 1234 567", "0171/1234567", "(0)6 12 34 56 78", "06·12·34·56·78", "0 30 / 12
@@ -858,15 +856,15 @@ export type ContactFinder = {
  * as above ("0 6 12 34 56 78", "0 171 1234567"); groups parted by a sign not named here, "06_12_34_56_78"; digits right
  * after a letter, "M0612345678"; and those named above as none. Nor are these signs of one: "home", "work", "office"
  * and "direct" with neither a colon nor brackets, "work 612 345 678", "612 345 678 home", nor the labels named above as
- * taking a colon or parentheses without them, "res 612 345 678"; "O" and "D" before fewer than nine digits run
- * together, "D: 5512345", which may be votes; "sms", "ph" and the others but "mob" and "cel" right after the digits
- * where another word follows, "612 345 678 sms alerts"; an abbreviation but "mob" with nothing between it and the
- * digits, "SMS12345678"; "MBL" and "Mbl", a parcel's map, block and lot, "CP", a capital project, and "bus", a route,
- * whatever stands with them; a small letter with a point, "c. 1234567"; any label that isn't named here; "telephone"
- * and "cellular" right after the digits with no brackets, "612 345 678 telephone", for a budget's line and a code's
- * title begin so; a small letter before them, "m 612 345 678", and any letter after them, with neither; a slighter sign
- * beside digits of a shape named above, "M 6123.4567" and "T 2123-2245" among them; "no." or "number" after any other
- * word, "Pat Lee no. 612 345 678"; or one with more between than the language's words allow.
+ * taking a colon or parentheses without them, "res 612 345 678"; "sms", "ph" and the others but "mob" and "cel" right
+ * after the digits where another word follows, "612 345 678 sms alerts"; an abbreviation but "mob" with nothing between
+ * it and the digits, "SMS12345678"; "MBL" and "Mbl", a parcel's map, block and lot, "CP", a capital project, and "bus",
+ * a route, whatever stands with them; a small letter with a point, "c. 1234567"; any label that isn't named here;
+ * "telephone" and "cellular" right after the digits where another word follows, "612 345 678 telephone services", for a
+ * budget's line and a code's title begin so; a small letter before them, "m 612 345 678", and any letter after them,
+ * with neither; a slighter sign beside digits of a shape named above, "M 6123.4567" and "T 2123-2245" among them; "no."
+ * or "number" after any other word, "Pat Lee no. 612 345 678"; or one with more between than the language's words
+ * allow.
  *
  * Ten digits with no 0 before them, no country code and no word that can't be a North American number are none,
  * where nothing more is joined to them: those run together or with the area code in parentheses whose area code

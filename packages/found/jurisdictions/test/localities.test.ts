@@ -708,8 +708,14 @@ test("a number of any country is found by a word beside it, or by its shape, and
     ["1250000 mob", "1250000"],
     ["SMS 5512000, Hm: 5512000, contact: 5550 1200", "5512000", "5512000", "5550 1200"],
     ["5512000 (Pat mob)", "5512000"],
-    // One that names figures too, beside others than round thousands.
-    ["Tele. 5550 1200, Res: 1250500", "5550 1200", "1250500"],
+    // One that names other things too.
+    ["Tele. 5512000, Tele. 5550 1200, 1250000 (res)", "5512000", "5550 1200", "1250000"],
+    ["Fx 12000 13000 14000, Res: 1 250 000", "12000 13000 14000", "1 250 000"],
+    ["D: 5512345 R: 4412345", "5512345"],
+    ["Olympia, WA: 125000 130000, WA: 7705310", "125000 130000", "7705310"],
+    ["HP: 2023-0789", "2023-0789"],
+    ["612 345 678 (o), (d) 612 345 679, 612 345 670 (WA)", "612 345 678", "612 345 679", "612 345 670"],
+    ["612 345 678 (cells)", "612 345 678"],
     // The ends of a range are near each other.
     ["43210-98765 mobile", "43210-98765"],
     // Whole numbers side by side.
@@ -731,6 +737,7 @@ test("a number of any country is found by a word beside it, or by its shape, and
     ["her number is 612 345 678", "612 345 678"],
     // A word right after the digits.
     ["612 345 678 mobile", "612 345 678"],
+    ["612 345 678 telephone", "612 345 678"],
     ["612 345 678, cell, evenings", "612 345 678"],
     ["7123 4567 - fax", "7123 4567"],
     ["612 345 678 text only", "612 345 678"],
@@ -825,7 +832,6 @@ test("a number of any country is found by a word beside it, or by its shape, and
     "612 345 678 home",
     "work 612 345 678",
     "m 612 345 678",
-    "612 345 678 telephone",
     "homework: 612 345 678",
     // An abbreviation that means another thing.
     "Ph. 3.12",
@@ -842,21 +848,15 @@ test("a number of any country is found by a word beside it, or by its shape, and
     "612 345 678 mob violence",
     "612 345 678 Ph II",
     "Tele. 12500",
-    "Tele. 1250000",
-    "Tele. 12500000",
-    "1250000 (res)",
-    "Fx 12000 13000 14000",
-    "Res: 1 250 000",
-    "Res: 2023-0512",
-    "2023-0512 (res)",
+    "Res: 2023-0789",
+    "2023-0789 (res)",
+    "D:20190304",
+    "5332100 Telephone services",
     "Res. 612 345 678",
     "Seattle, WA: 98101-2034",
-    "WA: 7705310",
     "notes.txt 1234567",
-    "Olympia, WA: 125000 130000",
     "12500 (mob only)",
     "SMS12345678",
-    "D: 5512345 R: 4412345",
     "one-off: 612 345 678",
     // Other things' shapes beside a slighter sign.
     "QX 94612-2034 (phone)",
