@@ -39,6 +39,7 @@ import type {
 import { mayCite, notInUse } from "./citing.ts";
 import { connectionOf, standingConnection, writeConnection } from "./connections.ts";
 import type { ChooseArgs, DeriveArgs } from "./declare.ts";
+import { referencesKept, strongestGiven } from "./kept.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { currentRule, isPairBound } from "./rules.ts";
 import { asJson, heldBound, isObject } from "./shapes.ts";
@@ -283,25 +284,49 @@ export function derivationsMadeAfter(
   return { derivations, next: derivations.at(-1)?.position ?? after };
 }
 
+/** The documents that the call is given a mention of an entity in, strongest first: all of them, or, where there are more
+ *  than the most asked, some that are more; `null` where they can't be told. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function documentsGiven(
+  state: TiesState,
+  ctx: CallContext,
+  entity: EntityId,
+  most: number,
+): readonly DocumentId[] | null {
+  const keptIn = referencesKept(state, ctx);
+  for (let limit = most + 1; ; limit *= 2) {
+    const held = strongestByDocument(state.entities, ctx, entity, limit);
+    if (!held.ok) return null;
+    const documents = held.value.documents.flatMap(({ document }) => {
+      const isKept = keptIn(document);
+      return isKept === null || strongestGiven(state, ctx, document, entity, null, isKept) !== null ? [document] : [];
+    });
+    if (documents.length > most || !held.value.more) return documents;
+  }
+}
+
 /** Whether the connections through the entity, as the call's sight reaches them, are cut or incomplete: the documents
  *  the call sees resolving to it are more than the last derivation's bound keeps, or a pair of those kept is not held.
  *  Judged under each call's own sight, so a derivation made under a narrower or a wider one neither hides a cut from
- *  this call nor tells it of a document it may not see. */
+ *  this call nor tells it of a document it may not see; nor do the documents count that name the entity only in a text
+ *  kept from it, or a cut would tell that such texts do. One of these may have taken a place within the bound, as a
+ *  hidden one may, and the pair it kept out is then missed like any other. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 // canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 export function derivationCut(state: TiesState, ctx: CallContext, entity: EntityId): boolean {
   const [row] = state.rows(sql`SELECT bound FROM ${DERIVATION} WHERE entity = ${entity}`);
   if (row === undefined) return false;
-  const kept = strongestByDocument(state.entities, ctx, entity, documentsWithin(Number(row.bound)));
-  if (!kept.ok) return true;
-  if (kept.value.more) return true;
+  const most = documentsWithin(Number(row.bound));
+  const resolving = documentsGiven(state, ctx, entity, most);
+  if (resolving === null || resolving.length > most) return true;
   const held = new Set(
     state
       .rows(sql`SELECT pair_key FROM ${CONNECTION} WHERE kind = 'mentioned_together' AND through = ${entity}`)
       .map((pair) => text(pair.pair_key)),
   );
-  const documents = kept.value.documents.map((concerned) => concerned.document).sort();
+  const documents = resolving.toSorted();
   for (let i = 0; i < documents.length; i += 1)
     for (let j = i + 1; j < documents.length; j += 1) {
       const a = documents[i];
@@ -399,7 +424,9 @@ function deriveFromFeed(state: TiesState, ctx: CallContext): boolean {
 }
 
 /** A checker's re-derivation: the pair named, derived again over the resolutions held now, under the derivation it
- *  cites; `null` when either document no longer resolves to the entity the method names, or the call cannot see it. */
+ *  cites; `null` when either document no longer resolves to the entity the method names, or the call cannot see it or is
+ *  not told that it does. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
 export function rederivePair(
   state: TiesState,
@@ -415,8 +442,11 @@ export function rederivePair(
   const a = strongest.value.documents.find((held) => held.document === from);
   const b = strongest.value.documents.find((held) => held.document === to);
   if (a === undefined || b === undefined) return null;
-  const fromGrade = a.strongest.grade;
-  const toGrade = b.strongest.grade;
+  const keptIn = referencesKept(state, ctx);
+  const [fromGrade, toGrade] = [a, b].map(
+    ({ document, strongest: one }) => strongestGiven(state, ctx, document, entity, one, keptIn(document))?.grade,
+  );
+  if (fromGrade === undefined || toGrade === undefined) return null;
   return {
     id: derivedRelationshipId(state.names().mentioned_together, a.document, b.document, derivation),
     ends: { from: fromGrade, to: toGrade, weaker: weakerGrade(fromGrade, toGrade) },

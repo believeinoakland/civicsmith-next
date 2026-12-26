@@ -278,3 +278,12 @@ export function contactCutter(view: View): ContactCutter {
 }
 
 export const hasLeftOut = (text: string): boolean => text.includes(PHONE_LEFT_OUT) || text.includes(ADDRESS_LEFT_OUT);
+
+export function headingLabel(heading: string): string {
+  const words = heading
+    .replace(/[\p{Nd}_]+/gu, " ")
+    .replace(/(\p{Ll}\p{M}*)(\p{Lu})/gu, "$1 $2")
+    .replace(/\s+/g, " ")
+    .replace(/[\s:]+$/, "");
+  return /\p{L}/u.test(words) ? `– ${words.trimStart()}: ` : "";
+}

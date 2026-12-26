@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  type CellBeside,
   findPlaces,
   type LookedAt,
   type PlacesFound,
@@ -8,7 +9,7 @@ import {
   redactFile,
   type Stretch,
 } from "../contract.ts";
-import { area, copied, fixture, holds, line, MARK, pages, said, utf8 } from "./support.ts";
+import { area, changed, copied, fixture, holds, line, MARK, pages, said, utf8 } from "./support.ts";
 
 const ADDRESS = /\d+\s+Quay\s+Street/g;
 /** Every stretch a pattern finds; of a table's row, only those that reach into a second cell. */
@@ -120,6 +121,40 @@ test("in a text, a document and a table each is found where it stands, and its p
   const left = Buffer.from((await without(rows, table, as)).bytes).toString();
   assert.doesNotMatch(left, /Quay/);
   assert.match(left, /Bo,3,Oak Lane/);
+});
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+test("a cell is given its headings and its row's words in each format that has tables, and is taken out by its places", async () => {
+  const number = "612 345 678";
+  const made = (name: string, part: string, ...words: readonly (readonly [string, string])[]) =>
+    changed(fixture(name), { [part]: (xml) => words.reduce((now, [was, is]) => now.replace(was, is), xml) });
+  // A title, then headings in two rows, one of them over two columns; and what isn't a heading further down.
+  const csv = `Staff list,,,\nName,Phone,,Fee\n,Home,Cell,\nAnn,,7,5\nBo,n/a,${number},5\n`;
+  const web = `<html><body><main><p>Staff</p><table><tr><th>Name</th><th>Phone</th></tr>
+<tr><td>Ann</td><td>${number}</td></tr></table></main></body></html>`;
+  const named = ["Phone"];
+  const marsh = { column: named, row: "Peter Marsh", before: "Peter Marsh", after: "" };
+  const paid = { column: named, row: "Maria Gonzalez", before: "Maria Gonzalez\t125000", after: "" };
+  const cases = [
+    [utf8(csv), { column: ["Phone", "Cell", "Phone Cell"], row: "Bo", before: "n/a", after: "5" }, "text/csv"],
+    [utf8(web), { column: named, row: "Ann", before: "Ann", after: "" }],
+    [made("report.docx", "word/document.xml", ["510-555-0147", number]), marsh],
+    [made("report.odt", "content.xml", ["510-555-0147", number]), marsh],
+    [made("payments.xlsx", "xl/sharedStrings.xml", [">Note<", ">Phone<"], [">first<", `>${number}<`]), paid],
+    [made("payments.ods", "content.xml", [">Note<", ">Phone<"], [">first<", `>${number}<`]), paid],
+  ] as const;
+  for (const [file, beside, declaredType = null] of cases) {
+    const told: unknown[] = [];
+    const look = (text: string, _: LookedAt, said: CellBeside | null): Stretch[] => {
+      if (text !== number || said === null) return [];
+      told.push(said);
+      return [{ from: 0, to: text.length }];
+    };
+    const all = await findPlaces(file, look, { declaredType });
+    assert.ok(all.ok);
+    assert.deepEqual(told, [beside]);
+    assert.ok(!holds((await without(file, all, { declaredType })).bytes).includes(number));
+  }
 });
 
 test("a web page's footer is looked through too, though no place names it, and one that shows a picture is unread", async () => {
