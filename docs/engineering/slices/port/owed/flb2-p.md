@@ -9,5 +9,5 @@ Mends the flaw notice `nwjgwyrq1` (`contactFinder` of `found/jurisdictions`), fo
 
 ## Must act
 
-- `found/jurisdictions` `contactFinder` -> none: more is found, by the one rule that `contactCutter` and every user go by already.
+- `found/jurisdictions` `contactFinder` -> none: numbers with an abbreviation beside them are found besides, by the one rule that every user goes by already.
 - `found/jurisdictions` `languageWordKinds` -> none: no kind is new; a comment says what a word of both `phone_words` and `phone_side_words` is, and `contactFinder` alone reads them.

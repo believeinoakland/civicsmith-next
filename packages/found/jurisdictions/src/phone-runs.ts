@@ -182,8 +182,8 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
     `(?:(?=\\p{L})(?<![\\p{L}\\p{N}])${side}\\.?\\s?:|${inBrackets}:?)\\s{0,3}(?=\\(?\\d)`,
     "giu",
   );
-  // Before digits with neither a colon nor brackets, a word that is among those of both kinds is a slighter sign too.
-  const slight = new RegExp(`^${side}(?!\\p{L})${note}[${DASHES}\\s.#=*]*$`, "iu");
+  // Before digits with neither a colon nor brackets, one letter or a word of both kinds is a slighter sign too.
+  const slight = new RegExp(`^(?:\\p{L}|${side})(?!\\p{L})${note}[${DASHES}\\s.#=*]*$`, "iu");
   const sideAfter = new RegExp(`(?<=\\d\\)?)${BLANK}{0,3}${inBrackets}`, "giu");
   const and = `(?:&|${wordPiece(view, "conjunctions")})${BLANK}+`;
   const extension = `(?:,?\\s?${wordPiece(view, "extension_words")}\\s?\\d{1,6}(?!\\d))?`;
@@ -385,7 +385,7 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
     for (const m of text.matchAll(before)) {
       const open = m.index + m[0].length;
       // One letter with no colon is a sign as a capital alone.
-      if (open < past || /^\p{Ll}[\s.]+$/u.test(m[0])) continue;
+      if (open < past || /^(?!\p{Lu})\p{L}[\s.]+$/u.test(m[0])) continue;
       past = Math.max(past, listFrom(open, slight.test(m[0])));
     }
     for (const m of text.matchAll(sideBefore)) listFrom(m.index + m[0].length, true);
