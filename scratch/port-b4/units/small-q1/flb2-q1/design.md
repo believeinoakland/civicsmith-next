@@ -108,3 +108,30 @@ One helper, `PeopleState.standing()`; `factStands`, `claimStands` (each document
 - Entities: slice/projects, slice/contradiction-acts and ties by `resolutionsChangedAfter`; the rest read as they answer (money, people, find, citing, watches, determinations, question-reading, follow-readings).
 - Connections: slice/content (`connection_unknown`), slice/case-evidence (`connection_underived`), slice/projects by `derivationsMade`.
 - Lines and sectors: substrate/interest-checks and slice/case-checks by `linesMark`; slice/question-reading by `linesAboveMark`; substrate/obligations, substrate/judgments, slice/escalation, slice/action-keeping, slice/action at each read; whoever names a LIN, IDC or PFA by the record's row kinds, at once.
+
+## Every note, with its `about` (part 4)
+
+seenBy is [] unless said. "row" = no mark: the row stays with its document and time. Told by whom: `kernel/passages`.
+
+| Package, field | Stands on | Holds | About | Rests on | Kept by | Read at |
+|---|---|---|---|---|---|---|
+| entities `identifiers` | the entity | several | party | IDENTIFIER not withdrawn, `made_at` | mark, takeStated | `Entity.removed` |
+| entities `documents` | the entity | several | party; to a member alone | REFERENCE by RESOLUTION, `read_at` | mark, noteReferences | first page of `concerns`, `namingDocuments` |
+| entities `cites` | the relation | one | party | RELATION, `made_at` | mark, takeStated | `DeclaredRelation.removed` |
+| entities `references` | the letter | several | other; none where any words are kept from the call | REFERENCE, `read_at` | mark, noteReferences | `referencesRemoved` |
+| ties `connections` | both ends, the entity between | several | party; to a member alone | CONNECTION; readIn = ends or cited documents that went, seenBy = the other ends and documents | mark for a derived one, else row | first page of `connectionsOf` |
+| ties `members` | the theme | several | other | PLACEMENT of a member, standing, `placed_at` | mark, takeWords | `readTheme` |
+| money `facts` | payer, payee, fund, account, what is concerned | several | party | FACT not withdrawn, `made_at` | mark for the parties, row for what is concerned | first page of `moneyOf` |
+| money `facts` | the letter | several | other | FACT by `sight_document` | row | `factsRemoved` |
+| money `standing` | another fact | what was said later than what governs | party where the fact names an entity on a side, else other | STANDING_SAID, FACT.standing_* | row | `standingRemoved` of `MoneyFact`, `FigureState` |
+| money `beside` | a fact | several | as `standing` | the fact adjusted, the adjustments | row | `FactRead.removed` |
+| money `acts` | the set | several | party | the facts acted on | row | `MoneySet.removed` |
+| money `basis` | the fund | the governing act's | other | FUND_TYPE | row | `FundTypeRead.removed` |
+| organisations `lines` | both ends | several | party | LINE not withdrawn; seenBy its events | mark, takeLines | every read of an entity's lines |
+| organisations `holder` | the office | until a line covering the date is made after | party | `holds` lines | mark, takeLines | `HolderAt.removed` |
+| organisations `links` | both proceedings | several | other | links between proceedings | mark, takeLines | `proceedingLinks` |
+| organisations `sector` | the organisation | what was set later than what governs | party | SECTOR | row | `sectorRemoved` |
+| people `facts` | the person | several | party; never said to be a contact | PERSON_FACT, CONTACT not withdrawn | mark, takeFacts | `personFactsRemoved`, `PersonAt.removed` |
+| people `identity` | both records | several | party | IDENTITY_CLAIM; readIn the documents that went, a corroborating line's among them; seenBy the rest and the lines held | row | `IdentityCluster.removed` |
+
+Traps 4 to 7: a mark holds ids and an instant alone; an id that is no document (event, line, end) is judged by the package's `sees`; where an earlier act counts again only what is later than what governs is handed over; a non-member is told nothing of what a kept text may have said.

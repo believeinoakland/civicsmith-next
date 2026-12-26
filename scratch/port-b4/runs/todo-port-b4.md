@@ -46,3 +46,7 @@
 - 956 mended (19bac2185), second blind reading of the mends (2fb94d250..19bac2185) started -> read956b.md; ask: is the seal's secret a second key? (Arch: one key). Replaces item 921 (3): tell Arch at landing. nzzpjxnw5 raised (slice/determinations)
 - 956 second reading: 2 high (registers kept.ts), 1 med; second mender started, by one table; asked Arch whether the ties readable by administrators are within 936. Then a third reading, of kept.ts above all
 - 22:32 Arch: ties within 936, three conditions (said outright; shown to nobody; gone once no document of the line is held and no norm asks) -> passed to 956's mender; third reading checks them
+- 22:40 Arch: nv1vmzgtd (datasets) -> q2's last part (arch.md); nawfrsjzb (slice/find) MINE after 946; changed-rule notices on my packages closed with the PR that meets them. Arch #17 takes over soon and writes
+- decided: nv1vmzgtd is mended with rowCutter's notice (found/register-files) by one rule, in a small unit 'rows' on heads+tel2, not in q2
+- n45qf3qcc now has a SECOND report: NOT closed by 951; closed by unit 'rows' with nv1vmzgtd (jurisdictions word list + register-files + datasets; first cell speaks for the next only where that one's heading names nothing of its own)
+- 22:45 Arch #17 = session_018BhcegGZWFg4AjDEzV1QfH; next item number 943; slice/escalation's test mend merges first; write only when in need and when nteejx6fw lands
