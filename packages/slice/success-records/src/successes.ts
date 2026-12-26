@@ -24,7 +24,7 @@ import { mayAct, readsProject, Showing } from "./eyes.ts";
 import { answerNow, type Gathered, ownActsOf, showsOtherwise } from "./own-acts.ts";
 import { SUCCESS_ID } from "./package.ts";
 import { idOf, orderAfter, positionAt, runIn, type State, tell } from "./state.ts";
-import { FIGURE, SHOWN, SUCCESS } from "./tables.ts";
+import { FIGURE, LEFT, SHOWN, SUCCESS } from "./tables.ts";
 import { accept, fieldRefused, limitOf, overBound, type Refusal, refuse, textOrNull } from "./values.ts";
 import { type Kept, keepWords, labelOf, wordsJudged, writtenIn } from "./words.ts";
 
@@ -121,17 +121,52 @@ const citesOf = (
 
 // ---- reading one ----
 
+type Flagged = Pick<CascadeEvent, "source" | "cause"> & { readonly at: Instant };
+/** What stands under the record's flag on a success, and what it took over of one whose place it took. */
+// canon:cqpe2q — A cascade flags every direct dependent
+function flaggedOn(state: State, success: Id<string>): readonly Flagged[] {
+  const { record, whole } = state.given;
+  const flag = flagOn(record, whole(), success);
+  const under = flag.ok && flag.value !== null ? flag.value : null;
+  return [
+    ...state
+      .rows(sql`SELECT source, cause, at FROM ${LEFT} WHERE success = ${success} ORDER BY at, source`)
+      .map((row) => ({
+        source: idOf(row.source),
+        cause: String(row.cause) as CascadeEvent["cause"],
+        at: String(row.at) as Instant,
+      })),
+    ...(under === null
+      ? []
+      : [{ event: under.event, at: under.setAt }, ...under.later].map(({ event: { source, cause }, at }) => ({
+          ...{ source, cause, at },
+        }))),
+  ];
+}
+/** What of that a member who makes another in its place leaves to be told: whatever they weren't told of, and somebody
+ *  else may be, of the matter's own event or of something that the new one cites too. */
+// canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+function flagsLeft(state: State, ctx: CallContext, held: Held, cites: ReadonlySet<string>): readonly Flagged[] {
+  const seenBy = (call: CallContext, reads: Showing["reads"]) => new Showing(state, call, held.project, reads);
+  const whole = state.given.whole();
+  const [own, all] = [readsProject(state, ctx, held.project), readsProject(state, whole, held.project)];
+  if (own === null || all === null) return [];
+  return flaggedOn(state, held.success).filter(
+    (one) =>
+      (cites.has(one.source) || (held.about.kind === "event" && cites.has(held.about.id) && isOfTime(one))) &&
+      !isTold(state, seenBy(ctx, own), one) &&
+      isTold(state, seenBy(whole, all), one),
+  );
+}
+const isOfTime = ({ cause }: Flagged): boolean => cause === "date_moved" || cause === "participant_corrected";
+
 /** Whether a call may be told of one event under a flag: of a moved day or a corrected participant, as time answers; of
  *  an act on a question, as the question's owner does; and of anything else where it sees what set the flag. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:m3nb22 — A count is a disclosure
-function isTold(
-  { given: { time, reading } }: State,
-  showing: Showing,
-  { event: { source, cause }, at }: { readonly event: CascadeEvent; readonly at: Instant },
-): boolean {
+function isTold({ given: { time, reading } }: State, showing: Showing, { source, cause, at }: Flagged): boolean {
   const { ctx } = showing;
-  if (cause === "date_moved" || cause === "participant_corrected")
+  if (isOfTime({ source, cause, at }))
     return !showing.tells(source) && eventMovesSeen(time, ctx, [{ source, at }])[0] === "seen";
   if (!showing.sees([source]).includes(true)) return false;
   const isAct = cause === "source_status" && parseId(INQUIRY_ID, source).ok;
@@ -153,12 +188,7 @@ function stirredOf(
   );
   if (showing.sees(moved).includes(true)) stirred.push("finding_reopened");
   if (figureMoved) stirred.push("figure_moved");
-  const { record, whole } = state.given;
-  const flag = flagOn(record, whole(), success);
-  if (flag.ok && flag.value !== null) {
-    const { event, setAt, later } = flag.value;
-    if ([{ event, at: setAt }, ...later].some((one) => isTold(state, showing, one))) stirred.push("flagged");
-  }
+  if (flaggedOn(state, success).some((one) => isTold(state, showing, one))) stirred.push("flagged");
   return stirred;
 }
 
@@ -337,8 +367,19 @@ function textsJudged(asked: C.SuccessAsked) {
   return accept(kept);
 }
 
+type FigurePinned = { readonly kind: string; readonly id: Id<string>; readonly pin: string };
+/** The pin of a figure that the success whose place is taken has too: what moved of it and wasn't told to this member
+ *  goes on (`figureNow`). */
+// canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+function pinAnew(state: State, ctx: CallContext, earlier: Held | null, { id, pin }: FigurePinned): string {
+  const before = earlier === null ? [] : figuresOf(state, earlier.success);
+  const was = before.find((one) => one.id === id);
+  if (earlier === null || was === undefined) return pin;
+  const now = figureNow(state.given.determinations, ctx, earlier.project, was.from, was.pin);
+  return now.ok ? now.value.pin : pin;
+}
 function figuresJudged(state: State, ctx: CallContext, project: Id<string>, asked: C.SuccessAsked["figures"]) {
-  const pinned: { readonly kind: string; readonly id: Id<string>; readonly pin: string }[] = [];
+  const pinned: FigurePinned[] = [];
   for (const { from } of asked) {
     const [kind, id] = "calculation" in from ? ["calculation", from.calculation] : ["fact", from.fact];
     const now = figureNow(state.given.determinations, ctx, project, from, null);
@@ -420,18 +461,25 @@ export async function recordRun(state: State, ctx: CallContext, asked: C.Success
     const replaces = earlier?.held.success ?? null;
     const later = replaces === null ? null : replacedBy(state, replaces);
     if (later !== null) return refuse("already_revised", { items: [later] });
+    const pinned = figures.value.map((one) => ({ ...one, pin: pinAnew(state, ctx, earlier?.held ?? null, one) }));
+    const cites = citesOf(about.value.id, shows.value, cause.value, pinned).map(({ target }) => target);
+    const left = earlier === null ? [] : flagsLeft(state, ctx, earlier.held, new Set(cites));
     if (replaces !== null) bundleReplaced(state, tx, ctx, replaces);
-    return accept(
-      writeSuccess(
-        state,
-        tx,
-        ctx,
-        { project, about: about.value, day: asked.on, replaces, texts: texts.value },
-        shows.value,
-        cause.value,
-        figures.value,
-      ),
+    const success = writeSuccess(
+      state,
+      tx,
+      ctx,
+      { project, about: about.value, day: asked.on, replaces, texts: texts.value },
+      shows.value,
+      cause.value,
+      pinned,
     );
+    for (const { source, cause: why, at } of left)
+      runIn(
+        tx,
+        sql`INSERT INTO ${LEFT} (success, source, cause, at) VALUES (${success}, ${source}, ${why}, ${at}) ON CONFLICT DO NOTHING`,
+      );
+    return accept(success);
   });
   return made.ok ? readRun(state, ctx, { success: made.value }) : made;
 }

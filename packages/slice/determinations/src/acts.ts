@@ -186,7 +186,8 @@ export function makeConsequence(
   stated: ConsequenceStated,
   made: {
     readonly texts: Texts;
-    readonly stood: readonly Pinned[];
+    /** What is pinned with it, by all that it names. */
+    readonly stood: (names: ReadonlySet<string>) => readonly Pinned[];
     readonly inPlaceOf: C.ConsequenceId | null;
   },
 ): C.ConsequenceId {
@@ -207,7 +208,7 @@ export function makeConsequence(
       tx,
       sql`INSERT INTO ${HARMED} (consequence, entity, document, address) VALUES (${consequence}, ${affected.named.entity}, ${affected.named.in.document}, ${affected.named.in.address})`,
     );
-  keepStood(tx, act, consequence, made.stood);
+  keepStood(tx, act, consequence, made.stood(new Set(says.names.map(([thing]) => thing))));
   settle(state, tx, did, { determination, project: eyes.project });
   return consequence;
 }

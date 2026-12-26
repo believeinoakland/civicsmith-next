@@ -190,11 +190,12 @@ const GOING: readonly { readonly kind: FactKind; readonly citing: (asked: string
       sql`SELECT * FROM ${KNOWN} WHERE json_type(source, '$.extent') IS NOT NULL AND json_extract(source, '$.document') IN (SELECT value FROM json_each(${asked})) AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id`,
   },
 ];
-/** The norms whose period, copy or basis rests on some of the documents, with those. */
+/** The norms whose period, copy or basis rests on some of the documents, once with each of those. */
 const boundBy = (asked: string): Statement =>
-  sql`SELECT r.id, json_group_array(DISTINCT json_extract(t.value, '$.document')) AS documents FROM ${NORM} r, json_tree(json_array(json(r.copy), json(r.period), json(r.basis))) t WHERE t.type = 'object' AND json_type(t.value, '$.extent') IS NOT NULL AND json_extract(t.value, '$.document') IN (SELECT value FROM json_each(${asked})) GROUP BY r.id ORDER BY r.id`;
+  sql`SELECT DISTINCT r.id, json_extract(t.value, '$.document') AS document FROM ${NORM} r, json_tree(json_array(json(r.copy), json(r.period), json(r.basis))) t WHERE t.type = 'object' AND json_type(t.value, '$.extent') IS NOT NULL AND json_extract(t.value, '$.document') IN (SELECT value FROM json_each(${asked})) ORDER BY r.id, document`;
 
-/** Tells the feed of each such fact, as withdrawn, and of each such norm, as expunged, with the documents it went by. */
+/** Tells the feed of each such fact, as withdrawn, and of each such norm, as expunged, with the document it went by: a
+ *  norm that lost something by two of them was changed twice. */
 // canon:tnxf4b — The removal of cited material is never silent
 function tellGone(state: NormsState, tx: Transaction, documents: readonly string[]): void {
   const asked = canonicalJson(documents);
@@ -204,8 +205,8 @@ function tellGone(state: NormsState, tx: Transaction, documents: readonly string
       const expunged = passages.map(({ document }) => document);
       tell(tx, state.now(), { fact: text(row.id), is: kind, norms, did: "withdrawn", expunged });
     }
-  for (const { id, documents } of runIn(tx, boundBy(asked)))
-    tell(tx, state.now(), { norm: text(id), did: "expunged", expunged: json(documents) });
+  for (const { id, document } of runIn(tx, boundBy(asked)))
+    tell(tx, state.now(), { norm: text(id), did: "expunged", expunged: [text(document)] });
 }
 
 /** The row without what it says of the document; the paths are those of its detail's parts that rest on it. */

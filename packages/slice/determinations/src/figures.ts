@@ -49,6 +49,46 @@ export function figurePin(state: State, from: C.FigureFrom): C.FigurePin {
   });
 }
 
+/** What a call is told that moved of a figure since a pin: that its calculation became stale; or that the fact was
+ *  withdrawn, came to read another standing, or was said to have other states, by those. Each only where the call sees
+ *  that very thing: `read` is what it reads of the figure, `null` for nothing. */
+type Moves = {
+  readonly stale: boolean;
+  readonly withdrawn: boolean;
+  readonly standing: boolean;
+  readonly states: readonly string[];
+};
+const NOT_MOVED: Moves = Object.freeze({ stale: false, withdrawn: false, standing: false, states: [] });
+function factMoves(
+  was: Stood | null,
+  now: Stood,
+  read: { readonly fact: MoneyFact; readonly states: readonly string[] },
+): Moves {
+  if (was === null || !("states" in was) || !("states" in now)) return NOT_MOVED;
+  return {
+    stale: false,
+    withdrawn: read.fact.withdrawn !== null && !was.withdrawn,
+    // The call reads the standing that holds, and not an older one because the document of the newer is kept from it.
+    standing: now.standing !== was.standing && now.standing === standingOf(read.fact),
+    states: read.states.filter((other) => !was.states.includes(other)),
+  };
+}
+const isMoved = ({ stale, withdrawn, standing, states }: Moves): boolean =>
+  stale || withdrawn || standing || states.length > 0;
+/** What is pinned of a figure by a member who looked at it as `was` had it: what stands now of whatever they were told
+ *  moved or didn't move, and as it was of whatever moved that they weren't told of. */
+// canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+function settled(was: Stood | null, now: Stood, moves: Moves): Stood {
+  if (was === null) return now;
+  if ("stale" in was) return "stale" in now && now.stale === true && was.stale !== true && !moves.stale ? was : now;
+  if (!("states" in now)) return now;
+  return {
+    withdrawn: was.withdrawn ? now.withdrawn : moves.withdrawn,
+    standing: moves.standing ? now.standing : was.standing,
+    states: [...was.states, ...moves.states].sort(),
+  };
+}
+
 // ---- as it is read ----
 
 /** What stands behind a calculation's result, with its result and what it is out of. */
@@ -92,40 +132,34 @@ export const calculationUnread = (): CalculationRead => UNREAD;
 const NOTHING: C.FigureRead = Object.freeze({ from: null, value: null, grade: null });
 
 /** It moved when its calculation became stale; or when the fact was withdrawn, came to read another standing, or was
- *  said to have another state. Each is told only where the call sees that very thing. */
+ *  said to have another state (`Moves`). `pin` is of what this call was told, where it moved since `stood`. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
 export const figureNow: FigureNow = (eyes, from, stood) => {
   const { state, ctx } = eyes;
-  const pin = figurePin(state, from);
+  const now = readPin(figurePin(state, from));
   const was = stood === null ? null : readPin(stood);
-  if (eyes.tellsOfSource(figureName(from))) return accept({ figure: NOTHING, moved: false, pin });
+  const answer = (figure: C.FigureRead, moves: Moves = NOT_MOVED) =>
+    accept({ figure, moved: isMoved(moves), pin: pinned(settled(was, now, moves)) });
+  if (eyes.tellsOfSource(figureName(from))) return answer(NOTHING);
 
   if ("calculation" in from) {
     const read = calculationRead(state, ctx, from.calculation);
     if (!read.ok && stood === null) return refuse(read.code);
-    if (!read.ok && read.code === "calculation_unknown") return accept({ figure: NOTHING, moved: false, pin });
+    if (!read.ok && read.code === "calculation_unknown") return answer(NOTHING);
     const { value, grade, chosen, standings, stale } = read.ok ? read.value : UNREAD;
     const calculation = from.calculation as CalculationId;
-    const moved = was !== null && "stale" in was && was.stale !== true && stale === true;
-    return accept({ figure: { from: { calculation, chosen, standings, stale }, value, grade }, moved, pin });
+    const hasGoneStale = was !== null && "stale" in was && was.stale !== true && stale === true;
+    const figure = { from: { calculation, chosen, standings, stale }, value, grade };
+    return answer(figure, { ...NOT_MOVED, stale: hasGoneStale });
   }
 
   const read = factOf(state.given.money, ctx, from.fact);
-  if (!read.ok) return stood === null ? refuse("fact_unknown") : accept({ figure: NOTHING, moved: false, pin });
+  if (!read.ok) return stood === null ? refuse("fact_unknown") : answer(NOTHING);
   const fact = read.value;
   const isWithdrawn = fact.withdrawn !== null;
   if (isWithdrawn && stood === null) return refuse("fact_withdrawn");
   const others = otherStates(state, ctx, from.fact);
   const told = others.filter((other) => !eyes.tellsOfSource(other));
-  const now = readPin(pin);
-  const moved =
-    was !== null &&
-    "states" in was &&
-    "states" in now &&
-    ((isWithdrawn && !was.withdrawn) ||
-      // The call reads the standing that holds, and not an older one because the document of the newer is kept from it.
-      (now.standing !== was.standing && now.standing === standingOf(fact)) ||
-      told.some((other) => !was.states.includes(other)));
   const figure: C.FigureRead = {
     from: {
       fact: fact.id,
@@ -136,5 +170,5 @@ export const figureNow: FigureNow = (eyes, from, stood) => {
     value: isWithdrawn ? null : { figure: fact.figure },
     grade: isWithdrawn ? null : fact.grade.reading,
   };
-  return accept({ figure, moved, pin });
+  return answer(figure, factMoves(was, now, { fact, states: told }));
 };

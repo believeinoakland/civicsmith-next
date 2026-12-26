@@ -33,8 +33,8 @@ function eventIn(name: string): FlagEvent {
   return { source, cause, at, name };
 }
 
-/** What stands under the flag on a bundle, or stood under the flag of the determination it took the place of, but for
- *  what a look settled. */
+/** What stands under the flag on a bundle, or stood under the flag of what it took the place of, but for what a look
+ *  settled. */
 // canon:cqpe2q — A cascade flags every direct dependent
 export function flagEvents(state: State, bundle: string): readonly FlagEvent[] {
   const { record, whole } = state.given;
@@ -71,9 +71,9 @@ export function flagsTold(eyes: Eyes, bundle: string): readonly FlagEvent[] {
   });
 }
 
-/** What a determination takes over that is made in the place of another: each thing under the flag on that one which its
- *  member was not told of, and somebody else may be, where it is about the act's own event or something that the new one
- *  names too. */
+/** What a determination, or a part of a harm, takes over that is made in the place of another: each thing under the flag
+ *  on that one which its member was not told of, and somebody else may be, where it is about the act's own event or
+ *  something that the new one names too. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 export function leftUnderFlag(eyes: Eyes, whole: Eyes, bundle: string, names: ReadonlySet<string>): readonly Pinned[] {
   const told = new Set(flagsTold(eyes, bundle).map(({ name }) => name));

@@ -106,6 +106,7 @@ import {
   eventIdsConcerning as eventIdsConcerningImpl,
   eventKinds as eventKindsImpl,
   eventListed as eventListedImpl,
+  eventMovesGone as eventMovesGoneImpl,
   eventOffs as eventOffsImpl,
   eventOf as eventOfImpl,
   eventPutOffFrom as eventPutOffFromImpl,
@@ -1439,6 +1440,15 @@ export type ChangesSeen<Handle, Change> = (
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 export const eventMovesSeen: ChangesSeen<Time, { readonly source: Id<string>; readonly at: Instant }> =
   eventMovesSeenImpl;
+
+/** Answers, of each cascade, named as for `eventMovesSeen`, the documents whose going set it off: those deleted, expunged
+ *  or purged by which the date stood. None where an act set it off, or where that isn't so of each of several at that
+ *  instant. For a package that counts all that goes with one document as one change. Internal: it applies no sight. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const eventMovesGone: (
+  time: Time,
+  changes: readonly { readonly source: Id<string>; readonly at: Instant }[],
+) => readonly (readonly DocumentId[])[] = eventMovesGoneImpl;
 
 /** Takes an event as a read gave it, and answers the grade by which it is connected to what it is placed with, on the
  *  connection scale: its governing attestation's letter; a testimony's grade as it is; and undetermined where that read

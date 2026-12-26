@@ -2,7 +2,6 @@
 // then. A thing that moved is told only to a call that may hear of it, and of any other nothing is said.
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
-import { causesOn } from "@civicsmith/slice-reevaluation";
 import type * as C from "../contract.ts";
 import { normChanges } from "./changed.ts";
 import { pieceKey } from "./evidence.ts";
@@ -11,20 +10,22 @@ import { figureNow, figurePin } from "./figures.ts";
 import { findingNow } from "./findings.ts";
 import { flagEvents, flagsTold, isOfTime } from "./flags.ts";
 import type { SeenHolds, SeenOf, StirredShown } from "./forms.ts";
-import { type ConsequenceKept, copiesKnown, type DeterminationKept, latestLook, restsAt, stoodOf } from "./kept.ts";
+import {
+  type ConsequenceKept,
+  consequenceKept,
+  copiesKnown,
+  type DeterminationKept,
+  figuresPinned,
+  latestLook,
+  restsAt,
+  stoodOf,
+} from "./kept.ts";
 import { since } from "./moves.ts";
 import { actDay } from "./norms.ts";
+import { conclusionNow, type QuestionPin, questionMoved } from "./questions.ts";
 import { findingKey } from "./spelling.ts";
-import {
-  conclusionNow,
-  eventPinNow,
-  harmReadUnder,
-  normThenWhole,
-  pinIn,
-  type QuestionPin,
-  standingOf,
-} from "./standing.ts";
-import { idOf, type State } from "./state.ts";
+import { eventReads, harmReadUnder, normThenWhole, pinIn, standingOf } from "./standing.ts";
+import type { State } from "./state.ts";
 import { IN_COPY } from "./tables.ts";
 
 const json = (value: unknown): string => canonicalJson(value as JsonValue);
@@ -56,33 +57,12 @@ export function piecesShown(eyes: Eyes, about: string): boolean {
   const gone = piecesGone(eyes.state, about, (copy) => eyes.sees(copy));
   return gone.some(({ document }) => eyes.sees(document));
 }
-/** The figures that a record names, each with what stood of it at the latest look. */
-export const figuresOf = (state: State, about: string) =>
-  (stoodOf(state, about)?.pins ?? [])
-    .filter(({ what }) => what === "figure")
-    .map(({ name, pin }) => ({
-      from: (name.startsWith("CALC-") ? { calculation: name } : { fact: name }) as C.FigureFrom,
-      pin: pin as C.FigurePin,
-    }));
 /** Whether a figure that a record names moved, as the call sees it. Of one that moved unseen nothing is told. */
 export const figuresMoved = (eyes: Eyes, about: string): boolean =>
-  figuresOf(eyes.state, about).some(({ from, pin }) => {
+  figuresPinned(eyes.state, about).some(({ from, pin }) => {
     const now = figureNow(eyes, from, pin);
     return now.ok && now.value.moved;
   });
-
-/** Whether a finding of ours is no longer concluded as it was, or something under it moved. What moved is asked in the
- *  reader's own call: they may see the question, and not the thing under it. */
-// canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
-async function questionMoved(eyes: Eyes, question: string, stood: QuestionPin): Promise<boolean> {
-  const { state, ctx } = eyes;
-  const isReopened = stood.concluded !== null && conclusionNow(state, question) !== stood.concluded;
-  const hasMoved = since(state, "questions", stood.mark).of(new Set([question])).length > 0;
-  if ((!isReopened && !hasMoved) || !eyes.sees(question)) return false;
-  if (isReopened) return true;
-  const read = await causesOn(state.given.reevaluating, ctx, idOf(question), null);
-  return read.ok && read.value.causes.length > 0;
-}
 
 // ---- all of it ----
 
@@ -147,30 +127,37 @@ function ownNow(eyes: Eyes, kept: DeterminationKept): readonly unknown[] {
     kept.norms.map((norm) => normThenWhole(state, kept, norm, day)),
     [...normChanges(wholeEyes(state, kept.project), kept).values()],
     [...normChanges(eyes, kept).values()],
-    eventPinNow(state, kept.event),
+    eventReads(state, kept.event),
     pins
       .filter(({ what }) => what === "question")
       .map(({ name, pin }) => {
         const { mark } = pinIn<QuestionPin>(pin);
         return [conclusionNow(state, name), since(state, "questions", mark).of(new Set([name]))];
       }),
-    figuresOf(state, kept.determination).map(({ from }) => figurePin(state, from)),
+    figuresPinned(state, kept.determination).map(({ from }) => figurePin(state, from)),
     piecesGone(state, kept.determination, () => true).map(({ piece }) => piece),
     namesOf(flagEvents(state, kept.determination)),
     namesOf(flagsTold(eyes, kept.determination)),
   ];
 }
-/** Of one part of its harm: only that it is flagged, or that its figure is not what it was. A part recorded or revised
- *  thus changes nothing. */
-function partNow(eyes: Eyes, { consequence }: ConsequenceKept): readonly unknown[] {
+/** Of one part of its harm: that something is flagged under it, each thing by itself, and that a figure is not what it
+ *  was. It goes by the first of the parts put in one another's place. So one recorded or revised changes nothing, though
+ *  the new one takes over what others are still to be told of. */
+function partNow(eyes: Eyes, part: ConsequenceKept): readonly unknown[] {
   const { state } = eyes;
-  const moved = figuresOf(state, consequence).flatMap(({ from, pin }) => {
+  const { consequence } = part;
+  const firstOf = (one: ConsequenceKept): ConsequenceKept => {
+    const before = one.replaces === null ? null : consequenceKept(state, one.replaces);
+    return before === null ? one : firstOf(before);
+  };
+  const first = firstOf(part).consequence;
+  const moved = figuresPinned(state, consequence).flatMap(({ name, from, pin }) => {
     const now = figurePin(state, from);
-    return now === pin ? [] : [["figure", consequence, now]];
+    return now === pin ? [] : [["figure", first, name, now]];
   });
+  const told = new Set(namesOf(flagsTold(eyes, consequence)));
   const flags = namesOf(flagEvents(state, consequence));
-  const told = namesOf(flagsTold(eyes, consequence));
-  return [...moved, ...(flags.length === 0 ? [] : [["flag", consequence, flags, told]])];
+  return [...moved, ...flags.map((name) => ["flag", first, name, told.has(name)])];
 }
 const SHORT = 24;
 // canon:343836 — A write over a stale base is never silently applied

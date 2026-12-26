@@ -14,12 +14,13 @@ import { incorporationsOf } from "./norms.ts";
 import { isOffice, normKey } from "./spelling.ts";
 import type { State } from "./state.ts";
 
-/** One thing it turns on, reached from the norm `lead` by the facts named, over the norms named. `things` are as the feed
- *  of norms names them, `known` the versions whose known-through records count, and `events` by their ids. */
+/** One thing it turns on, reached from the norm `lead` by the facts named. `seen` is what else must be seen for it to be
+ *  told to bear: each norm on the way, and the document by which a copy is current only through a day. `things` are as the
+ *  feed of norms names them, `known` the versions whose known-through records count, and `events` by their ids. */
 export type Ground = {
   readonly lead: string;
   readonly facts: readonly string[];
-  readonly norms: readonly string[];
+  readonly seen: readonly string[];
   readonly things: readonly string[];
   readonly known: readonly string[];
   readonly events: readonly string[];
@@ -32,11 +33,11 @@ const eventsIn = (...bounds: readonly (object | null)[]): readonly string[] =>
   bounds.flatMap((bound) => (bound !== null && "event" in bound ? [String(bound.event)] : []));
 
 /** The way by which a thing is reached. */
-type Way = Pick<Ground, "lead" | "facts" | "norms">;
-const further = (way: Way, facts: readonly string[], norms: readonly string[]): Way => ({
+type Way = Pick<Ground, "lead" | "facts" | "seen">;
+const further = (way: Way, facts: readonly string[], seen: readonly string[]): Way => ({
   lead: way.lead,
   facts: [...way.facts, ...facts],
-  norms: [...new Set([...way.norms, ...norms])],
+  seen: [...new Set([...way.seen, ...seen])],
 });
 const on = (way: Way, what: Partial<Omit<Ground, keyof Way>>): Ground => ({
   ...way,
@@ -86,7 +87,7 @@ export function groundsOf(
     if (one === null || !("key" in one.instrument)) return [];
     const key = canonicalJson(one.instrument.key);
     // One past the day its codifier's copy is current through is in force by a version that starts later.
-    const isCopied = one.copy.declared === "codifier" && one.copy.currentThrough !== null;
+    const current = one.copy.declared === "codifier" ? one.copy.currentThrough : null;
     return ever.within(versionOf(key)).flatMap(({ thing }) => {
       const other = lastOf(thing) as NormId;
       const its = other === id ? null : held(other);
@@ -95,7 +96,7 @@ export function groundsOf(
       const bounds = {
         decide: () => [...bounding(by, other, path), ...overriding(by, other, path)],
         end: () => bounding(by, other, null),
-        nothing: () => (isCopied ? bounding(by, other, null) : []),
+        nothing: () => (current === null ? [] : bounding(further(by, [], [current.cites.document]), other, null)),
       };
       return [on(by, { things: [declared(other)] }), ...bounds[what]()];
     });
@@ -113,7 +114,7 @@ export function groundsOf(
     });
   };
 
-  const own: Way = { lead: norm, facts: [], norms: [norm] };
+  const own: Way = { lead: norm, facts: [], seen: [norm] };
   const grounds: Ground[] = [
     ...bounding(own, norm, portion),
     ...overriding(own, norm, portion),
@@ -124,7 +125,7 @@ export function groundsOf(
   const leading = new Set<NormId>([norm]);
   // Those found on the way are gone through too: a set gives what is added to it while it is read.
   for (const id of leading) {
-    const way: Way = { lead: id, facts: [], norms: [id] };
+    const way: Way = { lead: id, facts: [], seen: [id] };
     if (id !== norm) grounds.push(...bounding(way, id, null), ...versions(way, id, null, "nothing"));
     const adopted = adoptionsOf(bindings, ctx, id);
     const adoptions = (adopted.ok ? adopted.value : []).filter(({ adoption }) => isOurs(adoption.body));
@@ -148,16 +149,17 @@ export function groundsOf(
   return { grounds, steps };
 }
 
-/** Those of some grounds that a call may be told by: whose every fact it may hear of, and whose every norm it sees. */
+/** Those of some grounds that a call may be told by: whose every fact it may hear of, and of which it sees all that must
+ *  be seen. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function openTo(
   { grounds, steps }: Grounds,
   norm: string,
   hears: (fact: string) => boolean,
-  sees: (norm: string) => boolean,
+  sees: (thing: string) => boolean,
 ): readonly Ground[] {
   const reached = new Set([norm]);
   for (const one of reached)
     for (const { fact, from, to } of steps) if (to === one && sees(from) && hears(fact)) reached.add(from);
-  return grounds.filter(({ lead, facts, norms }) => reached.has(lead) && facts.every(hears) && norms.every(sees));
+  return grounds.filter(({ lead, facts, seen }) => reached.has(lead) && facts.every(hears) && seen.every(sees));
 }

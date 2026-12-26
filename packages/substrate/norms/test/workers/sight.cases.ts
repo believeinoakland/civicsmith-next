@@ -595,6 +595,11 @@ export const Cases = casesObject({
       const met = await attestedEvent(w, secret);
       const dark = await related(third.id, printed, { event: met.id });
       await attestedToo(w, met.id, later);
+      // The end of a fourth rests on the paper that bo doesn't see, and its start on one that he does.
+      const fourth = await released(w, [whole(printed)], {
+        citation: "Harbour notice 12",
+        period: { start: on("2020-01-01", whole(later)), end: on("2030-12-31", whole(secret)) },
+      });
       const known = { norm: law.id, through: "2026-01-01", source: whole(gone), reason: "Read that day." };
       const record = await wrote(w, recordKnownThrough, known);
       for (const document of [gone, secret, later]) await expunged(w, document, { ground: "unlawful_to_hold" });
@@ -608,19 +613,28 @@ export const Cases = casesObject({
           [hidden.id, "recorded"],
           [third.id, "declared"],
           [dark.id, "recorded"],
+          [fourth.id, "declared"],
+          [fourth.id, "released"],
           [record.id, "recorded"],
           [open.id, "withdrawn"],
           [record.id, "withdrawn"],
+          [fourth.id, "expunged"],
+          [fourth.id, "expunged"],
         ],
       );
+      const lost = changes.slice(-2).map(({ expunged: by }) => by);
+      assert.deepEqual(lost.toSorted(), [[secret], [later]].toSorted());
       const told = (ctx: CallContext) =>
         normChangesSeen(
           w.norms,
           ctx,
           changes.map(({ position }) => position),
         );
-      assert.deepEqual(told(w.ctx.ann), Array(7).fill("seen"));
-      assert.deepEqual(told(w.ctx.bo), ["seen", "withheld", "seen", "seen", "seen", "seen", "seen"]);
+      assert.deepEqual(told(w.ctx.ann), Array(11).fill("seen"));
+      assert.deepEqual(told(w.ctx.bo), [
+        ...["seen", "withheld", "seen", "seen", "seen", "seen", "seen", "seen", "seen"],
+        ...lost.map(([by]) => (by === later ? "seen" : "withheld")),
+      ]);
       w.clock.advance(86_400_000);
       await w.fireOnce();
       assert.deepEqual(normsChangedAfter(w.norms, next, 500).changes, []);

@@ -215,11 +215,17 @@ function once<K, T>(ask: (of: K) => T): (of: K) => T {
 }
 
 /** What an event whose date moved, as `movedSince` tells it, is told by: once for both, by every id that gives its date
- *  (`idsOfEvent`), the first being its own. */
-export const movedEvent = (ids: readonly EventId[], { any, told, readers }: Movement): readonly Moved[] => {
+ *  (`idsOfEvent`), the first being its own. `gone` is the documents by whose going it moved, where no act moved it. */
+export const movedEvent = (
+  ids: readonly EventId[],
+  { any, told, readers }: Movement,
+  gone: () => readonly string[] = () => [],
+): readonly Moved[] => {
   const [event] = ids;
   if (event === undefined || (!any.when && !any.given)) return [];
-  return [{ event, ids, cause: "date_moved", isTold: told.when || told.given, readers: readers() }];
+  const by = gone();
+  const kept = by.length === 0 ? readers() : { ...readers(), gone: by };
+  return [{ event, ids, cause: "date_moved", isTold: told.when || told.given, readers: kept }];
 };
 
 /** Runs an act on one event in the transaction, and sets off the cascade over it, once, where the act moved its date for
@@ -321,11 +327,21 @@ export function settlePurged(state: TimeState, tx: Transaction, ctx: CallContext
     sql`SELECT DISTINCT s.event FROM json_each(${canonicalJson([...ids])}) p JOIN ${STATED} s ON s.attestation = p.value OR instr(s.put_off_from, p.value) > 0 WHERE s.part = 'status' ORDER BY s.event`,
   ).map((row) => text(row.event) as EventId);
   const moved: Moved[] = [];
+  /** The documents that the event's date rested on by what was taken, and that the record holds no more. */
+  const goneOf =
+    (event: EventId, { statuses }: DateHeld) =>
+    (): readonly string[] => {
+      const own = taken.filter(
+        ({ id, event: its }) => its === event || statuses.some(({ by, from }) => by === id || from?.includes(id)),
+      );
+      const documents = new Set(own.flatMap(({ id }) => documentsOnce(state, id, tx)));
+      return [...documents].filter((one) => !state.sees(NO_SIGHT, one)).sort();
+    };
   for (const event of new Set([...stale, ...stating])) {
     const was = dateHeld(tx, event);
     if (stale.has(event)) rebuildWhen(state, tx, event);
     const movement = movedSince(state, tx, ctx, was, dateHeld(tx, event), purged);
-    moved.push(...movedEvent(idsOfEvent(tx, event), movement));
+    moved.push(...movedEvent(idsOfEvent(tx, event), movement, goneOf(event, was)));
   }
   runIn(
     tx,

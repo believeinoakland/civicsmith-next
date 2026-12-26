@@ -119,13 +119,12 @@ export const restsAt = (state: State, look: string): readonly RestsKept[] =>
     place: Number(row.place),
     pin: String(row.pin) as C.FindingPin,
   }));
-/** What else is pinned: a norm's force and binding, by `normKey`; the event of the act, by its id as kept; a figure, by
- *  the calculation or the fact it is from; a question, by its id; a piece, by its document and address (`pieceKey`), the copies of
- *  that document known by then. And, by its name: what the member who looked could not be told was changed of
+/** What else is pinned: a norm's force and binding, by `normKey`; a figure, by the calculation or the fact it is from; a
+ *  question, by its id; a piece, by its document and address (`pieceKey`), the copies of that document known by then. And, by its name: what the member who looked could not be told was changed of
  *  a norm (`left`, `changed.ts`), with that by which it bears on the norm; what their look settled of a flag that stands
  *  on (`settled`, `flags.ts`); and what stood unsettled under the flag of the determination that this one took the place
  *  of (`flagged`). */
-export type StoodWhat = "norm" | "event" | "figure" | "question" | "piece" | "left" | "settled" | "flagged";
+export type StoodWhat = "norm" | "figure" | "question" | "piece" | "left" | "settled" | "flagged";
 export type Pinned = { readonly what: StoodWhat; readonly name: string; readonly pin: string };
 /** What stood, at the latest look that pinned anything of it, of what a determination or a part of its harm names, but
  *  for its pieces, each of which is pinned by itself (`copiesKnown`). */
@@ -146,6 +145,19 @@ export function stoodOf(
     pins: pins.map((row) => ({ what: String(row.what) as StoodWhat, name: String(row.name), pin: String(row.pin) })),
   };
 }
+
+/** The figures that a record names, each with what stood of it at the latest look. */
+export const figuresPinned = (
+  state: State,
+  about: string,
+): readonly { readonly name: string; readonly from: C.FigureFrom; readonly pin: C.FigurePin }[] =>
+  (stoodOf(state, about)?.pins ?? [])
+    .filter(({ what }) => what === "figure")
+    .map(({ name, pin }) => ({
+      name,
+      from: (name.startsWith("CALC-") ? { calculation: name } : { fact: name }) as C.FigureFrom,
+      pin: pin as C.FigurePin,
+    }));
 
 /** The copies of a piece's document that were known when it was last pinned for what names it, or `null` where it never
  *  was. What those say of the piece is settled. */

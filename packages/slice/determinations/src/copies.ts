@@ -6,11 +6,11 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { affectedBy, type PieceNamed, survivesIn } from "@civicsmith/slice-content";
 import type * as C from "../contract.ts";
 import { newestCopy, pieceKey } from "./evidence.ts";
+import type { Eyes } from "./eyes.ts";
 import {
   type ConsequenceKept,
   type ConsequenceStated,
   consequenceKept,
-  copiesKnown,
   type DeterminationKept,
   type DeterminationStated,
   determinationKept,
@@ -18,6 +18,7 @@ import {
   statementsOn,
   supersededBy,
 } from "./kept.ts";
+import { copiesSettled } from "./shown.ts";
 import { harmReadUnder } from "./standing.ts";
 import { runIn, type State } from "./state.ts";
 import { IN_COPY, STOOD } from "./tables.ts";
@@ -98,20 +99,16 @@ export function keepCompared(state: State, tx: Transaction, kept: DeterminationK
 // ---- what a look settles ----
 
 /** What a member who looks again pins of every piece that a determination and its harm name: the copies known before, and
- *  each that was compared since. One that came and wasn't compared yet stays to be told of, since the look couldn't
- *  show it. */
+ *  each that was compared since and that they see. One that came and wasn't compared yet, or that they may not see,
+ *  stays to be told of, since the look couldn't show it. */
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
-export function copiesAtLook(state: State, kept: DeterminationKept): ReadonlyMap<string, readonly Pinned[]> {
+// canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+export function copiesAtLook(eyes: Eyes, kept: DeterminationKept): ReadonlyMap<string, readonly Pinned[]> {
   const pins = new Map<string, Pinned[]>();
-  for (const { about, piece } of namedWith(state, kept).values()) {
+  for (const { about, piece } of namedWith(eyes.state, kept).values()) {
     const name = pieceKey(piece);
-    const compared = state
-      .rows(
-        sql`SELECT copy FROM ${IN_COPY} WHERE about = ${about} AND document = ${piece.document} AND address = ${piece.address} AND stands IS NOT NULL`,
-      )
-      .map(({ copy }) => String(copy));
-    const copies = new Set([...(copiesKnown(state, about, name) ?? []), ...compared]);
-    pins.set(about, [...(pins.get(about) ?? []), { what: "piece", name, pin: written([...copies].sort()) }]);
+    const pin = written(copiesSettled(eyes, about, name));
+    pins.set(about, [...(pins.get(about) ?? []), { what: "piece", name, pin }]);
   }
   return pins;
 }

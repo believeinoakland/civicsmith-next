@@ -700,8 +700,8 @@ export type DeterminationMoved = "determination_moved";
 /** Takes a determination that something moved under, how it read, the findings it is to rest on from now or `null` for
  *  the same as they stand, and why, and records that the member looked again and that every outcome stands. Each
  *  finding, norm and figure is pinned anew, those of the harm read under it too. It settles what this member was told had
- *  stirred. A norm's change or a thing flagged that they weren't told of stays told to others, and the record's flags on
- *  it and on that harm go once none is left. To change an outcome, supersede.
+ *  stirred, and nothing else: whatever moved that they weren't told of stays told to others, by another in its place too,
+ *  and the record's flags on it and on that harm go once none is left. To change an outcome, supersede.
  *
  *  A finding kept is refused only for what leaves a determination undetermined, so a newer edition refuses none; one
  *  newly named, as in `determine`. So is a norm that `determine` would refuse now, when a member supersedes it; one put
@@ -1079,7 +1079,8 @@ export type ConsequenceUnknown = "consequence_unknown";
 /** A later one has taken its place already. */
 export type AlreadyRevised = "already_revised";
 /** Takes a part, what is stated in its place and why, and records the new one. The earlier stays readable, what was
- *  said of whether it was put right stays with that one, and the record's flag on it is cleared. Rung: reasoned. */
+ *  said of whether it was put right stays with that one, and the record's flag on it is cleared; whatever had stirred
+ *  under it that this member wasn't told of goes on under the new one. Rung: reasoned. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const reviseConsequence: Op<
   { readonly consequence: string; readonly states: ConsequenceAsked; readonly reason: Wording },
@@ -1354,8 +1355,9 @@ export const findingStands: (
  *  opaque and shown to nobody. */
 export type FigurePin = Branded<string, "FigurePin">;
 /** Takes the handle, the call's context, the project whose record names a figure, where the figure is from, and what
- *  stood of it, `null` for one named now; and returns it as the call reads it, whether it moved since, and what stands
- *  now; or refuses, but only one named now. It moved when its calculation became stale; or when the fact was withdrawn,
+ *  stood of it, `null` for one named now; and returns it as the call reads it, whether it moved since, and what to keep
+ *  of it once this member looked: what stands now, but for what moved that they aren't told of, which stands as it did; or
+ *  refuses, but only one named now. It moved when its calculation became stale; or when the fact was withdrawn,
  *  came to read another standing, or was said to have another state: told only where the call sees that, and never
  *  because it sees more than whoever looked. It answers at once. For `slice/success-records` too. */
 // canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself

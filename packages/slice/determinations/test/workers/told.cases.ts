@@ -18,7 +18,7 @@ import { confirmOffices, correctOffice } from "@civicsmith/substrate-organisatio
 import { addParticipant, attest, correctParticipant, mergeEvents, readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DUES, TIPS, value, type Who, type World } from "@civicsmith/world";
-import { capture } from "@civicsmith/world/intake-capture";
+import { bring, capture, limit } from "@civicsmith/world/intake-capture";
 import { passage } from "@civicsmith/world/slice-content";
 import {
   DETERMINATIONS_PACKAGE,
@@ -32,6 +32,8 @@ import {
   reevaluate,
   supersede,
 } from "../../contract.ts";
+import { runIn, State } from "../../src/state.ts";
+import { IN_COPY } from "../../src/tables.ts";
 import {
   adopts,
   begun,
@@ -478,6 +480,29 @@ export const Cases = casesObject({
     await capture(w, ADDRESS, "The page is gone.\n\nIt is kept nowhere.");
     await w.pass(DAY);
     assert.deepEqual([await stirred(), (await seenBy(w, later)).stirred], [["piece_moved"], ["piece_moved"]]);
+    // A copy that bo doesn't see tells him nothing, and neither his look nor another in its place settles it for ann.
+    for (const one of [id, later]) assert.equal((await looked(w, one)).ok, true);
+    const { document: copy } = await bring(w, "The clerk's own copy: nothing was signed.");
+    await limit(w, copy, [DUES]);
+    const own = State.of(determinationsOf(w));
+    const compared = own.transact(null, (tx) => {
+      runIn(
+        tx,
+        sql`INSERT INTO ${IN_COPY} (about, document, address, copy, stands, at) SELECT about, document, address, ${copy}, 0, ${"2099-01-01T00:00:00.000Z"} FROM ${IN_COPY} GROUP BY about, document, address`,
+      );
+      return { ok: true, value: true } as const;
+    });
+    assert.ok(compared.ok);
+    const both = async (one: string) => [(await seenBy(w, one)).stirred, (await seenBy(w, one, "bo")).stirred];
+    assert.deepEqual(await both(id), [["piece_moved"], []]);
+    assert.equal((await looked(w, id, null, "bo")).ok, true);
+    const anew = { determination: later, by: shown, reason: says("Anew.") };
+    const { determination: his } = await w.done("bo", supersede, anew);
+    for (const one of [id, his as string]) {
+      assert.deepEqual(await both(one), [["piece_moved"], []]);
+      assert.equal((await looked(w, one)).ok, true);
+      assert.deepEqual(await both(one), [[], []]);
+    }
   },
 
   // canon:gvzb94 — An action uses five kinds of link, from a closed list

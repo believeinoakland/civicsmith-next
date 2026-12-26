@@ -4,19 +4,12 @@
 // consumer, and none goes through a feed from the look on.
 import { canonicalJson } from "@civicsmith/kernel-grammar";
 import { cascadesSetOff } from "@civicsmith/kernel-record";
-import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { importChangesAfter } from "@civicsmith/slice-import";
 import { questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import { reevaluationChangedAfter } from "@civicsmith/slice-reevaluation";
 import { type BindingChanged, bindingsChangedAfter } from "@civicsmith/substrate-norm-binding";
-import {
-  knownThroughOf,
-  type NormChanged,
-  type NormId,
-  normOf,
-  normsChangedAfter,
-  roleKinds,
-} from "@civicsmith/substrate-norms";
+import { type NormChanged, type NormId, normOf, normsChangedAfter, roleKinds } from "@civicsmith/substrate-norms";
 import { normKey } from "./spelling.ts";
 import { keep, runIn, type State } from "./state.ts";
 import { MOVED } from "./tables.ts";
@@ -25,10 +18,11 @@ import { must } from "./values.ts";
 /** One feed, as it bears on a determination:
  *  - `norms`: what bears on when a norm was in force. That what bounds it went with a document, by the norm. A temporal
  *    relation or an override, by its id, by the norm and the portion it acts on, and, of one withdrawn, by `undone` of the
- *    same; that a version was known to be in force, by the record, by `known` of the norm, and by the day it says
- *    (`through`); and a declaration, by `declared` of the norm and by the instrument it is a version of (`versionOf`).
- *    What went with a document, by that too (`removed`). What each comes to is `forces.ts`'. That a norm was superseded or released, that a portion was held, what force its words have and what
- *    cites it change by themselves nothing that a determination would be refused for.
+ *    same; that a version was known to be in force, by the record and by `known` of the norm; and a declaration, by
+ *    `declared` of the norm and by the instrument it is a version of (`versionOf`). What went with a document, by that
+ *    too (`REMOVED`). What each comes to is `forces.ts`'. That a norm was superseded or released, that a portion was
+ *    held, what force its words have and what cites it change by themselves nothing that a determination would be refused
+ *    for.
  *  - `incorporations`: that a norm was incorporated by another, which then binds whom that one does: by the norm, by the
  *    relation, and, of one withdrawn, by `undone` of the norm.
  *  - `bindings`: a fact by which a norm binds a body, by its id, by the norm it is of with that body (`bindingThing`), and,
@@ -66,9 +60,6 @@ export const declared = (norm: string): string => `declared ${norm}`;
 /** Any record that a norm was known in force, as `norms` names it before the record's own id: one whose document is gone
  *  is found by the norm alone. */
 export const known = (norm: string): string => `known ${norm}`;
-/** The day through which a record says so, as `norms` names it before that day, which no read tells once its document is
- *  gone. */
-export const through = (record: string): string => `through ${record}`;
 /** A version of an instrument, by its key, as `norms` names it before the version's id. */
 export const versionOf = (key: string): string => `version ${key}`;
 /** A document that a change went with, as `norms` names it before the document's id. */
@@ -86,11 +77,7 @@ function forceMoved(state: State, change: NormChanged): readonly string[] {
   }
   const { fact } = change;
   if (change.is === "known_through")
-    return [
-      fact,
-      ...change.norms.slice(0, 1).flatMap((norm) => [`${known(norm)} ${fact}`, ...said(state, norm, fact)]),
-      ...by,
-    ];
+    return [fact, ...change.norms.slice(0, 1).map((norm) => `${known(norm)} ${fact}`), ...by];
   if (change.is !== "override" && (change.is !== "relation" || change.set !== "temporal")) return [];
   const key = normKey(change.on.norm, change.on.path);
   return change.did === "withdrawn" ? [fact, key, undone(key), ...by] : [fact, key];
@@ -100,12 +87,6 @@ function instrumentOf({ given: { norms, whole } }: State, norm: NormId): readonl
   return read.ok && "key" in read.value.instrument
     ? [`${versionOf(canonicalJson(read.value.instrument.key))} ${norm}`]
     : [];
-}
-/** The day a known-through record says, while it can be read. */
-function said({ given: { norms, whole } }: State, norm: NormId, record: string): readonly string[] {
-  const read = knownThroughOf(norms, whole(), norm);
-  const its = (read.ok ? read.value : []).find(({ id }) => id === record);
-  return its === undefined ? [] : [`${through(record)} ${its.through}`];
 }
 /** What an incorporation recorded or withdrawn is about, or nothing for any other change. */
 function incorporated(state: State, change: NormChanged): readonly string[] {
@@ -214,14 +195,19 @@ export function mark(state: State, tx: Transaction): Mark {
 
 /** One thing that a feed told of, at its place, and when. */
 export type Entry = { readonly thing: string; readonly position: number; readonly at: string };
+const entryIn = (row: Row): Entry => ({
+  thing: String(row.thing),
+  position: Number(row.position),
+  at: String(row.at),
+});
 /** What a feed told since a mark, read once and then asked of any number of things. */
 export type Since = {
-  /** What it told of any of the things, asked as `of` is. */
+  /** What it told of any of the things, asked as `of` is, of each thing in the order told. */
   readonly entries: (things: ReadonlySet<string>, isBody?: (body: string) => boolean) => readonly Entry[];
   /** What it told of whatever is named by these words and a last one. */
   readonly within: (words: string) => readonly Entry[];
   /** What it told of at a place. */
-  readonly at: (position: number) => readonly string[];
+  readonly at: (position: number) => readonly Entry[];
   /** The places in the feed at which any of the things moved, each once; or, of those of whom a norm binds, at which
    *  any of the norms did for a body that `isBody` takes. */
   readonly of: (things: ReadonlySet<string>, isBody?: (body: string) => boolean) => readonly number[];
@@ -247,10 +233,10 @@ export function since(state: State, feed: Feed, mark: Mark | typeof EVER): Since
       kept === null
         ? []
         : state.rows(
-            sql`SELECT thing, position, at FROM ${MOVED} WHERE feed = ${feed} AND thing BETWEEN ${first} AND ${last} AND n > ${n} AND at > ${at}`,
+            sql`SELECT thing, position, at FROM ${MOVED} WHERE feed = ${feed} AND thing BETWEEN ${first} AND ${last} AND n > ${n} AND at > ${at} ORDER BY n`,
           );
     return [
-      ...rows.map((row) => ({ thing: String(row.thing), position: Number(row.position), at: String(row.at) })),
+      ...rows.map(entryIn),
       ...tail.flatMap((one) => one.things.map((thing) => ({ thing, position: one.position, at: one.at }))),
     ].filter(({ thing }) => thing >= first && thing <= last && isAsked(thing));
   };
@@ -266,9 +252,11 @@ export function since(state: State, feed: Feed, mark: Mark | typeof EVER): Since
     within: (words) => between(`${words} `, `${words} ~`, () => true),
     at: (position) => [
       ...state
-        .rows(sql`SELECT thing FROM ${MOVED} WHERE feed = ${feed} AND position = ${position}`)
-        .map((row) => String(row.thing)),
-      ...tail.filter((one) => one.position === position).flatMap(({ things }) => things),
+        .rows(sql`SELECT thing, position, at FROM ${MOVED} WHERE feed = ${feed} AND position = ${position}`)
+        .map(entryIn),
+      ...tail
+        .filter((one) => one.position === position)
+        .flatMap(({ things, at: when }) => things.map((thing) => ({ thing, position, at: when }))),
     ],
     of: (things, isBody) =>
       [...new Set(entries(things, isBody).map(({ position }) => position))].sort((one, other) => one - other),

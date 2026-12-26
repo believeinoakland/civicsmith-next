@@ -704,6 +704,33 @@ export const Cases = casesObject({
     await w.done("ann", withdrawFact, { fact: first, reason: "It was read wrong." });
     await goes(old);
     assert.equal(await stands(w, id), "live");
+
+    // A document's going is no part of what is done later to an event that it dated and didn't govern.
+    const paperOf = await paper("The league met. It ends in 2030.");
+    const start = (await eventOn(w, paperOf, "2001-02-03")).id as string;
+    await placed(w, start, day("2001-02-03"));
+    const twice = await begins(w, "LP 606", start, paperOf);
+    const on = { event: act, office, findings: [asked], norms: [{ ...twice, outcome: "compliant" }] } as const;
+    const changed = await determined(w, on);
+    await w.pass(SECOND);
+    await goes(paperOf);
+    assert.equal(await stands(w, changed), "live");
+    await w.pass(SECOND);
+    await placed(w, start, day("2002-02-03"));
+    assert.equal(await stands(w, changed), "norm_moved");
+
+    // Nor is any day kept that one stated.
+    const last = await paper("In force through the spring of 2025.");
+    await checked("2025-04-05", last);
+    assert.ok((await looked(w, id)).ok);
+    await goes(last);
+    const tables = [...state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'")]
+      .map(({ name }) => String(name))
+      .filter((name) => !name.startsWith("_cf"));
+    const kept = tables.filter((name) =>
+      JSON.stringify([...state.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes("2025-04-05"),
+    );
+    assert.deepEqual(kept, []);
   },
 
   // canon:343836 — A write over a stale base is never silently applied

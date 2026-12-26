@@ -15,8 +15,13 @@ import { MOVED_FOR } from "./tables.ts";
 /** Whom a cascade is told to. `by` holds, for each reader it was on something for, the documents they read that by, but
  *  for one who read all that another did: told to whoever sees all of one of these, who may be that reader, whatever else
  *  they see by now. `basis` is what a date rested on, where that is not everybody: told as well to whoever it moved for
- *  by what they see now, as though they had seen that then. */
-export type Readers = { readonly by: readonly (readonly string[])[]; readonly basis: Basis | null };
+ *  by what they see now, as though they had seen that then. `gone` is kept of one that no act set off, but that documents
+ *  went, those deleted, expunged or purged: which. */
+export type Readers = {
+  readonly by: readonly (readonly string[])[];
+  readonly basis: Basis | null;
+  readonly gone?: readonly string[];
+};
 
 export const NOBODY: Readers = { by: [], basis: null };
 
@@ -64,11 +69,18 @@ export function keepReaders(
 const documentSeen = (state: TimeState, ctx: CallContext, document: string): boolean =>
   state.sees(ctx, document) || bundleHistory(state.record, ctx, document as Id<string>, 0, 1).ok;
 
+type Change = { readonly source: Id<string>; readonly at: Instant };
+/** Whom each cascade over the source at the instant is told to, as it was kept. */
+const keptOf = (state: TimeState, { source, at }: Change): readonly Readers[] =>
+  state
+    .rows(sql`SELECT readers FROM ${MOVED_FOR} WHERE source = ${source} AND since <= ${at} AND until >= ${at}`)
+    .map(({ readers }) => json<Readers>(readers));
+
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function eventMovesSeen(
   time: Time,
   ctx: CallContext,
-  changes: readonly { readonly source: Id<string>; readonly at: Instant }[],
+  changes: readonly Change[],
 ): readonly ("seen" | "withheld")[] {
   const state = TimeState.of(time).serve();
   const known = new Map<string, boolean>();
@@ -84,11 +96,14 @@ export function eventMovesSeen(
       basis.rests[one]?.[side]?.every((document) => sees(basis.documents[document] ?? "")) ?? false;
     return movedForReader(basis, seen("was"), seen("now"));
   };
-  return changes.map(({ source, at }) =>
-    state
-      .rows(sql`SELECT readers FROM ${MOVED_FOR} WHERE source = ${source} AND since <= ${at} AND until >= ${at}`)
-      .some(({ readers }) => tells(json<Readers>(readers)))
-      ? "seen"
-      : "withheld",
-  );
+  return changes.map((change) => (keptOf(state, change).some(tells) ? "seen" : "withheld"));
+}
+
+/** Of several at one instant it answers what is so of each, since which of them is asked of can't be told. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function movesGone(state: TimeState, changes: readonly Change[]): readonly (readonly string[])[] {
+  return changes.map((change) => {
+    const [first, ...more] = keptOf(state, change).map(({ gone }) => gone ?? []);
+    return (first ?? []).filter((one) => more.every((other) => other.includes(one)));
+  });
 }

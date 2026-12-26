@@ -113,11 +113,22 @@ export const Cases = casesObject({
       w.done("ann", chooseGoverning, { event: signed.id, attestation, reason: "The clerk knows." });
     await govern(signed.attestations[0]?.id);
     await limit(w, document, [DUES]);
-    const { success } = await recorded(w, stating({ event: signed.id }, [shown.given]));
+    const asked = stating({ event: signed.id }, [shown.given]);
+    const { success: first } = await recorded(w, asked);
     // It moves for whoever read the paper that is limited to a project of ann's, and never for bo.
     await govern(spoken?.id);
-    const [ann, bo] = [await read(w, success), await read(w, success, "bo")];
-    assert.deepEqual([ann.stirred, bo.stirred, bo.withheld], [["flagged"], [], false]);
+    const told = async (success: string) => {
+      const [ann, bo] = [await read(w, success), await read(w, success, "bo")];
+      return [ann.stirred, bo.stirred, bo.withheld];
+    };
+    assert.deepEqual(await told(first), [["flagged"], [], false]);
+    // Another of his in its place settles nothing of that, and one of hers does.
+    const inPlaceOf = async (success: string, who: Who) =>
+      (await recorded(w, { ...asked, replaces: { success, why: says("Anew.") } }, who)).success;
+    const his = await inPlaceOf(first, "bo");
+    assert.deepEqual(await told(his), [["flagged"], [], false]);
+    const success = await inPlaceOf(his, "ann");
+    assert.deepEqual(await told(success), [[], [], false]);
     // This day moved for him too.
     await w.done("ann", attest, {
       event: signed.id,
