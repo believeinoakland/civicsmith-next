@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { arrivalsOf, documentsSeen, filesArrived, type InformationId } from "@civicsmith/intake-capture";
 import { keptFiles, namingOf } from "@civicsmith/intake-captured-files";
 import { filesInArchive, finishUpload } from "@civicsmith/intake-gathering";
+import { heldDocument, setAsideDocuments } from "@civicsmith/intake-review";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { flagOn } from "@civicsmith/kernel-record";
@@ -230,8 +231,11 @@ export const Cases = casesObject({
         value(await removePassage(w.withholding, await w.as("scheduler"), { document, words: ["Of ", { of: lease }] }))
           .elsewhere;
 
+      await w.done("bo", setAsideDocuments, { documents: [sent], reason: "Not the lease." });
       assert.deepEqual(await goes(sent), [entry]);
       assert.deepEqual(await goes(sent), [entry]);
+      const { setAside } = await w.done("bo", heldDocument, { document: sent });
+      assert.equal(setAside?.reason, "Not the lease.", "what a member did with the letter stays");
       assert.equal(codeOf(filesInArchive(w.gathering, sent, null, 9)), "not_an_archive");
 
       assert.deepEqual(await goes(plan), [approved?.document]);

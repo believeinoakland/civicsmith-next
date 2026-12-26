@@ -90,6 +90,7 @@ export const FILE = table(
  *  | `done`    | its whole needs the parts no more              | its parts go at once, and this row in its time     | then; eight days on once it has no parts |
  *  | `dropped` | over its limit, not its digest's, or given up  | gone, with its parts                               | then; later while a put may still land |
  *
+ *  `hash` is the running digest of its parts, kept while they are coming and no longer (`NO_HASH` of `begun.ts`).
  *  `whole` is the digest its parts made; `upload` how far that whole is put, as the store takes it up again. */
 export const BEGUN = table(
   "begun",

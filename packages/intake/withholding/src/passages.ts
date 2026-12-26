@@ -2,7 +2,7 @@
 // text of its words with a note where each passage stood.
 import { armCapture, cameAs, capturesOf, type InformationId, replaceFile } from "@civicsmith/intake-capture";
 import { keptFiles } from "@civicsmith/intake-captured-files";
-import { filesInArchive, forgetGathered } from "@civicsmith/intake-gathering";
+import { forgetGathered } from "@civicsmith/intake-gathering";
 import { forgetReviewed } from "@civicsmith/intake-review";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -53,22 +53,11 @@ async function* once(bytes: Uint8Array): AsyncIterable<Uint8Array> {
 /** Everything that tells what the document's file held goes from every package. A page and an archive are of parts that
  *  hold their words too, and what is worked out of a page shows them. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-function forgetFile(
-  state: State,
-  tx: Transaction,
-  document: InformationId,
-  capture: Sha256Hex,
-  act: Act,
-  hold: HoldAnswer,
-): void {
-  const { fileHold, gathering, reviewing } = state.given;
+function forgetFile(state: State, tx: Transaction, document: InformationId, act: Act, hold: HoldAnswer): void {
+  const { gathering, reviewing } = state.given;
   forgetAbove(state, tx, document, act, hold, "file");
-  // An archive is known by its files, since most kinds of one have no format of their own.
-  const isArchive = filesInArchive(gathering, document, null, 1).ok;
-  if (isArchive || keptFiles(fileHold).known(capture)?.format === "html") {
-    forgetGathered(gathering, tx, document, act.ground, act.by, hold);
-    forgetReviewed(reviewing, tx, document, act.ground, act.by, hold);
-  }
+  forgetGathered(gathering, tx, document, act.ground, act.by, hold, "file");
+  forgetReviewed(reviewing, tx, document, act.ground, act.by, hold, "file");
   forgetWaiting(state, tx, document, act, hold);
   fileLetGo(state, tx, document);
 }
@@ -145,7 +134,7 @@ export const removePassage: typeof C.removePassage = async (withholding, ctx, gi
         const within = JSON.stringify(filesOf(state, document));
         // Read by the file that goes, whose receipt says it.
         const evidence = evidenceOf(state, ctx, document, capture);
-        forgetFile(state, tx, document, capture, act, hold);
+        forgetFile(state, tx, document, act, hold);
         replaceFile(captureHold, tx, ctx, document, {
           ...{ follows: act.source, file: kept.value, evidence, answer: hold },
           removed: { class: "other", reason: REMOVED_WHY },

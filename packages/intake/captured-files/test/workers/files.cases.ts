@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import * as storeContract from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { putBack, rebuilt } from "@civicsmith/workers-test/copies";
+import { holding, putBack, rebuilt } from "@civicsmith/workers-test/copies";
 import {
   armFiles,
   CAPTURE_LIMITS,
@@ -64,17 +64,22 @@ export const Cases = casesObject({
   },
 
   // canon:57kkxv — An upload is one capture under the digest of the whole file
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   "a file in parts of any size is one file, given to be judged once it is read back": async (state, env) => {
     const w = await world(state, env);
     const parts = [bytesOf(6 * MiB, 1), bytesOf(5 * MiB + 77, 2), bytesOf(1000, 3)] as const;
     const whole = joined(...parts);
     const begun = await w.kept.begin(sha256(whole), whole.length);
+    // A digest is taken by blocks of 64 bytes, and what fills none is kept as it is while more is to come.
+    const last = Buffer.from(whole.slice(whole.length - (whole.length % 64))).toString("hex");
+    const keepsLast = () => JSON.stringify(holding(state)).includes(last);
     assert.deepEqual(value(await w.kept.part(begun, 0, parts[0])), { parts: 1, bytes: parts[0].length });
     // The part last held may be given again; any other but the next is not kept.
     assert.deepEqual(value(await w.kept.part(begun, 0, parts[0])), { parts: 1, bytes: parts[0].length });
     assert.equal(value(await w.kept.part(begun, 2, parts[2])), null);
     value(await w.kept.part(begun, 1, parts[1]));
     value(await w.kept.part(begun, 2, parts[2]));
+    assert.ok(keepsLast());
     const kept = value(await w.kept.finish(begun));
     assert.deepEqual(kept, { capture: sha256(whole), bytes: whole.length, kind: "other", format: null });
     // An answer that was lost is had again.
@@ -82,6 +87,7 @@ export const Cases = casesObject({
     w.name(sha256(whole), asDocument(doc(1), "minutes.bin"));
     assert.deepEqual(w.given(), []);
     await w.settle();
+    assert.ok(!keepsLast(), "the row of a finished upload outlives its file, and holds none of its bytes");
     const [{ position, ...given } = assert.fail("nothing was given"), ...more] = w.given();
     assert.deepEqual(more, []);
     assert.deepEqual(given, {

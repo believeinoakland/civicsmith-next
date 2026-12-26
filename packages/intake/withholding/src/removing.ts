@@ -65,8 +65,8 @@ export function remove(
 
   const places = isAsked && state.published !== null ? state.published(capture) : [];
   forgetAbove(state, tx, document, { ground, by }, hold, "document");
-  forgetGathered(given.gathering, tx, document, ground, by, hold);
-  forgetReviewed(given.reviewing, tx, document, ground, by, hold);
+  forgetGathered(given.gathering, tx, document, ground, by, hold, "document");
+  forgetReviewed(given.reviewing, tx, document, ground, by, hold, "document");
   forgetDocument(given.attesting, tx, document);
   const gone = forgetCaptured(given.captureHold, tx, ctx, document, ground, reason, hold);
 

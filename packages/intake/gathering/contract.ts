@@ -1399,11 +1399,13 @@ export const filesInArchive: (
 // ---- a document removed, and an address cut back ----
 
 /** Takes the handle, the open transaction, which it joins, a document, the ground of its removal, the member whose act
- *  it is and what the litigation hold's check answered of it, and removes what is held of it here: its page's plan and
+ *  it is, what the litigation hold's check answered of it, and whether the document goes or its file alone, the
+ *  document staying under its id; and removes what is held of it here: its page's plan and
  *  parts, or its archive's rows, letting go the files they name. What a request still had to bring of it is stopped;
- *  the request stays, as asked and as it ended, and names no document. A document cut from it stays, and is an entry of
- *  nothing. It is a part of `expungeDocument` of `intake/withholding`, which alone calls it and has judged the ground
- *  and the hold. A throw undoes the whole removal. */
+ *  the request stays, as asked and as it ended, and names no document, but where the file alone goes, when it names the
+ *  document still. A document cut from it stays, and is an entry of
+ *  nothing. It is a part of `expungeDocument` and `removePassage` of `intake/withholding`, which alone calls it and has
+ *  judged the ground and the hold. A throw undoes the whole removal. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const forgetGathered: (
@@ -1413,6 +1415,7 @@ export const forgetGathered: (
   ground: ExpungeGround,
   by: Actor,
   hold: HoldAnswer,
+  goes: "document" | "file",
 ) => void = forgetGatheredImpl;
 /** Takes the handle, the open transaction, which it joins, the context of the member's own call, an address cut back as
  *  `cutArrivals` of `intake/capture` answered it, and what the litigation hold's check answered of the whole store, and

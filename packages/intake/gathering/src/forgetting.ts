@@ -22,11 +22,12 @@ function rest(state: State, tx: Transaction, r: Request): void {
 
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export const forgetGathered: typeof C.forgetGathered = (handle, open, document, ground, by, hold) => {
+export const forgetGathered: typeof C.forgetGathered = (handle, open, document, ground, by, hold, goes) => {
   const state = State.of(handle);
   const tx = state.join(open);
   for (const r of requestsOf(runIn(tx, sql`SELECT * FROM ${REQUEST} WHERE document = ${document}`))) {
-    Object.assign(r, { document: null, arrival: null, visit: null, reason: null });
+    r.visit = null;
+    if (goes === "document") Object.assign(r, { document: null, arrival: null, reason: null });
     rest(state, tx, r);
   }
   for (const table of [PART, PAGE]) {
@@ -36,7 +37,7 @@ export const forgetGathered: typeof C.forgetGathered = (handle, open, document, 
   }
   runIn(tx, sql`DELETE FROM ${PLAN} WHERE document = ${document}`);
   letFilesGo(state.given.fileHold, tx, { document, as: "part" }, null);
-  runIn(tx, sql`UPDATE ${PART} SET made = NULL WHERE made = ${document}`);
+  if (goes === "document") runIn(tx, sql`UPDATE ${PART} SET made = NULL WHERE made = ${document}`);
   // With it goes all that was begun of the document, whichever it was.
   forgetArchive(state, tx, document, ground, by, hold);
 };
