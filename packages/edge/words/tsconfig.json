@@ -262,6 +262,9 @@
       "path": "../../slice/operations"
     },
     {
+      "path": "../../slice/project-stances"
+    },
+    {
       "path": "../../slice/public-docket"
     },
     {

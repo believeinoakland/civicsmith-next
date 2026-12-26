@@ -5,7 +5,7 @@ import { bindOpsPackage, createOps } from "@civicsmith/kernel-ops";
 import type { BundleType } from "@civicsmith/kernel-record";
 import type { PackageDeclaration } from "@civicsmith/kernel-store";
 import { DOCKET_ITEMS, DOCKET_PACKAGE, RESPONSE_WORK, startDocket } from "@civicsmith/slice-docket";
-import { IMPORT_ITEMS, IMPORT_PACKAGE, startImport } from "@civicsmith/slice-import";
+import { IMPORT_PACKAGE, startImport } from "@civicsmith/slice-import";
 import { IMPORT_KEEPING_PACKAGE, startImportKeeping } from "@civicsmith/slice-import-keeping";
 import { REEVALUATION_ITEMS, REEVALUATION_PACKAGE, startReevaluation } from "@civicsmith/slice-reevaluation";
 import {
@@ -104,7 +104,6 @@ export const reevaluatingOf = starter("slice-reevaluation", (w) => {
     startImport({
       ...gives,
       ...own(IMPORT_PACKAGE),
-      items: w.holds(IMPORT_PACKAGE).items(IMPORT_ITEMS),
       held,
       writing,
       acts,

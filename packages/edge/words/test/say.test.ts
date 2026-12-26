@@ -412,6 +412,7 @@ test("a sentence of an item asks only for the values its package gives with that
     first_in_named: ["member", "reason"],
     finding_moved: ["causes", "cited", "latest", "days"],
     published_moved: ["causes", "cited", "latest", "days"],
+    stance_moved: ["question", "causes"],
     project_ownerless: ["project"],
     key_pending: ["member"],
     own_tie_matched: [

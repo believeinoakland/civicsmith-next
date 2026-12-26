@@ -136,6 +136,7 @@ import {
   profilesReader,
   registerPlaceItems,
   startInstance,
+  teamDefaultBarReader,
   teamDescriptionReader,
   teamFiscalYearReader,
   teamReader,
@@ -208,6 +209,7 @@ import {
   POLICY_STATEMENTS_WORK,
   registerMeasure,
   registerTeamDescription,
+  registerWorkProducts,
   startBias,
 } from "@civicsmith/slice-bias";
 import {
@@ -288,7 +290,7 @@ import {
   startImportArrivals,
 } from "@civicsmith/slice-import-arrivals";
 import { IMPORT_KEEPING_PACKAGE, importsResting, startImportKeeping } from "@civicsmith/slice-import-keeping";
-import { IMPORT_LENS_PACKAGE, startImportLens } from "@civicsmith/slice-import-lens";
+import { IMPORT_LENS_PACKAGE, registerProjects, startImportLens } from "@civicsmith/slice-import-lens";
 import {
   INQUIRY_ITEMS,
   INQUIRY_PACKAGE,
@@ -314,6 +316,14 @@ import {
   registerRestingSources,
   startOperations,
 } from "@civicsmith/slice-operations";
+import {
+  findingsUnderLens,
+  importReader,
+  PROJECT_STANCES_ITEMS,
+  PROJECT_STANCES_PACKAGE,
+  PROJECT_STANCES_TYPES,
+  startProjectStances,
+} from "@civicsmith/slice-project-stances";
 import { PUBLIC_DOCKET_PACKAGE, startPublicDocket } from "@civicsmith/slice-public-docket";
 import {
   claimedHost,
@@ -1288,10 +1298,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
 
   // ---- the slices ----
 
-  // The record reads a project's scope only once some package has bound it there, and what gathers from every scope asks
-  // for each project's. The drafts' package keeps no bundle, and binds it for that alone.
-  recordOf(CASE_DRAFTS_PACKAGE);
-
   const bias = kept(
     startBias({
       ...holds(BIAS_PACKAGE),
@@ -1613,7 +1619,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       reading,
     }),
   );
-  kept(
+  const lens = kept(
     startImportLens({
       ...holds(IMPORT_LENS_PACKAGE),
       ...common,
@@ -1691,6 +1697,21 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       norms,
       obligations,
       analysis,
+    }),
+  );
+  const { stances } = kept(
+    startProjectStances({
+      ...holds(PROJECT_STANCES_PACKAGE),
+      ...common,
+      record: recordOf(PROJECT_STANCES_PACKAGE, PROJECT_STANCES_TYPES),
+      items: itemsOf(PROJECT_STANCES_PACKAGE, PROJECT_STANCES_ITEMS),
+      inquiries,
+      reading,
+      citing,
+      reevaluating,
+      bias,
+      publication,
+      defaultBar: teamDefaultBarReader(instance),
     }),
   );
   // Every dimension has registered by now, which a search needs.
@@ -1787,6 +1808,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerDepartureWatcher(members, (member) => forgetMemberSignIns(signIns, member)));
   kept(registerQuestionCheck(credentials.root, questionCheck(reading)));
 
+  kept(registerProjects(lens, importReader(stances)));
+  // canon:psnfrw — Work product
+  kept(registerWorkProducts(bias, "finding", findingsUnderLens(stances)));
   kept(registerContested(reviewing, contestedReader(contradictions)));
   kept(registerWatchedReader(reviewing, watchedByAny(operationsWatched(operating), followingWatched(readings))));
   const { whole: wholeNow } = common;
@@ -1985,6 +2009,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     registers,
     finding,
     reevaluating,
+    stances,
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));
 

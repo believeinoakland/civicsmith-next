@@ -82,6 +82,7 @@
     "@civicsmith/slice-looks": "workspace:*",
     "@civicsmith/slice-network": "workspace:*",
     "@civicsmith/slice-operations": "workspace:*",
+    "@civicsmith/slice-project-stances": "workspace:*",
     "@civicsmith/slice-public-docket": "workspace:*",
     "@civicsmith/slice-public-read": "workspace:*",
     "@civicsmith/slice-publication": "workspace:*",

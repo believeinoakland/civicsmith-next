@@ -87,6 +87,12 @@ import {
   operationsRebuild,
 } from "@civicsmith/slice-operations";
 import {
+  PROJECT_STANCES_PACKAGE,
+  PROJECT_STANCES_READINGS,
+  type ProjectStances,
+  projectStancesRebuild,
+} from "@civicsmith/slice-project-stances";
+import {
   PUBLIC_DOCKET_PACKAGE,
   PUBLIC_DOCKET_READINGS,
   type PublicDocket,
@@ -250,6 +256,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   DOCKET_PACKAGE,
   DOCKET_INBOX_PACKAGE,
   REEVALUATION_PACKAGE,
+  PROJECT_STANCES_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
   GUIDES_PACKAGE,
@@ -334,6 +341,7 @@ export const READINGS: readonly OwnerReadings[] = [
   DOCKET_READINGS,
   DOCKET_INBOX_READINGS,
   REEVALUATION_READINGS,
+  PROJECT_STANCES_READINGS,
   CASE_DRAFTS_READINGS,
   REVIEW_COPIES_READINGS,
   GUIDES_READINGS,
@@ -433,6 +441,7 @@ export const rebuildsOf = (made: {
   readonly registers: Registers;
   readonly finding: Finding;
   readonly reevaluating: Reevaluating;
+  readonly stances: ProjectStances;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
@@ -465,6 +474,7 @@ export const rebuildsOf = (made: {
   registersRebuild(made.registers),
   findRebuild(made.finding),
   reevaluationRebuild(made.reevaluating),
+  projectStancesRebuild(made.stances),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
 ];
