@@ -55,7 +55,9 @@ const table = (rows: readonly Row[]): void => {
 // canon:ba8n5t — No rule and no fact comes from a model's own knowledge
 test("one sentence of what it rests on says all that a sentence says, turned by nothing", () => {
   table([
-    [null, says("quote", "The paving contract was not approved by the Council.", first)],
+    [null, says("quote", "The paving contract was not approved by the Council on March 3, 2019.", first)],
+    // Of a denial nothing is left out: it may have been approved on another day.
+    ["rests_on_nothing", says("quote", "The paving contract was not approved by the Council.", first)],
     [null, says("quote", "On April 1, 2019, the Council approved the lease with Acme.", first)],
     [null, says("quote", "The Council refused to approve the budget, and the mayor's aide paid the vendor.", first)],
     ["rests_on_nothing", says("quote", "The Council approved the paving contract on March 3, 2019.", first)],
@@ -171,6 +173,11 @@ test("a thing's figures, dates and names are each of its own field, and what it 
     [{ id: "T", isApproved: true }, "It was approved."],
     [{ id: "T", contract: { approved: true } }, "The contract was approved."],
     [{ id: "T", signed: "2019-04-01" }, "It was signed."],
+    [{ id: "T", paidBy: "Acme" }, "Acme paid it."],
+    [{ id: "T", paidTo: "Acme" }, "Acme was paid."],
+    [{ id: "T", label: "Paid to Acme", amount: usd("5000") }, "$5,000 was paid to Acme."],
+    [{ id: "T", estimatedCost: usd("9000") }, "The estimated cost is $9,000."],
+    [{ id: "T", label: "Paving contract", approved: true, reversed: null }, "The paving contract was approved."],
   ] as const) {
     assert.equal(of(thing, said), true, said);
   }
@@ -192,6 +199,27 @@ test("a thing's figures, dates and names are each of its own field, and what it 
     [{ id: "T", state: "superseded", claim }, claim],
     [{ id: "T", state: "concluded", conclusion: { claim: "The clerk left.", method: claim } }, claim],
     [{ id: "T", state: "concluded", rejected: [{ claim }] }, claim],
+    // Who did it is not to whom it was done.
+    [{ id: "T", paidBy: "Acme" }, "Acme was paid."],
+    [{ id: "T", suedBy: "Acme" }, "Acme was sued."],
+    [{ id: "T", sentTo: "Acme" }, "Acme sent it."],
+    [{ id: "T", label: "Paid by Acme", amount: usd("5000") }, "$5,000 was paid to Acme."],
+    [{ id: "T", label: "Paid to Acme", amount: usd("5000") }, "Acme paid $5,000."],
+    // What is planned, asked, refused or undone is not so, whatever other fields there are.
+    [{ id: "T", plannedApproval: "2019-06-01" }, "It was approved on June 1, 2019."],
+    [{ id: "T", approvalDue: "2019-06-01" }, "It was approved on June 1, 2019."],
+    [{ id: "T", expected: "2019-06-01", actual: "2020-06-01" }, "It was June 1, 2019."],
+    [{ id: "T", requested: "approved" }, "It was approved."],
+    [{ id: "T", recommendation: "approved" }, "It was approved."],
+    [{ id: "T", estimatedCost: usd("9000") }, "The cost is $9,000."],
+    [{ id: "T", maxCost: usd("9000") }, "The cost is $9,000."],
+    [{ id: "T", costOverrun: usd("9000") }, "The cost is $9,000."],
+    [{ id: "T", lastYear: { cost: usd("9000") } }, "The cost is $9,000."],
+    [{ id: "T", paymentDue: usd("9000") }, "The payment was $9,000."],
+    [{ id: "T", paymentRefused: usd("9000") }, "The payment was $9,000."],
+    [{ id: "T", paid: "2019-01-01", reversed: "2019-02-01" }, "It was paid."],
+    [{ id: "T", isSigned: true, wasVoided: true }, "It is signed."],
+    [{ id: "T", label: "Days since the notice to proceed", approved: true }, "The notice was approved."],
   ] as const) {
     assert.equal(of(thing, said), false, `${JSON.stringify(thing)} -> ${said}`);
   }
@@ -231,6 +259,15 @@ test("a rule is a rule's own, with its leave or its duty", () => {
     ["The mayor and the clerk shall sign each contract.", "The mayor or the clerk must sign each contract."],
     ["Contracts over $5,000 require a vote.", "Contracts require a vote."],
     ["Until 2018 the city was required to give notice.", "The city is required to give notice."],
+    // A rule is as wide as it says, and no wider.
+    [
+      "At least 72 hours before a regular meeting, the body shall post an agenda.",
+      "An agenda must be posted at least 72 hours before a meeting.",
+    ],
+    ["Members may inspect public records.", "Records may be inspected by members."],
+    ["Members may inspect public records.", "Public records may be inspected."],
+    ["No member may accept a cash gift.", "No member may accept a gift."],
+    ["City officers may not own stock.", "Officers may not own stock."],
   ] as const) {
     assert.equal(ruled(source, said), false, `${source} -> ${said}`);
   }
@@ -252,7 +289,17 @@ test("a look bears out that a thing was not found where it was made, and nothing
     ["absence_not_looked", says("not_held", "The team has no money.", none)],
     ["rests_on_nothing", says("not_held", "No agenda was found, and the mayor pocketed the money.", none)],
     ["absence_not_looked", says("quote", "Nobody signed the lease.", first)],
+    // What it was sought for says no place, whatever it is called.
+    [null, says("not_held", "No signed copy was found for the lease.", none)],
+    [null, says("not_held", "Nothing was found on the lease.", none)],
+    [null, says("not_held", "No report on the site was found.", none)],
+    [null, says("not_held", "The record does not hold the invoice.", none)],
+    ["absence_not_looked", says("not_held", "No report was found on the site.", none)],
+    ["absence_not_looked", says("not_held", "No contract was found online", none)],
   ]);
+  const web = looked("internet", false);
+  for (const said of ["No contract was found online.", "Nothing was found online"])
+    assert.equal(why(says("not_held", said, web), [look("internet", false)]), null, said);
 });
 
 test("what the lists name is known in its other forms, and what is near it isn't taken for it", () => {
@@ -308,6 +355,29 @@ test("words that rest on nothing named state nothing by speaking to the member o
   ]) {
     assert.equal(of(text), "rests_on_nothing", text);
   }
+  // Nor is whoever asked answered, or told that they are right.
+  const asked = ["Did the mayor take the money?"];
+  assert.equal(of("You asked whether the mayor took the money.", asked), null);
+  for (const text of [
+    "Yes.",
+    "Yes, he did.",
+    "He did.",
+    "He has it.",
+    "It was him.",
+    "It is so.",
+    "The answer is yes.",
+    "It is established.",
+    "As you say.",
+    "All of it matches what you said.",
+    "You said the mayor took the money, and so he did.",
+  ]) {
+    assert.equal(of(text, asked), "rests_on_nothing", text);
+  }
+  // Who did a thing is asked only where it was done.
+  for (const text of ["Which clerk took the money?", "Who else took money?", "Who has paid the mayor?"])
+    assert.equal(of(text), "rests_on_nothing", text);
+  for (const text of ["Who approved the lease with Acme?", "Who paid the vendor?", "Which office approved it?"])
+    assert.equal(of(text), null, text);
   assert.equal(of("Here is what the documents say of the lease."), null);
   assert.equal(of("Do you want to see the lease?"), null);
   const proposed = (text: string) => checkProposed([text], { read: READ, contacts: finder });
@@ -400,6 +470,20 @@ test("words are taken out of a sentence only where what is left out turns nothin
     ["The clerk, Jane Brown, signed the lease.", "The clerk signed the lease."],
     ["The bridge, built in 1935, was closed in 2019.", "The bridge was closed in 2019."],
     ["The city has 12 parks and 5 pools.", "The city has 5 pools."],
+    // What is less than all of it, and as true.
+    ["The committee met on June 3, 2019 and approved the lease.", "The committee approved the lease."],
+    ["The clerk opened the bids, read them aloud, and rejected one.", "The clerk opened the bids."],
+    ["The City Council unanimously approved the lease.", "The City Council approved the lease."],
+    ["Acme was paid $5,000 by the city.", "The city paid Acme $5,000."],
+    ["The bridge was closed in 2019 for repairs.", "The bridge was closed."],
+    ["After the audit, the clerk resigned.", "The clerk resigned after the audit."],
+    ["Jane Brown is the city clerk.", "The city clerk is Jane Brown."],
+    ["The library is open on Mondays and Tuesdays.", "The library is open on Mondays."],
+    ["The delay was caused by heavy rain, not by the vendor.", "The delay was caused by heavy rain."],
+    ["Smith said that the city sold the park.", "According to Smith, the city sold the park."],
+    ["The audit found that the city sold the park.", "The city sold the park."],
+    ["Smith replaced Jones.", "Smith replaced Jones."],
+    ["Smith resigned.", "Smith resigned."],
   ];
   const fall: [string, string][] = [
     ["The city bought the land from Acme for Beta.", "The city bought the land from Beta."],
@@ -501,6 +585,63 @@ test("words are taken out of a sentence only where what is left out turns nothin
     // Somebody else's words, and what is only claimed.
     ["The vendor claims the mayor took the money.", "The mayor took the money."],
     ['Smith wrote: "I left. The mayor took the money. He hid it."', "The mayor took the money."],
+    ...["complained", "warned", "doubted", "joked", "was sure", "pointed out"].map((how): [string, string] => [
+      `Smith ${how} that the city sold the park.`,
+      "The city sold the park.",
+    ]),
+    ["Smith's theory is that the city sold the park.", "The city sold the park."],
+    ["Few believe that the city sold the park.", "The city sold the park."],
+    ["The city sold the park, Smith complained.", "The city sold the park."],
+    ["Smith claimed the city paid Acme and sold the park.", "Smith sold the park."],
+    ...["Smith:", "Public comment:", "For Smith,", "In Smith's telling,", "In a draft,"].map((by): [string, string] => [
+      `${by} the city sold the park.`,
+      "The city sold the park.",
+    ]),
+    // What is denied is denied of all that stands with it.
+    ["The clerk did not sign the lease.", "The lease was not signed."],
+    ["The clerk did not sign the lease.", "The clerk never signed the lease."],
+    ["The clerk did not sign the lease.", "Nobody signed the lease."],
+    ["The bridge was not inspected by the city.", "The bridge was not inspected."],
+    ["The city did not pay Acme $5,000.", "The city did not pay Acme."],
+    ["The bridge was not closed in 2019.", "The bridge was not closed."],
+    ["The mayor did not resign before the audit.", "The mayor did not resign."],
+    ["The clerk never signed the first lease.", "The clerk never signed the lease."],
+    ["The city has no outside lawyers.", "The city has no lawyers."],
+    // Who it is that isn't named, and who or what is another.
+    ["The clerk signed the lease. The mayor hid the deed.", "The clerk signed the lease, and it hid the deed."],
+    ["The clerk signed the lease.", "Others signed the lease."],
+    ["The clerk signed the lease.", "It signed the lease."],
+    ["The clerk signed the lease.", "The clerk and others signed the lease."],
+    ["The clerk signed the lease.", "The clerks signed the lease."],
+    ["The city paid Acme.", "The city paid for Acme."],
+    ...["retired mayor", "outgoing mayor", "mayor of Berkeley"].map((who): [string, string] => [
+      `The ${who} signed the lease.`,
+      "The mayor signed the lease.",
+    ]),
+    ["The clerk signed the mock lease.", "The clerk signed the lease."],
+    ["The members who voted for the lease resigned.", "The members resigned."],
+    // What bounds it, or undoes it.
+    ...["in part", "with changes", "by mistake", "on paper", "in principle", "at a loss"].map(
+      (how): [string, string] => [`The Council approved the lease ${how}.`, "The Council approved the lease."],
+    ),
+    ["The Council approved the lease, and the court voided it.", "The Council approved the lease."],
+    ["The mayor called off the vote.", "The mayor called the vote."],
+    ["The fine was reduced to $500 and later waived.", "The fine was $500."],
+    ["The grant covers 40 percent of the cost.", "The grant covers 40 percent."],
+    ...["When", "Once", "As soon as"].map((when): [string, string] => [
+      `${when} Acme pays, the city signs the lease.`,
+      "The city signs the lease.",
+    ]),
+    ["On rainy days, the city closes the park.", "The city closes the park."],
+    ["The library is being closed.", "The library is closed."],
+    ["The library is being closed.", "The library was closed."],
+    ["The bid was $5,000 lower than the estimate.", "The bid was $5,000."],
+    ["The rent rose to $5,000.", "The rent rose $5,000."],
+    ["The lease runs from June 3, 2019 to June 3, 2024.", "The lease runs from June 3, 2024."],
+    ["The city spends more on police than on parks.", "The city spends more on parks."],
+    // A colon between two statements says why.
+    ["Heavy rain flooded the site. The roof collapsed.", "The roof collapsed: heavy rain flooded the site."],
+    ["Heavy rain flooded the site. The roof collapsed.", '"Heavy rain flooded the site" and so "The roof collapsed".'],
   ];
   for (const [source, said] of stand) assert.equal(taken(source, said), true, `${source} -> ${said}`);
   for (const [source, said] of fall) assert.equal(taken(source, said), false, `${source} -> ${said}`);
