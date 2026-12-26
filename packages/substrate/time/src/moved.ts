@@ -25,7 +25,7 @@ import {
 } from "./events.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { NO_SIGHT, rowsIn, runIn, type TimeState } from "./state.ts";
-import { ATTESTATION, DATED_FACT, PASSAGE_ON, STATED, WHEN } from "./tables.ts";
+import { ATTESTATION, DATED_FACT, GONE, PASSAGE_ON, STATED, WHEN } from "./tables.ts";
 
 /** All that anybody's reading of an event's date rests on: every day its attestations give, in the order in which they
  *  govern, and every status stated of it, the latest first, with what each that put it off keeps. */
@@ -135,7 +135,9 @@ export function movedSince(
   };
   const limitsNow = once(limits);
   const limitsBefore = (by: AttestationId): readonly string[] | null =>
-    purged.has(by) ? documentsOnce(tx, by).flatMap((one) => limitOnce(state, one as Id<string>) ?? []) : limitsNow(by);
+    purged.has(by)
+      ? documentsOnce(state, by, tx).flatMap((one) => limitOnce(state, one as Id<string>) ?? [])
+      : limitsNow(by);
   const limitsThen = once(limitsBefore);
   const compared = (among: Sees, lets: ReadonlyMap<string, boolean> = new Map()): Move => {
     let unsettled: string | null = null;
@@ -203,7 +205,8 @@ export function telling<T>(
 }
 
 /** An attestation that a purge took, with the event whose when still keeps the day it gave: its dated fact went with its
- *  document, or the other document that states the happening did (`PASSAGE_ON`). */
+ *  document, or the other document that states the happening did (`PASSAGE_ON`). So is one that rests on a document
+ *  marked expunged (`GONE`), whose rows stand yet. */
 type Taken = { readonly id: string; readonly event: EventId };
 
 const takenOf = (rows: readonly Row[]): readonly Taken[] =>
@@ -215,25 +218,54 @@ export const takenByPurge = (state: TimeState, tx: Transaction | null = null): r
     rowsIn(
       state,
       tx,
-      sql`SELECT a.id, a.event FROM ${ATTESTATION} a JOIN ${WHEN} w ON w.event = a.event LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${PASSAGE_ON} p ON p.attestation = a.id WHERE a.form = 'dated_fact' AND (f.id IS NULL OR (a.passage IS NOT NULL AND p.attestation IS NULL)) AND instr(w.days, a.id) > 0 ORDER BY a.event`,
+      sql`SELECT a.id, a.event FROM ${ATTESTATION} a JOIN ${WHEN} w ON w.event = a.event LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${PASSAGE_ON} p ON p.attestation = a.id WHERE a.form = 'dated_fact' AND (f.id IS NULL OR (a.passage IS NOT NULL AND p.attestation IS NULL) OR EXISTS (SELECT 1 FROM ${GONE} g WHERE g.document IN (f.document, p.document))) AND instr(w.days, a.id) > 0 ORDER BY a.event`,
     ),
   );
 
-/** Those that an act on one event asks: those it holds, and those that a split left with another event and that its own
- *  status still rests on, by what states it or by what it was put off from. */
-const takenOfEvent = (tx: Transaction, event: EventId): readonly Taken[] =>
+/** The attestations that an act on one event asks of: those it holds, and those that a split left with another event and
+ *  that its own status still rests on, by what states it or by what it was put off from. */
+const askedOf = (tx: Transaction, event: EventId): string =>
+  canonicalJson(
+    runIn(
+      tx,
+      sql`SELECT id FROM ${ATTESTATION} WHERE event = ${event} UNION SELECT attestation FROM ${STATED} WHERE event = ${event} AND part = 'status' UNION SELECT d.value FROM ${STATED} s JOIN json_tree(s.put_off_from) d WHERE s.event = ${event} AND s.part = 'status' AND d.key = 'by'`,
+    ).map((row) => text(row.id)),
+  );
+
+/** Those of them that a purge took. */
+const takenAmong = (tx: Transaction, asked: string): readonly Taken[] =>
   takenOf(
     runIn(
       tx,
-      sql`SELECT a.id, a.event FROM (SELECT id FROM ${ATTESTATION} WHERE event = ${event} UNION SELECT attestation FROM ${STATED} WHERE event = ${event} AND part = 'status' UNION SELECT d.value FROM ${STATED} s JOIN json_tree(s.put_off_from) d WHERE s.event = ${event} AND s.part = 'status' AND d.key = 'by') o JOIN ${ATTESTATION} a ON a.id = o.id JOIN ${WHEN} w ON w.event = a.event LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${PASSAGE_ON} p ON p.attestation = a.id WHERE a.form = 'dated_fact' AND (f.id IS NULL OR (a.passage IS NOT NULL AND p.attestation IS NULL)) AND instr(w.days, a.id) > 0`,
+      sql`SELECT a.id, a.event FROM json_each(${asked}) o JOIN ${ATTESTATION} a ON a.id = o.value JOIN ${WHEN} w ON w.event = a.event LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact LEFT JOIN ${PASSAGE_ON} p ON p.attestation = a.id WHERE a.form = 'dated_fact' AND (f.id IS NULL OR (a.passage IS NOT NULL AND p.attestation IS NULL) OR EXISTS (SELECT 1 FROM ${GONE} g WHERE g.document IN (f.document, p.document))) AND instr(w.days, a.id) > 0`,
     ),
   );
 
-/** Before an act on an event whose when or status a purge left stale, tells of what the purge moved, so that it isn't lost
- *  in what the act moves. */
+/** The documents they rest on that were expunged and are not marked yet: held by the record no more, and not purged. */
+const goneAmong = (state: TimeState, tx: Transaction, asked: string): readonly string[] =>
+  runIn(
+    tx,
+    sql`SELECT f.document FROM ${ATTESTATION} a JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE a.id IN (SELECT value FROM json_each(${asked})) UNION SELECT document FROM ${PASSAGE_ON} WHERE attestation IN (SELECT value FROM json_each(${asked})) EXCEPT SELECT document FROM ${GONE}`,
+  )
+    .map((row) => text(row.document))
+    .filter((document) => !state.sees(NO_SIGHT, document) && !purgedBundle(state.record, document as Id<string>));
+
+/** Marks documents as expunged, so that nothing resting on them counts from here on, their rows to be removed at once.
+ *  Whoever marks one settles in the same transaction what that took (`takenByPurge`). */
+export function markGone(state: TimeState, tx: Transaction, documents: readonly string[]): void {
+  for (const document of documents)
+    runIn(tx, sql`INSERT INTO ${GONE} (document, again_at) VALUES (${document}, ${state.now()})`);
+}
+
+/** Before an act on an event whose when or status a purge or an expunging left stale, tells of what that moved, so that it
+ *  isn't lost in what the act moves. */
 // canon:tnxf4b — The removal of cited material is never silent
-export const settleFirst = (state: TimeState, tx: Transaction, ctx: CallContext, event: EventId): void =>
-  settlePurged(state, tx, ctx, takenOfEvent(tx, event));
+export function settleFirst(state: TimeState, tx: Transaction, ctx: CallContext, event: EventId): void {
+  const asked = askedOf(tx, event);
+  const gone = goneAmong(state, tx, asked);
+  markGone(state, tx, gone);
+  settlePurged(state, tx, ctx, gone.length === 0 ? takenAmong(tx, asked) : takenByPurge(state, tx));
+}
 
 /** Rebuilds each when that a purge left stale by the attestations given, and sets off the cascade over every event whose
  *  date it moved: by a day it took, or by a status, which after a split another event may hold too. */
