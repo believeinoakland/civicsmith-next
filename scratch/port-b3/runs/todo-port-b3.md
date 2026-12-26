@@ -39,3 +39,6 @@
 - 20:57 Arch: ny9y1cxte nqh5zx0ct n45qf3qcc nq7gh8sab MINE as one unit: small-heads.json ready (tree-new.sh heads, start.py) AFTER nteejx6fw and small-made
 - 941 mends done 6eb913b8a; third blind read (mends only) -> read3; clean -> auto-merge + merged.sh 941 nn1h913mj,njyba7fef,nxh1d8dm8
 - 21:00 my context 469K: HANDOVER-PORT-B4.md written; successor to start; I finish y2(941), K, p1, find, kept2 and take nothing new
+- Port B #4 = session_018BhcedpBCJyzLgpHHJ36Bo, Arch told
+- p1 WAITS: 634d02141; asks (1) ndy655zg6 kernel/record (mend in K after its mender), (2) what is told where a fact went: to Arch 21:05, recommend (b)
+- Arch: (b) for letters; ONE shape shared in kernel/passages: 'something read from this letter was removed' + day, on the empty field, only to who sees the letter; gone once the copy's reading fills it; no ground, no other document. Goes into K with ndy655zg6 (after K's mender), then p1 continues, then blind check. nedtcxjvg (expunged docs) -> B#4 after 935; nyvvgkc2t has that text at its end by mistake, closes with 935
