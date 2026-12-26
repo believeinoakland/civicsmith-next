@@ -44,6 +44,7 @@ import {
   createRecord,
   declareBundleType,
   deleteBundle,
+  expungeHistory,
   heldAndVisible,
   promote,
   RECORD_PACKAGE,
@@ -57,12 +58,15 @@ import {
   bindSchedulerPackage,
   createScheduler,
   SCHEDULER_PACKAGE,
+  type Scheduler,
   start as startScheduler,
 } from "@civicsmith/kernel-scheduler";
 import {
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
+  type ExpungeGround,
   type HoldCheck,
   openStore,
   type PackageDeclaration,
@@ -118,6 +122,7 @@ import {
   type People,
   type PeopleStart,
   registerBindingReader,
+  registerPeopleExpunged,
   registerSourceReader,
   startPeople,
 } from "../../contract.ts";
@@ -266,6 +271,7 @@ export type World = {
   readonly entities: Entities;
   readonly caller: PackageOps;
   readonly reader: DimensionsReader;
+  readonly scheduler: Scheduler;
   readonly docs: { readonly store: PackageStore; readonly hold: RecordHold };
   readonly ctx: Contexts;
   /** Ids the hypothesis test calls a hypothesis. */
@@ -441,6 +447,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     linkKey: options.linkKey ?? "a key links' fingerprints are made under, of these cases",
   };
   const people = value(startPeople(start));
+  value(registerPeopleExpunged(people, value(bindSchedulerPackage(scheduler, PEOPLE_PACKAGE))));
   const sources = new Map<string, readonly string[]>();
   const bindings = new Map<string, readonly Binding[]>();
   if (options.bindingReader !== false)
@@ -478,6 +485,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     entities,
     caller,
     reader,
+    scheduler,
     docs: { store: docsStore, hold: docsHold },
     ctx,
     hypotheses,
@@ -601,6 +609,21 @@ export function deleted(w: World, id: string): void {
   value(
     transact(store, writing, (tx) =>
       deleteBundle(hold, tx, w.ctx.admin, { bundle, base: version, reason: "Brought in by mistake." }),
+    ),
+  );
+}
+
+/** Deletes a document and expunges its history on the ground given, as the act that expunges a document does. */
+export async function expungeDocument(w: World, document: string, ground: ExpungeGround): Promise<void> {
+  const bundle = document as Id<string>;
+  deleted(w, document);
+  const { hold: docs, store } = w.docs;
+  const by = { producedBy: { component: pkg("slice-docs"), version: "1.0.0" }, actor: w.ctx.admin.caller };
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) =>
+        expungeHistory(docs, tx, w.ctx.admin, { bundle, versions: "every", ground, hold }),
+      ),
     ),
   );
 }

@@ -156,7 +156,7 @@ function keepReference(
 /** Adds an entity to the feed of changed resolutions, at a position the clock gives, or one past the last given,
  *  a purge since or not, where the clock has not moved past it, so that none counts the changes before it. */
 // canon:dcw5xt — An id carries no count and is never issued again
-function changed(state: EntitiesState, tx: Transaction, entity: EntityId): void {
+export function changed(state: EntitiesState, tx: Transaction, entity: EntityId): void {
   const [last] = runIn(
     tx,
     sql`SELECT max(coalesce((SELECT position FROM ${LAST_POSITION}), 0), coalesce((SELECT max(position) FROM ${CHANGE}), 0)) AS position`,

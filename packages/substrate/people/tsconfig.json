@@ -34,7 +34,7 @@
       "path": "../../kernel/provenance"
     },
     {
-      "path": "../../kernel/record"
+      "path": "../../kernel/record" }, { "path": "../../kernel/scheduler"
     },
     {
       "path": "../../kernel/store"

@@ -10,7 +10,7 @@ import {
 } from "@civicsmith/kernel-dimension";
 import { bindOpsPackage, type CallContext, createOps } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
-import { bindPackage, openStore, parseStoreName } from "@civicsmith/kernel-store";
+import { bindPackage, openStore, parseStoreName, tombstones } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addAlias,
@@ -26,6 +26,7 @@ import {
   mentionAt,
   mentionsOf,
   registerEntityRows,
+  relationsOf,
   reportWrongResolution,
   resolutionsChangedAfter,
   resolve,
@@ -55,6 +56,14 @@ import {
 const D1 = "DOC-2026-0001";
 const D2 = "DOC-2026-0002";
 const AT = "2026-06-01T12:00:00Z" as Parameters<typeof neighbours>[3]["at"];
+
+/** The tables of entities' in which a text stands anywhere. */
+const heldIn = (s: DurableObjectState, text: string) =>
+  s.storage.sql
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%substrate%entities%'")
+    .toArray()
+    .map(({ name }) => String(name))
+    .filter((name) => JSON.stringify(s.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(text));
 
 export const Cases = casesObject({
   // canon:rypd6q — Every relationship the record holds is presented in one shape, each owner registering its kinds
@@ -384,6 +393,62 @@ export const Cases = casesObject({
     await w.purgeDocument(doc(D1));
     assert.equal(entitySeen(w.entities, w.ctx.bo, named), false);
   },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "what was read out of an expunged document is gone, an identifier's value too, and each entity it named is told once":
+    async (s) => {
+      const w = await world(s, { following: true });
+      assert.ok(w.following !== null);
+      const { document, expunge, fire, holds } = w.following;
+      const [gone, stays] = [document(), document()];
+      const pat = await entity(w, "person", "Pat Lee");
+      const firm = await entity(w, "body", "Harbor Supply");
+      const add = async (space: string, value: string, basis: unknown) =>
+        act(w, addIdentifier, { entity: firm, space, value, valid: null, basis });
+      value(await add("vendor", "V-000012", onPage(gone, 6)));
+      value(await add("vendor", "V-000013", onPage(stays, 1)));
+      const read = [ref(gone, "Pat Lee", null, null, 7), ref(gone, "Mx Nobody", null, null, 7)];
+      value(await act(w, resolve, { document: gone, references: read }));
+      value(await act(w, resolve, { document: stays, references: [ref(stays, "Pat Lee")] }));
+      value(
+        await act(w, reportWrongResolution, { document: gone, reference: read[0], entity: pat, reason: "Not her." }),
+      );
+      value(await act(w, markReferencesStale, { document: gone, references: read }));
+      const relation = {
+        from: pat,
+        to: firm,
+        kind: "member_of",
+        justification: "She said so.",
+        cites: onPage(gone, 8),
+      };
+      const { written } = value(await act(w, declareRelation, relation));
+      const texts = ["page 7", "page 8", "page 9", "V-000012", "V-12", "Mx Nobody", "Not her."];
+      const standing = () => texts.filter((text) => heldIn(s, text).length > 0);
+      assert.deepEqual(standing(), texts);
+      const before = resolutionsChangedAfter(w.entities, null, 10).next;
+
+      await expunge(gone, { ground: "confidential" });
+      holds.add(gone);
+      await fire();
+      const told = resolutionsChangedAfter(w.entities, before, 10);
+      assert.deepEqual(told.entities, [pat, firm].sort());
+      assert.deepEqual(standing(), texts, "a hold keeps the rows");
+      const numbers = () => identifiersHeld(w.entities, firm)?.map((one) => one.value);
+      assert.deepEqual(numbers(), ["V-13"], "and nobody is answered what they say");
+
+      holds.clear();
+      w.clock.advance(86_400_000);
+      await fire();
+      assert.deepEqual(standing(), []);
+      assert.deepEqual(resolutionsChangedAfter(w.entities, told.next, 10).entities, [], "each is told once");
+      assert.deepEqual(numbers(), ["V-13"]);
+      const [relationNow] = value(await act(w, relationsOf, { entity: firm }));
+      assert.deepEqual([relationNow?.id, relationNow?.cites], [written.relation, null]);
+      const left = tombstones(w.store, 0, 100).tombstones.filter(({ owner }) => owner === ENTITIES_PACKAGE.name);
+      assert.ok(left.length > 0 && left.every(({ key }) => JSON.stringify(key) === JSON.stringify({ document: gone })));
+    },
 
   // canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it
   "strongestByDocument answers each seen document's strongest resolution, strongest first then by id, at most the limit":

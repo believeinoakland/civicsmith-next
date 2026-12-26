@@ -1,6 +1,9 @@
 // Organisations' tables in the meaning scope, under no project. Every row is team data a whole-store purge clears. A
 // line is never changed in place but by its withdrawal, kept beside it; the tables an expunging reaches declare the key
-// it names, so its tombstone holds no content.
+// it names, so its tombstone holds no content. A line has the document it cites as its bundle column, so purging or
+// expunging that takes it; what else cites one is taken out of its row once it is expunged (`src/expunged.ts`), and a
+// column that comes to hold any joins there.
+import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -42,6 +45,7 @@ export const LINE = table(
       sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
     ],
   ),
+  "document",
 );
 
 /** Each line that a source's row given under a caller's mark was written as (`wrote` 1), or was found held by, with the
@@ -73,8 +77,8 @@ export const LINE_WITHDRAWAL = table(
 
 /** What is kept of each line expunged, but a declared tie, beside its tombstone: an opaque id of its own, the line's id,
  *  which the tombstone's key holds, the entity the line led from, whether it cited a document, and the events (as JSON)
- *  that bound it; and of one from a source's row a digest of the row's system and key, by which the machine doesn't write
- *  it again. Which entity it led to is not kept: with both, the row would say the line. */
+ *  that bound it; whether it went with its document (`along`); and of one from a source's row a digest of the row's system
+ *  and key, by which the machine doesn't write it again. Which entity it led to is not kept: with both, the row would say the line. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const LINE_REMOVED = table(
@@ -82,12 +86,15 @@ export const LINE_REMOVED = table(
   "administrators_only",
   "append-only",
   ["id"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT NOT NULL, line TEXT NOT NULL, entity TEXT NOT NULL, cited INTEGER NOT NULL, events TEXT NOT NULL, source TEXT)`,
-    sql`CREATE INDEX ${t}_by_line ON ${t} (line)`,
-    sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
-    sql`CREATE INDEX ${t}_by_entity ON ${t} (entity)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (id TEXT NOT NULL, line TEXT NOT NULL, entity TEXT NOT NULL, cited INTEGER NOT NULL, events TEXT NOT NULL, source TEXT)`,
+      sql`CREATE INDEX ${t}_by_line ON ${t} (line)`,
+      sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
+      sql`CREATE INDEX ${t}_by_entity ON ${t} (entity)`,
+    ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN along INTEGER`],
+  ),
 );
 
 /** The document that each of them cited, which a purge of the document takes with it: so one that cited a document with
@@ -288,6 +295,10 @@ export const PROPOSAL = table(
   ]),
 );
 
+/** How far the record's feed was read, and each document something is held of that was expunged. */
+export const EXPUNGED = declareExpungedTables();
+export const GONE = EXPUNGED.gone;
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LINE,
   LINE_GIVEN,
@@ -307,4 +318,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LINES_MARK,
   RUN,
   PROPOSAL,
+  EXPUNGED.read,
+  GONE,
 ]);

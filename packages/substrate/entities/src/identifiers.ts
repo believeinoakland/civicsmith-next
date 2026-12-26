@@ -27,7 +27,7 @@ import { accept, refuse } from "./outcome.ts";
 import { heldEntity, holdNamed, identifierOf } from "./registry.ts";
 import { asJson, isObject, memberReason, passageOrNone } from "./shapes.ts";
 import { type EntitiesState, heldBound, runIn, text } from "./state.ts";
-import { IDENTIFIER } from "./tables.ts";
+import { GONE, IDENTIFIER } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -128,7 +128,7 @@ export async function addIdentifierRun(
     const cited = basis === null ? null : canonicalJson(basis as unknown as JsonValue);
     runIn(
       tx,
-      sql`INSERT INTO ${IDENTIFIER} (entity, space, form, value, normal, valid, basis, unchecked, author, made_at) VALUES (${entity}, ${recognized.space}, ${recognized.form}, ${recognized.value}, ${recognized.normal}, ${valid}, ${cited}, ${unchecked}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${IDENTIFIER} (entity, space, form, value, normal, valid, basis, document, unchecked, author, made_at) VALUES (${entity}, ${recognized.space}, ${recognized.form}, ${recognized.value}, ${recognized.normal}, ${valid}, ${cited}, ${basis?.document ?? null}, ${unchecked}, ${ctx.caller}, ${state.now()})`,
     );
     if (basis !== null) holdNamed(tx, [entity]);
     return accept({
@@ -142,10 +142,10 @@ export async function addIdentifierRun(
 }
 
 /** Every standing identifier of the space, form and normal form recognized, in the order given, read as `read`
- *  reads. */
+ *  reads; never one read from a document that is expunged (`GONE`), which a hold may keep here a while. */
 function standingHolders(read: (statement: Statement) => readonly Row[], recognized: Recognized): readonly Row[] {
   return read(
-    sql`SELECT * FROM ${IDENTIFIER} WHERE space = ${recognized.space} AND normal = ${recognized.normal} AND form = ${recognized.form} AND withdrawn_at IS NULL ORDER BY seq`,
+    sql`SELECT * FROM ${IDENTIFIER} WHERE space = ${recognized.space} AND normal = ${recognized.normal} AND form = ${recognized.form} AND withdrawn_at IS NULL AND (document IS NULL OR document NOT IN (SELECT document FROM ${GONE})) ORDER BY seq`,
   );
 }
 
@@ -172,7 +172,7 @@ export async function withdrawIdentifierRun(
     const normal = recognized === null ? written : recognized.normal;
     const [held] = runIn(
       tx,
-      sql`SELECT seq FROM ${IDENTIFIER} WHERE entity = ${entity} AND space = ${space.space} AND (normal = ${normal} OR value = ${written}) AND withdrawn_at IS NULL ORDER BY seq LIMIT 1`,
+      sql`SELECT seq FROM ${IDENTIFIER} WHERE entity = ${entity} AND space = ${space.space} AND (normal = ${normal} OR value = ${written}) AND withdrawn_at IS NULL AND (document IS NULL OR document NOT IN (SELECT document FROM ${GONE})) ORDER BY seq LIMIT 1`,
     );
     if (held === undefined) return refuse("identifier_absent");
     const reason = memberReason(args.value.reason);
@@ -237,9 +237,10 @@ export async function entityByIdentifierRun(
 
 /** The spaces a standing identifier is held in, so the recognizer tries only those. */
 export function heldSpaces(state: EntitiesState, tx: Transaction): readonly string[] {
-  return runIn(tx, sql`SELECT DISTINCT space FROM ${IDENTIFIER} WHERE withdrawn_at IS NULL ORDER BY space`).map((row) =>
-    text(row.space),
-  );
+  return runIn(
+    tx,
+    sql`SELECT DISTINCT space FROM ${IDENTIFIER} WHERE withdrawn_at IS NULL AND (document IS NULL OR document NOT IN (SELECT document FROM ${GONE})) ORDER BY space`,
+  ).map((row) => text(row.space));
 }
 
 /** The entities holding a standing identifier the value is recognized as in one of the spaces given, read through

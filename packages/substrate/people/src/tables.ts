@@ -1,7 +1,10 @@
 // People's tables in the meaning scope, under no project. Every row is team data a whole-store purge clears, but for
 // what says that a source link was expunged. A claim and a person fact are never changed in place but by their
 // withdrawal, kept with them; the tables an expunging reaches declare the key it names, so its tombstone holds no
-// content.
+// content. A person fact has the document it cites as its bundle column, so purging or expunging that takes it; a claim
+// may cite two, and what it says of one is taken out of it once that is expunged (`src/expunged.ts`), where a column that
+// comes to hold a document's words joins.
+import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -53,6 +56,7 @@ const factTable = (name: string, exportClass: ExportClass) =>
       sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
       sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
     ]),
+    "document",
   );
 
 /** Every person fact but a contact. */
@@ -169,6 +173,10 @@ export const PERSON_REMOVED_DOCUMENT = removedDocuments("person_removed_document
 export const CONTACT_REMOVED = removedTable("contact_removed", "never");
 export const CONTACT_REMOVED_DOCUMENT = removedDocuments("contact_removed_document", "never");
 
+/** How far the record's feed was read, and each document something is held of that was expunged. */
+export const EXPUNGED = declareExpungedTables();
+export const GONE = EXPUNGED.gone;
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   IDENTITY_CLAIM,
   PERSON_FACT,
@@ -180,4 +188,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PERSON_REMOVED_DOCUMENT,
   CONTACT_REMOVED,
   CONTACT_REMOVED_DOCUMENT,
+  EXPUNGED.read,
+  GONE,
 ]);

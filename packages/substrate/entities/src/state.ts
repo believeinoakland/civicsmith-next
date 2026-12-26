@@ -61,6 +61,11 @@ export class EntitiesState {
     return this.#documents(ctx, document);
   }
 
+  /** The present as milliseconds since the epoch. */
+  nowMs(): number {
+    return this.#clock.now();
+  }
+
   /** The present, to the millisecond. */
   now(): Instant {
     return instantAt(this.#clock.now(), "millisecond");

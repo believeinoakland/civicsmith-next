@@ -14,6 +14,13 @@ import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-g
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type { KindNotDeclared, RecordHold, RowKindTaken } from "@civicsmith/kernel-record";
 import type {
+  ConsumerName,
+  ConsumerNameMalformed,
+  ConsumerNameTaken,
+  RegistryClosed,
+  SchedulerHold,
+} from "@civicsmith/kernel-scheduler";
+import type {
   Actor,
   Clock,
   MeaningScope,
@@ -67,7 +74,11 @@ import {
 import { ENTITIES_READINGS as ENTITIES_READINGSImpl } from "./src/readings.ts";
 import { referencesIn as referencesInImpl } from "./src/resolve.ts";
 import { entitiesResting as entitiesRestingImpl } from "./src/resting.ts";
-import { registerEntityRows as registerEntityRowsImpl, startEntities as startEntitiesImpl } from "./src/start.ts";
+import {
+  registerEntitiesExpunged as registerEntitiesExpungedImpl,
+  registerEntityRows as registerEntityRowsImpl,
+  startEntities as startEntitiesImpl,
+} from "./src/start.ts";
 
 // ---- shapes as they cross the door ----
 
@@ -244,6 +255,21 @@ export const registerEntityRows: (
   entities: Entities,
   record: RecordHold,
 ) => Outcome<true, KindNotDeclared | RowKindTaken> = registerEntityRowsImpl;
+
+/** Takes the handle and entities' holds on the scheduler and the record, and registers the consumer `entities-expunged`
+ *  (`whenExpunged` of `kernel/passages`), or refuses as the scheduler does. Once a document is expunged, it tells the feed
+ *  (`resolutionsChangedAfter`) of each entity that the document named or gave an identifier of, and removes what was read
+ *  out of it: its references with their resolutions, marks and reports, and each identifier read from it, value and all,
+ *  while one that something else states stands. The entity stays, and each relation that cited the document reads as one
+ *  that cites none. From when the consumer finds that the record holds the document no more, no read answers such an
+ *  identifier, though a hold may keep it here a while. Called once, at startup, before the scheduler starts. */
+// canon:2fvj3r — Expunging
+// canon:tnxf4b — The removal of cited material is never silent
+export const registerEntitiesExpunged: (
+  entities: Entities,
+  scheduler: SchedulerHold,
+  record: RecordHold,
+) => Outcome<ConsumerName, ConsumerNameMalformed | ConsumerNameTaken | RegistryClosed> = registerEntitiesExpungedImpl;
 
 // ---- the registry ----
 
@@ -831,7 +857,7 @@ export const referencesIn: (
 export type ResolutionFeedPosition = Branded<number, "ResolutionFeedPosition">;
 
 /** Takes the handle, a position (or `null` for the start) and a limit, and answers the entities whose resolutions
- *  were added, raised or withdrawn after it, each once, oldest change first, with the position to read after. Read by
+ *  were added, raised or withdrawn after it, or that a document expunged since named or gave an identifier of, each once, oldest change first, with the position to read after. Read by
  *  a package that derives from resolutions on its own schedule, never inside the resolving act. */
 export const resolutionsChangedAfter: (
   entities: Entities,

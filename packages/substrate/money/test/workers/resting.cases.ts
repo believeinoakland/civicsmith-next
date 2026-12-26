@@ -1,33 +1,52 @@
 // Limiting a document afterward: what of money's rests on it outside the projects it is to be limited to, and how a fact
-// would then stand.
+// would then stand; and expunging it.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
+import { fire } from "@civicsmith/kernel-scheduler";
+import { tombstones } from "@civicsmith/kernel-store";
 import { type EventId, holdEvent, recordDatedFacts } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AdoptedBinding,
+  acceptMoneyProposal,
   actInSet,
   createSet,
   factsConcerning,
   factsOutside,
   factsResting,
+  fundTypeOf,
+  MONEY_PACKAGE,
   type MoneySetId,
+  moneyMoved,
+  moneyOf,
+  openMoneyProposals,
+  proposeToMoney,
+  readFact,
+  readSet,
   sayWhetherSame,
   setFundType,
   stateStanding,
   withdrawFact,
 } from "../../contract.ts";
 import {
+  act,
   copies,
+  day,
   document,
   entity,
   event,
+  expungeDocument,
   fact,
+  forgetTable,
+  heldApart,
   hex,
   inquiry,
+  looked,
   onPage,
   PROJECT_A,
   PROJECT_B,
+  party,
+  refusedWith,
   type World,
   whole,
   world,
@@ -84,7 +103,95 @@ async function fromTable(w: World, letter: string, doc: string | null, more: Rec
   return fact(w, "", { source: { tableRow: { table, row: "1", binding } }, method: "table_binding", ...more });
 }
 
+/** The tables of money's in which a text stands anywhere. */
+const heldIn = (s: DurableObjectState, text: string) =>
+  s.storage.sql
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%substrate_money%'")
+    .toArray()
+    .map(({ name }) => String(name))
+    .filter((name) => JSON.stringify(s.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(text));
+
 export const Cases = casesObject({
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  "what an expunged document says is gone from its facts, its table's too, and from what cites it, and each fact stays for what names it":
+    async (s) => {
+      const w = await world(s);
+      const [gone, sheet, elsewhere] = [document(w), document(w), document(w)];
+      const [council, fund] = [await entity(w, "body", "Harbor Council"), await entity(w, "fund", "Harbor fund")];
+      const settled = (words: string, page: number) => ({ standing: "final", words, passage: onPage(gone, page) });
+      const said = { payer: party(council, { asWritten: "Paid by H.C." }), standing: settled("as audited", 4) };
+      const read = await fact(w, gone, { figure: "$7,777.77", source: { passage: onPage(gone, 33) }, ...said });
+      const other = await fact(w, elsewhere);
+      await wrote(w, stateStanding, { fact: other, standing: settled("since settled", 5) });
+      await wrote(w, setFundType, { fund, type: "governmental", basis: onPage(gone, 6) });
+      const trailed = await trail(w, read);
+      const stated = (doc: string, page: number) => {
+        const axes = { kind: "payment", phase: "actual", stage: "paid", basis: "cash", period: day("2026-03-01") };
+        const standing = { standing: "undetermined", why: "not_read" };
+        return { fact: { figure: "$71", ...axes, standing, passage: onPage(doc, page) } };
+      };
+      const propose = async (proposal: unknown) =>
+        (await looked(w, proposeToMoney, { request: null, proposal }, w.ctx.assistant)).proposal;
+      await propose(stated(gone, 7));
+      const elsewhereSet = await trail(w, other);
+      await propose({ inclusion: { set: elsewhereSet, fact: read, reason: "It names the same work." } });
+      const decided = await propose(stated(gone, 8));
+      const taken = { uptake: "edited", content: stated(elsewhere, 9) };
+      await wrote(w, acceptMoneyProposal, { proposal: decided, taken, reason: "It is so." });
+      const row = await fromTable(w, "a", sheet, { figure: "$3,333.33" });
+      const inRow = { standing: "final", words: "marked final", passage: null };
+      await wrote(w, stateStanding, { fact: row, standing: inRow });
+      const texts = ["7,777.77", "7777.77", "H.C.", "as audited", "since settled", "same work"];
+      const inRead = [...texts, ...["page 33", "page 4", "page 5", "page 6", "page 7", "page 8"]];
+      const inTable = ["3,333.33", "marked final", hex("a")];
+      const standing = (of: readonly string[]) => of.filter((text) => heldIn(s, text).length > 0);
+      assert.deepEqual([standing(inRead), standing(inTable)], [inRead, inTable]);
+      const moved = () => moneyMoved(w.money, () => w.ctx.scheduler);
+      const before = moved();
+
+      await expungeDocument(w, gone, { ground: "unlawful_to_hold" });
+      await fire(w.scheduler);
+      assert.deepEqual([standing(inRead), standing(inTable)], [[], inTable]);
+      const after = moved();
+      assert.notEqual(after, before, "a pattern over facts is looked for again");
+      await fire(w.scheduler);
+      assert.equal(moved(), after, "once");
+      for (const ctx of [w.ctx.ann, w.ctx.admin])
+        refusedWith(await act(w, readFact, { fact: read }, ctx), "fact_unknown");
+      const paid = { entity: council, period: null, kinds: null, phases: null, withdrawn: true, after: null, limit: 10 };
+      assert.deepEqual((await looked(w, moneyOf, paid)).items, []);
+      const beside = await looked(w, readFact, { fact: other });
+      assert.deepEqual([beside.fact.standing, beside.standings], [{ standing: "undetermined", why: "not_read" }, []]);
+      const type = await looked(w, fundTypeOf, { fund });
+      assert.deepEqual([type.type, type.basis], ["governmental", null], "the type stands, on nothing it shows");
+      assert.deepEqual((await looked(w, readSet, { set: trailed, at: null })).acts, []);
+      assert.equal(heldIn(s, read).length > 1, true, "the act that names the fact still finds it");
+      const open = { request: null, after: null, limit: 10 };
+      assert.deepEqual((await looked(w, openMoneyProposals, open)).items, []);
+      refusedWith(await act(w, openMoneyProposals, { ...open, after: decided }), "position_malformed");
+      assert.equal(standing(["page 9"]).length, 1, "what the member took up stands in another document");
+
+      await expungeDocument(w, sheet, { ground: "confidential" });
+      w.bindings.clear();
+      await forgetTable(w, hex("a"), hex("0"), sheet);
+      assert.deepEqual(standing(inTable), []);
+      assert.notEqual(moved(), after);
+      refusedWith(await act(w, readFact, { fact: row }), "fact_unknown");
+      assert.deepEqual(resting(w, elsewhere), [elsewhereSet], "nothing let go of leaves another document untold");
+      await fire(w.scheduler);
+      assert.deepEqual(
+        tombstones(heldApart(s), 0, 100)
+          .tombstones.filter(({ owner }) => owner === MONEY_PACKAGE.name)
+          .map(({ key, ground }) => [key.document, ground.ground]),
+        [
+          [gone, "unlawful_to_hold"],
+          [sheet, "confidential"],
+        ],
+      );
+    },
+
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   // canon:m6svhy — A money fact follows its source's visibility
   "a fact goes with the document of its passage or its table, and rests on it only by what cites the fact outside the projects":

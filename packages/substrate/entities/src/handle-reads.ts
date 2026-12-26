@@ -27,7 +27,7 @@ import { entitiesByFolds, entitiesOf, entityIdOf, heldEntity } from "./registry.
 import { reachOf } from "./relations.ts";
 import { referenceKey } from "./shapes.ts";
 import { EntitiesState, text } from "./state.ts";
-import { CHANGE, ENTITY, IDENTIFIER, NAMED, RELATION, RESOLUTION } from "./tables.ts";
+import { CHANGE, ENTITY, GONE, IDENTIFIER, NAMED, RELATION, RESOLUTION } from "./tables.ts";
 
 type SpaceAndValue = Pick<SchemeIdentifier, "space" | "value">;
 
@@ -55,7 +55,7 @@ export function identifiersHeld(entities: Entities, id: unknown): readonly Space
   if (entity === null) return null;
   return state
     .rows(
-      sql`SELECT space, normal FROM ${IDENTIFIER} WHERE entity = ${entity} AND withdrawn_at IS NULL GROUP BY space, normal ORDER BY MIN(seq)`,
+      sql`SELECT space, normal FROM ${IDENTIFIER} WHERE entity = ${entity} AND withdrawn_at IS NULL AND (document IS NULL OR document NOT IN (SELECT document FROM ${GONE})) GROUP BY space, normal ORDER BY MIN(seq)`,
     )
     .map(({ space, normal }) => ({ space: text(space) as SchemeIdentifier["space"], value: text(normal) }));
 }

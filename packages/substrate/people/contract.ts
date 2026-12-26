@@ -22,6 +22,13 @@ import type {
 import type { OutsideReader, RestingReader } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type {
+  ConsumerName,
+  ConsumerNameMalformed,
+  ConsumerNameTaken,
+  RegistryClosed,
+  SchedulerHold,
+} from "@civicsmith/kernel-scheduler";
+import type {
   Actor,
   Clock,
   ExportClass,
@@ -89,6 +96,7 @@ import {
   withdrawIdentityClaim as withdrawIdentityClaimImpl,
   withdrawPersonFact as withdrawPersonFactImpl,
 } from "./src/declare.ts";
+import { registerPeopleExpunged as registerPeopleExpungedImpl } from "./src/expunged.ts";
 import { PEOPLE_FIND_FIELDS as PEOPLE_FIND_FIELDSImpl } from "./src/find.ts";
 import {
   claimKinds as claimKindsImpl,
@@ -177,6 +185,17 @@ export const startPeople: (
   LinkKeyMalformed | RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly kernel?: string; readonly kernelCode?: string }
 > = startPeopleImpl;
+
+/** Takes the handle and this package's hold on the scheduler, and registers the consumer `people-expunged`
+ *  (`whenExpunged` of `kernel/passages`), or refuses as the scheduler does. Once a document is expunged, each person fact
+ *  read from it goes as by `expungeOfPerson`, told of by `removedOfPerson`, and by `peopleExpungedUnderHold` no more than
+ *  by the document's own expunging; and each identity claim that cites it, seen by nobody since, loses its basis, note
+ *  and dates. Called once, at startup, before the scheduler starts. */
+// canon:2fvj3r — Expunging
+export const registerPeopleExpunged: (
+  people: People,
+  scheduler: SchedulerHold,
+) => Outcome<ConsumerName, ConsumerNameMalformed | ConsumerNameTaken | RegistryClosed> = registerPeopleExpungedImpl;
 
 /** Takes the handle, and answers the names `kernel/dimension` gave this package's kinds: one per identity claim's
  *  kind. */

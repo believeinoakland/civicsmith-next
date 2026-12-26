@@ -34,6 +34,7 @@ Rules a change must keep:
 
 - Tables: a contact is kept apart from every other fact, since none leaves, so a fact by its id, or all of a person's, is read from both tables (`factRow`, `factsOfPerson`). A table added is stated in `src/readings.ts` if its rows travel.
 - Every act that takes a passage asks the record for it (`src/citations.ts`), and asks again as it writes whether the document is in use, since that may change while it waits.
+- **A document expunged** (`src/expunged.ts`, the consumer `people-expunged`, made by `whenExpunged` of `kernel/passages`) takes each person fact and contact read from it, and keeps of each what a member's expunging keeps, so that whoever could have seen it is told. A claim that cites it loses its basis, note and dates, and keeps its documents' ids, by which nobody sees it. A claim that only a line of the document corroborated says nothing of it, and stays hidden by what `lineSeenBy` answers. People is given no scheduler at its start: the composition root registers the consumer by `registerPeopleExpunged`. What went by the hold on the document is told of with the document, not by the feed here. A column that comes to hold a document's words joins `remove`, and the read of it `heldOf`.
 - The feed of `src/under-hold.ts` reads the store's tombstones, which name for a source link two tables and for each other act one.
 - `src/shapes.ts`, `citations.ts`, `contacts.ts`, `validity.ts`, `acts.ts` and `outcome.ts` are plumbing that organisations has too, each holding what this package uses of it.
 - What an op tells a model is in `src/model-uses.ts`, by the op's name; an op that admits the assistant and has no entry throws as it is declared.
@@ -41,7 +42,7 @@ Rules a change must keep:
 
 ## Dependencies
 
-- `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages` (a passage cited, and what rests on a document), `kernel/dimension`, `kernel/provenance` (whether a reason begins with a web address)
+- `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages` (a passage cited, and what rests on a document), `kernel/scheduler` (what follows an expunging), `kernel/dimension`, `kernel/provenance` (whether a reason begins with a web address)
 - `found/civil-time`, `found/passages`, `found/query`, `found/jurisdictions` (what looks like a telephone number or an address)
 - `substrate/organisations` (lines), `substrate/time` (documents' dates, events, and whether an id is a hypothesis), `substrate/entities`, `substrate/contracts` (the form of a held passage)
 

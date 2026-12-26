@@ -12,7 +12,7 @@ import {
 import { type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, CallerClass, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { type ConsumerRun, DUE_GRACE_MILLISECONDS } from "@civicsmith/kernel-scheduler";
-import { type Actor, append, sql, type Transaction, transact } from "@civicsmith/kernel-store";
+import { type Actor, append, type Row, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import {
   type CitationRefused,
   type ConcernedDocument,
@@ -43,7 +43,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import { currentRule, isPairBound } from "./rules.ts";
 import { asJson, heldBound, isObject } from "./shapes.ts";
 import { isMember, jsonOrNull, runIn, type TiesState, text, textOrNull } from "./state.ts";
-import { AWAITING_USE, CHOICE, CONNECTION, DERIVATION, DERIVATION_MADE, FEED, LAST_POSITION } from "./tables.ts";
+import { AWAITING_USE, CHOICE, CONNECTION, DERIVATION, DERIVATION_MADE, FEED, GONE, LAST_POSITION } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -252,7 +252,8 @@ function awaitUse(
 }
 
 /** The derivations made after the position, oldest first, at most the limit, with the position to read after: the one
- *  given where none was made since. A limit that is no whole number from 1 to `DERIVATIONS_READ_MAX` is a defect. */
+ *  given where none was made since. One whose strongest connection has a document at an end that is expunged names none,
+ *  while a hold keeps it here too. A limit that is no whole number from 1 to `DERIVATIONS_READ_MAX` is a defect. */
 // canon:arfq6z — What each level's looks record
 export function derivationsMadeAfter(
   state: TiesState,
@@ -264,6 +265,11 @@ export function derivationsMadeAfter(
   const rows = state.rows(
     sql`SELECT * FROM ${DERIVATION_MADE} WHERE position > ${after === null ? 0 : Number(after)} ORDER BY position LIMIT ${limit}`,
   );
+  const gone = new Set(state.rows(sql`SELECT document FROM ${GONE}`).map((row) => text(row.document)));
+  const strongestOf = (row: Row): DerivationMade["strongest"] => {
+    const found = jsonOrNull<NonNullable<DerivationMade["strongest"]>>(row.strongest);
+    return found === null || gone.has(found.from) || gone.has(found.to) ? null : found;
+  };
   const derivations = rows.map(
     (row): DerivationMade => ({
       position: Number(row.position) as DerivationPosition,
@@ -277,7 +283,7 @@ export function derivationsMadeAfter(
       bound: Number(row.bound),
       overBound: Number(row.over_bound) === 1,
       notInUse: Number(row.not_in_use) === 1,
-      strongest: jsonOrNull<DerivationMade["strongest"]>(row.strongest),
+      strongest: strongestOf(row),
     }),
   );
   return { derivations, next: derivations.at(-1)?.position ?? after };

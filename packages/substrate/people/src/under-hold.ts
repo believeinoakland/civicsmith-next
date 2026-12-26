@@ -13,9 +13,13 @@ const ACTS: ReadonlySet<string> = new Set([IDENTITY_CLAIM, PERSON_FACT, CONTACT,
 
 /** Whether a tombstone is of an act of people's that went on while a hold stood, or could not be asked. An expunging of
  *  something confidential waits for the hold, so it never did: one that reads otherwise is in a copy put back, whose
- *  tombstones no longer say what was answered. */
+ *  tombstones no longer say what was answered. What went by the hold on its document is told of with the document. */
 const isUnderHold = ({ owner, table, ground, hold }: Tombstone): boolean =>
-  owner === PACKAGE_NAME && ACTS.has(table) && hold.stands !== false && ground.ground !== "confidential";
+  owner === PACKAGE_NAME &&
+  ACTS.has(table) &&
+  hold.stands !== false &&
+  hold.over.form !== "bundle" &&
+  ground.ground !== "confidential";
 
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export function peopleExpungedUnderHold(

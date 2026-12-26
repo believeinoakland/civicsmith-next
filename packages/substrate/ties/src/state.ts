@@ -81,6 +81,11 @@ export class TiesState {
     return isObject(zone) && typeof zone.value === "string" ? zone.value : "UTC";
   }
 
+  /** The present as milliseconds since the epoch. */
+  nowMs(): number {
+    return this.#clock.now();
+  }
+
   /** The present, to the millisecond. */
   now(): Instant {
     return instantAt(this.#clock.now(), "millisecond");

@@ -22,6 +22,8 @@ The registry of entities, which is the one registry of subjects: `createEntity` 
 
 **In the record:** `registerEntityRows` makes an entity a row that a bundle's edge may name. The record answers every entry held, to every call, as the registry does. A log or a list whose row would tell that somebody looked into an entity asks `entitySeen`, never the record.
 
+**A document expunged** (`src/expunged.ts`, the consumer `entities-expunged`, made by `whenExpunged` of `kernel/passages`) takes its references, resolutions, marks and reports, and each identifier read from it, whose value is what the document says; a relation that cited it stays without the passage. The feed tells each entity it named, once. A hold may keep an identifier's row a while, so every statement that reads standing identifiers leaves out those of a document marked (`GONE`). Entities is given no scheduler at its start: the composition root registers the consumer by `registerEntitiesExpunged`. A table that comes to name a document as its bundle column joins `under`; a column anywhere else that comes to hold a document's words is emptied in `remove`.
+
 **Limiting a document afterward:** `entitiesResting` tells `intake/withholding` which declared relations and which entities' identifiers rest, by no edge, on what is to be limited; what was read of a document goes with it. A table added that names a document is judged in `src/resting.ts`.
 
 Export classes: every table is exported. `ENTITIES_READINGS` (`src/readings.ts`) states what the rows name: no file, text or history. A table added is stated there.
@@ -32,4 +34,4 @@ What each op that admits the assistant tells a model, its purpose and its argume
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/dimension`, `kernel/provenance` (whether a reason begins with a web address), `kernel/record` (its entries as a row kind), `found/civil-time`, `found/jurisdictions`, `found/id-spaces`, `found/passages`. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/dimension`, `kernel/provenance` (whether a reason begins with a web address), `kernel/record` (its entries as a row kind), `kernel/passages` and `kernel/scheduler` (what follows an expunging), `found/civil-time`, `found/jurisdictions`, `found/id-spaces`, `found/passages`. No third-party dependency.

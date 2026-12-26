@@ -3,6 +3,7 @@
 import { type OwnerReadings, SAYS_NOTHING } from "@civicsmith/kernel-store";
 import { PACKAGE_NAME } from "./declare.ts";
 import {
+  GONE,
   LINE,
   LINE_GIVEN,
   LINE_REMOVED,
@@ -30,6 +31,7 @@ export const ORGANISATIONS_READINGS: OwnerReadings = Object.freeze({
     [OFFICE_ACT.name]: SAYS_NOTHING,
     [TIE_ATTESTATION.name]: SAYS_NOTHING,
     [PROPOSAL.name]: SAYS_NOTHING,
+    [GONE.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

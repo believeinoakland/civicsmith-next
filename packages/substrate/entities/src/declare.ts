@@ -79,6 +79,8 @@ export const ENTITIES_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze(
     named("@civicsmith/kernel-ops"),
     named("@civicsmith/kernel-dimension"),
     named("@civicsmith/kernel-record"),
+    named("@civicsmith/kernel-passages"),
+    named("@civicsmith/kernel-scheduler"),
   ]),
 }) as PackageDeclaration<MeaningScope>;
 

@@ -8,18 +8,26 @@ import {
   expunge,
   type Line,
   lineSeenBy,
+  linesAboveMark,
   linesExpungedUnderHold,
+  linesMark,
   linesOf,
   linesRemovedOf,
+  openOrganisationsProposals,
   proposeToOrganisations,
   type RemovedForGood,
   readLine,
+  type SectorHeld,
+  sectorsOf,
+  setSector,
   withdrawLine,
 } from "../../contract.ts";
 import {
   act,
   document,
   entity,
+  expungeDocument,
+  fireOnce,
   hiddenEvent,
   line,
   looked,
@@ -38,6 +46,14 @@ const post = async (w: World, fields: Record<string, unknown> = {}) => {
   const [pat, office] = [await entity(w, "person", "Pat Lee"), await entity(w, "office", "Town Clerk")];
   return { pat, office, id: await line(w, pat, office, fields) };
 };
+
+/** The tables of organisations' in which a text stands anywhere. */
+const heldIn = (s: DurableObjectState, text: string) =>
+  s.storage.sql
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%substrate_organisations%'")
+    .toArray()
+    .map(({ name }) => String(name))
+    .filter((name) => JSON.stringify(s.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(text));
 
 export const Cases = casesObject({
   // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
@@ -93,6 +109,75 @@ export const Cases = casesObject({
     await wrote(w, expunge, { item: { line: made }, ground: { ground: "unlawful_to_hold" } });
     assert.deepEqual(proposals(), [open.proposal]);
   },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "once a document is expunged its lines go and are told of as removed, a sector stands without its passage, and the marks move once":
+    async (s) => {
+      const held = new Set<string>();
+      const w = await world(s, { holds: async (over) => over.form === "bundle" && held.has(over.bundle) });
+      const [gone, other, stays] = [document(w, true), document(w), document(w)];
+      const from = (doc: string, page: number) => ({ basis: { passage: onPage(doc, page) } });
+      const { pat, office, id } = await post(w, { ...from(gone, 3), title: "Acting Clerk" });
+      const [bureau, city] = [await entity(w, "body", "Water Bureau"), await entity(w, "body", "Harbor City")];
+      await line(w, bureau, city, { kind: "part_of", capacity: null, ...from(gone, 4) });
+      await wrote(w, setSector, { entity: bureau, sector: "company", basis: onPage(stays, 2) });
+      await wrote(w, setSector, { entity: bureau, sector: "nonprofit", basis: onPage(gone, 5) });
+      const stated = (doc: string, page: number) => ({
+        line: { kind: "holds", from: pat, to: office, role: null, capacity: "elected", passage: onPage(doc, page) },
+      });
+      const propose = async (proposal: unknown) =>
+        (await looked(w, proposeToOrganisations, { request: null, proposal }, w.ctx.assistant)).proposal;
+      await propose(stated(gone, 6));
+      const decided = await propose(stated(gone, 7));
+      const taken = { uptake: "edited", content: stated(stays, 8) };
+      await wrote(w, acceptOrganisationsProposal, { proposal: decided, taken });
+      const texts = ["Acting Clerk", ...[3, 4, 5, 6, 7].map((page) => `page ${page}`)];
+      const standing = (of: readonly string[]) => of.filter((text) => heldIn(s, text).length > 0);
+      assert.deepEqual(standing(texts), texts);
+      const marks = () => [linesMark(w.organisations), linesAboveMark(w.organisations, bureau)];
+      const before = marks();
+      const sector = async (ctx = w.ctx.admin) =>
+        (await looked<unknown, readonly SectorHeld[], string>(w, sectorsOf, { entity: bureau }, ctx))[0]?.sector;
+      assert.equal(await sector(), "nonprofit");
+      const told = async (entity: string, ctx = w.ctx.admin) =>
+        (
+          await looked<unknown, Page<RemovedForGood>, string>(w, linesRemovedOf, { entity, after: null, limit: 9 }, ctx)
+        ).items.map(({ what, ground, by }) => [what, ground, by]);
+
+      await expungeDocument(w, gone, { ground: "confidential" });
+      held.add(gone);
+      await fireOnce(w);
+      assert.deepEqual(standing(texts), texts, "a hold keeps the rows");
+      const after = marks();
+      assert.ok(after.every((mark, i) => mark !== before[i]), "and the marks tell of it at once");
+      refusedWith(await act(w, readLine, { line: id }, w.ctx.admin), "line_unknown");
+
+      held.clear();
+      w.clock.advance(86_400_000);
+      await fireOnce(w);
+      assert.deepEqual(standing(texts), []);
+      assert.equal(standing(["page 8"]).length, 1, "what the member took up stands in another document");
+      assert.deepEqual(marks(), after, "told once");
+      const removed = [["line", "confidential", w.ctx.admin.caller]];
+      assert.deepEqual([await told(pat), await told(bureau)], [removed, removed]);
+      assert.deepEqual([await told(pat, w.ctx.bo), await told(office)], [[], []], "and to nobody more");
+      const by = lineSeenBy(w.organisations, id as never);
+      assert.deepEqual([by?.held, by?.purged], [false, true], "and what it hid stays hidden");
+      assert.equal(await sector(), "company", "an act that rested on the document is shown to nobody");
+      const open = { request: null, after: null, limit: 10 };
+      assert.deepEqual((await looked(w, openOrganisationsProposals, open)).items, []);
+      refusedWith(await act(w, openOrganisationsProposals, { ...open, after: decided }), "position_malformed");
+
+      await line(w, pat, office, from(other, 9));
+      await expungeDocument(w, other, { ground: "unlawful_to_hold" });
+      held.add(other);
+      await fireOnce(w);
+      assert.deepEqual(standing(["page 9"]), []);
+      assert.deepEqual(linesExpungedUnderHold(w.organisations, null, 9).expunged, [], "it is told of with the document");
+    },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   "while any hold stands, or it cannot be told, no line is expunged as confidential, and under an order it is": async (

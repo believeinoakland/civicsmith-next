@@ -11,7 +11,7 @@ import { sectorsSeen } from "./offices.ts";
 import { accept, refuse } from "./outcome.ts";
 import { json, text } from "./shapes.ts";
 import { OrgState } from "./state.ts";
-import { LINE, LINE_REMOVED, LINE_REMOVED_DOCUMENT, LINE_WITHDRAWAL } from "./tables.ts";
+import { GONE, LINE, LINE_REMOVED, LINE_REMOVED_DOCUMENT, LINE_WITHDRAWAL } from "./tables.ts";
 
 /** The most one of these reads answers. */
 const READ_MAX = 1000;
@@ -74,29 +74,33 @@ const ABOVE = ["part_of", "acts_for"] as const satisfies readonly LineKind[];
 /** A digest of every line of those kinds that led from the body, each with whether it was withdrawn, and of every line
  *  from it since expunged, of which no kind is kept. No mark comes again: an expunging takes a line and its withdrawal
  *  away but adds to what is kept of those expunged, which only grows, and between two of them the lines and the
- *  withdrawals only grow. */
+ *  withdrawals only grow. A line whose document is expunged counts among those from when that is marked, though a hold
+ *  keeps its row a while. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export function linesAboveMark(organisations: Organisations, body: Id<string>): string {
   const state = OrgState.of(organisations).serve();
   const [partOf, actsFor] = ABOVE;
   const lines = state
     .rows(
-      sql`SELECT id, id IN (SELECT line FROM ${LINE_WITHDRAWAL}) AS withdrawn FROM ${LINE} WHERE from_entity = ${body} AND kind IN (${partOf}, ${actsFor}) ORDER BY id`,
+      sql`SELECT id, id IN (SELECT line FROM ${LINE_WITHDRAWAL}) AS withdrawn FROM ${LINE} WHERE from_entity = ${body} AND kind IN (${partOf}, ${actsFor}) AND (document IS NULL OR document NOT IN (SELECT document FROM ${GONE})) ORDER BY id`,
     )
     .map((row) => [text(row.id), Number(row.withdrawn) === 1]);
   const removed = state
-    .rows(sql`SELECT line FROM ${LINE_REMOVED} WHERE entity = ${body} ORDER BY line`)
+    .rows(sql`SELECT line FROM ${LINE_REMOVED} WHERE entity = ${body} UNION SELECT id FROM ${LINE} WHERE from_entity = ${body} AND document IN (SELECT document FROM ${GONE}) ORDER BY line`)
     .map((row) => text(row.line));
   return sha256(JSON.stringify([body, lines, removed]));
 }
 
-/** What a line is seen by, held or since expunged, or `null` for no line and for a declared tie. */
+/** What a line is seen by, held or since expunged, or `null` for no line and for a declared tie. One that went with its
+ *  document is seen by nobody, as while its row was held: what it hid stays hidden. */
 export function lineSeenBy(organisations: Organisations, line: Id<string>): LineSeenBy | null {
   const state = OrgState.of(organisations).serve();
   const row = lineRow(state, line);
   if (row !== null) return isTie(row) ? null : { held: true, purged: false, ...seenBy(row) };
   const [kept] = state.rows(sql`SELECT * FROM ${LINE_REMOVED} WHERE line = ${line}`);
-  return kept === undefined ? null : seenByRemoved(state, kept);
+  if (kept === undefined) return null;
+  const by = seenByRemoved(state, kept);
+  return Number(kept.along) === 1 ? { ...by, purged: true } : by;
 }
 
 /** What a line since expunged was seen by, from what was kept of it. */

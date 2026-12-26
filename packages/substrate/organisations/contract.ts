@@ -224,14 +224,14 @@ export type RegistrationRefused = "registration_refused";
 /** Takes what organisations is given; registers its relationship kinds (one per line kind, `holds` one per capacity,
  *  each evidenced and graded, hub bound 1,000; named `line_` and the line's kind, `holds` as `line_holds_` and the
  *  capacity, and these names are kept, since who reads lines there tells one kind from another by them) and its read
- *  with `kernel/dimension` (a read that never answers or counts a member's declared tie, so no walk, overlap or preset
- *  reaches one), with what organisations answers to a
- *  search, which never answers or counts one either; the consumer `tie-matches` with `kernel/scheduler` (it matches
- *  each member's standing declared ties against every project's concerns, read through the project reader and money's
- *  `factOf`, fetching nothing, and holds each match, idempotently, in its own table, in a pass that works within its
- *  budget at a firing and resumes where it stopped at the next), and its work kinds (a proposed person, line or
- *  identity match) with `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at
- *  startup. */
+ *  with `kernel/dimension` (which never answers or counts a member's declared tie, so no walk, overlap or preset reaches
+ *  one), with what organisations answers to a search, which never does either; with `kernel/scheduler` the consumer
+ *  `tie-matches` (it matches each member's standing declared ties against every project's concerns, read through the
+ *  project reader and money's `factOf`, fetching nothing, and holds each match, idempotently, in its own table, in a pass
+ *  that works within its budget at a firing and resumes where it stopped) and `organisations-expunged` (once a document is
+ *  expunged, its lines go as by `expunge`, told of with it and not by `linesExpungedUnderHold`, and what else cites it
+ *  loses the passage); and its work kinds with `kernel/work`; provides every op below; and returns the handle, or
+ *  refuses. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
@@ -1170,8 +1170,8 @@ export const linesAboveMark: (organisations: Organisations, body: Id<string>) =>
 
 /** What a line is seen by, all of it needed to see the line: the document its passage lies in and the events that
  *  bound it, none for a line that names neither; whether the line is still held, or was expunged; and, of one expunged,
- *  whether the document it was seen by was purged since, so that nobody might see it. That of a line held is judged by
- *  the document, which it names still. */
+ *  whether the document it was seen by was purged since, or took it along, so that nobody might see it. That of a line
+ *  held is judged by the document, which it names still. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export type LineSeenBy = {
   readonly held: boolean;

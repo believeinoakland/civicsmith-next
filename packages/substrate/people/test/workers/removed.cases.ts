@@ -2,6 +2,7 @@
 // person's page is told that something of theirs was removed, and the package that keeps the holds is told of the acts
 // made under one.
 import assert from "node:assert/strict";
+import { fire } from "@civicsmith/kernel-scheduler";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { exportTombstones, nameExporter, purge } from "@civicsmith/kernel-store";
 import type { Page } from "@civicsmith/substrate-entities";
@@ -15,6 +16,7 @@ import {
   identityOf,
   linkSourceToPerson,
   peopleExpungedUnderHold,
+  personFactsOf,
   recordPersonFact,
   removedOfPerson,
   withdrawIdentityClaim,
@@ -25,6 +27,7 @@ import {
   deleted,
   document,
   entity,
+  expungeDocument,
   hiddenEvent,
   line,
   looked,
@@ -55,7 +58,71 @@ async function expunged(w: World, item: unknown, ground: unknown = UNLAWFUL): Pr
   await wrote(w, expungeOfPerson, { item, ground });
 }
 
+/** The tables of people's in which a text stands anywhere. */
+const heldIn = (s: DurableObjectState, text: string) =>
+  s.storage.sql
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%substrate_people%'")
+    .toArray()
+    .map(({ name }) => String(name))
+    .filter((name) => JSON.stringify(s.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(text));
+
 export const Cases = casesObject({
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "once a document is expunged its facts are gone and told of as removed, and a claim that rested on it says nothing and stays unseen":
+    async (s) => {
+      const held = new Set<string>();
+      const w = await world(s, { holds: async (over) => over.form === "bundle" && held.has(over.bundle) });
+      const [gone, open] = [document(w, true), document(w)];
+      const [pat, kim] = [await entity(w, "person", "Pat Lee"), await entity(w, "person", "Kim Ray")];
+      const office = await entity(w, "office", "Town Clerk");
+      const read = [
+        await fact(w, pat, "name", "Patricia Vane", gone),
+        await fact(w, pat, "contact", "pat@quay.example", gone),
+      ];
+      const kept = await fact(w, pat, "name", "Patricia Lee", open);
+      const name = { name: { a: onPage(gone, 5), b: onPage(open), directory: false } };
+      const claim = { a: pat, b: kim, kind: "same_as", basis: name, grade: "D", note: "Both are P. Vane." };
+      const { id: cites } = await wrote(w, claimIdentity, claim);
+      const [a, b] = [await line(w, pat, office, { basis: { passage: onPage(gone, 6) } }), await line(w, kim, office)];
+      const corroborated = { a: onPage(open), b: onPage(open, 2), fact: { a, b } };
+      const rests = await claimed(w, pat, kim, { corroborated });
+      const word = await claimed(w, pat, kim, { memberWord: "I know them both." });
+      const claims = async (ctx: World["ctx"]["ann"]) =>
+        (await looked<unknown, IdentityCluster, string>(w, identityOf, { person: pat }, ctx)).claims.map(
+          (one) => one.id,
+        );
+      assert.deepEqual(await claims(w.ctx.ann), [cites, rests, word]);
+      const texts = ["Patricia Vane", "pat@quay.example", "P. Vane", "page 5"];
+      const standing = () => texts.filter((text) => heldIn(s, text).length > 0);
+      assert.deepEqual(standing(), texts);
+
+      await expungeDocument(w, gone, UNLAWFUL);
+      assert.deepEqual(await claims(w.ctx.ann), [word]);
+      held.add(gone);
+      await fire(w.scheduler);
+      assert.deepEqual(standing(), []);
+      assert.ok(read.every((id) => heldIn(s, id).length > 0) && heldIn(s, cites).length > 0);
+      for (const ctx of [w.ctx.ann, w.ctx.admin])
+        assert.deepEqual(await claims(ctx), [word], "nor is one that a line of the document corroborated seen again");
+      const facts = await looked(w, personFactsOf, { person: pat });
+      assert.deepEqual(
+        facts.map((one) => one.id),
+        [kept],
+      );
+      const told = async (ctx: World["ctx"]["ann"]) =>
+        (await looked(w, removedOfPerson, { person: pat, after: null, limit: 9 }, ctx)).items.map(
+          ({ what, ground, by }) => [what, ground, by],
+        );
+      const removed = ["person_fact", "unlawful_to_hold", w.ctx.admin.caller];
+      assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], [[removed, removed], []]);
+      assert.deepEqual(peopleExpungedUnderHold(w.people, null, 9).expunged, [], "it is told of with the document");
+      await fire(w.scheduler);
+      assert.equal((await told(w.ctx.ann)).length, 2, "each once");
+    },
+
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   "expunging a line opens the claim it corroborated to nobody it was hidden from, its document deleted after it too":
