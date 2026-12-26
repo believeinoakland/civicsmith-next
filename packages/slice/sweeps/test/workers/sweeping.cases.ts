@@ -206,6 +206,11 @@ export const Cases = casesObject({
       (await w.done("bo", sweepPassedOver, { sweep: name, run: 1, after: null, limit: 5 })).items;
     const link = { address: at("count.txt"), from: LIST, why: "later_held" };
     assert.deepEqual(await passed(), [{ ...link, held: { document: open, standing: "final", words: "Certified" } }]);
+    // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+    w.here.kept.add(open);
+    const { items } = await w.done("run", sweepPassedOver, { sweep: name, run: 1, after: null, limit: 5 });
+    assert.deepEqual(items, [{ ...link, held: { document: open, standing: "final", words: null } }]);
+    assert.deepEqual((await passed())[0]?.held?.words, "Certified");
     // It is told no more to whoever may see it no longer; and since it isn't the whole team's any more, the next run fetches.
     await w.limit("ann", open, [DUES]);
     assert.deepEqual(await passed(), [{ ...link, held: null }]);

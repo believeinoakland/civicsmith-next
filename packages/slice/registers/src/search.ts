@@ -9,6 +9,7 @@ import { ROWS_ANSWER_MAX } from "./bounds.ts";
 import { type Column, keptColumns } from "./cells.ts";
 import { byAmount, type CellOf, meets, normalFilter } from "./filter.ts";
 import { useOf } from "./held.ts";
+import { rowsKept } from "./kept.ts";
 import { type RowRow, rowOf } from "./moving.ts";
 import { bytesOf, registerRows, shelfFor } from "./rows.ts";
 import type { Block, Bounds } from "./searched.ts";
@@ -159,9 +160,14 @@ export async function searchRun(
 
   const unsearched = new Set<string>();
   const looks: Look[] = [];
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  const isKept = rowsKept(state, ctx);
+  let isLeftOut = false;
   for (const register of can)
     for (const row of state.rows(sql`SELECT * FROM ${KEPT_FILE} WHERE register = ${register} AND stands <> 'gone'`)) {
       const kept = keptOfRow(row);
+      // It is said of the file, before a row of it is looked at, or it would tell that one met what was asked.
+      if (isKept.any(kept)) isLeftOut = true;
       const blocks = closedFor(state, kept) === null ? await blocksOf(state, kept) : null;
       if (blocks === null) {
         if (
@@ -197,6 +203,7 @@ export async function searchRun(
       rows.map(({ text }) => text),
     );
     for (const { row, text, span } of rows) {
+      if (isKept.row(kept, text)) continue;
       const read = cells.get(text.n) ?? null;
       if (read === null) {
         unsearched.add(kept.register);
@@ -230,6 +237,7 @@ export async function searchRun(
     items += 1;
   }
   const last = page[items - 1];
+  if (isLeftOut && items === 0) return refuse("not_a_session");
   const { held } = useOf(state);
   return accept({
     items: all.slice(0, items),
@@ -243,5 +251,6 @@ export async function searchRun(
     })),
     cannot,
     undetermined,
+    ...(isLeftOut ? { membersOnly: true as const } : {}),
   });
 }

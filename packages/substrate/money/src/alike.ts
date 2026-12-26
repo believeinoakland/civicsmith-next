@@ -118,23 +118,29 @@ type Identified = { readonly form: string | null; readonly normal: string };
  *  long as this is, which is one call. */
 export class Alike {
   readonly #jurisdiction: Jurisdiction;
+  readonly #isUntold: (row: Row) => boolean;
   readonly #read = new Map<string, Read>();
   readonly #periods = new Map<string, boolean>();
   readonly #identifiers = new Map<string, Identified>();
   /** The instants a period covers, by the period as it is held. */
   readonly #spans = new Map<string, string | null>();
 
-  constructor(state: MoneyState) {
+  /** Of whom `isUntold` says so, the words and the identifier of a side are read as left open. */
+  constructor(state: MoneyState, isUntold: (row: Row) => boolean = () => false) {
     this.#jurisdiction = state.jurisdiction();
+    this.#isUntold = isUntold;
   }
 
   of(row: Row): Read {
     const id = text(row.id);
     const known = this.#read.get(id);
     if (known !== undefined) return known;
+    const isUntold = this.#isUntold(row);
+    const side = (party: Party): Party =>
+      isUntold && party.stated ? { ...party, asWritten: null, identifier: null } : party;
     const read = {
-      payer: json<Party>(row.payer),
-      payee: json<Party>(row.payee),
+      payer: side(json<Party>(row.payer)),
+      payee: side(json<Party>(row.payee)),
       period: json<AccountingPeriod>(row.period),
     };
     this.#read.set(id, read);
