@@ -1,0 +1,60 @@
+// The tables. What a member writes is no row here but a file of a bundle of the record's (`documents.ts`). Each table
+// holds a position, what was told, or what is worked out again from the bundles, so none leaves the team. The scope's
+// tables may be shared by every project, so each row names its project and every statement asks for it.
+import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { must } from "./values.ts";
+
+type Creating = Parameters<Parameters<typeof declareTable>[0]["migrations"][number]["statements"]>[0];
+const table = (
+  name: string,
+  create: (table: Creating) => readonly Statement[],
+  more: Partial<Parameters<typeof declareTable>[0]> = {},
+): TableDeclaration =>
+  must(
+    declareTable({
+      name,
+      mode: "mutable",
+      key: [],
+      purge: "clear",
+      exportClass: "never",
+      bundleColumn: null,
+      migrations: [{ step: 1, statements: create }],
+      ...more,
+    }),
+    `the table ${name}`,
+  );
+
+/** Every act done here, in the order done: its place in the project (`n`, `ProjectPosition`), the bundle that keeps it,
+ *  the question it concerns and what it did (`Did` of `documents.ts`). It finds an act and orders them; what the act
+ *  says, who did it and when stand in its file alone, where the act's own `n` is too, so that this can be made again. */
+export const ACT = table(
+  "act",
+  (t) => [
+    sql`CREATE TABLE ${t} (project TEXT NOT NULL, n INTEGER NOT NULL, act TEXT NOT NULL UNIQUE, bundle TEXT NOT NULL, question TEXT, did TEXT NOT NULL, PRIMARY KEY (project, n))`,
+    sql`CREATE INDEX ${t}_by_bundle ON ${t} (bundle, n)`,
+    sql`CREATE INDEX ${t}_by_question ON ${t} (project, question, n)`,
+  ],
+  { derivedFrom: ["@civicsmith/kernel-record"], bundleColumn: "bundle" },
+);
+/** The number under which `slice/inquiry` was last told of a stance's drawing. The number it has now is worked out. */
+export const TOLD = table(
+  "told",
+  (t) => [
+    sql`CREATE TABLE ${t} (bundle TEXT PRIMARY KEY, project TEXT NOT NULL, question TEXT NOT NULL, told INTEGER NOT NULL)`,
+  ],
+  { bundleColumn: "bundle" },
+);
+/** Since when a stance needs a second look, as the consumer met it. It reaches no member as it is. */
+export const NEEDS_LOOK = table(
+  "needs_look",
+  (t) => [
+    sql`CREATE TABLE ${t} (bundle TEXT PRIMARY KEY, project TEXT NOT NULL, question TEXT NOT NULL, since TEXT NOT NULL)`,
+  ],
+  { bundleColumn: "bundle" },
+);
+/** A project's own small things by name: the last `n` given, and how far each consumer read. */
+export const KEPT = table("kept", (t) => [
+  sql`CREATE TABLE ${t} (project TEXT NOT NULL, name TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (project, name))`,
+]);
+
+export const TABLES: readonly TableDeclaration[] = Object.freeze([ACT, TOLD, NEEDS_LOOK, KEPT]);
