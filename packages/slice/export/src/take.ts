@@ -133,7 +133,8 @@ export function dropPages(query: Query, id: string, part: string, from: number):
 // ---- a page ----
 
 /** A page as it was read: its body, how many items it holds and how many of those were not read, where the page after
- *  it is read from, what its rows name, and the store's count of the table's moves as it was read. */
+ *  it is read from, what its rows name, and the store's counts of the table's moves, and of what was written in it, as it
+ *  was read. */
 type Read = {
   readonly body: string;
   readonly held: number;
@@ -141,6 +142,7 @@ type Read = {
   readonly next: string | null;
   readonly naming: Naming;
   readonly moves: number | null;
+  readonly writes: number | null;
 };
 type Handed = Pick<PageEntry, "size" | "fingerprint"> & {
   readonly read: Read;
@@ -168,7 +170,7 @@ function handPage(
   if (sealed ? !isTaken : restart ? index > 0 : !isTaken && (index > was.pages || was.done))
     return refuse("page_out_of_order");
   const held = query(
-    sql`SELECT page, next, fingerprint FROM ${PAGES} WHERE export = ${run.export} AND part = ${part} AND page IN (${index}, ${index - 1})`,
+    sql`SELECT page, next, fingerprint, writes FROM ${PAGES} WHERE export = ${run.export} AND part = ${part} AND page IN (${index}, ${index - 1})`,
   );
   const before = held.find((row) => row.page === index);
   const after = index === 0 ? null : (held.find((row) => row.page === index - 1)?.next ?? null);
@@ -182,11 +184,23 @@ function handPage(
       : refuse("changed_since");
   const follows = !restart && before !== undefined && before.next === read.next;
   const handed = { read, size, fingerprint, last: read.next === null, same };
+  // A table taken whole is begun again since it was written in, or that can't be told, and is so until its last page.
+  const isBegun =
+    index === 0 && was.done && !restart && !was.rewriting && (read.writes === null || before?.writes !== read.writes);
+  const rewrote = was.rewrote + (isBegun ? 1 : 0);
+  const rewriting = (isBegun || was.rewriting) && read.next !== null;
   if (same && follows && !was.stale) {
     // Read again as it was, it stands now too, beside every page read at this count, before or after it.
     if (read.moves !== null)
       query(
         sql`UPDATE ${PAGES} SET moves = json_insert(coalesce(moves, '[]'), '$[#]', ${read.moves}) WHERE export = ${run.export} AND part = ${part} AND page = ${index} AND NOT EXISTS (SELECT 1 FROM json_each(moves) WHERE value = ${read.moves})`,
+      );
+    query(
+      sql`UPDATE ${PAGES} SET writes = ${read.writes} WHERE export = ${run.export} AND part = ${part} AND page = ${index} AND writes IS NOT ${read.writes}`,
+    );
+    if (rewrote !== was.rewrote || rewriting !== was.rewriting)
+      query(
+        sql`UPDATE ${PARTS} SET rewrote = ${rewrote}, rewriting = ${rewriting ? 1 : 0} WHERE export = ${run.export} AND part = ${part}`,
       );
     return accept({ ...handed, dropped: 0 });
   }
@@ -198,17 +212,18 @@ function handPage(
         sql`UPDATE OR REPLACE ${table} SET old = 1 WHERE export = ${run.export} AND part = ${part} AND page = ${index}`,
       );
   query(
-    sql`INSERT OR REPLACE INTO ${PAGES} (export, part, page, next, held, unread, size, fingerprint, moves) VALUES (${run.export}, ${part}, ${index}, ${read.next}, ${read.held}, ${read.unread}, ${size}, ${fingerprint}, ${read.moves === null ? null : `[${read.moves}]`})`,
+    sql`INSERT OR REPLACE INTO ${PAGES} (export, part, page, next, held, unread, size, fingerprint, moves, writes) VALUES (${run.export}, ${part}, ${index}, ${read.next}, ${read.held}, ${read.unread}, ${size}, ${fingerprint}, ${read.moves === null ? null : `[${read.moves}]`}, ${read.writes})`,
   );
   if (!follows || !same) keepNaming(query, run.export, part, index, read.naming);
   const pages = follows ? was.pages : index + 1;
   const done = follows ? was.done : read.next === null;
   // Markers are only added, so those left since are had from the last page taken on; a table's pages are begun again.
   const stale = was.stale && !restart && index < was.pages - 1 && follows;
-  // Rows that moved meanwhile may be in no page, or in two: the table is begun again, but not without end.
-  const moved = done && was.again < TAKEN_AGAIN_MAX && !heldStill(query, run.export, part);
+  // Rows that moved meanwhile may be in no page, or in two: the table is begun again, but not without end. One that is
+  // being taken again since it was written in is judged once its last page has been.
+  const moved = done && !rewriting && was.again < TAKEN_AGAIN_MAX && !heldStill(query, run.export, part);
   query(
-    sql`INSERT OR REPLACE INTO ${PARTS} (export, part, shape, pages, done, stale, moved, again) VALUES (${run.export}, ${part}, ${shape}, ${pages}, ${done ? 1 : 0}, ${stale ? 1 : 0}, ${moved ? 1 : 0}, ${was.again + (moved ? 1 : 0)})`,
+    sql`INSERT OR REPLACE INTO ${PARTS} (export, part, shape, pages, done, stale, moved, again, rewrote, rewriting) VALUES (${run.export}, ${part}, ${shape}, ${pages}, ${done ? 1 : 0}, ${stale ? 1 : 0}, ${moved ? 1 : 0}, ${was.again + (moved ? 1 : 0)}, ${rewrote}, ${rewriting ? 1 : 0})`,
   );
   if (done) settle(query, run.export, part);
   return accept({ ...handed, dropped: follows ? 0 : Math.max(was.pages - index - 1, 0) });
@@ -299,6 +314,7 @@ export function takePageRun(
           next: page.next,
           naming: namingOf(known),
           moves: page.moves,
+          writes: page.writes,
         };
       },
     );
@@ -374,8 +390,9 @@ export function takeMarkersRun(
         unread: 0,
         next: next === null ? null : String(next),
         naming: NAMES_NOTHING,
-        // Markers are only added.
+        // Markers are only added, and those left since are told by `markRemoved`.
         moves: 0,
+        writes: 0,
       };
     });
     if (!handed.ok) return handed;

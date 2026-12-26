@@ -535,7 +535,10 @@ export type TeamCopyKind = KindOfCopy;
  *  added behind the reading is not in the export, and what that tears among files, texts and histories the check finds
  *  before the export is sealed. A row whose key changes while its table is read may be passed over, or carried under
  *  both keys: the table is then to be taken again (`moved` in `exportProgress`), at most twice, and where its rows
- *  still moved the manifest and every check say so (`unsettled`). The act is reasoned, no rung being assigned it, and its effect cannot be taken back
+ *  still moved the manifest and every check say so (`unsettled`). Nor are two tables read at one moment: an act that
+ *  writes in both may be in one page and not in the other, until the table written in since it was taken is taken again
+ *  (`written` in `exportProgress`); what a copy promises of several tables, and what not, `ExportManifest` says (`apart`).
+ *  The act is reasoned, no rung being assigned it, and its effect cannot be taken back
  *  outside the record.
  *
  *  A complete copy is the one last signed for (`askForCompleteCopy`), and is refused where none waits, or its signer is
@@ -777,6 +780,13 @@ export type PartProgress = { readonly pages: number; readonly done: boolean };
  *  another page was read, so that one may be in no page or in two: all are to be taken again from 0. It is asked at
  *  most twice of one table; one that still did not hold still is let stand, and the manifest says so (`unsettled`).
  *
+ *  A table is `written` when it was taken to its last page and something was written in it since a page of it was read,
+ *  so that it may hold less of an act than another table does. Its pages are best asked again, from 0 to the last, once
+ *  everything else is taken: one that is as it was changes nothing, and what those replaced named is taken as ever. It
+ *  is asked at most twice of one table, whatever is written meanwhile, and never of a copy completed; none of it need
+ *  be done, for a manifest is made without it and names the tables that lack it (`apart`). It is `false` where `removed`
+ *  or `moved` says more.
+ *
  *  `uncarried` lists each table of which pages were taken and whose rows travel no longer, since its class became one
  *  whose rows no page carries, or no package declares it: those pages are to be destroyed, and none is asked
  *  again. `renderings` lists each format rendered: one is `removed` when an expunging, or a purge of one bundle, has
@@ -802,6 +812,7 @@ export const exportProgress: Op<
       readonly table: TableName;
       readonly removed: boolean;
       readonly moved: boolean;
+      readonly written: boolean;
     })[];
     readonly uncarried: readonly { readonly scope: Scope; readonly owner: PackageName; readonly table: TableName }[];
     readonly markers: readonly (PartProgress & { readonly scope: Scope; readonly stale: boolean })[];
@@ -849,7 +860,8 @@ export type LeftOutStated = { readonly owner: PackageName; readonly what: string
 /** An export's manifest: its form and id, its kind (`kindOf`), the producing team (`null` where none is recorded), the component that made
  *  it, when the export began and the manifest was made, every table declared when it was made, the tables whose rows
  *  moved while they were read each time they were taken, of which a row may be missing or carried twice (`unsettled`,
- *  which only a manifest made before exports said it lacks), what it leaves out of
+ *  which only a manifest made before exports said it lacks), the tables written in since they were taken (`apart`,
+ *  lacking in the same way), what it leaves out of
  *  what members wrote (`leftOut`, which only a manifest made before exports said it lacks), what it leaves out by its
  *  kind (`lacks`, read by `lacksOf`), the numbers from which a copy put back issues sequential ids, so that it issues
  *  none a second
@@ -857,7 +869,14 @@ export type LeftOutStated = { readonly owner: PackageName; readonly what: string
  *  list every page and file; the manifest fingerprints the parts, so its own fingerprint stands for the whole. A
  *  complete copy's manifest always has its `lacks`; and it, and no other, has what was `signed` for it, and its
  *  `sources`: the parts as they were made, with their making, the pages each has and their locks, whose pages are
- *  listed as `SourcePageEntry`. */
+ *  listed as `SourcePageEntry`.
+ *
+ *  Of several tables a copy promises this: all whose rows it carries, but those named in `unsettled` or `apart`, stand
+ *  in it as they stood together at one moment, that of the manifest's making (`made`). So an act that wrote in none but
+ *  those is in the copy whole or not at all; one done in several commits may be in it as it stood between two of them,
+ *  as where it was stopped there. Of a table named it promises no more than of its own pages: an act that wrote in it
+ *  too may be in the copy in part, and whoever puts it back looks at that table. Nothing is promised of how what a
+ *  complete copy's parts hold stands to the rest, since they are made at a moment of their own. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:4e3p4d — In corpus export each scope exports its part, and the verifier checks hashes across the whole
@@ -875,6 +894,7 @@ export type ExportManifest = {
   readonly made: Instant;
   readonly tables: readonly TableStated[];
   readonly unsettled?: readonly Pick<TableStated, "scope" | "owner" | "table">[];
+  readonly apart?: readonly Pick<TableStated, "scope" | "owner" | "table">[];
   readonly leftOut?: readonly LeftOutStated[];
   readonly lacks?: readonly string[];
   readonly signed?: CopySigned;
@@ -1260,10 +1280,12 @@ export type SourcePageMissing = "source_page_missing";
 /** What a check found that is no fault of the copy: a file the sender says it did not hold, though a row names it; a
  *  file whose bytes are its digest's and not of the size a row states; a table the manifest states and the checker
  *  does not expect, as one of a later version, so that whether it should carry rows was not checked; or a table the
- *  manifest says did not hold still while it was read (`unsettled`), so that a row of it may be missing or there twice. */
+ *  manifest says did not hold still while it was read (`unsettled`), so that a row of it may be missing or there twice;
+ *  or one the manifest says was written in after it was read (`apart`), so that an act that wrote in it and in others
+ *  may be in the copy in part. */
 // canon:ftnt87 — A large file's bytes are not checked for existence at the write
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export type RemarkCode = "absent_at_source" | "size_misstated" | "table_unexpected" | "table_unsettled";
+export type RemarkCode = "absent_at_source" | "size_misstated" | "table_unexpected" | "table_unsettled" | "table_apart";
 
 /** What a check could not check, for want of what it was given: whether this is the copy the team took, unaltered
  *  since, with no fingerprint; or whether every table is stated, and as it should be, with no tables expected. And of a
@@ -1272,11 +1294,17 @@ export type RemarkCode = "absent_at_source" | "size_misstated" | "table_unexpect
  *  names no copy, and only the log that states the fingerprint tells both; whether the key stated signed it
  *  (`signature_unjudged`), where the machine that checks can't check a signature by such a key, which is no fault of
  *  the copy; and, always, what its parts hold, whose they are, and whether anything stayed out of them
- *  (`parts_sealed`). */
+ *  (`parts_sealed`). And of any copy made before copies said which tables were written in while it was taken: whether an
+ *  act is in it in part (`moment_unstated`). */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 // canon:m99y27 — A source's records leave the team only in a complete copy, locked with the passphrases of the members who may see them
 export type UncheckedCode =
-  "fingerprint_unknown" | "tables_unknown" | "signer_unknown" | "signature_unjudged" | "parts_sealed";
+  | "fingerprint_unknown"
+  | "tables_unknown"
+  | "signer_unknown"
+  | "signature_unjudged"
+  | "parts_sealed"
+  | "moment_unstated";
 
 /** Where a finding or a remark lies: whichever of these it has. */
 export type CheckPlace = {
@@ -1303,7 +1331,7 @@ export type CheckListed<C extends CheckCode | RemarkCode> = {
 
 /** What a check answers: the copy is verified; or everything handed over is, with remarks; or it is not verified, with
  *  what was found. Whichever it is, it says what was not checked, which is empty only for a check of a reduced copy
- *  that was given everything, and
+ *  that says which tables were written in meanwhile, and that was given everything, and
  *  carries every remark. The fingerprint is the one the checker derived from the manifest, `null` where none could be
  *  read. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides

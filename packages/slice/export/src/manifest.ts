@@ -19,7 +19,6 @@ import type {
   ExportIncomplete,
   ExportManifest,
   ExportUnknown,
-  LeftOut,
   ManifestEntry,
   ManifestOther,
   ManifestUnmade,
@@ -34,7 +33,7 @@ import type {
   TeamCopyKind,
 } from "../contract.ts";
 import { type Asking, askingOf, isSignerAccepted, letGo, movesOf, sourcesRefused } from "./asking.ts";
-import { EXPORT_FORM, PART_ENTRIES } from "./constants.ts";
+import { EXPORT_FORM, PART_ENTRIES, TAKEN_AGAIN_MAX } from "./constants.ts";
 import { heldApart } from "./files.ts";
 import { COPY_LACKS } from "./lacks.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -54,6 +53,7 @@ import {
   readTo,
   removedSince,
   shapeOf,
+  standingNow,
 } from "./run.ts";
 import { SCOPES } from "./shapes.ts";
 import { forgetMaking, isEveryPageKept, madeKept, sourceEntriesOf, sourcesOf } from "./sources.ts";
@@ -74,7 +74,8 @@ type Progress = {
   readonly began: Instant;
   readonly ends: Instant;
   readonly completed: Instant | null;
-  readonly tables: readonly (PartProgress & TablePlace & { readonly removed: boolean; readonly moved: boolean })[];
+  readonly tables: readonly (PartProgress &
+    TablePlace & { readonly removed: boolean; readonly moved: boolean; readonly written: boolean })[];
   readonly uncarried: readonly TablePlace[];
   readonly markers: readonly (PartProgress & { readonly scope: Scope; readonly stale: boolean })[];
   readonly files: { readonly named: number; readonly taken: number; readonly removed: number };
@@ -112,6 +113,10 @@ export function exportProgressRun(
   );
   const stated = state.allStated();
   const carried = partsCarried(stated);
+  const standing = standingNow(state.start.exporter, state.query, id);
+  // Nothing is taken into a copy completed; and a table is not asked again without end.
+  const isWritten = (name: string, part: Part): boolean =>
+    completed === null && part.done && !standing.has(name) && (part.rewriting || part.rewrote < TAKEN_AGAIN_MAX);
   const asking = askingOf(state, state.query, id);
   const rendered = state.query(sql`SELECT format, stale FROM ${RENDERED} WHERE export = ${id} ORDER BY format`);
   return accept({
@@ -123,7 +128,9 @@ export function exportProgressRun(
       const { scope, owner, table: name } = table;
       const part = partAs(taken, partOf(table), shapeOf(table));
       const removed = isStale(partOf(table), part);
-      return { scope, owner, table: name, pages: part.pages, done: part.done, removed, moved: part.moved };
+      const { pages, done, moved } = part;
+      const written = !removed && !moved && isWritten(partOf(table), part);
+      return { scope, owner, table: name, pages, done, removed, moved, written };
     }),
     uncarried: [...taken.keys()].filter((part) => !carried.has(part)).map(placeOf),
     markers: SCOPES.map((scope) => {
@@ -235,18 +242,40 @@ const unsettledOf = (query: Query, run: Run, tables: readonly TableStated[]): re
     .filter((table) => !heldStill(query, run.export, partOf(table)))
     .map(({ scope, owner, table }) => ({ scope, owner, table }));
 
+/** The tables that were written in since they were taken, but for those that did not hold still: the others stand
+ *  together now. */
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+function apartOf(
+  state: ExportState,
+  query: Query,
+  run: Run,
+  tables: readonly TableStated[],
+  unsettled: readonly TablePlace[],
+): readonly TablePlace[] {
+  const passed = new Set([...standingNow(state.start.exporter, query, run.export), ...unsettled.map(partOf)]);
+  return carriedOf(tables)
+    .filter((table) => !passed.has(partOf(table)))
+    .map(({ scope, owner, table }) => ({ scope, owner, table }));
+}
+
 /** The manifest that stands, where it states its kind and what that lacks, the tables declared, those that did not hold
- *  still, and what is left out, as they are now. */
-function standing(query: Query, run: Run, tables: readonly TableStated[], leftOut: readonly LeftOut[]): Made | null {
+ *  still, and what is left out, as they are now; and where no table it names as written in since it was taken stands
+ *  again, having been taken anew and found the same. What is written after it was made changes nothing in it: the
+ *  moment its tables stand at is its making. */
+function standing(state: ExportState, query: Query, run: Run, tables: readonly TableStated[]): Made | null {
   const made = madeOf(query, run);
   if (made === null) return null;
-  const { kind, lacks, tables: stated, unsettled = [], leftOut: said } = made.manifest;
+  const { kind, lacks, tables: stated, unsettled = [], apart, leftOut: said } = made.manifest;
+  const leftOut = state.leftOut();
+  const unsettledNow = unsettledOf(query, run, tables);
+  const apartNow = new Set(apartOf(state, query, run, tables, unsettledNow).map(partOf));
   const isStated =
     kind === run.kind &&
     lacks !== undefined &&
     canonicalJson(lacks) === canonicalJson(COPY_LACKS[run.kind]) &&
     canonicalJson(stated) === canonicalJson(tables) &&
-    canonicalJson(unsettled) === canonicalJson(unsettledOf(query, run, tables)) &&
+    canonicalJson(unsettled) === canonicalJson(unsettledNow) &&
+    apart?.every((table) => apartNow.has(partOf(table))) === true &&
     said !== undefined &&
     canonicalJson(said) === canonicalJson(leftOut);
   return isStated ? made : null;
@@ -278,7 +307,7 @@ export function makeManifestRun(
     if (run.completed !== null) return accept(must(sealedOf(query, run), "a sealed manifest"));
     const tables = ready(state, query, run);
     if (!tables.ok) return tables;
-    const stands = standing(query, run, tables.value, state.leftOut());
+    const stands = standing(state, query, run, tables.value);
     return accept(stands ?? make(state, query, run, tables.value));
   });
 }
@@ -308,6 +337,7 @@ function make(state: ExportState, query: Query, run: Run, tables: readonly Table
     if (batch.length === PART_ENTRIES) close();
   }
   close();
+  const unsettled = unsettledOf(query, run, tables);
   const manifest: ExportManifest = {
     form: EXPORT_FORM,
     export: run.export,
@@ -318,7 +348,8 @@ function make(state: ExportState, query: Query, run: Run, tables: readonly Table
     began: run.began,
     made: state.now(),
     tables,
-    unsettled: unsettledOf(query, run, tables),
+    unsettled,
+    apart: apartOf(state, query, run, tables, unsettled),
     // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
     leftOut: state.leftOut(),
     lacks: COPY_LACKS[run.kind],
@@ -371,7 +402,7 @@ function judged(
   }
   const tables = ready(state, query, run);
   if (!tables.ok) return tables;
-  const made = standing(query, run, tables.value, state.leftOut());
+  const made = standing(state, query, run, tables.value);
   if (made === null) return refuse("manifest_unmade");
   if (made.fingerprint !== args.fingerprint) return refuse("manifest_other");
   const asking = askingOf(state, query, run.export);

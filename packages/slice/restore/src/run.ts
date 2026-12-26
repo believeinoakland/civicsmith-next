@@ -119,6 +119,7 @@ export function closeCheck(query: Query, run: Run, isJudged = true): ExportVerdi
       ...(isComplete && !run.known ? (["signer_unknown"] as const) : []),
       ...(isJudged ? [] : (["signature_unjudged"] as const)),
       ...(isComplete ? (["parts_sealed"] as const) : []),
+      ...(run.manifest.apart === undefined ? (["moment_unstated"] as const) : []),
     ],
     remarks,
   };

@@ -5,12 +5,14 @@ import {
   type Exporter,
   exportPurges,
   exportTombstones,
+  exportWrites,
   type Scope,
   sql,
 } from "@civicsmith/kernel-store";
 import type { ExportEnded, ExportId, ExportUnknown, TableStated, TeamCopyKind } from "../contract.ts";
 import { EXPORT_ID, MANIFEST_DAYS } from "./constants.ts";
 import { accept, must, refuse } from "./outcome.ts";
+import { SCOPES } from "./shapes.ts";
 import { daysAfter, type ExportState, type Query, reached } from "./state.ts";
 import {
   COMPLETIONS,
@@ -116,8 +118,8 @@ export const MARKERS_SHAPE = "markers";
 export const FORGOTTEN = "forgotten";
 
 /** How far a part has been taken: `stale` where a row was removed from the table, or a marker left in the scope, since
- *  its pages were taken; `moved` where rows of the table moved while it was read, and it is to be taken again; and how
- *  often that was asked. */
+ *  its pages were taken; `moved` where rows of the table moved while it was read, and it is to be taken again; how
+ *  often that was asked; and how often the table was begun again since it was written in, and whether it is so now. */
 export type Part = {
   readonly shape: string;
   readonly pages: number;
@@ -125,9 +127,20 @@ export type Part = {
   readonly stale: boolean;
   readonly moved: boolean;
   readonly again: number;
+  readonly rewrote: number;
+  readonly rewriting: boolean;
 };
 
-const UNTAKEN: Part = Object.freeze({ shape: "", pages: 0, done: false, stale: false, moved: false, again: 0 });
+const UNTAKEN: Part = Object.freeze({
+  shape: "",
+  pages: 0,
+  done: false,
+  stale: false,
+  moved: false,
+  again: 0,
+  rewrote: 0,
+  rewriting: false,
+});
 
 /** Every part taken of an export, by its name. */
 export function partsTaken(query: Query, id: ExportId): ReadonlyMap<string, Part> {
@@ -142,6 +155,8 @@ export function partsTaken(query: Query, id: ExportId): ReadonlyMap<string, Part
         stale: row.stale === 1,
         moved: row.moved === 1,
         again: Number(row.again),
+        rewrote: Number(row.rewrote),
+        rewriting: row.rewriting === 1,
       },
     ]),
   );
@@ -161,6 +176,22 @@ export function heldStill(query: Query, id: ExportId, part: string): boolean {
     sql`SELECT count(*) <= 1 OR EXISTS (SELECT 1 FROM ${PAGES} AS f, json_each(f.moves) AS at WHERE f.export = ${id} AND f.part = ${part} AND f.page = 0 AND NOT EXISTS (SELECT 1 FROM ${PAGES} AS p WHERE p.export = ${id} AND p.part = ${part} AND NOT EXISTS (SELECT 1 FROM json_each(p.moves) WHERE value = at.value))) AS still FROM ${PAGES} WHERE export = ${id} AND part = ${part}`,
   );
   return row?.still === 1;
+}
+
+/** The tables of which every page stands now as it was taken, by the store's counts of what was written in each: they
+ *  stand together at this one moment. */
+// canon:hv0erp — An export carries its own manifest and is checked on both sides
+export function standingNow(exporter: Exporter, query: Query, id: ExportId): ReadonlySet<string> {
+  const now = new Map(
+    SCOPES.flatMap((scope) =>
+      exportWrites(exporter, scope).map(({ owner, table, writes }) => [partOf({ scope, owner, table }), writes]),
+    ),
+  );
+  // The count only grows, so the least of those the pages were read at tells of them all.
+  const read = query(
+    sql`SELECT part, min(writes) AS writes FROM ${PAGES} WHERE export = ${id} GROUP BY part HAVING count(writes) = count(*)`,
+  );
+  return new Set(read.filter((row) => now.get(String(row.part)) === row.writes).map((row) => String(row.part)));
 }
 
 // ---- removals ----

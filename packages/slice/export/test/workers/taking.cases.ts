@@ -218,6 +218,55 @@ export const Cases = casesObject({
       assert.equal((await check()).verdict, "verified");
     },
 
+  // canon:hv0erp — An export carries its own manifest and is checked on both sides
+  "an act that writes in two tables on either side of their reading is told of, had whole by taking the first again, and named by the copy where it never is":
+    async (s, env) => {
+      const w = await world(s, env, { name: "apart" });
+      write(w, ...Array.from({ length: 1500 }, (_, i) => bulk(i + 10, `row ${i}`)));
+      const holder = await (await Holder.begin(w)).everything();
+      const both = (id: number) =>
+        write(w, bulk(id, "said in both"), sql`INSERT INTO ${AUDIT} (id, act) VALUES (${`A-${id}`}, 'said in both')`);
+      const written = async () => {
+        const { tables } = await looked(w, exportProgress, { export: holder.export });
+        return tables.filter((one) => one.written).map((one) => String(one.table));
+      };
+      const check = async () => {
+        const fingerprint = await holder.make();
+        const readings = [EXPORT_READINGS, PROBE_READINGS];
+        const verdict = value(
+          await verifyExport({ copy: holder.copy(), readings, expects: holder.tables, fingerprint }),
+        );
+        return [verdict.verdict, verdict.remarks.listed, fingerprint] as const;
+      };
+      const apart = [{ code: "table_apart", at: { scope: "corpus", owner: PROBE, table: "bulk" } }];
+      assert.deepEqual(await written(), []);
+      both(5001);
+      await holder.table(AUDIT);
+      assert.deepEqual(await written(), ["bulk"]);
+      assert.deepEqual((await check()).slice(0, 2), ["verified_with_remarks", apart]);
+      // The first page is as it was, and stays; the second has what the act wrote.
+      assert.deepEqual(
+        [(await holder.page(BULK, 0)).dropped, await written()],
+        [0, ["bulk"]],
+        "it is not done halfway",
+      );
+      await holder.page(BULK, 1);
+      assert.deepEqual(await written(), []);
+      const [verdict, , fingerprint] = await check();
+      assert.equal(verdict, "verified");
+      // The copy stands at the moment its manifest was made, whatever is written from then on.
+      both(5002);
+      assert.equal(await holder.make(), fingerprint);
+      await holder.table(AUDIT);
+      await holder.table(BULK);
+      both(5003);
+      await holder.table(AUDIT);
+      assert.deepEqual(await written(), [], "it is not asked without end");
+      const [, remarks, last] = await check();
+      assert.deepEqual(remarks, apart);
+      await wrote(w, completeExport, { export: holder.export, fingerprint: last });
+    },
+
   // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
   "a page's body reads back as the rows held, under its class, and an empty table has one empty page": async (
     s,

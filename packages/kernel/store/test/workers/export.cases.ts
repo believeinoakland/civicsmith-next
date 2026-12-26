@@ -15,6 +15,7 @@ import {
   exportRows,
   exportTables,
   exportTombstones,
+  exportWrites,
   expunge,
   nameExporter,
   type PackageStore,
@@ -161,6 +162,7 @@ export const Cases = casesObject({
       rows: [{ id: "n1", body: "x", bundle: null }],
       next: null,
       moves: 0,
+      writes: 0,
     });
     refusedWith(exportRows(exporter, "corpus", APP, "elsewhere", null, 10), "table_unknown");
     refusedWith(exportRows(exporter, "corpus", pkg("app-other"), "audit", null, 10), "table_unknown");
@@ -305,6 +307,35 @@ export const Cases = casesObject({
         write(handle, move);
         assert.ok(Number(moves()) > Number(seen.at(-1)));
         seen.push(moves());
+      }
+    },
+
+  // canon:hv0erp — An export carries its own manifest and is checked on both sides
+  "a table tells that anything was written in it since a page of it was read, and stands at one count while nothing is":
+    (state) => {
+      const store = storeOver(state);
+      const table = made("facts", (t) => sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, said TEXT UNIQUE)`);
+      const other = made("others", (t) => sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY)`);
+      const handle = bind(store, [table, other]);
+      const exporter = exporterOf(store);
+      const now = () => exportWrites(exporter, "corpus").map((one) => [one.owner, String(one.table), one.writes]);
+      const read = () => value(exportRows(exporter, "corpus", APP, "facts", null, 10)).writes;
+      write(handle, sql`INSERT INTO ${table} (id, said) VALUES ('a', 'x')`);
+      assert.deepEqual(now(), [], "nothing is told of a table never read");
+      let was = Number(read());
+      for (const act of [
+        sql`INSERT INTO ${table} (id, said) VALUES ('b', 'y')`,
+        sql`UPDATE ${table} SET said = 'z' WHERE id = 'a'`,
+        sql`INSERT OR REPLACE INTO ${table} (id, said) VALUES ('c', 'z')`,
+        sql`DELETE FROM ${table} WHERE id = 'b'`,
+      ]) {
+        assert.equal(read(), was);
+        write(handle, sql`INSERT INTO ${other} (id) VALUES (${`before ${was}`})`);
+        assert.deepEqual(now(), [[APP, "facts", was]]);
+        write(handle, act);
+        const [[, , writes] = []] = now();
+        assert.ok(Number(writes) > was);
+        was = Number(writes);
       }
     },
 
