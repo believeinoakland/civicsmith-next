@@ -1,16 +1,22 @@
 // Starting: what is registered with other packages, every op provided, and the handle made.
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerFocusReader, registerRowKind } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
 import { changeRun, openRun } from "./changing.ts";
+import { closeRun } from "./closing.ts";
 import { plansConsumer } from "./consumer.ts";
 import * as D from "./declare.ts";
 import { expungeRun } from "./expunge.ts";
+import { historyRun } from "./history.ts";
+import { producer } from "./items.ts";
+import { commentRun, notesRun, prepareRun, reportRun, reviewRun, takeUpRun } from "./keeping.ts";
 import { asideRun, judgeRun, layRun } from "./laying.ts";
 import { remindRun } from "./option-dates.ts";
 import { decideRun, writeRun } from "./options.ts";
+import { plansRun, readRun, whereRun } from "./reading.ts";
 import { rowsOf, rowsOfMatter } from "./rows.ts";
 import { doorOf } from "./sight.ts";
 import { beforeRun, startRun } from "./starting.ts";
@@ -44,6 +50,7 @@ export const startPlans: typeof C.startPlans = (start) => {
             }),
         ] as const,
     ),
+    ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, plansConsumer(state))],
   ];
   for (const [name, register] of registrations) {
@@ -77,6 +84,17 @@ export const startPlans: typeof C.startPlans = (start) => {
     provide(D.layOutScenario, D.PARSE.layOutScenario, layRun),
     provide(D.setScenarioAside, D.PARSE.setScenarioAside, asideRun),
     provide(D.judgeCheckpoint, D.PARSE.judgeCheckpoint, judgeRun),
+    provide(D.closePlan, D.PARSE.closePlan, closeRun),
+    provide(D.prepareOption, D.PARSE.prepareOption, prepareRun),
+    provide(D.takeUpItem, D.PARSE.takeUpItem, takeUpRun),
+    provide(D.recordReview, D.PARSE.recordReview, reviewRun),
+    provide(D.commentOnPlan, D.PARSE.commentOnPlan, commentRun),
+    provide(D.saveReport, D.PARSE.saveReport, reportRun),
+    provide(D.planNotes, D.PARSE.planNotes, notesRun),
+    provide(D.readActionPlan, D.PARSE.readActionPlan, readRun),
+    provide(D.plans, D.PARSE.plans, plansRun),
+    provide(D.whereItStands, D.PARSE.whereItStands, whereRun),
+    provide(D.planHistory, D.PARSE.planHistory, historyRun),
     provide(D.expungeFromPlan, D.PARSE.expungeFromPlan, expungeRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);

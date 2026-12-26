@@ -179,7 +179,7 @@ export function moveReminders(tx: Transaction, state: State, plan: string): void
 }
 
 /** A date of an option by its key, as the option is written now; or, where it has it no longer, by its last words. */
-function dateOf(
+export function dateOf(
   rows: PlanRows,
   option: OptionHeld,
   key: string,

@@ -25,9 +25,12 @@ import {
   ground,
   listOf,
   must,
+  number,
   oneOf,
   orNull,
+  PLANS_PAGE_MAX,
   parser,
+  parserOf,
   shaped,
   text,
   wording,
@@ -241,6 +244,44 @@ export const PARSE = {
   judgeCheckpoint: parser<ArgsOf<typeof C.judgeCheckpoint>>({
     ...{ plan: text, seen: text, scenario: text, phase: text, met: flag, note: orNull(wording) },
   }),
+  closePlan: parser<ArgsOf<typeof C.closePlan>>({
+    ...{ plan: text, seen: text, reason: wording, differently: orNull(wording) },
+  }),
+  prepareOption: parserOf<ArgsOf<typeof C.prepareOption>>(
+    either(
+      shaped({ plan: text, option: text, says: wording }),
+      shaped({ plan: text, item: text, stands: oneOf("wanted", "done", "dropped") }),
+    ),
+  ),
+  takeUpItem: parser<ArgsOf<typeof C.takeUpItem>>({
+    plan: text,
+    item: either(
+      shaped({ preparation: text }),
+      shaped({ scenario: text, phase: text }),
+      shaped({ reviews: oneOf(true) }),
+      shaped({ lookAgain: oneOf(true) }),
+    ),
+    by: orNull(text),
+  }),
+  recordReview: parser<ArgsOf<typeof C.recordReview>>({ plan: text, seen: text, decided: wording }),
+  commentOnPlan: parser<ArgsOf<typeof C.commentOnPlan>>({
+    plan: text,
+    on: orNull(either(...["option", "scenario", "matter"].map((on) => shaped({ [on]: text })))),
+    says: wording,
+  }),
+  saveReport: parser<ArgsOf<typeof C.saveReport>>({ plan: text, says: wording }),
+  planNotes: parser<ArgsOf<typeof C.planNotes>>({
+    ...{ plan: text, is: orNull(oneOf("review", "comment", "report")), after: orNull(text), limit: number },
+  }),
+  readActionPlan: parser<ArgsOf<typeof C.readActionPlan>>({ plan: text }),
+  plans: parser<ArgsOf<typeof C.plans>>({
+    ...{ project: orNull(text), about: orNull(text), state: orNull(oneOf("open", "paused", "closed")) },
+    ...{ after: orNull(text), limit: number },
+  }),
+  whereItStands: parser<ArgsOf<typeof C.whereItStands>>({ plan: text }),
+  planHistory: parser<ArgsOf<typeof C.planHistory>>({
+    ...{ plan: text, decisions: flag, after: orNull(text), limit: number },
+  }),
   expungeFromPlan: parser<ArgsOf<typeof C.expungeFromPlan>>({
     what: listOf(shaped({ act: text }), 1),
     ground,
@@ -275,6 +316,57 @@ export const setScenarioAside: typeof C.setScenarioAside = act(
   "reasoned",
 );
 export const judgeCheckpoint: typeof C.judgeCheckpoint = act("judge_checkpoint", PARSE.judgeCheckpoint, "reversible");
+// Nothing leads back out of closed.
+export const closePlan: typeof C.closePlan = act("close_plan", PARSE.closePlan, "terminal", { asksPassword: false });
+export const prepareOption: typeof C.prepareOption = act("prepare_option", PARSE.prepareOption, "reversible");
+export const takeUpItem: typeof C.takeUpItem = act("take_up_item", PARSE.takeUpItem, "reversible");
+export const recordReview: typeof C.recordReview = act("record_review", PARSE.recordReview, "reversible");
+export const commentOnPlan: typeof C.commentOnPlan = act("comment_on_plan", PARSE.commentOnPlan, "reversible");
+export const saveReport: typeof C.saveReport = act("save_report", PARSE.saveReport, "reversible");
+
+const OF_PLAN = shapes.text("The plan's id.");
+/** What every read by pages takes. */
+const PAGED = {
+  after: shapes.orNull(shapes.text("The `next` of the page before, as it was answered; null for the first page.")),
+  limit: shapes.whole("How many to answer at most.", { least: 1, most: PLANS_PAGE_MAX }),
+};
+export const planNotes: typeof C.planNotes = look("plan_notes", PARSE.planNotes, {
+  purpose: "Lists the reviews, comments and reports that members wrote in a plan, the newest first.",
+  args: shapes.record("Which plan, which notes and which page.", {
+    plan: OF_PLAN,
+    is: shapes.orNull(shapes.word("Which notes; null for all of them.", ["review", "comment", "report"])),
+    ...PAGED,
+  }),
+});
+export const readActionPlan: typeof C.readActionPlan = look("read_action_plan", PARSE.readActionPlan, {
+  purpose:
+    "Reads a plan whole: its matters and where each stands, its options, its scenarios and what the plan points out.",
+  args: shapes.record("Which plan.", { plan: OF_PLAN }),
+});
+export const plans: typeof C.plans = look("plans", PARSE.plans, {
+  purpose: "Lists the team's plans for deciding what to do about its matters, the newest first.",
+  args: shapes.record("Which plans and which page.", {
+    project: shapes.orNull(shapes.text("The id of a project, for its plans alone; null for any.")),
+    about: shapes.orNull(
+      shapes.text("The id of a question or a determination, for the plans about it alone; null for any."),
+    ),
+    state: shapes.orNull(shapes.word("How the plans stand; null for any.", ["open", "paused", "closed"])),
+    ...PAGED,
+  }),
+});
+export const whereItStands: typeof C.whereItStands = look("where_it_stands", PARSE.whereItStands, {
+  purpose:
+    "Tells where a plan stands now: each matter, the dates awaited, the checkpoints ahead, holds, escalations and watches.",
+  args: shapes.record("Which plan.", { plan: OF_PLAN }),
+});
+export const planHistory: typeof C.planHistory = look("plan_history", PARSE.planHistory, {
+  purpose: "Lists what was done to a plan, the oldest first, or its decisions alone with the reasons given.",
+  args: shapes.record("Which plan, what of its history and which page.", {
+    plan: OF_PLAN,
+    decisions: shapes.flag("Whether to list the decisions alone."),
+    ...PAGED,
+  }),
+});
 export const expungeFromPlan: typeof C.expungeFromPlan = act("expunge_from_plan", PARSE.expungeFromPlan, "terminal", {
   asksPassword: true,
 });

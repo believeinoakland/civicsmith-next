@@ -40,7 +40,7 @@
 // | a plan's state | `PlanRows.state` of `rows.ts`, by the act `plan.moved` names; the record is told of each move in the same commit (`move` of `surface.ts`), and nothing here asks it |
 // | who did a thing, and when | the row of `act` |
 // | the team's day | `State.today` |
-import { isCalendarDate, localDay } from "@civicsmith/found-civil-time";
+import { bounds, isCalendarDate, localDay } from "@civicsmith/found-civil-time";
 import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -164,6 +164,12 @@ export class State {
     // `localDay` reads an instant written to the second alone.
     const day = localDay(`${at.slice(0, 19)}Z`, zone);
     return typeof day === "string" ? day : null;
+  }
+  /** When a day began in the team's zone. The caller has a day of `today`'s calendar, so a zone is held. */
+  startOf(value: string): Instant {
+    const covered = bounds({ value, precision: "day", zone: this.given.zone() ?? "UTC" });
+    if (!("earliest" in covered) || covered.earliest === null) throw new TypeError(`plans: no day began as ${value}`);
+    return covered.earliest as Instant;
   }
   /** Rows a read answers; a statement the store refuses is a defect here. */
   rows(statement: Statement): readonly Row[] {

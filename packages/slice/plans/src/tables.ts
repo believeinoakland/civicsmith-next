@@ -152,7 +152,7 @@ export const TAKEN = table(
   ],
   ADDED_TO,
 );
-/** Reviews, comments and reports. `history_at` is, for a review, the order of the last act before it. */
+/** Reviews, comments and reports. `history_at` is, for a review, its own act's place in the order written. */
 export const NOTE = table(
   "note",
   ["act"],
@@ -162,7 +162,7 @@ export const NOTE = table(
   ],
   ADDED_TO,
 );
-/** Where a plan stood as it closed (`FrozenHeld` of the part that closes one): each word with what it turned on. */
+/** Where a plan stood as it closed (`StoodHeld` of `stands.ts`): each word with what it turned on. */
 export const CLOSING = table(
   "closing",
   ["plan"],

@@ -44,8 +44,12 @@ export type DoneAbout = {
   readonly untold: { readonly action: boolean; readonly escalation: boolean };
 };
 export type DoneFor = (door: Door, matter: MatterHeld) => Promise<DoneAbout>;
+/** What a word on a matter turns on: what was done, how its escalation stands, and what is kept from the door. */
+export type StandsBy = Pick<DoneAbout, "done" | "untold"> & {
+  readonly escalation: Pick<EscalationListed, "state"> | null;
+};
 /** Where a matter stands. */
-export type StandsOf = (about: DoneAbout) => C.MatterStands;
+export type StandsOf = (about: StandsBy) => C.MatterStands;
 /** The first instant at which a matter stood so or its escalation was at that stage, with what that turned on beside the
  *  matter; `null` where it never did, and `undetermined` where that can't be told. */
 export type FirstReached = (

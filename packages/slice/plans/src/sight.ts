@@ -164,6 +164,11 @@ export class Withheld {
     this.#is = true;
     this.#whole?.note();
   }
+  /** Notes that something is kept from the call, and stands for it in a list. */
+  without(): readonly [] {
+    this.note();
+    return [];
+  }
   /** Passes on what is seen, and notes what is not. */
   of<T>(seen: T | null): T | null {
     if (seen === null) this.note();

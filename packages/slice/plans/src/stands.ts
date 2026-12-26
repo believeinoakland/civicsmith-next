@@ -1,0 +1,231 @@
+// Where a plan stands: gathered from the record as one door sees it (`gathered`), and told to a call by what it may see
+// (`standsTold`). What is asked now goes through both at once; a plan that closes keeps what was gathered for whoever
+// closed it, and each reader of that copy is told it by the second alone, so that a word reads the same in both.
+import type { Instant } from "@civicsmith/kernel-grammar";
+import { call } from "@civicsmith/kernel-ops";
+import { type ClockHeld, courseOf } from "@civicsmith/slice-action-dates";
+import { escalationsOf } from "@civicsmith/slice-escalation";
+import { holdsOver, litigationHoldOf } from "@civicsmith/slice-litigation-holds";
+import { planWatches, type WatchLink } from "@civicsmith/slice-watches";
+import type * as C from "../contract.ts";
+import type { DoneAbout, StandsBy } from "./answers.ts";
+import { doneFor, standsOf } from "./done.ts";
+import { daysOfDue } from "./option-dates.ts";
+import { phasesOf, waitsOnHiddenCure } from "./phases.ts";
+import type { MatterHeld, Named } from "./rows.ts";
+import { type Door, type Eyes, Withheld } from "./sight.ts";
+import { everyItem, isObject, PLANS_PAGE_MAX } from "./values.ts";
+
+type Shown = C.WhereItStands;
+type Escalation = Shown["escalations"][number];
+/** Where a plan stood, as a door saw it, with what each word turned on. It names what it tells of and holds no words: a
+ *  date's reason and the passage it was taken from are left out, since those are their own package's to remove. */
+// canon:06k47v — A closed plan keeps its reason, a frozen closing summary and an optional note
+export type StoodHeld = {
+  readonly asOf: Instant;
+  readonly matters: readonly {
+    readonly matter: C.MatterId;
+    readonly done: DoneAbout["done"];
+    /** The actions under which something may have been done, by the options that serve the matter. */
+    readonly actions: readonly string[];
+    readonly untold: DoneAbout["untold"];
+    readonly escalation: Escalation | null;
+  }[];
+  readonly waits: readonly Pick<Shown["waits"][number], "clock" | "action" | "due">[];
+  /** Every checkpoint of a scenario in use, those judged too: one is still to be judged for a call that may see nothing of
+   *  the cure its phase started by. */
+  readonly checkpoints: readonly (Shown["checkpoints"][number] & {
+    readonly turnedOn: readonly Named[];
+    readonly judged: boolean;
+  })[];
+  readonly holds: Shown["holds"];
+  readonly overridden: Shown["overridden"];
+  readonly declined: Shown["declined"];
+  readonly aside: Shown["aside"];
+  readonly watches: Shown["watches"];
+  readonly withheld: boolean;
+};
+
+// ---- gathered ----
+
+/** How an entry of a clock stands while it is awaited. */
+const AWAITED: ReadonlySet<ClockHeld["stands"]> = new Set<ClockHeld["stands"]>([
+  "pending",
+  "possibly_overdue",
+  "overdue",
+  "undetermined",
+]);
+type Due = Shown["waits"][number]["due"];
+/** A due date without the words and the passage in how it was counted. */
+const wordless = (due: Due): Due =>
+  due !== null && "trace" in due && isObject(due.trace)
+    ? ({
+        ...due,
+        trace: {
+          ...due.trace,
+          ...("citation" in due.trace ? { citation: null } : {}),
+          ...("why" in due.trace ? { why: null } : {}),
+        },
+      } as Due)
+    : due;
+const LAST = "~";
+const firstDay = (due: Due): string => {
+  const days = daysOfDue(due);
+  return days?.first ?? days?.last ?? LAST;
+};
+/** Every entry of an action's clock that the call sees, `null` where it doesn't see the action. */
+const clockOf = (eyes: Eyes, action: string): readonly ClockHeld[] | null =>
+  eyes.once(`clock ${action}`, () => {
+    if (eyes.action(action) === null) return null;
+    const course = courseOf(eyes.state.given.dates, eyes.ctx, action);
+    return course.ok ? course.value.dates : null;
+  });
+
+/** Every watch linked to a plan that the call sees, `null` where they can't be read. */
+const watchesOf = ({ rows, eyes }: Door): Promise<readonly WatchLink[] | null> =>
+  eyes.once("watches", () =>
+    everyItem((after) =>
+      call(eyes.state.given.ops, eyes.ctx, planWatches, { plan: rows.plan, after, limit: PLANS_PAGE_MAX }),
+    ),
+  );
+
+/** Where a plan stands as a door sees it, put together from the record. It waits, and applies the door's sight alone. */
+// canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
+export async function gathered(door: Door): Promise<StoodHeld> {
+  const { rows, eyes } = door;
+  const { state, ctx } = eyes;
+  const asOf = state.instant();
+  const withheld = new Withheld();
+  const matters = withheld.among(rows.matters, (matter) => eyes.seesMatter(matter));
+  const started = rows.options.flatMap((option) => rows.actionOf(option) ?? []);
+  const actions = withheld.among(
+    started,
+    (action) => eyes.action(action) !== null,
+  ) as readonly C.OptionShown["action"][];
+  const seen = actions.filter((action) => action !== null);
+  const [stood, checkpoints, watches] = await Promise.all([
+    Promise.all(matters.map(async (matter) => ({ matter, about: await doneFor(door, matter) }))),
+    Promise.all(
+      rows.scenarios
+        .filter(({ aside }) => aside === null)
+        .map(async (held) => (await phasesOf(door, held)).map((phase) => ({ scenario: held.scenario, phase }))),
+    ),
+    watchesOf(door),
+  ]);
+  const holds = holdsOver(state.given.holds, ctx, { project: rows.project, actions: seen });
+  return {
+    asOf,
+    matters: stood.map(({ matter: { matter }, about: { done, untold, escalation } }) => {
+      if (untold.action || untold.escalation) withheld.note();
+      return {
+        ...{ matter, done, untold },
+        actions: rows.options
+          .filter(({ states }) => states.serves.includes(matter))
+          .flatMap((option) => rows.actionOf(option) ?? []),
+        escalation: escalation && {
+          escalation: escalation.escalation,
+          stage: escalation.stage,
+          state: escalation.state,
+          ended: escalation.ended,
+        },
+      };
+    }),
+    waits: seen
+      .flatMap((action) => clockOf(eyes, action) ?? [])
+      .filter(({ stands }) => AWAITED.has(stands))
+      .map(({ clock, action, due }) => ({ clock, action, due: wordless(due) }))
+      .toSorted((one, other) => firstDay(one.due).localeCompare(firstDay(other.due))),
+    checkpoints: checkpoints.flat().flatMap(({ scenario, phase: { phase, due, judged, turnedOn, untold } }) => {
+      if (untold) withheld.note();
+      if (phase.checkpoint === null) return [];
+      return [{ scenario, phase: phase.key as C.PhaseKey, day: due, turnedOn, judged: judged !== null }];
+    }),
+    holds: holds?.map(({ hold }) => hold.hold) ?? null,
+    overridden: seen.filter((action) => eyes.action(action)?.override != null),
+    declined: rows.options.filter((option) => rows.dispositionOf(option) === "declined").map(({ option }) => option),
+    aside: rows.scenarios.filter(({ aside }) => aside !== null).map(({ scenario }) => scenario),
+    // One that has ended runs no more.
+    watches: watches?.filter(({ ended }) => !ended).map(({ link, until }) => ({ link, until })) ?? null,
+    withheld: withheld.is,
+  };
+}
+
+// ---- told ----
+
+/** Whether the call sees the escalation a matter had. */
+const seesEscalation = (eyes: Eyes, { about }: MatterHeld, { escalation }: Escalation): boolean =>
+  "determination" in about &&
+  !eyes.tellsOfSource(escalation) &&
+  escalationsOf(eyes.state.given.escalations, eyes.ctx, about.determination as never).some(
+    (one) => one.escalation === escalation,
+  );
+/** What a word on a matter turned on, for a call that sees the matter: a cure it may not see is left out, and nothing
+ *  says so; anything else it may not see keeps the word from being told. */
+function standsFor(
+  { rows, eyes }: Door,
+  matter: MatterHeld,
+  { done, actions, untold, escalation }: StoodHeld["matters"][number],
+): StandsBy & { readonly escalation: Escalation | null } {
+  const seen = done.filter(({ by }) => eyes.sees(by, rows));
+  const isKept = done.some((one) => one.did !== "cured" && !seen.includes(one));
+  const its = escalation !== null && seesEscalation(eyes, matter, escalation) ? escalation : null;
+  return {
+    done: seen,
+    escalation: its,
+    untold: {
+      action: untold.action || isKept || actions.some((action) => eyes.action(action) === null),
+      escalation: untold.escalation || its !== escalation,
+    },
+  };
+}
+
+/** What was gathered, as a call may be told it. `plan` gathers what is kept from this call; that the copy lacks what its
+ *  gatherer could not see is said with it. */
+// canon:m3nb22 — A count is a disclosure
+export async function standsTold(door: Door, held: StoodHeld, plan: Withheld = new Withheld()): Promise<Shown> {
+  const { rows, eyes } = door;
+  const { state, ctx } = eyes;
+  const withheld = new Withheld(plan);
+  const matters = held.matters.flatMap((one) => {
+    const matter = rows.matter(one.matter);
+    if (matter === null || !eyes.seesMatter(matter)) return withheld.without();
+    const by = standsFor(door, matter, one);
+    if (by.untold.action || by.untold.escalation) withheld.note();
+    return [{ matter: one.matter, by }];
+  });
+  const escalations = new Map(matters.flatMap(({ by: { escalation: its } }) => (its ? [[its.escalation, its]] : [])));
+  const waits = held.waits.flatMap(({ clock, action, due }) => {
+    const entry = clockOf(eyes, action)?.find((one) => one.clock === clock);
+    if (entry === undefined) return withheld.without();
+    if (entry.withheld) withheld.note();
+    // Its day is told where the call may see the event it goes by, which is asked of the entry as it stands; and how it
+    // was counted, with its words, only where it still falls so.
+    const isSame = JSON.stringify(wordless(entry.due)) === JSON.stringify(due);
+    return [{ clock, action, basis: entry.basis, due: entry.due === null || isSame ? entry.due : due }];
+  });
+  const checkpoints = held.checkpoints.flatMap(({ scenario, phase, day, turnedOn, judged }) => {
+    const isHidden = waitsOnHiddenCure(rows, eyes, scenario, phase);
+    if (judged && !isHidden) return [];
+    const isSeen = turnedOn.every((named) => eyes.sees(named, rows));
+    if (!isSeen && !isHidden) withheld.note();
+    return [{ scenario, phase, day: isSeen && !isHidden ? day : null }];
+  });
+  const watched = held.watches === null ? null : await watchesOf(door);
+  return {
+    asOf: held.asOf,
+    matters: matters.map(({ matter, by }) => ({ matter, stands: standsOf(by) })),
+    waits,
+    checkpoints,
+    holds: held.holds?.filter((hold) => litigationHoldOf(state.given.holds, ctx, hold).ok) ?? null,
+    overridden: withheld.among(held.overridden, (action) => eyes.action(action) !== null),
+    declined: held.declined,
+    aside: held.aside,
+    escalations: [...escalations.values()],
+    watches:
+      held.watches === null || watched === null
+        ? null
+        : withheld.among(held.watches, ({ link }) => watched.some((one) => one.link === link)),
+    // Last, since every part above may note it.
+    withheld: withheld.is || held.withheld,
+  };
+}

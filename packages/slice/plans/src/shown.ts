@@ -5,12 +5,15 @@ import { call } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { checksOf } from "./checks.ts";
+import { lookAgainClaim, nextReview, reviewClaim } from "./days.ts";
 import { plansMarks } from "./marks.ts";
 import { matterShown } from "./matters.ts";
 import { optionShown } from "./option-shown.ts";
 import { scenarioShown } from "./scenario-shown.ts";
 import { seenOf } from "./seen.ts";
 import { type Door, mattersSeen, Withheld } from "./sight.ts";
+import { type StoodHeld, standsTold } from "./stands.ts";
+import { toldOf } from "./told.ts";
 import { writtenAt } from "./words.ts";
 
 /** The slot of a closing act that says what the team would do differently, beside its reason (`why`). */
@@ -56,16 +59,28 @@ async function kindsOfWork({ rows, eyes }: Door, withheld: Withheld): Promise<re
   return marks.ok ? marks.value.kinds : [];
 }
 
-function pausedShown({ rows, eyes }: Door): C.PlanShown["paused"] {
+function pausedShown(door: Door): C.PlanShown["paused"] {
+  const { rows, eyes } = door;
   const moved = rows.act(rows.moved);
   if (moved.did !== "paused" || moved.why === null) return null;
   const { by, at, said, why } = moved;
-  return { by: by as Actor, at, why: writtenAt(rows, eyes, why), lookAgain: said.lookAgain, with: null };
+  const { lookAgain } = said;
+  const its = lookAgain === null ? null : toldOf(door, lookAgainClaim(rows)).with;
+  return { by: by as Actor, at, why: writtenAt(rows, eyes, why), lookAgain, with: its };
 }
-function rhythmShown({ rows }: Door): C.PlanShown["rhythm"] {
+function rhythmShown(door: Door): C.PlanShown["rhythm"] {
+  const { rows } = door;
   if (rows.rhythm === null) return null;
   const { by, said } = rows.actThat(rows.rhythm, "rhythm");
-  return said.rhythm === null ? null : { ...said.rhythm, by: by as Actor, with: null, next: null };
+  if (said.rhythm === null) return null;
+  return { ...said.rhythm, by: by as Actor, with: toldOf(door, reviewClaim(rows)).with, next: nextReview(rows) };
+}
+
+/** Where the plan stood when it closed, as the call may be told it. */
+// canon:06k47v — A closed plan keeps its reason, a frozen closing summary and an optional note
+async function closingShown(door: Door, withheld: Withheld): Promise<C.WhereItStands | null> {
+  const { closing } = door.rows;
+  return closing === null ? null : standsTold(door, closing.stood as unknown as StoodHeld, withheld);
 }
 
 // canon:mfsxfm — Action plan
@@ -73,11 +88,12 @@ export async function planShown(door: Door): Promise<C.PlanShown> {
   const { rows, eyes } = door;
   const withheld = new Withheld();
   const matters = withheld.among(rows.matters, (matter) => eyes.seesMatter(matter));
-  const [about, options, scenarios, kinds] = await Promise.all([
+  const [about, options, scenarios, kinds, closing] = await Promise.all([
     Promise.all(matters.map((matter) => matterShown(door, matter, withheld))),
     Promise.all(rows.options.map((option) => optionShown(door, option, withheld))),
     Promise.all(rows.scenarios.map((scenario) => scenarioShown(door, scenario, withheld))),
     kindsOfWork(door, withheld),
+    closingShown(door, withheld),
   ]);
   const marks = plansMarks(door, withheld);
   const checks = await checksOf(door, withheld.is);
@@ -91,7 +107,7 @@ export async function planShown(door: Door): Promise<C.PlanShown> {
     marks,
     paused: pausedShown(door),
     rhythm: rhythmShown(door),
-    closing: null,
+    closing,
     withheld: withheld.is,
     seen: seenOf(rows, eyes),
   };

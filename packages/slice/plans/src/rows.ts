@@ -335,10 +335,21 @@ export class PlanRows {
       )
       .map(actHeld);
   }
+  /** All of them. */
+  get everyAct(): readonly ActHeld[] {
+    return this.#once("acts", () => this.actsAfter(0, Number.MAX_SAFE_INTEGER));
+  }
   /** The place of the last act written. */
   get lastAct(): number {
     const [row] = this.state.rows(sql`SELECT max(write_order) AS n FROM ${ACT} WHERE plan = ${this.plan}`);
     return Number(row?.n ?? 0);
+  }
+  /** When the plan was last looked over, `null` where it never was. */
+  get lastReview(): Instant | null {
+    const [row] = this.state.rows(
+      sql`SELECT at FROM ${ACT} WHERE plan = ${this.plan} AND did = 'reviewed' ORDER BY write_order DESC LIMIT 1`,
+    );
+    return row === undefined ? null : (String(row.at) as Instant);
   }
   get expungings(): readonly ActHeld<"expunged">[] {
     return this.#once("expungings", () =>

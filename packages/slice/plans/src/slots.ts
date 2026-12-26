@@ -2,34 +2,14 @@
 // a matter stands with whoever sees none of some projects.
 import { compareInstants, type Id } from "@civicsmith/kernel-grammar";
 import { documentOutside, outsideTogether } from "@civicsmith/kernel-passages";
-import { wholeRestriction } from "@civicsmith/kernel-record";
 import type { MarkableReader } from "@civicsmith/slice-watches";
 import type * as C from "../contract.ts";
-import { type MatterHeld, rowsOf, rowsOfMatter } from "./rows.ts";
-import { type Door, doorOf, mattersSeen, seesAct, wholeDoor } from "./sight.ts";
+import { rowsOf, rowsOfMatter } from "./rows.ts";
+import { doorOf, mattersSeen, seesAct, wholeDoor } from "./sight.ts";
 import { type Did, State } from "./state.ts";
+import { seenBy } from "./told.ts";
 import { accept, refuse } from "./values.ts";
 import { writtenAt } from "./words.ts";
-
-/** The projects by one of which a matter is seen by whoever sees its plan, `null` where all of those do. What only
- *  several projects together would show is told as seen by none, so that nobody is taken to see it who may not. */
-function seenBy({ rows, eyes }: Door, { about }: MatterHeld): readonly Id<string>[] | null {
-  const limits: readonly (readonly Id<string>[] | null)[] | null =
-    "question" in about
-      ? limitsOf(eyes.question(about.question), ({ limitedTo }) => [limitedTo])
-      : limitsOf(eyes.determination(about.determination), ({ project }) => [
-          [project],
-          wholeRestriction(eyes.state.given.record, about.norm as Id<string>),
-        ]);
-  if (limits === null) return [];
-  const { project } = rows;
-  const binding = limits
-    .filter((limit) => limit !== null)
-    .filter((limit) => project === null || !limit.includes(project));
-  const [first, ...others] = binding;
-  return first === undefined ? null : first.filter((one) => others.every((limit) => limit.includes(one)));
-}
-const limitsOf = <T, L>(held: T | null, limits: (held: T) => L): L | null => (held === null ? null : limits(held));
 
 // canon:xjs68v — When its plan closes or is met, the member is asked once whether to keep a watch until a date or stop it
 export const planReader: typeof C.planReader = (plans) => {
@@ -46,7 +26,10 @@ export const planReader: typeof C.planReader = (plans) => {
       const { rows } = door;
       return {
         project: rows.project,
-        matters: rows.matters.map((matter) => ({ matter: matter.matter, seenBy: seenBy(door, matter) })),
+        matters: rows.matters.map((matter) => ({
+          matter: matter.matter,
+          seenBy: seenBy(door, [{ kind: "matter", id: matter.matter }]),
+        })),
         closed: rows.is === "closed" ? rows.act(rows.moved).at : null,
       };
     },
@@ -111,7 +94,7 @@ export const planMarkable: typeof C.planMarkable = (plans) => {
     changes: (ctx, id, since) => {
       const door = doorOf(state, ctx, id);
       if (door === null) return [];
-      return door.rows.actsAfter(0, Number.MAX_SAFE_INTEGER).flatMap((act) => {
+      return door.rows.everyAct.flatMap((act) => {
         const what = TOLD_AS[act.did];
         const told = what !== null && compareInstants(act.at, since) > 0 && seesAct(door.rows, door.eyes, act);
         return told ? [{ at: act.at, what }] : [];

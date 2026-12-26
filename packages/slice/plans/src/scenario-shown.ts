@@ -2,9 +2,11 @@
 import type { Actor } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { PhaseStood } from "./answers.ts";
+import { checkpointClaim } from "./days.ts";
 import { phasesOf } from "./phases.ts";
 import type { ScenarioHeld } from "./rows.ts";
 import { type Door, Withheld } from "./sight.ts";
+import { toldOf } from "./told.ts";
 import { writtenAt, writtenOrNone } from "./words.ts";
 
 type PhaseShown = C.ScenarioShown["phases"][number];
@@ -15,7 +17,7 @@ function judgedShown({ rows, eyes }: Door, { judged }: PhaseStood): Checkpoint["
   const { by, at, why } = rows.act(judged.act);
   return { met: judged.met, note: writtenOrNone(rows, eyes, why), by: by as Actor, at };
 }
-function phaseShown(door: Door, stood: PhaseStood, withheld: Withheld): PhaseShown {
+function phaseShown(door: Door, held: ScenarioHeld, stood: PhaseStood, withheld: Withheld): PhaseShown {
   const { rows, eyes } = door;
   const { phase, started, on, due, unseen, untold } = stood;
   if (untold) withheld.note();
@@ -30,7 +32,7 @@ function phaseShown(door: Door, stood: PhaseStood, withheld: Withheld): PhaseSho
         : {
             condition: writtenAt(rows, eyes, checkpoint.condition),
             day: due,
-            with: null,
+            with: toldOf(door, checkpointClaim(rows, held, stood)).with,
             judged: judgedShown(door, stood),
           },
   };
@@ -46,7 +48,7 @@ export async function scenarioShown(
 ): Promise<C.ScenarioShown> {
   const { rows, eyes } = door;
   const withheld = new Withheld(plan);
-  const phases = (await phasesOf(door, held)).map((stood) => phaseShown(door, stood, withheld));
+  const phases = (await phasesOf(door, held)).map((stood) => phaseShown(door, held, stood, withheld));
   const aside = held.aside === null ? null : rows.act(held.aside);
   const { by, at } = rows.act(held.written);
   return {
