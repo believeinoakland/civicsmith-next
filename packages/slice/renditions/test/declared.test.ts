@@ -52,6 +52,7 @@ test("every op is a member's in session, and each act has its rung, a translatio
     .map(({ name, weight }) => [String(name), weight?.rung, weight?.effectOutside, weight?.neverUndone]);
   assert.deepEqual(weighed.sort(), [
     ["mark_photo", "reversible", false, false],
+    ["say_sold_text", "reversible", false, false],
     ["translate_content", "reversible", true, false],
     ["withdraw_photo_mark", "reasoned", false, false],
   ]);

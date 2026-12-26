@@ -1,6 +1,6 @@
 // The contract of `slice/renditions`: what is made from a document and is never evidence. A picture of a part, and a
-// translation of a passage, both made as they are asked for and kept nowhere; members' marks on photos; the copies in
-// which a photo, a member's document, and a document with something of a person in it travel in a published case; what
+// translation of a passage, both made as they are asked for and kept nowhere; members' marks on photos; their words on
+// what of a standard that is sold stands in a file; the copies in which a photo, a member's document, and a document with something of a person in it travel in a published case; what
 // reads as a person's address or number in a document; and the secret that seals an original's fingerprint. The
 // passages themselves, and members' own accounts, are `slice/content`'s. It lives in the corpus.
 //
@@ -100,6 +100,8 @@ import {
   originalShown as originalShownImpl,
   photoMarks as photoMarksImpl,
   RENDITIONS_PACKAGE as RENDITIONS_PACKAGEImpl,
+  saySoldText as saySoldTextImpl,
+  soldTextSaid as soldTextSaidImpl,
   translateContent as translateContentImpl,
   withdrawMark as withdrawMarkImpl,
 } from "./src/declare.ts";
@@ -107,6 +109,7 @@ import { forgetRenditions as forgetRenditionsImpl } from "./src/forget.ts";
 import { pictureOf as pictureOfImpl } from "./src/pictures.ts";
 import { RENDITIONS_READINGS as RENDITIONS_READINGSImpl } from "./src/readings.ts";
 import { originalSeal as originalSealImpl } from "./src/sealing.ts";
+import { soldTextWords as soldTextWordsImpl } from "./src/sold-text.ts";
 import { startRenditions as startRenditionsImpl } from "./src/start.ts";
 import { registerTranslator as registerTranslatorImpl } from "./src/translating.ts";
 import { MARK_AREAS_MAX as MARK_AREAS_MAXImpl, TRANSLATED_MAX as TRANSLATED_MAXImpl } from "./src/values.ts";
@@ -114,8 +117,8 @@ import { MARK_AREAS_MAX as MARK_AREAS_MAXImpl, TRANSLATED_MAX as TRANSLATED_MAXI
 // ---- binding ----
 
 /** What renditions declares to the store and to ops: its name, the corpus, its tables and its dependencies. Every row
- *  about a document names it. The marks on photos and the secrets that seal originals' fingerprints are exported, so
- *  that a published case can still be shown to be of its originals; what waits to be made, the record of copies, of
+ *  about a document names it. The marks on photos, members' words on sold text and the secrets that seal
+ *  originals' fingerprints are exported, so that a published case can still be shown to be of its originals; what waits to be made, the record of copies, of
  *  what each covers and of what an archive holds never are, and no copy's file leaves. None of it says who gave the
  *  team a document. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
@@ -490,6 +493,70 @@ export const withdrawMark: Op<
   "authored"
 > = withdrawMarkImpl;
 
+// ---- whether a standard that is sold stands in a document ----
+
+/** What of standards that are sold stands in a document's file, as a member says who looked: none of their text; a part
+ *  of one, quoted; or a whole one. */
+// canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+export type SoldText = "none" | "quoted" | "whole";
+
+/** A member's word on a document: what they say; who and when; and whether the document's file is still the one they
+ *  looked at, without which the word answers for nothing. Whether a standard was declared since, which they may not
+ *  have known to be sold, is not known here: whoever publishes judges it (`slice/case-checks`). */
+// canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+export type SoldTextWord = {
+  readonly says: SoldText;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly ofThisFile: boolean;
+};
+
+/** A document, the digest of its file, `null` for a source never captured, and the word that stands on it, `null` for
+ *  none. */
+export type SoldTextSaid = {
+  readonly document: Id<string>;
+  readonly capture: Sha256Hex | null;
+  readonly word: SoldTextWord | null;
+};
+
+/** Takes a document, and answers the word that stands on it. It is told to members alone, and says nothing of whether
+ *  the team holds such a standard. Admitted to a member's session. */
+export const soldTextSaid: Op<
+  { readonly document: string },
+  SoldTextSaid,
+  ArgumentsMalformed | NotASession | DocumentUnknown,
+  "look"
+> = soldTextSaidImpl;
+
+/** The document's file is another now than the one named, so nobody has looked at it: it is opened again. */
+export type FileReplaced = "file_replaced";
+
+/** Takes a document, the digest of its file as the member opened it, and what they say, and records their word. By it
+ *  the member vouches that they opened that file and everything attached to it or within it, every file of an archive
+ *  too, and that what they say is so of all of it. It is asked where Civicsmith can't tell: a file whose words nobody
+ *  read, or that has others in it which nothing here opens. It answers for that, for every case and every docket, and
+ *  undoes nothing that is known of the file's own words. A later word takes its place, and none is erased but with its
+ *  document. A redacted copy is another document, and wants a word of its own. Admitted to a session of any member who
+ *  may see the document, never to a machine, at the reversible rung. */
+// canon:86xy7f — An outsider's reply that holds a whole standard that is sold is listed as received, without its text, and the sender asked to send it again without it
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const saySoldText: Op<
+  { readonly document: string; readonly capture: string; readonly says: SoldText },
+  SoldTextSaid,
+  ArgumentsMalformed | NotASession | DocumentUnknown | NothingCaptured | DocumentNotInUse | FileReplaced,
+  "authored"
+> = saySoldTextImpl;
+
+/** Takes the handle, a context and documents, and returns the word that stands on each, in the order asked, `null` for
+ *  none and for a document the call may not see. It answers at once, and the scheduler's call as a member's, for the
+ *  package that judges what may be published. */
+export const soldTextWords: (
+  renditions: Renditions,
+  ctx: CallContext,
+  documents: readonly Id<string>[],
+) => readonly (SoldTextWord | null)[] = soldTextWordsImpl;
+
 // ---- how a document travels in a published case ----
 
 // What a copy goes through, and one test walks it. One function answers which copy of a document stands, from what it is
@@ -853,7 +920,7 @@ export const originalShown: Op<
 
 /** Takes the handle, the open transaction of the package that expunges a document, which it joins, the document, the
  *  ground, the member and what the litigation hold's check answered, and removes all that is held here of it, leaving a
- *  tombstone for each table: its marks, the record of its copies and of what each covered, what it held as an archive,
+ *  tombstone for each table: its marks, members' words on it, the record of its copies and of what each covered, what it held as an archive,
  *  and the secret of its seal. The files of its copies go at the consumer's next run. A document cut or made from it
  *  that counted as fetched by it alone is a member's from then on: a cleaned copy of it is asked for, and a covered
  *  copy made of it before, which was not cleaned, stands no more. It is given to `registerDocumentForgetter` of

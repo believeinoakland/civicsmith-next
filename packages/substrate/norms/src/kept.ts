@@ -8,7 +8,7 @@ import { bundleHeld } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage, DocumentId } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { digestOf, isLike, runsIn, sampleOf } from "./likeness.ts";
+import { digestOf, isLike, isNearlyAll, runsIn, sampleOf } from "./likeness.ts";
 import { fileOf, keyOf, lettersAt, marksOf, meet, namedTexts, tieOf } from "./marks.ts";
 import { heldText, holdsKept, kindOf, textKept, textKnown } from "./norms.ts";
 import { canonical, json, text, within } from "./shapes.ts";
@@ -108,7 +108,7 @@ function* after(
 
 /** A norm in a document of its text, with what it names there, and what it is cited by, the same for each entry of one
  *  text. */
-type Lying = Omit<C.TextIn, "by"> & { readonly places: readonly Extent[] | null; readonly cited: string };
+type Lying = Omit<C.TextIn, "by" | "whole"> & { readonly places: readonly Extent[] | null; readonly cited: string };
 /** Whether a norm names a document whole: as that, or by places that have all of its text, where nothing of it stands
  *  unread and no picture has words that nobody names. */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -185,11 +185,18 @@ export const normsByDocument: typeof C.normsByDocument = (norms, ctx, asked) => 
         ),
     ),
   );
+  const naming = new Map<Lying, boolean>();
+  /** Whether a norm names a document whole. */
+  const namesAll = (document: string, norm: Lying): boolean => {
+    const is = naming.get(norm) ?? isAll(state, document, norm);
+    naming.set(norm, is);
+    return is;
+  };
   const said = new Map<string, boolean>();
   /** Whether a free norm names a document whole. */
   const isFreeWhole = ({ document, held }: (typeof sources)[number]): boolean => {
     const is =
-      said.get(document) ?? held.some((norm) => norm.stands && norm.kept === false && isAll(state, document, norm));
+      said.get(document) ?? held.some((norm) => norm.stands && norm.kept === false && namesAll(document, norm));
     said.set(document, is);
     return is;
   };
@@ -197,6 +204,8 @@ export const normsByDocument: typeof C.normsByDocument = (norms, ctx, asked) => 
   const runs = new Set(
     sources.flatMap(({ held }) => held.flatMap(({ named }) => named.flatMap(({ sample }) => [...sample.runs]))),
   );
+  /** In how many documents a norm's text lies. */
+  const lyingIn = (id: C.NormId) => sources.filter(({ held }) => held.some((norm) => norm.id === id)).length;
   const told = new Map<string, readonly C.TextIn[]>();
   for (const one of sources.length === 0 ? [] : new Set(asked)) {
     const marks = marksOf(state, ctx, key, one, withText);
@@ -230,7 +239,7 @@ export const normsByDocument: typeof C.normsByDocument = (norms, ctx, asked) => 
           meet(marks.text, source.marks.text)) &&
         isFreeWhole(source),
     );
-    const all = tied.flatMap(({ held, tie, isGone }) =>
+    const all = tied.flatMap(({ document, held, tie, isGone, marks: theirs }) =>
       held.flatMap((one): readonly C.TextIn[] => {
         const { named, places: _, cited, ...norm } = one;
         const isRead = tie === "text" || meet(marks.text, new Set(named.map(({ digest }) => digest)));
@@ -241,10 +250,30 @@ export const normsByDocument: typeof C.normsByDocument = (norms, ctx, asked) => 
         if (by === null) return [];
         // Nor is it said of one that is gone what in it the other matches, or whether anything does.
         // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
-        return [{ ...norm, by: isGone && by !== "document" ? "undetermined" : by }];
+        if (isGone) return [{ ...norm, by: by === "document" ? by : "undetermined", whole: null }];
+        if (!isWhole) return [{ ...norm, by, whole: null }];
+        if (norm.kept === false) return [{ ...norm, by, whole: by === "document" ? namesAll(document, one) : null }];
+        // By its bytes, its origin or its address alone a file says nothing of how much of the text is in it still.
+        const digests = new Set(named.map(({ digest }) => digest));
+        const its = named.map((of) => of.sample).find(({ runs }) => runs.size > 0);
+        const isIn =
+          by === "document" || meet(marks.text, theirs.text) || meet(marks.text, digests)
+            ? true
+            : by === "address" || letters === null || its === undefined
+              ? null
+              : isNearlyAll(its, found);
+        // Whether some passages are a whole standard, nothing says.
+        return [{ ...norm, by, whole: isIn === true && !namesAll(document, one) ? null : isIn }];
       }),
     );
-    if (all.length > 0) told.set(one, all);
+    // Of a text that lies in several documents a whole copy has each of them.
+    const isEach = (id: C.NormId) => all.filter((norm) => norm.id === id && norm.whole).length === lyingIn(id);
+    const isPart = ({ id, kept, whole }: C.TextIn) => whole === true && kept !== false && !isEach(id);
+    if (all.length > 0)
+      told.set(
+        one,
+        all.map((norm) => (isPart(norm) ? { ...norm, whole: null } : norm)),
+      );
   }
   return told;
 };

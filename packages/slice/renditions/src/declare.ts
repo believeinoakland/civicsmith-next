@@ -133,5 +133,16 @@ export const withdrawMark: typeof C.withdrawMark = authoredOp({
   args: { mark: text, reason: text },
 });
 
+const SOLD_TEXT = ["none", "quoted", "whole"] as const satisfies readonly C.SoldText[];
+const soldText: Check = (value) => SOLD_TEXT.some((one) => one === value);
+export const soldTextSaid: typeof C.soldTextSaid = lookOp({ name: "sold_text_said", args: { document: text } });
+export const saySoldText: typeof C.saySoldText = authoredOp({
+  name: "say_sold_text",
+  rung: "reversible",
+  effectOutside: false,
+  on: DOCUMENT_KIND,
+  args: { document: text, capture: text, says: soldText },
+});
+
 export const howItTravels: typeof C.howItTravels = lookOp({ name: "how_it_travels", args: { document: text } });
 export const originalShown: typeof C.originalShown = lookOp({ name: "original_shown", args: { document: text } });
