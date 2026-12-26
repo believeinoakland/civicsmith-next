@@ -14,7 +14,7 @@ import {
 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Fetch, type Receipt, recordReceipt, registerBytes } from "@civicsmith/kernel-provenance";
-import { heldAndVisible } from "@civicsmith/kernel-record";
+import { focusOf, heldAndVisible } from "@civicsmith/kernel-record";
 import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type ArrivalRow, arrivalRows, arrivalsAt, insertArrival, isOwnCopy, putNote } from "./arrivals.ts";
@@ -39,7 +39,7 @@ import {
   type State,
   seesDocument,
 } from "./state.ts";
-import { ARRIVAL, COURSE, DOCUMENT, HOLDING, PURPOSE } from "./tables.ts";
+import { ARRIVAL, COURSE, DOCUMENT, HOLDING, MATERIAL, PURPOSE } from "./tables.ts";
 import { accept, isLine, isWords, refuse, textOrNull } from "./values.ts";
 
 type Limits = readonly Id<string>[];
@@ -450,6 +450,14 @@ export function insertDocument(
     sql`INSERT INTO ${HOLDING} (n, document, holder, by_actor, at) VALUES (${nextOf(tx, HOLDING)}, ${document}, ${holder}, ${ctx.caller}, ${at})`,
   );
 }
+/** Keeps whose confidential material a new document was captured from: what the document it came from answers now. */
+// canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+function keepMaterial(state: State, tx: Transaction, document: C.InformationId, from: Id<string>): void {
+  const focus = focusOf(state.given.record, from);
+  if (!focus.ok) throw new TypeError(`capture: whose material a document is could not be told (${focus.code})`);
+  for (const project of focus.value)
+    runIn(tx, sql`INSERT INTO ${MATERIAL} (document, project) VALUES (${document}, ${project})`);
+}
 /** Dates a document's capture in its course, with the letter it has now and the weighing it came with. */
 // canon:rwrmga — Every submission carries its classification and its criticality
 export function dateCapture(
@@ -512,6 +520,7 @@ export const fileDocument: typeof C.fileDocument = (hold, open, ctx, given, fili
   const { document } = createBundle(state, tx, ctx, file, limited);
   const holder = filing.limitedTo === "as_source" && from !== null ? heldBy(state, from) : sight.broughtBy;
   insertDocument(state, tx, ctx, document, { ...file, uncaptured: null }, sight.broughtBy, holder, limited !== null);
+  if (from !== null) keepMaterial(state, tx, document, from);
   const home = registerBytes(state.given.provenance, tx, ctx, file.capture, document, [], sight.broughtBy ?? undefined);
   if (!home.ok) throw new TypeError(`capture: a document was no home of its bytes (${home.code})`);
   const { arrival, at } = recordArrival(state, tx, ctx, { document, confirmed: null, file, filing });

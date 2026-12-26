@@ -22,7 +22,7 @@ import {
 } from "./tables.ts";
 import { must } from "./values.ts";
 
-/** Everything held here of one document, but the names its arrivals had. */
+/** Everything held here of one document, but the names its arrivals had and whose material it was (`MATERIAL`). */
 const OF_A_DOCUMENT: readonly TableDeclaration[] = [
   ARRIVAL,
   NOTE,

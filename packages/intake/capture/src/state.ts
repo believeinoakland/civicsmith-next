@@ -7,7 +7,7 @@
 // | a document            | not held                 | `collected` by a filing (`filing.ts`, `citing.ts`)             | its rows, together            |
 // |                       | `collected`              | `verified` by `moveDocument`                                   | a row of `course`             |
 // |                       | `verified`               | `retired` by `moveDocument`                                    | a row of `course`             |
-// |                       | any of the three         | removed by `forgetCaptured`; a purge leaves nothing of it      | its arrivals' names in `gone_arrival`; what other documents have of it (below) |
+// |                       | any of the three         | removed by `forgetCaptured`; a purge leaves nothing of it      | its arrivals' names in `gone_arrival`, and its rows of `material`; what other documents have of it (below) |
 // | its use, as told here | `out_since` an instant   | `null` as `useJudged` finds it in use                          | set as it is filed            |
 // |                       | `out_since` `null`       | an instant as `useJudged` finds it out of use                  | another `useJudged` out of use changes nothing, nor does one by which it can't be told |
 // | its sight             | open                     | limited by `limitDocuments`                                    | the record's; and a row of `holding` |
@@ -34,6 +34,7 @@
 //   (`stateOf`). The record's own state is what its gate judges by, and moves in the same transaction.
 // - whom a document is limited to: the record's `wholeRestriction` (`limitOf`); who may see it: its `heldAndVisible`
 //   (`seesDocument`); whether it is in use: `heldAndVisible` too.
+// - whose it is for a litigation hold: the record's every limit of it, and `material`, as `startCapture` registers.
 // - who holds it: the last row of `holding` (`holderOf`). Who brought it in, for the register of homes: `brought_by`.
 // - which documents hold these bytes: `document`, by its `capture`; which files a document names: `intake/captured-files`.
 // - its letter: `gradeHeld` of `grade.ts`, from its arrivals, and nothing keeps it but as `course` dates it.
@@ -76,7 +77,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
-import { ARRIVAL, CHANGED, COURSE, DOCUMENT, DUE, HOLDING, LAST, PURPOSE } from "./tables.ts";
+import { ARRIVAL, CHANGED, COURSE, DOCUMENT, DUE, HOLDING, LAST, MATERIAL, PURPOSE } from "./tables.ts";
 import { must } from "./values.ts";
 
 /** Who a write is attributed to that no call makes. */
@@ -197,6 +198,11 @@ export const seesDocument = (state: State, ctx: CallContext, document: string): 
 /** Every project it is limited to, `null` for one that is open. */
 export const limitOf = (state: State, document: string): readonly Id<string>[] | null =>
   wholeRestriction(state.given.record, document as Id<string>);
+/** The projects whose confidential material it was captured from, by the document it came from (`MATERIAL`). */
+export const materialOf = (state: State, document: string): readonly Id<string>[] =>
+  state
+    .rows(sql`SELECT project FROM ${MATERIAL} WHERE document = ${document}`)
+    .map((row) => String(row.project) as Id<string>);
 export function stateOf(state: State, document: string): C.InformationState {
   const [row] = state.rows(
     sql`SELECT did FROM ${COURSE} WHERE document = ${document} AND did IN ('released', 'retired') ORDER BY n DESC LIMIT 1`,

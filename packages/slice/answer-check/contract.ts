@@ -204,8 +204,9 @@ export type ContactGiven = "contact_given";
 /** Takes words of an AI's that are kept or proposed, each text of them apart (a proposal, a question surfaced, a
  *  suggested version, how a find was judged), and what they are checked against, and returns why they may not be, none
  *  where they may. Each sentence is judged as one that joins others, but for a quote, a figure or a rule, which is
- *  judged as such; what is put as supposed, as a hypothesis is, states no cause. An answer is not looked through for a
- *  telephone number or a street: it is no part of the record. */
+ *  judged as such; what is put as supposed, as a hypothesis is, states no cause, and that something was not the cause
+ *  may stand where a source that was read says so. An answer is not looked through for a telephone number or a street:
+ *  it is no part of the record. */
 // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const checkProposed: (
