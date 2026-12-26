@@ -80,3 +80,5 @@
 - 903 (case-preparation) MERGED. WAVE 13 COMPLETE.
 - HANDED OVER: claude/sm-22-l (0831b301d; checked, 11 mended), for M. nm0cjpkhb is met only once M calls bindingsFollowExpunged in app/plane. BOB ANSWERED qk8kzhwp1: "option 2", the duties STAY; L was built the other way, so M undoes that first (say-m.txt).
 - six-success-records and sm-22-b meet a conflict with main in slice/determinations and tools/world-stances: resolved already in 6a1b24385 of claude/sm-22-l: take it from there.
+- 906 (K+Q) read by a second worker; merged.sh runs. norms contract 94,595 bytes.
+- 906 (K, Q) MERGED.

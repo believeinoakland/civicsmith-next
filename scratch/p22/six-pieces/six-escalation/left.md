@@ -9,3 +9,4 @@ Left is the blind check, and the landing, which comes after action-dates (and wh
 - app/plane src/compose.ts: `registerOutwardActs` is filled by action-dates, so litigation-holds' stand-in for it goes; `registerDeterminations` stays as litigation-holds has it.
 - app/plane src/holds.ts: the feed of `slice/projects`; compose.ts: `registerNoneExists`.
 **Tests:** where the machine is loaded a case could pass 30 s without yielding; each act of a case waits with `breathe` now.
+**After the blind check:** V1 to V5 and A1 are mended on the branch; two notices stand on slice/determinations, nn54fvwh1 and npddn0jnw (the page, "Owed by others"). Left is the landing.
