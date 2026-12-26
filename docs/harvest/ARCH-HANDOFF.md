@@ -6,6 +6,7 @@ As of 26 December 2026, 15:30 UTC, `main` at pull request 877 (876 is open), by 
 
 - **Port #22** (`session_018Bhceer4LJ92To82zpmQx6`): the port, in the order of `HANDOFF.md`. The units A, C, D and F are on `main`; B is on its branch. **Units I to M** mend one fault in 14 packages: each keeps what it read of a document that is expunged (item [870](rulings/870.md)). Unit I has `substrate/calendar`, and `naaxp5a7b` with it.
 - **Port B #1** (`session_018BhcegKj1EgVTmKtMV5wac`), begun on Bob's "Start Port B" (typed 26 December). Asked whether it may take unit N and later small repairs that Arch assigns, he typed the same day: "Let Port B take repairs". *Done:* H (874), g1 (869), the build cache (877). *Its list now:* E with N, in 876, open; g2, a kind of standard whose text is kept, in `tools/world`; `n41ymbjzx`; `net9gvh81`.
+- **The order of merges is Arch's.** Bob typed on 26 December: "You make the decisions about what to merge first". The order given: what is ready goes, and one that failed `ci` holds nobody up; of two that are ready, first the main chain, then a repair that something waits for, then one that exposes something, then the rest; a change of the kernel when no piece of the chain is ready.
 - **Arch #15 alone watches both, and the two don't write to each other.** Bob, typed the same day: "Arch will be the sole session watching both".
 
 ## What isn't in the repository
@@ -18,7 +19,7 @@ As of 26 December 2026, 15:30 UTC, `main` at pull request 877 (876 is open), by 
 
 1. `npm ci` in `tools/canon`, and see that the canon answers.
 2. Look for new answers: `canon questions answered --json`, by `answered_at`. All of his up to 03:38:54 UTC on 26 December are recorded, folded and marked applied; `q8bgcn5hw` and `q0vwmc08p` are recorded (436, 491) and only not marked. What his answers ask of code and papers: [`bob-25-dec-late.md`](../engineering/slices/port/owed/bob-25-dec-late.md).
-3. **Next free item: 874.** You give the numbers out. Every porting pull request merged up to 877 is numbered, or holds no decision of its own: 868 to 871, 873 to 875 and 877 are items [866](rulings/866.md) to [873](rulings/873.md), and 872 is a document. Next is 876, with its item's text in its description.
+3. **Next free item: 875.** You give the numbers out. Every porting pull request merged up to 877 is numbered, or holds no decision of its own: 868 to 871, 873 to 875 and 877 are items [866](rulings/866.md) to [873](rulings/873.md), and 872 is a document. Next is 876, with its item's text in its description.
 4. With `slice/projects` comes a decision made already, by Port #20: an instance whose amount is known to lie outside a need's bounds is no instance of that need.
 5. Fold for the port when it asks.
 
@@ -55,7 +56,7 @@ Every contract is on `main`, in its package or on paper, and folded. Read on `ma
 
 ## With Bob
 
-**One question is open in the viewer,** as `canon questions` said at 15:28 UTC on 26 December: `q3d2dba66`, raised with 876, whether an owner may say "this response is that entry" after a copy is put back. It is built as recommended, without such an act.
+**No question is open in the viewer,** as of 26 December, after `q3d2dba66` (item [874](rulings/874.md)).
 
 - **The blind reader over `slice/answer-check`** is settled: he typed "Run the blind reader" to Port #21 (as its list on `claude/p21-scratch` has it), and it was made for 854. The last mend after it, 33ce251a5, is read by unit D's own blind checker, so nothing more is asked of him.
 - **No cut waits for his eye.** *Not drawn:* `intake/capture`, `slice/find`, `slice/contradiction` and the paper of `slice/determinations` have no room for an addition, nor has `intake/interpretation`. Each drawing goes to him first (528).

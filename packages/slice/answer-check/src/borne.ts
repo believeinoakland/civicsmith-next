@@ -390,7 +390,7 @@ export function partsOf(text: string, lists: WordLists): string[] {
   for (const [n, { word, from: at, to }] of words.entries()) {
     if (n === 0) continue;
     const between = low.slice(words[n - 1]?.to, at);
-    const colon = /:\s*$/u.test(between);
+    const colon = /[:;]\s*$/u.test(between);
     if (!colon && !(adds.has(word) && begins.has(words[n + 1]?.word ?? ""))) continue;
     const next = colon ? n : n + 1;
     if (!colon && !(tells(first, n) && tells(next) && (between.includes(",") || within(have, next) > 0))) continue;
