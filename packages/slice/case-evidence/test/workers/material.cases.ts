@@ -4,12 +4,16 @@ import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sha256 } from "@civicsmith/kernel-grammar";
+import { drawOn } from "@civicsmith/slice-project-stances";
+import { declareNorm } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, MINE, SECOND, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { paragraph } from "@civicsmith/world/slice-content";
+import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { draftOn, findingsOf } from "@civicsmith/world-drafts";
+import { concludedFor } from "@civicsmith/world-stances/cases";
 import * as C from "../../contract.ts";
 import { account, finding, lookThrough, on, pinned, reachOf } from "./support.ts";
 import { evidenceOf, world } from "./world.ts";
@@ -29,6 +33,11 @@ const bytesOf = async (w: World, file: C.FileBehind, range = { offset: 0, length
   const read = await C.bytesOf(evidenceOf(w), await w.as("ann"), file, range);
   return read.ok ? sha256(read.value.bytes) : read.code;
 };
+/** A picture of one point. */
+const PIXEL = Uint8Array.from(
+  atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="),
+  (letter) => letter.charCodeAt(0),
+);
 const HOME = "The Board heard Rosa Lind, 510 555 0142, on the lease.";
 
 export const Cases = casesObject({
@@ -117,6 +126,56 @@ export const Cases = casesObject({
     assert.equal(await reads(w, draft, open.document, "bo"), "unseen");
     assert.equal(await reads(w, draft, kept.document, "bo"), "unseen");
   },
+
+  // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+  // canon:enk06k — Only a concluded finding may be a member of a case
+  "a case reaches the document that holds a law, a photo and an account, and of a question not concluded on nothing":
+    async (state, env) => {
+      const w = world(state, env);
+      const law = await capture(w, "https://port.example/code", "Every lease is posted within ten days.");
+      const norm = await w.done("ann", declareNorm, {
+        citation: "Port Ellery Municipal Code 1.01",
+        kind: "ordinance",
+        issuer: { name: "City of Port Ellery" },
+        held: { state: "text", text: [{ document: law.document, extent: paragraph(0) }] },
+        copy: { declared: "official", saysOfItself: [], currentThrough: null },
+        period: { start: { stated: false }, end: { stated: false } },
+        basis: null,
+        supersedes: null,
+        reason: "It binds the port.",
+        inquiry: null,
+        restrictedTo: null,
+        detail: null,
+      } as never);
+      const photo = await bring(w, PIXEL, { name: "sign.png" });
+      const tip = await account(w, "cy", "A clerk said that nobody voted.", { relays: "unnamed" });
+      const question = await opened(w, "Was the lease posted?");
+      await cited(w, question, { target: { kind: "standard", norm: norm.id, portion: null } } as never);
+      for (const document of [photo.document, tip]) await cited(w, question, { document, place: null });
+      await accepted(w, question, "The lease was never posted");
+      await w.done("ann", drawOn, { project: TIPS, question });
+      const draft = await draftOn(w, [{ question }]);
+      const open = await reachOf(w, draft);
+      assert.deepEqual(
+        [open.findings.map(({ version, seen }) => [version, seen]), open.materials, open.withheld],
+        [[[null, true]], [], false],
+      );
+
+      await concludedFor(w, TIPS, question);
+      const { reach, materials, days } = await pinned(w, draft);
+      assert.deepEqual(reach.unread, []);
+      const by = new Map(reach.materials.map((one) => [one.material as string, one.by]));
+      assert.deepEqual([by.get(law.document), by.get(photo.document)], [["standard"], ["leg"]]);
+      const is = new Map(materials.map((one) => [one.material as string, one]));
+      const picture = is.get(photo.document);
+      assert.deepEqual(
+        picture !== undefined && "own" in picture && [picture.is, picture.own, picture.sealed, picture.files],
+        ["photo", sha256(PIXEL), true, []],
+      );
+      const relayed = is.get(tip);
+      assert.equal(relayed !== undefined && "own" in relayed && relayed.source.withheld, true);
+      assert.equal(days.length, 1);
+    },
 
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
   // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended

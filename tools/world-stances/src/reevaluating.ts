@@ -106,7 +106,6 @@ export const reevaluatingOf = starter("slice-reevaluation", (w) => {
       ...own(IMPORT_PACKAGE),
       held,
       writing,
-      acts,
     }),
   );
   const steps = value(
