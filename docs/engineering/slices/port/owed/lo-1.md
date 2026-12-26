@@ -5,6 +5,7 @@ The first of two units that mend `ntrh36ef9`; `lo-2` closes it.
 ## Owed by others
 
 - `fleet/ai-tester`: its image copies `found/calc`, which now takes `hasLeftOut` from `found/jurisdictions` as it runs, so the image has to hold that package too (`container/Dockerfile`, two `COPY` lines and the name in the links; `container/Dockerfile.dockerignore`, three lines). It lands in this pull request, or the image doesn't start and `image.test.ts` fails.
+- `slice/review-copies`: `test/workers/covering.cases.ts` uses telephone numbers whose exchange is `010`, which none can have and which are found no more: they become `555-555-01…`. It lands in this pull request too, or that test fails.
 - `slice/registers` (`src/keeping.ts`) writes the two marks out by itself: it takes them from `found/jurisdictions` by way of `found/register-files` when it is next written, with claude/w9-registers.
 - `slice/case-judging` (`LEFT_OUT` of `src/extracts.ts`) writes them out too: it takes them from `found/jurisdictions` when it is next written.
 
