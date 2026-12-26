@@ -5,6 +5,7 @@ import {
   type CheckSubject,
   declareMechanicalOperation,
   registerCheck,
+  registerFocusReader,
   registerReleaseJudge,
   registerRestrictionJudge,
 } from "@civicsmith/kernel-record";
@@ -63,6 +64,10 @@ export const startCapture: typeof C.startCapture = (start) => {
     }),
     registerReleaseJudge(record, INFORMATION.name, (ctx, document) => isHolder(ctx.caller, document)),
     registerRestrictionJudge(record, INFORMATION.name, (ctx, document) => mayLimit(state, ctx.caller, document)),
+    // A document is about no project, but one limited to projects was captured from their confidential material, and
+    // still was once it is opened. What is cut or made from one with its sight has the same limits in the record.
+    // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+    registerFocusReader(record, INFORMATION.name, (_document, limitedTo) => accept(limitedTo ?? [])),
   ];
   for (const one of registered) if (!one.ok) return refused(one.code);
   const { ops } = start;

@@ -2,7 +2,7 @@
 // removed through the handle.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
-import { registerFileReferences } from "@civicsmith/kernel-record";
+import { registerFileReferences, registerFocusReader } from "@civicsmith/kernel-record";
 import { expunge, joinTransaction, type OwnerReadings, SAYS_NOTHING, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { correctRun, nameRun, registersRun } from "./acts.ts";
@@ -19,6 +19,10 @@ export const startRegisterList: typeof C.startRegisterList = (start) => {
   const held: object = state;
   const registered = registerFileReferences(start.record, D.NAMED_REGISTER, () => []);
   if (!registered.ok) return refuse("registration_refused", { package: "kernel/record", packageCode: registered.code });
+  // A register is the whole team's, whoever named it.
+  // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+  const focus = registerFocusReader(start.record, D.NAMED_REGISTER, () => accept([]));
+  if (!focus.ok) return refuse("registration_refused", { package: "kernel/record", packageCode: focus.code });
   /** Provides an op, its arguments read by its own parser, so that a package's call is held to what a request is. */
   const provide = <A, T extends JsonValue, K extends string, N extends Nature>(
     op: Op<A, T, K, N>,

@@ -268,10 +268,10 @@ export type CaptureStart = {
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what capture is given; registers with the record its mechanical operations, its checks, and who may open a
- *  limited document to the team and who may limit an open one, which is the member who holds it (`holdingOf`); provides
- *  every op below; and returns the handle, or refuses. It has no consumer: whatever is left to do of a document is done
- *  by the packages beneath it and above. Called once by the composition root, at startup, with the record's hold bound
+/** Takes what capture is given; registers with the record its mechanical operations, its checks, its focus reader, and who
+ *  may open a limited document to the team and who may limit an open one, which is the member who holds it
+ *  (`holdingOf`); provides every op below; and returns the handle, or refuses. It has no consumer: whatever is left to
+ *  do of a document is done by the packages beneath it and above. Called once by the composition root, at startup, with the record's hold bound
  *  with `INFORMATION`, after `startCapturedFiles` of `intake/captured-files` and `startAttestations`, and before the
  *  starts of `intake/gathering`, `intake/review` and `intake/withholding`, in that order. */
 export const startCapture: (

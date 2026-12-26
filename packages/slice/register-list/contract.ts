@@ -207,8 +207,9 @@ export type RegisterListStart = {
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what is given; provides every op below; and returns the handle, or refuses. Called once by the composition
- *  root, at startup, before `slice/registers`. It has no consumer: nothing here is done with nobody asking. */
+/** Takes what is given; registers its focus reader with the record; provides every op below; and returns the handle, or
+ *  refuses. Called once by the composition root, at startup, before `slice/registers`. It has no consumer: nothing here
+ *  is done with nobody asking. */
 export const startRegisterList: (
   start: RegisterListStart,
 ) => Outcome<
