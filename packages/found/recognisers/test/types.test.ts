@@ -22,6 +22,7 @@ import {
 import {
   calendarHtml,
   EMPTY,
+  EVERY_LEVEL,
   HELD,
   LK,
   PA,
@@ -498,12 +499,18 @@ test("the calendar's forward-looking connection reads the caller's time", () => 
 });
 
 test("the minutes-due date is the profile's practice counted by civil time: business days on the profile's own closures", () => {
-  const due = (date: string, v: View, now = "2026-12-20T12:00:00Z") =>
-    minutesDue(parse("meeting_calendar", calendarHtml([["7", "Harbor Commission", date]]), v), v, now);
+  const OAKLAND = { locator: "https://oakland.legistar.com/Calendar.aspx" };
+  const due = (
+    date: string,
+    v: View,
+    now = "2026-12-20T12:00:00Z",
+    body = "Harbor Commission",
+    from: Partial<ReadContext> = v === PA || v === EMPTY ? {} : OAKLAND,
+  ) => minutesDue(parse("meeting_calendar", calendarHtml([["7", body, date]]), v, from), v, now);
   const BUSINESS = {
     ...structuredClone(PORT_ALDER),
     id: "port-alder-business-test",
-    practice: { minutes_due_days: { value: 10, count: "business", basis: "TEST" } },
+    practice: { minutes_due_days: { value: 10, bodies: EVERY_LEVEL, count: "business", basis: "TEST" } },
     weekend: { days: ["sat", "sun"], citation: "Port Alder Code § 1-01", status: "researched", basis: "TEST" },
     holidays: [{ year: 2026, days: [{ date: "2026-03-09", name: "Harbor Day" }], status: "researched", basis: "TEST" }],
   };
@@ -527,6 +534,23 @@ test("the minutes-due date is the profile's practice counted by civil time: busi
     ["2026-10-27", "minutes_overdue"],
   );
   assert.equal(due("11/19/2026", HELD)?.expectedBy, "2026-12-07");
+  // which is the City's alone: of its bodies, by name or by the City's own calendar, and of no other's
+  const now = "2026-12-20T12:00:00Z";
+  for (const [body, from, expected] of [
+    ["Oakland City Council", {}, "2026-10-27"],
+    ["Life Enrichment Committee", OAKLAND, "2026-10-27"],
+    ["Life Enrichment Committee", {}, null],
+    ["Life Enrichment Committee", { locator: "https://alamedacounty.legistar.com/Calendar.aspx" }, null],
+    ["Alameda County", {}, null],
+    ["California State Controller's Office", OAKLAND, null],
+  ] as const) {
+    const told = due("10/13/2026", HELD, now, body, from);
+    assert.deepEqual(
+      [told?.expectedBy, told?.why],
+      [expected, expected === null ? "minutes_due_no_practice" : "minutes_overdue"],
+      body,
+    );
+  }
   const unnamed = structuredClone(HELD) as unknown as { practice: { minutes_due_days: { closures?: string } } };
   delete unnamed.practice.minutes_due_days.closures;
   assert.equal(due("10/13/2026", unnamed as unknown as View)?.expectedBy, null);

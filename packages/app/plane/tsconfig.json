@@ -149,7 +149,16 @@
       "path": "../../kernel/work"
     },
     {
+      "path": "../../slice/action"
+    },
+    {
+      "path": "../../slice/action-dates"
+    },
+    {
       "path": "../../slice/action-keeping"
+    },
+    {
+      "path": "../../slice/litigation-holds"
     },
     {
       "path": "../../slice/ai-accounts"

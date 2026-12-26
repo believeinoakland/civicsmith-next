@@ -616,6 +616,8 @@ export async function whole(
         understanding: () => [],
         aspirations: () => [],
         cures: () => [],
+        actions: () => [],
+        dates: () => [],
       },
       scheduler: value(bindSchedulerPackage(scheduler, NETWORK_PACKAGE)),
       publication,

@@ -187,7 +187,7 @@ const notesOf = (told: DueTold): Trace["notes"] => ("trace" in told && "notes" i
 /** The notes by which there are two readings, each giving a day: of the rule itself, or of the day of receipt. */
 const READINGS: readonly string[] = ["month_day_missing", "extension_start_open", "rule_amended_open", ...RECEIPTS];
 /** The notes by which the day may be any between the first and the last. */
-const RANGES: readonly string[] = ["start_may_be_later", "business_days_open"];
+const RANGES: readonly string[] = ["start_may_be_later", "business_days_open", "office_closures_open"];
 /** The day it is due, or, where that is left open, both days given for it, and why: one thing that can be read two ways
  *  gives one day or the other; several at once, or a count from something not known to the day, may give a day between
  *  the first and the last. */

@@ -332,8 +332,10 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         "republishes",
         "provenance_stated",
         "legislative",
+        "bodies",
         "basis",
       ]);
+      if (own(s, "bodies")) levelsOf(`${at}.bodies`, s.bodies);
       str(`${at}.origin`, s.origin);
       if (isStr(s.origin)) origins.add(s.origin);
       str(`${at}.name`, s.name);
@@ -615,7 +617,8 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         const m = p.practice.minutes_due_days;
         if (!isObj(m)) err("practice.minutes_due_days", "value_invalid");
         else {
-          fields("practice.minutes_due_days", m, ["value", "count", "closures", "confirm_by", "basis"]);
+          fields("practice.minutes_due_days", m, ["value", "bodies", "count", "closures", "confirm_by", "basis"]);
+          levelsOf("practice.minutes_due_days.bodies", m.bodies);
 
           if (
             own(m, "closures") &&
@@ -991,6 +994,10 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       if (own(c, "oversight") && typeof c.oversight !== "boolean") err(`${at}.oversight`, "value_invalid");
       basis(at, c);
     });
+  const isOffice = (v: Raw) =>
+    isObj(v) &&
+    Object.keys(v).every((k: Raw) => k === "role" || k === "body") &&
+    offices.has(`${v.role}\u0000${v.body}`);
   const kinds = new Set<Raw>();
   const tier23 = new Set<Raw>();
   const venueKinds = new Set<Raw>();
@@ -1144,7 +1151,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
           fields(`${at}.venue`, v, [
             ...(untold
               ? ["undetermined", "citation"]
-              : ["name", "how", "hours", "time_zone", "cutoff", "outages", "facts"]),
+              : ["name", "how", "office", "hours", "time_zone", "cutoff", "outages", "facts"]),
             "bodies",
             "receipt",
             "basis",
@@ -1156,6 +1163,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
             str(`${at}.venue.name`, v.name);
             if (!oneOf(venueHow, v.how)) err(`${at}.venue.how`, "value_invalid");
           }
+          if (own(v, "office") && !isOffice(v.office)) err(`${at}.venue.office`, "office_unknown");
           bodiesOf(`${at}.venue`, v, k.kind);
           if (own(v, "hours")) hours(`${at}.venue.hours`, v.hours);
           if (own(v, "time_zone")) zone(`${at}.venue.time_zone`, v.time_zone);
@@ -1259,6 +1267,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         "tolling",
         "start_delay",
         "observed",
+        "office_closures",
         "applies_on",
         "due_at",
         "owed_by",
@@ -1293,13 +1302,7 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
       if (!oneOf(periodStarts, d.starts)) err(`${at}.starts`, "anchor_unknown");
 
       if (d.starts === "third_party") {
-        const st = d.starter;
-        if (
-          !isObj(st) ||
-          Object.keys(st).some((k: Raw) => k !== "role" && k !== "body") ||
-          !offices.has(`${st.role}\u0000${st.body}`)
-        )
-          err(`${at}.starter`, "anchor_unknown");
+        if (!isOffice(d.starter)) err(`${at}.starter`, "anchor_unknown");
       } else if (own(d, "starter")) err(`${at}.starter`, "value_invalid");
 
       if (own(d, "owed_by") && !oneOf(dutyHolders, d.owed_by)) err(`${at}.owed_by`, "value_invalid");
@@ -1373,6 +1376,28 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
           } else if (its && its.length > 1) err(`${at}.observed.bodies`, "value_invalid");
           statusBasis(`${at}.observed`, o, true);
         }
+      }
+
+      // An office's own closed days move a last day, so there must be one that rolls, and each level has one list.
+      if (own(d, "office_closures")) {
+        const oa = `${at}.office_closures`;
+        const its: Raw[] | null = Array.isArray(d.bodies) ? d.bodies : null;
+        const told = new Set<Raw>();
+        if (d.roll !== true) err(oa, "value_invalid");
+        list(oa, d.office_closures).forEach((o: Raw, j: Raw) => {
+          const ea = `${oa}[${j}]`;
+          if (!entry(ea, o)) return;
+          fields(ea, o, ["bodies", "closures", "citation", "status", "confirm_by", "basis"]);
+          levelsOf(`${ea}.bodies`, o.bodies);
+          if (Array.isArray(o.bodies))
+            for (const level of o.bodies) {
+              if (told.has(level) || (its && !its.includes(level))) err(`${ea}.bodies`, "value_invalid");
+              told.add(level);
+            }
+          if (!closureLists.has(o.closures)) err(`${ea}.closures`, "closures_unknown");
+          str(`${ea}.citation`, o.citation);
+          statusBasis(ea, o, true);
+        });
       }
 
       if (
@@ -1492,11 +1517,36 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
 
   if (own(p, "fiscal_year")) {
     const seen = new Set<Raw>();
+    const levels = new Set<Raw>();
+    const issuers = new Set<Raw>(
+      (Array.isArray(p.standard_sources) ? p.standard_sources : []).filter(isObj).map((s: Raw) => s.issuer),
+    );
+    // Each level's year is given once: by an entry of its own, or by the one for every body that no other names.
+    const holds = (path: Raw, level: Raw) => {
+      if (levels.has(level)) err(path, "fiscal_year_invalid");
+      levels.add(level);
+    };
     list("fiscal_year", p.fiscal_year).forEach((f: Raw, i: Raw) => {
       const at = `fiscal_year[${i}]`;
       if (!entry(at, f)) return;
-      fields(at, f, ["body", "start", "named_by", "label", "status", "basis"]);
-      if (f.body !== "*" && !bodies.has(f.body)) err(`${at}.body`, "fiscal_year_invalid");
+      fields(at, f, [
+        own(f, "level") && !own(f, "body") ? "level" : "body",
+        ...(f.body === "*" ? ["bodies"] : []),
+        "start",
+        "named_by",
+        "label",
+        "status",
+        "basis",
+      ]);
+      if (f.body === "*") {
+        levelsOf(`${at}.bodies`, f.bodies);
+        if (Array.isArray(f.bodies)) for (const level of new Set(f.bodies)) holds(`${at}.bodies`, level);
+      }
+      if (own(f, "level") && !own(f, "body")) {
+        if (!oneOf(bodyLevels, f.level)) err(`${at}.level`, "level_unknown");
+        else holds(`${at}.level`, f.level);
+      } else if (f.body !== "*" && !bodies.has(f.body) && !issuers.has(f.body))
+        err(`${at}.body`, "fiscal_year_invalid");
       else if (seen.has(f.body)) err(`${at}.body`, "fiscal_year_invalid");
       else seen.add(f.body);
       if (!isMonthDay(f.start)) err(`${at}.start`, "fiscal_year_invalid");

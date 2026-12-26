@@ -720,7 +720,7 @@ export const portEllery: Profile = {
     ],
   },
 
-  practice: { minutes_due_days: { value: 30, count: "calendar", closures: "town", basis: "TEST" } },
+  practice: { minutes_due_days: { value: 30, bodies: ["city"], count: "calendar", closures: "town", basis: "TEST" } },
   locale: { value: "en-GB", basis: "TEST" },
   language: { value: "en", basis: "TEST" },
   // A word its documents print that the shared list does not hold.
@@ -912,6 +912,7 @@ export const portEllery: Profile = {
       venue: {
         name: "the Town Clerk's office",
         how: "email",
+        office: { role: "Town Clerk", body: "City of Port Ellery" },
         bodies: ["city"],
         basis: "TEST",
         cutoff: { time: "16:30", set_by: "law", citation: "Test Stat. § 1.105", status: "ruled", basis: "TEST" },
@@ -958,6 +959,7 @@ export const portEllery: Profile = {
       venue: {
         name: "the Selectboard",
         how: "in_person",
+        office: { role: "Selectboard", body: "Port Ellery Selectboard" },
         basis: "TEST",
 
         facts: [
@@ -1258,7 +1260,15 @@ export const portEllery: Profile = {
     },
   ],
   fiscal_year: [
-    { body: "*", start: "04-01", named_by: "start", label: "FY{start}-{end2}", status: "researched", basis: "TEST" },
+    {
+      body: "*",
+      bodies: ["federal", "state", "county", "city", "district"],
+      start: "04-01",
+      named_by: "start",
+      label: "FY{start}-{end2}",
+      status: "researched",
+      basis: "TEST",
+    },
     {
       body: "Port Ellery Harbour District",
       start: "10-01",

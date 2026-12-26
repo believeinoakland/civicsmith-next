@@ -1786,6 +1786,14 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **919** [The feed of determinations tells what each rests on, as of each change](rulings/919.md). 26 December, a session, under Bob's delegation
 - **920** [A request waits on the closed days of the office that receives it, and an office's own rule doesn't move the law's date](rulings/920.md). 26 December, a session, under Bob's delegation; (2) is Bob's too
 - **921** [A kept text stays kept in the other copies of an expunged document's file](rulings/921.md). 26 December, a session, under Bob's delegation
+- **922** [A name never tells whose an office is](rulings/922.md). 26 December, a session, under Bob's delegation
+- **923** [What members do with an action](rulings/923.md). 26 December, a session, under Bob's delegation
+- **924** [How litigation holds are kept](rulings/924.md). 26 December, a session, under Bob's delegation
+- **925** [After an expunging no plain digest of the content stays, neither as a mark nor as a key](rulings/925.md). 26 December, Arch #16, under Bob's delegation
+- **926** [How the dates of an action are kept, and what is proposed for it](rulings/926.md). 26 December, a session, under Bob's delegation
+- **927** [Minutes, fiscal years and closed offices go by the body they are of](rulings/927.md). 26 December, a session, under Bob's delegation
+- **928** [Which links a call may see is answered for links taken back too](rulings/928.md). 26 December, a session, under Bob's delegation
+- **929** [A profile says which of its offices a kind of action is brought to](rulings/929.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
