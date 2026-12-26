@@ -1,4 +1,4 @@
-flb2-h5: done and committed on claude/sm-b2-h5 (worktree /home/user/sm-b2-h5), not pushed. The branch starts from 12e4aae55; origin/main has moved since (918, 920), and nothing in it touches slice/determinations.
+flb2-h5: done and committed on claude/sm-b2-h5 (worktree /home/user/sm-b2-h5), not pushed: a580bcd30 is the work, 23f22351c merges origin/main, which had changed this package meanwhile (915, claude/sm-22-v). It merged without a conflict.
 
 WHAT WAS DONE (slice/determinations alone; edge/words needs nothing, the new field is no code)
 - Every change of the feed tells `restsOnUnpublished: boolean | null`: whether the determination rests, from then on, on a held finding not yet published. `tell` (src/feed.ts) works it out in the change's own transaction, as `rests` reads at that instant.
@@ -12,20 +12,19 @@ WHAT WAS DONE (slice/determinations alone; edge/words needs nothing, the new fie
 
 TESTS
 - One new case in test/workers/told.cases.ts: held, looked at on a published finding, on a held one again, out and looked at before the round, superseded while held, out by a round. It begins with a row written under the table's earlier shape (h6t7f0 asks that of a migration).
-- `pnpm check packages/slice/determinations`: passed. The first run failed on one type error of mine in src/determining.ts, mended. biome: clean.
+- `pnpm check packages/slice/determinations`: passed, before the merge of main and again after it. The first run failed on one type error of mine in src/determining.ts, mended. biome: clean.
 - slice/success-records and app/plane typecheck; their tests were not run (ci does).
 
 CONTRACT CHANGES
 - `DeterminationsChanged`: the new field; `republished` "told of a superseded one too"; the warning to judge sight first.
 - `merged --dry-run`: users edge/words and slice/success-records; one notice would be raised, to slice/escalation. Its "Must act" says what `movedAfter` reads and that `stoodBetween` and `happenedTo` go.
 - Read for the others: slice/success-records gains `republished` of a superseded determination that a carried cure is of, which is right; app/plane reads the cures linked and ended alone.
-- contract.ts is 90,626 bytes (was 90,168). The package's CLAUDE.md says nothing is added past 90,000 without as much taken out; I took nothing out, since the task says to keep the other items' words. The canon's limit is 100,000.
+- contract.ts is 90,915 bytes with main merged; this unit added 458. The package's CLAUDE.md says nothing is added past 90,000 without as much taken out; I took nothing out, since the task says to keep the other items' words. The canon's limit is 100,000.
 
 NOTICES
 - Taken: nn54fvwh1, npddn0jnw. The second wasn't named in the task; it is the case the task describes (published later without an act), on the same item.
 - Left open on this package, none of them touched:
   - nn1h913mj (Stirred): the next unit's.
-  - n21zcw8gs (notes on rows against a kept text): waits on an item claude/sm-22-s brings to substrate/norms.
   - njyba7fef (fgqh1e, mark a norm that changed though the determination holds): asks for new contract and code, beside nn1h913mj.
   - nmv8bna9w (cyhzyr), n9xwqhfc7 (nh6ewp), nb2wezbkq (5cajqx): from their before and after they seem to ask nothing of this package, but I didn't check each cited site. Whoever lands this must settle them or have them settled: item 440 bars a merge while a notice that asks something of the code is open on the package.
 

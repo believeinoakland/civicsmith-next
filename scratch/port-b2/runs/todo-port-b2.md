@@ -45,3 +45,4 @@
 - 921 (M) auto-merge, merged.sh runs. V merged. small-kept: worktree made; START when a worker ends (then small-y2 after small-h5)
 - X STANDS at ca9b404f6, told Arch #16. 921 merged. small-kept started 19:05. Proposed: small unit for find/contradiction/contradiction-acts (referencesIn asks keptFrom) after small-kept. small-y2 after small-h5 (merge/base on its branch).
 - Arch #16 agreed: small unit find/contradiction/contradiction-acts after small-kept; if no room in a contract: write Arch BEFORE drawing a cut
+- 19:04 nesz30c95 is PORT #23's: dropped, not started. n81025sf8 (small-j5) right after small-r5, on sm-b2-r5
