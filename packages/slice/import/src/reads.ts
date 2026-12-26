@@ -17,7 +17,6 @@ import {
 import type * as C from "../contract.ts";
 import { acceptanceRead, acceptedBy, lastAccepted, standingAccepted } from "./acceptances.ts";
 import { citedAt, seenAs } from "./accepting.ts";
-import { isChecking } from "./bringings.ts";
 import { Eyes, flagsNow } from "./flags.ts";
 import {
   type Edition,
@@ -27,13 +26,14 @@ import {
   type Imported,
   importAsked,
   importedOf,
+  isChecking,
   refOf,
 } from "./held.ts";
 import { drawn } from "./ids.ts";
 import { type Answer, accept, refuse } from "./outcome.ts";
 import { batches, orderAfter, pageOf, placed } from "./positions.ts";
 import { actRefused, ImportState } from "./state.ts";
-import { ACCEPTED, DONE, WATCHER } from "./tables.ts";
+import { ACCEPTED, DONE } from "./tables.ts";
 import { keepDone, ofEdition } from "./telling.ts";
 import { keepWords, wordsOfAct } from "./texts.ts";
 import { json, limitOf, numberOrNull, reasonKept, textOrNull } from "./values.ts";
@@ -78,7 +78,7 @@ async function caseShown(eyes: Eyes, held: Imported): Promise<C.ImportedCase> {
     newest: newest === undefined ? null : listed(state, newest, await eyes.flags(newest.id)),
     editions: editions.length,
     expunged,
-    watched: state.has(sql`SELECT 1 AS watched FROM ${WATCHER} WHERE imported = ${imported} LIMIT 1`),
+    watched: state.arrivals?.watched(imported) ?? false,
     disagreesWith,
   };
 }

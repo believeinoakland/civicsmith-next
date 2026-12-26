@@ -7,10 +7,9 @@ import * as contract from "../contract.ts";
 const { tables } = contract.IMPORT_PACKAGE;
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-test("what is under way never leaves, and every table that travels has a reading", () => {
+test("the secret of positions never leaves, and every table that travels has a reading", () => {
   const travels = tables.filter(({ exportClass }) => exportClass !== "never").map(({ name }) => String(name));
-  for (const table of ["bringing", "given", "given_piece", "coming", "docket", "secret"])
-    assert.ok(!travels.includes(table), table);
+  for (const table of ["secret"]) assert.ok(!travels.includes(table), table);
   const { tables: readings } = contract.IMPORT_READINGS;
   assert.deepEqual(Object.keys(readings).sort(), travels.sort());
 });
@@ -39,7 +38,7 @@ test("every act is a member's at the rung its contract states, and the assistant
       .filter(({ weight }) => weight?.rung === rung)
       .map(({ name }) => String(name))
       .sort();
-  assert.deepEqual(at("terminal"), ["expunge_docket_entry", "expunge_imported"]);
+  assert.deepEqual(at("terminal"), ["expunge_imported"]);
   assert.deepEqual(at("reasoned"), [
     "accept_imported",
     "clear_flag",
@@ -53,6 +52,6 @@ test("every act is a member's at the rung its contract states, and the assistant
       .filter(({ weight }) => weight?.neverUndone)
       .map(({ name }) => String(name))
       .sort(),
-    ["expunge_docket_entry", "expunge_imported"],
+    ["expunge_imported"],
   );
 });

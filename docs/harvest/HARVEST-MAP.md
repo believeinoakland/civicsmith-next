@@ -1692,6 +1692,11 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **825** [How following's family lands, and what a followed portal lists](rulings/825.md). 26 December, a session, under Bob's delegation
 - **826** [A conflict, its two sides and how it stands are kept apart from the acts on it](rulings/826.md). 26 December, a session, under Bob's delegation
 - **827** [An imported case is kept by one package, and what went from it stays gone while more comes](rulings/827.md). 26 December, a session, under Bob's delegation
+- **828** [How the contracts of waves 11 to 14 stand in their places before any code](rulings/828.md). 26 December, a session, under Bob's delegation
+- **829** [An act that is for good only on this object, and a word asked only once it is needed](rulings/829.md). 26 December, a session, under Bob's delegation
+- **830** [What a team writes on an imported case goes with the case, and what brings a case in stands above what a team makes of it](rulings/830.md). 26 December, a session, under Bob's delegation
+- **831** [What a source says of a figure is quoted without a telephone number or a street address, and how settled a figure is goes out with every rendering of money](rulings/831.md). 26 December, a session, under Bob's delegation
+- **832** [A question can be marked and flagged, by a reader of `slice/question-reading`](rulings/832.md). 26 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

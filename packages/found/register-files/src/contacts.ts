@@ -1,19 +1,19 @@
 // Street addresses and telephone numbers taken out of a register's rows, and what is kept of an address in its place.
 
 import {
+  ADDRESS_LEFT_OUT,
   type AddressGiven,
   type AreaRead,
   type AreaUntold,
+  contactCutter,
   contactFinder,
   type Locality,
   localityReader,
+  PHONE_LEFT_OUT,
   type View,
 } from "@civicsmith/found-jurisdictions";
 import type { AddressKept, AddressSaid, CellCut, ColumnCut, RowCutter } from "../contract.ts";
 import { isRecord } from "./headings.ts";
-
-export const PHONE_LEFT_OUT = "[telephone number left out]";
-export const ADDRESS_LEFT_OUT = "[street address left out]";
 
 const UNTOLD = "undetermined";
 const BETWEEN = "; ";
@@ -82,6 +82,7 @@ const BEGINS = /^[\s,;.]+/;
 
 export function rowCutter(view: View, columns: readonly ColumnCut[]): RowCutter {
   const find = contactFinder(view);
+  const cutter = contactCutter(view);
   const localityOf = localityReader(view);
   const regions = regionsOf(view);
   const postalOf = (written: string): string | null =>
@@ -137,23 +138,14 @@ export function rowCutter(view: View, columns: readonly ColumnCut[]): RowCutter 
   };
 
   const wordsCut = (cell: string, around: Around): CellCut => {
-    let written = cell;
-    // What is left after one is taken out could read as another.
-    for (let places = find.in(written); places.length > 0; places = find.in(written)) {
-      const [first] = places;
-      if (written === cell && places.length === 1 && first?.is === "street_address") {
-        const isFirst = cell.slice(0, first.from).trim() === "";
-        if (isFirst && isOnlyWhere(cell.slice(first.to), localityOf({ whole: cell }).town))
-          return addressCut(cell, around);
-      }
-      let left = "";
-      let at = 0;
-      for (const { is, from, to } of places) {
-        left += `${written.slice(at, from)}${is === "phone" ? PHONE_LEFT_OUT : ADDRESS_LEFT_OUT}`;
-        at = to;
-      }
-      written = left + written.slice(at);
+    const places = find.in(cell);
+    const [first] = places;
+    if (places.length === 1 && first?.is === "street_address") {
+      const isFirst = cell.slice(0, first.from).trim() === "";
+      if (isFirst && isOnlyWhere(cell.slice(first.to), localityOf({ whole: cell }).town))
+        return addressCut(cell, around);
     }
+    let written = places.length === 0 ? cell : cutter.cut(cell);
     // Of a cell that held a number and nothing else, no blanks are kept.
     if (written.trim() === PHONE_LEFT_OUT) written = PHONE_LEFT_OUT;
     return { written, stated: written, address: null, emptied: written !== cell };

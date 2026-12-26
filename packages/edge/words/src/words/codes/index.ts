@@ -98,6 +98,7 @@ import { recordDeclared } from "./kernel-record-declared.ts";
 import { store, storeUnmet } from "./kernel-store.ts";
 import { work } from "./kernel-work.ts";
 import { action } from "./slice-action.ts";
+import { actionDates } from "./slice-action-dates.ts";
 import {
   aiAccounts,
   aiAccountsAccountLimitPer,
@@ -160,13 +161,16 @@ import {
   imported,
   importedAcceptance,
   importedAcceptanceGiven,
-  importedBringing,
-  importedBringingFailure,
-  importedBringingWaits,
-  importedDocketWatchWhy,
   importedExpungedPlaceAt,
   importedImportActDid,
 } from "./slice-import.ts";
+import {
+  importArrivals,
+  importArrivalsBringing,
+  importArrivalsBringingFailure,
+  importArrivalsBringingWaits,
+  importArrivalsDocketWatchWhy,
+} from "./slice-import-arrivals.ts";
 import {
   importKeeping,
   importKeepingBringInto,
@@ -324,6 +328,7 @@ export const VOCABULARIES = {
   store,
   work,
   action,
+  "action-dates": actionDates,
   "ai-catalog": aiCatalog,
   "ai-catalog.check-answer.met": aiCatalogCheckAnswerMet,
   "ai-catalog.not-offered.by": aiCatalogNotOfferedBy,
@@ -380,6 +385,11 @@ export const VOCABULARIES = {
   guides,
   "guides.shared-for": guidesSharedFor,
   "guides.guide-act.did": guidesGuideActDid,
+  "import-arrivals": importArrivals,
+  "import-arrivals.bringing": importArrivalsBringing,
+  "import-arrivals.bringing-waits.why": importArrivalsBringingWaits,
+  "import-arrivals.bringing-failure": importArrivalsBringingFailure,
+  "import-arrivals.docket-watch.why": importArrivalsDocketWatchWhy,
   "import-keeping": importKeeping,
   "import-keeping.finding-mark": importKeepingFindingMark,
   "import-keeping.edition-unplaced": importKeepingUnplaced,
@@ -388,13 +398,9 @@ export const VOCABULARIES = {
   "import-keeping.imported-material.held": importKeepingMaterialHeld,
   "import-lens": importLens,
   import: imported,
-  "import.bringing": importedBringing,
-  "import.bringing-waits.why": importedBringingWaits,
-  "import.bringing-failure": importedBringingFailure,
   "import.acceptance.stands": importedAcceptance,
   "import.acceptance-given": importedAcceptanceGiven,
   "import.import-act.did": importedImportActDid,
-  "import.docket-watch.why": importedDocketWatchWhy,
   "import.expunged-place.at": importedExpungedPlaceAt,
   inquiry,
   "question-keeping": questionKeeping,

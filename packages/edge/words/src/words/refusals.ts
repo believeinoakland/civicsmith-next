@@ -1014,6 +1014,10 @@ export const REFUSALS = {
     "The date rests on a law that isn't named, or isn't among the action's laws.",
     "Add the law to the action first.",
   ],
+  day_not_of_law: [
+    "Your team doesn't hold what is named here as a law or an order.",
+    "Name a law or an order, or say that the day comes from a commitment, a report or a contract.",
+  ],
   hold_not_found: ["There is no such hold on anything you can see.", "Go back to the list of holds."],
   pressure_unknown: ["There is no such pressure recorded that you can see.", "Go back to the list."],
   stage_refused: [
@@ -3225,6 +3229,13 @@ export const OWNERS_REFUSALS = {
     nothing_there: ["There is nothing at that place that you can see.", "Reload the page to see what is there."],
     text_malformed: REASON_TEXT_MALFORMED,
   },
+  "import-arrivals": {
+    nothing_there: [
+      "There is nothing of that entry here: neither what it says nor a reason listed for it.",
+      "Look at the docket as it was read to see its entries.",
+    ],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   "import-lens": {
     text_malformed: REASON_TEXT_MALFORMED,
   },
@@ -3378,6 +3389,7 @@ export const OWNERS_REFUSALS = {
   following: OwnRefusals<typeof Following>;
   gathering: OwnRefusals<typeof Gathering>;
   import: OwnRefusals<typeof Import>;
+  "import-arrivals": OwnRefusals<typeof ImportArrivals>;
   "import-lens": OwnRefusals<typeof ImportLens>;
   inquiry: OwnRefusals<typeof Inquiry>;
   "interest-checks": OwnRefusals<typeof InterestChecks>;

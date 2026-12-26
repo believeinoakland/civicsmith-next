@@ -429,7 +429,7 @@ export const COVER_MARK: "▮▮▮" = COVER_MARKImpl;
  *  alone is covered. `by_order`: a court order that stands withholds the text. `not_shown`: the sentence cites
  *  something that may not be shown now, or of which that can't be told, and no more is said. The last two cover the
  *  text whole. A member rewords it, takes the cite out, or writes `offices`. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:fef1ad — The outside reviewer
 export type WordsCovered = {
@@ -1068,8 +1068,8 @@ export type ComposeRefused = "not_composed" | "composed_too_large";
  *    the checks a preparation runs and in their own codes, all of them and not the first alone. It writes nothing. It
  *    holds to what that member may see, and shows only what a published case might: a source as the public may be shown
  *    them, nothing limited to projects this one is not among, and nothing a court order withholds; and of what it
- *    quotes every telephone number and home address is covered, as in the copies a case carries, but an address that a
- *    member left visible and said why. Where nobody has looked, each is covered that is found by its form.
+ *    quotes every telephone number and home address is covered, as in the copies a case carries, but one that a member
+ *    said is no person's. Where nobody has looked, each is covered that is found by its form.
  *  - `stands` takes what a composed copy rested on, and answers whether all of it may still be shown so, to a reader
  *    outside the team too: nothing of it removed, destroyed or taken out of use since, limited to projects this one is
  *    not among, named by a court order, or of a source who withdrew; and no words it quotes covered since, read
@@ -1087,7 +1087,7 @@ export type ComposeRefused = "not_composed" | "composed_too_large";
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:fef1ad — The outside reviewer
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
