@@ -12,3 +12,19 @@
 - Port B #1 (session_018BhcegKj1EgVTmKtMV5wac) has E, G (g1,g2), H: start none, never write to it; worktrees removed.
 - n5fpf425m (slice/watches, a comment) goes with litigation-holds: say-w14-holds-join.txt is its SAY.
 - nbcrska5v, nept3kvbn closed by 834: links only, the code (834) was written after the fold; m5zjpn is aspirations' now.
+- 868 (determinations) auto-merges, merged.sh runs; closes 10. Next in line: success-records with claude/sm-22-b. 15 new flaw notices of 14:32-14:43 on what an expunged document leaves (raised by unit F): need units; see `canon notices` when F ends.
+- 868 failed ci on formatting alone (Biome killed here for memory); mended, merged.sh again.
+- A done: 870 auto-merges, merged.sh runs. A worker plans units i, j, ... for the flaws raised today (small-p22-2-build.py).
+- STARTED check-w12-projects (halves), ddfc1667f.
+- C: 871 open, closes nqry8tjqm,nh3fz228s; a worker mends nzga4vztz (slice/network) in it and reads e254eb1de; then merged.sh 871. nmk948zbq stays open (second half: what substrate/contracts keeps of an expunged document) -> the units of small-p22-2.
+- 870 (A) MERGED.
+- 868 MERGED, 10 closed. Arch told of 868, 870.
+- UNITS I TO M (small-p22-2-build.py, 26 December; what an expunged document leaves behind). Two landings only, I and M, since each reruns all that stands above. Nothing before the first installation waits for them.
+  - I: closes none; kernel/passages `whenExpunged`, kernel/record and record-forms (`expungeHistory` for the scheduler, after a document's expunging), substrate/time uses it. Waits for claude/sm-22-f on main; best right after H (same file, src/expunge.ts of kernel/record).
+  - J: nnkv475yw, nh6ngtmtb, nr991nqsq, n3bnaecag, nyf25jxyw, nbpt7z43f; substrate/entities, organisations, people, ties, money. Waits for I. No landing of its own.
+  - K: nk29qkpb8, nm0cjpkhb, n6x6sw42v, second half of nmk948zbq; substrate/norms, norm-binding, judgments, contracts. Waits for I, 871 and success-records with B. No landing of its own.
+  - L: naaxp5a7b, na311530b, n8zddmx2v, npgyc4c6c; substrate/calendar, money-sums, obligations, ui/subjects. Waits for I. No landing of its own.
+  - M: n3j4w5ps3, n0yvv2abf; substrate/datasets, analysis, slice/determinations (comments and a case for n3bnaecag), app/plane (the consumers of entities and contracts). Waits for J, K, L checked, and success-records; merges the three in and lands all, closing every notice of J to M.
+  - N: nqc19yxcy; slice/public-docket, slice/docket-signing. Waits for claude/sm-22-e on main. Lands by itself; same packages as Port B's E.
+- F: 873 auto-merges, merged.sh runs, closes ntw3924qd.
+- 868 = item 866, 870 = item 867. Unit i = naaxp5a7b + na311530b (substrate/calendar), first. A cure in slice/network weekly list (868 point 5): the worker on 871 reads it.

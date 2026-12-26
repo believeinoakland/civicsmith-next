@@ -1,17 +1,30 @@
-WAITS: for a fresh worker, to join slice/case-checks to the rest; the package itself is whole (left.md says what is left, by its numbers).
+slice/case-checks is whole, joined to app/plane and edge/words, tested and pushed: branch claude/w13-case-checks. It waits for no branch; next is the blind check, then the landing.
 
-Done, all parts: composing, both slots, the table of checks, `judgeCase`, notices and acknowledgments (parts 1 to 3); in part 4 `whatMoved`, `judgeCaseNow`, `seenOfCase`, `caseStates`, the composer's `stands`, `sees` and `mayShow`, late disclosures, `caseWasPublished`, `tellOutcomes`, `expungeFromChecks` with its feed, `acknowledgedAfter`, the readings and the rebuild. Nothing in contract.ts is declared any more. Branch claude/w13-case-checks, pushed.
+Done, all parts: composing with both slots; the one table of checks, `judgeCase`, the notices and the acknowledgments; `whatMoved`, `judgeCaseNow`, `seenOfCase`, `caseStates`; the composer of a review copy; late disclosures; what follows a publication; expunging, the feeds, the rebuild. No item is declared any more.
+In this part: origin/main (to 866) merged in, no other branch. app/plane starts the package after review copies, network, docket signing and case evidence, fills both slots with a stand-in that has nothing and that nothing moved, and has its package, readings and rebuild in own.ts. edge/words has both acts, `not_asked_again`, and four vocabularies (`case-checks`, `.cause`, `.want`, `.notice`); `foreseen: false` is the sentence `screen.case.not-foreseen`. The register family, the docket's signing and the imports of tools/world-stances are started from their new places.
 
-Tests: all nine files of the package pass, each run alone; type-checks and biome are clean; the key list is what the canon says. `pnpm check` was not run: it comes with the joining. No test shows late disclosures, an acknowledgment in a copy put back, or the causes `acceptance_lapsed`, `register_changed`, `calculation_changed` and `source_lapsed` as a feed tells them.
+Contract changes in this part, with users (page: "Must act", none for all):
+- `CaseFault`: `unmade`; and `order` is `by`, as main already had it (the branch had called it `entry`: slice/case-preparation and slice/case-signing name neither).
+- `CaseMoved`: `expunged`. `CHECKED`, `MoveTold`, `MovedCause`: a comment's words or a reader's name that went is `material_removed`, told by `now`.
+- slice/review-copies, a package this task does not name, for n9fr7r48z alone: new `saidExpunged`; `StatementFacts.read` names the reader's grant. Nothing else answers at once whether a comment's words went.
+Before: `CaseNotice` `calculation_inputs_moved`; `CaseChecksStart` `whole`, `docketSigning`, `provenance`, `text`; `sees` in both slots; `OutwardActsReader` `{ action, act }`; slice/case-evidence `CaseReach.contributions[].attests`, `ConfirmedHere.earlier`. contract.ts is 91,688 bytes (decided: whole).
+claude/w13-case-preparation and claude/six-case-signing take up `unmade` and `expunged` in place of what they do meanwhile.
 
-Left: merging claude/w10-docket-family and origin/main in; app/plane; edge/words; the three packages by `pnpm check`; `canon merged --dry-run`.
+Mended in this part: no draft written by its own acts had a text (n0txc87x1); a row of a register is pinned by its id, so `register_changed` is told by the feed; a calculation by a workbook is stated.
 
-Contract changes, with users: `CaseChecksStart` takes `whole` (nobody starts it yet); `OutwardActsForCases` and `DeterminationsForCases` have `sees` (slice/action-dates, slice/success-records: no code yet); `CaseNotice` `calculation_inputs_moved` (edge/words, this pull request); earlier `CaseFault.entry`, `CaseChecksStart` `docketSigning`, `provenance`, `text`, `OutwardActsReader` `{ action, act }`, and in slice/case-evidence `CaseReach.contributions[].attests`, `ConfirmedHere.earlier` (none must act). contract.ts is 91,137 bytes.
+Notices this pull request closes: n94ktr9yw, njt9s1e25, nh7s4k1g3, n6538aa8d, nrqwadcb6, nq3g8n7s6, nf6xb9f2p, n1psj4xka, npg7vb2t8, nxvmjcb0z (whole now: main gives a file no address once it is gone), n0txc87x1, n2w78vzyw, n9fr7r48z, n7n0bjs54, ng67xycf6. n457ejwd5 asks nothing more here and stays with slice/case-preparation.
 
-Mended in this half: a case with a document it can't state threw while the published record was asked (judge.ts); a copy quoted a home address from a document nobody had looked through; no acknowledgment could have stood in a team's copy put back.
+Tests: @@TESTS@@
+New: a comment and a row removed for good, with a draft written through its own act; a check that can't be made; a workbook's calculation; late disclosures of a case published as composed; an acknowledgment once the secrets are gone, as in a copy put back, with the feed going on.
+Not tried by a test: `sees` and `mayShow` of a calculation, an event, a look and a lens; the causes `acceptance_lapsed`, `calculation_changed` and `source_lapsed` as a feed tells them; a late issue or gap of another team's work; a workbook that is bound, or that an engine recomputed.
 
-Notices met: n94ktr9yw, njt9s1e25, nh7s4k1g3, n6538aa8d, nrqwadcb6, nq3g8n7s6, nf6xb9f2p, n1psj4xka, npg7vb2t8; nxvmjcb0z but for what slice/registers owes. Raised: nsq30m5nw, n5xgwc82b, one on `RowExtract` of slice/registers (it tells no row id, so any move in a register is `untold` for a case that states a row); added to nz270fskv.
+Decided in this part, with tradeoffs (all on docs/engineering/slices/port/owed/w13-case-checks.md, with those of the other parts):
+- A workbook's calculation needs a recompute that somebody asked for; without one it is unread. Tradeoff: an engine that came since isn't asked by itself.
+- A workbook that travels whole is stated as one file with nothing to clean; one with something covered makes its calculation unread. Tradeoff: the finding rests on another copy or on a recipe.
+- `expunged` is true too where a register tells that a file lost its address, which file it doesn't say. Tradeoff: a void case's text is held back where it needn't be.
+- Words expunged in an outward act, a determination or an outcome are told by the slots as moved alone: the case is void, `expunged` stays false.
 
-Decisions, each with its tradeoff, are in docs/engineering/slices/port/owed/w13-case-checks.md, "Decided". Those of part 4: a movement is told as a fault though it was changed back; what the feeds can't settle is `untold`; an origin mark that can never be told is dealt with once judged; an acknowledgment is kept under a word of its own; a reader outside is told nothing of a document whose giver may not be named, nor of what rests on an occurrence; late disclosures answer `null` where any part can't be told.
-
+For the checkers: H1 also reads whole `git diff 0cdfbf774..5e59ae48f` and `git diff 5e59ae48f -- packages/slice/case-evidence`, and judges the page's decision on shared origins over an occurrence. packages/slice/review-copies is read by one of them too.
+For the lander: `canon merged --dry-run` raises no notice. `canon notices --below` names flaws on packages beneath that have their own jobs (n0cd7hk4d and nehfdky7q, unit B, among them).
+Owed by others: on the page (`againstOffice`, the words of a tie, a connection derived by obligations or contradiction, how deep conflicts reach).
 For Bob: nothing.

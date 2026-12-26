@@ -13,3 +13,5 @@ Time: a slow command is made to finish sooner where that costs nothing in what i
 
 **Scratch files:** keep every temporary file in this unit's own scratch folder, never straight under /tmp, where units meet; and delete nothing that you didn't make.
 
+
+(Port #22, 26 December 2026:) **Biome.** This machine runs short of memory, and Biome is killed then ("Killed", exit 137, no output): that has shown nothing. Before you push, `pnpm exec biome check --write` on the files your branch changed has to have ended by itself, else `ci` fails on formatting. "storage operation exceeded timeout" under load is the load: run that file again alone, through `pnpm check` where the whole package can go so.

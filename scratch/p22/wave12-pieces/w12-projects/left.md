@@ -1,9 +1,9 @@
 # w12-projects: written, merged with main; for its blind check (26 December, Port #22)
 
-Branch claude/w12-projects, pushed. In it since c45df1b5: the merge of main with 847, 850, 853, 859 and 860 (d98a6ed9e); 5ef9a0d05, an amount outside a need's bounds and the two cases that waited for main; and COMMIT4B, step 4b, **which the blind check reads too**: `NotBrought.stayed` (flaw `n7frxafb7`), in slice/project-stances (`contract.ts`, `src/joined.ts`), slice/project-journal (`contract.ts`, `src/bringing.ts`), slice/projects (`startFrom`, `src/begin.ts`) and edge/words. The unit's page (docs/engineering/slices/port/owed/w12-projects.md) is up to date.
+Branch claude/w12-projects, pushed. In it since c45df1b5: the merge of main with 847, 850, 853, 859 and 860 (d98a6ed9e); 5ef9a0d05, an amount outside a need's bounds and the two cases that waited for main; and ddfc1667f, step 4b, **which the blind check reads too**: `NotBrought.stayed` (flaw `n7frxafb7`), in slice/project-stances (`contract.ts`, `src/joined.ts`), slice/project-journal (`contract.ts`, `src/bringing.ts`), slice/projects (`startFrom`, `src/begin.ts`) and edge/words. The unit's page (docs/engineering/slices/port/owed/w12-projects.md) is up to date.
 
 ## Checked
-CHECKED
+The type checks of the five packages pass. `pnpm check` of slice/projects, slice/project-stances, slice/project-journal, edge/words and app/plane ran once, at a load of 26: 23 test files failed, 22 by "storage operation exceeded timeout" and edge/words' `bound` for `StayedBehind`, which wasn't listed yet (now in its test/read.ts). Each of the 23 then passed alone. Since those passes ran outside `pnpm check`, its cache doesn't hold the five whole suites as passed.
 
 ## Still owed, by others; none of it blocks the landing
 1. By the journal: the rest of owed/st-1.md, "Owed by others" (acts on a question that the caller may not be told of are still told by its flags, and one look still clears the whole flag).
