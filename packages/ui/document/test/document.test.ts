@@ -54,9 +54,13 @@ type Given = {
   readonly within?: string;
   readonly memory?: object;
   readonly readings?: Readonly<Record<string, Reading<never>>>;
+  readonly remember?: (what: object) => void;
 };
 /** A screen as it stands with what is given, by the words it says and the acts it offers; and all it is made of, as text. */
-function drawn<R, M>(screen: Screen<R, M>, { within = undefined, memory, readings = {} }: Given = {}) {
+function drawn<R, M>(
+  screen: Screen<R, M>,
+  { within = undefined, memory, readings = {}, remember = () => {} }: Given = {},
+) {
   const view = screen.draw({
     address: { subject: "INFO-1", within: within ?? null, secret: null },
     beside: null,
@@ -64,7 +68,7 @@ function drawn<R, M>(screen: Screen<R, M>, { within = undefined, memory, reading
     // What a test doesn't give is still being asked for.
     readings: new Proxy(readings, { get: (given, name: string) => given[name] ?? WAITING }),
     memory: { ...screen.memory, ...memory },
-    remember: () => {},
+    remember,
     offers: () => true,
     go: () => {},
     print: () => {},
@@ -73,7 +77,7 @@ function drawn<R, M>(screen: Screen<R, M>, { within = undefined, memory, reading
     device: { own: false, left: null },
     team: null,
   } as unknown as ScreenView<R, M>);
-  return { keys: keysIn(view) as readonly string[], acts: actsIn(view), text: JSON.stringify(view) };
+  return { keys: keysIn(view) as readonly string[], acts: actsIn(view), text: JSON.stringify(view), view };
 }
 
 const AT = "2026-10-04T16:12:00.000Z";
@@ -757,9 +761,11 @@ const sideOf = (id: string, words: string) => ({
   side: { passage: { document: id, address: "A1" } },
   words,
   wordsAbsent: null,
+  readInPart: false,
   document: { id, title: id },
   date: null,
   kind: null,
+  standing: null,
   by: null,
 });
 const CANDIDATE = {
@@ -780,6 +786,7 @@ const CANDIDATE = {
   facts: [],
   waitsFor: [],
   asking: [],
+  firstActOpens: false,
   standings: [],
 };
 /** The names of the ops a contradiction offers as it stands. */
@@ -790,6 +797,117 @@ test("a side whose words were too long to keep still says that more may stand th
   const a = { ...CANDIDATE.a, words: null, wordsAbsent: "not_kept", readInPart: true };
   const { keys } = drawn(tension, { readings: { candidate: yes({ ...CANDIDATE, a }) } });
   assert.ok(keys.includes("screen.document.more-stands-here"));
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a side read in part says that more may stand there, and one not read is undetermined, never empty", () => {
+  const says = (over: object) => {
+    const { keys } = drawn(tension, {
+      readings: { candidate: yes({ ...CANDIDATE, a: { ...CANDIDATE.a, ...over } }) },
+    });
+    return ["screen.document.more-stands-here", "screen.document.passage-unread"].map((key) => keys.includes(key));
+  };
+  assert.deepEqual(says({}), [false, false]);
+  assert.deepEqual(says({ readInPart: true }), [true, false]);
+  assert.deepEqual(says({ words: null, wordsAbsent: "not_read", readInPart: true }), [false, true]);
+});
+
+type Offered = {
+  readonly op: string;
+  readonly options: {
+    readonly forGood?: (given: { readonly ticked: (field: string) => readonly string[] }) => readonly string[];
+    readonly refused?: (refusal: { readonly code: string }) => void;
+  };
+};
+/** The acts a contradiction offers, each as the shell is given it, by the name of its op. */
+function optionsOf(given: Given): ReadonlyMap<string, Offered["options"]> {
+  const found = new Map<string, Offered["options"]>();
+  JSON.stringify(drawn(tension, given).view, (_, at: { readonly is?: string } | null) => {
+    if (at?.is === "act") found.set((at as Offered).op, (at as Offered).options);
+    return at;
+  });
+  return found;
+}
+
+// canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
+// canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+test("a first act, or taking a recommendation, weighs as for good and says what it opens, and only where it does", () => {
+  const says = (firstActOpens: boolean, takingOpens: boolean, ticked: readonly string[] = []) => {
+    const recommended = [
+      { proposal: "WP-1", respects: [{ respect: "scope", reason: "One is a part." }], takingOpens, at: AT },
+    ];
+    const asking = [
+      { project: "PROJ-1", asked: null, askedByAnother: false, named: [], everyoneAsked: false, standing: "stands" },
+    ];
+    const acts = optionsOf({
+      readings: { candidate: yes({ ...CANDIDATE, firstActOpens, recommended, asking }) },
+    });
+    return ["say_how_they_differ", "dismiss_lead", "take_up_candidate", "set_aside_recommendation", "ask_to_resolve"]
+      .filter((op) => acts.has(op))
+      .map((op) => [op, ...(acts.get(op)?.forGood?.({ ticked: () => ticked }) ?? [])]);
+  };
+  const [first, taking] = ["screen.contradictions.first-act", "screen.contradictions.taking-opens"];
+  const names = says(false, true).map(([op]) => op);
+  assert.ok(names.length >= 4);
+  assert.deepEqual(
+    says(false, true),
+    names.map((op) => [op]),
+  );
+  assert.deepEqual(
+    says(true, false, ["scope"]),
+    names.map((op) => [op, first]),
+  );
+  assert.deepEqual(
+    says(false, true, ["scope"]),
+    names.map((op) => (op === "say_how_they_differ" ? [op, taking] : [op])),
+  );
+});
+
+// canon:cvxbqn — Informing once, at the act, is respect
+// canon:q7x94s — A question naming a person who holds no public role warns the member, who decides
+test("whoever concludes is asked of the persons named, and of what is limited only once the act was refused for it", () => {
+  const candidate = { ...CANDIDATE, state: "taken_up", takenUp: { question: "INQ-1", by: "ana", at: AT } };
+  const concluding = (state: string, refusedLimited: readonly string[] = [], remember = (_: object): void => {}) => {
+    const asked = { question: "INQ-1", seen: "s", words: "Which?", state, about: [] };
+    return {
+      memory: { version: "One", refusedLimited },
+      remember,
+      readings: {
+        candidate: yes(candidate),
+        question: yes({ given: candidate, each: [yes(asked)] }),
+        versions: yes({ given: candidate, each: [yes(page({ name: "One", claim: null, state: "accepted" }))] }),
+        personsInIt: yes({
+          given: candidate,
+          each: [
+            yes({
+              given: asked,
+              each: state === "surfaced" ? [yes({ persons: [{ person: "ENT-1", label: "R. Poe" }] })] : [],
+            }),
+          ],
+        }),
+      },
+    };
+  };
+  const asks = (...given: Parameters<typeof concluding>) => {
+    const { keys } = drawn(tension, concluding(...given));
+    return ["screen.contradiction.version-limited", "screen.contradiction.names-persons"].map((key) =>
+      keys.includes(key),
+    );
+  };
+  assert.deepEqual(asks("open"), [false, false]);
+  assert.deepEqual(asks("surfaced"), [false, true]);
+  assert.deepEqual(asks("open", ["One"]), [true, false]);
+  assert.deepEqual(asks("open", ["Two"]), [false, false]);
+  // What rests on a limited question is refused whatever the member says, so nothing is asked of that.
+  const kept: object[] = [];
+  const act = optionsOf(concluding("open", [], (what) => void kept.push(what))).get("conclude_candidate");
+  act?.refused?.({ code: "rests_on_limited" });
+  assert.deepEqual(kept, []);
+  act?.refused?.({ code: "target_limited" });
+  assert.deepEqual(kept, [{ refusedLimited: ["One"] }]);
+  // An ask that the shell can't make throws as the screen opens.
+  const asked = tension.asks as unknown as (address: object, memory: object) => object;
+  assert.ok(asked({ subject: "CTD-1", within: null }, { ...tension.memory, version: "One" }));
 });
 
 // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution
