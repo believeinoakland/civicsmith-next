@@ -96,3 +96,4 @@ Questions for Bob: none.
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_01RAN5emhh9YZu8pKScEPNya
+PR 850 open at a85fdd8ee; the 34 fold notices of other packages closed by it. At the merge close the ids under 'merge' of ids.json.
