@@ -47,6 +47,12 @@ import {
   type Randomness,
   type Scope,
 } from "@civicsmith/kernel-store";
+import {
+  ACTION_KEEPING_PACKAGE,
+  ACTION_KEEPING_READINGS,
+  actionKeepingRebuild,
+  type HeldActions,
+} from "@civicsmith/slice-action-keeping";
 import { AI_ACCOUNTS_PACKAGE, AI_ACCOUNTS_READINGS } from "@civicsmith/slice-ai-accounts";
 import { AI_CATALOG_PACKAGE, AI_CATALOG_READINGS } from "@civicsmith/slice-ai-catalog";
 import { AI_USE_PACKAGE, AI_USE_READINGS } from "@civicsmith/slice-ai-use";
@@ -326,6 +332,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   PROJECT_STANCES_PACKAGE,
   DETERMINATIONS_PACKAGE,
   SUCCESS_RECORDS_PACKAGE,
+  ACTION_KEEPING_PACKAGE,
   PROJECT_JOURNAL_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   PROJECTS_PACKAGE,
@@ -424,6 +431,7 @@ export const READINGS: readonly OwnerReadings[] = [
   PROJECT_STANCES_READINGS,
   DETERMINATIONS_READINGS,
   SUCCESS_RECORDS_READINGS,
+  ACTION_KEEPING_READINGS,
   PROJECT_JOURNAL_READINGS,
   PROJECTS_READINGS,
   CASE_DRAFTS_READINGS,
@@ -468,6 +476,7 @@ export const RESTING: readonly Declared[] = [
   DOCKET_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
+  ACTION_KEEPING_PACKAGE,
   CASE_PREPARATION_PACKAGE,
 ];
 
@@ -539,6 +548,7 @@ export const rebuildsOf = (made: {
   readonly stances: ProjectStances;
   readonly determining: Determinations;
   readonly successes: Successes;
+  readonly actions: HeldActions;
   readonly evidencing: Evidencing;
   readonly checking: Checking;
   readonly journal: ProjectJournal;
@@ -583,6 +593,7 @@ export const rebuildsOf = (made: {
   projectStancesRebuild(made.stances),
   determinationsRebuild(made.determining),
   successRecordsRebuild(made.successes),
+  actionKeepingRebuild(made.actions),
   caseEvidenceRebuild(made.evidencing),
   caseChecksRebuild(made.checking),
   projectJournalRebuild(made.journal),
