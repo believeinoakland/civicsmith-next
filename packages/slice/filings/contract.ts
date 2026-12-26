@@ -991,8 +991,8 @@ export declare const holdNotice: Op<
 export type NotOwnHidden = "not_own_hidden";
 /** Takes the caller's own hidden project, words of their own and what they say of each sentence, and answers how each
  *  claim and position in them stands to the record: borne out, not borne out, or contradicted. It keeps nothing, since
- *  what is kept here is the team's: `slice/project-journal`'s `keepOwnWords` keeps the words with their check, made anew
- *  by the same rules (`ownWordsChecker`). It prepares nothing, points nothing out for its wording, and is told to
+ *  what is kept here is the team's: `slice/project-journal`'s `keepOwnWords` keeps the words with their check, made
+ *  anew by the same rules (`ownWordsChecker`). It prepares nothing, points nothing out for its wording, and is told to
  *  nobody else. */
 // canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
 // canon:tanrdb — Civicsmith must not be weaponized by those with a policy agenda; it only assesses whether positions are supported
