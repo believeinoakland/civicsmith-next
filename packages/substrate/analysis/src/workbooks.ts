@@ -56,6 +56,7 @@ import {
 import { type Reads, readsOf } from "./formula-reads.ts";
 import { heldAs, heldOf, hold } from "./held.ts";
 import { calculationRow, countedSeen, fieldsOf, figureOf, tableInput, weakest } from "./inputs.ts";
+import { isPlaceKept, isTableKept } from "./kept.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { about, CODES_OF, over, passedOn, textRefused } from "./refusals.ts";
 import { resultsOf } from "./results.ts";
@@ -1001,14 +1002,17 @@ export async function readWorkbookRun(
   state: AnalysisState,
   ctx: CallContext,
   given: unknown,
-): Answer<Workbook, "arguments_malformed" | "workbook_unknown"> {
+): Answer<Workbook, "arguments_malformed" | "workbook_unknown" | "not_a_session"> {
   const args = parseCalculation(given);
   if (!args.ok) return args;
   const held = workbookRow(state, ctx, args.value.calculation);
   if (held === null) return refuse("workbook_unknown");
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  if (isPlaceKept(state, ctx, text(held.book.document))) return refuse("not_a_session");
   const calculation = text(held.calc.id);
   const envelope = envelopeOf(state, calculation);
   const bindings = bindingsOf(state, calculation);
+  const kept = new Set(bindings.filter(({ source }) => isTableKept(state, ctx, source)).map(({ id }) => id));
   const recomputes = state.rows(sql`SELECT seq FROM ${RECOMPUTE} WHERE calculation = ${calculation} ORDER BY seq`);
   const atAcceptance = recomputes.findIndex(({ seq }) => seq === held.calc.accepted_recompute);
   const notes = notesOf(state, calculation, "lint").map((row) => ({
@@ -1028,7 +1032,10 @@ export async function readWorkbookRun(
     calculation: calculation as CalculationId,
     capture: text(held.book.capture) as Workbook["capture"],
     bindings,
-    comparisons: comparisonsOf(state, ctx, envelope, bindings),
+    comparisons: comparisonsOf(state, ctx, envelope, bindings).map((one) =>
+      kept.has(one.binding) ? { ...one, differing: [] } : one,
+    ),
+    ...(kept.size > 0 && { membersOnly: true as const }),
     recomputes: recomputes.map((row) => recomputeAt(state, calculation, row)),
     atAcceptance: atAcceptance === -1 ? null : atAcceptance,
     lint,

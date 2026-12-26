@@ -146,14 +146,9 @@ export const WORKBOOK_NOTE = table("workbook_note", "append-only", ["calculation
  *  when, why and what it made; or its setting aside (as JSON: by whom, when and why). At most one of the two decides
  *  it. The proposal, and how it was taken up, are in `HELD_JSON`. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
-export const PROPOSAL = table(
-  "proposal",
-  "mutable",
-  [],
-  (t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, capture TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, member TEXT, made_at TEXT NOT NULL, taken_by TEXT, taken_at TEXT, taken_reason TEXT, made TEXT, set_aside TEXT)`,
-  ],
-);
+export const PROPOSAL = table("proposal", "mutable", [], (t) => [
+  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, capture TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, member TEXT, made_at TEXT NOT NULL, taken_by TEXT, taken_at TEXT, taken_reason TEXT, made TEXT, set_aside TEXT)`,
+]);
 
 /** What may be too long for one value of a row, which the store refuses past about 2 MB, each a JSON text in runs:
  *  whose part of what it is (`held.ts` says), the run's place in the text, and the run. */

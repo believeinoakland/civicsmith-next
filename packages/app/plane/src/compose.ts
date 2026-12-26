@@ -1496,6 +1496,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       bindings,
       policies,
       captures: captureReader(safety),
+      keptFrom: (ctx) => keptFrom(text, ctx),
       sheets: sheetEngine(fleet, bound.name, (engine, version) => liveCalibration(acquiring, engine, version)),
     }),
   );

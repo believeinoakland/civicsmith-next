@@ -727,7 +727,8 @@ export const Cases = casesObject({
       await expunged(w.fakes.captures.get(again)?.document as string);
       await expunged(among);
       await expunged(stated.document);
-      for (const id of [both, named, unnamed]) assert.deepEqual([told(w.ctx.ann, id), told(w.ctx.bo, id), left(id)], [1, 1, []]);
+      for (const id of [both, named, unnamed])
+        assert.deepEqual([told(w.ctx.ann, id), told(w.ctx.bo, id), left(id)], [1, 1, []]);
 
       // By what came to stand behind it since, and by what was held before that was noted.
       const drawn = await wrote(w, recordDraw, {

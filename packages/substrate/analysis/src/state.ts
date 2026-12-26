@@ -19,7 +19,7 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import type { WorkHold } from "@civicsmith/kernel-work";
-import type { CaptureReader, Datasets, HypothesisTest } from "@civicsmith/substrate-datasets";
+import type { CaptureReader, Datasets, HypothesisTest, KeptReader } from "@civicsmith/substrate-datasets";
 import type { Money } from "@civicsmith/substrate-money";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { Norms } from "@civicsmith/substrate-norms";
@@ -47,6 +47,7 @@ export class AnalysisState {
   readonly position: PositionReader;
   readonly fence: ProjectFence;
   readonly captures: CaptureReader;
+  readonly keptFrom: KeptReader;
   readonly sheets: SheetEngine | null;
   readonly #clock: Clock;
   /** Whether analysis has served a call: from then on its slots are closed. */
@@ -73,6 +74,7 @@ export class AnalysisState {
     this.position = given.position;
     this.fence = given.fence;
     this.captures = given.captures;
+    this.keptFrom = given.keptFrom;
     this.sheets = given.sheets;
     this.#clock = given.clock;
   }

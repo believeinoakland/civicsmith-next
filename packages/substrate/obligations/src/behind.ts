@@ -96,7 +96,11 @@ export function behindOf(
   const clause = source.kind === "clause" ? { named: clauseKey(source.clause) } : {};
   return [
     ...clauseBehind(state, ctx, source).map((document) => ({ version, document, by: "text" as const, ...clause })),
-    ...[...new Set([...texts, ...normsIn(state, ctx, fields)])].map((document) => ({ version, document, by: "text" as const })),
+    ...[...new Set([...texts, ...normsIn(state, ctx, fields)])].map((document) => ({
+      version,
+      document,
+      by: "text" as const,
+    })),
     ...[...new Set(performance.moneyFacts)].flatMap((named) =>
       factIn(state, ctx, named).map((document) => ({ version, document, by: "fact" as const, named })),
     ),

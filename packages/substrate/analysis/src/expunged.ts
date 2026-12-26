@@ -3,7 +3,7 @@
 // cites it, with its question, terms, method, who made it and who accepted it, when and why; and whoever rested on it is
 // told once, by the feed of those gone stale. All that it was computed over and came to goes, for no part of it can be
 // told from the others.
-import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { despiteHold, type ExpungedDocument, whenExpunged } from "@civicsmith/kernel-passages";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";

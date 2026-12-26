@@ -427,7 +427,12 @@ export const Cases = casesObject({
     const { key } = value(await table(w, ledger, columns, { capture: address })).written;
     const roles = {
       ...{ amount: { column: "amount" }, payer: { column: "payer" }, payee: { column: "payee" } },
-      ...{ period: { value: "2025" }, kind: { value: "payment" }, phase: { value: "actual" }, stage: { value: "paid" } },
+      ...{
+        period: { value: "2025" },
+        kind: { value: "payment" },
+        phase: { value: "actual" },
+        stage: { value: "paid" },
+      },
       ...{ basis: { value: "cash" }, currency: { value: "USD" } },
     };
     const bound = await wrote(w, adoptBinding, { table: key, roles, reason: "The ledger pays by it." });

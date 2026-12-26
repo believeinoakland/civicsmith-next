@@ -62,8 +62,7 @@ function readOf(state: DatasetsState, ctx: CallContext, documents: readonly Id<s
   const uses = state
     .rows(sql`SELECT * FROM ${DATA_TABLE} WHERE document IS NULL ORDER BY seq`)
     .filter(
-      (row) =>
-        went.includes(Number(row.seq)) || (!isReadSeen(state, ctx, row) && statedIn(state, ctx, row, documents)),
+      (row) => went.includes(Number(row.seq)) || (!isReadSeen(state, ctx, row) && statedIn(state, ctx, row, documents)),
     );
   return [...own, ...uses];
 }
@@ -105,11 +104,18 @@ type Bound = { readonly table: TableKey; readonly binding: BindingKey };
  *  declaration that stands is left, or a crosswalk that a party is read through stands no more. */
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
-function loosed(state: DatasetsState, ctx: CallContext, gone: readonly Id<string>[], waiting: boolean): readonly Bound[] {
+function loosed(
+  state: DatasetsState,
+  ctx: CallContext,
+  gone: readonly Id<string>[],
+  waiting: boolean,
+): readonly Bound[] {
   const keys = new Set(readOf(state, ctx, gone).map((row) => text(row.key)));
   if (keys.size === 0) return [];
   const left = (key: string) =>
-    standing(state, ctx, key, waiting).filter(({ document }) => document === null || !(gone as readonly string[]).includes(text(document)));
+    standing(state, ctx, key, waiting).filter(
+      ({ document }) => document === null || !(gone as readonly string[]).includes(text(document)),
+    );
   const lost = new Set([...keys].filter((key) => left(key).length === 0));
   // A fact is written by an ingest alone, so these name every binding that wrote one.
   return state

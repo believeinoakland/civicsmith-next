@@ -72,7 +72,10 @@ export class Beneath {
     if (known !== undefined) return known;
     const found = new Set<string>();
     this.#under.set(name, found);
-    for (const { ids, stated } of countedThrough(this.#state.datasets, key as Parameters<typeof countedThrough>[1]).flat())
+    for (const { ids, stated } of countedThrough(
+      this.#state.datasets,
+      key as Parameters<typeof countedThrough>[1],
+    ).flat())
       for (const id of [...ids, ...stated.flat(2)]) for (const one of this.#at(id)) found.add(one);
     return found;
   }

@@ -341,6 +341,8 @@ export type Fakes = {
   readonly suggesting: Set<string>;
   /** The captures the reader answers, by their address, each to a call that may see its document. */
   readonly captures: Map<string, HeldCapture>;
+  /** Documents whose words are kept inside the team, and so from the assistant. */
+  readonly keptIn: Set<string>;
   /** Extents (as JSON) the passage reader says are past the last page of their document, which has one. */
   readonly missingPassages: Set<string>;
   /** Extents (as JSON) of which the passage reader cannot tell. */
@@ -580,6 +582,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     hypotheses: new Set(),
     suggesting: new Set(),
     captures: new Map(),
+    keptIn: new Set(),
     missingPassages,
     untoldPassages,
     notInUse,
@@ -633,12 +636,13 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     fence: (ctx: CallContext, project: string) =>
       sees(ctx, project) || fakes.discoverable.has(project) ? ("open" as const) : ("fenced" as const),
     captures,
+    keptFrom: (ctx: CallContext) => (document: string) =>
+      ctx.class === "assistant" && fakes.keptIn.has(document) ? () => true : null,
     clock,
   };
   const datasets = value(
     startDatasets({
       ...shared,
-      keptFrom: () => () => null,
       store: value(bindPackage(store, DATASETS_PACKAGE)),
       ops: value(bindOpsPackage(ops, DATASETS_PACKAGE)),
       record: value(bindRecordPackage(kernel, stores.meaning, DATASETS_PACKAGE, [])),
@@ -718,7 +722,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     scheduler,
     intake: { store: intakeStore, hold: intakeHold },
     purged: async (document) => {
-      value(await purge(store, value(parseStoreName("ellery-team")), { form: "bundle", bundle: document as Id<string> }));
+      value(
+        await purge(store, value(parseStoreName("ellery-team")), { form: "bundle", bundle: document as Id<string> }),
+      );
     },
     reprofile: (profile: Profile) => {
       current = jurisdiction(profile);

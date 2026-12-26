@@ -9,6 +9,7 @@ import { chosenHeld } from "./chosen.ts";
 import { CALCULATION_ID } from "./declare.ts";
 import { heldAs, heldOrNone } from "./held.ts";
 import { bindInput, calculationRow, inputsHeld, THRESHOLD_NAME } from "./inputs.ts";
+import { isTableKept } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { type EvaluationRead, keptRows } from "./settings.ts";
 import type { AnalysisState } from "./state.ts";
@@ -44,7 +45,10 @@ export function calculationForCaseRun(
   const { settings, threshold, fields, judged } = read;
   // Of one made before the readings of its identifiers were kept, nothing says how they were read.
   if (settings.spaces.some(({ readings }) => readings === undefined)) return refuse("calculation_stale");
-  const computed = inputsHeld(state, held.id).filter(({ name }) => !judged?.out.includes(name));
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  const computed = inputsHeld(state, held.id).filter(
+    ({ name, ref }) => !judged?.out.includes(name) && !isTableKept(state, ctx, ref),
+  );
   const inputs = computed.map((input): ComputedOver => {
     const { name } = input;
     const kept = fields[name];

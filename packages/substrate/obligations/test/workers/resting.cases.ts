@@ -2,6 +2,7 @@
 // would then stand; and what is left of one, and told of it, once a document it rests on is expunged.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
+import { holdTerms } from "@civicsmith/substrate-contracts";
 import {
   attest,
   chooseGoverning,
@@ -10,7 +11,6 @@ import {
   holdEvent,
   recordDatedFacts,
 } from "@civicsmith/substrate-time";
-import { holdTerms } from "@civicsmith/substrate-contracts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptObligationsProposal,

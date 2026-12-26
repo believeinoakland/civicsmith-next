@@ -34,7 +34,7 @@ The flaw notices `nnkv475yw` (`substrate/entities`), `nh6ngtmtb` (`substrate/peo
 - `substrate/money` `expungeTableFacts` -> `substrate/datasets`: call it for each binding of an expunged document's table, as the document is marked and as it is removed.
 - `substrate/entities` `resolutionsChangedAfter` -> none: it tells of more entities, and each reader derives again as for any other.
 - `substrate/money` `moneyMoved` -> none: it moves once more, and another run is due as for any other move.
-- `substrate/entities` `identifierStatedIn`, `addIdentifier` -> none: the first is new, and `substrate/people` uses it here; the second answers what it answered, and keeps one statement more.
+- `substrate/entities` `identifierStatedIn`, `addIdentifier` -> none: the first is new, and `substrate/people` uses it here; the second keeps one statement more, and so refuses one given again over a period in which another entity holds the identifier (`identifier_held`), as it refuses a first one.
 - `substrate/organisations` `OrganisationsProposal`, `Candidate` -> none: no code but its own makes or reads a proposed match, and what `samePersonCandidates` answers is as before.
 - `substrate/organisations` `LineSeenBy`, `startOrganisations` -> none: `substrate/people`, which alone reads the first, needs no change; the second registers one consumer more and is given what it was given.
 - `substrate/ties` `DerivationMade`, `startTies`, `TiesUnderHoldPosition`, `TiesExpungedDespiteHold`, `tiesExpungedUnderHold` -> none: a derivation may name no strongest connection, as before; `startTies` is given what it was given; the rest are new, and wait for `slice/litigation-holds`.

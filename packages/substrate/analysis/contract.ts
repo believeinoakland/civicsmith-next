@@ -43,7 +43,7 @@ import type {
 } from "@civicsmith/found-calc";
 import type { CivilPeriod, DateTime, Weekday } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
-import type { HiddenReader, PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
+import type { HiddenReader, NotASession, PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
 import type { DimensionHold, Grade } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
@@ -91,6 +91,7 @@ import type {
   HypothesesUnreadable,
   HypothesisCited,
   HypothesisTest,
+  KeptReader,
   NotAMember,
   PortRefused,
   SchemaRefused,
@@ -126,23 +127,11 @@ import type {
 import type { Policies } from "@civicsmith/substrate-policies";
 import type { Time } from "@civicsmith/substrate-time";
 import * as core from "./src/declare.ts";
-import { analysisExpungedUnderHold as analysisExpungedUnderHoldImpl } from "./src/expunged.ts";
-import {
-  calculationForCase as calculationForCaseImpl,
-  gradeFactsOf as gradeFactsOfImpl,
-  occurrenceEvidence as occurrenceEvidenceImpl,
-  registerAccountTest as registerAccountTestImpl,
-  registerHypothesisTest as registerHypothesisTestImpl,
-  registerSuggestionsReader as registerSuggestionsReaderImpl,
-  staleSince as staleSinceImpl,
-  standingMark as standingMarkImpl,
-} from "./src/handle.ts";
-import { ANALYSIS_READINGS as ANALYSIS_READINGSImpl } from "./src/readings.ts";
-import {
-  analysesResting as analysesRestingImpl,
-  calculationsOutside as calculationsOutsideImpl,
-} from "./src/resting.ts";
-import { startAnalysis as startAnalysisImpl } from "./src/start.ts";
+import * as expunged from "./src/expunged.ts";
+import * as handle from "./src/handle.ts";
+import * as readings from "./src/readings.ts";
+import * as resting from "./src/resting.ts";
+import * as start from "./src/start.ts";
 
 // ---- ids ----
 
@@ -215,7 +204,7 @@ export const ANALYSIS_PACKAGE: PackageDeclaration<MeaningScope> = core.ANALYSIS_
  *  record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
-export const ANALYSIS_READINGS: OwnerReadings = ANALYSIS_READINGSImpl;
+export const ANALYSIS_READINGS: OwnerReadings = readings.ANALYSIS_READINGS;
 
 /** Analysis's handle: given by the composition root to the slices that read calculations, and through which the slots
  *  below are filled. */
@@ -225,9 +214,8 @@ export type Analysis = Branded<object, "Analysis">;
  *  scheduler and work; the handles of datasets, time, money, obligations, the norms core, the package of whom a norm
  *  binds, and policies; the jurisdiction reader; the reader of a caller's position in a project, which alone says who
  *  has joined one; the fence, which says whether what was made in a project may be shown to a caller; the capture
- *  reader; the spreadsheet worker, or `null`; and the clock. What names a project as its focus is answered, listed,
- *  counted and used as an input only for a caller to whom the fence holds that project open; to any other it is absent.
- *  */
+ *  reader and that of what is kept inside the team; the spreadsheet worker, or `null`; and the clock. What names a project as its focus is answered, listed,
+ *  counted and used as an input only for a caller to whom the fence holds that project open; to any other it is absent. */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 export type AnalysisStart = {
   readonly store: PackageStore;
@@ -247,6 +235,7 @@ export type AnalysisStart = {
   readonly position: PositionReader;
   readonly fence: ProjectFence;
   readonly captures: CaptureReader;
+  readonly keptFrom: KeptReader;
   readonly sheets: SheetEngine | null;
   readonly clock: Clock;
 };
@@ -277,18 +266,18 @@ export const startAnalysis: (
   Analysis,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly kernel?: string; readonly kernelCode?: string }
-> = startAnalysisImpl;
+> = start.startAnalysis;
 
-/** A position in what `analysisExpungedUnderHold` tells. */
+/** A position in what the next tells. */
 export type AnalysisUnderHold = Branded<number, "AnalysisUnderHold">;
-/** What so went though a hold stood, for the package that keeps the holds: `despiteHold` of `kernel/passages`. */
+/** What so went though a hold stood: `despiteHold` of `kernel/passages`. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const analysisExpungedUnderHold: (
   analysis: Analysis,
   after: AnalysisUnderHold | null,
   limit: number,
 ) => { readonly expunged: readonly DespiteHold<AnalysisUnderHold>[]; readonly next: AnalysisUnderHold | null } =
-  analysisExpungedUnderHoldImpl;
+  expunged.analysisExpungedUnderHold;
 
 /** The three kinds of work analysis asks for, each received by `proposeToAnalysis`: a recipe for a member's question, a
  *  table's types or structure, and an explanation of lint. Taking one up never has a member vouch for a legal or
@@ -308,7 +297,7 @@ export const ANALYSIS_WORK_KINDS: readonly [
  *  binding of a workbook's cells is refused `hypotheses_unreadable`. */
 // canon:ygbqxy — No input and no threshold of a calculation may name a hypothesis
 export const registerHypothesisTest: (analysis: Analysis, test: HypothesisTest) => Outcome<true, SlotClosed> =
-  registerHypothesisTestImpl;
+  handle.registerHypothesisTest;
 
 /** Takes the handle and a test of whether an id is a member's own account, and registers it; there is one. Filled once at
  *  startup by the composition root with the form of `slice/content`'s ids (`OBSERVATION_ID`): the test judges an id by
@@ -316,7 +305,7 @@ export const registerHypothesisTest: (analysis: Analysis, test: HypothesisTest) 
  *  (`InputDocuments`). */
 // canon:zqz560 — A member's firsthand observation is evidence, graded as testimony at D
 export const registerAccountTest: (analysis: Analysis, test: (id: Id<string>) => boolean) => Outcome<true, SlotClosed> =
-  registerAccountTestImpl;
+  handle.registerAccountTest;
 
 /** Whether a member has switched the assistant's suggestions on for their own account, as it stands now: false for one
  *  who never chose. */
@@ -329,7 +318,7 @@ export type SuggestionsReader = (member: Actor) => boolean;
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 // canon:1kt4pe — Choose what your account pays for, and whether the assistant may suggest things without being asked
 export const registerSuggestionsReader: (analysis: Analysis, reader: SuggestionsReader) => Outcome<true, SlotClosed> =
-  registerSuggestionsReaderImpl;
+  handle.registerSuggestionsReader;
 
 // ---- what analysis offers the slots of lower packages ----
 
@@ -339,7 +328,7 @@ export const registerSuggestionsReader: (analysis: Analysis, reader: Suggestions
  *  answered as absent. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
-export const occurrenceEvidence: (analysis: Analysis) => OccurrenceEvidence = occurrenceEvidenceImpl;
+export const occurrenceEvidence: (analysis: Analysis) => OccurrenceEvidence = handle.occurrenceEvidence;
 
 // ---- codes ----
 
@@ -670,7 +659,9 @@ export type EvidenceOf = { readonly obligation: ObligationId; readonly occurrenc
  *  results, with when they were computed (a workbook's value is undetermined, a third-party engine's); for kind target,
  *  its reading; its grade facts; those of the passages it cites that the record could not place in their documents when
  *  it was made (none where it could place every one); its status; its acceptance (`null` until accepted); the project
- *  it names as its focus, to who may see that project (`null` otherwise); who made it and when. */
+ *  it names as its focus, to who may see that project (`null` otherwise); who made it and when. `membersOnly` says that some is kept from the call:
+ *  over a table, recipe, trace and `figures`; of a passage, `says`. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:9kdg28 — Calculation
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 // canon:akrcn1 — A read answers the stored results, with when they were computed and under which method version
@@ -700,6 +691,7 @@ export type Calculation = {
   readonly focus: Id<string> | null;
   readonly by: Actor;
   readonly at: Instant;
+  readonly membersOnly?: true;
 };
 
 /** No calculation has that id, or the call may not see every input it names, or a money fact counted or left out as
@@ -832,7 +824,7 @@ export type Trial = {
 };
 
 /** Takes what `createCalculation` takes but the note, the evidence and the focus, and answers what creation would
- *  store, writing nothing. */
+ *  store, writing nothing; `not_a_session` over a table kept from the call, as for a suggestion or export. */
 // canon:93c765 — A trial evaluation answers what creation would store, and writes nothing
 export const trialEvaluation: Op<
   {
@@ -861,7 +853,8 @@ export const trialEvaluation: Op<
   | FiguresWait
   | ChoiceUnknown
   | HypothesisCited
-  | HypothesesUnreadable,
+  | HypothesesUnreadable
+  | NotASession,
   "look"
 > = core.trialEvaluation;
 
@@ -885,7 +878,7 @@ export type ResolutionSuggested = {
 export const suggestResolution: Op<
   { readonly inputs: readonly unknown[] },
   ResolutionSuggested,
-  ArgumentsMalformed | InputUnknown | PassageUnknown,
+  ArgumentsMalformed | InputUnknown | PassageUnknown | NotASession,
   "look"
 > = core.suggestResolution;
 
@@ -957,7 +950,7 @@ export type ExportRefused = "export_refused";
 export const exportCalculation: Op<
   { readonly calculation: string },
   { readonly file: string; readonly name: string },
-  ArgumentsMalformed | CalculationUnknown | ExportRefused | PortRefused,
+  ArgumentsMalformed | CalculationUnknown | ExportRefused | PortRefused | NotASession,
   "look"
 > = core.exportCalculation;
 
@@ -1015,7 +1008,7 @@ export const gradeFactsOf: (
     readonly restsOn: () => readonly InputDocuments[];
   },
   CalculationUnknown
-> = gradeFactsOfImpl;
+> = handle.gradeFactsOf;
 
 /** An input exactly as a calculation was computed over it, by its name in the recipe: a table's fields and its rows,
  *  each row its cells by field as the evaluator was given them, or a figure. Money facts, those that counted, a frozen
@@ -1135,7 +1128,7 @@ export const calculationForCase: (
   analysis: Analysis,
   ctx: CallContext,
   id: unknown,
-) => Outcome<CalculationForCase, CalculationUnknown | CalculationStale> = calculationForCaseImpl;
+) => Outcome<CalculationForCase, CalculationUnknown | CalculationStale> = handle.calculationForCase;
 
 /** A position in the feed of calculations marked stale: opaque, telling nothing of how many were marked before it. Made
  *  only by `staleSince`. */
@@ -1162,7 +1155,7 @@ export const staleSince: (
 ) => Outcome<
   { readonly items: readonly Staled[]; readonly next: StalePosition | null },
   ArgumentsMalformed | PositionMalformed
-> = staleSinceImpl;
+> = handle.staleSince;
 
 /** Takes the handle and a calculation, and answers at once a mark of how it stands, opaque: another once its method
  *  note, a check of it or a binding changed, or an input was found to read otherwise, and the same while none did;
@@ -1173,7 +1166,7 @@ export const staleSince: (
  *  and is told to nobody; whoever holds one with the calculation's id could find by trial how much was done to it, so a
  *  package that keeps one lets it leave in no export but the team's own copy. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export const standingMark: (analysis: Analysis, calculation: CalculationId) => string | null = standingMarkImpl;
+export const standingMark: (analysis: Analysis, calculation: CalculationId) => string | null = handle.standingMark;
 
 // ---- workbooks ----
 
@@ -1330,6 +1323,7 @@ export type Workbook = {
   readonly methodNotes: readonly MethodNote[];
   readonly checks: readonly SecondCheck[];
   readonly grade: GradeFacts;
+  readonly membersOnly?: true;
 };
 
 /** The workbook is over its size bound in bytes or cells; the detail names its size and the bound. */
@@ -1417,11 +1411,12 @@ export const recomputeWorkbook: Op<
   "authored"
 > = core.recomputeWorkbook;
 
-/** Takes a workbook, and answers it as read. */
+/** Takes a workbook, and answers it as read; `membersOnly` where a table kept from the call has no `differing` told;
+ *  `not_a_session` for a file so kept. */
 export const readWorkbook: Op<
   { readonly calculation: string },
   Workbook,
-  ArgumentsMalformed | WorkbookUnknown,
+  ArgumentsMalformed | WorkbookUnknown | NotASession,
   "look"
 > = core.readWorkbook;
 
@@ -1639,7 +1634,7 @@ export const setAsideAnalysisProposal: Op<
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const analysesResting: (analysis: Analysis, hidden: HiddenReader, stands: OutsideReader) => RestingReader =
-  analysesRestingImpl;
+  resting.analysesResting;
 
 /** Takes the same, and returns the reader of how a calculation stands with whoever sees none of the projects named once
  *  the documents asked are limited to them: one not held `apart`, and `null` where that can't be told. For the packages
@@ -1647,4 +1642,4 @@ export const analysesResting: (analysis: Analysis, hidden: HiddenReader, stands:
  *  which never asks it of anything but a calculation. Internal: it applies no sight. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const calculationsOutside: (analysis: Analysis, hidden: HiddenReader, stands: OutsideReader) => OutsideReader =
-  calculationsOutsideImpl;
+  resting.calculationsOutside;

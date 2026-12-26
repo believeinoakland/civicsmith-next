@@ -221,7 +221,11 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => {
         "Suggest a period and a way to combine the figures of some inputs, where they are of several resolutions. It chooses nothing: only the member may accept it.",
       args: record("The inputs.", { inputs: list("The inputs.", input) }),
     },
-    read_calculation: { purpose: "Read a calculation with its stored results and trace.", args: calculation },
+    read_calculation: {
+      purpose:
+        "Read a calculation with its stored results and trace. Where `membersOnly` is given, the recipe, the trace and the words of a source are left out, since only members may read them.",
+      args: calculation,
+    },
     export_calculation: {
       purpose: "Make a calculation into a spreadsheet file that recomputes it.",
       args: calculation,
@@ -237,7 +241,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => {
     },
     read_workbook: {
       purpose:
-        "Read a workbook a member brought: what its input cells are bound to and how they compare, its recomputes and which was kept with its acceptance, its lint findings, and members' notes and checks.",
+        "Read a workbook a member brought: what its input cells are bound to and how they compare, its recomputes and which was kept with its acceptance, its lint findings, and members' notes and checks. Where `membersOnly` is given, the differing cells of a table that only members may read are left out.",
       args: record("The workbook.", { calculation: text("The workbook's calculation id.") }),
     },
     open_analysis_proposals: {

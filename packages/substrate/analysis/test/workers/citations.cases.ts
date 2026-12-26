@@ -14,6 +14,7 @@ import {
   proposeToAnalysis,
   readCalculation,
   readWorkbook,
+  suggestResolution,
   trialEvaluation,
 } from "../../contract.ts";
 import {
@@ -237,5 +238,66 @@ export const Cases = casesObject({
       await act(w, acceptAnalysisProposal, { proposal, taken: { uptake: "as_proposed" }, reason: "It is so." }),
       "document_not_in_use",
     );
+  },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "the words of a table or a passage kept inside the team are told to a member and never to the assistant": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const csv = "berth,held\r\nNorth quay,yes\r\n";
+    const address = capture(w, csv);
+    const columns = [column("berth"), column("held")];
+    const table = await wrote(w, declareTable, {
+      ...{ capture: address, extent: { whole: "file" }, columns, header: ["berth", "held"] },
+      ...{ vintage: null, focus: null, said: null },
+    });
+    const source = captured(w);
+    const quoted = { measures: "berths held", period: null, standing: { standing: "undetermined" } };
+    const figure = { name: "m", ref: { figure: ONE, cites: page(source), says: quoted } };
+    const given = {
+      ...{ question: "How many?", terms: TERMS, period: YEAR, kind: "count", threshold: null },
+      inputs: [{ name: "n", ref: { table: table.key } }, figure],
+      recipe: {
+        method: "bio-calc/1",
+        inputs: [
+          { name: "n", kind: "table" },
+          { name: "m", kind: "figure" },
+        ],
+        steps: [
+          { as: "open", op: "select", from: "n", where: [{ field: "held", test: "eq", value: "yes" }] },
+          { as: "c", op: "count", from: "open" },
+        ],
+        output: "c",
+      },
+    };
+    const made = await wrote(w, createCalculation, { ...given, methodNote: null, evidenceOf: [], focus: null });
+    const file = capture(w, spreadsheet([{ name: "S", rows: [[{ text: "berths" }]] }]));
+    const { calculation: book } = await wrote(w, addWorkbook, {
+      ...{ capture: file, question: "What of it?", period: YEAR, focus: null },
+    });
+    const binding = { calculation: book, sheet: "S", range: "A1", source: { table: table.key, range: "A2" } };
+    await wrote(w, bindWorkbookInput, binding);
+    for (const document of [w.fakes.captures.get(address)?.document as string, source]) w.fakes.keptIn.add(document);
+    const read = (ctx: typeof w.ctx.ann) => looked(w, readCalculation, { calculation: made.id }, ctx);
+    const [ann, assistant] = [await read(w.ctx.ann), await read(w.ctx.assistant)];
+    assert.deepEqual(ann, made);
+    assert.deepEqual(
+      [assistant.membersOnly, assistant.recipe, assistant.results],
+      [true, null, { ...made.results, figures: null, trace: [] }],
+    );
+    assert.ok(!/North quay|berths held/.test(JSON.stringify(assistant)));
+    refusedWith(await act(w, trialEvaluation, given, w.ctx.assistant), "not_a_session");
+    refusedWith(await act(w, suggestResolution, { inputs: given.inputs }, w.ctx.assistant), "not_a_session");
+    refusedWith(await act(w, exportCalculation, { calculation: made.id }, w.ctx.assistant), "not_a_session");
+    value(await act(w, exportCalculation, { calculation: made.id }));
+    const compared = async (ctx: typeof w.ctx.ann) => {
+      const { comparisons, membersOnly } = await looked(w, readWorkbook, { calculation: book }, ctx);
+      return [comparisons[0]?.differ, comparisons[0]?.differing.length, membersOnly];
+    };
+    assert.deepEqual(await compared(w.ctx.ann), [1, 1, undefined]);
+    assert.deepEqual(await compared(w.ctx.assistant), [1, 0, true]);
+    w.fakes.keptIn.add(w.fakes.captures.get(file)?.document as string);
+    refusedWith(await act(w, readWorkbook, { calculation: book }, w.ctx.assistant), "not_a_session");
   },
 });

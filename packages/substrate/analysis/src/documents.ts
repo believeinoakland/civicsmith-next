@@ -58,7 +58,8 @@ const NONE_HIDDEN: HiddenReader = () => ({ hidden: false, lastHidden: null });
 const NOTHING: Told = Object.freeze({ documents: Object.freeze([]), why: null });
 
 /** What rests on documents that its own package alone can name. */
-const isRead = (id: string): boolean => [MONEY_FACT_ID, EVENT_ID, OBLIGATION_ID, NORM_ID].some((one) => parseId(one, id).ok);
+const isRead = (id: string): boolean =>
+  [MONEY_FACT_ID, EVENT_ID, OBLIGATION_ID, NORM_ID].some((one) => parseId(one, id).ok);
 
 /** What one read answers of the documents behind things, each worked out once however many things rest on it. */
 class Behind {
@@ -271,7 +272,8 @@ class Behind {
 
   /** The documents behind all of these. */
   all(refs: readonly InputRef[], ids: readonly string[]): readonly string[] {
-    return together([...refs.map((ref) => this.#ref(ref)), ...ids.map((id) => this.#named(id as Id<string>))]).documents;
+    return together([...refs.map((ref) => this.#ref(ref)), ...ids.map((id) => this.#named(id as Id<string>))])
+      .documents;
   }
 
   #calculation(id: string): Told {
