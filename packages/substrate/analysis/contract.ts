@@ -25,6 +25,17 @@
 // - Where the states differ and the terms don't settle which counts, or nobody has said whether money facts state one
 //   payment or two, nothing is computed (`FiguresWait`).
 // - What a calculation taken as an input counted was chosen in its own terms, which the result tells beside it.
+//
+// Rule: what is kept inside the team. A table may have been declared from a text kept inside the team, and a figure
+// cited, or a workbook brought in, from one: `substrate/datasets` says it of a table (`TableWhole`), and `keptFrom` of
+// `intake/text`, given at the start, of anything else. To a caller that is no member, signed in or away, nor the
+// scheduler's own call, a calculation that a member keeps tells its result, how many figures it was made from and how
+// settled they are, which are the record's own statement. Of a table so kept it gives nothing else: the recipe is
+// `null`, there are no steps, and no figure of it is listed; of a cited figure, not what else was read there (`says`);
+// and of a workbook, not the cells that differ from such a table, nor, where its own text is kept, any that a recompute
+// or lint names. `membersOnly` says so. What isn't kept is not worked out for such a caller either, so a trial, a
+// suggestion and an export over one are refused as `not_a_session`.
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 
 import type {
   Undetermined as CalcUndetermined,
@@ -43,7 +54,7 @@ import type {
 } from "@civicsmith/found-calc";
 import type { CivilPeriod, DateTime, Weekday } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
-import type { HiddenReader, PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
+import type { HiddenReader, NotASession, PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
 import type { DimensionHold, Grade } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type {
@@ -81,6 +92,7 @@ import type {
 import type {
   ArgumentsMalformed,
   CaptureReader,
+  KeptReader,
   CaptureUnknown,
   Column,
   Datasets,
@@ -248,7 +260,7 @@ export type Analysis = Branded<object, "Analysis">;
  *  scheduler and work; the handles of datasets, time, money, obligations, the norms core, the package of whom a norm
  *  binds, and policies; the jurisdiction reader; the reader of a caller's position in a project, which alone says who
  *  has joined one; the fence, which says whether what was made in a project may be shown to a caller; the capture
- *  reader; the spreadsheet worker, or `null`; and the clock. What names a project as its focus is answered, listed,
+ *  reader; what tells which words are kept inside the team; the spreadsheet worker, or `null`; and the clock. What names a project as its focus is answered, listed,
  *  counted and used as an input only for a caller to whom the fence holds that project open; to any other it is absent.
  *  */
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
@@ -270,6 +282,7 @@ export type AnalysisStart = {
   readonly position: PositionReader;
   readonly fence: ProjectFence;
   readonly captures: CaptureReader;
+  readonly keptFrom: KeptReader;
   readonly sheets: SheetEngine | null;
   readonly clock: Clock;
 };
@@ -681,7 +694,10 @@ export type EvidenceOf = { readonly obligation: ObligationId; readonly occurrenc
  *  results, with when they were computed (a workbook's value is undetermined, a third-party engine's); for kind target,
  *  its reading; its grade facts; those of the passages it cites that the record could not place in their documents when
  *  it was made (none where it could place every one); its status; its acceptance (`null` until accepted); the project
- *  it names as its focus, to who may see that project (`null` otherwise); who made it and when. */
+ *  it names as its focus, to who may see that project (`null` otherwise); who made it and when.
+ *
+ *  `membersOnly` says that something is left out since it is kept from the call (rule: what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:9kdg28 — Calculation
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 // canon:akrcn1 — A read answers the stored results, with when they were computed and under which method version
@@ -711,6 +727,7 @@ export type Calculation = {
   readonly focus: Id<string> | null;
   readonly by: Actor;
   readonly at: Instant;
+  readonly membersOnly?: true;
 };
 
 /** No calculation has that id, or the call may not see every input it names, or a money fact counted or left out as
@@ -843,7 +860,9 @@ export type Trial = {
 };
 
 /** Takes what `createCalculation` takes but the note, the evidence and the focus, and answers what creation would
- *  store, writing nothing. */
+ *  store, writing nothing. Over a table kept from the call it is refused as `not_a_session` (rule: what is kept inside
+ *  the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:93c765 — A trial evaluation answers what creation would store, and writes nothing
 export const trialEvaluation: Op<
   {
@@ -872,7 +891,8 @@ export const trialEvaluation: Op<
   | FiguresWait
   | ChoiceUnknown
   | HypothesisCited
-  | HypothesesUnreadable,
+  | HypothesesUnreadable
+  | NotASession,
   "look"
 > = trialEvaluationImpl;
 
@@ -891,12 +911,14 @@ export type ResolutionSuggested = {
 };
 
 /** Takes inputs as `createCalculation` does, and answers what is suggested for them, writing and choosing nothing: it
- *  holds for a calculation only once its terms carry it as `accepted`. */
+ *  holds for a calculation only once its terms carry it as `accepted`. Over a table kept from the call it is refused as
+ *  `not_a_session` (rule: what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
 export const suggestResolution: Op<
   { readonly inputs: readonly unknown[] },
   ResolutionSuggested,
-  ArgumentsMalformed | InputUnknown | PassageUnknown,
+  ArgumentsMalformed | InputUnknown | PassageUnknown | NotASession,
   "look"
 > = suggestResolutionImpl;
 
@@ -963,12 +985,14 @@ export type ExportRefused = "export_refused";
 /** Takes a recipe calculation, and answers it as a spreadsheet file (base64) that opens in any spreadsheet program and
  *  recomputes to the stored results, written through `found/formats`: its inputs on sheets of their own, each step
  *  as the formula that recomputes it where a formula states the step, else its stored value; and on a sheet of its own
- *  what the terms chose of the figures, those listed of its result, and those left out with why. */
+ *  what the terms chose of the figures, those listed of its result, and those left out with why. One of which something
+ *  is kept from the call is refused as `not_a_session` (rule: what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:4994gh — A recipe calculation can be exported as a spreadsheet that opens anywhere and recomputes to the stored results
 export const exportCalculation: Op<
   { readonly calculation: string },
   { readonly file: string; readonly name: string },
-  ArgumentsMalformed | CalculationUnknown | ExportRefused | PortRefused,
+  ArgumentsMalformed | CalculationUnknown | ExportRefused | PortRefused | NotASession,
   "look"
 > = exportCalculationImpl;
 
@@ -1139,7 +1163,9 @@ export type CalculationStale = "calculation_stale";
 
 /** Takes the handle, the call's context and a calculation's id from outside, and answers it with everything needed to
  *  make it again; one the call may not see whole is refused exactly as one not held. Read by the slice that prepares a
- *  case. */
+ *  case. It gives everything whatever the call: whoever answers a call with rows, a recipe or steps it gave, or with
+ *  words quoted, asks first what is kept from it (rule: what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:fp4kz9 — What the case file holds
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const calculationForCase: (
@@ -1325,7 +1351,10 @@ export type SecondCheck = {
  *  by derivation, each unbound input testimony, each formula result undetermined as a third-party engine's value,
  *  whatever the recompute found; and, where a formula could not be read or it can't be told which cells one reads, the
  *  inputs it may read, undetermined as `formula_unread`). Nothing held of it is a gate: what a recompute, lint or a
- *  second check found refuses, delays and warns of nothing, its acceptance (`acceptCalculation`) included. */
+ *  second check found refuses, delays and warns of nothing, its acceptance (`acceptCalculation`) included.
+ *
+ *  `membersOnly` says that something is left out since it is kept from the call (rule: what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:wsb20m — Workbook
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
@@ -1341,6 +1370,7 @@ export type Workbook = {
   readonly methodNotes: readonly MethodNote[];
   readonly checks: readonly SecondCheck[];
   readonly grade: GradeFacts;
+  readonly membersOnly?: true;
 };
 
 /** The workbook is over its size bound in bytes or cells; the detail names its size and the bound. */

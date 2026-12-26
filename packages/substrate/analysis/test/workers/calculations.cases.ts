@@ -134,6 +134,41 @@ export const Cases = casesObject({
     assert.match(made.resultKey, /^[0-9a-f]{64}$/);
     assert.deepEqual(await looked(w, readCalculation, { calculation: made.id }), made);
     assert.equal(made.results.trace.length, 1);
+
+    // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+    const cites = page(captured(w));
+    const says = { measures: "Requests closed", period: null, standing: { standing: "final", words: "As adopted" } };
+    const cited = { name: "cited", ref: { figure: figure("4"), cites, says } };
+    const over = [{ name: "requests", ref: { table: t.key } }, cited];
+    const recipe = {
+      method: "bio-calc/1",
+      inputs: [
+        { name: "requests", kind: "table" },
+        { name: "cited", kind: "figure" },
+      ],
+      steps: [
+        { as: "yes", op: "select", from: "requests", where: [{ field: "closed", test: "eq", value: "yes" }] },
+        { as: "n", op: "count", from: "yes" },
+        { as: "share", op: "ratio", numerator: "n", denominator: "cited" },
+      ],
+      output: "share",
+    };
+    const whole = await wrote(w, createCalculation, args(over, { kind: "ratio", recipe }));
+    const reads = (ctx: typeof w.ctx.ann) => looked(w, readCalculation, { calculation: whole.id }, ctx);
+    const assistant = w.ctx.assistant;
+    assert.deepEqual(await reads(assistant), whole);
+    w.fakes.kept.set(w.fakes.captures.get(t.capture ?? "")?.document ?? "", () => true);
+    w.fakes.kept.set(cites.document, () => true);
+    const told = await reads(assistant);
+    assert.deepEqual([valueOf(told), told.membersOnly, told.recipe, told.results.trace], [valueOf(whole), true, null, []]);
+    const [counted] = told.results.figures ?? [];
+    assert.deepEqual([counted?.count, counted?.listed], [whole.results.figures?.[0]?.count, []]);
+    assert.deepEqual(told.inputs[1]?.ref, { ...cited.ref, says: null });
+    const trial = asked([{ name: "requests", ref: { table: t.key } }]);
+    refusedWith(await act(w, trialEvaluation, trial, assistant), "not_a_session");
+    refusedWith(await act(w, suggestResolution, { inputs: trial.inputs }, assistant), "not_a_session");
+    refusedWith(await act(w, exportCalculation, { calculation: whole.id }, assistant), "not_a_session");
+    assert.deepEqual(await reads(w.ctx.ann), whole);
   },
 
   // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined

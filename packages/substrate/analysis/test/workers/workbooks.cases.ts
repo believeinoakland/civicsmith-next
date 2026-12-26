@@ -329,6 +329,11 @@ export const Cases = casesObject({
       { binding: bound.id, agree: 1, differ: 1, differing: [{ cell: "A2", held: "200", source: "250" }] },
       { binding: figured.id, agree: 1, differ: 0, differing: [] },
     ]);
+    // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+    w.fakes.kept.set(w.fakes.captures.get(t.capture ?? "")?.document ?? "", () => true);
+    const told = await looked(w, readWorkbook, { calculation: id }, w.ctx.assistant);
+    assert.deepEqual([told.comparisons[0]?.differ, told.comparisons[0]?.differing, told.membersOnly], [1, [], true]);
+    assert.deepEqual([told.lint, (await looked(w, readWorkbook, { calculation: id })).comparisons], [book.lint, book.comparisons]);
     assert.deepEqual(
       book.grade.inputs.map((one) => [one.name, one.why]),
       [

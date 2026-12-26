@@ -71,6 +71,7 @@ import { evidenceOf, keepEvidence, type Started, startedSeen } from "./evidence.
 import { heldAs, heldOf, heldOrNone, hold } from "./held.ts";
 import { bindInput, calculationRow, countedSeen, gradeSeen, inputsHeld, refSeen, THRESHOLD_NAME } from "./inputs.ts";
 import { judgedHeld, judgedOtherwise, toldNow } from "./judged.ts";
+import { calculationTold, isRowsKept } from "./kept.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
 import { about, CODES_OF, inputNamed, part, passedOn, sized, textRefused } from "./refusals.ts";
@@ -241,6 +242,8 @@ export async function trialRun(state: AnalysisState, ctx: CallContext, given: un
   if (fence !== null) return fence;
   const asked = askedOf(args.value);
   if ("ok" in asked) return refused(asked);
+  // Before anything is judged by the table's columns or its rows, since a refusal would tell of them too.
+  if (asked.inputs.some(({ ref }) => isRowsKept(state, ctx, ref))) return refuse("not_a_session");
   const contact = figuresRefused(state, asked.inputs);
   if (contact !== null) return contact;
   const cited = await passagesOf(state, ctx, asked);
@@ -355,7 +358,7 @@ export async function readRun(
   const args = parseCalculation(given);
   if (!args.ok) return args;
   const row = calculationRow(state, ctx, args.value.calculation);
-  return row === null ? refuse("calculation_unknown") : accept(calculationOf(state, ctx, row));
+  return row === null ? refuse("calculation_unknown") : accept(calculationTold(state, ctx, calculationOf(state, ctx, row)));
 }
 
 /** Answers a page of the calculations naming a project as focus, or an input, that the call may see whole, in the
@@ -388,7 +391,7 @@ export async function calculationsOfRun(
   for (const row of rows) {
     if (calculationRow(state, ctx, text(row.id)) === null) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
-    items.push(calculationOf(state, ctx, row));
+    items.push(calculationTold(state, ctx, calculationOf(state, ctx, row)));
   }
   return accept({ items, next: null });
 }
@@ -627,12 +630,14 @@ export async function exportRun(
   given: unknown,
 ): Answer<
   { readonly file: string; readonly name: string },
-  "arguments_malformed" | "calculation_unknown" | "export_refused" | "port_refused"
+  "arguments_malformed" | "calculation_unknown" | "export_refused" | "port_refused" | "not_a_session"
 > {
   const args = parseCalculation(given);
   if (!args.ok) return args;
   const row = calculationRow(state, ctx, args.value.calculation);
   if (row === null) return refuse("calculation_unknown");
+  // The file holds its inputs' rows, and the words quoted with them.
+  if (calculationTold(state, ctx, calculationOf(state, ctx, row)).membersOnly) return refuse("not_a_session");
   if (text(row.engine) !== "recipe") return about("export_refused", "reason", "workbook");
   const recipe = heldOf<Recipe>(state, heldAs.recipe(text(row.id)));
   const tables: WriteTable[] = [];
