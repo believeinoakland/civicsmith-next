@@ -1,0 +1,275 @@
+// What members are told, what a case's record of actions and the timeline are given, and what is told of a removal.
+import assert from "node:assert/strict";
+import { type Id, instantAt } from "@civicsmith/kernel-grammar";
+import * as store from "@civicsmith/kernel-store";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
+import { DAY, MINE, project, TIPS, type Who, type World } from "@civicsmith/world";
+import { preparedOf } from "@civicsmith/world-actions";
+import {
+  ESCALATION_PACKAGE,
+  escalationActs,
+  escalationsExpungedUnderHold,
+  escalationTimeline,
+  expungeFromEscalation,
+  readEscalation,
+  takeUpEscalation,
+} from "../../contract.ts";
+import { answered, attached, breathe, judged, recorded, said, started, takenBack } from "./actions.ts";
+import { breach, changed, ended, harmless, judgedAnew, open } from "./breaches.ts";
+import { escalationsOf, world } from "./world.ts";
+
+/** The case that the held finding is of is published, or a check of it is held once more. */
+const cameOut = async (w: World, places: { n: number }) => {
+  const { held } = preparedOf(w);
+  const place = ++places.n;
+  const as = { case: "CASE-2026-aaaaaaaaaaaaaaaa", edition: 1 };
+  const moved = [{ preparation: "PREP-2026-aaaaaaaaaaaaaaaa" as Id<string>, at: instantAt(w.clock.now(), "second") }];
+  preparedOf(w).held = {
+    ...held,
+    stands: () => ({ is: "published", as }) as never,
+    movedAfter: (_project, after) => ({ moved: (after ?? 0) < place ? moved : [], next: place }),
+  };
+  await w.settle();
+};
+const isHeldAgain = (w: World) => {
+  preparedOf(w).held = { ...preparedOf(w).held, stands: () => ({ is: "held" }) };
+};
+const toEach = (...members: readonly Who[]) => members.map((member) => ({ to: "member", member }));
+const both = { publish: "noncompliant", vote: "noncompliant" } as const;
+
+export const Cases = casesObject({
+  // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
+  // canon:nnqd0j — A published record of actions shows "stopped pursuing" with its date, the reason staying inside
+  // canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+  // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
+  // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+  "a case is given what the team did outwardly once the breach may be told of, and is told of each change, though it was undone":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await breach(w);
+      const { read, movedAfter } = escalationActs(escalationsOf(w));
+      const places = { n: 0 };
+      let after = movedAfter(TIPS, null)?.next ?? assert.fail();
+      const isMoved = () => {
+        const now = movedAfter(TIPS, after) ?? assert.fail();
+        after = now.next;
+        return now.moved;
+      };
+      const ctx = await w.as("ann");
+      const told = () => (read(ctx, TIPS) ?? assert.fail()).map((act) => [act.is, act.when?.value]);
+      const words = () => (read(ctx, TIPS) ?? assert.fail()).map(({ what }) => what);
+
+      let at = await answered(w, await open(w, one.determination), "notification");
+      assert.deepEqual([told(), isMoved()], [[], false]);
+      await cameOut(w, places);
+      const two = [
+        ["escalation", "2026-12-22"],
+        ["escalation", "2026-12-22"],
+      ];
+      assert.deepEqual([told(), isMoved(), isMoved()], [two, true, false]);
+      assert.ok(words().every((what) => what.includes("Harbour Master")));
+
+      // What the team only plans is told by nothing, nor is an action of another project, nor what is kept inside.
+      const notice = await started(w, one);
+      at = await attached(w, at, notice);
+      const hidden = await started(w, one, { project: MINE });
+      await recorded(w, hidden, "sent", "2026-12-02");
+      at = await attached(w, at, hidden);
+      assert.deepEqual([told(), isMoved()], [two, false]);
+      const letter = await recorded(w, notice, "sent", "2026-12-01");
+      assert.deepEqual([told().length, isMoved()], [3, true]);
+      const again = await recorded(w, notice, "sent", "2026-12-03");
+      await takenBack(w, notice, again);
+      await recorded(w, notice, "received", "2026-12-04");
+      assert.deepEqual([told().length, isMoved()], [3, false]);
+      const before = JSON.stringify(read(ctx, TIPS));
+      for (const confidential of [true, false]) await said(w, notice, "confidential", { confidential });
+      assert.deepEqual([JSON.stringify(read(ctx, TIPS)), isMoved()], [before, true]);
+      await takenBack(w, notice, letter);
+      assert.deepEqual([told(), isMoved()], [two, true]);
+      await recorded(w, notice, "sent", "2026-12-01");
+      assert.deepEqual([told().length, isMoved()], [3, true]);
+
+      at = await changed(w, await changed(w, at, "suspend"), "resume");
+      assert.deepEqual([told().length, isMoved()], [3, false]);
+      await w.pass(DAY);
+      at = await changed(w, at, "stop");
+      const stopped = read(ctx, TIPS)?.at(-1);
+      assert.deepEqual(
+        [stopped?.is, stopped?.when?.value, stopped && "reason" in stopped && stopped.reason, isMoved()],
+        ["stopped_pursuing", "2026-12-23", null, true],
+      );
+      at = await changed(w, at, "reopen");
+      assert.equal(isMoved(), true);
+
+      // Judged anew on what is held only, nothing of it is public until that comes out too.
+      isHeldAgain(w);
+      let last = await judgedAnew(w, one, both);
+      assert.deepEqual([told(), isMoved()], [[], true]);
+      await cameOut(w, places);
+      const all = JSON.stringify(read(ctx, TIPS));
+      assert.deepEqual([told().length, isMoved()], [5, true]);
+      isHeldAgain(w);
+      last = await judgedAnew(w, one, both, "ann", last);
+      await cameOut(w, places);
+      assert.deepEqual([JSON.stringify(read(ctx, TIPS)), isMoved()], [all, true]);
+
+      isHeldAgain(w);
+      last = await judgedAnew(w, one, { publish: "compliant", vote: "compliant" }, "bo", last);
+      await w.pass(DAY);
+      ({ escalation: at } = await w.done("ann", readEscalation, { escalation: at.escalation }));
+      await ended(w, at, "no_breach");
+      assert.deepEqual([told(), isMoved()], [[], true]);
+      await cameOut(w, places);
+      const end = read(ctx, TIPS)?.at(-1);
+      assert.deepEqual([end?.is, end?.when?.value, isMoved()], ["escalation", "2026-12-24", true]);
+      assert.ok(end?.what.includes("2026-12-23"), "it says when a member judged again");
+      const said_ = JSON.stringify(read(ctx, TIPS));
+      for (const inside of ["So we stop it.", "We looked again.", one.norm, "complied with"])
+        assert.ok(!said_.includes(inside), inside);
+
+      assert.equal(read(await w.as("dee"), TIPS), null);
+      w.here.projects.set(TIPS, project(["ann"], ["bo"], { counsel: true }));
+      assert.deepEqual(told(), []);
+    },
+
+  // canon:nrznn4 — A met trigger proposes the next stage, and a member advances or declines it with a reason; the protocol never advances itself
+  // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+  // canon:149fhq — Any member who can see an item may take it up by one act, which routes its to-dos to them
+  // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+  "one To-do asks for each stage proposed on what no decline answers, of whoever may see what met it": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const one = await breach(w);
+    const items = async (who: Who = "ann") => {
+      await breathe();
+      return (await w.items(who, ESCALATION_PACKAGE)).map(({ summary: { values }, basis, addressed }) => ({
+        asks: [values.stage, values.other, values.since, values.days],
+        rests: basis.rests.map(({ id }) => id),
+        addressed,
+      }));
+    };
+    let at = await open(w, one.determination);
+    const first = { asks: ["notification", null, "2026-12-22", 0], rests: [one.determination] };
+    assert.deepEqual(await items(), [{ ...first, addressed: toEach("ann") }]);
+    assert.deepEqual(await items("bo"), await items());
+    assert.deepEqual(await items("dee"), []);
+    ({ escalation: at } = await w.done("bo", takeUpEscalation, { escalation: at.escalation }));
+    assert.deepEqual((await items())[0]?.addressed, toEach("bo"));
+    // Where neither takes part any more it is its owners', and where there is none, nobody's yet.
+    w.here.projects.set(TIPS, project(["cy"], ["dee"]));
+    assert.deepEqual((await items("dee"))[0]?.addressed, toEach("cy"));
+    w.here.projects.set(TIPS, project([], ["dee"]));
+    assert.equal((await items("dee"))[0]?.addressed, "nobody_yet");
+    w.here.projects.set(TIPS, project(["ann"], ["bo"]));
+
+    at = await answered(w, at, "notification", "decline");
+    assert.deepEqual(await items(), []);
+    at = await answered(w, at, "notification");
+    const hidden = await started(w, one, { project: MINE });
+    const letter = await recorded(w, hidden, "sent", "2026-12-20");
+    at = await attached(w, at, hidden);
+    // Whoever took it up doesn't see the action that met it, and isn't asked.
+    const [asked] = await items();
+    assert.deepEqual(asked, {
+      asks: ["clock", null, "2026-12-22", 0],
+      rests: [letter],
+      addressed: toEach("ann"),
+    });
+    assert.deepEqual(await items("bo"), []);
+    at = await changed(w, at, "suspend");
+    assert.deepEqual(await items(), []);
+    at = await answered(w, await changed(w, at, "resume"), "clock");
+
+    await recorded(w, hidden, "received", "2026-12-21");
+    ({ escalation: at } = await w.done("ann", readEscalation, { escalation: at.escalation }));
+    at = await answered(w, at, "response_evaluation", "decline");
+    assert.deepEqual(await items(), []);
+    await w.pass(DAY);
+    const second = await recorded(w, hidden, "received", "2026-12-23");
+    assert.deepEqual(
+      (await items()).map(({ asks, rests }) => [asks, rests]),
+      [[["response_evaluation", null, "2026-12-23", 0], [second]]],
+    );
+    ({ escalation: at } = await w.done("ann", readEscalation, { escalation: at.escalation }));
+    at = await judged(w, await answered(w, at, "response_evaluation"), "denied");
+    assert.deepEqual((await items())[0]?.asks.slice(0, 2), ["legal_tools", "political_accountability"]);
+    // The stage passed over stays on the page, and asks nobody.
+    at = await answered(w, at, "legal_tools");
+    assert.equal(at.edges.find(({ to }) => to === "political_accountability")?.proposed, true);
+    assert.deepEqual(await items(), []);
+  },
+
+  // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
+  // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
+  "the timeline of the event or the office has what the team did to press it, as whoever asks may see it": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const one = await breach(w);
+    const lane = escalationTimeline(escalationsOf(w));
+    const kinds = async (over: string, who: Who = "ann", from: string | null = null, to: string | null = null) => {
+      const answer = lane(await w.as(who), { over: [over as Id<string>], from, to });
+      assert.ok(answer.ok);
+      assert.ok(answer.value.every(({ lane, id }) => lane === "what_we_did" && id === at.escalation));
+      return answer.value.map(({ kind }) => kind);
+    };
+    let at = await answered(w, await open(w, one.determination), "notification");
+    at = await attached(w, at, await started(w, one, { project: MINE }));
+    at = await changed(w, await changed(w, await changed(w, at, "suspend"), "resume"), "stop");
+    await w.pass(DAY);
+    at = await changed(w, at, "reopen");
+    await harmless(w, one.determination, one.norm);
+    await judgedAnew(w, one, { publish: "compliant", vote: "compliant" });
+    ({ escalation: at } = await w.done("ann", readEscalation, { escalation: at.escalation }));
+    at = await ended(w, at, "restored");
+    const all = ["opened", "advanced", "attached", "stop", "reopen", "restored"];
+    assert.deepEqual([await kinds(one.event), await kinds(one.office)], [all, all]);
+    const theirs = all.filter((kind) => kind !== "attached");
+    assert.deepEqual(await kinds(one.event, "bo"), theirs);
+    assert.deepEqual(await kinds(one.event, "bo", "2026-12-23", "2026-12-23"), ["reopen", "restored"]);
+    assert.deepEqual([await kinds(one.event, "dee"), await kinds(one.norm)], [[], []]);
+  },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "what was removed under a hold is told once for each thing the hold was asked of, in a copy put back too": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const one = await breach(w);
+    const at = await open(w, one.determination);
+    const remove = (acts: readonly string[]) =>
+      w.done("ann", expungeFromEscalation, {
+        acts,
+        ground: { ground: "unlawful_to_hold" },
+        reason: "It names a child.",
+      });
+    w.here.hold = "nothing of ours";
+    await remove([at.why.act]);
+    const feed = (after: string | null, limit = 10, of = w) =>
+      escalationsExpungedUnderHold(escalationsOf(of), after, limit);
+    assert.deepEqual(feed(null), { removed: [], next: null });
+    await changed(w, at, "stop");
+    const second = await open(w, one.determination);
+    w.here.hold = second.escalation;
+    await remove([second.why.act]);
+    const { removed, next } = feed(null, 1);
+    assert.deepEqual(
+      removed.map(({ over, project: of, ground, by, hold }) => [over, of, ground, by, hold]),
+      [[second.escalation, TIPS, "unlawful_to_hold", "ann", "in_place"]],
+    );
+    assert.deepEqual(feed(next), { removed: [], next });
+    const taken = takeCopy(store as never, state, w.store, ESCALATION_PACKAGE.name);
+    await state.storage.deleteAll();
+    const again = world(state, env);
+    await again.ready();
+    putBack(store as never, again.store, ESCALATION_PACKAGE.name, taken);
+    assert.deepEqual(feed(null, 10, again), { removed, next });
+  },
+});

@@ -170,6 +170,12 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", endEscalation, ending(theirs, "no_breach")), "breach_not_cleared");
     const over = await ended(w, theirs, "restored");
     assert.deepEqual(new Set(over.exit?.norms.map(({ restoredBy }) => restoredBy?.determination)), new Set([later]));
+    // Whoever may not see the act that cured it is shown nothing as restoring it, and isn't told that anything is withheld.
+    const read = (await w.done("bo", readEscalation, { escalation })).escalation;
+    assert.deepEqual(
+      [read.exit?.norms.map(({ restoredBy }) => restoredBy), read.withheld, read.ended],
+      [[null, null], false, "restored"],
+    );
     // What is undone later changes nothing of it, and a breach that ended isn't escalated again.
     await w.done("ann", endCure, { cure: cures[0] as string, why: WHY });
     assert.equal(await w.refused("ann", openEscalation, { determination, reason: WHY }), "breach_ended");
