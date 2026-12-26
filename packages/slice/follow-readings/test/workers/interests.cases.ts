@@ -214,10 +214,11 @@ export const Cases = casesObject({
     assert.equal(registerFollowOrder(w.readings, order).ok, true);
     assert.deepEqual(registerFollowOrder(w.readings, order), { ok: false, code: "slot_filled" });
     const ids = Array.from({ length: 14 }, (_, i) => follow(i + 1));
-    const address = (n: number) => `https://records.example.org/${follow(n)}`;
+    // A host for each: one host's pace, whose gaps are drawn, would end a batch where they came out short.
+    const address = (n: number) => `https://records.of-${n}.example.org/${follow(n)}`;
     for (let n = 1; n <= ids.length; n += 1) w.here.pages.set(address(n), { body: "The register." });
     // The first has waited longer than a day, the others an hour less for each.
-    w.moves("made", registerOf(follow(1)));
+    w.moves("made", registerOf(follow(1), { reads: { of: "register", address: address(1), about: null } }));
     w.clock.advance(2 * HOUR);
     for (let n = 2; n <= ids.length; n += 1) {
       const about = n === 13 ? ({ of: "entity", id: "the third" } as const) : null;
