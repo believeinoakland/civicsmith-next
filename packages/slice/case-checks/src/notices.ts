@@ -12,7 +12,7 @@ import { editionAsSigned, removedFrom, whereStands } from "@civicsmith/slice-pub
 import type { EvidencePart } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
 import type { Composition } from "./compose.ts";
-import type { Stated } from "./making.ts";
+import type { Making, Stated } from "./making.ts";
 import { smallNames } from "./persons.ts";
 import { acknowledgedAct } from "./standing.ts";
 import { NOWHERE } from "./texts.ts";
@@ -149,6 +149,9 @@ function foundWrong({ now: { making, pins }, stances }: Noticing): readonly Of<"
 const movedAgain = ({ causes, unread, withheld }: LookAgain): boolean =>
   causes.length > 0 || unread.length > 0 || withheld;
 
+const unshownOf = ({ now: { making } }: Noticing, which: Making["unshown"][number]["notice"]) =>
+  making.unshown.flatMap(({ finding, notice }) => (notice === which ? [{ finding: asQuestion(finding) }] : []));
+
 /** Of what no word of the document is copied whole: named by its fingerprint, quoted, or cut to the rows cited. */
 const NOT_WHOLE: ReadonlySet<Travels["as"]> = new Set(["fingerprint", "passages_only", "register_extract"]);
 const NOTICES: { readonly [N in C.CaseNotice["notice"]]: (noticing: Noticing) => readonly Omit<Of<N>, "notice">[] } = {
@@ -238,6 +241,13 @@ const NOTICES: { readonly [N in C.CaseNotice["notice"]]: (noticing: Noticing) =>
         ? [{ document: document as Id<string>, citedAs: travels.citedAs, access: travels.access }]
         : [],
     ),
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  search_left_out: ({ now: { making, pins } }) =>
+    // What was searched is judged of the moment a case was prepared alone.
+    (making.prepared ?? pins).leftOut.looks.map((look) => ({ look })),
+  // canon:nh6ewp — The published form of an obligation-against-act finding
+  cause_not_established: (noticing) => unshownOf(noticing, "cause_not_established"),
+  effect_left_out: (noticing) => unshownOf(noticing, "effect_left_out"),
   // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
   // canon:kz6rn4 — The disclosure is stated and attributed
   conflict_stated: ({ now: { making, pins } }) =>
@@ -319,6 +329,9 @@ const NOTICES: { readonly [N in C.CaseNotice["notice"]]: (noticing: Noticing) =>
 /** The part of a case that a notice is of, where that isn't its documents. */
 const NOTICE_OF: Readonly<Partial<Record<C.CaseNotice["notice"], EvidencePart>>> = {
   taken_from_the_last: "previous",
+  search_left_out: "searched",
+  cause_not_established: "chain",
+  effect_left_out: "chain",
   conflict_stated: "contradictions",
   conflicts_not_looked_for: "contradictions",
   own_side_found_wrong: "contradictions",

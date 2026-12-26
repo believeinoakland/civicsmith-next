@@ -13,7 +13,7 @@ import { composedToLook, compositionOf, editionOf } from "./compose.ts";
 import { type Acknowledgeable, thingKey } from "./making.ts";
 import type { Thing } from "./standing.ts";
 import { isSession, keptUnder, nextAct, runIn, type State } from "./state.ts";
-import { ACKNOWLEDGED, ACKNOWLEDGED_WORDS } from "./tables.ts";
+import { ACKNOWLEDGED, ACKNOWLEDGED_SALT, ACKNOWLEDGED_WORDS } from "./tables.ts";
 import { accept, refuse, refuseFor, textOf, textRefused } from "./values.ts";
 
 const { reason: REASON_MAX } = CASE_PREPARATION_TEXT_MAX;
@@ -97,8 +97,9 @@ export async function acknowledgeRun(state: State, ctx: CallContext, args: Ackno
     const [act, at, salt] = [nextAct(state, tx, project), state.instant(), state.drawn()];
     runIn(
       tx,
-      sql`INSERT INTO ${ACKNOWLEDGED} (project, act, draft, kind, thing, finding, salt, stood, by_actor, at, gone) VALUES (${project}, ${act}, ${draft}, ${of.kind}, ${of.thing}, ${of.finding}, ${salt}, ${keptUnder(salt, stands)}, ${ctx.caller}, ${at}, 0)`,
+      sql`INSERT INTO ${ACKNOWLEDGED} (project, act, draft, kind, thing, finding, stood, by_actor, at, gone) VALUES (${project}, ${act}, ${draft}, ${of.kind}, ${of.thing}, ${of.finding}, ${keptUnder(salt, stands)}, ${ctx.caller}, ${at}, 0)`,
     );
+    runIn(tx, sql`INSERT INTO ${ACKNOWLEDGED_SALT} (project, act, salt) VALUES (${project}, ${act}, ${salt})`);
     if (reason !== null)
       runIn(tx, sql`INSERT INTO ${ACKNOWLEDGED_WORDS} (project, act, reason) VALUES (${project}, ${act}, ${reason})`);
     return accept<C.Acknowledged>({ by: ctx.caller, at });
