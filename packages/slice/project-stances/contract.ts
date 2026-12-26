@@ -110,9 +110,19 @@ import type { Publication } from "@civicsmith/slice-publication";
 import type { LegUncitable, LegUnknown, QuestionReading } from "@civicsmith/slice-question-reading";
 import type { Cause, Reevaluating, Unread } from "@civicsmith/slice-reevaluation";
 import {
+  applyInProject as applyInProjectImpl,
+  conclude as concludeImpl,
   declareBar as declareBarImpl,
+  drawOn as drawOnImpl,
+  lookedAgain as lookedAgainImpl,
   PROJECT_STANCES_PACKAGE as PROJECT_STANCES_PACKAGEImpl,
   projectBar as projectBarImpl,
+  readStance as readStanceImpl,
+  setStance as setStanceImpl,
+  stances as stancesImpl,
+  standOn as standOnImpl,
+  whereEvidenceStands as whereEvidenceStandsImpl,
+  withdrawConclusion as withdrawConclusionImpl,
 } from "./src/declare.ts";
 import { PROJECT_STANCES_TYPES as PROJECT_STANCES_TYPESImpl } from "./src/documents.ts";
 import { lookAtStanceFlag as lookAtStanceFlagImpl, stanceFlags as stanceFlagsImpl } from "./src/flags.ts";
@@ -125,6 +135,7 @@ import {
 } from "./src/gate.ts";
 import { PROJECT_BAR_ID as PROJECT_BAR_IDImpl, STANCE_ID as STANCE_IDImpl } from "./src/ids.ts";
 import { PROJECTS_PAGE_MAX as PROJECTS_PAGE_MAXImpl } from "./src/pages.ts";
+import { readingOf as readingOfImpl } from "./src/reads.ts";
 import { openToAll as openToAllImpl, thingsSeen as thingsSeenImpl } from "./src/seen.ts";
 import { stancesNow as stancesNowImpl } from "./src/stances-now.ts";
 import { startProjectStances as startProjectStancesImpl } from "./src/start.ts";
@@ -768,12 +779,12 @@ export type StanceAside = "stance_aside";
 // canon:37c2ek — A question can serve several projects, each with its own relationship to it
 // canon:gs4p67 — A project does not own a line of inquiry
 // canon:emc1p6 — A project holds its selection of what bears on its objective by reference, never by copy
-export declare const drawOn: Op<
+export const drawOn: Op<
   { readonly project: string; readonly question: string },
   { readonly stance: StanceListed; readonly already: boolean },
   ActRefused | QuestionUnknown | QuestionDivided | QuestionAside,
   "authored"
->;
+> = drawOnImpl;
 /** Takes a project, a question it draws on, whether the project defers it, dismisses it, takes it up again or leaves
  *  it, why, and the last act on the stance they saw; and records it for this project alone. Set aside, the question
  *  stays among the project's; left, it does not, and its record stays readable. The question, its evidence and every
@@ -782,7 +793,7 @@ export declare const drawOn: Op<
 // canon:cfwc8v — One project's deferral or dismissal of a question never affects another project
 // canon:9ms31w — Set a question aside (defer or dismiss) with a reason
 // canon:psdvea — Deferred, dismissed or set-aside work is not done, and a milestone never reads met when the work was dropped
-export declare const setStance: Op<
+export const setStance: Op<
   {
     readonly project: string;
     readonly question: string;
@@ -793,13 +804,13 @@ export declare const setStance: Op<
   { readonly stance: StanceListed },
   ActRefused | QuestionUnknown | NotDrawnOn | Moved | StanceConcluded | StanceUnchanged | TextMalformed,
   "authored"
->;
+> = setStanceImpl;
 /** Takes a project, a question it draws on, an accepted version of it, or `null` to stand on none, why, and the last
  *  act on the stance they saw; and has the project stand on it. It writes nothing on the question. A version that has
  *  as evidence what the question now holds as a hunch is refused, `hunch_uncleared`. Rung: reversible. */
 // canon:yjgg4b — The life of an inquiry
 // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
-export declare const standOn: Op<
+export const standOn: Op<
   {
     readonly project: string;
     readonly question: string;
@@ -821,7 +832,7 @@ export declare const standOn: Op<
   | HunchUncleared
   | TextMalformed,
   "authored"
->;
+> = standOnImpl;
 /** Takes a project, a question it draws on, the version concluded on, what would overturn it, stated or said to be
  *  absent, with the mark of a machine's draft of that, a comment or `null`, whether something limited that the version
  *  cites is cited knowingly, the stamp of what they were shown to look at again (`LookAgain`), or `null` where they
@@ -843,7 +854,7 @@ export declare const standOn: Op<
 // canon:5b31a1 — Concluding with no falsifier is refused unless the member explicitly says there is none
 // canon:30aymh — The bar is never a gate on strength, a leg or concluding; it refuses mechanically at publication and an outward act
 // canon:2k0v3e — A check that needs another scope's state reads it before the commit and records what it relied on
-export declare const conclude: Op<
+export const conclude: Op<
   {
     readonly project: string;
     readonly question: string;
@@ -875,7 +886,7 @@ export declare const conclude: Op<
   | FalsifierMalformed
   | TextMalformed,
   "authored"
->;
+> = concludeImpl;
 /** The project has no conclusion on the question that stands. */
 export type NotConcludedHere = "not_concluded_here";
 /** Takes a project, a question it stands concluded on, why, and the last act on the stance they saw; and takes the
@@ -884,12 +895,12 @@ export type NotConcludedHere = "not_concluded_here";
 // canon:0cca4v — Withdraw a project's conclusion
 // canon:sbm7k6 — A project's record of conclusions and withdrawals is append-only, and the latest entry is its stance
 // canon:cg8p4y — A question concluded on its own and by a project that later withdraws keeps its own conclusion
-export declare const withdrawConclusion: Op<
+export const withdrawConclusion: Op<
   { readonly project: string; readonly question: string; readonly reason: string; readonly was: string },
   { readonly stance: StanceListed },
   ActRefused | QuestionUnknown | NotDrawnOn | Moved | NotConcludedHere | TextMalformed,
   "authored"
->;
+> = withdrawConclusionImpl;
 /** Takes a project, a question it stands concluded on, what the member found on looking again, the stamp of what they
  *  were shown (`LookAgain`), and the last act on the stance they saw; and records that the conclusion stands, closing
  *  every cause they were shown until it moves again. Where one that they would be shown now is not among those, it is
@@ -898,7 +909,7 @@ export declare const withdrawConclusion: Op<
  *  team's (`slice/reevaluation`). Rung: reasoned. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
-export declare const lookedAgain: Op<
+export const lookedAgain: Op<
   {
     readonly project: string;
     readonly question: string;
@@ -909,7 +920,7 @@ export declare const lookedAgain: Op<
   { readonly stance: StanceListed },
   ActRefused | QuestionUnknown | NotDrawnOn | Moved | NotConcludedHere | TextMalformed,
   "authored"
->;
+> = lookedAgainImpl;
 /** Takes a project, a question it draws on, a leg of the version it stands on, or `null` for the claim it adopted, a
  *  statement in force in the project's lens and what it does there, or `null` to take off one applied there before, and
  *  the last act on the stance they saw; and records it with this project's reading alone, answering the stance and what
@@ -921,7 +932,7 @@ export declare const lookedAgain: Op<
  *  out, never raise one. Rung: reversible. */
 // canon:3ez2qf — A shared question is read under the team's statements; each project applies its own lens to its own reading, and owes that reading's bias debt
 // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
-export declare const applyInProject: Op<
+export const applyInProject: Op<
   {
     readonly project: string;
     readonly question: string;
@@ -941,7 +952,7 @@ export declare const applyInProject: Op<
   | StatementNotInForce
   | EffectMalformed,
   "authored"
->;
+> = applyInProjectImpl;
 
 /** A question as the project reads it: the version read, or `null` for the live basis; its strength on each axis, with
  *  the project's own stance taken on each question beneath, and its lens applied, which counts everything it rests on,
@@ -966,7 +977,7 @@ export type ProjectReading = {
 /** Takes a project, states or `null` for every one but `left`, a position (or `null`) and a limit, and answers its
  *  questions, the last changed first. */
 // canon:37c2ek — A question can serve several projects, each with its own relationship to it
-export declare const stances: Op<
+export const stances: Op<
   {
     readonly project: string;
     readonly states: readonly StanceState[] | null;
@@ -976,14 +987,14 @@ export declare const stances: Op<
   ProjectsPage<StanceListed>,
   ArgumentsMalformed | NotForYou | PositionMalformed,
   "look"
->;
+> = stancesImpl;
 /** Takes a project and a question it draws on or drew on, a position (or `null`) and a limit, and answers the stance,
  *  the question as the project reads it, what is to be looked at again, and its record, newest first: every
  *  act on it. */
 // canon:sbm7k6 — A project's record of conclusions and withdrawals is append-only, and the latest entry is its stance
 // canon:xzzwvq — Each finding's own strength is shown beside the project's bar
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
-export declare const readStance: Op<
+export const readStance: Op<
   { readonly project: string; readonly question: string; readonly after: string | null; readonly limit: number },
   {
     readonly stance: StanceListed;
@@ -993,19 +1004,19 @@ export declare const readStance: Op<
   },
   ArgumentsMalformed | NotForYou | QuestionUnknown | NotDrawnOn | PositionMalformed,
   "look"
->;
+> = readStanceImpl;
 /** Takes a project, a position (or `null`) and a limit, and answers where the evidence stands: each question it draws on
  *  and has not left, with the question as the project reads it, and its legs for and against told alike. They come in
  *  the order drawn, which says nothing of weight. No figure joins one question to another. */
 // canon:2dqpv4 — The project's page always shows the objective, its condition and where the evidence stands
 // canon:apbm80 — Finds that cut against what members expect are shown as prominently as those that support it
 // canon:xzzwvq — Each finding's own strength is shown beside the project's bar
-export declare const whereEvidenceStands: Op<
+export const whereEvidenceStands: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
   ProjectsPage<StanceListed & { readonly reading: ProjectReading }>,
   ArgumentsMalformed | NotForYou | PositionMalformed,
   "look"
->;
+> = whereEvidenceStandsImpl;
 
 // ---- what members are told ----
 
@@ -1089,12 +1100,12 @@ export const stancesNow: (
  *  is for what a project's condition asks of the evidence on a question. */
 // canon:3ez2qf — A shared question is read under the team's statements; each project applies its own lens to its own reading, and owes that reading's bias debt
 // canon:xndp3h — Strength is derived, never stated
-export declare const readingOf: (
+export const readingOf: (
   stances: ProjectStances,
   ctx: CallContext,
   project: Id<string>,
   question: Id<string>,
-) => Promise<Outcome<ProjectReading, NotForYou | QuestionUnknown>>;
+) => Promise<Outcome<ProjectReading, NotForYou | QuestionUnknown>> = readingOfImpl;
 /** An act named wrote no words in this project that the caller may have removed. A fact names each `act`. */
 export type NothingThere = "nothing_there";
 /** No active profile lists a lawful demand of the kind named. */

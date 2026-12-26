@@ -37,6 +37,9 @@
       "path": "../../slice/basis"
     },
     {
+      "path": "../../slice/case-document"
+    },
+    {
       "path": "../../slice/content"
     },
     {

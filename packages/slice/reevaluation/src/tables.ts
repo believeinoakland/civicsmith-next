@@ -1,0 +1,168 @@
+// The tables. No statement applies a call's sight, so every read does. What a member wrote stands in a table of its own,
+// so that it can be expunged and what was done stays. Every row that belongs to a question goes with it in a purge.
+//
+// What each holds, and which is its only holder:
+//   reevaluation  that a member looked again: the act, by whom and when
+//   note          the words of that act
+//   closed        a cause that an act closed, whole but for the words of others that it told of
+//   closed_thing  what a closed cause was reached through, by id, so that something purged or expunged finds its notes;
+//                 `stood` says that it was a document or an account the record held as the note was written
+//   answered      an event under the record's flag that an act answered
+//   met           when the consumer first met a cause
+//   fall          how many times a strength fell, and at what letter it was last seen
+//   rests         which question rests on what, and in which published cases it is a finding; made from what the
+//                 packages beneath answer, and made again wherever one of them moves
+//   looked        when a question was last looked at whole
+//   contesting    the filings that contest an edition, as the docket's feed has told
+//   edition       which case and number an imported edition's own id stands for, as import's feed has told
+//   told          both feeds of this package's own changes
+//   under_hold    what was expunged while a hold stood
+//   leaving       a document expunged whose notes wait for the release of a hold
+//   kept          how far each feed was read, and the secret positions are sealed under
+import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
+import { must } from "./values.ts";
+
+type Creating = Parameters<Parameters<typeof declareTable>[0]["migrations"][number]["statements"]>[0];
+type Spec = Parameters<typeof declareTable>[0];
+const table = (
+  name: string,
+  create: (table: Creating) => readonly Statement[],
+  more: Partial<Spec> = {},
+): TableDeclaration =>
+  must(
+    declareTable({
+      name,
+      mode: "mutable",
+      key: [],
+      purge: "clear",
+      exportClass: "exported",
+      bundleColumn: null,
+      migrations: [{ step: 1, statements: create }],
+      ...more,
+    }),
+    `the table ${name}`,
+  );
+const OF_A_QUESTION = { bundleColumn: "question" } as const;
+/** What a copy finds again by itself, from the packages beneath. */
+const STAYS = { exportClass: "never" } as const;
+
+export const REEVALUATION = table(
+  "reevaluation",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, act TEXT NOT NULL UNIQUE, question TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, drafted TEXT)`,
+    sql`CREATE INDEX ${t}_by_question ON ${t} (question, n)`,
+  ],
+  OF_A_QUESTION,
+);
+export const NOTE = table(
+  "note",
+  (t) => [sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, question TEXT NOT NULL, words TEXT NOT NULL)`],
+  { key: ["act"], ...OF_A_QUESTION },
+);
+export const CLOSED = table(
+  "closed",
+  (t) => [
+    sql`CREATE TABLE ${t} (question TEXT NOT NULL, cause TEXT NOT NULL, act TEXT NOT NULL, code TEXT NOT NULL, thing TEXT NOT NULL, since TEXT, held TEXT NOT NULL, PRIMARY KEY (question, cause))`,
+    sql`CREATE INDEX ${t}_by_act ON ${t} (act)`,
+  ],
+  OF_A_QUESTION,
+);
+export const CLOSED_THING = table(
+  "closed_thing",
+  (t) => [
+    sql`CREATE TABLE ${t} (id TEXT NOT NULL, act TEXT NOT NULL, question TEXT NOT NULL, stood INTEGER NOT NULL, PRIMARY KEY (id, act))`,
+    sql`CREATE INDEX ${t}_by_act ON ${t} (act)`,
+  ],
+  OF_A_QUESTION,
+);
+export const ANSWERED = table(
+  "answered",
+  (t) => [
+    sql`CREATE TABLE ${t} (question TEXT NOT NULL, event TEXT NOT NULL, act TEXT NOT NULL, PRIMARY KEY (question, event))`,
+  ],
+  OF_A_QUESTION,
+);
+export const MET = table(
+  "met",
+  (t) => [
+    sql`CREATE TABLE ${t} (question TEXT NOT NULL, cause TEXT NOT NULL, code TEXT NOT NULL, thing TEXT NOT NULL, since TEXT, at TEXT NOT NULL, PRIMARY KEY (question, cause))`,
+  ],
+  OF_A_QUESTION,
+);
+export const FALL = table(
+  "fall",
+  (t) => [
+    sql`CREATE TABLE ${t} (question TEXT NOT NULL, strength TEXT NOT NULL, falls INTEGER NOT NULL, seen TEXT NOT NULL, PRIMARY KEY (question, strength))`,
+  ],
+  OF_A_QUESTION,
+);
+export const RESTS = table(
+  "rests",
+  (t) => [
+    sql`CREATE TABLE ${t} (id TEXT NOT NULL, question TEXT NOT NULL, how TEXT NOT NULL, PRIMARY KEY (id, question, how))`,
+    sql`CREATE INDEX ${t}_by_question ON ${t} (question)`,
+  ],
+  { ...OF_A_QUESTION, ...STAYS },
+);
+export const LOOKED = table(
+  "looked",
+  (t) => [
+    sql`CREATE TABLE ${t} (question TEXT PRIMARY KEY, at TEXT, owed TEXT, held_back INTEGER NOT NULL DEFAULT 0)`,
+    sql`CREATE INDEX ${t}_in_turn ON ${t} (at)`,
+  ],
+  { ...OF_A_QUESTION, ...STAYS },
+);
+export const CONTESTING = table(
+  "contesting",
+  (t) => [
+    sql`CREATE TABLE ${t} (filing TEXT PRIMARY KEY, published TEXT NOT NULL, edition INTEGER NOT NULL, since TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_case ON ${t} (published, edition)`,
+  ],
+  STAYS,
+);
+export const EDITION = table(
+  "edition",
+  (t) => [
+    sql`CREATE TABLE ${t} (edition TEXT PRIMARY KEY, imported TEXT NOT NULL, number INTEGER NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_case ON ${t} (imported)`,
+  ],
+  STAYS,
+);
+export const TOLD = table(
+  "told",
+  (t) => [
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, did TEXT NOT NULL, question TEXT NOT NULL, by_actor TEXT, at TEXT NOT NULL)`,
+  ],
+  { ...OF_A_QUESTION, ...STAYS },
+);
+export const UNDER_HOLD = table(
+  "under_hold",
+  (t) => [
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
+  ],
+  STAYS,
+);
+export const LEAVING = table(
+  "leaving",
+  (t) => [sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, ground TEXT NOT NULL, by_actor TEXT NOT NULL)`],
+  STAYS,
+);
+export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], STAYS);
+
+export const TABLES: readonly TableDeclaration[] = Object.freeze([
+  REEVALUATION,
+  NOTE,
+  CLOSED,
+  CLOSED_THING,
+  ANSWERED,
+  MET,
+  FALL,
+  RESTS,
+  LOOKED,
+  CONTESTING,
+  EDITION,
+  TOLD,
+  UNDER_HOLD,
+  LEAVING,
+  KEPT,
+]);

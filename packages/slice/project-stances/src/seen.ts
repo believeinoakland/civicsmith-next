@@ -3,6 +3,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { Sight } from "@civicsmith/kernel-ops";
 import { focusOf, heldAndVisible, purgedBundle, type RecordHold, wholeRestriction } from "@civicsmith/kernel-record";
 import type * as C from "../contract.ts";
+import type { Eyes } from "./gate.ts";
 import { State } from "./state.ts";
 
 /** Whether the record tells nothing of a thing: a purge cleared it; or the record holds neither it nor that it was
@@ -38,6 +39,12 @@ export const thingsSeen: typeof C.thingsSeen = (stances, ctx, things) => {
     return limitedTo === null || holds(ctx.sight, limitedTo) ? "gone" : "withheld";
   });
 };
+
+/** Whether a stance's question is told to a reader at all, and by what it is kept from them. */
+export function questionSeen(state: State, eyes: Eyes, question: Id<string>): C.ThingSeen | "source" {
+  const [seenAs = "untold"] = thingsSeen(state as unknown as C.ProjectStances, eyes.ctx, [question]);
+  return seenAs !== "withheld" && eyes.tells(question) ? "source" : seenAs;
+}
 
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 export const openToAll: typeof C.openToAll = (stances, thing) => {

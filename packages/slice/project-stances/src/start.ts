@@ -4,9 +4,19 @@ import { type CallContext, type Nature, type OffendingItems, type Op, provideOp 
 import { registerEdgeKind, registerFileReferences } from "@civicsmith/kernel-record";
 import { drawingsWillBeTold } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
+import {
+  applyInProjectRun,
+  concludeRun,
+  drawOnRun,
+  lookedAgainRun,
+  setStanceRun,
+  standOnRun,
+  withdrawConclusionRun,
+} from "./acts.ts";
 import { declareBarRun, projectBarRun } from "./bar.ts";
 import * as D from "./declare.ts";
 import { BAR, filesName, STANCE_TYPE } from "./documents.ts";
+import { readStanceRun, stancesRun, whereEvidenceStandsRun } from "./reads.ts";
 import { Joining, State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -55,6 +65,16 @@ export const startProjectStances: typeof C.startProjectStances = (start) => {
   const provided = [
     provide(D.declareBar, PARSE.declareBar, declareBarRun),
     provide(D.projectBar, PARSE.projectBar, projectBarRun),
+    provide(D.drawOn, PARSE.drawOn, drawOnRun),
+    provide(D.setStance, PARSE.setStance, setStanceRun),
+    provide(D.standOn, PARSE.standOn, standOnRun),
+    provide(D.conclude, PARSE.conclude, concludeRun),
+    provide(D.withdrawConclusion, PARSE.withdrawConclusion, withdrawConclusionRun),
+    provide(D.lookedAgain, PARSE.lookedAgain, lookedAgainRun),
+    provide(D.applyInProject, PARSE.applyInProject, applyInProjectRun),
+    provide(D.stances, PARSE.stances, stancesRun),
+    provide(D.readStance, PARSE.readStance, readStanceRun),
+    provide(D.whereEvidenceStands, PARSE.whereEvidenceStands, whereEvidenceStandsRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept({

@@ -13,6 +13,7 @@ import {
   registerOpened,
   startProjectStances,
 } from "../../contract.ts";
+import { reevaluatingOf } from "./reevaluating.ts";
 
 /** What stands in for the packages above, which a test changes at any moment: how far a published case opened each
  *  project, what tells of a source it withholds, and whether each project is open. */
@@ -34,7 +35,7 @@ const started = starter("slice-project-stances", (w) => {
       inquiries: inquiriesOf(w),
       reading: questionReadingOf(w),
       citing: citingOf(w),
-      reevaluating: {} as never,
+      reevaluating: reevaluatingOf(w),
       bias: biasOf(w),
       publication: publicationOf(w),
       contribute: authority.contribute,

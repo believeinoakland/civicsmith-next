@@ -10,9 +10,12 @@ import {
   shapes,
 } from "@civicsmith/kernel-ops";
 import type { PackageDeclaration, ProjectScope } from "@civicsmith/kernel-store";
+import { parseDraftMark } from "@civicsmith/kernel-work";
+import { AXES } from "@civicsmith/slice-basis";
 import type * as C from "../contract.ts";
 import { nameOf, PACKAGE_NAME, PROJECT_BAR_ID, STANCE_ID } from "./ids.ts";
 import { PROJECTS_PAGE_MAX } from "./pages.ts";
+import { STANCE, STATES } from "./stance-table.ts";
 import { TABLES } from "./tables.ts";
 import { type Check, isObject, must, number, orNull, parser, text } from "./values.ts";
 
@@ -85,6 +88,26 @@ const bar: Check = (value) =>
   among("A", "B", "C", "D", null)(value.connection) &&
   (value.capture !== null || value.connection !== null);
 
+const flag: Check = (value) => typeof value === "boolean";
+/** The mark of a machine's draft beside a text, which is stated for every text, `null` for none. */
+// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+const mark: Check = (value) => parseDraftMark(value).ok;
+const fields =
+  (checks: Readonly<Record<string, Check>>): Check =>
+  (value) =>
+    parser(checks)(value).ok;
+const wording = fields({ words: text, drafted: mark });
+/** What an absence of a falsifier is said by. What is stated is judged by the act, which says what is wrong with it. */
+// canon:5b31a1 — Concluding with no falsifier is refused unless the member explicitly says there is none
+const falsifier: Check = (value) =>
+  fields({ stated: text })(value) || fields({ none: (none) => none === true })(value) || fields({})(value);
+const effect: Check = (value) =>
+  fields({ did: among("lowered"), axis: among(...AXES), to: among("A", "B", "C", "D") })(value) ||
+  fields({ did: among("excluded", "inference_refused") })(value);
+const states: Check = (value) => Array.isArray(value) && value.every(among(...STATES));
+const ACT = { project: text, question: text, was: text };
+const PAGED = { project: text, after: orNull(text), limit: number };
+
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
   declareBar: parser<ArgsOf<typeof C.declareBar>>({
@@ -93,7 +116,30 @@ export const PARSE = {
     reason: text,
     was: orNull(text),
   }),
-  projectBar: parser<ArgsOf<typeof C.projectBar>>({ project: text, after: orNull(text), limit: number }),
+  projectBar: parser<ArgsOf<typeof C.projectBar>>(PAGED),
+  drawOn: parser<ArgsOf<typeof C.drawOn>>({ project: text, question: text }),
+  setStance: parser<ArgsOf<typeof C.setStance>>({ ...ACT, to: among(...STANCE.setStance.to), reason: text }),
+  standOn: parser<ArgsOf<typeof C.standOn>>({ ...ACT, version: orNull(text), reason: text }),
+  conclude: parser<ArgsOf<typeof C.conclude>>({
+    ...ACT,
+    version: text,
+    falsifier,
+    falsifierDrafted: mark,
+    comment: orNull(wording),
+    limited: flag,
+    seen: orNull(text),
+  }),
+  withdrawConclusion: parser<ArgsOf<typeof C.withdrawConclusion>>({ ...ACT, reason: text }),
+  lookedAgain: parser<ArgsOf<typeof C.lookedAgain>>({ ...ACT, note: wording, seen: text }),
+  applyInProject: parser<ArgsOf<typeof C.applyInProject>>({
+    ...ACT,
+    leg: orNull(text),
+    statement: fields({ set: text, statement: text }),
+    effect: orNull(effect),
+  }),
+  stances: parser<ArgsOf<typeof C.stances>>({ ...PAGED, states: orNull(states) }),
+  readStance: parser<ArgsOf<typeof C.readStance>>({ ...PAGED, question: text }),
+  whereEvidenceStands: parser<ArgsOf<typeof C.whereEvidenceStands>>(PAGED),
 };
 
 const said = shapes.text;
@@ -109,3 +155,47 @@ export const projectBar: typeof C.projectBar = look("project_bar", PARSE.project
   purpose: "Reads the standard of evidence a project declared, the team's default beside it, and each it had before.",
   args: shapes.record("Which project.", { project: PROJECT, ...PAGE }),
 });
+
+export const drawOn: typeof C.drawOn = act("draw_on_question", PARSE.drawOn, "reversible");
+export const setStance: typeof C.setStance = act("set_stance", PARSE.setStance, "reasoned");
+export const standOn: typeof C.standOn = act("stand_on_version", PARSE.standOn, "reversible");
+export const conclude: typeof C.conclude = act("conclude_for_project", PARSE.conclude, "reasoned");
+export const withdrawConclusion: typeof C.withdrawConclusion = act(
+  "withdraw_project_conclusion",
+  PARSE.withdrawConclusion,
+  "reasoned",
+);
+export const lookedAgain: typeof C.lookedAgain = act("looked_again", PARSE.lookedAgain, "reasoned");
+export const applyInProject: typeof C.applyInProject = act("apply_in_project", PARSE.applyInProject, "reversible");
+export const stances: typeof C.stances = look("project_stances", PARSE.stances, {
+  purpose:
+    "Lists the questions a project draws on, with where the project itself stands on each, the last changed first.",
+  args: shapes.record("Which project's, and which of them.", {
+    project: PROJECT,
+    states: shapes.orNull(
+      shapes.list(
+        "Those that stand so, or null for every one but those the project left.",
+        shapes.word("Where the project stands on a question.", STATES),
+      ),
+    ),
+    ...PAGE,
+  }),
+});
+export const readStance: typeof C.readStance = look("read_project_stance", PARSE.readStance, {
+  purpose:
+    "Reads where a project stands on one question: its conclusion, how strong the evidence reads under its lens, what is to be looked at again, and every act on it.",
+  args: shapes.record("Which project and question.", {
+    project: PROJECT,
+    question: said("The question's id."),
+    ...PAGE,
+  }),
+});
+export const whereEvidenceStands: typeof C.whereEvidenceStands = look(
+  "where_evidence_stands",
+  PARSE.whereEvidenceStands,
+  {
+    purpose:
+      "Reads how the evidence stands on each question a project draws on: its strength beside the project's bar, and how many legs support the claim and cut against it.",
+    args: shapes.record("Which project.", { project: PROJECT, ...PAGE }),
+  },
+);
