@@ -103,6 +103,8 @@ export type Grammar = {
   /** Words that stand for a thing by themselves: "is this about ...". */
   readonly pointing: ReadonlySet<string>;
   readonly isAux: (word: string) => boolean;
+  /** Verbs of what was that say nothing without what it was done to: "the council approved". */
+  readonly needsWhat: ReadonlySet<string>;
   /** Whether a verb in this form goes with a word such as "was" or "has": "taken", and not "took". */
   readonly goesWith: (aux: string, word: string) => boolean;
   /** Words that say of a few of a kind, or of more without saying how many: "some members" are not "the members". */
@@ -136,12 +138,23 @@ export type Less = (
   },
 ) => readonly string[];
 
+/** What stands about a sentence and may make nothing of it. */
+export type Around = {
+  /** Whether the sentence after another speaks of what that one says: "this was a lie", "but the check bounced". */
+  readonly speaksOfLast: (next: string) => boolean;
+  /** Whether what stands under a heading is told as no fact: "Rumors". */
+  readonly empties: (heading: string) => boolean;
+  /** Whether what is noted beside a thing is known to leave the thing's other fields as they are. */
+  readonly leavesWhole: (note: string) => boolean;
+};
+
 /** The words that tell what a sentence does, in one language. Each pattern is matched against a sentence in the one
  *  form and in small letters, with its quotes taken out. */
 export type WordLists = {
   /** How a sentence is put together, by which two are told to say the same. */
   readonly grammar: Grammar;
   readonly less: Less;
+  readonly around: Around;
   /** The same as a sentence says, put otherwise, none where nothing of it can be. */
   readonly alike: (text: string) => readonly string[];
   /** What a sentence says of each cause where it sets one apart from another ("caused by rain, not by the vendor"), each
