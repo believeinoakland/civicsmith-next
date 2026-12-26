@@ -29,8 +29,9 @@ export async function beforeStartingRun(
   if (event !== null && !eyes.sees(event)) return refuse("event_unknown", inField("event"));
   // A day starts the time of those rules alone that count from what it is the day of.
   const starts: StartsOf = (_view, rule) => {
-    if (countedFrom === null || rule.starts !== countedFrom.starts) return [null];
-    return ["at" in countedFrom ? { at: countedFrom.at } : { event: countedFrom.event as EventId }];
+    if (countedFrom === null || rule.starts !== countedFrom.starts) return [{ start: null, letter: null }];
+    const start = "at" in countedFrom ? { at: countedFrom.at } : { event: countedFrom.event as EventId };
+    return [{ start, letter: null }];
   };
   const judged = judgeStated(state.given.actions, ctx, states);
   if (!judged.ok) return judged;

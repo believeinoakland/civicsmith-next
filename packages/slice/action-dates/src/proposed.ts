@@ -1,7 +1,7 @@
 // The dates a place's rules give for a kind of action, proposed and never stated by the machine.
 import type { When } from "@civicsmith/found-civil-time";
 import { canonicalJson, sha256 } from "@civicsmith/kernel-grammar";
-import { type EntryShown, kindForOffice, kindNow, ruleForOffice } from "@civicsmith/slice-action";
+import { type EntryId, type EntryShown, kindForOffice, kindNow, ruleForOffice } from "@civicsmith/slice-action";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import type { EventId } from "@civicsmith/substrate-time";
@@ -49,8 +49,9 @@ function lettersOf(view: Rule, rule: Rule, isRecords: boolean): typeof isAsking 
     .some(({ stage, citation }) => stage === "appeal_decision" && citation === rule.citation);
   return decides ? isAppeal : null;
 }
-/** Answers the starts of a rule's time, each `null` that nobody recorded. */
-export type StartsOf = (view: Rule, rule: Rule) => readonly (Start | null)[];
+/** A start of a rule's time, `null` that nobody recorded, with the letter it is of, or `null` for none. */
+export type StartOf = { readonly start: Start | null; readonly letter: EntryId | null };
+export type StartsOf = (view: Rule, rule: Rule) => readonly StartOf[];
 /** The starts that an action's letters hold: of each that a rule is about and that stands. */
 export const startsIn =
   (entries: readonly EntryShown[], isRecords: boolean): StartsOf =>
@@ -58,20 +59,26 @@ export const startsIn =
     const at = STARTS[String(rule.starts)];
     const about = at === undefined ? null : lettersOf(view, rule, isRecords);
     const sent = about === null ? [] : entries.filter((one) => one.is === "sent" && one.stands).filter(about);
-    const starts = sent.map((one) => at?.(one) ?? null).map((when) => (when === null ? null : { at: when as When }));
-    return starts.length === 0 ? [null] : starts;
+    if (sent.length === 0) return [{ start: null, letter: null }];
+    return sent.map((one) => {
+      const when = at?.(one) ?? null;
+      return { start: when === null ? null : { at: when as When }, letter: one.entry };
+    });
   };
 
-/** A date of a rule and start, named by nothing else, so that the same one is proposed under one name. Whose hours it is
- *  counted by doesn't matter: that moves once a profile names the office. */
-const nameOf = ({ rule, anchor }: Pick<RuleBasis, "rule"> & { readonly anchor: Start | null }): string =>
-  `rule.${sha256(canonicalJson(asJson({ rule, anchor })))}`;
+/** A date of a rule and its start, or, where that isn't recorded, the letter that wants it: named by nothing else, so that
+ *  the same one is proposed under one name. Whose hours it is counted by doesn't matter: that moves once a profile names
+ *  the office. */
+const nameOf = (
+  { rule, anchor }: Pick<RuleBasis, "rule"> & { readonly anchor: unknown },
+  letter: EntryId | null,
+): string => `rule.${sha256(canonicalJson(asJson({ rule, anchor: anchor ?? { of: letter } })))}`;
 
 const OWED: Readonly<Record<string, C.OwedBy>> = { body: "them", group: "us" };
 type SpokenTo = Parameters<typeof ruleForOffice>[3];
 /** Each date that the active profiles' rules give for a kind of action to whom it speaks to, counted from each start that
- *  `from` answers for the rule, undetermined where that is `null`. None is given of a rule for other bodies than the one it is judged by; one of which that can't be told says so, and beside it what the
- *  date is if it is. */
+ *  `from` answers for the rule, undetermined where that is `null`. None is given of a rule for other bodies than the one
+ *  it is judged by; one of which that can't be told says so, and beside it what the date is if it is. */
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
 // canon:8mwfn6 — State a deadline with its legal basis
@@ -88,7 +95,7 @@ export function ruleDates(eyes: Eyes, kind: string, to: SpokenTo, from: StartsOf
     // What the team owes is counted where it files, by that venue's hours where it is the office's; what a body owes, by its own calendar.
     const office = owedBy === "us" && venue !== null && "name" in venue ? { venue: kind } : to.office;
     const says = typeof one.label === "string" ? one.label : rule.replaceAll("_", " ");
-    return from(view, one).map((start) => {
+    return from(view, one).map(({ start, letter }) => {
       const basis = { basis: "rule", rule, anchor: start, office } as Omit<RuleBasis, "anchor"> & {
         anchor: Start | null;
       };
@@ -96,7 +103,8 @@ export function ruleDates(eyes: Eyes, kind: string, to: SpokenTo, from: StartsOf
       const ifTheirs = counted as AsJson<DueDate>;
       const due = whose === "theirs" ? ifTheirs : ({ undetermined: true, code: whose, ifTheirs } as const);
       return {
-        proposed: nameOf(basis),
+        proposed: nameOf(basis, letter),
+        entry: letter,
         states: { says, basis: basis as Proposed, owedBy },
         due,
       };
@@ -104,24 +112,29 @@ export function ruleDates(eyes: Eyes, kind: string, to: SpokenTo, from: StartsOf
   });
 }
 /** Two dates that are one in all, once. */
-export const eachOnce = (dates: readonly C.ClockProposed[]): readonly C.ClockProposed[] => [
-  ...new Map(dates.map((one) => [one.proposed, one])).values(),
-];
+export const eachOnce = (dates: readonly C.ClockProposed[]): readonly C.ClockProposed[] =>
+  dates.filter(({ proposed }, at) => dates.findIndex((one) => one.proposed === proposed) === at);
 
-const isStarted = ({ states: { basis } }: C.ClockProposed): boolean => "anchor" in basis && basis.anchor !== null;
-/** Those of the dates given that no member stated, whatever became of it, but for one whose letter was taken back. Of
- *  several letters whose start isn't recorded, a date taken up is one's alone, and the others still want theirs. */
+/** Those of the dates given that no member stated, whatever became of it, but for one whose letter was taken back. One
+ *  taken up before anything was sent is that of the first letter. */
 function unstated(eyes: Eyes, held: readonly HeldClock[], given: readonly C.ClockProposed[]) {
-  const started = new Set(given.filter(isStarted).map((one) => one.proposed));
-  const stated = held
-    .filter((date) => !takenBack(eyes, date))
-    .map(({ basis, takesUp }) => ({ takesUp, name: byKey(basis) ? nameOf(basis) : null }));
-  return given.filter((one) => {
-    const { proposed } = one;
-    if (isStarted(one)) return !stated.some(({ takesUp, name }) => takesUp === proposed || name === proposed);
-    const wanting = given.filter((other) => other.proposed === proposed).length;
-    const taken = stated.filter(({ takesUp, name }) => takesUp === proposed && (name === null || !started.has(name)));
-    return taken.length < wanting;
+  const stated = new Set(
+    held
+      .filter((date) => !takenBack(eyes, date))
+      .flatMap(({ basis, takesUp }) => [
+        ...(takesUp === null ? [] : [takesUp]),
+        ...(byKey(basis) ? [nameOf(basis, null)] : []),
+      ]),
+  );
+  const met = new Set<string>();
+  return given.filter(({ proposed, states: { basis } }) => {
+    if (!("rule" in basis)) return false;
+    const isFirst = !met.has(basis.rule);
+    met.add(basis.rule);
+    return (
+      !stated.has(proposed) &&
+      !(isFirst && basis.anchor === null && stated.has(nameOf({ rule: basis.rule, anchor: null }, null)))
+    );
   });
 }
 /** The dates that rules give for an action, and that nobody has stated or waived. */

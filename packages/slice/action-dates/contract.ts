@@ -534,8 +534,8 @@ export type DueUntold = {
   readonly ifTheirs: AsJson<DueDate>;
 };
 
-/** A date worked out from a profile's rule for an action's kind, kept apart until a member states it: what would be
- *  stated, and the date as it is now, or that it can't be told to be the office's (`DueUntold`), when a member who knows
+/** A date worked out from a profile's rule for an action's kind, kept apart until a member states it: the letter that it
+ *  is counted from, or whose start isn't recorded, `null` where it goes by none; what would be stated; and the date as it is now, or that it can't be told to be the office's (`DueUntold`), when a member who knows
  *  that it is may state it. Where the rule counts from a start that nobody recorded, `anchor` is `null`, and `due` is
  *  undetermined and names the start it wants (that of `ifTheirs`, where it is untold); stated so, it is `basis_malformed`. */
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
@@ -543,6 +543,7 @@ export type DueUntold = {
 // canon:ppmm1n — A profile's deadline is counted in calendar or business days, saying whether a member confirmed the holiday calendar
 export type ClockProposed = {
   readonly proposed: string;
+  readonly entry: EntryId | null;
   readonly states: {
     readonly says: string;
     readonly basis: AsJson<ClockBasis> | (Omit<AsJson<RuleByKey>, "anchor"> & { readonly anchor: null });

@@ -228,6 +228,8 @@ export const Cases = casesObject({
       await stated(w, action, { basis: names, owedBy, law, proposed: one?.proposed ?? null });
       return (await wanting()).length;
     };
+    const [first, second] = await wanting();
+    assert.ok(first?.entry && second?.entry && first.entry !== second.entry);
     assert.deepEqual([await taken(day("2026-12-07")), await taken(day("2026-12-08"))], [1, 0]);
     const { file } = await w.done("ann", deadlinesFile, { actions: [action] });
     assert.match(
