@@ -7775,6 +7775,9 @@ importers:
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
+      '@civicsmith/kernel-scheduler':
+        specifier: workspace:*
+        version: link:../../kernel/scheduler
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
@@ -7857,9 +7860,6 @@ importers:
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance
-      '@civicsmith/kernel-scheduler':
-        specifier: workspace:*
-        version: link:../../kernel/scheduler
       '@civicsmith/slice-basis':
         specifier: workspace:*
         version: link:../basis
@@ -7890,6 +7890,9 @@ importers:
       '@civicsmith/slice-publication':
         specifier: workspace:*
         version: link:../publication
+      '@civicsmith/slice-question-reading':
+        specifier: workspace:*
+        version: link:../question-reading
       '@civicsmith/slice-reevaluation':
         specifier: workspace:*
         version: link:../reevaluation

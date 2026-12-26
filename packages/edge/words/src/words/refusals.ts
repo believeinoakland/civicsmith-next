@@ -1333,10 +1333,6 @@ export const REFUSALS = {
     "What you chose from a search holds other things now than when you saw it.",
     "Look at it again, or say that you want it as it is now.",
   ],
-  thing_unknown: [
-    "One of the things named isn't held, or you can't see it.",
-    "Reload the page to see what is there now.",
-  ],
   moved: [
     "Somebody has changed this since you read it, or there is something new to look at.",
     "Read it again as it now stands, then decide.",

@@ -37,7 +37,8 @@
 //                       tie of nothing
 //   any words           kept; expunged, for good, whatever else becomes of what they are on
 //   own words, checked  kept; expunged. No act withdraws or replaces them.
-//   the record's flag   none; standing, with each thing that moved; cleared by a look that was shown the last of them
+//   the record's flag   none; standing, with each thing that moved; each settled by a look that was shown it;
+//                       cleared once every one was settled or can be told to nobody, by that look or by `consumer.ts`
 
 import { bounds, localDay } from "@civicsmith/found-civil-time";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";

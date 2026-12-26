@@ -71,7 +71,12 @@ type AccountBody =
   | { readonly did: "withdrawn" };
 /** What may be done to any bundle here. */
 type AnyBody =
-  | { readonly did: "looked"; readonly note: Text }
+  | {
+      readonly did: "looked";
+      readonly note: Text;
+      /** The names of the events that the member was shown, which are told no more (`flagEventsSeen`). */
+      readonly settled: readonly string[];
+    }
   | {
       readonly did: "expunged";
       readonly acts: readonly ActId[];

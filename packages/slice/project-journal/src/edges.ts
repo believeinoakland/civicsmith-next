@@ -47,6 +47,7 @@ export function edgesOf(holds: Holds, acts: readonly Act[]): readonly Made[] {
     );
   const recounted = acts.flatMap((act): readonly Id<string>[] => {
     if (act.did === "reported") return [...(act.question === null ? [] : [act.question]), ...act.rests];
+    if (act.did === "claimed") return act.about === null ? [] : [act.about];
     if (act.did === "interviewed") return act.step === null ? [] : [act.step.step];
     return act.did === "step_tied" ? [act.step.step] : [];
   });

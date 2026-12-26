@@ -1380,6 +1380,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/project-journal": {
     starting: ["RegistrationRefused"],
+    names: ["ProjectJournalConsumer"],
     between_packages: ["JournalChanged"],
   },
   "slice/project-stances": {

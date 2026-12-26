@@ -3,6 +3,7 @@
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { type EdgeKind, registerEdgeKind, registerFileReferences } from "@civicsmith/kernel-record";
+import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
 import {
   accountsRun,
@@ -12,6 +13,7 @@ import {
   tieToClaimRun,
   withdrawAccountRun,
 } from "./accounts.ts";
+import { flagsConsumer } from "./consumer.ts";
 import * as D from "./declare.ts";
 import { EDGE_KINDS, type EdgeName } from "./edges.ts";
 import { eyesOf } from "./eyes.ts";
@@ -50,6 +52,7 @@ export const startProjectJournal: typeof C.startProjectJournal = (start) => {
     ...D.PROJECT_JOURNAL_TYPES.map(
       ({ name }) => ["kernel/record", () => registerFileReferences(start.record, name, () => null)] as const,
     ),
+    ["kernel/scheduler", () => registerConsumer(start.scheduler, flagsConsumer(state))],
     ["kernel/notice", () => registerItems(state)],
   ];
   for (const [name, register] of registrations) {

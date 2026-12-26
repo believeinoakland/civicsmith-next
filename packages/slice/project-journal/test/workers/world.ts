@@ -21,6 +21,7 @@ import {
   UNDERSTANDING_ITEMS,
   UNDERSTANDING_PACKAGE,
 } from "@civicsmith/slice-understanding";
+import { ENTITIES_PACKAGE, registerEntityRows } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { at, world as begin, type Given, START, starter, value, type World } from "@civicsmith/world";
 import { acquiringOf, interpretingOf, textKeepingOf } from "@civicsmith/world/intake-acquisition";
@@ -176,11 +177,14 @@ const started = starter("slice-project-journal", (w) => {
   const { authority } = w;
   /** Since when a member is in a project, where they left it once and came back; everybody else since the start. */
   const back = new Map<string, Instant>();
+  const since = (project: string, member: string) => back.get(`${project} ${member}`) ?? at(START);
+  value(registerEntityRows(entitiesOf(w), w.holds(ENTITIES_PACKAGE).record()));
   const made = value(
     startProjectJournal({
       store: own.store,
       ops: own.ops,
       record: own.record(PROJECT_JOURNAL_TYPES),
+      scheduler: own.scheduler,
       items: own.items(PROJECT_JOURNAL_ITEMS),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
@@ -192,8 +196,8 @@ const started = starter("slice-project-journal", (w) => {
       acts: actsStarted(w).acts,
       contribute: authority.contribute,
       joined: authority.joined,
-      joinedSince: (project, member) =>
-        authority.joined(project, member) ? (back.get(`${project} ${member}`) ?? at(START)) : null,
+      joinedSince: (project, member) => (authority.joined(project, member) ? since(project, member) : null),
+      lastJoined: since,
       owners: authority.owners,
       activeMember: authority.activeMember,
       ownMatter: authority.ownMatter,

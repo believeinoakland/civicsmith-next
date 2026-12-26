@@ -46,6 +46,7 @@ import type {
   EveryProjectReader,
   JoinedReader,
   JoinedSinceReader,
+  LastJoinedReader,
   NotAnOwner,
   NotAParticipant,
   NotASession,
@@ -68,6 +69,7 @@ import type {
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
@@ -226,8 +228,8 @@ export type ProjectJournal = Branded<object, "ProjectJournal">;
 export type JournalForProjects = Branded<object, "JournalForProjects">;
 
 /** What this package is given at startup: its store handle and its hold on the record, neither of which names a project
- *  yet; its holds on ops and items, bound with `PROJECT_JOURNAL_ITEMS`; the handles of the packages it reads;
- *  authority's readers, by which it is told who has joined and since when, and whether a project is a member's own
+ *  yet; its holds on ops, the scheduler and items, bound with `PROJECT_JOURNAL_ITEMS`; the handles of the packages it reads;
+ *  authority's readers, by which it is told who has joined and since when, or had as they left, and whether a project is a member's own
  *  matter; the team's jurisdiction, in whose zone a day is read; the clock and the
  *  randomness; and the scheduler's own context, admitted by the composition root once the whole Durable Object is
  *  started, by which this package reads its own documents, whose showing `gate` judges, and every place of a step that
@@ -237,6 +239,7 @@ export type ProjectJournalStart = {
   readonly store: ProjectScopes;
   readonly ops: PackageOps;
   readonly record: RecordHold;
+  readonly scheduler: SchedulerHold;
   readonly items: ItemHold;
   readonly stances: ProjectStances;
   readonly inquiries: Inquiries;
@@ -249,6 +252,7 @@ export type ProjectJournalStart = {
   readonly contribute: ContributeReader;
   readonly joined: JoinedReader;
   readonly joinedSince: JoinedSinceReader;
+  readonly lastJoined: LastJoinedReader;
   readonly owners: ProjectReader;
   readonly activeMember: ActiveMemberReader;
   readonly ownMatter: OwnMatterReader;
@@ -262,10 +266,23 @@ export type ProjectJournalStart = {
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what this package is given; registers with the record the kinds of edge below; registers its producer of
- *  items; provides every op below; and returns the handle, with the hold for `slice/projects`, or refuses. Called once
- *  by the composition root, at startup, after `slice/project-stances` and before `slice/projects`. It registers no
- *  consumer: whatever it tells is worked out when it is asked.
+/** What this package registers with the scheduler. It goes through the projects, hidden ones included, a bounded batch a
+ *  firing, what has waited longest first, and wants no wake while no flag stands. It asks no outside host and no AI.
+ *  What it reads with sight of everything reaches no member. */
+// canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
+// canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
+// canon:aqe6nw — What a consumer costs a team
+export type ProjectJournalConsumer =
+  /** Once a day it reads the record's flags on what this package keeps. Where nothing is left under one but events that
+   *  a look settled and those that nobody can be told of any more, as once what they were on was purged, it clears the
+   *  flag by a re-evaluation that says so, since no member is shown it and none could look. */
+  // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+  "project-journal-flags";
+
+/** Takes what this package is given; registers with the record the kinds of edge below; registers its
+ *  consumer and its producer of items; provides every op below; and returns the handle, with the hold for `slice/projects`, or refuses. Called once
+ *  by the composition root, at startup, after `slice/project-stances` and before `slice/projects`. Whatever it
+ *  tells is worked out when it is asked.
  *
  *  Every op that looks admits whoever the gate lets read, but for those said to admit a session alone. Every authored
  *  op admits whom the gate lets act and who holds contribute, but for `remindMeOfMilestone` and `withdrawAccount`,
@@ -274,8 +291,7 @@ export type RegistrationRefused = "registration_refused";
  *  **Edges.** `selects`, from the selection to each thing in it; `milestones_name`, from the milestones to each
  *  question and step one waits for, severed once none that stands does; `says_found`, from a claim to what was found;
  *  `recounts`, from an account to what else it names: what a report rests on, the question it is on, the step an
- *  interview was done as and the steps taken for a claim. None is a leg or evidence. The body a claim is about is a
- *  row that no edge names (`substrate/entities`), and is read by its id. */
+ *  interview was done as, the steps taken for a claim and the body it is about. None is a leg or evidence. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:9vkpjy — Every act on a project checks the actor's own position
 // canon:r615w4 — An op declares which classes of caller may call it; the assistant's class reaches only ops that look or propose
@@ -997,9 +1013,10 @@ export const lastReport: (
 ) => Instant | null = lastReportImpl;
 
 /** Takes the hold, the call's context, a project the caller may read, a position (or `null`) and a limit, and returns
- *  the flags on what this package keeps: on the selection, on the milestones, and on each account. One whose every
- *  cause is withheld from the caller is left out, and `withheld` says so, or `sourceWithheld` where it would tell of a
- *  source, as `stanceFlags` of `slice/project-stances` answers. */
+ *  the flags on what this package keeps: on the selection, on the milestones, and on each account. Of each,
+ *  what nobody looked at yet. One whose every cause is withheld from the caller is left out, and `withheld` says so, or
+ *  `sourceWithheld` where it would tell of a source, as `stanceFlags` of `slice/project-stances` answers. One under
+ *  which only acts stand that the caller may not be told of (`flagEventsSeen` there) is left out unsaid. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const journalFlags: (
   joining: JournalForProjects,
@@ -1017,7 +1034,8 @@ export const journalFlags: (
 /** Takes the hold, the context of a member's own act, a project, one of those flags, what they found and the stamp
  *  they were shown (`FlagStands`), and records it, as `lookedAtFlag` of `slice/projects` promises of this package's,
  *  clearing no other package's flag; or refuses, `moved`, where they would be told now of anything that is not in that
- *  stamp. The record's own note is a fixed sentence and never the member's words. */
+ *  stamp. What they were shown is told no more, and the record's flag is cleared once everything under it was looked at
+ *  so or can be told to nobody any more: `cleared` says the first alone. The record's own note is a fixed sentence and never the member's words. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 export const lookAtJournalFlag: (
   joining: JournalForProjects,
@@ -1035,8 +1053,9 @@ export const lookAtJournalFlag: (
 /** Takes the hold, the call's context, a project the caller may read, a position (or `null`) and a limit, and returns
  *  every text members wrote in what this package keeps for the project, those replaced among them, newest first. A
  *  withdrawn account's words are not given, and can still be expunged by its act. A text on a question that is withheld
- *  from the caller is left out, and `withheld` says so, or `sourceWithheld` where it would tell of a source. Of a
- *  member's own words that were checked it tells nothing. */
+ *  from the caller is left out, and `withheld` says so, or `sourceWithheld` where it would tell of a source. What
+ *  was written on looking at a flag of which they aren't told is left out unsaid (`flagLookSeen` of
+ *  `slice/project-stances`). Of a member's own words that were checked it tells nothing. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const journalWords: (
   joining: JournalForProjects,
@@ -1086,8 +1105,8 @@ export const expungeJournalWords: (
  *  reminder, and a member's own words that were checked, are not counted. */
 export const journalEmpty: (joining: JournalForProjects, project: Id<string>) => boolean = journalEmptyImpl;
 
-/** Takes the hold, a project and an instant, and answers whether an act was done here after it, those two not counted.
- */
+/** Takes the hold, a project and an instant, and answers whether an act was done here after it, those two and a look
+ *  at a flag, of which not everybody may be told, not counted. */
 export const journalChangedSince: (joining: JournalForProjects, project: Id<string>, since: Instant) => boolean =
   journalChangedSinceImpl;
 
@@ -1133,8 +1152,9 @@ export const projectsTimeline: (journal: ProjectJournal) => TimelineSource = pro
 
 /** Takes the handle, a project and a member who has left it, or the team, and returns the milestones of which they had
  *  asked to be reminded when they left, for `slice/plans`, which tells the project's owners once which dated items
- *  routed their to-dos to somebody who left. It is empty for one who is still there, whose reminders are theirs alone,
- *  and for one who left and is back, for whom none of before stands. Internal: it applies no sight. */
+ *  routed their to-dos to somebody who left. It is empty for one who is still there, whose reminders are theirs alone.
+ *  For one who left the project and is back none of before stands, nor is told of when they leave again; one who left the
+ *  team alone and is back has theirs as before, and they are told of when their member next leaves. Internal: it applies no sight. */
 // canon:fvhdxe — When a member leaves a team or a project, the owners are told once which dated items routed to-dos to them
 export const remindersLeft: (journal: ProjectJournal, project: Id<string>, member: Actor) => readonly MilestoneKey[] =
   remindersLeftImpl;
