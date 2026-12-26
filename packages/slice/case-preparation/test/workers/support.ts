@@ -159,8 +159,12 @@ export async function prepare(w: World, draft: string, who: Who = "ann"): Promis
   await w.pass(SECOND);
   return made;
 }
-export const readBack = (w: World, preparation: string, who: Who = "ann") =>
-  w.done(who, C.readPrepared, { project: TIPS, preparation });
+/** Reads a prepared case back. Each reading judges the case whole, so a test that reads again and again would hold all
+ *  its readings, and what passes between them, in one storage operation if they didn't start apart. */
+export async function readBack(w: World, preparation: string, who: Who = "ann") {
+  await pause();
+  return w.done(who, C.readPrepared, { project: TIPS, preparation });
+}
 /** The files that a case of one captured document carries, given those of the document itself. */
 export async function filesOf(w: World, { materials }: CaseDocument, bytes: Uint8Array): Promise<Uint8Array[]> {
   const [material] = materials;

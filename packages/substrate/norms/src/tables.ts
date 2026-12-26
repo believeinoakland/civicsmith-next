@@ -27,7 +27,8 @@ const table = (
 
 /** One row per norm, written with its bundle and never changed: the shared shape in named columns, structured values
  *  (issuer, source, held state, copy, period, version basis, detail) as canonical JSON, and the version of each text
- *  passage's document it was declared from. */
+ *  passage's document it was declared from. `corrects` is 1 for a correction of the norm superseded, 0 for one that
+ *  follows it, and `NULL` where nobody said, as of every norm declared before step 4. */
 // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
 export const NORM = table(
   "norm",
@@ -40,10 +41,12 @@ export const NORM = table(
     sql`CREATE UNIQUE INDEX ${t}_by_supersedes ON ${t} (supersedes)`,
     sql`CREATE INDEX ${t}_by_instrument ON ${t} (instrument)`,
     sql`CREATE INDEX ${t}_by_kind ON ${t} (kind, id)`,
-  ]).concat(placed, {
-    step: 3,
-    statements: (t) => [sql`CREATE INDEX ${t}_by_place ON ${t} (place) WHERE place IS NOT NULL`],
-  }),
+  ])
+    .concat(placed, {
+      step: 3,
+      statements: (t) => [sql`CREATE INDEX ${t}_by_place ON ${t} (place) WHERE place IS NOT NULL`],
+    })
+    .concat({ step: 4, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN corrects INTEGER`] }),
 );
 
 /** Every fact's id, its kind (`portion`, `force`, `relation`, `override`, `known_through`) and the norm it is about, so a fact is found by its id alone. */
