@@ -1218,9 +1218,9 @@ export const flagLookSeen: (
 ) => FlagLookSeen = flagLookSeenImpl;
 /** Takes the handle, a project, a bundle of that project's, the names of what one look at its flag settled and the id of a
  *  thing, and answers whether the words of that look are withheld from every member since the thing was purged: nobody can
- *  be told of the look any more, and an event it settled was of that question, or of an act on that thing. Once a
- *  question itself was purged, its own id alone finds them. It is for a removal alone, by which each package of a
- *  project's own work finds the words of its looks (`WordsNamed`). */
+ *  be told of the look any more, and an event it settled was of an act on a question, where the thing is that question or
+ *  something that the act was on. Once the question itself was purged, its own id alone finds them. It is for a removal
+ *  alone, by which each package of a project's own work finds the words of its looks (`WordsNamed`). */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export const flagLookPurged: (
   stances: ProjectStances,
@@ -1313,7 +1313,9 @@ export const stanceWords: (
 } = stanceWordsImpl;
 
 /** Which words are to be expunged: those that acts wrote; or those that are withheld from every member since something
- *  they are on was purged, by that thing's id. */
+ *  they are on was purged, by that thing's id. A look at a flag is on the questions whose acts it settled, and on what
+ *  those acts were on; once such a question was purged too, what its acts were on is known no longer, and the question's
+ *  id alone finds the words. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export type WordsNamed = { readonly acts: readonly string[] } | { readonly purged: string };
 

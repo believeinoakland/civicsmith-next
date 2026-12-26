@@ -16,3 +16,4 @@ What [`st-1.md`](st-1.md) told of `askStanceWords`: `WordsNamed` promises that w
 - `slice/question-keeping` `movesOn` -> none: new; `slice/question-reading` passes it on here.
 - `slice/question-reading` `movesOn` -> none: new; `slice/project-stances` acts on it here. No member is told what it answers.
 - `slice/project-stances` `flagLookPurged` -> none: new, for `slice/project-journal` and `slice/projects`, which act on it with their own code, as above.
+- `slice/project-stances` `WordsNamed` -> `slice/project-journal`, `slice/projects`: its comment alone, which raises no notice. It now says what a look at a flag is on, and that once the question was purged as well as the thing, the question's id alone finds the words: what its acts were on went with it, and keeping that beside the look would keep what a purge is to forget. `askJournalWords` and the words `slice/projects` keeps answer by the same rule, which `flagLookPurged` gives them.

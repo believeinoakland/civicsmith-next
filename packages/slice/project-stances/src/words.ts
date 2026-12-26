@@ -121,8 +121,8 @@ function wordsLeft(state: State, act: ActKept): "held" | "gone" | null {
 
 /** The acts that words asked for were written by. An act on a question withheld from the caller is none they could have
  *  been shown, and neither is a look at a flag that others alone may be told of, so it answers as one that names
- *  nothing; the words on something purged, which nobody is shown, are asked for by that thing alone: those on its
- *  question, and those of a look at what acts on it brought under a flag. */
+ *  nothing. By something purged are found the words on it, where it is a question, and those of a look at what acts on
+ *  it brought under a flag, once nobody can be told of that look. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 function named(state: State, ctx: CallContext, project: Id<string>, words: C.WordsNamed): readonly Placed[] {
   const handle = state as unknown as C.ProjectStances;

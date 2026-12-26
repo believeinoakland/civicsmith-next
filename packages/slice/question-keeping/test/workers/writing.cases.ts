@@ -206,7 +206,8 @@ export const Cases = casesObject({
     },
 
   // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
-  "whoever sees one thing that an act was on is told that the question moved, and of a thing released later is told then":
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  "whoever sees one thing that an act was on is told that the question moved, of a thing released later is told then, and a removal is given all that each act was on":
     async (state, env) => {
       const w = await world(state, env);
       const [ann, bo] = [await w.as("ann"), await w.as("bo")];
