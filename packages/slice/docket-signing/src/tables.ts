@@ -31,12 +31,12 @@ const table = (
  *  stopped; `same` is a digest under the package's own secret of what was to be placed, by which a later placing of the
  *  same is known, and `signed_again` is that one once it is public. `try_at` is when `docket-placing` takes one up that
  *  goes on, `null` once it stopped. `brings` is the document whose copy it
- *  carries. `answers` is, as JSON, what the entry answers of what was owed, one
+ *  carries, and `reach`, of a deletion, the editions and the forms it was judged to reach, as JSON. `answers` is, as JSON, what the entry answers of what was owed, one
  *  object for each row of `answered` it will have. */
 export const UNDER_WAY = table(
   "under_way",
   (t) => [
-    sql`CREATE TABLE ${t} (placing TEXT PRIMARY KEY, n INTEGER NOT NULL UNIQUE, case_id TEXT NOT NULL, project TEXT NOT NULL, entry INTEGER NOT NULL, place TEXT NOT NULL, filing TEXT, asked TEXT, text TEXT, signature TEXT, answers TEXT NOT NULL, draft TEXT, edited INTEGER, printed TEXT, by_actor TEXT NOT NULL, session TEXT NOT NULL, signed_at TEXT NOT NULL, state TEXT NOT NULL, why TEXT, ended_at TEXT, same TEXT NOT NULL, signed_again TEXT, try_at TEXT, brings TEXT)`,
+    sql`CREATE TABLE ${t} (placing TEXT PRIMARY KEY, n INTEGER NOT NULL UNIQUE, case_id TEXT NOT NULL, project TEXT NOT NULL, entry INTEGER NOT NULL, place TEXT NOT NULL, filing TEXT, asked TEXT, text TEXT, signature TEXT, answers TEXT NOT NULL, draft TEXT, edited INTEGER, printed TEXT, by_actor TEXT NOT NULL, session TEXT NOT NULL, signed_at TEXT NOT NULL, state TEXT NOT NULL, why TEXT, ended_at TEXT, same TEXT NOT NULL, signed_again TEXT, try_at TEXT, brings TEXT, reach TEXT)`,
     sql`CREATE INDEX ${t}_by_case ON ${t} (case_id, state)`,
     sql`CREATE INDEX ${t}_by_filing ON ${t} (filing)`,
   ],
@@ -103,21 +103,22 @@ export const NUMBERS = table(
   { key: ["said"], exportClass: "exported" },
 );
 /** The words of why, for `let_in` and `numbers`: `kind` is `let_in` or `numbers`, and `which` the case's id and the entry's
- *  number (`CASE-…#4`), or the statement's name. An expunging takes the row. */
+ *  number (`CASE-…#4`), or the statement's name. A litigation hold is asked of its project. An expunging takes the row. */
 export const REASONS = table(
   "reasons",
   (t) => [
-    sql`CREATE TABLE ${t} (kind TEXT NOT NULL, which TEXT NOT NULL, words TEXT NOT NULL, PRIMARY KEY (kind, which))`,
+    sql`CREATE TABLE ${t} (kind TEXT NOT NULL, which TEXT NOT NULL, project TEXT NOT NULL, words TEXT NOT NULL, PRIMARY KEY (kind, which))`,
   ],
-  { key: ["kind", "which"], exportClass: "exported" },
+  { key: ["kind", "which"], exportClass: "exported", bundleColumn: "project" },
 );
-/** Why a reason was expunged. On what ground, by whom and when its tombstone says. */
+/** Why a reason was expunged, and when: one said again after a stop may go twice. On what ground and by whom its tombstone
+ *  says. */
 export const EXPUNGED = table(
   "expunged",
   (t) => [
-    sql`CREATE TABLE ${t} (kind TEXT NOT NULL, which TEXT NOT NULL, why TEXT NOT NULL, PRIMARY KEY (kind, which))`,
+    sql`CREATE TABLE ${t} (kind TEXT NOT NULL, which TEXT NOT NULL, at TEXT NOT NULL, why TEXT NOT NULL, PRIMARY KEY (kind, which, at))`,
   ],
-  { mode: "append-only", key: ["kind", "which"], exportClass: "exported" },
+  { mode: "append-only", key: ["kind", "which", "at"], exportClass: "exported" },
 );
 /** What was expunged while a litigation hold covered it, or couldn't be asked. `over` is what it was asked of, `null`
  *  for the whole store. */

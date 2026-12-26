@@ -40,6 +40,11 @@ export const anyOf =
   (...checks: readonly Check[]): Check =>
   (value) =>
     checks.some((check) => check(value));
+/** That a value is a list of no fewer than `least`, each of which a check takes. */
+export const listOf =
+  (check: Check, least = 0): Check =>
+  (value) =>
+    Array.isArray(value) && value.length >= least && value.every(check);
 export const exactly =
   (...words: readonly string[]): Check =>
   (value) =>

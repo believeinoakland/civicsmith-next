@@ -140,17 +140,22 @@ import {
   beforeDeletion as beforeDeletionImpl,
   citationsMoved as citationsMovedImpl,
   DOCKET_SIGNING_PACKAGE as DOCKET_SIGNING_PACKAGEImpl,
+  deleteForCause as deleteForCauseImpl,
   docketOwes as docketOwesImpl,
+  expungeReasons as expungeReasonsImpl,
+  letMaterialIn as letMaterialInImpl,
+  numbersSaid as numbersSaidImpl,
   PLACING_ID as PLACING_IDImpl,
   placeEntry as placeEntryImpl,
   placings as placingsImpl,
   prepareEntry as prepareEntryImpl,
   settleCaseNumbers as settleCaseNumbersImpl,
+  settleFindingNumbers as settleFindingNumbersImpl,
   withdrawEditions as withdrawEditionsImpl,
 } from "./src/declare.ts";
+import { signingExpungedUnderHold as signingExpungedUnderHoldImpl } from "./src/expunging.ts";
 import { DOCKET_SIGNING_ITEMS as DOCKET_SIGNING_ITEMSImpl } from "./src/items.ts";
 import { publishedLane as publishedLaneImpl } from "./src/lane.ts";
-import { later } from "./src/later.ts";
 import {
   registerLateDisclosures as registerLateDisclosuresImpl,
   undisclosedOf as undisclosedOfImpl,
@@ -868,7 +873,7 @@ export const deleteForCause: Op<
   PlacedAtOnce,
   ArgumentsMalformed | NotASession | NotAnOwner | PlaceRefused | DeletionMoved,
   "authored"
-> = later("deleteForCause");
+> = deleteForCauseImpl;
 
 /** Takes what was deleted as unlawful to hold, by the entry that deleted it, or by a document that an edition or a
  *  docket entry may not bring for it (`MaterialUnlawful`), and why it may be held and published after all; and lets the
@@ -895,7 +900,7 @@ export const letMaterialIn: Op<
   | NotAnOwner
   | TextMalformed,
   "authored"
-> = later("letMaterialIn");
+> = letMaterialInImpl;
 
 /** No deletion as unlawful to hold keeps that document from being brought in public: none stands of it, nor of another
  *  of the same bytes. */
@@ -942,7 +947,7 @@ export const settleFindingNumbers: Op<
   { readonly said: NumbersSaid["said"] },
   ArgumentsMalformed | NotASession | NotAnOwner | NumbersUnsure | TextMalformed,
   "authored"
-> = later("settleFindingNumbers");
+> = settleFindingNumbersImpl;
 
 /** What an owner said of numbers in a team's copy put back: the statement, by a name of its own; of which case or
  *  finding; what they gave; why, `null` once that was expunged; who and when. The latest of a case or a finding
@@ -973,7 +978,7 @@ export const numbersSaid: Op<
   DocketPageOf<NumbersSaid>,
   ArgumentsMalformed | NotASession | PositionMalformed,
   "look"
-> = later("numbersSaid");
+> = numbersSaidImpl;
 
 // ---- when a cited document changes ----
 
@@ -1171,7 +1176,7 @@ export const expungeReasons: Op<
   | HoldUnknown
   | TextMalformed,
   "authored"
-> = later("expungeReasons");
+> = expungeReasonsImpl;
 
 // ---- for the packages above ----
 
@@ -1201,7 +1206,7 @@ export const signingExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: SigningPosition | null;
-} = later("signingExpungedUnderHold");
+} = signingExpungedUnderHoldImpl;
 
 /** Takes the handle, and returns the published lane of the timeline (`registerTimelineSource`, under the name
  *  `published`), in "what we did": each edition published of a case with a finding whose question, which the call may

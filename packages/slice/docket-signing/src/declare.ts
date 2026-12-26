@@ -5,7 +5,7 @@ import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@c
 import { parseDraftMark } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { TABLES } from "./tables.ts";
-import { anyOf, type Check, exactly, must, ordinal, orNull, parser, shaped, text } from "./values.ts";
+import { anyOf, type Check, exactly, listOf, must, ordinal, orNull, parser, shaped, text } from "./values.ts";
 
 const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("slice-docket-signing");
@@ -118,7 +118,7 @@ const attested = <A, T extends JsonValue, K extends string>(
     }),
     `the op ${name}`,
   );
-/** What an owner says of numbers in a copy put back, for their own session. */
+/** What an owner says of a deletion, or of numbers in a copy put back, for their own session. */
 const reasoned = <A, T extends JsonValue, K extends string>(
   name: string,
   parse: Parser<A>,
@@ -134,6 +134,23 @@ const reasoned = <A, T extends JsonValue, K extends string>(
     }),
     `the op ${name}`,
   );
+/** What removes words for good, for a member's own session, by their password. */
+const terminal = <A, T extends JsonValue, K extends string>(
+  name: string,
+  parse: Parser<A>,
+): Op<A, T, K, AuthoredNature> =>
+  must(
+    declareOp<A, "one", T, K, AuthoredNature>({
+      ...base,
+      name,
+      classes: ["interface"],
+      nature: "authored",
+      weight: { rung: "terminal", neverUndone: true, effectOutside: false },
+      asksPassword: true,
+      parse: parse as unknown as (input: unknown) => Outcome<A, K>,
+    }),
+    `the op ${name}`,
+  );
 /** The check of what an owner signed of the kinds given. */
 export const signedOf = (...places: readonly C.EntryAsked["place"][]): Readonly<Record<string, Check>> => ({
   asked: askedOf(...places),
@@ -143,6 +160,16 @@ export const signedOf = (...places: readonly C.EntryAsked["place"][]): Readonly<
 type Asked<O> = O extends Op<infer A, infer _T, infer _K, infer _N> ? A : never;
 /** The last edition, or entry, an owner knows of: its number and its text's digest. */
 const numbered = orNull(shaped({ number: ordinal, sha256: text }));
+const page = { after: orNull(text), limit: ((value) => Number.isFinite(value)) as Check };
+const ground = anyOf(
+  shaped({ ground: exactly("unlawful_to_hold", "confidential") }),
+  shaped({ ground: exactly("court_order"), order: text }),
+  shaped({ ground: exactly("lawful_demand"), demandKind: text, demand: text }),
+);
+const reasonPlace = anyOf(
+  shaped({ at: exactly("let_in"), case: text, entry: ordinal }),
+  shaped({ at: exactly("numbers"), said: text }),
+);
 const LISTED = EVERY_PLACE.filter((place) => place !== "withdrawal" && place !== "deletion");
 
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
@@ -151,17 +178,28 @@ export const PARSE = {
   placeEntry: parser<C.Signed<C.ListingAsked>>(shaped(signedOf(...LISTED))),
   withdrawEditions: parser<C.Signed<C.WithdrawalAsked>>(shaped(signedOf("withdrawal"))),
   placings: parser<{ readonly case: string; readonly after: string | null; readonly limit: number }>(
-    shaped({ case: text, after: orNull(text), limit: (value) => Number.isFinite(value) }),
+    shaped({ case: text, ...page }),
   ),
   docketOwes: parser<{ readonly case: string | null; readonly after: string | null; readonly limit: number }>(
-    shaped({ case: orNull(text), after: orNull(text), limit: (value) => Number.isFinite(value) }),
+    shaped({ case: orNull(text), ...page }),
   ),
   citationsMoved: parser<{ readonly case: string; readonly after: string | null; readonly limit: number }>(
-    shaped({ case: text, after: orNull(text), limit: (value) => Number.isFinite(value) }),
+    shaped({ case: text, ...page }),
   ),
   beforeDeletion: parser<C.DeletionAsked>(askedOf("deletion")),
   settleCaseNumbers: parser<Asked<typeof C.settleCaseNumbers>>(
     shaped({ case: text, project: text, edition: numbered, entry: numbered, why: text }),
+  ),
+  deleteForCause: parser<Asked<typeof C.deleteForCause>>(shaped({ ...signedOf("deletion"), seen: text })),
+  letMaterialIn: parser<Asked<typeof C.letMaterialIn>>(
+    shaped({ material: anyOf(shaped({ case: text, entry: ordinal }), shaped({ document: text })), reason: text }),
+  ),
+  settleFindingNumbers: parser<Asked<typeof C.settleFindingNumbers>>(
+    shaped({ finding: text, project: text, later: listOf(shaped({ edition: ordinal, sha256: text })), why: text }),
+  ),
+  numbersSaid: parser<Asked<typeof C.numbersSaid>>(shaped(page)),
+  expungeReasons: parser<Asked<typeof C.expungeReasons>>(
+    shaped({ places: listOf(reasonPlace, 1), ground, reason: text }),
   ),
 };
 
@@ -171,6 +209,13 @@ export const withdrawEditions: typeof C.withdrawEditions = attested("withdraw_ed
 export const placings: typeof C.placings = look("placings", PARSE.placings);
 export const docketOwes: typeof C.docketOwes = look("docket_owes", PARSE.docketOwes);
 export const citationsMoved: typeof C.citationsMoved = look("citations_moved", PARSE.citationsMoved);
-// The items lead to these two, so they are declared with them.
 export const beforeDeletion: typeof C.beforeDeletion = look("before_deletion", PARSE.beforeDeletion);
 export const settleCaseNumbers: typeof C.settleCaseNumbers = reasoned("settle_case_numbers", PARSE.settleCaseNumbers);
+export const deleteForCause: typeof C.deleteForCause = attested("delete_for_cause", PARSE.deleteForCause, true);
+export const letMaterialIn: typeof C.letMaterialIn = reasoned("let_material_in", PARSE.letMaterialIn);
+export const settleFindingNumbers: typeof C.settleFindingNumbers = reasoned(
+  "settle_finding_numbers",
+  PARSE.settleFindingNumbers,
+);
+export const numbersSaid: typeof C.numbersSaid = look("numbers_said", PARSE.numbersSaid);
+export const expungeReasons: typeof C.expungeReasons = terminal("expunge_reasons", PARSE.expungeReasons);

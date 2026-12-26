@@ -5326,6 +5326,9 @@ importers:
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
+      '@civicsmith/slice-case-document':
+        specifier: workspace:*
+        version: link:../case-document
       '@civicsmith/slice-case-facts':
         specifier: workspace:*
         version: link:../case-facts

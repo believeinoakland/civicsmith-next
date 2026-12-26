@@ -57,9 +57,13 @@ import {
   type State,
 } from "./state.ts";
 import { ANSWERED, BROUGHT, CARRIED, PLACED, SESSIONS, UNDER_WAY } from "./tables.ts";
-import { accept, fact, must, refuse, refuseWith } from "./values.ts";
+import { accept, fact, must, refuse, refuseWith, type Told } from "./values.ts";
 
-type Code = Refusal["code"];
+/** Why a signed entry isn't placed, a deletion of which what its owner was told has changed since among them. */
+type Refused = Told<Refusal["code"] | C.DeletionMoved>;
+type Code = Refused["code"];
+/** What an act adds of its own to what is judged of its entry, waiting for nothing. */
+export type AlsoJudged = (composed: Composed) => Refused | null;
 type Signed = C.Signed<C.EntryAsked>;
 
 /** When a placing that a call left is taken up, and how long one that can't go on just now waits. */
@@ -136,6 +140,9 @@ function sameAs(state: State, asked: C.EntryAsked, of: Id<"CASE">): string {
   };
   return sha256(`${state.secret()}\n${JSON.stringify([of, what()])}`);
 }
+/** What a deletion of a document reaches, by the editions and every form it has there, `null` for anything else. */
+const reachOf = ({ asked, told }: Composed): string | null =>
+  asked.place === "deletion" ? JSON.stringify([told.stamps, told.otherForms]) : null;
 /** What an entry answers, a row for each thing. */
 const answeredBy = (answers: Answered | null): readonly Readonly<Record<string, string | number | null>>[] => {
   if (answers === null) return [];
@@ -162,7 +169,7 @@ function keepPlacing(state: State, ctx: CallContext, signed: Signed, composed: C
     );
     runIn(
       tx,
-      sql`INSERT INTO ${UNDER_WAY} (placing, n, case_id, project, entry, place, filing, asked, text, signature, answers, draft, edited, printed, by_actor, session, signed_at, state, same, try_at, brings) VALUES (${placing}, ${Number(most?.n ?? 0) + 1}, ${entry.case}, ${project}, ${entry.entry}, ${asked.place}, ${filing?.filing ?? null}, ${JSON.stringify(asked)}, ${signed.text}, ${signed.signature}, ${JSON.stringify(answeredBy(composed.answers))}, ${drafted?.draft ?? null}, ${edited}, ${printed}, ${ctx.caller}, ${String(ctx.session)}, ${state.instant()}, ${step("none", "kept")}, ${same}, ${inAWhile(state)}, ${composed.carries === null ? null : composed.brings})`,
+      sql`INSERT INTO ${UNDER_WAY} (placing, n, case_id, project, entry, place, filing, asked, text, signature, answers, draft, edited, printed, by_actor, session, signed_at, state, same, try_at, brings, reach) VALUES (${placing}, ${Number(most?.n ?? 0) + 1}, ${entry.case}, ${project}, ${entry.entry}, ${asked.place}, ${filing?.filing ?? null}, ${JSON.stringify(asked)}, ${signed.text}, ${signed.signature}, ${JSON.stringify(answeredBy(composed.answers))}, ${drafted?.draft ?? null}, ${edited}, ${printed}, ${ctx.caller}, ${String(ctx.session)}, ${state.instant()}, ${step("none", "kept")}, ${same}, ${inAWhile(state)}, ${composed.carries === null ? null : composed.brings}, ${reachOf(composed)})`,
     );
     if (composed.carries !== null) willCarry(tx, placing, composed.carries);
     if (filing !== null) {
@@ -279,6 +286,7 @@ type Going = {
   readonly day: EntryDay;
   readonly verified: VerifiedEntry;
   gathered: Gathered;
+  readonly also: AlsoJudged;
 };
 type Judged = { readonly composed: Composed; readonly cleared: ClearedEntry };
 
@@ -286,13 +294,15 @@ type Judged = { readonly composed: Composed; readonly cleared: ClearedEntry };
  *  what was asked, on its own day, and nothing published stands against it. */
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
 function judge(state: State, going: Going, own: C.PlacingId | null) {
-  const { ctx, signer, signed, day, gathered, verified } = going;
+  const { ctx, signer, signed, day, gathered, verified, also } = going;
   const composed = compose(state, ctx, signer, gathered, { day, own });
   if (!composed.ok) return composed;
   const { text, entry, brings } = composed.value;
   if (text !== signed.text) return refuseWith("entry_differs", [fact("entry", entry.entry)]);
   const cleared = clearEntry(state.given.publicDocket, verified, "by_signer", { brings });
   if (!cleared.ok) return entryRefused(cleared, entry, brings);
+  const refused = also(composed.value);
+  if (refused !== null) return refused;
   return accept<Judged>({ composed: composed.value, cleared: cleared.value });
 }
 
@@ -302,13 +312,17 @@ function judge(state: State, going: Going, own: C.PlacingId | null) {
 type Went =
   | { readonly went: "placed"; readonly at: Instant }
   | { readonly went: "on"; readonly soon: boolean }
-  | { readonly went: "refused"; readonly refusal: Refusal; readonly passing: boolean };
-const refusedFor = (refusal: Refusal, passing = false): Went => ({ went: "refused", refusal, passing });
+  | { readonly went: "refused"; readonly refusal: Refused; readonly passing: boolean };
+const refusedFor = (refusal: Refused, passing = false): Went => ({ went: "refused", refusal, passing });
 /** The code of a refusal that may be otherwise soon, and says nothing of the entry. */
 const PASSING: readonly string[] = ["files_unavailable", "file_being_destroyed"];
 
 /** What a refusal to accept a signature, or the key it is under, tells. */
-function signatureRefused(refused: { readonly code: Code; readonly why?: string; readonly file?: string }): Refusal {
+function signatureRefused(refused: {
+  readonly code: Refusal["code"];
+  readonly why?: string;
+  readonly file?: string;
+}): Refusal {
   const owner = refused.code === "signature_refused" ? PUBLIC_DOCKET_PACKAGE.name : CREDENTIALS;
   return refuseWith(refused.code, [
     ...(refused.why === undefined ? [] : [{ name: "why", code: refused.why, owner }]),
@@ -421,7 +435,9 @@ async function takeUp(state: State, ctx: CallContext, placing: C.PlacingId, budg
     const gathered = await gather(state, ctx, by, signed.asked, true);
     if (!gathered.ok) return refusedFor(gathered);
     const { date: day } = must(readDocketEntry(signed.text), "a signed entry kept");
-    const going = { ctx, signer: by, signed, day, verified: verified.value, gathered: gathered.value };
+    // What a deletion reaches may be more than its owner was told of by now, and what they alone may see isn't asked.
+    const also: AlsoJudged = (composed) => (reachOf(composed) === held.row.reach ? null : refuse("deletion_moved"));
+    const going = { ctx, signer: by, signed, day, verified: verified.value, gathered: gathered.value, also };
     return goOn(state, going, held, budget);
   });
   if (went.went === "placed") await afterwards(state, held);
@@ -434,8 +450,8 @@ async function takeUp(state: State, ctx: CallContext, placing: C.PlacingId, budg
 
 // ---- the acts ----
 
-type Answer<T> =
-  { readonly ok: true; readonly value: T } | Refusal | { readonly ok: false; readonly code: "not_a_session" };
+type Answer<T, K extends string = Code> =
+  { readonly ok: true; readonly value: T } | Told<K> | { readonly ok: false; readonly code: "not_a_session" };
 const placedNow = (one: Pick<Held, "placing" | "case" | "entry">, at: Instant): C.PlacedAtOnce => ({
   placing: one.placing,
   case: one.case,
@@ -474,12 +490,9 @@ async function finishLeft(state: State, of: Id<"CASE">, asked: C.EntryAsked): Pr
   }
 }
 
-/** What an act adds of its own to what is judged of its entry, waiting for nothing. */
-export type AlsoJudged = () => Refusal | null;
-
 /** Places what an owner signed: what is sent again is answered as it stands; anything else is judged whole, kept, and
  *  placed, or refused with nothing left of it but a file to give up. */
-export async function placeSigned(
+async function placeSigned(
   state: State,
   ctx: CallContext,
   signed: Signed,
@@ -548,7 +561,7 @@ async function judgedAndKept(
   ctx: CallContext,
   signed: Signed,
   also: AlsoJudged,
-): Promise<Result<{ readonly going: Going; readonly held: Held }>> {
+): Promise<{ readonly ok: true; readonly value: { readonly going: Going; readonly held: Held } } | Refused> {
   const signer = ctx.caller;
   const text = readDocketEntry(signed.text);
   let verified: VerifiedEntry | null = null;
@@ -569,14 +582,12 @@ async function judgedAndKept(
       if (!first.ok) return first;
       verified = first.value;
     }
-    const going: Going = { ctx, signer, signed, day, verified, gathered: gathered.value };
+    const going: Going = { ctx, signer, signed, day, verified, gathered: gathered.value, also };
     const judged = judge(state, going, null);
     if (!judged.ok) {
       if (isToGatherAgain(judged)) continue;
       return judged;
     }
-    const refused = also();
-    if (refused !== null) return refused;
     // Another call may have kept the very same meanwhile, and its placing is then the answer.
     if (sentBefore(state, signer, signed) !== null) return refuseWith("entry_differs", []);
     const placing = keepPlacing(state, ctx, signed, judged.value.composed);
@@ -598,6 +609,17 @@ export async function placeAtOnce(
   if (placed.value.state !== "placed") throw new TypeError("docket-signing: an act that never waits was left to go on");
   return accept(placed.value);
 }
+
+/** The answer of an act that no owner is told anything before: nothing it was told can have changed. */
+function asTold<T>(answer: Answer<T>): Answer<T, Refusal["code"]> {
+  if (!answer.ok && answer.code === "deletion_moved")
+    throw new TypeError("docket-signing: something else than a deletion was refused as one");
+  return answer as Answer<T, Refusal["code"]>;
+}
+export const placeRun = async (state: State, ctx: CallContext, signed: C.Signed<C.ListingAsked>) =>
+  asTold(await placeSigned(state, ctx, signed));
+export const withdrawRun = async (state: State, ctx: CallContext, signed: C.Signed<C.WithdrawalAsked>) =>
+  asTold(await placeAtOnce(state, ctx, signed));
 
 // ---- the consumer ----
 

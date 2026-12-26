@@ -217,7 +217,7 @@ function published(
 }
 
 /** Text the owner gives: kept as it is, and refused where it is blank or too long. */
-function given(field: string, value: string, most: number, isLine = false): Result<string> {
+export function given(field: string, value: string, most: number, isLine = false): Result<string> {
   const size = lengthOf(value);
   if (size > most) return refuseWith("text_malformed", [fact("field", field), fact("size", size), fact("bound", most)]);
   if (!shows(value) || (isLine && /[\n\r\u2028\u2029]/u.test(value)))
@@ -226,7 +226,7 @@ function given(field: string, value: string, most: number, isLine = false): Resu
 }
 /** Why something is done, which is public for good. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-const reasonGiven = (value: string): Result<string> =>
+export const reasonGiven = (value: string): Result<string> =>
   beginsWithAddress(value)
     ? refuseWith("text_malformed", [fact("field", "reason")])
     : given("reason", value, DOCKET_TEXT_MAX.reason);

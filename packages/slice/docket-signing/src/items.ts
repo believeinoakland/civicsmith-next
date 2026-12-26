@@ -27,7 +27,7 @@ import { beforeDeletion, PACKAGE_NAME, placeEntry, settleCaseNumbers } from "./d
 import { casesOf } from "./entries.ts";
 import { byName, casesOwned, filingOwed, filingsDue, nameOf, newestStanding, owedBeside } from "./owed.ts";
 import { type Carrying, holderOf, isCarrying } from "./removed.ts";
-import { isSession, owns, type State } from "./state.ts";
+import { isSession, owns, type State, sees } from "./state.ts";
 import { TOLD_CITED, TOLD_HELD, TOLD_PUBLISHED, UNDER_WAY } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
 
@@ -44,8 +44,6 @@ const kind = <C extends string>(n: number, spec: Told<C>): ItemKind<C> =>
     } as unknown as ItemKindSpec<C>),
     `the item kind ${n}`,
   );
-const sees = ({ sight }: CallContext, project: Id<string>): boolean =>
-  sight.projects === "all" || sight.projects.includes(project);
 const act = (op: AnyOp, on: ItemRef | null): ItemAct<AnyOp> => ({ op, on });
 
 const OWES = kind<C.DocketOwesCode>(1, {

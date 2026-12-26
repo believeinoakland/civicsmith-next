@@ -24,6 +24,10 @@ import { readQuestion } from "@civicsmith/slice-question-reading";
 import { actor, bytesOf, type CallerName, value } from "@civicsmith/world-docket";
 import { nextEntry, type Publishing, placeEntry as placeOn, sign } from "@civicsmith/world-published/publishers";
 import {
+  beforeDeletion,
+  type DeletedWhat,
+  type DeletionAsked,
+  deleteForCause,
   type EntryAsked,
   type EntryPrepared,
   type ListingAsked,
@@ -117,11 +121,11 @@ export async function unplaced<A extends EntryAsked, T extends JsonValue, K exte
 export async function stoppedAt<A extends EntryAsked, T extends JsonValue, K extends string>(
   w: World,
   asking: number,
-  op: Op<Signed<A>, T, K, "authored">,
+  op: Op<Signed<A>, T, K, "authored"> | typeof deleteForCause,
   signed: Signed<A>,
 ): Promise<void> {
   w.here.stopsAt = w.here.asked + asking;
-  assert.equal((await unplaced(w, op, signed)).code, "stopped");
+  assert.equal((await unplaced(w, op as Op<Signed<A>, T, K, "authored">, signed)).code, "stopped");
   w.here.stopsAt = null;
 }
 /** What this package tells a member, each by its code, what it is about and whom it is addressed to. */
@@ -323,4 +327,27 @@ export async function filesOf(w: World, archive: Id<string>): Promise<Readonly<R
       ("document" in state ? state.document : null) ?? assert.fail(`${name} is held as nothing: ${state.entry}`),
     ]),
   );
+}
+
+/** What an owner asks to delete: a document of a case's editions, or the copy an entry carries. */
+export const deletionOf = (of: Id<"CASE">, what: DeletedWhat): DeletionAsked => ({
+  place: "deletion",
+  case: of,
+  what,
+  ground: { is: "unlawful_to_hold" },
+  reason: "Nobody may hold it.",
+});
+/** Has a member told of a deletion, has it prepared, signs it and deletes, answering what they were told. */
+export async function deleted(w: World, asked: DeletionAsked, by: Owner = "bo") {
+  const told = await w.done(by, beforeDeletion, asked);
+  const signed = { ...(await preparedAndSigned(w, asked, by)), seen: told.seen };
+  return { told, signed, placed: await w.done(by, deleteForCause, signed) };
+}
+/** A finding on a document that nothing in the record cites, so that it may be limited to some projects. */
+export async function uncited(w: World, text = "The Board approved the lease of pier two.\n") {
+  const document = await w.read(text);
+  const paper = await w.paper(document, text);
+  const claim = "Pier two was leased without a vote";
+  const finding = { key: "lease", question: "INQ-2026-aaaaaaaaaaaaaaaa", claim, papers: [paper] };
+  return { finding, text };
 }

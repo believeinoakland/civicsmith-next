@@ -33,11 +33,12 @@ function placeBefore(state: State, of: Id<"CASE">, after: string | null): number
   return 1 + Math.max(0, ...before.map((row) => Number(row.n)));
 }
 
-/** That an owner has let in again what an entry deleted, with why, or `null` where none has. */
+/** That an owner has let in again what an entry deleted, with why, or `null` where none has. One that a stopped call left
+ *  `said` is shown, since its reason is kept to be read. */
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
 function letInOf(state: State, of: string, entry: number): C.PlacingShown["letIn"] {
   const [row] = state.rows(
-    sql`SELECT l.by_actor, l.at, r.words FROM ${LET_IN} l LEFT JOIN ${REASONS} r ON r.kind = 'let_in' AND r.which = l.case_id || '#' || l.entry WHERE l.case_id = ${of} AND l.entry = ${entry} AND l.state = 'let_in'`,
+    sql`SELECT l.by_actor, l.at, r.words FROM ${LET_IN} l LEFT JOIN ${REASONS} r ON r.kind = 'let_in' AND r.which = l.case_id || '#' || l.entry WHERE l.case_id = ${of} AND l.entry = ${entry}`,
   );
   if (row === undefined) return null;
   const reason = row.words === null ? null : String(row.words);

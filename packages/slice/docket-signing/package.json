@@ -28,6 +28,7 @@
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/kernel-work": "workspace:*",
+    "@civicsmith/slice-case-document": "workspace:*",
     "@civicsmith/slice-case-facts": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-contradiction": "workspace:*",

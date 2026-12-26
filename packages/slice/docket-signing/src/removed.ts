@@ -7,7 +7,13 @@ import { documentsGone } from "@civicsmith/intake-withholding";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { append, sql, type Transaction } from "@civicsmith/kernel-store";
-import { docketEntryAt, type EntryRef, type PublishedPosition } from "@civicsmith/slice-public-docket";
+import {
+  type DocketEntry,
+  docketEntryAt,
+  type EntryRef,
+  type PublishedEntry,
+  type PublishedPosition,
+} from "@civicsmith/slice-public-docket";
 import {
   caseFileOf,
   editionAsSigned,
@@ -49,14 +55,19 @@ export function holderOf(state: State, document: Id<string>): ReturnType<typeof 
   const tell = own.find((one) => one.document === document)?.tell ?? "administrators";
   return [{ document: facts.document, tell }];
 }
+/** Whose sight what is found is held to: nobody's, where no call is asked for. */
+type Sees = (document: Id<string>) => boolean;
+const ALL: Sees = () => true;
 /** Every document of the record that holds one of these files, or the bytes of one of these documents, with who is told of
- *  it: an archive one was cut from and a page one is a part of among them. */
-export function holdersNow(state: State, { documents, files }: Sought): ReturnType<typeof holdersOf> {
+ *  it: an archive one was cut from and a page one is a part of among them. For a sight given, only what that sees, by
+ *  what it sees. */
+export function holdersNow(state: State, { documents, files }: Sought, sees = ALL): ReturnType<typeof holdersOf> {
   const { capturing } = state.given;
   const found = new Map<string, ReturnType<typeof holdersOf>[number]>();
-  for (const digest of new Set([...files, ...documents.flatMap((one) => captureOf(state, one))]))
-    for (const one of holdersOf(capturing, digest)) found.set(one.document, one);
-  for (const one of documents) if (!found.has(one)) for (const held of holderOf(state, one)) found.set(one, held);
+  const seen = documents.filter(sees);
+  for (const digest of new Set([...files, ...seen.flatMap((one) => captureOf(state, one))]))
+    for (const one of holdersOf(capturing, digest)) if (sees(one.document)) found.set(one.document, one);
+  for (const one of seen) if (!found.has(one)) for (const held of holderOf(state, one)) found.set(one, held);
   return [...found.values()];
 }
 const placeOf = (at: FilePlace): readonly Carrying[] => {
@@ -67,11 +78,11 @@ const placeOf = (at: FilePlace): readonly Carrying[] => {
   return [];
 };
 /** Every place in public that carries one of these files now, or a copy of one of these documents, or one of these as an
- *  archive beside something cut from it. */
-export function carryingNow(state: State, { documents, files }: Sought): readonly Carrying[] {
+ *  archive beside something cut from it. For a sight given, a document it doesn't see gives no bytes to look for. */
+export function carryingNow(state: State, { documents, files }: Sought, sees = ALL): readonly Carrying[] {
   const { publication } = state.given;
   const found = new Map<string, Carrying>();
-  const own = [...files, ...documents.flatMap((one) => captureOf(state, one))];
+  const own = [...files, ...documents.filter(sees).flatMap((one) => captureOf(state, one))];
   for (const { at } of placesCarrying(publication, [...new Set(own)]))
     for (const one of at.flatMap(placeOf)) found.set(keyOf(one), one);
   for (const document of documents) {
@@ -108,32 +119,28 @@ export function isCarrying(state: State, { case: of, isEntry, number, path }: Ca
 /** What a deletion took, as the entry that made it names it: the document or the archive, with the file that was carried
  *  of it. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-export function takenBy(state: State, { case: of, entry }: EntryRef): Sought {
-  const { says } = must(docketEntryAt(state.given.publicDocket, of, entry), "the entry of a deletion");
-  const { body, edition } = says.entry;
+export const takenBy = (state: State, { case: of, entry }: EntryRef): Sought =>
+  takenFrom(state, must(docketEntryAt(state.given.publicDocket, of, entry), "the entry of a deletion").says.entry);
+/** The file an entry carried as its captured copy, whether that was deleted since or not; none where it carried none. */
+export function copyOf({ says }: PublishedEntry): readonly Sha256Hex[] {
+  const { body } = says.entry;
+  if (!("captured" in body) || body.captured?.carried !== true) return [];
+  return [body.captured.copy?.copy ?? body.captured.sha256];
+}
+/** What a deletion takes, by the entry that says so, public or not yet. */
+export function takenFrom(state: State, { case: of, edition, body }: DocketEntry): Sought {
   if (body.kind === "copy_deletion") {
-    const { says: earlier } = must(docketEntryAt(state.given.publicDocket, of, body.entry), "an entry");
-    const captured = "captured" in earlier.entry.body ? earlier.entry.body.captured : null;
-    const files = captured === null ? [] : [captured.copy?.copy ?? captured.sha256];
+    const files = copyOf(must(docketEntryAt(state.given.publicDocket, of, body.entry), "an entry"));
     const [row] = state.rows(sql`SELECT document FROM ${BROUGHT} WHERE case_id = ${of} AND entry = ${body.entry}`);
     return { documents: row === undefined ? [] : [String(row.document) as Id<string>], files };
   }
   if (body.kind !== "document_deletion") return { documents: [], files: [] };
-  return takenFrom(state, of, body.material, typeof edition === "number" ? { from: edition, to: edition } : edition);
-}
-/** What a deletion of a document takes, by the fingerprint or the archive's digest it names, from the editions it
- *  concerns: one, or all through the last. */
-export function takenFrom(
-  state: State,
-  of: Id<"CASE">,
-  material: Sha256Hex,
-  editions: { readonly from: number; readonly to: number } | { readonly through: number },
-): Sought {
-  const [first, last] = "through" in editions ? [1, editions.through] : [editions.from, editions.to];
+  const { material } = body;
+  const [first, last] = typeof edition === "number" ? [edition, edition] : [1, edition.through];
   const documents = new Set<Id<string>>();
   const files = new Set<Sha256Hex>();
-  for (let edition = first; edition <= last; edition += 1) {
-    const signed = editionAsSigned(state.given.publication, { case: of, edition });
+  for (let at = first; at <= last; at += 1) {
+    const signed = editionAsSigned(state.given.publication, { case: of, edition: at });
     if (!signed.ok) continue;
     for (const { sha256: stated, document, travels } of signed.value.document.materials) {
       if (stated === material) {

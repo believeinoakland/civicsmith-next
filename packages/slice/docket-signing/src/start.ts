@@ -7,9 +7,13 @@ import { registerPlacings } from "@civicsmith/slice-docket";
 import type * as C from "../contract.ts";
 import { citationsMovedRun, citedConsumer } from "./citations.ts";
 import * as D from "./declare.ts";
+import { beforeDeletionRun, deleteRun } from "./deleting.ts";
+import { expungeRun } from "./expunging.ts";
 import { itemProducer } from "./items.ts";
+import { letInRun } from "./letting.ts";
+import { numbersSaidRun, settleCaseRun, settleFindingRun } from "./numbers.ts";
 import { docketOwesRun } from "./owed.ts";
-import { placeAtOnce, placeSigned, placingConsumer, stopsPlacing } from "./placing.ts";
+import { placeRun, placingConsumer, stopsPlacing, withdrawRun } from "./placing.ts";
 import { placingsRun } from "./placings.ts";
 import { prepareRun } from "./prepare.ts";
 import { lateConsumer } from "./removed.ts";
@@ -51,11 +55,18 @@ export const startDocketSigning: typeof C.startDocketSigning = (start) => {
     );
   const provided = [
     provide(D.prepareEntry, D.PARSE.prepareEntry, prepareRun),
-    provide(D.placeEntry, D.PARSE.placeEntry, placeSigned),
-    provide(D.withdrawEditions, D.PARSE.withdrawEditions, placeAtOnce),
+    provide(D.placeEntry, D.PARSE.placeEntry, placeRun),
+    provide(D.withdrawEditions, D.PARSE.withdrawEditions, withdrawRun),
     provide(D.placings, D.PARSE.placings, placingsRun),
     provide(D.docketOwes, D.PARSE.docketOwes, docketOwesRun),
     provide(D.citationsMoved, D.PARSE.citationsMoved, citationsMovedRun),
+    provide(D.beforeDeletion, D.PARSE.beforeDeletion, beforeDeletionRun),
+    provide(D.deleteForCause, D.PARSE.deleteForCause, deleteRun),
+    provide(D.letMaterialIn, D.PARSE.letMaterialIn, letInRun),
+    provide(D.settleCaseNumbers, D.PARSE.settleCaseNumbers, settleCaseRun),
+    provide(D.settleFindingNumbers, D.PARSE.settleFindingNumbers, settleFindingRun),
+    provide(D.numbersSaid, D.PARSE.numbersSaid, numbersSaidRun),
+    provide(D.expungeReasons, D.PARSE.expungeReasons, expungeRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.DocketSigning);

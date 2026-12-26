@@ -34,7 +34,7 @@
 // | whether an edition discloses a conflict, and what the docket owes | nowhere: it is worked out at each reading |
 // | of which document the copy is that an entry carries | `brought` |
 // | how a cited passage stands in a newer copy, and whether a place still carries what was removed | nowhere: it is worked out at each reading |
-import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import {
@@ -50,7 +50,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
-import { KEPT } from "./tables.ts";
+import { KEPT, REASONS } from "./tables.ts";
 import { accept, must } from "./values.ts";
 
 // ---- what goes through states ----
@@ -166,7 +166,26 @@ export const forget = (tx: Transaction, name: string): void =>
 /** Has the alarm set for what this package's consumers want now. */
 export const armed = async (state: State): Promise<void> => void (await arm(state.given.scheduler));
 
+/** Whose reason it is: what was said, by its name, and the project it is about. */
+export type ReasonAt = {
+  readonly kind: "let_in" | "numbers";
+  readonly which: string;
+  readonly project: string;
+};
+/** Keeps why an owner said something, in place of what they gave before where a stopped call left that. */
+export const giveReason = (tx: Transaction, { kind, which, project }: ReasonAt, words: string): void =>
+  void runIn(
+    tx,
+    sql`INSERT INTO ${REASONS} (kind, which, project, words) VALUES (${kind}, ${which}, ${project}, ${words}) ON CONFLICT (kind, which) DO UPDATE SET words = excluded.words`,
+  );
+/** Takes back a reason of something the package below refused. */
+export const takeReason = (tx: Transaction, kind: ReasonAt["kind"], which: string): void =>
+  void runIn(tx, sql`DELETE FROM ${REASONS} WHERE kind = ${kind} AND which = ${which}`);
+
 // ---- who may do what ----
+
+export const sees = ({ sight }: CallContext, project: Id<string>): boolean =>
+  sight.projects === "all" || sight.projects.includes(project);
 
 /** Whether a call is a member's own, by a session they signed in to. */
 export const isSession = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null && !ctx.away;

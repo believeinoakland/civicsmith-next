@@ -35,10 +35,12 @@ Rules a change must keep:
 - `src/owed.ts`: what a docket owes, by case (`docketOwes`), and what a disclosure is to answer of it (`answersOwed`). `nameOf` names a thing owed, for its order, its position and its item. A filing's part is `filingsOwed` of `slice/docket`.
 - `src/conflicts.ts`: `undisclosedPage` is the one function for the conflicts nothing public discloses, in whichever call's context it is given. `Standings` says how one stood at an earlier instant, from the feed as it was read, and `null` where a later change came before that reading.
 - `src/citations.ts`: the passages an edition quotes, how each stands in a newer copy, worked out each time, and `docket-cited`, which keeps only that the owners were told. It walks every document cited for each batch of files that came in; a copy not read yet waits up to an hour in `to_tell`.
+- `src/deleting.ts`: what an owner is told before a deletion, and the deletion. `toldOf` works it out for the caller's own sight and waits for nothing; `seen` is its digest under the package's secret, and `deleteRun` works it out again in each turn that judges the placing. What a stopped call left has only `reach` to go by, the editions and forms its entry took.
+- `src/letting.ts`, `src/numbers.ts`: what an owner says with a reason. Each is kept first and then told to the package below (`SAID_MOVES`), waiting for nothing between. `src/expunging.ts` takes the reasons, and has the feed of those that went under a hold; a hold is asked of the project of what is expunged, or, of several projects at once, of the whole team.
+- There is no rebuild for a team's copy put back: no table is derived from another, and what never leaves (`kept`, `conflicts`, `to_tell`) is made again as each feed is read from its start. What was told (`told_*`) travels, so nobody is told twice.
 - `src/removed.ts`: where what was removed still stands, in public (`carryingNow`) and in the record (`holdersNow`), by what a deletion took (`takenBy`, `takenFrom`); and `docket-late`.
 - `src/items.ts`: every item, worked out at each reading, by kind and then by case. `src/lane.ts`: the timeline's published lane. `src/entries.ts`: a docket, and the published cases, read whole.
-- `src/later.ts` stands for every item that isn't written yet, and throws when one is called; the file goes with the last.
-- Tests: `test/workers/world.ts` starts the docket and this package over `tools/world-docket`; `preparing-filings`, `placing-filings` and `owed-filings` hold what needs the docket's own code. `placing`, `placing-files` and `placing-filings` together walk `PLACING_MOVES` and `FILE_MOVES`; `stoppedAt` of `support.ts` stops the instance in the middle of an act.
+- Tests: `test/workers/world.ts` starts the docket and this package over `tools/world-docket`; `preparing-filings`, `placing-filings` and `owed-filings` hold what needs the docket's own code. `saying` walks `SAID_MOVES`; `placing`, `placing-files` and `placing-filings` together walk `PLACING_MOVES` and `FILE_MOVES`; `stoppedAt` of `support.ts` stops the instance in the middle of an act.
 
 ## Dependencies
 
@@ -46,6 +48,7 @@ Rules a change must keep:
 - `slice/docket`: what a filing is, and whether something may be published. `slice/public-docket`, `slice/publication`: the public docket, the editions and the files.
 - `slice/contradiction`: what a signing today would have to disclose. `slice/content`, `intake/review`: how a cited passage stands in a newer copy. `slice/renditions`: the copy in which a document travels. `slice/inquiry`: the persons an entry's words may name.
 - `intake/capture`, `intake/captured-files`, `intake/withholding`, `intake/file-safety`: a document held, its newer copies, its bytes, and one expunged.
+- `slice/case-document`: what a finding of an edition rests on.
 - `found/passages`, `slice/case-facts`: a passage's own address, and a moment as a case states it.
 - `found/signatures`: the statement an owner signs over an entry.
 - `found/jurisdictions`, `found/civil-time`: a number or an address in an entry's words, and the team's day. `substrate/time`: the form of the timeline's lane.
