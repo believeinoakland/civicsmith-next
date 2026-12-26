@@ -1,0 +1,349 @@
+// How the record fills a blank by itself (the contract's head, "how a blank is filled"), and a briefing with its blanks.
+// Each value is put together from parts, and a blank of which one part can't be given has none, with why: a shorter list
+// would read as all there is.
+import { type DateTime, localDay, validAt } from "@civicsmith/found-civil-time";
+import { templateBlanks } from "@civicsmith/found-jurisdictions";
+import { type Id, instantAt } from "@civicsmith/kernel-grammar";
+import {
+  type ActionHeld,
+  type ActionId,
+  type Written as ActionWords,
+  kindNow,
+} from "@civicsmith/slice-action";
+import { type ClockHeld, courseOf } from "@civicsmith/slice-action-dates";
+import { contentNamed, materialHeld, type PieceNamed } from "@civicsmith/slice-content";
+import type { DeterminationHeld } from "@civicsmith/slice-determinations";
+import { displayNameOf } from "@civicsmith/slice-public-read";
+import { entityOf } from "@civicsmith/substrate-entities";
+import { normOf } from "@civicsmith/substrate-norms";
+import { lineSeenBy, linesConcerning } from "@civicsmith/substrate-organisations";
+import { dateGiven, EVENT_ID, eventDocuments, eventOf } from "@civicsmith/substrate-time";
+import type * as C from "../contract.ts";
+import type { BlankGiven, BlanksGiven, ClaimsRead } from "./given.ts";
+import { Library } from "./library.ts";
+import { kindIn } from "./profile.ts";
+import {
+  actionWhole,
+  claimOf,
+  claimsImported,
+  determinationsUnder,
+  determinationWhole,
+  idsWithin,
+  importedKey,
+  importedUnder,
+} from "./rests.ts";
+import { Eyes, openToReaders } from "./sight.ts";
+import { zoneIn } from "./starters.ts";
+import { State } from "./state.ts";
+import { accept, must, refuse } from "./values.ts";
+import type { BlankKept } from "./write.ts";
+
+type Why = Extract<C.BlankFilled, { readonly value: null }>["why"];
+/** Which reason is told where several parts have none: what the call may not know first, what is only missing last. */
+const WHYS: readonly Why[] = ["withheld", "not_for_all", "expunged", "undetermined", "yours_to_fill", "not_recorded"];
+type Part = Why | Pick<BlankKept, "value" | "from" | "acts">;
+const isWhy = (part: Part): part is Why => typeof part === "string";
+const from = (value: string, ...things: readonly Id<string>[]): Part => ({ value, from: things, acts: [] });
+
+/** One value of several parts, each once. */
+function joined(parts: readonly Part[]): Part {
+  const whys = parts.filter(isWhy);
+  if (parts.length === 0) return "not_recorded";
+  if (whys.length > 0) return WHYS.find((why) => whys.includes(why)) ?? "undetermined";
+  const given = parts.flatMap((part) => (isWhy(part) ? [] : [part]));
+  const things = given.flatMap((one) => (typeof one.from === "string" ? [] : one.from));
+  return {
+    value: [...new Set(given.map((one) => one.value))].join("; "),
+    from: [...new Set(things)],
+    acts: [...new Set(given.flatMap((one) => one.acts))],
+  };
+}
+
+/** What fills the blanks of one action: as it is, judged by what the call sees and, where a text is to keep the value,
+ *  by what each of its readers does. */
+class Filling {
+  private readonly eyes: Eyes;
+  private readonly state: State;
+  private readonly action: ActionHeld;
+  private readonly claims: ClaimsRead;
+  /** Whether everybody who sees the action is to read the value. A briefing is read anew by each call. */
+  private readonly forAll: boolean;
+  constructor(eyes: Eyes, action: ActionHeld, claims: ClaimsRead, forAll: boolean) {
+    this.eyes = eyes;
+    this.state = eyes.state;
+    this.action = action;
+    this.claims = claims;
+    this.forAll = forAll;
+  }
+
+  /** Why a thing fills nothing, or `null` where it may. */
+  private kept(thing: Id<string>): Why | null {
+    if (!this.eyes.sees(thing)) return "withheld";
+    return this.open(thing) ? null : "not_for_all";
+  }
+  private open(thing: Id<string>): boolean {
+    return !this.forAll || openToReaders(this.state, this.action.project, thing);
+  }
+  /** The same of an event, which is seen by the documents that state it. */
+  private keptEvent(event: Id<string>): Why | null {
+    const { time, whole } = this.state.given;
+    if (!eventOf(time, this.eyes.ctx, event).ok) {
+      this.eyes.withheld = true;
+      return "withheld";
+    }
+    const documents = eventDocuments(time, whole(), event);
+    return documents.ok && documents.value.every((one) => this.open(one)) ? null : "not_for_all";
+  }
+  /** Words of the action itself, which everybody who reads its texts reads. */
+  private said(words: ActionWords, with_: (words: string) => string = (one) => one): Part {
+    if (this.eyes.tells(words.act)) return "withheld";
+    if (words.words === null) return "expunged";
+    return { value: with_(words.words), from: [this.action.action], acts: [words.act] };
+  }
+  private named(entity: Id<string>): Part {
+    const held = entityOf(this.state.given.entities, this.state.given.whole(), entity);
+    return held.ok ? from(held.value.label, entity) : "undetermined";
+  }
+
+  role(): Part {
+    const { to } = this.action;
+    if (to.is === "office") return this.named(to.office);
+    if (to.is === "undetermined") return "undetermined";
+    return to.is === "audience" ? "not_recorded" : this.said(to.role);
+  }
+  body(): Part {
+    const { to } = this.action;
+    if (to.is === "press") return this.named(to.outlet);
+    if (to.is === "organization" || to.is === "civic_team") return this.named(to.of);
+    if (to.is === "undetermined") return "undetermined";
+    return to.is === "office" ? this.bodyOf(to.office) : "not_recorded";
+  }
+  /** The body an office is a post in: the one that the lines standing today lead to, and none where they lead to two. */
+  private bodyOf(office: Id<string>): Part {
+    const { organisations, whole } = this.state.given;
+    const { lines } = must(
+      linesConcerning(organisations, whole(), office, ["post_in"], "from", null, 1000),
+      "the lines of an office",
+    );
+    const day = today(this.state);
+    const standing = lines.filter(({ valid }) => day === null || validAt(valid as never, day) !== "out");
+    const bodies = new Set(standing.map((line) => line.to.entity));
+    if (bodies.size > 1) return "undetermined";
+    return joined(
+      standing.map((line): Part => {
+        const seen = lineSeenBy(organisations, line.id);
+        const kept = [
+          ...(seen?.documents ?? []).map((one) => this.kept(one)),
+          ...(seen?.events ?? []).map((one) => this.keptEvent(one)),
+        ];
+        const whys = kept.flatMap((why) => why ?? []);
+        return whys.length === 0 ? this.named(line.to.entity) : joined(whys);
+      }),
+    );
+  }
+  described(): Part {
+    const { to } = this.action;
+    if (to.is === "undetermined") return "undetermined";
+    return to.is === "audience" ? this.said(to.described) : "not_recorded";
+  }
+
+  /** What every determination the action rests on gives, one by one. */
+  private judged(read: (held: DeterminationHeld) => Part): Part {
+    return joined(
+      determinationsUnder(this.action).map((id) => {
+        const why = this.kept(id);
+        if (why !== null) return why;
+        const held = determinationWhole(this.state, id);
+        return held === null ? "undetermined" : read(held);
+      }),
+    );
+  }
+  /** The act, in the words of the documents that the determination says it is shown by. A member's own account of it is
+   *  a member's words. */
+  act(): Part {
+    return this.judged(({ act }) => joined(act.shownBy.map((piece) => this.quoted(piece))));
+  }
+  private quoted(piece: PieceNamed): Part {
+    const { contents, whole } = this.state.given;
+    const why = this.kept(piece.document);
+    if (why !== null) return why;
+    if (materialHeld(contents, piece.document)?.is === "observation") return "yours_to_fill";
+    const words = wordsOfPiece(this.state, piece, whole());
+    return words === null ? "undetermined" : from(words, piece.document);
+  }
+  actDay(): Part {
+    const { time, whole } = this.state.given;
+    return this.judged(({ act }) => {
+      if (act.event === null) return "not_recorded";
+      const why = this.keptEvent(act.event);
+      if (why !== null) return why;
+      const held = eventOf(time, whole(), act.event);
+      const day = held.ok ? dayOf(dateGiven(held.value)) : null;
+      return day === null ? "undetermined" : from(day, act.event);
+    });
+  }
+  /** The norms found broken; where none was, those the act was judged by. One found kept is never named beside one
+   *  found broken, since a letter says of all of them what it says of one. */
+  norms(): Part {
+    const { norms, whole } = this.state.given;
+    return this.judged((held) => {
+      if (held.standing.is !== "live") return "undetermined";
+      const broken = held.norms.filter((one) => one.outcome === "noncompliant");
+      return joined(
+        (broken.length > 0 ? broken : held.norms).map(({ norm, portion }) => {
+          const why = this.kept(norm);
+          if (why !== null) return why;
+          const read = normOf(norms, whole(), norm);
+          if (!read.ok) return "undetermined";
+          return from(portion === null ? read.value.citation : `${read.value.citation}, ${portion}`, norm);
+        }),
+      );
+    });
+  }
+  /** What published findings claim, and other teams' that were accepted. A member's words that aren't published stay
+   *  where they are: they could be removed there for good, and not here. */
+  // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
+  findings(): Part {
+    return this.judged((held) => {
+      if (held.standing.is !== "live") return "undetermined";
+      return joined(
+        held.rests.map((one): Part => {
+          if (one.from === "held") return "yours_to_fill";
+          if (one.from === "accepted") {
+            const claim = this.claims.get(importedKey(one.finding));
+            // Asked where nothing can be waited for, as by a briefing, the claim isn't at hand, and a member writes it.
+            return claim === undefined ? "yours_to_fill" : from(claim, one.finding.imported);
+          }
+          const claim = claimOf(this.state, one);
+          return claim === null ? "undetermined" : from(claim, one.at.case);
+        }),
+      );
+    });
+  }
+  laws(): Part {
+    return joined(this.action.laws.map((one) => this.said(one.citation)));
+  }
+  /** Each date still to come or passed unmet, with what is due. */
+  dates(): Part {
+    const { dates, whole } = this.state.given;
+    const course = (ctx: Eyes["ctx"]) => courseOf(dates, ctx, this.action.action);
+    const mine = course(this.eyes.ctx);
+    const seen = new Map((mine.ok ? mine.value.dates : []).map((one) => [one.clock, one] as const));
+    const open = must(course(whole()), "the dates of an action").dates.filter((one) => RUNNING.has(one.stands));
+    return joined(
+      open.map((one) => {
+        if (seen.get(one.clock)?.due == null && one.due !== null) {
+          this.eyes.withheld = true;
+          return "withheld";
+        }
+        const events = idsWithin(one.basis, EVENT_ID).flatMap((event) => this.keptEvent(event) ?? []);
+        if (events.length > 0) return joined(events);
+        const day = dayOf(dueOf(one));
+        return day === null ? "undetermined" : this.said(one.says, (words) => `${words}: ${day}`);
+      }),
+    );
+  }
+
+  venue(): Part {
+    const venue = kindNow(this.state.given.actions, this.action.kind)?.venue ?? null;
+    return venue === null ? "not_recorded" : { value: venue, from: "profile", acts: [] };
+  }
+  /** How the venue takes filings, in the profile's words. Its own word for the manner is a code, which no letter
+   *  prints. */
+  venueHow(): Part {
+    const facts = kindIn(this.state.given.profiles().view, this.action.kind)?.venue?.facts ?? [];
+    const value = facts.map((one) => one.value).join("; ");
+    return value === "" ? "not_recorded" : { value, from: "profile", acts: [] };
+  }
+}
+const RUNNING: ReadonlySet<ClockHeld["stands"]> = new Set(["pending", "possibly_overdue", "overdue", "undetermined"]);
+
+/** The words of a piece, whole, or `null` where they aren't held. */
+export function wordsOfPiece(state: State, piece: PieceNamed, ctx: Eyes["ctx"]): string | null {
+  const [held] = contentNamed(state.given.contents, ctx, [piece]);
+  const text = held?.text;
+  return text === undefined || text.words === null || !text.whole ? null : text.words.trim();
+}
+/** A day as it is written wherever the language of a text isn't known: the year, the month and the day, in figures. */
+export function dayOf(when: { readonly value: string } | null): string | null {
+  const [, day] = /^(\d{4}(?:-\d\d(?:-\d\d)?)?)(?:T[\d:.]+)?$/.exec(when?.value ?? "") ?? [];
+  return day ?? null;
+}
+/** The one day a date falls due, `null` where it can't be told. */
+function dueOf({ due }: ClockHeld): DateTime | null {
+  if (due === null || !("due" in due)) return null;
+  return "value" in due.due ? (due.due as DateTime) : null;
+}
+/** Today, in the zone in which the team's days are read. */
+function today(state: State): DateTime | null {
+  const zone = zoneIn(state.given.jurisdiction().view);
+  if (zone === null) return null;
+  const day = localDay(instantAt(state.given.clock.now(), "second"), zone);
+  return typeof day === "string" ? { value: day, precision: "day", zone } : null;
+}
+
+/** The blanks that a member fills, whatever the record holds. */
+const YOURS: ReadonlySet<C.BlankName> = new Set([
+  ...(["records", "period", "form", "cost_limit", "reference", "account", "remedy", "interest"] as const),
+  ...(["signer", "contact"] as const),
+]);
+const READ: Partial<Record<C.BlankName, (one: Filling) => Part>> = {
+  addressee_role: (one) => one.role(),
+  addressee_body: (one) => one.body(),
+  addressee_described: (one) => one.described(),
+  act: (one) => one.act(),
+  act_day: (one) => one.actDay(),
+  norms: (one) => one.norms(),
+  findings: (one) => one.findings(),
+  laws: (one) => one.laws(),
+  dates: (one) => one.dates(),
+  venue: (one) => one.venue(),
+  venue_how: (one) => one.venueHow(),
+};
+/** What fills a blank that no action is asked about. */
+function ofTeam(state: State, name: C.BlankName): Part | null {
+  const team = (value: string | null, why: Why): Part => (value === null ? why : { value, from: "team", acts: [] });
+  if (YOURS.has(name)) return "yours_to_fill";
+  if (name === "team") return team(displayNameOf(state.given.publicRead), "not_recorded");
+  return name === "today" ? team(today(state)?.value ?? null, "undetermined") : null;
+}
+/** Every blank there is; `other` is what an action's read where none is asked about. */
+function filledBy(state: State, filling: Filling | null, other: Why): readonly BlankGiven[] {
+  return templateBlanks.map((name): BlankGiven => {
+    const part = ofTeam(state, name) ?? (filling === null ? other : (READ[name]?.(filling) ?? "not_recorded"));
+    return isWhy(part) ? { name, value: null, why: part } : { name, ...part };
+  });
+}
+
+/** What other teams' findings under an action claim, which has to be waited for, so that the blanks need not be. */
+export async function claimsRead(eyes: Eyes): Promise<ClaimsRead> {
+  const { state, action } = eyes;
+  return action === null ? new Map() : claimsImported(eyes, importedUnder(state, actionWhole(state, action.action)));
+}
+// canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
+export const blanksGiven: BlanksGiven = (eyes, claims) => {
+  const { state, action } = eyes;
+  const filling = action === null ? null : new Filling(eyes, actionWhole(state, action.action), claims, true);
+  return filledBy(state, filling, "not_recorded");
+};
+
+/** A blank as it is told, without what is kept beside it. */
+export const blankTold = (one: BlankGiven): C.BlankFilled =>
+  one.value === null ? one : { name: one.name, value: one.value, from: one.from };
+
+// canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
+export const briefingOf: typeof C.briefingOf = (handle, ctx, template, version, action: ActionId | null) => {
+  const state = State.of(handle);
+  const library = new Library(state);
+  const found =
+    typeof template === "string" && typeof version === "number" ? library.version(template, version) : null;
+  if (found === null) return refuse("template_unknown");
+  const eyes = action === null ? null : Eyes.on(state, ctx, action);
+  const whole = eyes === null || action === null ? null : actionWhole(state, action);
+  const filling = eyes === null || whole === null ? null : new Filling(eyes, whole, new Map(), false);
+  return accept({
+    refusedFor: library.refusedFor(found.of, found.version, { use: "brief", kind: whole?.kind ?? null }),
+    words: found.version.words,
+    blanks: filledBy(state, filling, action === null ? "not_recorded" : "withheld").map(blankTold),
+  });
+};

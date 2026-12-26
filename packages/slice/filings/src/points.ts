@@ -1,0 +1,208 @@
+// What is shown before a text is prepared: the points of an account, put together from the record without any AI, each
+// quoted from it; the official responsible; and what is said once.
+import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
+import { call } from "@civicsmith/kernel-ops";
+import { actionOf, kindNow } from "@civicsmith/slice-action";
+import type { PieceNamed } from "@civicsmith/slice-content";
+import {
+  type ConsequenceShown,
+  consequencesOf,
+  type DeterminationShown,
+  determinationWhole as determinationShown,
+  type RestsOn,
+} from "@civicsmith/slice-determinations";
+import { questionOf } from "@civicsmith/slice-inquiry";
+import { entityOf } from "@civicsmith/substrate-entities";
+import { normOf } from "@civicsmith/substrate-norms";
+import type * as C from "../contract.ts";
+import { blanksGiven, claimsRead, wordsOfPiece } from "./blanks.ts";
+import { exhibitsSeen, gradedPiece, piecesUnder } from "./exhibits.ts";
+import type { GivenFor, NoticesFor } from "./given.ts";
+import { campaignRules, legalFactsOf } from "./profile.ts";
+import { actionWhole, claimOf, importedKey, restsOf } from "./rests.ts";
+import type { Eyes } from "./sight.ts";
+import { asJson, must } from "./values.ts";
+
+type Point = C.AccountPoint;
+
+/** What one determination gives an account, in the order in which one is written. */
+class Account {
+  private readonly eyes: Eyes;
+  private readonly held: DeterminationShown;
+  private readonly claims: ReadonlyMap<string, string>;
+  constructor(eyes: Eyes, held: DeterminationShown, claims: ReadonlyMap<string, string>) {
+    this.eyes = eyes;
+    this.held = held;
+    this.claims = claims;
+  }
+  private get given() {
+    return this.eyes.state.given;
+  }
+  private point(point: Point["point"], says: string, grade: Point["grade"] = null): Point {
+    return { point, says, cites: [{ determination: this.held.determination }], grade };
+  }
+  /** A piece's words, where the call may see them, with its grade. */
+  private quoted(piece: PieceNamed): { readonly words: string; readonly grade: Point["grade"] } | null {
+    if (!this.eyes.sees(piece.document)) return null;
+    const words = wordsOfPiece(this.eyes.state, piece, this.eyes.ctx);
+    return words === null || words === "" ? null : { words, grade: gradedPiece(this.eyes, piece).grade };
+  }
+  private labelOf(entity: Id<string>): string | null {
+    const held = entityOf(this.given.entities, this.eyes.ctx, entity);
+    return held.ok ? held.value.label : null;
+  }
+
+  /** What was done, by which office. */
+  acts(): readonly Point[] {
+    const { office, shownBy } = this.held.act;
+    const by = this.labelOf(office);
+    return shownBy.flatMap((piece) => {
+      const said = this.quoted(piece);
+      return said === null ? [] : [this.point("act", by === null ? said.words : `${by}: ${said.words}`, said.grade)];
+    });
+  }
+  /** What each norm requires, in its own words; its citation alone, where no words of it were compared. */
+  norms(): readonly Point[] {
+    return this.held.norms.flatMap(({ norm, portion, rows }) => {
+      const read = normOf(this.given.norms, this.eyes.ctx, norm);
+      if (!read.ok) return [];
+      const cited = portion === null ? read.value.citation : `${read.value.citation}, ${portion}`;
+      const required = once(rows.map((row) => row.requires)).flatMap((piece) => this.quoted(piece) ?? []);
+      if (required.length === 0) return [this.point("norm", cited)];
+      return required.map(({ words, grade }) => this.point("norm", `${cited}: ${words}`, grade));
+    });
+  }
+  /** How the two sit: what the comparison notes and quotes, and what the findings beneath it claim. */
+  findings(): readonly Point[] {
+    const rows = this.held.norms
+      .flatMap((one) => one.rows)
+      .filter((row) => row.reading !== "open")
+      .flatMap(({ did, note }): readonly Point[] => {
+        const said = did !== null && "piece" in did ? this.quoted(did.piece) : null;
+        const words = [note?.words ?? null, said?.words ?? null].filter((one) => one !== null);
+        return words.length === 0 ? [] : [this.point("finding", words.join(" "), said?.grade ?? null)];
+      });
+    return [...rows, ...this.held.rests.flatMap((rests) => this.claimed(rests))];
+  }
+  private claimed(rests: RestsOn): readonly Point[] {
+    const claim =
+      rests.from === "accepted"
+        ? (this.claims.get(importedKey(rests.finding)) ?? null)
+        : rests.from === "held" && !this.eyes.sees(rests.finding)
+          ? null
+          : claimOf(this.eyes.state, rests);
+    return claim === null ? [] : [{ point: "finding", says: claim, cites: [{ finding: rests }], grade: null }];
+  }
+  /** What the breach did, and what of that isn't known. */
+  async consequences(): Promise<readonly Point[]> {
+    const read = await call(this.given.ops, this.eyes.ctx, consequencesOf, { determination: this.held.determination });
+    const { parts } = must(read, "what a determination's breaches did");
+    if (parts.some((one) => one.withheld)) this.eyes.withheld = true;
+    return parts.filter((one) => one.replacedBy === null).flatMap((one) => this.consequence(one) ?? []);
+  }
+  private consequence({ affected, extent, measure }: ConsequenceShown): Point | null {
+    const reached = "says" in affected ? affected.says.words : null;
+    const who = reached ?? (affected.entity === null ? null : this.labelOf(affected.entity));
+    if (who === null) return null;
+    if (extent.state === "undetermined")
+      return this.point("uncertain", extent.why.words === null ? who : `${who}: ${extent.why.words}`);
+    const each = "each" in measure ? (measure.each.words ?? "") : measure.in === "money" ? measure.currency : "";
+    const amount = extent.state === "assessed" ? ends(extent.least, extent.most) : figureIn(extent.value);
+    const how = extent.state === "assessed" ? extent.how.words : null;
+    const says = [`${amount ?? ""} ${each}`.trim(), how ?? ""].filter((one) => one !== "").join("; ");
+    return this.point("consequence", says === "" ? who : `${who}: ${says}`, "grade" in extent ? extent.grade : null);
+  }
+  /** What is still uncertain: the questions that a norm's outcome waits on, and what the record doesn't show. */
+  uncertain(): readonly Point[] {
+    return this.held.norms.flatMap(({ questions, rows }) => [
+      ...questions.flatMap((question) => {
+        const held = questionOf(this.given.inquiries, this.eyes.ctx, question);
+        return held.ok ? [this.point("uncertain", held.value.words)] : [];
+      }),
+      ...rows.flatMap(({ reading, note, requires }) => {
+        if (reading !== "open") return [];
+        const words = note?.words ?? this.quoted(requires)?.words ?? null;
+        return words === null ? [] : [this.point("uncertain", words)];
+      }),
+    ]);
+  }
+}
+const once = (pieces: readonly PieceNamed[]): readonly PieceNamed[] => [
+  ...new Map(pieces.map((one) => [canonicalJson(asJson(one)), one] as const)).values(),
+];
+const ends = (least: string, most: string): string => (least === most ? least : `${least} to ${most}`);
+/** The digits of a figure that was worked out, `null` where the result is none. */
+function figureIn(value: Extract<ConsequenceShown["extent"], { state: "computed" }>["value"]): string | null {
+  if (value === null || !("figure" in value)) return null;
+  const { figure } = value;
+  return "low" in figure ? ends(figure.low, figure.high) : `${figure.sign === "-" ? "-" : ""}${figure.value}`;
+}
+
+/** The points of an account of what an action rests on, as far as the call may see. */
+// canon:ppqfx5 — For a possible infraction, the first option the plan offers is to describe and document it
+// canon:d349za — Documenting an infraction: an account for an audience, drafted or assembled, sent to invite a response
+async function pointsOf(eyes: Eyes, claims: ReadonlyMap<string, string>): Promise<readonly Point[]> {
+  const { state, ctx, action } = eyes;
+  const points: Point[] = [];
+  for (const on of action === null ? [] : restsOf(actionWhole(state, action.action))) {
+    if ("determination" in on && eyes.sees(on.determination)) {
+      const held = await determinationShown(state.given.determinations, ctx, on.determination);
+      if (!held.ok) continue;
+      if (held.value.withheld) eyes.withheld = true;
+      const account = new Account(eyes, held.value, claims);
+      points.push(...account.acts(), ...account.norms(), ...account.findings());
+      points.push(...(await account.consequences()), ...account.uncertain());
+    }
+    if ("question" in on && eyes.sees(on.question)) {
+      const held = questionOf(state.given.inquiries, ctx, on.question);
+      if (!held.ok) continue;
+      const { conclusion, words } = held.value;
+      const [point, says] = conclusion === null ? (["uncertain", words] as const) : (["finding", conclusion.claim] as const);
+      points.push({ point, says, cites: [], grade: null });
+    }
+  }
+  return points;
+}
+
+/** The official responsible in the office an action speaks to: whoever holds it. */
+// canon:mvz62j — A write-up names the office and the official responsible, and staff below only where the evidence turns on their own act
+function responsibleIn(eyes: Eyes) {
+  const { state, ctx, action } = eyes;
+  if (action === null) return null;
+  const { to } = actionWhole(state, action.action);
+  if (to.is !== "office" || to.heldBy === null) return null;
+  const mine = actionOf(state.given.actions, ctx, action.action);
+  const heldBy = mine.ok && mine.value.to.is === "office" ? mine.value.to.heldBy : null;
+  if (heldBy === null) eyes.withheld = true;
+  return heldBy;
+}
+
+export const givenFor: GivenFor = async (eyes) => {
+  const claims = await claimsRead(eyes);
+  const points = await pointsOf(eyes, claims);
+  const exhibits = exhibitsSeen(eyes, eyes.action?.kind ?? null, piecesUnder(eyes, []));
+  return { blanks: blanksGiven(eyes, claims), points, ...exhibits, responsible: responsibleIn(eyes) };
+};
+
+export const noticesFor: NoticesFor = (eyes, { namesBallot, profiles }) => {
+  const { state, action } = eyes;
+  if (action === null) return [];
+  const { view } = state.given.profiles();
+  const facts = legalFactsOf(view, action.kind).map(
+    ({ statement, citation }): C.TextNotice => ({ notice: "legal_fact", says: statement, citation }),
+  );
+  // canon:y8zgab — When an action's text names a pending measure or a candidate, the campaign-spending rule is shown once
+  const rules = (namesBallot ? campaignRules(view, action.kind) : []).map(
+    ({ statement, citation }): C.TextNotice => ({ notice: "campaign_rule", says: statement, citation }),
+  );
+  const notices = [...facts, ...rules];
+  // canon:qnq3rg — Recognition may name staff in their official roles without consent, with a one-time reminder that thanks names them publicly
+  if (kindNow(state.given.actions, action.kind)?.recognition === true) notices.push({ notice: "thanks_name_staff" });
+  // canon:372vkk — The three risk tiers and what Civicsmith prepares at each
+  // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
+  if (action.tier.governs !== "file_freely") notices.push({ notice: "packet_offered" }, { notice: "stake_asked" });
+  const here = new Set<string>(view.profiles);
+  if (profiles !== null && !profiles.some((one) => here.has(one)))
+    notices.push({ notice: "written_elsewhere", profiles });
+  return notices;
+};

@@ -228,8 +228,10 @@ import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/subs
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Time } from "@civicsmith/substrate-time";
+import { briefingOf as briefingOfImpl } from "./src/blanks.ts";
 import { FILINGS_TEAM_TEXTS as FILINGS_TEAM_TEXTS_IMPL } from "./src/bundle.ts";
 import {
+  beforePreparing as beforePreparingImpl,
   expungeFromFilings as expungeFromFilingsImpl,
   FILINGS_MAX as FILINGS_MAX_IMPL,
   FILINGS_PACKAGE as FILINGS_PACKAGE_IMPL,
@@ -244,6 +246,8 @@ import {
   useTemplate as useTemplateImpl,
   writeTemplate as writeTemplateImpl,
 } from "./src/declare.ts";
+import { disclosuresFor as disclosuresForImpl, stampFor as stampForImpl } from "./src/disclosures.ts";
+import { exhibitsFor as exhibitsForImpl } from "./src/exhibits.ts";
 import {
   filingsExpungedUnderHold as filingsExpungedUnderHoldImpl,
   stakeCopies as stakeCopiesImpl,
@@ -689,7 +693,7 @@ export type AccountPoint = {
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
 // canon:mvz62j — A write-up names the office and the official responsible, and staff below only where the evidence turns on their own act
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
-export declare const beforePreparing: Op<
+export const beforePreparing: Op<
   { readonly action: string; readonly purpose: TextPurpose },
   {
     readonly templates: readonly (TemplateListed & {
@@ -706,7 +710,7 @@ export declare const beforePreparing: Op<
   },
   ArgumentsMalformed | ActionUnknown,
   "look"
->;
+> = beforePreparingImpl;
 
 // ---- a text's sentences ----
 
@@ -1405,7 +1409,7 @@ export const textsResting: (filings: Filings) => RestingReader = textsRestingImp
  *  from the call. A text and a packet show their exhibits by this alone. */
 // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
 // canon:q23br9 — The venue sets the standard of evidence, and no action is refused for its evidence grade
-export declare const exhibitsFor: (
+export const exhibitsFor: (
   filings: Filings,
   ctx: CallContext,
   kind: ActionKind | null,
@@ -1414,7 +1418,7 @@ export declare const exhibitsFor: (
   readonly exhibits: readonly Exhibit[];
   readonly standard: VenueStandard | null;
   readonly withheld: boolean;
-};
+} = exhibitsForImpl;
 /** Takes the handle, the call's context, an action or `null`, and findings, and returns everything that what is made of
  *  them must disclose, each finding once (rule: what a text rests on); and whether any of it is withheld from the call,
  *  when no file is made from it. It answers at once, so that whoever writes asks it in the transaction. A text and a
@@ -1422,25 +1426,25 @@ export declare const exhibitsFor: (
 // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 // canon:tytt9b — Everything prepared from an action resting on held findings says so
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
-export declare const disclosuresFor: (
+export const disclosuresFor: (
   filings: Filings,
   ctx: CallContext,
   action: ActionId | null,
   rests: readonly RestsOnHeld[],
-) => { readonly discloses: readonly FaceDisclosure[]; readonly withheld: boolean };
+) => { readonly discloses: readonly FaceDisclosure[]; readonly withheld: boolean } = disclosuresForImpl;
 /** Takes the handle, a member's session, the project what leaves is of, or `null`, its bytes and how the caller is
  *  credited, and returns its stamp, with the project's bar and stake as they stand, a project that declares none said
  *  to have none; or refuses. It answers at once. Everything the family sends or hands out is stamped by this alone. */
 // canon:s51j82 — Anything leaving the copy addressed to someone carries the in-band stamp
 // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
-export declare const stampFor: (
+export const stampFor: (
   filings: Filings,
   ctx: CallContext,
   project: Id<string> | null,
   bytes: Uint8Array,
   credit: Credit,
-) => Outcome<InBandStamp, StakeUnread | CreditNotYours>;
+) => Outcome<InBandStamp, StakeUnread | CreditNotYours> = stampForImpl;
 /** Takes the handle, the call's context, a version of a template from outside and an action or `null`, and returns the
  *  version as a briefing for counsel: why it is not offered for one now, for another kind or use, out of use or
  *  retired, else `null`; its words with the blanks in them, `null` once expunged; and how each blank reads for this
@@ -1448,7 +1452,7 @@ export declare const stampFor: (
  *  by this at every look, so that it keeps no words of another package. */
 // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
-export declare const briefingOf: (
+export const briefingOf: (
   filings: Filings,
   ctx: CallContext,
   template: unknown,
@@ -1461,4 +1465,4 @@ export declare const briefingOf: (
     readonly blanks: readonly BlankFilled[];
   },
   TemplateUnknown
->;
+> = briefingOfImpl;

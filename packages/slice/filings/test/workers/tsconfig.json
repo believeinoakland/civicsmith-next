@@ -258,6 +258,9 @@
       "path": "../../../../slice/project-journal"
     },
     {
+      "path": "../../../../slice/network"
+    },
+    {
       "path": "../../../../slice/public-read"
     },
     {

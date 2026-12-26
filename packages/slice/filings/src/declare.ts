@@ -151,6 +151,12 @@ const profilesNamed = (value: unknown): boolean =>
 const newTemplate = {
   ...{ title: text, kind: text, profiles: orNull(profilesNamed) },
 } as const;
+const AUDIENCES = ["the_office", "members", "oversight", "public", "anyone"] as const;
+/** What a text is for (`TextPurpose`). */
+export const textPurpose = either(
+  fields({ for: among("action", "chance_to_fix") }),
+  fields({ for: among("account"), audience: among(...AUDIENCES) }),
+);
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
   writeTemplate: parser<ArgsOf<typeof C.writeTemplate>>({
@@ -173,6 +179,7 @@ export const PARSE = {
     ...{ kind: orNull(text), retired: flag, after: orNull(text), limit: number },
   }),
   readTemplate: parser<ArgsOf<typeof C.readTemplate>>({ template: text }),
+  beforePreparing: parser<ArgsOf<typeof C.beforePreparing>>({ action: text, purpose: textPurpose }),
   expungeFromFilings: parser<ArgsOf<typeof C.expungeFromFilings>>({
     what: listOf(either(fields({ act: text }), fields({ proposal: text }))),
     ground,
@@ -199,6 +206,25 @@ export const templates: typeof C.templates = look("templates", PARSE.templates, 
 export const readTemplate: typeof C.readTemplate = look("read_template", PARSE.readTemplate, {
   purpose: "Reads one template with every version of it: its words, notes, who wrote and reviewed it, and its sources.",
   args: shapes.record("Which template.", { template: said("Its id, or a starter one's name.") }),
+});
+
+export const beforePreparing: typeof C.beforePreparing = look("before_preparing", PARSE.beforePreparing, {
+  purpose:
+    "Shows what the record gives for a text of an action before one is prepared: the templates offered, the blanks and " +
+    "what fills them, the points of an account, the exhibits, and what would refuse it.",
+  args: shapes.record("Which action, and what the text is for.", {
+    action: said("The action's id."),
+    purpose: shapes.either("What the text is for.", [
+      shapes.record("The action's own text.", { for: shapes.word("What for.", ["action"]) }),
+      shapes.record("An account that documents a possible infraction.", {
+        for: shapes.word("What for.", ["account"]),
+        audience: shapes.word("Whom it is written for.", AUDIENCES),
+      }),
+      shapes.record("A notice that offers the chance to put it right.", {
+        for: shapes.word("What for.", ["chance_to_fix"]),
+      }),
+    ]),
+  }),
 });
 
 export const expungeFromFilings: typeof C.expungeFromFilings = act(

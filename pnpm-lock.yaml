@@ -6752,6 +6752,9 @@ importers:
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../looks
+      '@civicsmith/slice-network':
+        specifier: workspace:*
+        version: link:../network
       '@civicsmith/slice-public-docket':
         specifier: workspace:*
         version: link:../public-docket

@@ -1,0 +1,135 @@
+// What an action, and what its sentences cite, rest on. Each is read whole, by the context that sees every project, for
+// what is so; and is shown to a call, or told as withheld, by what that call sees.
+import { type Id, type JsonValue, parseId } from "@civicsmith/kernel-grammar";
+import { call } from "@civicsmith/kernel-ops";
+import { type ActionHeld, actionOf } from "@civicsmith/slice-action";
+import {
+  type DeterminationHeld,
+  type DeterminationId,
+  determinationOf,
+  findingStands,
+  type RestsOnHeld,
+} from "@civicsmith/slice-determinations";
+import {
+  type ImportedFindingRef,
+  type ImportedRef,
+  importedCases,
+  importedDocument,
+  importedEditions,
+  workNamed,
+} from "@civicsmith/slice-import";
+import { findingAt, publishedEdition } from "@civicsmith/slice-publication";
+import { basesHeld } from "@civicsmith/slice-question-reading";
+import type { CiteHeld } from "./held.ts";
+import type { Eyes } from "./sight.ts";
+import type { State } from "./state.ts";
+import { must } from "./values.ts";
+
+/** An action as it is, whoever may see what it rests on. */
+export const actionWhole = (state: State, action: string): ActionHeld =>
+  must(actionOf(state.given.actions, state.given.whole(), action), "an action whose texts are held");
+/** What an action rests on, as it is; what it only advances is none of it. */
+export const restsOf = (action: ActionHeld): readonly ActionHeld["rests"][number]["on"][] =>
+  action.rests.filter((one) => one.as === "rests_on").map(({ on }) => on);
+/** A determination as it is, `null` for one that isn't held any more. */
+export function determinationWhole(state: State, id: string): DeterminationHeld | null {
+  const held = determinationOf(state.given.determinations, state.given.whole(), id);
+  return held.ok ? held.value : null;
+}
+export const determinationsUnder = (action: ActionHeld): readonly DeterminationId[] =>
+  restsOf(action).flatMap((on) => ("determination" in on ? [on.determination] : []));
+
+/** The findings that something citing these rests on, each as it is now: those cited themselves, and those under a
+ *  determination that is cited. */
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+export const findingsUnder = (state: State, cites: readonly CiteHeld[]): readonly RestsOnHeld[] =>
+  cites.flatMap((one) => {
+    if ("finding" in one) return [findingStands(state.given.determinations, one.finding).rests];
+    return "determination" in one ? (determinationWhole(state, one.determination)?.rests ?? []) : [];
+  });
+
+/** An account of one of the team's questions, by its version's name, `null` where it isn't held any more. */
+export function accountOf(state: State, question: Id<string>, version: string) {
+  const { reading, whole } = state.given;
+  let after: string | null = null;
+  for (;;) {
+    const page = basesHeld(reading, whole(), question, after, 100);
+    if (!page.ok) return null;
+    const found = page.value.items.find((one) => one.version === version);
+    if (found !== undefined) return found;
+    if (page.value.next === null) return null;
+    after = page.value.next;
+  }
+}
+/** The version of a question that an edition published it at, `null` where the edition's text isn't shown whole. */
+export function versionPublished(state: State, { at, finding }: Extract<RestsOnHeld, { from: "published" }>) {
+  const held = publishedEdition(state.given.publication, at);
+  if (!held.ok || held.value.document.shown !== "whole") return null;
+  return held.value.document.document.chain.find((one) => one.inquiry === finding)?.version ?? null;
+}
+/** What a finding of the team's own claims: a published one as its edition does, a held one as its case will. */
+export function claimOf(state: State, of: Exclude<RestsOnHeld, { from: "accepted" }>): string | null {
+  if (of.from === "held") return accountOf(state, of.finding, of.version)?.claim ?? null;
+  const held = findingAt(state.given.publication, of.at, of.finding);
+  return held.ok ? held.value.claim : null;
+}
+
+/** By what one of another team's findings is known. */
+export const importedKey = ({ imported, edition, finding }: ImportedFindingRef): string =>
+  JSON.stringify([imported, edition, finding]);
+/** The edition that one of another team's findings is of, as a read of it names it, `null` where it isn't held. */
+export async function importedEditionOf(eyes: Eyes, of: ImportedFindingRef): Promise<ImportedRef | null> {
+  const { ops, importing } = eyes.state.given;
+  const work = workNamed(importing, of);
+  if (work === null) return null;
+  for (let after: string | null = null; ; ) {
+    const cases: { readonly items: readonly CaseListed[]; readonly next: string | null } = must(
+      await call(ops, eyes.ctx, importedCases, { after, limit: 200 }),
+      "the imported cases",
+    );
+    for (const { imported } of cases.items.filter((one) => one.case === work.case))
+      for (let from: string | null = null; ; ) {
+        const page: { readonly items: readonly { readonly id: string }[]; readonly next: string | null } = must(
+          await call(ops, eyes.ctx, importedEditions, { imported, after: from, limit: 200 }),
+          "a case's editions",
+        );
+        if (page.items.some((one) => one.id === of.imported)) return { imported, edition: of.edition };
+        if (page.next === null) break;
+        from = page.next;
+      }
+    if (cases.next === null) return null;
+    after = cases.next;
+  }
+}
+type CaseListed = { readonly imported: ImportedRef["imported"]; readonly case: string };
+/** What each of these findings of another team claims, by `importedKey`; none for one that can't be read. An edition
+ *  never changes, so what was read holds in the transaction that writes. */
+export async function claimsImported(
+  eyes: Eyes,
+  findings: readonly ImportedFindingRef[],
+): Promise<ReadonlyMap<string, string>> {
+  const claims = new Map<string, string>();
+  for (const finding of findings) {
+    const at = await importedEditionOf(eyes, finding);
+    const read = at === null ? null : await importedDocument(eyes.state.given.importing, eyes.ctx, at);
+    const chain = read?.ok === true ? read.value.document.chain : [];
+    const claim = chain.find((one) => String(one.inquiry) === String(finding.finding))?.claim;
+    if (claim !== undefined) claims.set(importedKey(finding), claim);
+  }
+  return claims;
+}
+/** The findings of other teams under the determinations that an action rests on. */
+export const importedUnder = (state: State, action: ActionHeld): readonly ImportedFindingRef[] =>
+  determinationsUnder(action).flatMap((id) =>
+    (determinationWhole(state, id)?.rests ?? []).flatMap((one) => (one.from === "accepted" ? [one.finding] : [])),
+  );
+
+/** An id that another package's value states, by its kind; none for a value that states none. */
+export const idsWithin = (value: unknown, prefix: Parameters<typeof parseId>[0]): readonly Id<string>[] => {
+  if (typeof value === "string") {
+    const id = parseId(prefix, value);
+    return id.ok ? [id.value] : [];
+  }
+  if (typeof value !== "object" || value === null) return [];
+  return Object.values(value as Readonly<Record<string, JsonValue>>).flatMap((one) => idsWithin(one, prefix));
+};

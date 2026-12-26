@@ -8,6 +8,7 @@ import { focusReaders } from "./bundle.ts";
 import * as D from "./declare.ts";
 import { actionWordsCopied, expungeRun, publisherWordsCopied } from "./expunge.ts";
 import { textHeld } from "./held.ts";
+import { beforePreparingRun } from "./preparing.ts";
 import { State } from "./state.ts";
 import {
   readTemplateRun,
@@ -57,6 +58,7 @@ export const startFilings: typeof C.startFilings = (start) => {
     provide(D.reviewTemplate, PARSE.reviewTemplate, reviewTemplateRun),
     provide(D.templates, PARSE.templates, templatesRun),
     provide(D.readTemplate, PARSE.readTemplate, readTemplateRun),
+    provide(D.beforePreparing, PARSE.beforePreparing, beforePreparingRun),
     provide(D.expungeFromFilings, PARSE.expungeFromFilings, expungeRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);

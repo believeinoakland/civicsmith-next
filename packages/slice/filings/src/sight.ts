@@ -75,9 +75,8 @@ export function textSeen(state: State, ctx: CallContext, id: unknown): TextSeen 
   return text === null || eyes === null ? null : { text, eyes };
 }
 
-/** Why a member who sees an action may make no act on a text of it. */
-function partRefused(state: State, ctx: CallContext, action: ActionHeld) {
-  if (!state.given.contribute(ctx)) return "capability_missing" as const;
+/** Why a member's place lets them make no act on the texts of an action they see. */
+export function placeRefused(state: State, ctx: CallContext, action: ActionHeld) {
   if (action.project !== null) {
     const place = gate(state.given.stances, ctx, action.project);
     if (!place.ok) return place.code;
@@ -86,6 +85,8 @@ function partRefused(state: State, ctx: CallContext, action: ActionHeld) {
   // What a published case opened is read, and acted on by nobody it let in.
   return sightOf(state.given.actions, ctx, action.action) === "sees" ? null : ("not_joined" as const);
 }
+const partRefused = (state: State, ctx: CallContext, action: ActionHeld) =>
+  state.given.contribute(ctx) ? placeRefused(state, ctx, action) : ("capability_missing" as const);
 /** The eyes of a member who may act on an action's texts, or why they may not, what they can't see being refused as
  *  `unknown` before anything else is said of it. An act asks it before it judges and once more as it writes. */
 export function actOnAction<K extends string>(state: State, ctx: CallContext, action: unknown, unknown: K) {
