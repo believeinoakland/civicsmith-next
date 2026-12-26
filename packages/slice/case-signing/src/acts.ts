@@ -156,23 +156,26 @@ export async function signRun(
   const of = editionOf(prepared);
   const number = numberIn(args.signing) ?? 0;
   if (args.signing !== refOf(of, number)) return refuse("signing_moved");
+  /** A refusal of what was asked again after a wait: another press may have been recorded meanwhile, by which the check
+   *  has ended too, and this one then answers as that stands. */
+  const waited = <K extends string>(fault: Fault<K>) => before() ?? refusedBy(fault);
   const edition = await verified(state, ctx, prepared, signatures);
-  if (!edition.ok) return refusedBy(edition.fault);
+  if (!edition.ok) return waited(edition.fault);
   const signer = keyOfSignature(signatures.case);
   if (!signer.ok) throw new TypeError("case-signing: a signature that stands names no key");
   const references = await heldBack(state, ctx, prepared.document);
   const again = await checked(state, ctx, prepared);
-  if (!again.ok) return refusedBy(again.fault);
+  if (!again.ok) return waited(again.fault);
 
   // Nothing waits from here until the signing is recorded.
   const signedAt = state.instant();
   const cleared = clearedAt(state, prepared, edition.value, signedAt);
-  if (!cleared.ok) return refusedBy(cleared.fault);
+  if (!cleared.ok) return waited(cleared.fault);
   const withheld = withheldOf(state, ctx, prepared);
-  if (!withheld.ok) return refusedBy(withheld.fault);
-  if (references === null) return refusedBy(unread());
+  if (!withheld.ok) return waited(withheld.fault);
+  if (references === null) return waited(unread());
   const still = stillStands(state, ctx, prepared, withheld.value);
-  if (!still.ok) return refusedBy(still.fault);
+  if (!still.ok) return waited(still.fault);
   const meanwhile = before();
   if (meanwhile !== null) return meanwhile;
   if (positionIn(state, ctx, named.project) !== "owner") return refuse("not_an_owner");
