@@ -65,3 +65,4 @@
 - six-run-web READY (a5b189c75), lands after stances; closes nqhsfn0j5,npxnvcscy. wave14-2 (action-keeping) STARTED EARLY from claude/six-success-records.
 - st-1 READY (d2d841fed). small-p20-9 (st-2, from claude/st-1: askStanceWords by a purged document) STARTED. So stances lands with claude/st-2 (has st-1 in it). ntfsvcyv1 is bn-1's. Whoever lands w12-project-journal and w12-projects reads owed/st-1.md.
 - 846 (gd-1) auto-merges, closes nt5r6xn71 (and nbz7kvd21,nfedkhy7s,n9em5y4f9 if met). 30 findings on slice/answer-check mended, the mends read by the lander alone.
+- 846 MERGED, 4 notices closed. ASKED BOB in chat: one more blind reader over slice/answer-check before six-10. six-success-records READY (ead1ea4e4), but nscep1k0p: small-p20-10 (dt-1) STARTED from it; success lands with claude/dt-1.

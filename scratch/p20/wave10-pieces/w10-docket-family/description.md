@@ -36,16 +36,20 @@
 1. n1cpcbc4n: a failed drop ends a minute after a later one's answer. An owner who signs again within that minute is refused once more.
 2. slice/case-checks names the docket entry that deleted a document (`by`). No tradeoff.
 3. The kinds an imported docket is judged by stay a list of their own. A kind added later is refused until it is told of.
-4. The three things any giver of a response is told speak of "whoever sent it", since members read them too. Two voices in one list.
-5. `text_malformed` of docket-inbox speaks of a web address only in the advice of `expunge_from_docket_inbox`. There the advice tells the condition.
+4. The four things any giver of a response is told speak of "whoever sent it", since members read them too. Two voices in one list.
+5. `text_malformed` of docket-inbox names a reason that begins with a web address among its causes, so a sender outside, who gives no reason, reads it too.
 6. Items ask for no value that may be null or is a code; the screen says them.
 7. A `field` fact of slice/docket is owned by it. One more name in each refusal.
 8. ui/published leaves an undrawn part of a review copy out of its facts, and tells it among what is missing.
 9. A signed entry not done travels for administrators, by its table's class (it changes decision (1) of docket-signing's description). An administrator who takes a copy holds the text of an entry before it is public; and a placing not public in a copy put back is dropped, so its owner prepares and signs again.
 10. What was signed before a copy was put back is known by its instant against `putBackAt`. Were the old machine's clock ahead, such a row is finished or stopped as after any stop instead, and its owner is asked to sign again.
 11. The crossing cases live in slice/docket-signing, the topmost piece. Its tests run again when an item they use of slice/docket-inbox changes.
+12. Which settled conflict a disclosure of both sides stated is told by counting, not by reading it, since nobody can read it any more. Where another side in the very same words was in a settled conflict of its own, one may be counted for the other.
+13. `citationsMoved` answers nothing of an older edition where a copy put back lacks the newest, and says `laterLost`. Its owners aren't told of passages the older one quotes.
+14. `docket-late` looks for what came in in ten removals and ten deletions a firing. An archive found to hold what was removed is told of some firings later.
+15. An entry that a copy says was placed and its public docket lacks counts as listed, as `slice/docket` has it.
 
 **For whoever lands it:** the folds, docket-2 first, then court orders (the page's "For the canon"; `0yrydr` goes too and is in neither fold); then `canon package-keys` for every changed package and slice/question-reading; the notices the second raises where nothing is owed; the pull request. To number: the decisions of every description.md, and item (5) of the coordinator, reasons that begin with a web address.
 **For the coordinator:** tools/template's consumer fires again and again under a hold (the page), and has no canon entry to raise it on.
-**Two recommendations left on the page under "Owes"**, neither a broken promise: `EntryTold.persons` could look through a member's words in a filing too, and the contract's rule could say by which edition `citationsMoved` goes.
+**One recommendation left on the page under "Owes"**, no broken promise: `EntryTold.persons` could look through a member's words in a filing too.
 Possible questions for Bob: none.
