@@ -1,7 +1,8 @@
 // How often a row of an exported table was removed or given another key, so that whoever reads the table in pages can
 // tell that one may have been passed over or read twice; and whether anything was written in it since it was read, so
 // that they can tell whether several tables still stand as they were read. The engine counts, by triggers made when a
-// table's first page is first read: a team that never exports pays nothing for it.
+// table's first page is first read: a team that never exports pays nothing for it. They stay
+// once an export has ended, so from then on each row written in such a table looks its counts up.
 import type { Scope } from "../contract.ts";
 import { isVirtual } from "./fulltext.ts";
 import { movesOf, prepare, type StoreState, writesOf } from "./state.ts";
@@ -41,7 +42,8 @@ const writerOf = (physical: string, event: string): string => `${physical}__writ
 
 /** Has the engine count what is written in a table from now on, where it does not yet, and returns the count, which is
  *  then read: `null` for a virtual table. The count grows only where it was read since it last grew, so that a table
- *  written in all day costs a row written for each reading of it, and no more. */
+ *  written in all day costs one row written for each reading of it; and a look-up for every row added, changed or
+ *  removed in it, for as long as the triggers stand. */
 export function writesCounted(state: StoreState, scope: Scope, physical: string): number | null {
   if (isVirtual(state, physical)) return null;
   prepare(state);

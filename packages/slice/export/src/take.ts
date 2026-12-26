@@ -29,6 +29,7 @@ import { markerSize, markersBody, rowsBody } from "./page.ts";
 import {
   dropManifest,
   heldStill,
+  isMoved,
   MARKERS_SHAPE,
   markRemoved,
   openRun,
@@ -189,6 +190,10 @@ function handPage(
     index === 0 && was.done && !restart && !was.rewriting && (read.writes === null || before?.writes !== read.writes);
   const rewrote = was.rewrote + (isBegun ? 1 : 0);
   const rewriting = (isBegun || was.rewriting) && read.next !== null;
+  // Rows that moved meanwhile may be in no page, or in two: the table is begun again, but not without end. One that is
+  // being taken again since it was written in is judged once its last page has been.
+  const isMovedNow = (done: boolean): boolean =>
+    done && !rewriting && was.again < TAKEN_AGAIN_MAX && !heldStill(query, run.export, part);
   if (same && follows && !was.stale) {
     // Read again as it was, it stands now too, beside every page read at this count, before or after it.
     if (read.moves !== null)
@@ -198,9 +203,11 @@ function handPage(
     query(
       sql`UPDATE ${PAGES} SET writes = ${read.writes} WHERE export = ${run.export} AND part = ${part} AND page = ${index} AND writes IS NOT ${read.writes}`,
     );
+    // The page that ends a taking again has the table judged, though it is as it was: those before it may not be.
+    const moved = was.rewriting && !rewriting && isMovedNow(was.done);
     if (rewrote !== was.rewrote || rewriting !== was.rewriting)
       query(
-        sql`UPDATE ${PARTS} SET rewrote = ${rewrote}, rewriting = ${rewriting ? 1 : 0} WHERE export = ${run.export} AND part = ${part}`,
+        sql`UPDATE ${PARTS} SET rewrote = ${rewrote}, rewriting = ${rewriting ? 1 : 0}, moved = ${moved ? 1 : 0}, again = ${was.again + (moved ? 1 : 0)} WHERE export = ${run.export} AND part = ${part}`,
       );
     return accept({ ...handed, dropped: 0 });
   }
@@ -219,9 +226,7 @@ function handPage(
   const done = follows ? was.done : read.next === null;
   // Markers are only added, so those left since are had from the last page taken on; a table's pages are begun again.
   const stale = was.stale && !restart && index < was.pages - 1 && follows;
-  // Rows that moved meanwhile may be in no page, or in two: the table is begun again, but not without end. One that is
-  // being taken again since it was written in is judged once its last page has been.
-  const moved = done && !rewriting && was.again < TAKEN_AGAIN_MAX && !heldStill(query, run.export, part);
+  const moved = isMovedNow(done);
   query(
     sql`INSERT OR REPLACE INTO ${PARTS} (export, part, shape, pages, done, stale, moved, again, rewrote, rewriting) VALUES (${run.export}, ${part}, ${shape}, ${pages}, ${done ? 1 : 0}, ${stale ? 1 : 0}, ${moved ? 1 : 0}, ${was.again + (moved ? 1 : 0)}, ${rewrote}, ${rewriting ? 1 : 0})`,
   );
@@ -286,8 +291,11 @@ export function takePageRun(
     const taken = partsTaken(query, run.export);
     const as = partAs(taken, part, shape);
     // Pages taken under another shape are counted as dropped, and none of them is followed.
-    const held = taken.get(part) ?? as;
-    if (run.completed !== null && held !== as) return refuse("changed_since");
+    const kept = taken.get(part) ?? as;
+    // Taken again from its first page while its pages stand at no one moment, a table is begun again since it moved.
+    const isAgain = index === 0 && !kept.moved && !kept.stale && isMoved(query, run.export, part, kept);
+    const held = isAgain ? { ...kept, moved: true, again: kept.again + 1 } : kept;
+    if (run.completed !== null && kept !== as) return refuse("changed_since");
     const place = { scope: table.scope, owner, table: name, class: table.class, index };
     const handed = handPage(
       query,
@@ -295,7 +303,7 @@ export function takePageRun(
       part,
       shape,
       index,
-      { held, restart: held !== as || held.stale || held.moved },
+      { held, restart: kept !== as || held.stale || held.moved },
       (after) => {
         const page = must(
           exportRows(state.start.exporter, table.scope, owner, name, after, PAGE_ROWS),

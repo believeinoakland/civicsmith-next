@@ -267,6 +267,45 @@ export const Cases = casesObject({
       await wrote(w, completeExport, { export: holder.export, fingerprint: last });
     },
 
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "a table whose rows moved while it was taken again since it was written in is asked again as any that moved, though its last page is as it was":
+    async (s, env) => {
+      const w = await world(s, env, { name: "rewriting" });
+      write(w, ...Array.from({ length: 1500 }, (_, i) => bulk(i * 10 + 10, `row ${i}`)));
+      const holder = await (await Holder.begin(w)).everything();
+      // A row is given another key among those of the first page, so the second is as it was.
+      let key = 10;
+      const move = () => write(w, sql`UPDATE ${BULK} SET id = ${key + 1} WHERE id = ${key++}`);
+      const told = async () => {
+        const { tables } = await looked(w, exportProgress, { export: holder.export });
+        const one = tables.find((each) => each.table === "bulk");
+        return [one?.moved, one?.written];
+      };
+      move();
+      assert.deepEqual(await told(), [false, true]);
+      await holder.page(BULK, 0);
+      assert.deepEqual(await told(), [true, false], "broken off here, its pages stand at no one moment");
+      refusedWith(await act(w, makeManifest, { export: holder.export }), "export_incomplete");
+      move();
+      assert.equal((await holder.page(BULK, 1)).last, true, "it goes on all the same");
+      assert.deepEqual(await told(), [true, false], "the last page settles it");
+      refusedWith(await act(w, makeManifest, { export: holder.export }), "export_incomplete");
+      assert.equal(await holder.table(BULK), 2);
+      assert.deepEqual(await told(), [false, false]);
+      // Broken off and begun again from its first page, that is the second time it is asked, and the last.
+      move();
+      await holder.page(BULK, 0);
+      assert.deepEqual(await told(), [true, false]);
+      assert.equal((await holder.page(BULK, 0)).dropped, 1);
+      move();
+      await holder.page(BULK, 1);
+      assert.equal((await told())[0], false, "it is not asked without end");
+      await holder.make();
+      assert.deepEqual((holder.manifest as { unsettled: unknown }).unsettled, [
+        { scope: "corpus", owner: PROBE, table: "bulk" },
+      ]);
+    },
+
   // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
   "a page's body reads back as the rows held, under its class, and an empty table has one empty page": async (
     s,

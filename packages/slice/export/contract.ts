@@ -779,9 +779,12 @@ export type PartProgress = { readonly pages: number; readonly done: boolean };
  *  A table is `moved` when, by the last page taken, a row of it had been removed or had taken another key since
  *  another page was read, so that one may be in no page or in two: all are to be taken again from 0. It is asked at
  *  most twice of one table; one that still did not hold still is let stand, and the manifest says so (`unsettled`).
+ *  One that is being taken again since it was `written` may be told so halfway: its next page is answered all the same,
+ *  and the last page settles it.
  *
  *  A table is `written` when it was taken to its last page and something was written in it since a page of it was read,
- *  so that it may hold less of an act than another table does. Its pages are best asked again, from 0 to the last, once
+ *  so that it may hold less of an act than another table does; or when that can't be told, of a page taken before
+ *  exports kept it, or of a full-text table. Its pages are best asked again, from 0 to the last, once
  *  everything else is taken: one that is as it was changes nothing, and what those replaced named is taken as ever. It
  *  is asked at most twice of one table, whatever is written meanwhile, and never of a copy completed; none of it need
  *  be done, for a manifest is made without it and names the tables that lack it (`apart`). It is `false` where `removed`
@@ -860,8 +863,8 @@ export type LeftOutStated = { readonly owner: PackageName; readonly what: string
 /** An export's manifest: its form and id, its kind (`kindOf`), the producing team (`null` where none is recorded), the component that made
  *  it, when the export began and the manifest was made, every table declared when it was made, the tables whose rows
  *  moved while they were read each time they were taken, of which a row may be missing or carried twice (`unsettled`,
- *  which only a manifest made before exports said it lacks), the tables written in since they were taken (`apart`,
- *  lacking in the same way), what it leaves out of
+ *  which only a manifest made before exports said it lacks), the tables written in since they were taken, or
+ *  of which that can't be told (`apart`, lacking in the same way), what it leaves out of
  *  what members wrote (`leftOut`, which only a manifest made before exports said it lacks), what it leaves out by its
  *  kind (`lacks`, read by `lacksOf`), the numbers from which a copy put back issues sequential ids, so that it issues
  *  none a second
@@ -1281,7 +1284,7 @@ export type SourcePageMissing = "source_page_missing";
  *  file whose bytes are its digest's and not of the size a row states; a table the manifest states and the checker
  *  does not expect, as one of a later version, so that whether it should carry rows was not checked; or a table the
  *  manifest says did not hold still while it was read (`unsettled`), so that a row of it may be missing or there twice;
- *  or one the manifest says was written in after it was read (`apart`), so that an act that wrote in it and in others
+ *  or one the manifest says was, or may have been, written in after it was read (`apart`), so that an act that wrote in it and in others
  *  may be in the copy in part. */
 // canon:ftnt87 — A large file's bytes are not checked for existence at the write
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows

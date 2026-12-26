@@ -349,7 +349,7 @@ export const TEAM_COPY = {
   "remark.table_unsettled":
     "One part of the record kept changing while it was copied. Something in it may be missing or there twice: {what}",
   "remark.table_apart":
-    "One part of the record was changed after it was copied and before the copy was finished. Something done then may be in the copy only in part, so look at this part once it is put back: {what}",
+    "One part of the record was changed, or may have been, after it was copied and before the copy was finished. Something done then may be in the copy only in part, so look at this part once it is put back: {what}",
   "unchecked.fingerprint_unknown":
     "You gave no fingerprint, so it can't be told whether this is the copy your team took. It is shown with the copy in Civicsmith.",
   "unchecked.signer_unknown":

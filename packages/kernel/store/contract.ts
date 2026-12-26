@@ -957,7 +957,8 @@ export type LimitMalformed = "limit_malformed";
  *  `writes` is a count that has grown wherever anything was written in the table since an earlier page of it was read,
  *  a row added or changed in its place too, or a migration run: while it is the same (`exportWrites`), every page read
  *  at it stands as it was read. It does not tell how much was written. It is `null` for a full-text table too, and for
- *  one the storage object does not hold yet. */
+ *  one the storage object does not hold yet. Counting begins with the first reading of a table's first page and does
+ *  not end with the export: from then on every row written in the table costs a look-up of its count. */
 export type ExportedRows = {
   readonly exportClass: Exported | AdministratorsOnly;
   readonly rows: readonly Row[];

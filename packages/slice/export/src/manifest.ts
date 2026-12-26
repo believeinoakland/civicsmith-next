@@ -41,6 +41,7 @@ import {
   dropManifest,
   FORGOTTEN,
   heldStill,
+  isMoved,
   MARKERS_SHAPE,
   markRemoved,
   openRun,
@@ -128,7 +129,8 @@ export function exportProgressRun(
       const { scope, owner, table: name } = table;
       const part = partAs(taken, partOf(table), shapeOf(table));
       const removed = isStale(partOf(table), part);
-      const { pages, done, moved } = part;
+      const { pages, done } = part;
+      const moved = isMoved(state.query, id, partOf(table), part);
       const written = !removed && !moved && isWritten(partOf(table), part);
       return { scope, owner, table: name, pages, done, removed, moved, written };
     }),
@@ -153,14 +155,15 @@ export function exportProgressRun(
  *  markers, every file named, and every page of a complete copy's parts, of one making. */
 function isTaken(query: Query, run: Run, tables: readonly TableStated[]): boolean {
   const taken = partsTaken(query, run.export);
-  const stands = (part: Part): boolean => part.done && !part.stale && !part.moved;
+  const stands = (name: string, part: Part): boolean =>
+    part.done && !part.stale && !isMoved(query, run.export, name, part);
   const [left] = query(sql`SELECT 1 FROM ${FILES} WHERE export = ${run.export} AND named = 1 AND done = 0 LIMIT 1`);
   const made = run.kind === "complete" ? madeKept(query, run.export) : null;
   return (
     left === undefined &&
     (run.kind === "reduced" || (made !== null && isEveryPageKept(query, run.export, made))) &&
-    SCOPES.every((scope) => stands(partAs(taken, scope, MARKERS_SHAPE))) &&
-    carriedOf(tables).every((table) => stands(partAs(taken, partOf(table), shapeOf(table))))
+    SCOPES.every((scope) => stands(scope, partAs(taken, scope, MARKERS_SHAPE))) &&
+    carriedOf(tables).every((table) => stands(partOf(table), partAs(taken, partOf(table), shapeOf(table))))
   );
 }
 

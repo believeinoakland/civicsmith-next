@@ -10,7 +10,7 @@ import {
   sql,
 } from "@civicsmith/kernel-store";
 import type { ExportEnded, ExportId, ExportUnknown, TableStated, TeamCopyKind } from "../contract.ts";
-import { EXPORT_ID, MANIFEST_DAYS } from "./constants.ts";
+import { EXPORT_ID, MANIFEST_DAYS, TAKEN_AGAIN_MAX } from "./constants.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { SCOPES } from "./shapes.ts";
 import { daysAfter, type ExportState, type Query, reached } from "./state.ts";
@@ -176,6 +176,12 @@ export function heldStill(query: Query, id: ExportId, part: string): boolean {
     sql`SELECT count(*) <= 1 OR EXISTS (SELECT 1 FROM ${PAGES} AS f, json_each(f.moves) AS at WHERE f.export = ${id} AND f.part = ${part} AND f.page = 0 AND NOT EXISTS (SELECT 1 FROM ${PAGES} AS p WHERE p.export = ${id} AND p.part = ${part} AND NOT EXISTS (SELECT 1 FROM json_each(p.moves) WHERE value = at.value))) AS still FROM ${PAGES} WHERE export = ${id} AND part = ${part}`,
   );
   return row?.still === 1;
+}
+
+/** Whether a table is to be taken again since rows of it moved. One being taken again since it was written in is judged
+ *  as it stands: where that was broken off and its pages stand at no one moment, it is begun again like any other. */
+export function isMoved(query: Query, id: ExportId, name: string, part: Part): boolean {
+  return part.moved || (part.rewriting && part.done && part.again < TAKEN_AGAIN_MAX && !heldStill(query, id, name));
 }
 
 /** The tables of which every page stands now as it was taken, by the store's counts of what was written in each: they
