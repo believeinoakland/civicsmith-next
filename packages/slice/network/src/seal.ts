@@ -22,7 +22,7 @@ import {
   oldestUnsealed,
   rowsGathered,
 } from "./feeds.ts";
-import { askFocus, type Budget, gather } from "./gather.ts";
+import { askFocus, type Budget, gather, type LimitedSince, limitedSince } from "./gather.ts";
 import { add, change, DAY, earliest, type Kernel, lastEnded, type Mark, setMark, text } from "./kernel.ts";
 import { GATHERED, LINES, MARKS, PROJECTS, ROW_LINES, ROWS_GATHERED, WEEKS } from "./tables.ts";
 
@@ -163,10 +163,15 @@ const focusAsked = (week: SealWeek): Mark => `focus_asked ${week}`;
 
 /** Asks the focuses of the week not said yet, and returns when one still unsaid was first asked for, or `null` where
  *  none is. */
-function unsaidSince(kernel: Kernel, week: SealWeek, projects: ReadonlySet<Id<string>>): Instant | null {
+function unsaidSince(
+  kernel: Kernel,
+  week: SealWeek,
+  projects: ReadonlySet<Id<string>>,
+  limited: LimitedSince,
+): Instant | null {
   const asked = kernel.mark(focusAsked(week)) as Instant | null;
   const first = asked ?? kernel.now();
-  if (!askFocus(kernel, week, projects)) return null;
+  if (!askFocus(kernel, week, projects, limited)) return null;
   if (asked === null) kernel.write((tx) => setMark(tx, focusAsked(week), first));
   return first;
 }
@@ -179,6 +184,7 @@ function gatherLater(
   feeds: readonly Feed[],
   week: SealWeek,
   projects: ReadonlySet<Id<string>>,
+  limited: LimitedSince,
   budget: Budget,
 ): boolean {
   for (;;) {
@@ -187,7 +193,7 @@ function gatherLater(
     if (!feeds.every((feed) => gather(kernel, feed, later, true, budget))) return false;
   }
   for (const row of kernel.rows(sql`SELECT DISTINCT week FROM ${GATHERED} WHERE week > ${week} ORDER BY week`))
-    unsaidSince(kernel, text(row, "week") as SealWeek, projects);
+    unsaidSince(kernel, text(row, "week") as SealWeek, projects, limited);
   return true;
 }
 
@@ -196,6 +202,7 @@ function gatherLater(
 export function sealWeeks(kernel: Kernel, budget: Budget): boolean {
   if (kernel.waits("seal")) return false;
   let did = false;
+  const limited = limitedSince(kernel);
   while (budget.left > 0) {
     const last = lastEnded(kernel);
     const closed = kernel.closed();
@@ -234,11 +241,11 @@ export function sealWeeks(kernel: Kernel, budget: Budget): boolean {
     if (!open) continue;
 
     const held = new Set(projects);
-    const unsaid = unsaidSince(kernel, week, held);
+    const unsaid = unsaidSince(kernel, week, held, limited);
     if (unsaid !== null) {
       const until = instantAt(Date.parse(unsaid) + FOCUS_WAIT, "millisecond");
       if (compareInstants(kernel.now(), until) < 0) {
-        if (!gatherLater(kernel, feeds, week, held, budget)) return did;
+        if (!gatherLater(kernel, feeds, week, held, limited, budget)) return did;
         // The present week is gathered as it ends, too.
         const most = earliest(until, weekSpan(weekOf(kernel.now())).until);
         kernel.putOff("seal", week, "focus_unsaid", null, most);

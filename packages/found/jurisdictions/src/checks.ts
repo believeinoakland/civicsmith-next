@@ -135,6 +135,24 @@ const emptyMatch = (re: RegExp): RegExpExecArray => new RegExp(`${re.source}|`, 
 export const groupCount = (re: RegExp): number => emptyMatch(re).length - 1;
 export const groupNames = (re: RegExp): string[] => Object.keys(emptyMatch(re).groups ?? {});
 
+/** Whether a language's word reads alike in any reader's pattern, with the flag `u` or without: it compiles both ways,
+ *  names no group and refers back to none, holds nothing that means another thing in one of the two, and wherever it
+ *  fits takes a character at least. */
+export function readsAlike(re: string): boolean {
+  const plain = compile({ re });
+  if (plain === null || compile({ re, flags: "u" }) === null || groupNames(plain).length > 0) return false;
+  // `\1` refers back; without `u`, `\p{L}` and `\u{61}` are other letters, and a surrogate stands alone.
+  const escapes = re.match(/\\(?:u(?:\{|d[89a-f])|[^])/gi) ?? [];
+  if (escapes.some((one) => /^\\(?:[1-9p]|u.)/i.test(one))) return false;
+  // A character past U+FFFF is two without `u`: in a class either of them would fit, and a count would be the second's.
+  if (/\[[^\]]*[\ud800-\udfff]|[\udc00-\udfff][*+?{]/.test(re.replace(/\\[^]/g, "_"))) return false;
+  // With all that only looks taken as met, what still fits nothing at all would fit between any two characters.
+  const taking = re.replace(/\\[^]|\[(?:\\[^]|[^\]\\])*\]|\(\?<?[=!]|[\^$]/g, (one) =>
+    /^(?:\\b|\^|\$)$/i.test(one) ? "(?:)" : one.startsWith("(") ? "(?:|" : one,
+  );
+  return !new RegExp(`^(?:${taking})$`).test("");
+}
+
 /** A value read in a form: cleaned, matched against the form's pattern, and rebuilt from the normal form's parts. */
 export function applyForm(form: Raw, raw: unknown, prefixes: readonly unknown[] = []): string | null {
   const re = compile(form.pattern);

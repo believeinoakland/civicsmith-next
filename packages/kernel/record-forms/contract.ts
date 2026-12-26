@@ -340,11 +340,10 @@ export type VersionUnknown = "version_unknown";
  *  hold both. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type VersionLive = "version_live";
-/** The bundle is held in the published scope, whose past editions stand: a later edition states the correction. Two
- *  grounds alone destroy something there: a court's order, and, of one document alone, that it is unlawful to hold. The
- *  record holds to the two grounds and to no more: that a whole edition goes only on an order that names the whole, and
- *  never as unlawful to hold, is for the package that owns its type to judge before it asks. */
-// canon:mtb4xp — A published edition is deleted whole only where a court order names the whole edition, and a later edition can say why
+/** The bundle is held in the published scope, whose past editions stand: a later edition states the correction. One
+ *  ground alone destroys something there: that a document is unlawful to hold. The record holds to the ground and to no
+ *  more: that the document alone goes on it, with any table or figure made from it, and never a whole edition, is for
+ *  the package that owns its type to judge before it asks. */
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 export type EditionsStand = "editions_stand";
 
