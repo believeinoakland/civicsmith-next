@@ -119,3 +119,4 @@ FINISHED claude/dt-1 e62b4b4f7 (has claude/six-success-records and claude/six-de
 FINISHED claude/w14-action-keeping 2779d651d (written, checked, mended; tools/world-actions in it): lands after 850 and claude/six-success-records; closes n5w9a03y0. wave14-3 (action) and what follows start from it.
 Left on Port #20's machine: claude/dk-1 alone (into 850).
 - dk-1 is in the branch of 850 (ecbb34738). Known fault 3 (a conflict purged unread can hide another in the same words) is being mended by small-p20-12 (dk-2), whose blind checker also reads f57e8ff34; then 850 merges. DECIDED: 850 lands past nywcx5n3f and the three notices on slice/case-checks.
+- dk-2 is in the branch of 850 (4238e7b16), read by me; auto-merge ON again.
