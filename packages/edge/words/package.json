@@ -91,6 +91,7 @@
     "@civicsmith/slice-contradiction": "workspace:*",
     "@civicsmith/slice-contradiction-acts": "workspace:*",
     "@civicsmith/slice-determinations": "workspace:*",
+    "@civicsmith/slice-counsel-packets": "workspace:*",
     "@civicsmith/slice-export": "workspace:*",
     "@civicsmith/slice-filings": "workspace:*",
     "@civicsmith/slice-find": "workspace:*",

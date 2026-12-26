@@ -1,6 +1,6 @@
-# bob-25-dec-late: what Bob's answers of 25 December, 17:34 to 18:42 UTC, ask of code and papers
+# bob-25-dec-late: what Bob's answers of 25 December, 17:34 to 18:42 UTC, and of 26 December ask of code and papers
 
-Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rulings/776.md). All are folded in the canon but what goes with the code on court orders. "Paper" is `docs/engineering/slices/splits/contracts/`; a paper named as changed is changed with this page. Code is as it stood on `main` at 6526ee28a, and from item 769 on at 4e0d98116. **No question named here is open any more:** prompts must not call one open.
+Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rulings/776.md), and [837](../../../../harvest/rulings/837.md). All are folded in the canon but what goes with the code on court orders. "Paper" is `docs/engineering/slices/splits/contracts/`; a paper named as changed is changed with this page. Code is as it stood on `main` at 6526ee28a, and from item 769 on at 4e0d98116. **No question named here is open any more:** prompts must not call one open.
 
 | Question, item | Asks | Where, and in which unit | By when |
 |---|---|---|---|
@@ -29,6 +29,7 @@ Items [753](../../../../harvest/rulings/753.md) to [776](../../../../harvest/rul
 | `q8mcrynqk`, `qt1a9dbw8`, 774 | nothing: the first stays as it is, the second is built | `slice/content` | |
 | 776, no answer of his: a preliminary count dated after the certified one | built with pull request 739: the document that is held is told as the more final, whatever the dates | `intake/interpretation` | done |
 | `qe501ws1r`, `qz33zdg6k`, 773: two amounts for one payment, and a preliminary count beside the final one | done: `slice/contradiction` and `slice/contradiction-acts` have both, in code | none | |
+| `q0nrfxk5y`, 837: a reading guide in a language that its check can't read | **code** | `slice/guides`, `slice/answer-check`, `edge/words`, and the paper of `slice/assistant`; "A guide in another language", below | before `slice/assistant` has its code |
 
 ## Owed by others
 
@@ -113,6 +114,18 @@ What a member "left visible, with a reason" is no longer possible, in a case or 
 - `slice/project-stances` (paper, changed): `NotBrought` has no `keptThere`. `slice/projects` (paper, changed): `startFrom` brings what only the second project's members can see, still limited. `slice/project-journal`: `bringJournal` brings a milestone with every step it waits for; no word of its paper changes.
 - `edge/words`, in wave 12: no word for `keptThere`.
 
+### A guide in another language (837)
+
+A guide that the check can't read is kept from the assistant's class alone, with the reason shown. For members nothing is refused. On `main` it passes, since `RulesCheck` answers only a list of places. The contract changes before the code; the notices are `nbz7kvd21` and `nfedkhy7s`, and `n9em5y4f9` for the paper.
+
+- `slice/guides`, contract: `RulesCheck` gets a second answer, that it can't read the text, beside the places it finds. `WithheldFromAssistant` gets a third reason for it: neither `rules_unread`, which says that it can't be told just now, nor a check that throws, since then every act that asks it throws. It is no `GuideTextCode`: no fault in `checkGuide`, no refusal of writing, taking in, adopting or sharing. A guide that has words that loosen a rule as well is told as that.
+- `slice/guides`, code: `loosened`, `textRefusals`, `faultsIn` and `withheld` in `src/judge.ts`, and what asks them. The comments that say why a guide is withheld (`WithheldFromAssistant`, `Given`) name the third reason.
+- `slice/answer-check`: `guideRules` (`src/guide.ts`) says so where a text of the guide is in a language it has no lists for, as its check of sentences already tells one (`language_unlisted`). How a text too short to tell, such as a label or a name, is read is the session's to settle.
+- `edge/words`, `src/words/codes/slice-guides.ts`: the third reason: "The assistant isn't given this guide, because its check can't read the language it's written in. You can use it as ever."
+- `slice/assistant` (paper on `main`): the comment of `guideRules` says it as well, if that item stays there.
+- `app/plane`: nothing but what the types ask; the slot is filled already.
+- Cases: a Spanish guide is written and adopted, is read whole by a member with the reason beside it, and is withheld from the assistant's class; an English one passes as before; every procedure guide of the held profiles still passes.
+
 ## For the canon
 
-Folded: `cq5v1vj7c`, `cq4tf30nt`, `cdp33psnj`, `ckz8tv9n2`, `cnazrrmr5`, `c6x28kffm`, `cs9yke0q2`, `ca9d50ss7`, `c0ab0cdy6`, `cffcsr0q2`, `c9p4xg57d`, `cvaxr09sn`, `cqbbze6r5`, `c9zsa6wm5`, `caqg8g03w`, `c051zsymh`, `cv6bjgdhw`, `c0k0rx4aw`, `cknt754hf`, `cvd22m7t1`, `c47ydqbw4`, `cyajs6vv8`, `c2c9zcrzd`, `ch2nb31kz`, `chww5bwtb`, `ctr2svfaj`, `cj539sa11`, `cbknzhx7r`. The titles of `vkn739`, `e2accy` and `12yhgm` changed. A line that cites one is brought into step when its package is next opened, and never for that alone.
+Folded: `cq5v1vj7c`, `cq4tf30nt`, `cdp33psnj`, `ckz8tv9n2`, `cnazrrmr5`, `c6x28kffm`, `cs9yke0q2`, `ca9d50ss7`, `c0ab0cdy6`, `cffcsr0q2`, `c9p4xg57d`, `cvaxr09sn`, `cqbbze6r5`, `c9zsa6wm5`, `caqg8g03w`, `c051zsymh`, `cv6bjgdhw`, `c0k0rx4aw`, `cknt754hf`, `cvd22m7t1`, `c47ydqbw4`, `cyajs6vv8`, `c2c9zcrzd`, `ch2nb31kz`, `chww5bwtb`, `ctr2svfaj`, `cj539sa11`, `cbknzhx7r`, `cba98ghzv`. The titles of `vkn739`, `e2accy` and `12yhgm` changed. A line that cites one is brought into step when its package is next opened, and never for that alone.

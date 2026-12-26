@@ -1701,6 +1701,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **834** [How a sentence of an AI's is borne out](rulings/834.md). 26 December, a session, under Bob's delegation
 - **835** [What each part of the assistant may use](rulings/835.md). 26 December, a session, under Bob's delegation
 - **836** [How hypotheses and what was noticed are kept](rulings/836.md). 26 December, a session, under Bob's delegation
+- **837** [A reading guide in a language that its check can't read is kept from the assistant, and members use it as ever](rulings/837.md). 26 December, Bob
 
 ### Leaning, not yet firm
 
