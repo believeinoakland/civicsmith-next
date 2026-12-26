@@ -96,6 +96,7 @@ function facetFrom(state: JudgmentsState, ctx: CallContext, row: Row): C.Proceed
         : [],
     removed: removedNotes(state.keepsNotes(), ctx, captionNoted(row), {
       holds: "one",
+      about: "other",
       rests: held === null ? [] : [captionRead(row, held)],
     }),
     label,

@@ -20,7 +20,7 @@ import type { MemberSignIns } from "@civicsmith/intake-member-sign-ins";
 import type { ArgumentsMalformed, NotAnAdministrator, NotASession } from "@civicsmith/kernel-authority";
 import type { Branded, Id, Instant, Outcome, Refused, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
-import type { CaptureUnseen, Provenance } from "@civicsmith/kernel-provenance";
+import type { CaptureUnseen, Provenance, Receipt } from "@civicsmith/kernel-provenance";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -36,6 +36,7 @@ import {
   armAttestations as armAttestationsImpl,
   attestationsOf as attestationsOfImpl,
   forgetDocument as forgetDocumentImpl,
+  keepArrivalPlace as keepArrivalPlaceImpl,
   oweAttestations as oweAttestationsImpl,
   oweDayEndTimestamp as oweDayEndTimestampImpl,
   retryAttestations as retryAttestationsImpl,
@@ -352,6 +353,27 @@ export const oweAttestations: (
   archiveSave: ArchiveSaveChoice,
   arrival: ArrivalStated,
 ) => void = oweAttestationsImpl;
+
+/** How a document came, as far as the place it came through goes: by which route, the member it was fetched for, `null`
+ *  for what was not fetched, and whether it was signed in. */
+export type CameThrough = {
+  readonly route: Receipt["route"];
+  readonly member: Actor | null;
+  readonly signedIn: boolean;
+};
+
+/** Takes the handle, the open transaction, which it joins, a document, how it came and the place it was signed in at,
+ *  and keeps that place with it alone, as `oweAttestations` does with what it owes and by the same rule. It is for an
+ *  arrival over which nothing is owed: of the bytes of a letter whose file gave way, or of the team's own copy of one
+ *  (`TeamsOwnCopy`). */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+export const keepArrivalPlace: (
+  attesting: Attesting,
+  tx: Transaction,
+  document: Id<string>,
+  through: CameThrough,
+  place: SourcePlace | null,
+) => void = keepArrivalPlaceImpl;
 
 /** Takes the handle, the context of a member's session and a capture, and owes it a timestamp asked for as one of a
  *  day's end, where the document it is at has none, or refuses: for a case that needs one of a document that was owed

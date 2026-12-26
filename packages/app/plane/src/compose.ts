@@ -397,6 +397,7 @@ import {
   registerAuthority,
   registerEntityReader,
   registerFrontierSource,
+  registerKeptReader as registerKeptInLooks,
   startLooks,
 } from "@civicsmith/slice-looks";
 import {
@@ -1306,6 +1307,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   kept(registerTextReader(ties, textReader(text)));
   kept(registerKeptInTies(ties, (ctx) => keptFrom(text, ctx)));
+  kept(
+    registerKeptInLooks(looks, (ctx) => {
+      const keptIn = keptFrom(text, ctx);
+      return (document) => keptIn(document) !== null;
+    }),
+  );
   const contents = kept(
     startContent({
       ...holds(CONTENT_PACKAGE),
@@ -1915,6 +1922,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...intake,
       reviewing,
       withholding,
+      text,
       derived: derivedOf(REGISTER_IMPORTS_PACKAGE),
       record: recordOf(REGISTER_IMPORTS_PACKAGE, REGISTER_IMPORTS_BUNDLES),
       work: workOf(REGISTER_IMPORTS_PACKAGE, [REGISTER_WORK]),

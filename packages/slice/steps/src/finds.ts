@@ -222,7 +222,7 @@ export async function recordRun(
       wrote: note,
       said: { look },
     });
-    return accept(waitingShown(state, lookRow(state, look)));
+    return accept(waitingShown(eyes, lookRow(state, look)));
   });
   return done.ok ? accept({ look: done.value }) : done;
 }
@@ -260,15 +260,19 @@ const baseOf = (state: StepsState, row: Row) =>
     note: bit(row.noted) ? written(state, String(row.act) as C.StepActId) : null,
   }) as const;
 
-/** A look that waits for the log, as it was given. */
-function waitingShown(state: StepsState, row: Row): C.StepLook {
+/** A look that waits for the log, as it was given. Whether a reference's words are kept inside the team is the log's to
+ *  say, so until it has the look they are told to nobody from whom they may be. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+function waitingShown({ state, isGivenAll }: Eyes, row: Row): C.StepLook {
   const { at, level, subject, state: looked } = json<LookKept>(row.given);
   const words = wordsOf(state, String(row.look));
   const seen: SubjectSeen =
     subject.kind === "described"
       ? { kind: "described", words }
       : subject.kind === "reference"
-        ? { ...subject, reference: words }
+        ? isGivenAll
+          ? { ...subject, reference: words }
+          : { ...subject, reference: null, membersOnly: true }
         : subject;
   return { ...baseOf(state, row), level, subject: seen, state: looked, at, logged: null, later: null };
 }
@@ -292,7 +296,7 @@ async function seesNamed(eyes: Eyes, { subject, result }: LookKept): Promise<boo
 // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
 export async function lookShown(eyes: Eyes, row: Row): Promise<C.StepLook | null> {
   const { state } = eyes;
-  if (row.logged === null) return (await seesNamed(eyes, json(row.given))) ? waitingShown(state, row) : null;
+  if (row.logged === null) return (await seesNamed(eyes, json(row.given))) ? waitingShown(eyes, row) : null;
   const logged = eyes.look(String(row.logged));
   if (logged === null) return null;
   const { level, subject, state: looked, at } = logged;

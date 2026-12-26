@@ -20,14 +20,15 @@ import { type ContractsState, text } from "./state.ts";
 import { joinMade } from "./subcontracts.ts";
 import { EXPUNGED, SUBCONTRACT } from "./tables.ts";
 
+/** What the call is told went from a field of a contract, which is no person and no organisation. */
 const told = (
   { store, record }: ContractsState,
   ctx: CallContext,
   of: string,
   field: string,
-  what: NotedField,
+  what: Omit<NotedField, "about">,
 ): readonly RemovedNote[] =>
-  removedNotes({ store, record, tables: EXPUNGED }, ctx, { of: of as Id<string>, field }, what);
+  removedNotes({ store, record, tables: EXPUNGED }, ctx, { of: of as Id<string>, field }, { ...what, about: "other" });
 
 /** A passage as read then, seen only with the others given. */
 const readIn = (at: Instant, { document }: CitedPassage, ...withThem: readonly CitedPassage[]): ReadThen => ({

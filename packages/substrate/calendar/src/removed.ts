@@ -38,7 +38,7 @@ function basisRead(row: Row): readonly ReadThen[] {
 /** What the call is told went from the basis of a definition's version, given its row as it is held. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const basisRemoved = (state: CalendarState, ctx: CallContext, row: Row): readonly RemovedNote[] =>
-  removedNotes(keeps(state), ctx, basisNoted(row), { holds: "one", rests: basisRead(row) });
+  removedNotes(keeps(state), ctx, basisNoted(row), { holds: "one", rests: basisRead(row), about: "other" });
 /** Marks that the basis of a definition's version goes, given its row as it was held. */
 export const keepBasisNote = (state: CalendarState, tx: Transaction, row: Row): void =>
   keepRemovedNote(tx, keeps(state), basisNoted(row), basisRead(row));

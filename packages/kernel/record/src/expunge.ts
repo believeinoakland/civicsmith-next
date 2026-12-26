@@ -1,6 +1,6 @@
 // Expunging a bundle's history: a member's act that removes versions, and the texts only they held, through the store,
 // in the caller's transaction, each removal leaving its tombstone.
-import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type Outcome, readDocument, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
@@ -106,8 +106,13 @@ export function expungeableUnseen(
   return accept(act);
 }
 
-/** A bundle's document without the fields that the record computes at every write. */
 const COMPUTED = new RegExp(`^(?:${COMPUTED_FIELDS.join("|")}):.*$`, "gmu");
+/** A bundle's document without the fields that the record computes at every write. A line of its body that begins like
+ *  one is the writer's, and stays. */
+function withoutComputed(document: string): string {
+  const { body } = readDocument(document);
+  return document.slice(0, document.length - body.length).replace(COMPUTED, "") + body;
+}
 
 /** Whether a version goes with a file that gave way at that instant: one written by then does, and a later one where a
  *  file of it says anything that the live version doesn't: a large one, whose words the record can't read, unless it is
@@ -122,7 +127,7 @@ function goesWith(reach: Reach, one: VersionRow, until: Instant, live: VersionRo
     const [said, left] = [textOf(reach, one.bundle, file.sha256), textOf(reach, one.bundle, now.sha256)];
     if (said === null || left === null) return true;
     if (file.path !== DOCUMENT) return !onlyRemoves(said, left);
-    return !onlyRemoves(said.replace(COMPUTED, ""), left.replace(COMPUTED, ""));
+    return !onlyRemoves(withoutComputed(said), withoutComputed(left));
   });
 }
 

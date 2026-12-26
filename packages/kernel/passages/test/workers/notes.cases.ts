@@ -103,9 +103,9 @@ export const Cases = casesObject({
         holds: NotedField["holds"],
         rests: readonly ReadThen[],
         who = w.ctx.ann,
-        about?: "party",
+        about: NotedField["about"] = "other",
       ) =>
-        removedNotes(keeps, who, { of: follows, field }, { holds, rests, ...(about && { about }) }).map((one) => {
+        removedNotes(keeps, who, { of: follows, field }, { holds, rests, about }).map((one) => {
           assert.deepEqual(Object.keys(one), ["went", "document", "on"]);
           return [one.document, one.on];
         });
@@ -197,7 +197,7 @@ export const Cases = casesObject({
         }
       const alone = { store, record, tables: FOLLOWED };
       assert.deepEqual(
-        removedNotes(alone, w.ctx.ann, { of: follows, field: "joined" }, { holds: "one", rests: [] }),
+        removedNotes(alone, w.ctx.ann, { of: follows, field: "joined" }, { holds: "one", rests: [], about: "other" }),
         [],
       );
 
