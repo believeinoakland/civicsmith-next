@@ -174,8 +174,8 @@ export type RegistrationRefused = "registration_refused";
  *  reaches. What no feed tells of it comes round to: it looks whole at each finding once a day, the one looked at
  *  longest ago first. From each look it keeps when it first met a cause, each fall of a strength, and when it looked,
  *  for the items and for `reevaluations`; whether a cause stands is worked out at each reading and never taken from
- *  here, but for how many falls there were. Where something under a published finding moved, it reads that finding's
- *  strength again.
+ *  here, but for how many falls there were, and for what stands on a question that the call may not see. Where
+ *  something under a published finding moved, it reads that finding's strength again.
  *
  *  It takes a bounded batch a firing, keeps its own position in each feed, writes what it found before it moves that
  *  position, and wants no wake with nothing to do. What has waited longer than a whole cadence goes first, then by what
@@ -435,7 +435,8 @@ export const reevaluationOf: Op<
  *
  *  `asOf` is as of when the answer is whole: the earliest time at which any finding the call may see was last looked at
  *  whole, now where it may see none, and `null` while one was not looked at yet. What a feed tells of (the table of
- *  causes) is here sooner. So an empty answer says that nothing had moved then, and no more. */
+ *  causes) is here sooner, for the 200 findings that something moved under latest and as each of the others is looked
+ *  at. So an empty answer says that nothing had moved then, and no more. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 // canon:f0w48t — A non-participant asking about a discoverable project is told only that

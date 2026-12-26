@@ -17,11 +17,11 @@ import type * as C from "../contract.ts";
 import { PACKAGE_NAME, recordReevaluation } from "./declare.ts";
 import { editionsNow, editionsOf, signedAt } from "./editions.ts";
 import { type HeldCause, isTold } from "./found.ts";
-import { mayStand, metAt, metSince } from "./met.ts";
+import { listedFrom, metAt, metSince } from "./met.ts";
 import { type Look, lookAt, narrowed, Reading } from "./reading.ts";
 import { isFinding, orderIn, positionAfter } from "./sight.ts";
 import type { State } from "./state.ts";
-import { accept, latestOf, must, refuse } from "./values.ts";
+import { accept, latestOf, must, PAGE_MAX, refuse } from "./values.ts";
 
 export const UNJUDGED_DAYS: typeof C.UNJUDGED_DAYS = 30;
 const DAY = 24 * 60 * 60_000;
@@ -201,14 +201,17 @@ export const producer = (state: State): ItemProducerSpec => ({
     const [past, project] = from === null ? [null, null] : from.value.map(String);
     const items: Item<C.FindingMovedCode>[] = [];
     let last: readonly string[] = [];
-    for (const id of mayStand(state)) {
-      if (past != null && id < past) continue;
-      for (const [of, item] of await itemsOn(state, ctx, id)) {
-        if (past === id && of <= String(project)) continue;
-        if (items.length === limit) return accept({ items, next: positionAfter(state, LIST, last) });
-        items.push(item);
-        last = [id, of];
-      }
+    let ids = listedFrom(state, past ?? "", null, PAGE_MAX);
+    while (ids.length > 0) {
+      for (const id of ids)
+        for (const [of, item] of await itemsOn(state, ctx, id)) {
+          if (past === id && of <= String(project)) continue;
+          if (items.length === limit) return accept({ items, next: positionAfter(state, LIST, last) });
+          items.push(item);
+          last = [id, of];
+        }
+      const end = String(ids.at(-1));
+      ids = listedFrom(state, end, end, PAGE_MAX);
     }
     return accept({ items, next: null });
   },

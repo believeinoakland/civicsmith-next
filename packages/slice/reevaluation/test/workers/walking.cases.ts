@@ -2,6 +2,7 @@
 // what rests on the thing looked at, no sooner and nothing else.
 import assert from "node:assert/strict";
 import { DAY, MINUTE } from "@civicsmith/clock";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { expungeObservation, recordObservation, withdrawObservation } from "@civicsmith/slice-content";
 import { reopenQuestion } from "@civicsmith/slice-inquiry";
@@ -40,6 +41,24 @@ async function resting(w: World, rests: JsonValue, limited = false) {
   assert.deepEqual((await told(w, question)).codes, []);
   return question;
 }
+/** A policy as a member declares it, by the passage that holds its text. */
+const policy = async (w: World, cites: JsonValue, supersedes: string | null) =>
+  (
+    await w.done("ann", declareNorm, {
+      citation: "Board Policy 7",
+      kind: "policy",
+      issuer: { name: "The Port of Oakland" },
+      held: { state: "text", text: [cites] },
+      copy: { declared: "undetermined", saysOfItself: [], currentThrough: null },
+      period: { start: { stated: false }, end: { stated: false } },
+      basis: null,
+      supersedes,
+      reason: "It binds the Board.",
+      inquiry: null,
+      restrictedTo: null,
+      detail: null,
+    } as never)
+  ).id;
 /** What the consumer has met on a question since, and on no other, once what is due has run. */
 async function met(w: World, question: string, move: () => Promise<unknown>) {
   const from = fed(w).next;
@@ -58,26 +77,26 @@ export const Cases = casesObject({
     const text = "Leases go to a vote of the Board.\n";
     const document = await w.read(text);
     const cites = await w.passage(document);
-    const declare = async (supersedes: string | null) =>
-      (
-        await w.done("ann", declareNorm, {
-          citation: "Board Policy 7",
-          kind: "policy",
-          issuer: { name: "The Port of Oakland" },
-          held: { state: "text", text: [cites] },
-          copy: { declared: "undetermined", saysOfItself: [], currentThrough: null },
-          period: { start: { stated: false }, end: { stated: false } },
-          basis: null,
-          supersedes,
-          reason: "It binds the Board.",
-          inquiry: null,
-          restrictedTo: null,
-          detail: null,
-        })
-      ).id;
+    const declare = (supersedes: string | null) => policy(w, cites, supersedes);
     const norm = await declare(null);
     const question = await resting(w, { target: { kind: "standard", norm, portion: null } });
     assert.deepEqual(await met(w, question, () => declare(norm)), ["norm_superseded"]);
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "what a member noted on a document that no leg names goes with it": async (state, env) => {
+    const w = await world(state, env);
+    const text = "Leases go to a vote of the Board.\n";
+    const document = await w.read(text);
+    const norm = await policy(w, await w.passage(document), null);
+    const question = await resting(w, { target: { kind: "standard", norm, portion: null } });
+    await w.hold(text);
+    assert.deepEqual((await told(w, question)).codes, ["source_moved"]);
+    await looksAgain(w, question, "Marlow has another copy.");
+    const gone = { document, ground: { ground: "unlawful_to_hold" }, reason: "It names a source." } as const;
+    await w.done("ann", expungeDocument, gone);
+    await w.settle();
+    assert.deepEqual(holding(state, "Marlow"), []);
   },
 
   "a duty revised, then overdue, then withdrawn is told each time": async (state, env) => {

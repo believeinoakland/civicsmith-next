@@ -33,8 +33,8 @@ import { editionsNow, editionsOf, readsNow, signedAt } from "./editions.ts";
 import { type EventKey, flagRead } from "./events.ts";
 import { openFlags } from "./flags.ts";
 import { Gathered, type HeldCause, held, type LegHeld, newestFirst, thingOf } from "./found.ts";
-import { contestsOf } from "./heard.ts";
-import { heldBackAtLastLook, metSince } from "./met.ts";
+import { actsSince, contestsOf } from "./heard.ts";
+import { actedAt, heldBackAtLastLook, metSince } from "./met.ts";
 import type { State } from "./state.ts";
 import { AXES, fallNow, isWeaker, type Letter, strongestOf } from "./strengths.ts";
 import { accept, isAfter, latestOf, refuse } from "./values.ts";
@@ -65,8 +65,11 @@ export type Look = {
     readonly events: readonly { readonly key: EventKey; readonly by: C.CauseId | null }[];
   } | null;
   readonly strengths: readonly StrengthRead[];
-  /** Whether a cause stands on it by which it may read weaker, newer than the last act of a member there. */
+  /** Whether what moved beneath it is its own to look at first: a cause stands on it by which it may read weaker, newer
+   *  than the last act of a member there, or will once a question beneath was looked at. */
   readonly heldBack: boolean;
+  /** Every side found wrong, closed or not, that may still be told as `found_wrong_unseen` to whoever sees one side. */
+  readonly unseen: readonly HeldCause[];
 };
 
 /** The conditions of a leg that are causes as they are, by the code each is told by; the others are told otherwise. */
@@ -125,6 +128,7 @@ export class Reading {
   readonly ctx: CallContext;
   readonly #moved = new Map<string, Promise<Moved | null>>();
   readonly #going = new Set<string>();
+  #acts: ReadonlyMap<string, Instant> | null = null;
   constructor(state: State, ctx: CallContext) {
     this.state = state;
     this.ctx = ctx;
@@ -137,6 +141,14 @@ export class Reading {
     const made = this.#read(question);
     this.#moved.set(question, made);
     return made;
+  }
+
+  /** When a member last changed a question's basis or its conclusion, whoever asks: an act on a leg that this call may
+   *  not see counts too, so that what is held back is held back for all alike. */
+  // canon:m3nb22 — A count is a disclosure
+  #actedOn(question: string): Instant | null {
+    this.#acts ??= actsSince(this.state);
+    return latestOf([actedAt(this.state, question), this.#acts.get(question)]);
   }
 
   /** Whether what moved beneath a question is its own to look at first, so that nothing is told yet of how it reads. Two
@@ -191,12 +203,17 @@ export class Reading {
     const conditions = gathered.all();
     const flag = flagOf(state.given.reading, ctx, id as Id<string>);
     const raised = flag.ok ? flag.value : null;
-    const { causes: weaker, strengths, unread: beneath } = await this.#restsOnWeaker(id, bases, legs, chains);
+    const { causes: falls, strengths, unread: beneath, waiting } = await this.#restsOnWeaker(id, bases, legs, chains);
     unread.push(...beneath);
-    const read = flagRead(id, raised?.events ?? [], [...conditions, ...weaker], legs, closings);
+    const weaker = falls.filter(({ cause }) => !waiting.has(cause));
+    const read = flagRead(id, raised?.events ?? [], [...conditions, ...weaker], legs, {
+      ...closings,
+      isFlaggedAlone: (thing) => metSince(state, id, "record_flagged", thing) !== null,
+    });
     const standing = [...conditions, ...read.causes, ...weaker].filter(({ cause }) => !closings.has(cause));
-    const live = bases.find(({ version }) => version === null);
-    const lastAct = latestOf([live?.at, asked.value.conclusion?.at, closings.lastAct]);
+    const lastAct = latestOf([this.#actedOn(id), closings.lastAct]);
+    // A fall that waits for a question beneath to be looked at will stand here next, so what rests on this one waits too.
+    const isToCome = falls.some(({ cause }) => waiting.has(cause) && !closings.has(cause));
     this.#going.delete(id);
     return {
       question: asked.value,
@@ -208,7 +225,7 @@ export class Reading {
       unread,
       strengths,
       flag: raised === null ? null : { stamp: raised.stamp, events: read.events },
-      heldBack: standing.some((one) => mayWeaken(one) && isNewer(one.since, lastAct)),
+      heldBack: isToCome || standing.some((one) => mayWeaken(one) && isNewer(one.since, lastAct)),
     };
   }
 
@@ -276,7 +293,8 @@ export class Reading {
     return found;
   }
 
-  /** The questions it rests on that read weaker than when each leg was cited, a cause for each question and axis. */
+  /** The questions it rests on that read weaker than when each leg was cited, a cause for each question and axis; and
+   *  which of the causes wait, since what moved beneath that question is its own to look at first. */
   // canon:zj8j2j — The obligation is derived on read from facts about the target
   async #restsOnWeaker(
     question: string,
@@ -298,6 +316,7 @@ export class Reading {
       }
     const causes: HeldCause[] = [];
     const strengths: StrengthRead[] = [];
+    const waiting = new Set<C.CauseId>();
     for (const [beneath, all] of reads) {
       const isWaiting = all.some(({ now, cited }) => AXES.some((axis) => isWeaker(now.strength[axis], cited[axis])))
         ? await this.#isHeldBack(beneath)
@@ -315,19 +334,19 @@ export class Reading {
         const strength = `${beneath}/${axis}`;
         strengths.push({ strength, now, then: cited });
         const falls = letters.filter((one) => isWeaker(now, one.cited[axis]));
-        if (falls.length === 0 || isWaiting) continue;
-        causes.push(
-          held(question, "rests_on_weaker", {
-            thing: strength,
-            move: fallNow(this.state, question, strength, now, cited),
-            since: null,
-            says: { axis, cited, now },
-            legs: falls.map(({ leg }) => leg),
-          }),
-        );
+        if (falls.length === 0) continue;
+        const cause = held(question, "rests_on_weaker", {
+          thing: strength,
+          move: fallNow(this.state, question, strength, now, cited),
+          since: null,
+          says: { axis, cited, now },
+          legs: falls.map(({ leg }) => leg),
+        });
+        causes.push(cause);
+        if (isWaiting) waiting.add(cause.cause);
       }
     }
-    return { causes, strengths, unread };
+    return { causes, strengths, unread, waiting };
   }
 }
 
@@ -388,6 +407,7 @@ function foundWrong({ state, ctx }: Reading, question: string, { legs, chains, c
   });
   const causes: HeldCause[] = [];
   const unread: HeldUnread[] = [];
+  const unseen: HeldCause[] = [];
   for (let i = 0; i < sides.length; i += MARKED_MAX) {
     const page = sides.slice(i, i + MARKED_MAX);
     const marked = tensionsOn(
@@ -403,7 +423,10 @@ function foundWrong({ state, ctx }: Reading, question: string, { legs, chains, c
         if (one.mark === "stale") {
           const { candidate, by, reason, at } = one;
           const says = { candidate, by, reason };
-          causes.push(held(question, "found_wrong", { thing, move: at, since: at, says, legs: [leg] }));
+          const cause = held(question, "found_wrong", { thing, move: at, since: at, says, legs: [leg] });
+          causes.push(cause);
+          const { last } = closings.of("found_wrong_unseen", thing);
+          if (last === null || isAfter(at, last)) unseen.push(cause);
         } else if (one.mark === "found_wrong_unseen") {
           const move = timesFoundWrong(state, question, thing, closings);
           const says = { project: one.project };
@@ -412,7 +435,7 @@ function foundWrong({ state, ctx }: Reading, question: string, { legs, chains, c
       }
     });
   }
-  return { causes, unread };
+  return { causes, unread, unseen };
 }
 /** Which time a side was found wrong, for whoever is told no instant: one more than those closed, where the consumer met
  *  one since the last was; else the last of those closed. */
@@ -546,5 +569,6 @@ export async function lookAt(
     causes: [...its.standing, ...beside.all().filter(({ cause }) => !closings.has(cause))].sort(newestFirst),
     unread: [...its.unread, ...wrong.unread, ...flags.unread, ...reads.unread],
     strengths: [...its.strengths, ...reads.strengths],
+    unseen: wrong.unseen,
   });
 }

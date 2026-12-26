@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { MINUTE } from "@civicsmith/clock";
 import { withdrawLeg } from "@civicsmith/slice-citing";
+import { recordObservation, withdrawObservation } from "@civicsmith/slice-content";
 import { reopenQuestion, setQuestionAside } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -84,6 +85,50 @@ export const Cases = casesObject({
     const last = await w.done("bo", reevaluationWords, { ...page, after: newest.next });
     assert.deepEqual([last.items[0]?.written.words, last.next], ["I looked: it stands.", null]);
     assert.equal(await w.refused("ann", reevaluationWords, { ...page, after: "2" }), "position_malformed");
+  },
+
+  // canon:byg757 — A cascade goes one hop
+  // canon:m3nb22 — A count is a disclosure
+  "a fall goes up one step at a time, and for all alike, whatever of the lowest a call may see": async (state, env) => {
+    const w = await world(state, env);
+    const { observation, address } = await w.done("bo", recordObservation, {
+      words: "I saw it signed.",
+      observedAt: w.today(),
+      where: null,
+      basis: "I stood there.",
+      relays: null,
+      project: null,
+      draft: null,
+    } as never);
+    const low = await asked(w, "Was it signed?");
+    await rest(w, low, { target: { kind: "content", document: observation, address } } as never, { letter: "D" });
+    const middle = await asked(w, "Did the Board keep its own rules?");
+    await rest(w, middle, onQuestion(low));
+    const top = await asked(w, "Is the lease sound?");
+    await rest(w, top, onQuestion(middle));
+    const kept = await w.read("No vote was held.\n");
+    await w.limit(kept, [MINE]);
+    await w.settle();
+    w.clock.advance(MINUTE);
+    await w.done("bo", withdrawObservation, { observation, reason: "It was another day." });
+    await w.settle();
+    const tellFall = async (who: "ann" | "bo") => {
+      const all = [];
+      for (const question of [low, middle, top]) {
+        const { codes } = await told(w, question, who);
+        all.push(codes.includes("rests_on_weaker"));
+      }
+      return all;
+    };
+    for (const who of ["ann", "bo"] as const) assert.deepEqual(await tellFall(who), [false, false, false]);
+    // A member acts on the lowest since, by a leg that bo may not see.
+    w.clock.advance(MINUTE);
+    await rest(w, low, onDocument(kept), { limited: true });
+    for (const who of ["ann", "bo"] as const) assert.deepEqual(await tellFall(who), [false, true, false]);
+    await w.settle();
+    for (const who of ["ann", "bo"] as const) assert.deepEqual(await tellFall(who), [false, true, false]);
+    await looksAgain(w, middle, "It doesn't matter.");
+    for (const who of ["ann", "bo"] as const) assert.deepEqual(await tellFall(who), [false, false, true]);
   },
 
   "a fall that was closed is told again once the strength has recovered and falls anew": async (state, env) => {

@@ -37,8 +37,8 @@ type ReadFrom =
   | "flags"
   /** The filings on its published editions. */
   | "filings"
-  // Nothing reads these yet: `undisclosedOf` of `slice/docket-signing` will, by that package's handle in the start.
-  | "undisclosed_unread_yet";
+  /** Nowhere: a conflict that an edition doesn't disclose is known to `slice/docket-signing`, which isn't given here. */
+  | "nowhere";
 
 type Row = { readonly read: ReadFrom; readonly told: ToldBy; readonly mayWeaken: boolean };
 const row = (read: ReadFrom, told: ToldBy, mayWeaken: boolean): Row => Object.freeze({ read, told, mayWeaken });
@@ -69,8 +69,8 @@ export const CAUSES: Readonly<Record<C.CauseCode, Row>> = Object.freeze({
   weakened: row("strengths", "whatever_moved_beneath", false),
   found_wrong: row("marks", ["contradictions"], false),
   found_wrong_unseen: row("marks", ["contradictions"], false),
-  conflict_found: row("undisclosed_unread_yet", ["contradictions", "editions"], false),
-  conflict_found_unseen: row("undisclosed_unread_yet", ["contradictions", "editions"], false),
+  conflict_found: row("nowhere", ["contradictions", "editions"], false),
+  conflict_found_unseen: row("nowhere", ["contradictions", "editions"], false),
   contested: row("filings", ["docket"], false),
 });
 
