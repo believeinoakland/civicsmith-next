@@ -1,0 +1,8 @@
+# dk-2: design
+Fault: a conflict removed (purge, or expunging) before its changes were read is known to nobody, so its disclosure counts for another in the same words.
+What can say so: a purge leaves no tombstone, the feed skips, positions tell no gap, kernel/store's purgesSoFar counts any purge of anything (every team that ever purged would be told of all disclosed conflicts for good). Only slice/contradiction knows, in the commit that removes the candidate.
+1. slice/contradiction: as a candidate that a case could have had to disclose is removed (purge: removeCandidate; expunging: forget), its rows in `changed` give way to one: id, raised, went, position of the last change told. Never leaves; ids and instants only. New item `conflictsGone(contradictions, read)`: those gone, or answered to nobody already, with a change the caller hasn't read. The feed is unchanged but for `raised` on ContradictionChanged.
+2. slice/docket-signing: `conflicts` keeps `raised`. A disclosure may also be of any gone conflict nothing was read of that was there as it was acknowledged. Of one read in part, how it stood after what was read isn't known until it went (the like of the fault: a lead that became a duty unread).
+3. Copy put back: neither the feed nor `conflicts` leaves. A disclosure acknowledged before `putBackAt` may be of one that nobody here knows; a conflict raised before then stood nobody knows how until its first change heard here. Told as before, now with mayBeDisclosed.
+Nothing purged, no copy: conflictsGone is empty, putBackAt null, answers as they are.
+Like: `certain` and `possible` in both views (record's, owner's) go by the same function; answersOwed and items go through undisclosedPage. docket-late's other feeds (removals) have marks of their own.
