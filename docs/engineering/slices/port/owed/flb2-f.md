@@ -4,7 +4,7 @@
 
 ## Met
 
-- `slice/projects`, of [`w12-projects.md`](w12-projects.md), "Owed by others", `substrate/calendar`: the feed is there, so that point goes. It closes the flaw notice `n3nxbtj6b`.
+- `slice/projects`, of [`w12-projects.md`](w12-projects.md), "Owed by others", `substrate/calendar`: the feed is there, so that point is gone from there. It closes the flaw notice `n3nxbtj6b`.
 
 ## Decided
 
@@ -22,4 +22,4 @@
 ## Must act
 
 - `substrate/calendar` `stagesChangedAfter`, `StageChanged`, `StagePosition` -> none: they are new, and `slice/projects`, their one user, is brought into step here.
-- `slice/projects` `ProjectsConsumer` -> none: nobody uses it; what the readers it names answer is only sooner.
+- `slice/projects` `ProjectsConsumer` -> none: its comment alone changed, and `edge/words` names it only in the list of what has no words; what the readers it names answer is only sooner.
