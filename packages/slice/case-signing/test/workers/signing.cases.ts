@@ -167,6 +167,8 @@ export const Cases = casesObject({
     await env.FILES.delete(key);
     const halted = await w.done("ann", C.signCase, before);
     assert.ok(halted.stands.is === "stopped" && halted.stands.why === "file_absent");
+    // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+    assert.deepEqual(w.keeps(C.CASE_SIGNING_PACKAGE, again.sha256), []);
     await env.FILES.put(key, bytes ?? assert.fail("the team holds it"));
     const next = await toSign(w, again);
     assert.notEqual(next.signing, before.signing);

@@ -2,7 +2,8 @@
 // signings are numbered from one in `place`, so that no number tells of another project's; a row of another table names
 // its signing by both.
 //
-// None holds words of a case, a source or a member: codes, ids, digests, dates and signatures alone.
+// None holds words of a case, a source or a member: codes, ids, digests, dates and signatures alone. A digest of a
+// text or a file goes with its signing's stop, and stays only where the edition made it public.
 import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./values.ts";
 
@@ -27,11 +28,12 @@ const table = (
   );
 const OF_SIGNING = ["project", "place"] as const;
 
-/** Each signing: the prepared case with its text's digest, and the how-manieth signing of it this is; the edition; the
+/** Each signing: the prepared case with its text's digest, `null` once it was stopped, and the how-manieth signing of it this is; the edition; the
  *  draft; who signed, whose session delivered it, by which key and when; how far the project's thinking was opened;
  *  and when it was stopped. Whether it is published stands in the published record alone. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export const SIGNING = table("signing", OF_SIGNING, "exported", (t) => [
-  sql`CREATE TABLE ${t} (project TEXT NOT NULL, place INTEGER NOT NULL, preparation TEXT NOT NULL, number INTEGER NOT NULL, text_digest TEXT NOT NULL, case_id TEXT NOT NULL, edition INTEGER NOT NULL, draft TEXT NOT NULL, by_actor TEXT NOT NULL, delivered_by TEXT NOT NULL, key TEXT NOT NULL, signed_at TEXT NOT NULL, opens TEXT NOT NULL, stopped_at TEXT, PRIMARY KEY (project, place))`,
+  sql`CREATE TABLE ${t} (project TEXT NOT NULL, place INTEGER NOT NULL, preparation TEXT NOT NULL, number INTEGER NOT NULL, text_digest TEXT, case_id TEXT NOT NULL, edition INTEGER NOT NULL, draft TEXT NOT NULL, by_actor TEXT NOT NULL, delivered_by TEXT NOT NULL, key TEXT NOT NULL, signed_at TEXT NOT NULL, opens TEXT NOT NULL, stopped_at TEXT, PRIMARY KEY (project, place))`,
   sql`CREATE UNIQUE INDEX ${t}_by_preparation ON ${t} (project, preparation, number)`,
 ]);
 /** The session that delivered it. */

@@ -37,7 +37,7 @@
 //   | `publishing` | otherwise | the two above |
 //
 // What moves it to `stopped` is in `StoppedBy`. With the stop, in one transaction: why; the signatures cleared, with
-// what the case withholds and what is held to be linked; its files marked to be dropped; its To-do. Once its hours are
+// the digest of the case's text, what the case withholds and what is held to be linked; its files marked to be dropped; its To-do. Once its hours are
 // over nothing of it is carried or published, though it reads `publishing` still: whoever comes to it first, an act or
 // `case-publishing`, writes the stop.
 //
@@ -213,9 +213,10 @@ import {
 /** What this package declares to the store and to ops: its name, a project's scope, its tables, no id kind and its
  *  dependencies. Who signed what, when, in which session, what came of it, what is held to be linked, and what was
  *  judged of a project's thinking are exported; the session, why one was stopped, what is withheld by its marks, with
- *  the secret that keys them, and what was judged, for administrators only. A signature over an edition that is not public never travels, nor does how
- *  far its files were carried, nor the digest by which the same signatures are known again. None of its tables is a
- *  source's: which documents a case withholds the source of says nothing of who gave them. */
+ *  the secret that keys them, and what was judged, for administrators only. A signature over an edition that is not
+ *  public never travels, nor does how far its files were carried, nor the digest by which the same signatures are known
+ *  again. None of its tables is a source's: which documents a case withholds the source of says nothing of who gave
+ *  them. */
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant

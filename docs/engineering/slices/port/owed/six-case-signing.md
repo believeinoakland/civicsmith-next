@@ -22,7 +22,7 @@ The contract is the paper of [`six-case-signing-contracts.md`](six-case-signing-
 
 ## Owed by others
 
-- `slice/case-preparation`, `preparedWithheld`: it keeps the same plain digests of what a case withholds for good, of a void case too, against `qx9bnd`. Notice: `nwkk4nxer`.
+- `slice/case-preparation`, `preparedWithheld`: it keeps the same plain digests of what a case withholds for good, of a void case too, against `qx9bnd`. Notice: `nwkk4nxer`, mended on `claude/sm-24-c`.
 
 ## Owes
 
@@ -43,7 +43,7 @@ Technical (harvest map §6 items 208 and 243), each with its tradeoff.
 - *A question that was divided can be in no case after it,* since `slice/citing` closes it for good and refuses to divide one that is published. So a link to the question a finding was divided from comes about only where that question was published by another road, and what is held of one is, as things stand, held for good, told to nobody. The findings beside it are linked. *Tradeoff:* a row for each such finding is looked at after each edition; leaving them out would break the contract the day a divided question can be published.
 - *What was published before what follows it was noted* is found by `case-publishing` within the hour, and at once by its signer's next call. *Tradeoff:* a call cut off in that very instant leaves the prepared case open for that long, though its edition is public and reads so.
 
-- *The digest of a signed case's whole text* stays with a signing that was stopped, as `slice/case-preparation` keeps and shows it of the prepared case. It is of the text the team wrote, not of what was removed from it. *Tradeoff:* whoever has that very text, never public, could show with a copy of the team's record that it was once signed.
+- *The digest of a signed case's whole text* goes as its signing is stopped, and stays only of an edition that is public. That text quotes documents, and goes itself once something it quotes is expunged; whoever knows the rest of it could test a guess at the words removed (item 925). For the same reason it goes into neither `SigningRef` nor `SigningStamp`: a prepared case has one text for good, so its id and the number say as much. *Tradeoff:* a stopped signing no longer tells which text it was over, but by its prepared case.
 - *The files of a signing under way, and its signatures,* name each file by the plain digest that the text states, since the public store and the signature do. Both go with the publishing or the stop, a file's as soon as the store gave it up. *Tradeoff:* a file expunged meanwhile is named here until then.
 
 ## Must act

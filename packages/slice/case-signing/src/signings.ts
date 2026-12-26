@@ -33,7 +33,8 @@ export type Signing = Named & {
   readonly preparation: PreparationId;
   /** The how-manieth signing of its prepared case it is, from one. */
   readonly number: number;
-  readonly text: Sha256Hex;
+  /** The digest of the case's text; `null` once it was stopped, since that text may quote what is expunged later. */
+  readonly text: Sha256Hex | null;
   readonly as: EditionRef;
   readonly draft: CaseDraftId;
   readonly by: Actor;
@@ -49,7 +50,7 @@ const signingOf = (row: Row): Signing =>
     place: Number(row.place),
     preparation: String(row.preparation),
     number: Number(row.number),
-    text: String(row.text_digest),
+    text: row.text_digest === null ? null : String(row.text_digest),
     as: { case: String(row.case_id), edition: Number(row.edition) },
     draft: String(row.draft),
     by: String(row.by_actor),
@@ -108,13 +109,13 @@ export const isOver = (state: State, until: Instant): boolean => compareInstants
 
 // ---- its marks ----
 
-type Marked = Named & { readonly text: Sha256Hex };
-/** A mark is the signing's number and a digest over what it is of, so that one given back for another case, another
- *  text or another number is none of its. */
-const markOf = (what: "ref" | "stamp", { project, preparation, text }: Marked, number: number): string =>
-  `${number}-${sha256(canonicalJson([what, project, preparation, text, number])).slice(0, 32)}`;
+/** A mark is the signing's number and a digest over what it is of, so that one given back for another case or another
+ *  number is none of its. A prepared case has one text for good, and no digest of that goes in: whoever is shown a mark
+ *  could test it. */
+const markOf = (what: "ref" | "stamp", { project, preparation }: Named, number: number): string =>
+  `${number}-${sha256(canonicalJson([what, project, preparation, number])).slice(0, 32)}`;
 /** The signing of a prepared case that is to come next, or that a number names. */
-export const refOf = (of: Marked, number: number): C.SigningRef => markOf("ref", of, number) as C.SigningRef;
+export const refOf = (of: Named, number: number): C.SigningRef => markOf("ref", of, number) as C.SigningRef;
 export const stampOf = (signing: Signing): C.SigningStamp => markOf("stamp", signing, signing.number) as C.SigningStamp;
 /** The number a mark gives, or `null` for a text that is no mark. */
 export const numberIn = (mark: string): number | null => {
@@ -146,7 +147,8 @@ export type Held = {
   readonly other: Id<string>;
   readonly as: "parent" | "sibling";
 };
-export type ToRecord = Omit<Signing, "place" | "stoppedAt"> & {
+export type ToRecord = Omit<Signing, "place" | "text" | "stoppedAt"> & {
+  readonly text: Sha256Hex;
   readonly session: string;
   readonly given: Sha256Hex;
   readonly signatures: C.Signatures;
@@ -231,6 +233,7 @@ export type Reason = {
 };
 /** Stops a signing that is neither public nor stopped already, and answers whether it did. Whether it is public is asked
  *  in the turn that writes. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export function stop(
   state: State,
   signing: Signing,
@@ -241,7 +244,10 @@ export function stop(
   const { project, place } = signing;
   const at = state.instant();
   state.transact(project, ctx, (tx) => {
-    runIn(tx, sql`UPDATE ${SIGNING} SET stopped_at = ${at} WHERE project = ${project} AND place = ${place}`);
+    runIn(
+      tx,
+      sql`UPDATE ${SIGNING} SET stopped_at = ${at}, text_digest = NULL WHERE project = ${project} AND place = ${place}`,
+    );
     runIn(
       tx,
       sql`INSERT INTO ${STOPPED} (project, place, why, changed, failed) VALUES (${project}, ${place}, ${why}, ${JSON.stringify(changed)}, ${JSON.stringify(failed)})`,

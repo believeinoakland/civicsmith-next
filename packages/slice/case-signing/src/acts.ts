@@ -106,7 +106,7 @@ export async function whatToSignRun(state: State, ctx: CallContext, args: C.Prep
   if (movedSince(state, prepared, withheld.value)) return refusedBy(THINKING_MOVED);
   const [now] = ofPreparation(state, named);
   if (isLive(now)) return refuse("already_signed");
-  const signing = refOf({ ...named, text }, (now?.number ?? 0) + 1);
+  const signing = refOf(named, (now?.number ?? 0) + 1);
   return accept({ ...told, ready: true, signing, statements: statementsOf(document, text) } as const);
 }
 

@@ -219,8 +219,8 @@ export async function prepare(
   if (faults.length + wants.length > 0) throw new Error(`it isn't ready: ${JSON.stringify([faults, wants])}`);
   await pause();
   const made = await w.done(by, prepareCase, { ...on(draft), opens, over, noUndeclaredTie: true });
-  const { document } = value(preparedFor(preparationOf(w), await w.as(by), TIPS, made.preparation));
-  const { preparation, as, sha256 } = made;
+  const { document, sha256 } = value(preparedFor(preparationOf(w), await w.as(by), TIPS, made.preparation));
+  const { preparation, as } = made;
   return { preparation, as, sha256, draft: made.draft, project: TIPS, by, document, rests };
 }
 export const named = ({ project, preparation }: Pick<Case, "project" | "preparation">) => ({ project, preparation });
