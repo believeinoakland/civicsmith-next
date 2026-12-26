@@ -1,6 +1,6 @@
 # `slice/project-journal`
 
-The contract is `contract.ts`; it is this package's only export. It has no implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w12-projects-contracts.md` and `w12-names.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/projects.md`.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/port/owed/w12-projects-contracts.md`, and `w12-names.md` and `w12-project-journal.md` beside it, and why it is a package of its own in `docs/engineering/slices/splits/projects.md`.
 
 ## Keys this package implements
 
@@ -37,6 +37,16 @@ Eight rules a change must keep.
 
 Export classes: everything a member wrote for the project is exported; their own words that were checked, reminders and positions, never.
 
+## How it is built
+
+The head of `src/state.ts` says which one place answers each fact, and what goes through states.
+
+- **Everything written is an act** (`src/acts.ts`), of a member's own, in one of three kinds of bundle. `writeAct` of `src/documents.ts` is the only writer: in one transaction it takes the act's place in the project's order, makes the bundle's document anew from all its acts (its edges by `src/edges.ts`, what a search may find by `src/surface.ts`) and adds the act's row to the table `act`, an index made from the acts. Where a selection, a milestone or an account stands is worked out from the acts at each reading (`src/folds.ts`).
+- **Read through eyes.** The bundles are read by the scheduler's own context (`whole` of the start), which sees everything, since a published case lets in a member whose sight doesn't hold the project. So every op and every item for others begins with `eyesOf`, `takingPart` or `actingIn` of `src/eyes.ts`, and shows a thing by `Eyes.of` and words by `Eyes.written`. `Left` says what was left out.
+- **An act** judges first without a transaction, waits for what must be waited for, and judges again inside it.
+- `src/milestone-table.ts` holds the two tables, of a milestone and of a reminder, as data.
+- A step deleted is gone from the record without a trace, so a milestone keeps where it was taken, which is shown to nobody.
+
 ## Dependencies
 
-`slice/project-stances` (who may read, what is seen, where the project stands), `slice/inquiry`, `slice/steps`, `slice/understanding` (a note shared), `slice/content`, `slice/find` (a set held), `slice/standing-acts` (what presents as a member); `substrate/entities`, `substrate/time` (a type); `found/civil-time`; `kernel/authority`, `grammar`, `notice`, `ops`, `record`, `store`. No third-party dependency.
+`slice/project-stances` (who may read, what is seen, where the project stands), `slice/inquiry`, `slice/steps`, `slice/understanding` (a note shared), `slice/content`, `slice/find` (a set held), `slice/standing-acts` (what presents as a member); `substrate/entities`, `substrate/time` (a type); `intake/capture` (what the id of a document is, for the skeleton); `found/civil-time`; `kernel/authority`, `grammar`, `notice`, `ops`, `record`, `store`, `work` (the mark of a machine's draft). No third-party dependency.

@@ -48,7 +48,10 @@ export const captureFamilyOf = starter("intake-capture", (w) => {
     demandKnown: w.demandKnown,
     redactor: null,
     largeArchives: null,
-    forgetters: [packageName("intake-file-safety"), ...ACQUISITION_FAMILY_FORGETTERS, packageName("slice-content")],
+    forgetters: [
+      ...[packageName("intake-file-safety"), ...ACQUISITION_FAMILY_FORGETTERS, packageName("slice-content")],
+      ...(w.finds ? [packageName("slice-find")] : []),
+    ],
     resting: w.resting,
     clock: w.clock,
     randomness: w.randomness,

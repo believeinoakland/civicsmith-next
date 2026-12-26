@@ -75,7 +75,7 @@ From `@civicsmith/world/…`, the starter, then the helpers:
 - `keys`: `keyOf`, `sign`, `revoke`, `newKey`
 - the others, by package name: `tiesOf`, `timeOf`, `calendarOf`, `moneyOf`, `normsOf` …
 
-Stood in for, not started: authority (its readers are `w.authority`, over `w.here`), sign-in, projects, the layers of law, the network, the scanner, readers of PDF and of scans, find's index, and the run a call of the assistant's is in.
+Stood in for, not started: authority (its readers are `w.authority`, over `w.here`), sign-in, projects, the layers of law, the network, the scanner, readers of PDF and of scans, find's index, and the run a call of the assistant's is in. A test that needs `slice/find` itself begins its world with `finds: true`, and starts it by hand.
 
 **A world that isn't made of these starters** starts capture by `startCaptureFamily` of `tools/world-capture`, the one starter of `intake/captured-files`, `capture`, `gathering`, `review` and `withholding`, on which `tools/world` rests too. It gives what is true in it by name, and takes the four handles, and `keeping`, the captured files, which `intake/file-safety` is given. Its package has `@civicsmith/world-capture` as a `devDependency`, `$TURBO_ROOT$/tools/world-capture/src/**` among the `inputs` of its test tasks, and `tools/world-capture` among the references of its tests' `tsconfig.json`.
 
