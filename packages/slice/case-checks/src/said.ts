@@ -6,6 +6,7 @@ import type { WordsAbsent } from "@civicsmith/slice-content";
 import type { LookState } from "@civicsmith/slice-looks";
 import type { EntryBody } from "@civicsmith/slice-public-docket";
 import type { BindingUndetermined } from "@civicsmith/substrate-norm-binding";
+import type { Modality } from "@civicsmith/substrate-obligations";
 import type { EventKind, EventStatus } from "@civicsmith/substrate-time";
 
 /** Why a source isn't named. The one reason there is, the same whether or not the team knows who they are. */
@@ -84,6 +85,36 @@ export const NAMING = {
 } as const;
 export const PAIRED_BY = (version: number): string =>
   `the team's record, by version ${version} of its rule that two documents which name one thing are connected`;
+
+/** That an event met a duty, or used a power, as a member of the team matched them. */
+export const DUTY_OF: Readonly<Record<Modality, (whose: string, act: string) => string>> = {
+  duty: (whose, act) => `the duty of ${whose} (${act})`,
+  prohibition: (whose, act) => `the prohibition on ${whose} (${act})`,
+  power: (whose, act) => `the power of ${whose} (${act})`,
+};
+/** What is said of a duty or a power that a member withdrew. */
+export const WITHDRAWN = "since withdrawn from the team's record";
+export const MATCHED = {
+  duty_met: { relationship: "was met by", says: "This event met it." },
+  power_used: { relationship: "was used in", says: "This event used it." },
+} as const;
+/** The same of an event that was canceled or put off, by which nothing is known to have been met or used. */
+export const MATCHED_UNHELD = {
+  duty_met: {
+    relationship: "was matched to",
+    says: "This event was said to meet it, and isn't known to have taken place.",
+  },
+  power_used: {
+    relationship: "was matched to",
+    says: "This event was said to use it, and isn't known to have taken place.",
+  },
+} as const;
+/** Which of the two a reader finds in no document of the case, in whole or in part. */
+export const UNDOCUMENTED = {
+  duty: "That it is owed, or part of what is owed, stands in no document: a member of the team says so.",
+  event: "That the event happened stands in no document of the case.",
+} as const;
+export const UNDATED = " on a day not known";
 
 /** What one side of a conflict says, where it holds no words that can be given. */
 export const WORDLESS: Readonly<Record<WordsAbsent, string>> = {

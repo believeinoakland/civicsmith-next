@@ -119,8 +119,8 @@ export const COPY_KINDS: readonly C.CopyKind[] = Object.freeze([
 // ---- parsers ----
 
 /** How one argument is typed: text, text or `null`, a whole number, a list, a list of texts, one or `null`, a truth
- *  value, or anything (an absent `any` argument reads `null`). */
-type FieldType = "text" | "text?" | "whole" | "list" | "texts" | "texts?" | "bool" | "any";
+ *  value, one or `null`, or anything (an absent `bool?` or `any` argument reads `null`). */
+type FieldType = "text" | "text?" | "whole" | "list" | "texts" | "texts?" | "bool" | "bool?" | "any";
 
 function fieldOk(value: unknown, type: FieldType): boolean {
   switch (type) {
@@ -138,6 +138,8 @@ function fieldOk(value: unknown, type: FieldType): boolean {
       return value === null || fieldOk(value, "texts");
     case "bool":
       return typeof value === "boolean";
+    case "bool?":
+      return value === null || typeof value === "boolean";
     case "any":
       return true;
   }
@@ -150,7 +152,7 @@ function parser<A>(fields: Readonly<Record<string, FieldType>>): (input: unknown
     if (Object.keys(input).some((key) => !(key in fields))) return { ok: false, code: "arguments_malformed" };
     const out: Record<string, unknown> = {};
     for (const [key, type] of Object.entries(fields)) {
-      const given = input[key] === undefined && type === "any" ? null : input[key];
+      const given = input[key] === undefined && (type === "any" || type === "bool?") ? null : input[key];
       if (!fieldOk(given, type)) return { ok: false, code: "arguments_malformed" };
       out[key] = given;
     }
@@ -221,6 +223,7 @@ export const parseDeclareNorm = parser<Args<typeof C.declareNorm>>({
   period: "any",
   basis: "any",
   supersedes: "text?",
+  corrects: "bool?",
   reason: "text",
   inquiry: "text?",
   restrictedTo: "texts?",

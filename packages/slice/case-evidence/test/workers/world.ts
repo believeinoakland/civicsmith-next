@@ -1,6 +1,7 @@
 // The world of this package's tests: what it rests on, started by the shared starters, and itself over it.
 import type { PackageDeclaration } from "@civicsmith/kernel-store";
 import { CASE_DRAFTS_PACKAGE } from "@civicsmith/slice-case-drafts";
+import { bindingResolver } from "@civicsmith/substrate-datasets";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, packageName, starter, value, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
@@ -8,14 +9,17 @@ import { attestingOf } from "@civicsmith/world/intake-attestations";
 import { capturingOf, gatheringOf, withholdingOf } from "@civicsmith/world/intake-capture";
 import { safetyOf } from "@civicsmith/world/intake-file-safety";
 import { sourcesOf } from "@civicsmith/world/intake-sources";
+import { everyDimension } from "@civicsmith/world/kernel-dimension";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { questionReadingOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
-import { analysisOf } from "@civicsmith/world/substrate-analysis";
+import { analysisOf, datasetsOf } from "@civicsmith/world/substrate-analysis";
+import { moneyOf } from "@civicsmith/world/substrate-money";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import { tiesOf } from "@civicsmith/world/substrate-ties";
+import { timeOf } from "@civicsmith/world/substrate-time";
 import { caseDraftsOf, DRAFTS_FORGETTERS, renditionsOf, reviewCopiesOf } from "@civicsmith/world-drafts";
 import { stancesOf } from "@civicsmith/world-stances";
 import { CASE_EVIDENCE_ITEMS, CASE_EVIDENCE_PACKAGE, startCaseEvidence } from "../../contract.ts";
@@ -50,6 +54,10 @@ export const evidenceOf = starter("slice-case-evidence", (w) => {
       norms: normsOf(w),
       obligations: obligationsOf(w),
       ties: tiesOf(w),
+      time: timeOf(w),
+      money: moneyOf(w),
+      dimensions: everyDimension(w),
+      bindingOf: bindingResolver(datasetsOf(w)),
       contribute: authority.contribute,
       position: authority.position,
       activeMember: authority.activeMember,
