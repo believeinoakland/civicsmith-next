@@ -54,7 +54,7 @@ import { type Answered, answersOwed, editionsUnquoted } from "./owed.ts";
 import { fromUtf8, utf8 } from "./platform.ts";
 import { isSession, owns, type State } from "./state.ts";
 import { PLACED, UNDER_WAY } from "./tables.ts";
-import { filingsStanding, type MayBe, NONE, Unsure } from "./unsure.ts";
+import { type MayBe, NONE, Unsure } from "./unsure.ts";
 import { accept, digestOf, fact, fieldFact, lengthOf, must, refuse, refuseWith, shows, type Told } from "./values.ts";
 
 /** Why an entry isn't prepared, or, of one signed already, isn't placed. */
@@ -159,8 +159,6 @@ export async function gather(
     answers = await answersOwed(state, ctx, edition, asked.answers);
     if (answers === null) return refuseWith("nothing_owed", [fact("edition", asked.edition)]);
   }
-  if (!signed && asked.place === "take_back" && (await isListedHere(state, ctx, subject.value.case, asked.entry)))
-    return refuseWith("entry_unknown", [fact("entry", asked.entry)]);
   const what = toPublish(asked);
   if (what === null) return accept({ asked, brings: null, answers });
   // Last, so that nothing else is waited for between this and the entry's being composed.
@@ -174,18 +172,6 @@ function isLacking(state: State, of: Id<"CASE">, entry: number): boolean {
   const { publicDocket } = state.given;
   if (docketEntryAt(publicDocket, of, entry).ok || putBackAt(publicDocket) === null) return false;
   return entriesLacking(publicDocket, of).runs.some(({ first, last }) => first <= entry && entry <= last);
-}
-/** Whether a copy put back lacks an entry, and a filing stands listed by it all the same: one that a row here names, or
- *  one that the call may see. Taken back, that filing wouldn't be owed again: the docket reads that from the entry
- *  itself. */
-async function isListedHere(state: State, ctx: CallContext, of: Id<"CASE">, entry: number): Promise<boolean> {
-  if (!isLacking(state, of, entry)) return false;
-  const [placed] = state.rows(sql`SELECT filing FROM ${PLACED} WHERE case_id = ${of} AND entry = ${entry}`);
-  if (placed?.filing != null) {
-    const named = filingFor(state.given.docket, state.given.whole(), String(placed.filing));
-    if (named.ok && "entry" in named.value.stands && named.value.stands.entry === entry) return true;
-  }
-  return (await filingsStanding(state, ctx, of)).has(entry);
 }
 
 // ---- the entry composed ----

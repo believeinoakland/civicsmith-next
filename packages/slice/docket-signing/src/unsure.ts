@@ -83,7 +83,7 @@ const NOTHING_STANDS: Standing = new Map();
 /** What a filing's entry was signed as, by how the filing stands. */
 const SIGNED_AS = { placed: "filing", received: "receipt", withdrawal_listed: "response_withdrawn" } as const;
 /** The entries by which filings of a case stand listed, by number, of those filings that the call may see. */
-export async function filingsStanding(state: State, ctx: CallContext, of: Id<"CASE">): Promise<Standing> {
+async function filingsStanding(state: State, ctx: CallContext, of: Id<"CASE">): Promise<Standing> {
   const standing = new Map<number, Named>();
   for (let after: string | null = null; ; ) {
     const asked = { case: of, stands: null, after, limit: DOCKET_PAGE_MAX };

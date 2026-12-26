@@ -543,7 +543,6 @@ export const Cases = casesObject({
 
       // An entry that the copy lacks is taken back by its number, within what was found.
       assert.deepEqual(await unprepared(w, back(9)), { code: "entry_unknown", tells: [["entry", 9]] });
-      assert.equal((await unprepared(w, back(8))).code, "entry_unknown", "a filing stands listed by it");
       assert.deepEqual(
         [(await prepared(w, back(4))).told.lacksTarget, (await prepared(w, back(1))).told.lacksTarget],
         [true, false],
@@ -557,13 +556,25 @@ export const Cases = casesObject({
         ],
       });
       await placed(w, back(7));
+      // The filing that stood listed by one is owed again, though the copy never had what listed it.
+      await placed(w, back(8));
       const left = [3, 5, 6];
       const then = await now();
       assert.deepEqual(then, {
         ...lacking,
         ...{ ada: [1, ...left], reyes: [1, ...left], "member's": [2, ...left] },
-        ...{ listed: left, named: [], edition: left },
+        ...{ listed: left, named: [], stands: [], edition: left },
       });
+
+      // So is one whose listing was taken back in public already, by an entry that is lacking too.
+      await w.done("bo", settleCaseNumbers, saying(second, 1, lastOfSecond));
+      await placed(w, { ...back(1), case: second });
+      const owedAgain = await w.done("bo", docketOwes, { case: second, after: null, limit: 50 });
+      assert.deepEqual(
+        owedAgain.items.flatMap((one) => (one.owes === "filing" ? [one.filing] : [])),
+        [again],
+      );
+      await placed(w, listing(again));
 
       // Each ends as what it is about is done, and the last once nothing before what is lacking stands.
       await placed(w, listing(listed));

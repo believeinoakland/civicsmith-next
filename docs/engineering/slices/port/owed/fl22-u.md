@@ -9,14 +9,12 @@ Also mended: an owner could say that nothing was lacking, or less than is, while
 ## Met
 
 - `slice/docket-signing`: flaw `nrbh5qnw7`, whole.
-
-## Owed by others
-
-- `slice/docket`: flaw `nq3q1vx5b` on `FilingStands`. A filing that stands listed by an entry which the copy lacks isn't owed again once an entry held here takes that one back, since `takenBackBy` is read from the entry itself. Until it is mended such a taking back is refused `entry_unknown` here where the owner may see the filing or a row names it, and goes through, the filing staying listed, where neither is so. `main` has the first half of it already: a filing whose listing was taken back by an entry that the copy lacks can't be listed again on that edition.
+- `slice/docket`: flaw `nq3q1vx5b` on `FilingStands`, whole. A filing listed by an entry that the copy lacks is owed again once an entry held here takes that one back: `takenBackBy` is asked of `slice/public-docket` by the number, no longer read from the entry taken back. `slice/docket-signing` refuses no such taking back any more.
 
 ## Must act
 
 - `slice/docket-signing` `Owed`, `docketOwes`, `EntryTold`, `prepareEntry`, `DocketOwesCode`, `DOCKET_SIGNING_ITEMS`, `ListingAsked`, `undisclosedOf`, `settleCaseNumbers`, `EntryMissingCode` -> none: `notAllNamed` is added beside `mayBeListedAs`, both are said of a newer edition too, `untold` has one code and the To-dos two more, and `EntryTold` has `lacksTarget`; there is a sixth kind of item, `docket_entry_missing` (`EntryMissingCode`), which whoever binds `DOCKET_SIGNING_ITEMS` binds with the rest; `edge/words` has the words of all here. `mayBeDisclosed`, which `slice/reevaluation` may read through `undisclosedOf`, means what it did, and is `true` of more in a copy put back that lacks an entry.
 - `slice/docket-signing` * -> none: comments alone.
 - `slice/public-docket` `EntryUnknown`, `EntryBody`, `NumbersStand` -> none: comments alone. An entry may now take back one that a copy put back lacks: a reader of that copy finds the number and no entry under it, as it finds a gap in the numbers already, and `slice/import-arrivals` judges such an entry as it did.
-- `slice/public-docket` * -> none: `EntriesLacking` and `entriesLacking` are new, for `slice/docket-signing` alone.
+- `slice/public-docket` * -> none: `EntriesLacking` and `entriesLacking` are new, for `slice/docket-signing` alone, and `takenBackBy`, for `slice/docket` alone.
+- `slice/docket` `FilingStands` -> none: `takenBackBy` keeps its shape and is now told of an entry that the copy lacks too; `slice/docket-signing`, which reads it, is changed here.

@@ -66,6 +66,7 @@ import {
   entryKeys as entryKeysImpl,
   entryTextOf as entryTextOfImpl,
   nextDocketEntry as nextDocketEntryImpl,
+  takenBackBy as takenBackByImpl,
 } from "./src/docket.ts";
 import {
   barsOver as barsOverImpl,
@@ -960,6 +961,14 @@ export const docketEntryAt: (
   of: Id<"CASE">,
   entry: number,
 ) => Outcome<PublishedEntry, CaseUnknown | EntryUnknown> = docketEntryAtImpl;
+
+/** Takes the handle and an entry, and returns the entry held here that takes it back, with its day, or `null` for none.
+ *  It answers of an entry that a copy put back lacks too, whose number the one that takes it back has. */
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+export const takenBackBy: (
+  docket: PublicDocket,
+  at: EntryRef,
+) => { readonly by: number; readonly date: EntryDay } | null = takenBackByImpl;
 
 /** Takes the handle, a case, a position and a limit, and returns a page of its public docket, oldest first, or refuses a case
  *  not published. An empty first page says that nothing is on it yet. */

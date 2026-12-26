@@ -75,11 +75,10 @@
 // disclosed something they take back by its number (`take_back`), and sign that anew. One that took an earlier entry
 // back is final and stays: they take that earlier one back here too, or, where none that stands here was taken back, put
 // the To-do away. Nothing here tells what most of the lacking are, so that whoever takes one back is told first that this
-// can't be told (`lacksTarget` of `EntryTold`). One can't be taken back that is known here to be final (`entry_final`),
-// nor one by which a filing stands listed that a row here names or the owner may see (`entry_unknown`), since
-// `slice/docket` reads that an entry was taken back from the entry itself: that filing would not be owed again. Where
-// that entry was taken back in public all the same, a member files the same once more, on another edition of the case,
-// and that is owed.
+// can't be told (`lacksTarget` of `EntryTold`). One can't be taken back that is known here to be final (`entry_final`).
+// A filing that stands listed by the one taken back is owed again where it was, one that the owner may not see too. Where
+// an entry that is lacking took that one back in public already, the owner takes it back here once more, by its number,
+// and the filing is owed again.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { ContactFinder, ContactPlace } from "@civicsmith/found-jurisdictions";
@@ -664,8 +663,7 @@ export type ContactTold = {
  *  - `final`: whether it can never be taken back, as a listing can and a withdrawal, a deletion and standing given
  *    cannot;
  *  - `lacksTarget`: whether it takes back an entry that a copy put back lacks, so that nothing here can tell that this
- *    one may be taken back, as none that is `final` may: the owner looks at it on the public docket first. A filing that
- *    stands listed by it and that they may not see stays so, and isn't owed again;
+ *    one may be taken back, as none that is `final` may: the owner looks at it on the public docket first;
  *  - `otherLimited`: whether it answers a conflict whose other side not every member may see, so that nothing of that
  *    side belongs in its words, which nothing here can judge;
  *  - `senderUntold`: whether it lists a response, or that one was received, of which it can't be told whether its
