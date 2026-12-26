@@ -4,3 +4,5 @@
 - small-c2.json (item 882) is ready: start once 888 and claude/sm-22-k are on main (on-main.sh watches both): tree-new.sh c2, start.py small-c2, Workflow.
 - nn1h913mj: a worker writes p19/nn1h913mj-design.md; then I send it to Arch. Nothing is built before its answer.
 - Unit X (small-x.json): waits for S and V finished; no pull request; tell Arch when it stands.
+- n3nxbtj6b (Arch 16:59): unit F = small-f, claude/sm-b2-f, started 17:05. Next free item: 885.
+- Arch 17:03: ntwvbw1v6 (ui/published) after P and F: small-n.json ready (check none), claude/sm-b2-n. 893 (W) merged.
