@@ -103,6 +103,7 @@ import type {
   ActionId,
   Actions,
   ActionUnknown,
+  Written as ActionWords,
   DemandKindUnlisted,
   NothingThere,
   PositionMalformed,
@@ -110,7 +111,6 @@ import type {
   TextMalformed,
   TooMany,
   Wording,
-  Written as ActionWords,
 } from "@civicsmith/slice-action";
 import type { ProposalUnknown } from "@civicsmith/slice-action-dates";
 import type { FrozenStrength } from "@civicsmith/slice-basis";
@@ -127,8 +127,8 @@ import type {
 } from "@civicsmith/slice-determinations";
 import type {
   BlankFilled,
-  FaceDisclosure,
   Exhibit,
+  FaceDisclosure,
   Filings,
   FilingsPage,
   TemplateNotOffered,
@@ -539,11 +539,12 @@ export declare const setTheoryAside: Op<
  *  member wrote in each for good (rule: whose words), leaving a tombstone. What a packet pins of others is theirs to
  *  remove, and a file handed out is out of reach.
  *
- *  While a litigation hold reaches the packet, by its action, an entry of it or its project, or that can't be told, the
- *  confidential ground waits, and the other three go on; for one of neither it waits while any hold stands in the team.
- *  What is named of several goes one by one, each in one commit, and every hold is asked before anything goes. What is
- *  gone already is passed over, so the act is repeated after an interruption. It asks for the member's password. Rung:
- *  terminal, and never undone. */
+ *  While a litigation hold reaches the packet, by its action, an entry of it or its project, or that can't be told,
+ *  the confidential ground waits, and the other three go on; for one of neither it waits while any hold stands in the
+ *  team. What is named of several goes one by one, each in one commit, and every hold is asked before anything goes.
+ *  What is gone already is passed over, so the act is repeated after an interruption. Its reason can't be cut later:
+ *  one that begins with a web address is `text_malformed`. It asks for the member's password. Rung: terminal, and
+ *  never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
