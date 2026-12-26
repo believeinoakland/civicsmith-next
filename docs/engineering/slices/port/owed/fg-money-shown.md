@@ -8,10 +8,6 @@
 - [`fg-money-contracts.md`](fg-money-contracts.md), "Owes", `claude/fg-money-shown`: whole. [`money.md`](../../splits/money.md), "Who uses it", `ui/subjects`, "For the rule".
 - [`fg-money.md`](fg-money.md) and [`fg-money-sums.md`](fg-money-sums.md), "Must act", `ui/subjects`: the notices `nemnw7nyv` and `nspvm8hev`.
 
-## Owed by others
-
-- `substrate/analysis` (`claude/fg-analysis`): a total of a trail's figures is a calculation of its own, and still takes no choice. The Calculation screen shows what it waits for once it answers that; no screen asks `summable`, whose answer would stand beside no sum. So the period and the standing are chosen on a contract's checks alone.
-
 ## For the canon
 
 - `nj9e72`, its last sentence is untrue with this and goes: "No screen yet offers the choice of a standing or a period for a sum of money, or asks whether two amounts are one payment." The checks on a contract offer the first two, and every page of figures asks the third. In its place, since `nszpfm` names other ways of combining: "A sum of money is only added up, and a choice for it is offered on the checks of a contract alone." The rest stays. `0vxfpt` and `1a76ee`: nothing here touches them.
