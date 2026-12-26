@@ -54,10 +54,19 @@ Export classes: every row is exported, marked with its project; the secret behin
 | the team's day, and the day by which something counts                                                                                   | `src/days.ts`                                                                                                                                                |
 | which kept facts a call may see                                                                                                         | `factsSeen` (`src/facts.ts`)                                                                                                                                 |
 | whose an escalation is                                                                                                                  | `whoseIs`, `withWhom` (`src/whole.ts`)                                                                                                                       |
+| what a To-do asks, whom, and since when                                                                                                 | `src/items.ts`, over `edgesOf`                                                                                                                               |
+| what was done to an escalation, in order                                                                                                | `actsDone` (`src/listing.ts`)                                                                                                                                |
+| what of it is public, how that is said in a case, and whether it moved                                                                  | `src/outward.ts`, over `EFFECTS` and `mayGoOut`                                                                                                              |
 
 **An act** goes through `actOn` (`src/acts.ts`): judged, read for what must be waited for, judged again in its transaction, written; `keepAct` is the only writer of an act and its words. One on a determination goes through `onBreach`. No act on a stage waits for anything: each reads the letters and dates anew in its transaction. An act's number comes from `last` and is never given twice, a purge or a copy put back notwithstanding, since the feed of removals reads on by it.
 
+**Whether the public record moved** (`escalationActs`) goes by three positions: the last act here, and the feeds of `slice/determinations` and `slice/action`. A determination on a held finding asks how its prepared case stands, which asks this in turn, so a project asked about again meanwhile can't be told of; nothing here goes by what that inner answer leads to.
+
 A row's `over_bundle` is the escalation, or for a decline to escalate the determination declined, so that the litigation hold is asked of that one and a purge of it clears the decline.
+
+## Tests
+
+`test/workers/world.ts` starts this package over the packages of actions (`family.ts`), which stand over `tools/world-actions`. Actions and letters are written through `slice/action-keeping`, as `slice/action` does. The platform ends 30 seconds that never yield, so a case waits with `breathe` between acts.
 
 ## Dependencies
 

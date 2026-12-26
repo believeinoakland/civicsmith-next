@@ -8,9 +8,14 @@ Written to its contract, by [`six-escalation-contracts.md`](six-escalation-contr
 - `slice/escalation`: "`ConsequencesNotAddressed`" of `p16-refusal-facts.md`: the fact `consequences`, a code of `slice/determinations`.
 - `slice/escalation`, the stages: `n8hfsx3v3`, `n962bj657`, `nw465shyz` (a reply waits until an evaluation names it; what was sent before its action was attached counts). "`StageNotProposed`" of `p16-refusal-facts.md`: a fact `lacks` for each thing lacking, and `stage` or `state` where one stands in the way.
 
+- `slice/escalation`, what is told: `n6gg5r8h0`, `nc47n2mad` (what is only planned, and what rests on a finding not yet published, is told in no case); `nkqygqs1w` (`pwvwan` is retired with this code).
+- `edge/words`: every act, item, refusal, code and fact of `slice/escalation`: the facts `stage`, `lacks` and `consequences` are new.
+- `slice/restore`'s test starts nothing for this package, which rebuilds no table, as with `slice/determinations`.
+
 ## Owed by others
 
-- `slice/action-dates`: `courseOf`, written on `claude/w14-action-dates` and not on `main`. Until then the cases that attach an action run over a stand-in (`test/stand-in.ts`, `test/workers/stand-in/action-dates.ts`, `datesOf` in `test/workers/world.ts`, `esbuild` in the `devDependencies`), which goes with it.
+- `app/plane`: the start of `slice/litigation-holds` and of `slice/action-dates`, whose handle this package's start takes; theirs waits for `slice/case-preparation`. Until then this package isn't started, and `test/names.test.ts` there says so. What the root gives of it stands ready: `src/escalating.ts`, and its feed in `src/holds.ts`. Left are the start itself, right after the dates, and its package and readings in `src/own.ts`; no rebuild, and no name in `RESTING`.
+- `slice/action-dates`: `n3kma7qzs`, a flaw of `outwardActs`, whose `movedAfter` can ask itself without end once a prepared case, a determination on a finding of it and an action on that determination stand together. It blocks the start above, and nothing here.
 - `substrate/organisations`: `SeededOffice` doesn't say how `rule.entry` is written, and what the profile says of an office is found by it (`src/offices.ts`): `nrwqxkb0h`. It blocks nothing.
 
 ## Decided
@@ -33,7 +38,13 @@ Written to its contract, by [`six-escalation-contracts.md`](six-escalation-contr
 - A line that stood for an attached action is shown though it was withdrawn since, and is kept from whoever may not see it, by `readLine`, which must be waited for: so an escalation's page shows one moment but for its exit and that sight.
 - Of a decline of which the call sees no fact that still meets the edge, the page shows nothing; the history has it.
 - With no zone told by the profiles, an edge has no `since` and a line can't be placed on the day.
+- In a case's record of actions each act is one fixed sentence with the office's label, written here and not in `edge/words`, since it stands in the document as it is signed. An action attached is said to be made part of the escalation on the day it was attached. *Tradeoff:* where it was sent only later, the record gives the earlier day for the attaching and the later one for the letter.
+- What a determination rested on before a member looked at it again is kept nowhere. So a look beside its making or its replacing, or a second look, between two readings of the public record is taken as a move. *Tradeoff:* a held check may be void where nothing public changed; otherwise one could stand over a breach that was public, hidden and public again.
+- A project asked about while it is being answered can't be told of (`null`), and nothing goes by that inner answer. Otherwise a held case and this would ask each other without end.
+- A To-do names the office and not the stages by name, since a value of an item is said as it is: the screen has the stages as codes. *Tradeoff:* until a screen shows them, the member opens the escalation to see which stage it is.
+- A To-do is another once a member has answered a stage, so what they did with the last one doesn't hold for it; a further reply before any answer joins the same one. Where a date that passed met the stage, no moment is given for when it was raised, since nothing records it; the day is given.
+- The project of the action that met a stage: of several, taking part in one of them is enough to be asked.
 
 ## Must act
 
-- `slice/escalation` * -> none: what is bound stands as its contract had it, and `slice/plans`, which alone uses it, is a contract alone.
+- `slice/escalation` * -> none: what is bound stands as its contract had it. `slice/plans`, which uses it, is a contract alone; `app/plane` and `edge/words` are in step.
