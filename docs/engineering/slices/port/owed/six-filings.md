@@ -7,8 +7,12 @@
 - `slice/filings`: the starter templates read from the profile, with the purposes and blanks the contract names, and the label on what is made from one (OWED.md, starter-templates; items 443 and 466); `n0eydwcsg`: a team's template keeps the purpose of what it was made from, and is offered for that alone.
 - `slice/filings`: of the design, F3, F5, F6 and F11: what is withheld is told by comparing what is so with what the call sees; `nycr84pmv`, by `disclosuresFor`, which discloses what each finding cited does; `npkrne1nr`, by `not_for_all`; the bar and the stake of a stamp (C9, C10); one judge of `TextPrepareRefused`.
 - `slice/filings`: of the design, F8, F12, T3 and the pointings of T7; `nd769mwqm`, by `TextCite.withheld`; `n4n4mt5xs`, by `resolved.covers`: a reason that came after a sentence was resolved waits for the member. `src/phrasings.ts` is used as it is, and measured on nothing.
+- `slice/filings`: of the design, F7, T1, T2, T4, T8 and its section 4; `nn26qb5gn`, by `sentNow`: a text is sent while the entry of its last sending stands; `n4n4mt5xs`, by `TextSeen`; `nt6ptzn01`, by `text_withheld`; `nb42zqkk4`, by `Approval.gone`. `workNamed` of `slice/import` and the project's stake are read in the transaction that makes the file (`six-owed-import.md`, `six-names-2.md`).
+- `edge/words`: the acts, the item and the facts of `slice/filings`, with `language_unread`; and the words of four codes mended, which said otherwise than the canon: `advice` (`a99j6g`), `may_be_quoted` (`1qqb0q`), `thanks_name_staff` (`qnq3rg`), `written_elsewhere`.
 
 ## Owed by others
+
+- `app/plane`: the start of `slice/filings`, which takes the handles of `slice/litigation-holds` and `slice/action-dates`; neither is started there yet, since the first waits for `slice/case-preparation`. Ready and called by nothing: `src/filings.ts`, and the feed in `src/holds.ts`.
 
 - `found/jurisdictions` `needsLawyerReview` (flaw `nw709wcjr`): its comment is to say the rest of what a template of a view holds, which `src/starters.ts` of `slice/filings` reads.
 
@@ -67,8 +71,25 @@
 - `slice/filings`, contract: `PointedOut.by` of a proposal says whether it is the assistant's (`machine`), since the comment promises that it is labeled so, and an opaque id can't tell (`0xnnfv`).
 - `tools/world-stances`: `beneathArrivalsOf` gives what `slice/import-arrivals` is started with, so that a test can bring in another team's case and accept it.
 - `tools/workers-test`: `workersSuite` takes `instead`, a module that stands in for a package whose contract still declares what it has no code for.
+- `slice/filings`: a page gives a text's words with the blanks standing in them, and each value beside them (`blanks`), since a member revises those; its sentences are read filled, and only the approved file has the words whole.
+- `slice/filings`: what a member fills in that is letter for letter what the version before had, or what the record gives, keeps where that came from, so that it goes with the words it holds. What they don't state is read from the record anew, and a value of their own goes. *Tradeoff:* a page has to give back what the member filled.
+- `slice/filings`: a value given for a blank that doesn't stand in the words is left out.
+- `slice/filings`: a blank left open that the record could fill by now reads `yours_to_fill`: a next version fills it.
+- `slice/filings`: a text begun from a template that itself began as a machine's draft carries that mark.
+- `slice/filings`: that a text is sent is told before that it moved, and that it moved before anything else that refuses.
+- `slice/filings`: a date by which an answer is asked is printed while it is `pending` and has a day; a passed, met or waived one is left out, and refuses where the text must name one.
+- `slice/filings`: an action's stake whose words were expunged is still printed as a line, with none.
+- `slice/filings`: `unsent` lists a text whose latest version has a standing approval, as the To-do is raised, and not one of which an earlier version alone was approved.
+- `slice/filings`: an approved file is `withheld` from a colleague who may not see something the action rested on as it was approved, or rests on now, that a sentence cites, or that an exhibit is a piece of. *Tradeoff:* one who sees all the file prints may still be kept from it by what the action took up since.
+- `slice/filings`: the document sent is compared by its letters, digits and marks, in one composed form, with what a machine read in a picture left out; a document too long to be read at once is `undetermined`.
+- `slice/filings`: a partner signs one wording once: a second signature of the same is `too_many`. A signature is taken after the text was sent too.
+- `slice/filings`: the notice of a hold is a canonical text of a format of its own, `civicsmith-hold-notice/1`, with its words, language and draft's mark.
+- `slice/filings`: the To-do of an approved text says neither the text's nor the action's name in its sentence, since an action's name may have been expunged; it names both as what it is about and rests on.
+- `tools/workers-test`: the option `instead` stays, for `slice/network` and `slice/standing-acts`.
+- `slice/restore`: the list of packages in its tests' world is left as it is: none of the packages beneath this one is in it, and it takes none that has tables made again from others.
 
 ## Must act
 
 - `slice/filings` `PointedOut` -> none: `edge/words` binds its codes, which are the same; whoever shows a proposal's reason reads `machine` beside it.
 - `slice/filings` * -> none: what is bound stands as its contract had it, and `slice/plans` and `slice/counsel-packets`, contracts alone, take its handle and types.
+- `slice/filings` `UnsentCode` -> none: `edge/words` has its sentences, and no value comes with either code.

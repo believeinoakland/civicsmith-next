@@ -1,6 +1,6 @@
 # `slice/filings`
 
-The contract is `contract.ts`; it is this package's only export. An item that is still declared there, and not bound, has no code yet. Why each choice was made is in `docs/engineering/slices/port/owed/six-filings-contracts.md` and `six-filings.md` beside it, and why `slice/counsel-packets` is a package of its own in `docs/engineering/slices/splits/filings.md`.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made is in `docs/engineering/slices/port/owed/six-filings-contracts.md` and `six-filings.md` beside it, and why `slice/counsel-packets` is a package of its own in `docs/engineering/slices/splits/filings.md`.
 
 **It stands past the size at which a package is cut again** (90,000 bytes, bound to its code; some 1,900 over, which was let stand). Nothing is added to `contract.ts` without as much taken out, or a cut first.
 
@@ -74,6 +74,12 @@ Export classes: texts, approvals, templates, reviews and signatories are exporte
 | Whether a call may see what a sentence cites                                                                                                                         | `citeSeen` (`src/rests.ts`)                                                                                                                            |
 | Whether what a member says of a sentence may be kept                                                                                                                 | `marksJudged`, and `citesStand` in the transaction (`src/sentences.ts`)                                                                                |
 | How a version's sentences read                                                                                                                                       | `sentencesRead`, at once, and `sentencesShown` with the check (`src/sentences.ts`)                                                                     |
+| How a version read to a call | `seenNow` (`src/outgoing.ts`), digested with a secret; an act that takes one asks `asRead` (`src/prepare.ts`), before it waits and in its transaction |
+| What is printed with a text, and its exhibits | `printedWith` (`src/lines.ts`), for the page, the judge and the file alike |
+| What refuses an approval | `judge` (`src/approving.ts`), at once, over how the sentences were found (`checkedNow`), which is asked again where the basis moved meanwhile |
+| Whether a call may see an approved file | `fileSeen` (`src/outgoing.ts`), whole or not at all |
+| Whether a project's stake can be read | `stakeDeclared` (`src/disclosures.ts`) |
+| Who is reminded of an approval | `reminded` (`src/items.ts`) |
 | Whether a text can be revised or looked through                                                                                                                      | `closedNow`, over `sentNow` (`src/standing.ts`)                                                                                                        |
 | What a finding cited is now                                                                                                                                          | its pin, by `findingStands`: no copy of the finding is kept                                                                                            |
 | What each slot was drawn from: words of an action, a publisher, a document                                                                                           | `drawn`, written by `derive` alone (`src/derive.ts`)                                                                                                   |
@@ -94,6 +100,8 @@ Export classes: texts, approvals, templates, reviews and signatories are exporte
 A version keeps its own copy of what filled its blanks, a value the record gave with the acts of the action whose words it holds, so what one version says goes with that version's act and leaves the next one's. A text's bundle holds the latest version's words as filled, since a search reads the bundle alone; so whoever expunges any of them writes it anew and has the versions before it removed.
 
 A proposal keeps each sentence by its key, never its words, so that a version that is expunged leaves none of them in one.
+
+A version is judged before its transaction and once more within it (`src/prepare.ts`): what fills its blanks, its template, its date and its cites must read there as they were judged, or it is judged again from the start. An approval does the same with the basis its sentences were checked on.
 
 A write goes in this order, in the transaction that judged: its act (`Writing`), the words it gives, its rows, `derive`, then the bundle. The bundle comes first where a text or a template is made, since the record gives the id.
 
