@@ -32,12 +32,14 @@ import type { AboutHeld } from "./values.ts";
 /** Where words stand: the act that wrote them, and which of its slots. It is what every table holds of a text. */
 export type WordsAt = { readonly act: C.PlanActId; readonly slot: string };
 
-/** Something a call must see to be given what turned on it. */
+/** Something a call must see to be given what turned on it. `findings` are all that a determination rests on, by its id:
+ *  seen by a call from which nothing of it is withheld, as how well it is borne out is told to no other. */
 export type Named = {
   readonly kind:
     | "matter"
     | "question"
     | "determination"
+    | "findings"
     | "reply"
     | "action"
     | "norm"

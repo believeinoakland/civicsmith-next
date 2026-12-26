@@ -120,6 +120,7 @@ export class Eyes {
     }
     if (kind === "question") return this.question(id) !== null;
     if (kind === "determination") return this.determination(id) !== null;
+    if (kind === "findings") return this.determination(id)?.withheld === false;
     if (kind === "reply") return this.entry(id) !== null;
     if (kind === "action") return this.action(id) !== null;
     return this.seesHeld(id);
@@ -186,14 +187,17 @@ export function seesMark(rows: PlanRows, eyes: Eyes, mark: MarkHeld): boolean {
   const reply = eyes.entry(mark.reply);
   return reply?.stands === true && mark.turnedOn.every((named) => eyes.sees(named, rows));
 }
-/** The marks that stand, as the call is given them, and the only ones an act of the caller's settles. Routes stand
- *  only of the latest reply that has any, among those the call is given, a settled one too. */
-// canon:89dx9s — The machine's own writes are three mechanical marks that decide nothing
-export function marksStanding(rows: PlanRows, eyes: Eyes): readonly MarkHeld[] {
+/** The marks that stand, as the call is given them, or would had none been settled. Routes stand only of the latest reply
+ *  that has any, among those the call is given, a settled one too. */
+export function marksGiven(rows: PlanRows, eyes: Eyes): readonly MarkHeld[] {
   const given = rows.marks.filter((mark) => seesMark(rows, eyes, mark));
   const routes = given.filter(({ marks }) => marks === "next_routes").at(-1);
-  return given.filter((mark) => mark.settled === null && (mark.marks !== "next_routes" || mark === routes));
+  return given.filter((mark) => mark.marks !== "next_routes" || mark === routes);
 }
+/** The marks that stand, as the call is given them, and the only ones an act of the caller's settles. */
+// canon:89dx9s — The machine's own writes are three mechanical marks that decide nothing
+export const marksStanding = (rows: PlanRows, eyes: Eyes): readonly MarkHeld[] =>
+  marksGiven(rows, eyes).filter(({ settled }) => settled === null);
 
 /** Whether a call may be told of an act at all. One on a matter it doesn't see is left out whole, and so is a mark it is
  *  not given, the judgment of a phase that a cure it doesn't see started, and the expunging of an act it is not told

@@ -3,14 +3,15 @@
 import { due, parseEdtf, setBy } from "@civicsmith/found-civil-time";
 import { compareInstants, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
-import { type ClockHeld, courseOf } from "@civicsmith/slice-action-dates";
+import { type ClockHeld, courseOf, takeReminder } from "@civicsmith/slice-action-dates";
 import { type DueAsk, type DueDate, dueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
 import type { DateHeld, Named, OptionHeld, PlanRows, StatesHeld } from "./rows.ts";
-import { type Door, doorOf, type Eyes, inSession, Withheld } from "./sight.ts";
+import { type Door, doorOf, type Eyes, inSession, Withheld, wholeDoor } from "./sight.ts";
 import { judgeAhead, runIn, type State } from "./state.ts";
 import { OPTION_VERSION, REMINDER } from "./tables.ts";
 import { accept, isObject, naming, refuse, telling } from "./values.ts";
@@ -158,6 +159,25 @@ export function reminderOf(state: State, option: string, date: string, member: A
 export const dropReminder = (tx: Transaction, option: string, date: string, member: Actor): void =>
   void runIn(tx, sql`DELETE FROM ${REMINDER} WHERE option = ${option} AND date = ${date} AND member = ${member}`);
 
+/** Moves the reminders kept here of a plan's options to the clock of the action each started, where the date stands there
+ *  too: each is taken there and dropped here in one commit. One that isn't taken stays. */
+// canon:xenz0n — One date gives one reminder
+export function moveReminders(tx: Transaction, state: State, plan: string): void {
+  const door = wholeDoor(state, plan);
+  if (door === null) return;
+  for (const row of state.rows(sql`SELECT option, date, member, on_day FROM ${REMINDER} WHERE plan = ${plan}`)) {
+    const option = door.rows.option(String(row.option));
+    const date = option?.states.dates.find((one) => one.date === row.date);
+    if (option === null || date === undefined) continue;
+    const { due: now, clock } = dateNow(door, option, date);
+    const day = certainDay(now);
+    if (clock === null || day === null) continue;
+    const member = row.member as Actor;
+    const asked = { action: clock.action, due: day, member, on: String(row.on_day) };
+    if (takeReminder(state.given.dates, tx, asked) !== null) dropReminder(tx, option.option, date.date, member);
+  }
+}
+
 /** A date of an option by its key, as the option is written now; or, where it has it no longer, by its last words. */
 function dateOf(
   rows: PlanRows,
@@ -222,7 +242,7 @@ export async function remindRun(
     const door = doorOf(state, ctx, plan);
     return door?.reads === "sees" ? door : null;
   };
-  return state.transact(ctx, (tx): Awaited<ReturnType<typeof remindRun>> => {
+  const done = state.transact(ctx, (tx): Awaited<ReturnType<typeof remindRun>> => {
     const door = read();
     if (door === null) return refuse("plan_unknown");
     const option = door.rows.option(id);
@@ -236,4 +256,7 @@ export async function remindRun(
     }
     return accept({ date: dateShown(read() ?? door, option, held.date, new Withheld()) });
   });
+  // One of an option started is looked at each day, since its date may come to stand on the action's clock.
+  if (done.ok && on !== null) await arm(state.given.scheduler);
+  return done;
 }

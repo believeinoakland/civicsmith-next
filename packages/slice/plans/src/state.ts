@@ -12,7 +12,8 @@
 // | a day of the plan's own | the contract's rule "the plan's own days", as data in the part that tells of them |
 // | an item of preparation: wanted, done, dropped, each to any | `PREPARATION_STANDS`, below |
 // | a mark: stands, settled, gone with its reply | `marksStanding` of `sight.ts`; what settles it, `SETTLED_BY` below |
-// | a reminder: set, answered, moved to the action's clock, ended | the row of `reminder`, by `remindOf` and `dropReminder` of `option-dates.ts` |
+// | a reply gone through; the daily round | the head of `consumer.ts` |
+// | a reminder: set, answered, moved to the action's clock, ended | the row of `reminder`, by `remindOf`, `moveReminders` and `dropReminder` of `option-dates.ts` |
 // | words: written, expunged | `words.ts` |
 //
 // | Fact | The one place that answers it |
@@ -27,11 +28,14 @@
 // | F7 which day of the plan's own is due, and who is told | the part that tells of them |
 // | F8 when an option's date is due, and is it one on the action's clock | `dateNow` of `option-dates.ts` |
 // | what an option may state | `judgeStates` of `options.ts`, for a member's act, for `judgeOption` and for `adoptInto` |
-// | how an option stood when written, for the consumer | `datesCompared`, `mattersCompared` and `supportCompared` of `compared.ts` |
-// | F9 which plans a reply reaches | `plansReached` |
+// | how an option stands, compared with how it stood | `comparedOf` of `compared.ts` |
+// | F9 which plans a reply reaches | `plansReached` of `reached.ts` |
 // | F11 what would refuse starting an option | `judgeStart` of `starting.ts` |
 // | F12 whose words, and are they gone | `Words` of `words.ts` |
 // | F14 which marks stand, for this reader | `marksStanding` of `sight.ts` |
+// | what changed after a reply, and what that turned on | `markPlan` of `marks.ts` |
+// | what the consumer is to do, and when | the table at the head of `consumer.ts` |
+// | were the promises that a matter rests on kept, and since when | `askPromises` of `promises.ts`, noted in `promises_met` |
 // | F15 what a member was shown | `seenOf` of `seen.ts` |
 // | a plan's state | `PlanRows.state` of `rows.ts`, by the act `plan.moved` names; the record is told of each move in the same commit (`move` of `surface.ts`), and nothing here asks it |
 // | who did a thing, and when | the row of `act` |
@@ -144,6 +148,10 @@ export class State {
 
   instant(): Instant {
     return instantAt(this.given.clock.now(), "millisecond");
+  }
+  /** The present to the second, as those beneath take an instant to answer as of. */
+  asOf(): Instant {
+    return instantAt(this.given.clock.now(), "second");
   }
   year(): number {
     return new Date(this.given.clock.now()).getUTCFullYear();

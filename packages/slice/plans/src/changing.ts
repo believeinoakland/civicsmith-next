@@ -62,7 +62,7 @@ export async function planAfter(state: State, ctx: CallContext, plan: string): P
 const focusOf = ({ project }: Pick<PlanRows, "project">): string => project ?? "";
 /** Takes a matter's key for a plan, or refuses: another plan of the project has the matter, or this one has it. */
 // canon:7px9v2 — Details of the action plan from its draft design: dispositions, one active plan per focus, two kinds of time, branches, flags
-function takeKey(
+export function takeKey(
   { tx, state }: Pick<Working, "tx" | "state">,
   rows: Pick<PlanRows, "plan" | "project">,
   matter: string,

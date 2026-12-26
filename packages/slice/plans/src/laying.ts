@@ -241,7 +241,7 @@ async function prepareLayout(state: State, door: Door, id: string | null, given:
     return { starts: starts ?? ({ on: "start" } as const), from: state.today() };
   });
   const occurrences = new Set<string>();
-  const asOf = `${state.instant().slice(0, 19)}Z`;
+  const asOf = state.asOf();
   const named = phases.map(async ({ starts }) => {
     if (starts?.on !== "occurrence" || starts.occurrence === null) return;
     const { obligation, occurrence } = starts;
@@ -358,6 +358,8 @@ export async function asideRun(
 ): Promise<Judged<Shown, "text_malformed" | C.ScenarioUnknown | C.AsideNotSo | Exclude<DoorRefused, C.PlanMoved>>> {
   const done = await actAdding<true, "text_malformed" | C.ScenarioUnknown | C.AsideNotSo>(state, ctx, {
     plan,
+    // One restored in a copy put back was never compared there.
+    ...(aside ? {} : { arms: true as const }),
     write: (working) => {
       const { tx, rows } = working;
       const held = scenarioOf(working, id);

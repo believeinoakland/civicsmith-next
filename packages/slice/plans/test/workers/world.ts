@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { AUTHORITY_PACKAGE, projectMarks } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { provideOp } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
 import type { ActionId } from "@civicsmith/slice-action";
 import { ENTITIES_PACKAGE, registerEntityRows } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
@@ -33,11 +32,11 @@ import {
   startPlans,
   writeOption,
 } from "../../contract.ts";
+import { actOn, type Working } from "../../src/acting.ts";
+import { settleReviewed } from "../../src/marks.ts";
 import { planShown } from "../../src/shown.ts";
 import { doorOf } from "../../src/sight.ts";
-import { runIn, State } from "../../src/state.ts";
-import { MARK } from "../../src/tables.ts";
-import { beginAct } from "../../src/words.ts";
+import { State } from "../../src/state.ts";
 import { breathe } from "./deeds.ts";
 import { absent, actionsOf, datesOf, escalationsOf, filingsOf, holdsOf } from "./family.ts";
 
@@ -218,24 +217,17 @@ export async function started(
   await breathe();
   return (await w.done("ann", startOption, await starting(w, plan, id, to, says))).action;
 }
-/** A mark on an option after a reply, as the consumer puts one. It stands in for the consumer. */
-export async function marked(w: World, plan: string, id: string, reply: string): Promise<void> {
-  const state = State.of(plansOf(w));
-  value(
-    state.transact(null, (tx) => {
-      const said = { reply, marks: "date_changed", which: id } as const;
-      const act = beginAct(tx, state, plan as PlanId, null, state.instant()).done("marked", {
-        on: id,
-        said,
-        why: null,
-      });
-      runIn(
-        tx,
-        sql`INSERT INTO ${MARK} (plan, reply, marks, which, act, turned_on) VALUES (${plan}, ${reply}, 'date_changed', ${id}, ${act}, '[]')`,
-      );
-      return { ok: true as const, value: true };
-    }),
-  );
+/** A member looks the plan over as they read it, or as it read before. It stands in for `recordReview` as far as that
+ *  settles marks, until that op has its code. */
+export async function reviews(w: World, plan: string, over: string | null = null, who: Who = "ann"): Promise<void> {
+  const seen = over ?? (await reads(w, plan, who)).seen;
+  const write = ({ tx, door, stillSo, begin }: Working) => {
+    const act = begin();
+    const review = act.done("reviewed", { on: null, said: {}, why: act.write("decided", words("We go on.")) });
+    if (stillSo) settleReviewed(tx, door, review);
+    return { ok: true as const, value: true };
+  };
+  value(await actOn(State.of(plansOf(w)), await w.as(who), { plan, seen, overStale: true, write }));
 }
 
 // ---- scenarios ----

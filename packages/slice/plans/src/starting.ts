@@ -142,6 +142,8 @@ export async function startRun(
 > {
   const done = await actOn<ActionId, StartCode>(state, ctx, {
     ...{ plan, seen },
+    // From now on a reminder kept of it is looked at each day.
+    arms: true,
     write: (working) => {
       const { tx, rows, door } = working;
       const option = optionOf(working, id);

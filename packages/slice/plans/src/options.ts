@@ -330,6 +330,8 @@ export async function decideRun(
   const each = [...new Set(ids)];
   const done = await actOn<true, DecideRefused>(state, ctx, {
     ...{ plan, seen },
+    // A reminder of an option already started is looked at each day.
+    ...(remind.length > 0 ? { arms: true as const } : {}),
     write: (working) => {
       const { tx, door } = working;
       const chosen: OptionHeld[] = [];

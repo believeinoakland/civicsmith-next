@@ -5,6 +5,7 @@ import { call } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { checksOf } from "./checks.ts";
+import { plansMarks } from "./marks.ts";
 import { matterShown } from "./matters.ts";
 import { optionShown } from "./option-shown.ts";
 import { scenarioShown } from "./scenario-shown.ts";
@@ -78,6 +79,7 @@ export async function planShown(door: Door): Promise<C.PlanShown> {
     Promise.all(rows.scenarios.map((scenario) => scenarioShown(door, scenario, withheld))),
     kindsOfWork(door, withheld),
   ]);
+  const marks = plansMarks(door, withheld);
   const checks = await checksOf(door, withheld.is);
   return {
     ...headOf(door, withheld.is),
@@ -86,7 +88,7 @@ export async function planShown(door: Door): Promise<C.PlanShown> {
     options,
     scenarios,
     checks,
-    marks: [],
+    marks,
     paused: pausedShown(door),
     rhythm: rhythmShown(door),
     closing: null,

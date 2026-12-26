@@ -8,7 +8,7 @@ import { groundOf, infractionOf, liveOf } from "./matters.ts";
 import { dateNow } from "./option-dates.ts";
 import { serving } from "./option-shown.ts";
 import { standing, type Waited } from "./phases.ts";
-import { type OptionHeld, phaseNamed, type ScenarioHeld } from "./rows.ts";
+import { type DateHeld, type OptionHeld, phaseNamed, type ScenarioHeld } from "./rows.ts";
 import { type Door, wholeDoor } from "./sight.ts";
 import { runIn, type State } from "./state.ts";
 import { BASELINE } from "./tables.ts";
@@ -17,27 +17,33 @@ import { matterKey } from "./values.ts";
 /** What is compared of an option, each under its own row: when its dates are due; how its matters stand; and how well
  *  each is borne out, which must be waited for and so stands apart. */
 export type ComparedOfOption = "dates" | "matters" | "support";
+/** Each part of what is compared, a date by its key or a matter by its id, with its digest, by which it is told which of
+ *  them changed. */
+export type Parts = Readonly<Record<string, string>>;
 const digest = (of: unknown): string => sha256(JSON.stringify(of));
+/** The parts that are not as they were, those gone and those come among them. */
+export const changedOf = (was: Parts, is: Parts): readonly string[] =>
+  [...new Set([...Object.keys(was), ...Object.keys(is)])].filter((part) => was[part] !== is[part]);
 
-/** Each date by its key, with the days it may fall on or why it can't be told. */
-export const datesCompared = (door: Door, option: OptionHeld): string =>
-  digest(
-    option.states.dates.map((date) => {
-      const { due } = dateNow(door, option, date);
-      if (due === null) return [date.date, null];
-      if ("nothingOwed" in due) return [date.date, due.nothingOwed];
-      if (!("due" in due)) return [date.date, "undetermined" in due ? due.code : due.refused];
-      return [date.date, "candidates" in due.due ? due.due.candidates : [due.due]];
-    }),
-  );
+/** The days a date may fall on, or why it can't be told. */
+function daysCompared(door: Door, option: OptionHeld, date: DateHeld): unknown {
+  const { due } = dateNow(door, option, date);
+  if (due === null) return null;
+  if ("nothingOwed" in due) return due.nothingOwed;
+  if (!("due" in due)) return "undetermined" in due ? due.code : due.refused;
+  return "candidates" in due.due ? due.due.candidates : [due.due];
+}
+/** Each date, by its key. */
+export const datesCompared = (door: Door, option: OptionHeld): Parts =>
+  Object.fromEntries(option.states.dates.map((date) => [date.date, digest(daysCompared(door, option, date))]));
 /** Each matter it serves: which it is, whether it is one to plan for, what its determination says now, and whether it may
  *  be an infraction. */
-export const mattersCompared = (door: Door, { states }: OptionHeld): string =>
-  digest(
+export const mattersCompared = (door: Door, { states }: OptionHeld): Parts =>
+  Object.fromEntries(
     serving(door, states.serves).seen.map((matter) => {
       const { about } = matter;
       const outcome = "question" in about ? null : (door.eyes.outcome(about)?.outcome ?? null);
-      return [matter.matter, matterKey(about), liveOf(door, matter), outcome, infractionOf(door, matter)];
+      return [matter.matter, digest([matterKey(about), liveOf(door, matter), outcome, infractionOf(door, matter)])];
     }),
   );
 
@@ -53,19 +59,49 @@ export async function supportsOf(state: State, plan: string): Promise<Supports> 
   );
 }
 /** How well each matter it serves is borne out, or `null` where one of them isn't among those worked out. */
-export function supportCompared(door: Door, { states }: OptionHeld, supports: Supports): string | null {
-  const its = serving(door, states.serves).seen.map(({ matter }) => [matter, supports.get(matter) ?? null] as const);
-  return its.some(([, support]) => support === null) ? null : digest(its);
+export function supportCompared(door: Door, { states }: OptionHeld, supports: Supports): Parts | null {
+  const its = serving(door, states.serves).seen.map(({ matter }) => [matter, supports.get(matter)] as const);
+  return its.some(([, support]) => support === undefined)
+    ? null
+    : Object.fromEntries(its.map(([matter, support]) => [matter, digest(support)]));
 }
+/** All that is compared of an option, `null` for what was not worked out. */
+export const comparedOf = (
+  door: Door,
+  option: OptionHeld,
+  supports: Supports,
+): Readonly<Record<ComparedOfOption, Parts | null>> => ({
+  dates: datesCompared(door, option),
+  matters: mattersCompared(door, option),
+  support: supportCompared(door, option, supports),
+});
 
 /** Keeps what was compared of an option or a phase, or that it was not worked out yet. */
-export function keepCompared(tx: Transaction, plan: string, compares: string, which: string, is: string | null): void {
+export function keepCompared(
+  tx: Transaction,
+  plan: string,
+  compares: string,
+  which: string,
+  is: Parts | string | null,
+): void {
   runIn(tx, sql`DELETE FROM ${BASELINE} WHERE plan = ${plan} AND compares = ${compares} AND which = ${which}`);
   if (is !== null)
     runIn(
       tx,
-      sql`INSERT INTO ${BASELINE} (plan, compares, which, digest) VALUES (${plan}, ${compares}, ${which}, ${is})`,
+      sql`INSERT INTO ${BASELINE} (plan, compares, which, digest) VALUES (${plan}, ${compares}, ${which}, ${JSON.stringify(is)})`,
     );
+}
+/** What was last compared of an option or a phase, or `null` where it was not worked out yet. */
+export function keptOf<T extends Parts | string>(
+  state: State,
+  plan: string,
+  compares: string,
+  which: string,
+): T | null {
+  const [row] = state.rows(
+    sql`SELECT digest FROM ${BASELINE} WHERE plan = ${plan} AND compares = ${compares} AND which = ${which}`,
+  );
+  return row === undefined ? null : (JSON.parse(String(row.digest)) as T);
 }
 /** Keeps how an option stands as it is written. Its support is left out where nobody could wait for it: an
  *  option without that row is work for the consumer, which notes it at once and marks nothing. */
@@ -73,12 +109,8 @@ export function noteOption(tx: Transaction, state: State, plan: string, option: 
   const door = wholeDoor(state, plan);
   const held = door?.rows.option(option) ?? null;
   if (door === null || held === null) throw new TypeError("plans: an option just written is not held");
-  const kept: Readonly<Record<ComparedOfOption, string | null>> = {
-    dates: datesCompared(door, held),
-    matters: mattersCompared(door, held),
-    support: supportCompared(door, held, supports),
-  };
-  for (const [compares, is] of Object.entries(kept)) keepCompared(tx, plan, compares, option, is);
+  for (const [compares, is] of Object.entries(comparedOf(door, held, supports)))
+    keepCompared(tx, plan, compares, option, is);
 }
 
 /** What is compared of a phase, under its own name (`phaseNamed`): whether it has started, and never since when. */

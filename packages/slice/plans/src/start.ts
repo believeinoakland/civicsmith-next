@@ -2,8 +2,10 @@
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
 import { registerFocusReader, registerRowKind } from "@civicsmith/kernel-record";
+import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
 import { changeRun, openRun } from "./changing.ts";
+import { plansConsumer } from "./consumer.ts";
 import * as D from "./declare.ts";
 import { expungeRun } from "./expunge.ts";
 import { asideRun, judgeRun, layRun } from "./laying.ts";
@@ -42,6 +44,7 @@ export const startPlans: typeof C.startPlans = (start) => {
             }),
         ] as const,
     ),
+    ["kernel/scheduler", () => registerConsumer(start.scheduler, plansConsumer(state))],
   ];
   for (const [name, register] of registrations) {
     const done = register();

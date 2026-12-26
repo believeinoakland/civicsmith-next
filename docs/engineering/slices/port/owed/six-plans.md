@@ -1,6 +1,6 @@
 # `six-plans`: the code of `slice/plans`
 
-Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-contracts.md). Parts 1 to 4 of 6 stand: the spine; matters, and a plan opened and changed; options; scenarios.
+Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-contracts.md). Parts 1 to 5 of 6 stand: the spine; matters, and a plan opened and changed; options; scenarios; what a reply changes.
 
 ## Met
 
@@ -15,6 +15,8 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - `slice/plans`: `nvj42kkrp`: `checksOf`, the requirement superseded among them; one that names none is refused as the option is written.
 - `slice/plans`: of `np8r8egk5`, a scenario laid out again by who sees less of it keeps the starts they weren't shown.
 - `slice/plans`: of `n81m164bb`, `OptionOrigin` tells how a proposal was taken up.
+- `slice/plans`: `n2t9pdhcp`: a mark says after which reply the change was found, is given only to who sees that reply and what the change turned on, is settled only by an act of a member who was shown it, and goes with its reply.
+- `slice/plans`: `registerConsumer` for `plan-reexamination`, `takeReminder` as a date comes to stand on the clock, `everyDutyMet` once a day, and `plansRebuild`.
 
 ## Owed by others
 
@@ -24,8 +26,9 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 
 ## Owes
 
-- `slice/plans`: parts 5 and 6. In part 5 the consumer wants a wake, due at once, while an option has no `support` row in `baseline`, and notes it, marking nothing (`noteOption` of `src/compared.ts`).
+- `slice/plans`: part 6. `recordReview` settles by `settleReviewed` of `src/marks.ts`, where the plan still reads as the member was shown it.
 - `slice/plan-replies`: arms the scheduler once an adoption has landed, so that this is done then.
+- `slice/plans`, `repliesThatMarked`: it has no way to refuse a position it never gave, and answers an empty page. *Recommended:* say so in its comment: "a position it did not give has nothing after it". (`m3nb22`)
 - `slice/plans`, the head of its contract, "whose words": it says that a search names the act and holds no words. It can't: a search is given a bundle and no handle (`TeamText` of `slice/find`), so the title, the options and the scenarios' names stand in the plan's document in the record too, each beside the act that wrote it, and go from it, and from its earlier versions, in the commit that expunges them. *Recommended:* "Items, the history and the closing copy name the act and hold no words; what a search finds stands in the plan's document too, and goes with them." (`2tmbhk`, `5besgf`)
 - `slice/plans`, `PLAN_TEAM_TEXTS`: a document in the record holds about 1 MB, so where a plan's words pass some 900 KB the oldest options' details aren't found by a search; the title, summaries and names go in first. *Recommended:* say it in the item's comment. (`5besgf`)
 - `slice/plans`, the head of its contract, "what is withheld": it says that a matter is seen by whoever sees its plan and its determination. Where the norm is withheld from them the determination leaves it out, and `MatterShown.norm` has no `null`, so the matter is left out too. *Recommended:* "and the question it is about, or the determination with its norm". (`m3nb22`)
@@ -65,6 +68,17 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - The checks leave out options declined or done, scenarios set aside and a closed plan: nothing of these can still go wrong as laid out. A date that may fall on either side of the day reads `undetermined`; one for which nothing is owed is none. A last checkpoint with nothing after it is pointed out too, since a judgment there leads nowhere.
 - `date_before_phase` counts from the first day a phase still may start: a checkpoint before it, and the day after a duty falls due where the phase waits for it to be overdue.
 - `slice/plans` marks as opened, at the next reply, a phase that a member's own judgment or decision started since it was laid out: the contract compares with how it stood when written or last compared.
+
+- What is compared is kept apart for each date and each matter of an option, so a mark turns on those that changed alone, and a member who can't see another of them is given it all the same.
+- A change in how well a matter is borne out, where nothing else of it changed, came of a finding. So the mark is given only to who sees all that the determination rests on, as that word itself is told. *Tradeoff:* it is kept from who misses only a passage.
+- While a phase's start can't be told, what was last known of it stays, so nothing is marked as opened twice for a moment in which it couldn't be read. One that couldn't be told when it was laid out is marked once its start holds.
+- The next routes are marked on every plan the reply reaches, by the guide for the action's kind and what the member recorded that the reply decided. Where nothing was recorded of that, or the profiles disagree on the guide, there are none.
+- A reply to an action of no project reaches the plans of none that have a matter about a question or a determination the action rests on, one of the same line among them, or that its option served. By "share a matter" the action's own are meant, since two going plans of no project can't have one matter.
+- A plan opened in the very millisecond of a reply counts as opened before it.
+- Since when promises are kept is the moment it was first found so, up to a day late, and stays while it is so. `everyDutyMet` answers alike where no duty was adopted and where one isn't met; the two are told apart by asking again beside a document whose duties are met. In a copy put back it is the day it is asked there.
+- A copy put back compares from the consumer's first firing, before any reply is read: a rebuild may not wait, and how well a matter is borne out must be waited for. *Tradeoff:* what changes in the seconds before that firing is taken in and not marked.
+- A page of the feed of dates that touches no reminder here wakes nobody, and is passed with the next that does, or once fifty lines are unread.
+- A plan is compared again from the start where a member wrote to it meanwhile.
 
 ## Must act
 

@@ -122,7 +122,7 @@ const dutyKey = ({ obligation, occurrence }: Start<"occurrence">, from: string |
 export async function waitFor({ rows, eyes }: Door, wanted: readonly Wanted[]): Promise<Waited> {
   const moves = new Map<string, DoneAbout["moves"]>();
   const duties = new Map<string, DutyRead>();
-  const asOf = `${eyes.state.instant().slice(0, 19)}Z`;
+  const asOf = eyes.state.asOf();
   const each = wanted.map(async ({ starts, from }) => {
     if (starts.on === "matter") {
       const matter = rows.matter(starts.matter);

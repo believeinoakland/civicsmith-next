@@ -29,32 +29,37 @@ Export classes: plans with their matters, options, scenarios, preparation, notes
 
 What goes through states, and which one place answers each fact, stand at the head of `src/state.ts`, with the tables of states as data. Read it before adding a row, a state or a second way to work something out.
 
-| Where                 | What                                                                                                                                        |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/tables.ts`       | The tables of every part, and what each column holds                                                                                        |
-| `src/rows.ts`         | What is held of one plan, typed, with no sight applied: `rowsOf`, `PlanRows`                                                                |
-| `src/sight.ts`        | Who comes to a plan (`doorOf`), what a call sees of what it names (`Eyes`), what is withheld (`Withheld`), which marks and acts it is given |
-| `src/words.ts`        | Members' words: read (`writtenAt`), and an act as it is written (`Writing`)                                                                 |
-| `src/seen.ts`         | What a member was shown, as `PlanSeen`                                                                                                      |
-| `src/acting.ts`       | The wrap of every act on a plan, `actOn`: judged, waited for, judged again in the transaction, written, told to the record                  |
-| `src/surface.ts`      | The plan as `kernel/record` holds it: its type, its opening (`beginPlan`) and moves (`move`), and the document a search reads               |
-| `src/expunge.ts`      | Removing for good, and the feed of what went on under a hold                                                                                |
-| `src/matters.ts`      | A matter: judged as a member names it, live, borne out, what is offered for it, and as it is read                                           |
-| `src/done.ts`         | What was done about a matter and where it stands by that, now and at first                                                                  |
-| `src/changing.ts`     | Opening a plan and changing one thing about it, and the key by which a project plans a matter once                                          |
-| `src/shown.ts`        | A plan as its page and a list read it                                                                                                       |
-| `src/options.ts`      | Writing an option, one again, one taken up from a proposal; deciding; and the one judge of what an option states                            |
-| `src/option-dates.ts` | A date of an option: due when, one on the action's clock or not, as it is read; and its reminders                                           |
-| `src/option-shown.ts` | An option as it is read: which matters it serves, its support, its marks, its preparation                                                   |
-| `src/starting.ts`     | What would refuse a start, what its action would state, and the start with its action                                                       |
-| `src/proposals.ts`    | What was proposed: is all of it seen, its text; and which plans rest on a document                                                          |
-| `src/compared.ts`     | How an option and a phase stand for the consumer to compare, noted as each is written                                                       |
-| `src/phases.ts`       | A phase: started or not, since when, its checkpoint's day and the judgment that counts; what has to be waited for to tell it                |
-| `src/laying.ts`       | Laying a scenario out, new or again; setting one aside and restoring it; judging a checkpoint                                               |
-| `src/scenario-shown.ts` | A scenario as it is read                                                                                                                  |
-| `src/checks.ts`       | What the plan points out of itself                                                                                                          |
-| `src/slots.ts`        | The readers for the slots of others                                                                                                         |
-| `src/answers.ts`      | The types of what the parts of matters and of scenarios answer for all the others                                                           |
+| Where                   | What                                                                                                                                                        |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/tables.ts`         | The tables of every part, and what each column holds                                                                                                        |
+| `src/rows.ts`           | What is held of one plan, typed, with no sight applied: `rowsOf`, `PlanRows`                                                                                |
+| `src/sight.ts`          | Who comes to a plan (`doorOf`), what a call sees of what it names (`Eyes`), what is withheld (`Withheld`), which marks and acts it is given                 |
+| `src/words.ts`          | Members' words: read (`writtenAt`), and an act as it is written (`Writing`)                                                                                 |
+| `src/seen.ts`           | What a member was shown, as `PlanSeen`                                                                                                                      |
+| `src/acting.ts`         | The wrap of every act on a plan, `actOn`: judged, waited for, judged again in the transaction, written, told to the record                                  |
+| `src/surface.ts`        | The plan as `kernel/record` holds it: its type, its opening (`beginPlan`) and moves (`move`), and the document a search reads                               |
+| `src/expunge.ts`        | Removing for good, and the feed of what went on under a hold                                                                                                |
+| `src/matters.ts`        | A matter: judged as a member names it, live, borne out, what is offered for it, and as it is read                                                           |
+| `src/done.ts`           | What was done about a matter and where it stands by that, now and at first                                                                                  |
+| `src/changing.ts`       | Opening a plan and changing one thing about it, and the key by which a project plans a matter once                                                          |
+| `src/shown.ts`          | A plan as its page and a list read it                                                                                                                       |
+| `src/options.ts`        | Writing an option, one again, one taken up from a proposal; deciding; and the one judge of what an option states                                            |
+| `src/option-dates.ts`   | A date of an option: due when, one on the action's clock or not, as it is read; and its reminders                                                           |
+| `src/option-shown.ts`   | An option as it is read: which matters it serves, its support, its marks, its preparation                                                                   |
+| `src/starting.ts`       | What would refuse a start, what its action would state, and the start with its action                                                                       |
+| `src/proposals.ts`      | What was proposed: is all of it seen, its text; and which plans rest on a document                                                                          |
+| `src/compared.ts`       | How an option and a phase stand, date by date and matter by matter, noted as each is written and compared after a reply                                     |
+| `src/phases.ts`         | A phase: started or not, since when, its checkpoint's day and the judgment that counts; what has to be waited for to tell it                                |
+| `src/laying.ts`         | Laying a scenario out, new or again; setting one aside and restoring it; judging a checkpoint                                                               |
+| `src/scenario-shown.ts` | A scenario as it is read                                                                                                                                    |
+| `src/checks.ts`         | What the plan points out of itself                                                                                                                          |
+| `src/marks.ts`          | What changed of a plan after a reply, and the marks it puts; those on no option as they are read, and as a review settles them; which replies marked a plan |
+| `src/reached.ts`        | Which plans a reply reaches                                                                                                                                 |
+| `src/consumer.ts`       | The consumer: its table of work, where each goes on from, and when it is due                                                                                |
+| `src/promises.ts`       | Whether what was promised in replies was kept, asked and noted                                                                                              |
+| `src/rebuild.ts`        | What is done once a team's copy is put back                                                                                                                 |
+| `src/slots.ts`          | The readers for the slots of others                                                                                                                         |
+| `src/answers.ts`        | The types of what the parts of matters and of scenarios answer for all the others                                                                           |
 
 - Whoever waited, or wrote, takes the rows and the eyes anew: each is a view of one moment.
 - A table names words by the act and slot they stand under, never the words; a text sent back unchanged keeps the act that wrote it (`Writing.replace`), so expunging that act empties every place.
@@ -64,6 +69,8 @@ What goes through states, and which one place answers each fact, stand at the he
 - `standing` tells how phases stand at once, by what `waitFor` asked before: an act asks that in `prepare`, and judges anew in its transaction. A read asks `phasesOf`, once for a door.
 - An act given no reading of the plan is run by `actAdding`, whose refusals have no `plan_moved`.
 - What an option states is judged over what it stated before: a part given as `null` that the call may not see stays as it was.
+- Whatever leaves an option or a phase with no row in `baseline` makes work for the consumer, which notes how it stands and marks nothing: an option taken up from a proposal, and all of them in a copy put back.
+- The consumer asks first what must be waited for, and compares inside its transaction only where nobody wrote to the plan since. A mark names what the change turned on (`Named`), so a new kind of change says what a call must see to be given it.
 - `Eyes` of a call and those of the whole record (`wholeDoor`) never mix: the first for what is shown, the second for what is compared.
 - The title, the options and the scenarios' names stand once more in the plan's document in the record, since a search is given a bundle and no handle. `tellRecord` makes it anew in every commit, and an expunging removes the versions that held the words. It holds what the record takes in one document: past some 900 KB of words the oldest options' details aren't found by a search.
 

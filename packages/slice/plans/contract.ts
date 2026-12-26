@@ -214,13 +214,16 @@ import {
   writeOption as writeOptionImpl,
 } from "./src/declare.ts";
 import { plansExpungedUnderHold as plansExpungedUnderHoldImpl } from "./src/expunge.ts";
+import { repliesThatMarked as repliesThatMarkedImpl } from "./src/marks.ts";
 import { adoptInto as adoptIntoImpl, judgeOption as judgeOptionImpl } from "./src/options.ts";
 import {
   adoptedProposal as adoptedProposalImpl,
   optionSeen as optionSeenImpl,
   plansResting as plansRestingImpl,
 } from "./src/proposals.ts";
+import { plansReached as plansReachedImpl } from "./src/reached.ts";
 import { PLANS_READINGS as PLANS_READINGSImpl } from "./src/readings.ts";
+import { plansRebuild as plansRebuildImpl } from "./src/rebuild.ts";
 import { planAt as planAtImpl } from "./src/sight.ts";
 import {
   mattersOutside as mattersOutsideImpl,
@@ -363,7 +366,7 @@ export const startPlans: (
 /** Takes the handle, and returns what plans does over its own tables once a team's copy is put back: the consumer
  *  goes on from the end of each feed, what it compares with is made anew from how things stand, and what promises
  *  were met is asked again. Nothing is marked for a reply recorded before. */
-export declare const plansRebuild: (plans: Plans) => OwnerRebuild;
+export const plansRebuild: (plans: Plans) => OwnerRebuild = plansRebuildImpl;
 /** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
  *  number as 1. */
 export const PLANS_PAGE_MAX: 200 = PLANS_PAGE_MAXImpl;
@@ -1379,19 +1382,19 @@ export const planAt: (plans: Plans, ctx: CallContext, id: unknown) => Outcome<Pl
  *  project that share a matter with it. The one the action came from is first, then the newest. Internal: it applies
  *  no sight, and names hidden plans. */
 // canon:dswz3g — Each recorded response sets off a re-examination of every action with the same or a linked project as its focus
-export declare const plansReached: (
+export const plansReached: (
   plans: Plans,
   reply: { readonly action: ActionId; readonly project: Id<string> | null; readonly linked: readonly Id<string>[] },
-) => readonly PlanId[];
+) => readonly PlanId[] = plansReachedImpl;
 /** Takes the handle, the call's context, a position (or `null`) and a limit, and returns each reply that marked an
  *  open plan, once for each plan, with when, the newest first: while the reply stands, and the call is given at
  *  least one of its marks (rule: how a mark stands), or would be had it not been settled since. */
-export declare const repliesThatMarked: (
+export const repliesThatMarked: (
   plans: Plans,
   ctx: CallContext,
   after: string | null,
   limit: number,
-) => PlansPage<{ readonly plan: PlanId; readonly reply: EntryId; readonly at: Instant }>;
+) => PlansPage<{ readonly plan: PlanId; readonly reply: EntryId; readonly at: Instant }> = repliesThatMarkedImpl;
 /** Takes the handle, the call's context, a plan and what an option would state, and returns that it may be written
  *  there, or refuses as `writeOption` would. It answers at once. */
 export const judgeOption: (

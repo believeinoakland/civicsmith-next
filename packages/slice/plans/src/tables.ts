@@ -179,7 +179,8 @@ export const MARK = table("mark", ["plan", "reply", "marks", "which"], (t) => [
   sql`CREATE TABLE ${t} (plan TEXT NOT NULL, reply TEXT NOT NULL, marks TEXT NOT NULL, which TEXT NOT NULL, act TEXT NOT NULL UNIQUE, turned_on TEXT NOT NULL, routes TEXT, settled TEXT, PRIMARY KEY (plan, reply, marks, which))`,
 ]);
 /** What an option's dates and matters, and a phase's start, were when last compared, as the whole record has them: a
- *  digest, never a day. */
+ *  digest, one for each date and each matter (`Parts` of `compared.ts`), never a day. An option or a phase of a plan not
+ *  closed that has no row is work for the consumer, which writes it and marks nothing. */
 export const BASELINE = table(
   "baseline",
   ["plan", "compares", "which"],

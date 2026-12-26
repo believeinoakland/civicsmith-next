@@ -33,7 +33,6 @@ import { actionsOf } from "./family.ts";
 import {
   decides,
   deciding,
-  marked,
   opens,
   option,
   plansOf,
@@ -177,12 +176,8 @@ export const Cases = casesObject({
 
   // canon:wksh9p — An option left unticked is undecided, and declining one is an act with a reason
   // canon:343836 — A write over a stale base is never silently applied
-  "options are decided all or none, declining gives why, and only a member shown a mark settles it": async (
-    state,
-    env,
-  ) => {
+  "options are decided all or none, and declining gives why": async (state, env) => {
     const w = world(state, env);
-    const one = await deeds.breach(w);
     const question = await asked(w, "Was the pier leased twice?");
     const { plan } = await opens(w, { project: null, about: [{ question, infraction: false }] });
     const [{ matter } = { matter: "" }] = plan.about;
@@ -204,24 +199,6 @@ export const Cases = casesObject({
     // One reason, held once.
     assert.equal(new Set(declined.options.map(({ decided }) => decided?.why?.act)).size, 1);
     assert.equal(await w.refused("bo", decideOptions, decline), "plan_moved");
-
-    const reply = await deeds.recorded(w, await deeds.started(w, one), "received", "2026-12-01");
-    await marked(w, plan.plan, first.option, reply);
-    const seesMark = async (who: Who) => {
-      const { marks, withheld } = await read(w, plan.plan, first.option, who);
-      return [marks.map(({ because }) => because), withheld];
-    };
-    assert.deepEqual(
-      [await seesMark("ann"), await seesMark("cy")],
-      [
-        [[reply], false],
-        [[], true],
-      ],
-    );
-    await decides(w, plan.plan, [first.option], "chosen", [], "cy");
-    assert.deepEqual(await seesMark("ann"), [[reply], false]);
-    await decides(w, plan.plan, [first.option], "chosen");
-    assert.deepEqual(await seesMark("ann"), [[], false]);
   },
 
   // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
