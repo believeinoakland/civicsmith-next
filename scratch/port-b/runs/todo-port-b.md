@@ -53,3 +53,18 @@
 - canon --help: PR 889, auto-merge on
 - 886: blind2 found 5 on signs, being mended by a4a01847; then I read, push, PATCH body-new.md, land
 - 888: ci failed (restore, follow-readings); worker mends in sm-22-s, I push; then merged.sh 888 n41ymbjzx
+- 889 landed. 886 pushed f6cb1a6e9, read by me OK, ready; asked Arch: land before Bob answers qa6bjj7rd? then auto-merge + merged.sh 886 nr107z9pb
+- 886 auto-merge on (Arch's word)
+- 883: 93dcb9343 local (simple rule), fifth read by a fresh checker; lands after 887 + case-checks
+- 886 landed
+- W = n8k331wqm slice/case-document, small-w, claude/sm-22-w started 16:47
+- U written 75498a274: waits for 887 (edge/words items.ts); two late commits being read blind (small-u/blind2); closes nrbh5qnw7,nq3q1vx5b
+- Bob: qa6bjj7rd as recommended. qprj4920v: he wants a correction told from a new edition: own unit AFTER 888 and Port22's K, only when Arch writes that item 882's page is on main
+- 883: fifth read not clean (stirred/falls per reader). PROPOSED to Arch: divide: stirred/falls back to main's; nn1h913mj widened, own unit after success-records+dt-1 with substrate/time datedInOrder exported. HOLD until answer
+- 883 DIVIDED (Arch agreed): a65a8b2 puts stirred/falls back to main. Then I check the diff, push, PATCH body.md, land after 887+case-checks.
+- Later unit Y = nn1h913mj: after success-records+dt-1; DESIGN PAGE first, two promises with costs, sent to Arch before building.
+- U: blind2 found 2, being mended by a worker (not pushed). Then: read, push, wait for 887, PR with pr.md, merged.sh <pr> nrbh5qnw7,nq3q1vx5b
+- Unit X (Arch 16:52): nmsnp2n9k (substrate/entities resolutionsFor, keptFrom) + n6zrg9fhd (substrate/organisations RosterNotReadCode, edge/words, datasets). Branch claude/sm-22-x FROM origin/claude/sm-22-j (6e2a7ee8e) with S and V merged in, once those are finished. NO PR: Port 22's M takes the branch; tell Arch when it stands. organisations' contract has only ~120 bytes left under 100,000: shorten where added.
+- Unit C2 = item 882 (docs/engineering/slices/port/owed/882-correction-or-edition.md): after 888 + Port22 K on main, check blind.
+- Unit P = contactFinder "mob. 612 345 678" (notice on found/jurisdictions), small, blind.
+- canon refuses unknown options: doing it myself, branch claude/sm-22-opts
