@@ -1,11 +1,11 @@
 // Members' reminders of milestones. Each is its member's own: nobody else is told that there is one, and the package has
 // no consumer, so what ends one is worked out as it is read (`REMINDER` of `milestone-table.ts`).
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { Eyes } from "./eyes.ts";
 import { reminderStands } from "./milestone-table.ts";
-import { runIn, type State } from "./state.ts";
+import { runIn, State } from "./state.ts";
 import { REMINDER } from "./tables.ts";
 
 export type Reminder = {
@@ -13,11 +13,13 @@ export type Reminder = {
   readonly on: string;
   /** Since when its member had been in the project, without a break, as they set it. */
   readonly joinedSince: string;
+  readonly at: Instant;
 };
 const reminderKept = (row: Row): Reminder => ({
   milestone: String(row.milestone) as C.MilestoneKey,
   on: String(row.on_day),
   joinedSince: String(row.joined_since),
+  at: String(row.at) as Instant,
 });
 /** The caller's own reminders that stand, by the milestone each is of: none for anybody but a member, in whose queue
  *  alone they are. */
@@ -75,3 +77,17 @@ export function forgetEnded(state: State, tx: Transaction, project: Id<string>):
       );
   }
 }
+
+/** The milestones of which a member who is out of the project had asked to be reminded as they left; none for one who
+ *  is in it. */
+// canon:fvhdxe — When a member leaves a team or a project, the owners are told once which dated items routed to-dos to them
+export const remindersLeft: typeof C.remindersLeft = (journal, project, member) => {
+  const state = State.of(journal);
+  if (state.given.joinedSince(project, member) !== null) return [];
+  return state
+    .rows(
+      project,
+      sql`SELECT milestone FROM ${REMINDER} WHERE project = ${project} AND member = ${member} ORDER BY on_day, milestone`,
+    )
+    .map((row) => String(row.milestone) as C.MilestoneKey);
+};

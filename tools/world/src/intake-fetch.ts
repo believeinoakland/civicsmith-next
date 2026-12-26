@@ -41,7 +41,7 @@ const started = starter("intake-fetch", (w) => {
     value(registerMandateReader(fetching, kind, () => null));
     value(registerActReader(provenance, kind, () => true));
   }
-  value(registerUnattendedGate(fetching, () => true));
+  if (!w.standsBehind) value(registerUnattendedGate(fetching, () => true));
   return { fetching, pages, ownBrowser };
 });
 export const fetchingOf = (w: World) => started(w).fetching;

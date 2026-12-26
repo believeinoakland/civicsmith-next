@@ -36,6 +36,10 @@ export const list =
   (check: Check): Check =>
   (value) =>
     Array.isArray(value) && value.every(check);
+export const oneOf =
+  (words: readonly string[]): Check =>
+  (value) =>
+    typeof value === "string" && words.includes(value);
 const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 /** An object that holds exactly the fields named. */
@@ -50,6 +54,16 @@ export const parser =
   <A>(named: Readonly<Record<string, Check>>) =>
   (input: unknown): Outcome<A, "arguments_malformed"> =>
     fields(named)(input) ? accept(input as A) : refuse("arguments_malformed");
+
+/** A value that JSON can carry and that is read back as it was sent. */
+export const json: Check = (value) =>
+  value === null ||
+  text(value) ||
+  number(value) ||
+  flag(value) ||
+  (Array.isArray(value)
+    ? value.every(json)
+    : isObject(value) && Object.keys(value).every(text) && Object.values(value).every(json));
 
 export const wording: Check = fields({ words: text, drafted: (value) => parseDraftMark(value).ok });
 export const selected: Check = either(

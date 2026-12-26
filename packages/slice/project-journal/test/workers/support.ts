@@ -67,3 +67,34 @@ export const milestone = async (
   ).milestone;
 export const milestonesFor = async (w: World, who: Who, project = TIPS) =>
   (await w.done(who, C.milestones, { project, ...FIRST })).items;
+type Answers = Partial<Record<C.InterviewQuestion, string>>;
+export const interview = async (
+  w: World,
+  answers: Answers,
+  given: Partial<{ readonly step: string; readonly corrects: string }> = {},
+  who: Who = "ann",
+) =>
+  (
+    await w.done(who, C.keepInterview, {
+      project: TIPS,
+      answers: Object.entries(answers).map(([to, words]) => ({ to: to as C.InterviewQuestion, answer: bare(words) })),
+      step: null,
+      corrects: null,
+      acknowledged: [],
+      ...given,
+    })
+  ).interview;
+export const claim = async (
+  w: World,
+  words: string,
+  given: Partial<{ readonly from: string; readonly body: string }> = {},
+  who: Who = "ann",
+) =>
+  (
+    await w.done(who, C.recordClaim, {
+      ...{ project: TIPS, text: bare(words), from: null, body: null, acknowledged: [] },
+      ...given,
+    })
+  ).claim;
+export const accounts = async (w: World, who: Who) =>
+  (await w.done(who, C.accounts, { project: TIPS, kinds: null, ...FIRST })).items;

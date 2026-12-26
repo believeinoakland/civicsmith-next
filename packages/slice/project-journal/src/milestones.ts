@@ -48,9 +48,6 @@ export class Milestones {
     this.#reminders = remindersOf(eyes);
   }
 
-  #stands(item: Waited): Stands {
-    return "question" in item ? this.eyes.of(item.question) : this.eyes.step(item);
-  }
   /** How one thing waited for that is shown stands. */
   #waited(item: Waited, stands: Stands): C.WaitsForShown {
     if ("question" in item) {
@@ -67,11 +64,11 @@ export class Milestones {
     const { eyes } = this;
     const left = new Left();
     const waitsFor = one.waitsFor.flatMap((item) => {
-      const stands = this.#stands(item);
+      const stands = eyes.waited(item);
       return left.shows(stands) ? [this.#waited(item, stands)] : [];
     });
     const takenOff = one.takenOff.flatMap(({ item, act, by, at, why }) =>
-      left.shows(this.#stands(item)) ? [{ item: bare(item), by, at, why: eyes.written({ act }, why) }] : [],
+      left.shows(eyes.waited(item)) ? [{ item: bare(item), by, at, why: eyes.written({ act }, why) }] : [],
     );
     const standing = { off: one.off, shown: waitsFor.map(({ stands }) => stands), withheld: left.any };
     const milestone: C.Milestone = {
@@ -89,6 +86,11 @@ export class Milestones {
       withheld: left.any,
     };
     return { milestone, left };
+  }
+
+  /** The caller's own reminder of one, which stands. */
+  reminder(milestone: C.MilestoneKey): Reminder | null {
+    return this.#reminders.get(milestone) ?? null;
   }
 
   /** Those that stand first and by their day, then those taken off, each likewise. */
@@ -148,7 +150,7 @@ export function stepKept(eyes: Eyes, asked: string): StepKept | null {
   return all.ok ? { step: seen.value.step, place: all.value.place } : null;
 }
 const isShown = (eyes: Eyes, item: Waited): boolean => {
-  const stands = "question" in item ? eyes.of(item.question) : eyes.step(item);
+  const stands = eyes.waited(item);
   return stands === "seen" || stands === "gone";
 };
 const askedTwice = (asked: readonly C.WaitsForAsked[]) => {

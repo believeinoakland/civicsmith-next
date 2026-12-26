@@ -48,7 +48,6 @@ export function edgesOf(holds: Holds, acts: readonly Act[]): readonly Made[] {
   const recounted = acts.flatMap((act): readonly Id<string>[] => {
     if (act.did === "reported") return [...(act.question === null ? [] : [act.question]), ...act.rests];
     if (act.did === "interviewed") return act.step === null ? [] : [act.step.step];
-    if (act.did === "claimed") return act.about === null ? [] : [act.about];
     return act.did === "step_tied" ? [act.step.step] : [];
   });
   const found = acts.filter(isDid("found_tied")).map((tie) => (tie.found === null ? null : thingOf(tie.found)));

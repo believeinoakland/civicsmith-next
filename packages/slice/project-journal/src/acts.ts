@@ -77,6 +77,8 @@ type AnyBody =
       readonly acts: readonly ActId[];
       readonly ground: ExpungeGround["ground"];
       readonly hold: "clear" | "in_place" | "unknown";
+      /** Why, as the tombstone's own words: no text of the project's, and named by no act as one to be expunged. */
+      readonly reason: string;
     };
 export type ActBody = SelectionBody | MilestoneBody | AccountBody | AnyBody;
 export type Did = ActBody["did"];

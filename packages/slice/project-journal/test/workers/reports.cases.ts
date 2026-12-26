@@ -103,12 +103,29 @@ export const Cases = casesObject({
       const remind = { project, milestone: key, on: null };
       answers.remindMeOfMilestone = await w.refused(who, C.remindMeOfMilestone, remind);
       answers.keepReport = await w.refused(who, C.keepReport, { ...asked("So it is."), project });
+      answers.accounts = await w.refused(who, C.accounts, { project, kinds: null, ...FIRST });
+      answers.ownWords = await w.refused(who, C.ownWords, { project, ...FIRST });
+      answers.ifTheyLeave = await w.refused(who, C.ifTheyLeave, { project, member: null });
+      const said = [{ to: "what_happened" as const, answer: bare("They kept them.") }];
+      const told = { project, step: null, corrects: null, acknowledged: [] };
+      answers.keepInterview = await w.refused(who, C.keepInterview, { ...told, answers: said });
+      const noted = { project, note: "NOTE-none", acknowledged: [] };
+      answers.shareNote = await w.refused(who, C.shareNote, noted);
+      const claimed = { project, text: bare("It is."), from: null, body: null, acknowledged: [] };
+      answers.recordClaim = await w.refused(who, C.recordClaim, claimed);
+      const tie = { project, claim: "PACCT-2026-none", tie: { found: null } };
+      answers.tieToClaim = await w.refused(who, C.tieToClaim, tie);
+      answers.withdrawAccount = await w.refused(who, C.withdrawAccount, { project, account: "PACCT-2026-none" });
+      const own = { project, words: "They must pay.", marks: [], language: "en" };
+      answers.keepOwnWords = await w.refused(who, C.keepOwnWords, own);
       return answers;
     };
     const every = (looks: string, acts: string, over: object = {}) => ({
       ...{ selection: looks, selectionHistory: looks, milestones: looks, reports: looks },
       ...{ changeSelection: acts, undoSelection: acts, setMilestone: acts, takeOffMilestone: acts },
       ...{ remindMeOfMilestone: acts, keepReport: acts },
+      ...{ accounts: looks, ownWords: looks, ifTheyLeave: acts, keepInterview: acts, shareNote: acts },
+      ...{ recordClaim: acts, tieToClaim: acts, withdrawAccount: acts, keepOwnWords: acts },
       ...over,
     });
     assert.deepEqual(await ask("dee", TIPS), every("not_a_participant", "not_a_participant"));
@@ -118,7 +135,10 @@ export const Cases = casesObject({
     w.here.members.set("bo", { administers: false, contributes: false, active: true, cover: null });
     assert.deepEqual(
       await ask("bo", TIPS),
-      every("accepted", "capability_missing", { remindMeOfMilestone: "accepted" }),
+      every("accepted", "capability_missing", {
+        ...{ remindMeOfMilestone: "accepted", ifTheyLeave: "accepted" },
+        withdrawAccount: "account_unknown",
+      }),
     );
     const { opened: opening, tells } = aboveOf(w);
     opening.set(TIPS, "team");

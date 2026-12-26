@@ -26,9 +26,11 @@ import {
   either,
   fields,
   flag,
+  json,
   list,
   must,
   number,
+  oneOf,
   orNull,
   parser,
   selected,
@@ -94,6 +96,17 @@ export const WITHDRAWN: StateName = must(
 );
 export const PROJECT_JOURNAL_TYPES: readonly BundleType[] = Object.freeze(Object.values(TYPE_OF));
 
+/** The questions of the interview, in the order they are asked. */
+// canon:1kymdt — The intake interview asks the same questions with or without the assistant
+export const INTERVIEW_QUESTIONS: typeof C.INTERVIEW_QUESTIONS = Object.freeze([
+  "what_happened",
+  "which_body_and_where",
+  "since_when",
+  "what_was_promised",
+  "what_you_have",
+  "what_you_want",
+] as const);
+
 type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
 type Parser<A> = (input: unknown) => Outcome<A, "arguments_malformed">;
 const base = { owner: PACKAGE_NAME, applies: "one", target: null, dryRun: false } as const;
@@ -127,6 +140,7 @@ const look = <A, T extends JsonValue, K extends string>(
   return must(declareOp<A, "one", T, K, LookNature>(spec), `the op ${name}`);
 };
 
+const RECALLED = ["interview", "shared_note", "claim"] as const;
 const PAGE = { after: orNull(text), limit: number } satisfies Readonly<Record<string, Check>>;
 const waited: Check = either(fields({ question: text }), fields({ step: text }));
 
@@ -172,6 +186,36 @@ export const PARSE = {
     corrects: orNull(text),
   }),
   reports: parser<ArgsOf<typeof C.reports>>({ project: text, question: orNull(text), ...PAGE }),
+  keepInterview: parser<ArgsOf<typeof C.keepInterview>>({
+    project: text,
+    answers: list(fields({ to: oneOf(INTERVIEW_QUESTIONS), answer: wording })),
+    step: orNull(text),
+    corrects: orNull(text),
+    acknowledged: list(text),
+  }),
+  shareNote: parser<ArgsOf<typeof C.shareNote>>({ project: text, note: text, acknowledged: list(text) }),
+  withdrawAccount: parser<ArgsOf<typeof C.withdrawAccount>>({ project: text, account: text }),
+  recordClaim: parser<ArgsOf<typeof C.recordClaim>>({
+    project: text,
+    text: wording,
+    from: orNull(text),
+    body: orNull(text),
+    acknowledged: list(text),
+  }),
+  tieToClaim: parser<ArgsOf<typeof C.tieToClaim>>({
+    project: text,
+    claim: text,
+    tie: either(fields({ step: text }), fields({ found: orNull(selected) })),
+  }),
+  accounts: parser<ArgsOf<typeof C.accounts>>({ project: text, kinds: orNull(list(oneOf(RECALLED))), ...PAGE }),
+  keepOwnWords: parser<ArgsOf<typeof C.keepOwnWords>>({
+    project: text,
+    words: text,
+    marks: list(fields({ sentence: text, as: oneOf(["fact", "opinion", "question", "own_doing"]), cites: list(json) })),
+    language: text,
+  }),
+  ownWords: parser<ArgsOf<typeof C.ownWords>>({ project: text, ...PAGE }),
+  ifTheyLeave: parser<ArgsOf<typeof C.ifTheyLeave>>({ project: text, member: orNull(text) }),
 };
 
 const said = shapes.text;
@@ -219,3 +263,27 @@ export const reports: typeof C.reports = look("reports", PARSE.reports, {
     ...PAGED,
   }),
 });
+
+export const keepInterview: typeof C.keepInterview = act("keep_interview", PARSE.keepInterview);
+export const shareNote: typeof C.shareNote = act("share_note", PARSE.shareNote);
+export const withdrawAccount: typeof C.withdrawAccount = act("withdraw_account", PARSE.withdrawAccount);
+export const recordClaim: typeof C.recordClaim = act("record_claim", PARSE.recordClaim);
+export const tieToClaim: typeof C.tieToClaim = act("tie_to_claim", PARSE.tieToClaim);
+export const accounts: typeof C.accounts = look("accounts", PARSE.accounts, {
+  purpose:
+    "Lists what a project's members recall and shared, newest first: interviews, notes, and claims to find. None is evidence.",
+  args: shapes.record("Which accounts.", {
+    ...PROJECT,
+    kinds: shapes.orNull(
+      shapes.list("Which kinds, or null for all.", shapes.word("What an account is.", RECALLED), {
+        most: RECALLED.length,
+      }),
+    ),
+    ...PAGED,
+  }),
+});
+
+// canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
+export const keepOwnWords: typeof C.keepOwnWords = act("keep_own_words", PARSE.keepOwnWords);
+export const ownWords: typeof C.ownWords = look("own_words", PARSE.ownWords, null);
+export const ifTheyLeave: typeof C.ifTheyLeave = look("if_they_leave", PARSE.ifTheyLeave, null);

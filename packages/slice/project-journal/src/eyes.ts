@@ -13,7 +13,7 @@ import {
   thingsSeen,
   type Written,
 } from "@civicsmith/slice-project-stances";
-import type { Act, StepKept } from "./acts.ts";
+import type { Act, StepKept, Waited } from "./acts.ts";
 import type { State } from "./state.ts";
 import { accept, refuse, type Text } from "./values.ts";
 
@@ -78,6 +78,11 @@ export class Eyes {
     if (place.on === "questions") return place.questions.some((one) => this.shows(one)) ? "gone" : "withheld";
     const there = place.project === this.project ? accept(this.gate) : gateOf(this.state, this.ctx, place.project);
     return there.ok && there.value.reads !== "opened" ? "gone" : "withheld";
+  }
+
+  /** How something a milestone waits for, or waited for, stands. */
+  waited(item: Waited): Stands {
+    return "question" in item ? this.of(item.question) : this.step(item);
   }
 
   /** The words of an act as the call reads them: expunged before all else, then withdrawn, then kept back since they
