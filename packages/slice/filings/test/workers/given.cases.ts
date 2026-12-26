@@ -6,10 +6,12 @@ import type { ActionId } from "@civicsmith/slice-action";
 import { settleClock, stateClock } from "@civicsmith/slice-action-dates";
 import { type ActionField, type ActionSays, actionOf } from "@civicsmith/slice-action-keeping";
 import { cite, recordObservation } from "@civicsmith/slice-content";
+import { seedOffices } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DAY, DUES, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { contentsOf, passage } from "@civicsmith/world/slice-content";
+import { entity } from "@civicsmith/world/substrate-entities";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import {
   type BlankFilled,
@@ -25,6 +27,7 @@ import { blanksGiven } from "../../src/blanks.ts";
 import type { RestsUpon } from "../../src/given.ts";
 import { Eyes } from "../../src/sight.ts";
 import { stateOf } from "./kept.ts";
+import { OWN, prepare } from "./saying.ts";
 import { actionsOf, filingsOf, givenOf, opened, words, world, wrote } from "./world.ts";
 
 const ACCOUNT: TextPurpose = { for: "account", audience: "the_office" };
@@ -78,7 +81,7 @@ export const Cases = casesObject({
         ["addressee_role", "act_day", "norms", "laws", "dates", "venue", "today"].map((name) => told[name]),
         [
           ...["Harbour Master", "2026-05-01", "Harbour Ordinance 4"],
-          ...["P.E.B.L. § 4", "An answer: 2027-01-15", "the Town Clerk's office", at(START).slice(0, 10)],
+          ...["P.E.B.L. § 4", "An answer: 2027-01-15", "(undetermined)", at(START).slice(0, 10)],
         ],
       );
       assert.deepEqual(
@@ -87,8 +90,8 @@ export const Cases = casesObject({
       );
       const sources = Object.fromEntries(blanks.flatMap((one) => ("from" in one ? [[one.name, one.from]] : [])));
       assert.deepEqual(
-        [sources.act, sources.act_day, sources.norms, sources.dates, sources.venue],
-        [[document], [event], [norm], [action], "profile"],
+        [sources.act, sources.act_day, sources.norms, sources.dates],
+        [[document], [event], [norm], [action]],
       );
       // What holds the action's own words is kept with the acts that wrote them, so that it goes with them.
       const given = blanksGiven(await eyesOf(w, action), new Map());
@@ -99,6 +102,45 @@ export const Cases = casesObject({
         [laws.map((one) => one.citation.act), [answer.says.act], []],
       );
     },
+
+  // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
+  // canon:extqfz — Filing
+  "a request to a County office has no venue of the City's, and is a communication": async (state, env) => {
+    const w = world(state, env);
+    const { created } = await w.done("ann", seedOffices, {});
+    const ask = async (role: string) => {
+      const office =
+        created.find(({ rule }) => rule.entry.startsWith(`counterparties/${role}/`))?.office ??
+        assert.fail(`no ${role}`);
+      const action = await opened(w, office, { claimsBreach: true, override: OVERRIDE });
+      const { blanks, refusedFor } = await before(w, action, "ann", OWN);
+      const venue = blanks.filter((one) => one.name === "venue").map(({ value: name, ...one }) => [name, one]);
+      await changed(w, action, "tier", { tier: "file_with_caution" });
+      const { is, lines } = await prepare(w, action, "Please send every lease.");
+      return [venue, refusedFor, is, lines.map(({ line }) => line)];
+    };
+    assert.deepEqual(await ask("Town Clerk"), [
+      [["the Town Clerk's office", { name: "venue", from: "profile" }]],
+      ["risk_unstated"],
+      "filing",
+      ["advice", "discloses"],
+    ]);
+    assert.deepEqual(await ask("Examiner of Accounts"), [
+      [[null, { name: "venue", why: "not_recorded" }]],
+      [],
+      "communication",
+      ["discloses"],
+    ]);
+  },
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a request to a federal office goes to a venue that no profile can name, and none is printed": async (state, env) => {
+    const w = world(state, env, { jurisdiction: "oakland-alameda" });
+    const office = await entity(w, "office", "Records Officer");
+    const action = await opened(w, office, { claimsBreach: true, override: OVERRIDE }, { kind: "federal_records_request" });
+    const { blanks, refusedFor } = await before(w, action, "ann", OWN);
+    const { venue, venue_how } = read(blanks);
+    assert.deepEqual([venue, venue_how, refusedFor], ["(undetermined)", "(undetermined)", ["risk_unstated"]]);
+  },
 
   // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
   "nothing is filled that some reader of the text may not see, and who can't see it is told that something is withheld":

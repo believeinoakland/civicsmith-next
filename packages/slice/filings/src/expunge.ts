@@ -36,11 +36,14 @@ import {
   actHeld,
   approvalsHeld,
   type FileRest,
+  fillsKept,
   marksHeld,
   proposalHeld,
   proposalsHeld,
   reasonSlot,
   said,
+  signaturesHeld,
+  standsWhole,
   textHeld,
   type VersionHeld,
   versionsHeld,
@@ -48,6 +51,7 @@ import {
 } from "./held.ts";
 import { actOnText, textSeen } from "./sight.ts";
 import { sentencesOf } from "./splitting.ts";
+import { versionSent } from "./standing.ts";
 import { add, keep, runIn, State, sessionRefused, templateActRefused } from "./state.ts";
 import {
   APPROVAL,
@@ -56,14 +60,16 @@ import {
   EXPUNGED,
   FEED,
   MARK,
+  MARK_KEY,
   OUTGOING,
   OUTGOING_VERSION,
   PROPOSED,
   REMOVAL,
   SAID,
+  SIGNATURE,
   WORDS,
 } from "./tables.ts";
-import { accept, jsonOf, limitOf, must, refuse, sentenceKey, wordsOf } from "./values.ts";
+import { accept, jsonOf, keyedPrint, limitOf, must, refuse, sentenceKey, wordsOf } from "./values.ts";
 
 // ---- one removal ----
 
@@ -189,6 +195,7 @@ function removeOne(
     const acts = new Set(going.map(({ act }) => act));
     for (const version of versionsHeld(state, from))
       if (acts.has(version.act)) forgetSentences(state, tx, version, why);
+    forgetDigests(state, tx, from, why);
     derive(state, tx, from);
   }
   const written = new Set(["text_written", "template_written"]);
@@ -228,6 +235,45 @@ function forgetSentences(state: State, tx: Transaction, of: VersionHeld, why: Om
         sql`INSERT INTO ${PROPOSED} (proposal, outgoing, says) VALUES (${proposal}, ${outgoing}, ${JSON.stringify({ ...says, sentences })})`,
       );
   }
+}
+/** Takes out every plain digest of what went from a text, but of the version that was sent, whose fingerprint proves
+ *  which letter that was: of a version whose words went, the fingerprint of its approvals and of the partners'
+ *  signatures to it, and by what its words are told in a copy, which a digest under a secret then does, since a sending
+ *  may still be recorded; and of any approved file that went, whole or in part, the stamp's digest of it. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+function forgetDigests(state: State, tx: Transaction, text: Id<string>, why: Omit<Why, "reason">): void {
+  const sent = versionSent(state, text);
+  const gone = new Set(
+    versionsHeld(state, text).flatMap((one) =>
+      one.version === sent || standsWhole(state, one, fillsKept(state, one)) ? [] : [one.version],
+    ),
+  );
+  for (const { approval, version, print, stamp } of approvalsHeld(state, text)) {
+    if (version === sent) continue;
+    const file = said(state, approval, "file")?.words ?? null;
+    if (stamp.sha256 !== null && (file === null || !("words" in jsonOf<FileRest>(file))))
+      runIn(
+        tx,
+        sql`UPDATE ${APPROVAL} SET stamp = ${JSON.stringify({ ...stamp, sha256: null })} WHERE act = ${approval}`,
+      );
+    if (!gone.has(version)) continue;
+    const kept = JSON.stringify(print.key === undefined ? keyedPrint(print, ...markKey(state, tx)) : print);
+    runIn(tx, sql`UPDATE ${APPROVAL} SET fingerprint = NULL, print = ${kept} WHERE act = ${approval}`);
+  }
+  const left = new Set(approvalsHeld(state, text).map((one) => one.fingerprint));
+  for (const { act, of, fingerprint, document } of signaturesHeld(state, text)) {
+    if (fingerprint === null || left.has(fingerprint)) continue;
+    take(tx, SIGNATURE, { act, outgoing: text }, why);
+    add(tx, SIGNATURE, { act, outgoing: text, signed_by: of, fingerprint: null, document });
+  }
+}
+/** The secret that prints are kept under, by its name: the one held last, or one drawn now. */
+function markKey(state: State, tx: Transaction): readonly [key: string, secret: string] {
+  const held = state.rows(sql`SELECT key, secret FROM ${MARK_KEY} ORDER BY write_order`).at(-1);
+  if (held !== undefined) return [String(held.key), String(held.secret)];
+  const [key, secret] = [state.drawn(), `${state.drawn()}${state.drawn()}`];
+  add(tx, MARK_KEY, { key, secret });
+  return [key, secret];
 }
 /** Writes a bundle anew once words of a version went, and forgets those before it. A bundle holds a copy of what a
  *  version wrote: its words, with what filled its blanks but for a document's passages, and a title or notes. An approved

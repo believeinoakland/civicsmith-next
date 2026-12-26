@@ -4,7 +4,7 @@
 import { type DateTime, localDay, validAt } from "@civicsmith/found-civil-time";
 import { templateBlanks } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type Id, instantAt, sha256 } from "@civicsmith/kernel-grammar";
-import { type ActionHeld, type ActionId, type Written as ActionWords, kindNow } from "@civicsmith/slice-action";
+import { type ActionHeld, type ActionId, type Written as ActionWords } from "@civicsmith/slice-action";
 import { type ClockHeld, courseOf } from "@civicsmith/slice-action-dates";
 import { contentNamed, materialHeld, type PieceNamed } from "@civicsmith/slice-content";
 import type { DeterminationHeld } from "@civicsmith/slice-determinations";
@@ -33,6 +33,7 @@ import { Eyes, openToReaders } from "./sight.ts";
 import { zoneIn } from "./starters.ts";
 import { State } from "./state.ts";
 import { accept, asJson, must, refuse, wordsOf } from "./values.ts";
+import { venueOf, venueToldBy } from "./venue.ts";
 import type { BlankKept } from "./write.ts";
 
 type Why = Exclude<Extract<C.BlankFilled, { readonly value: null }>["why"], "passage_removed">;
@@ -291,13 +292,21 @@ class Filling {
     );
   }
 
+  /** The venue of whom the action speaks to, by its name; `undetermined` where the profile can't know it or it can't be
+   *  told to be the one, which is never printed as if it were. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
   venue(): Part {
-    const venue = kindNow(this.state.given.actions, this.action.kind)?.venue ?? null;
-    return venue === null ? "not_recorded" : { value: venue, from: "profile", acts: [], through: [] };
+    const whys = venueToldBy(this.state, this.action).flatMap((one) => this.kept(one) ?? []);
+    if (whys.length > 0) return joined(whys);
+    const venue = venueOf(this.state, this.state.given.whole(), this.action) ?? null;
+    if (venue === null) return "not_recorded";
+    return "name" in venue ? { value: venue.name, from: "profile", acts: [], through: [] } : "undetermined";
   }
   /** How the venue takes filings, in the profile's words. Its own word for the manner is a code, which no letter
    *  prints. */
   venueHow(): Part {
+    const venue = this.venue();
+    if (isWhy(venue)) return venue;
     const facts = kindIn(this.state.given.profiles().view, this.action.kind)?.venue?.facts ?? [];
     const value = facts.map((one) => one.value).join("; ");
     return value === "" ? "not_recorded" : { value, from: "profile", acts: [], through: [] };

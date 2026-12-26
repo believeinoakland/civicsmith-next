@@ -17,7 +17,7 @@ import { approvalShown, latestOf, nowShown, signatoryShown, upon } from "./outgo
 import { asRead } from "./prepare.ts";
 import { type SentenceRead, sentencesRead, sentencesShown } from "./sentences.ts";
 import { actOnText, Eyes, placeRefused, textSeen } from "./sight.ts";
-import { sentNow } from "./standing.ts";
+import { fingerprintsTold, sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
 import { LONG, wordingOf } from "./templates.ts";
 import { accept, asJson, blanksIn, fingerprintOf, refuse, spelled, utf8 } from "./values.ts";
@@ -228,8 +228,10 @@ export async function recordSignatoryRun(state: State, ctx: CallContext, args: A
     if (eyes.action?.partners.some((one) => one.of === by || one.of === args.of) !== true)
       return refuse("not_a_partner", { items: [by] });
     const fingerprint = args.fingerprint.trim().toLowerCase();
-    const same = approved.find((one) => one.fingerprint === fingerprint);
-    if (same === undefined) return refuse("fingerprint_differs");
+    // Of words removed before they were sent nobody is told whether a fingerprint is theirs.
+    const told = fingerprintsTold(state, text.text);
+    const same = approved.find((one) => one.fingerprint === fingerprint && told.has(fingerprint));
+    if (same === undefined || same.fingerprint === null) return refuse("fingerprint_differs");
     const signed = signaturesHeld(state, text.text);
     const field: RefusalFact = { name: "field", code: "signatories" };
     if (signed.some((one) => one.of === by && one.fingerprint === fingerprint))

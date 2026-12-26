@@ -9,7 +9,6 @@ import type { DraftMark, WorkProposalId } from "@civicsmith/kernel-work";
 import type { ActionActId, ActionId, ActionKind, EntryId } from "@civicsmith/slice-action";
 import type { ClockId } from "@civicsmith/slice-action-dates";
 import type { DeterminationId, FindingPin } from "@civicsmith/slice-determinations";
-import type { InBandStamp } from "@civicsmith/slice-public-read";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { type ApprovalState, approvalStates, type TemplateState } from "./stands.ts";
@@ -22,6 +21,7 @@ import {
   EMPTIED,
   FILL,
   MARK,
+  MARK_KEY,
   OUTGOING,
   OUTGOING_VERSION,
   PROPOSAL,
@@ -253,6 +253,11 @@ export function partsLeft(state: State, of: VersionHeld): readonly (string | { r
   return partsFilled(words, new Map(fillsHeld(state, of).map(({ blank, value }) => [blank, value])));
 }
 
+/** Whether all the words of a version stand, none of a filled blank gone among them, by its blanks as they are kept or
+ *  as they are shown. */
+export const standsWhole = (state: State, of: VersionHeld, fills: readonly FillHeld[]): boolean =>
+  (said(state, of.act, "words")?.words ?? null) !== null && fills.every((one) => one.value !== null);
+
 /** What a sentence cites, as it is kept: a finding by its pin, from which alone what it is now is told. */
 export type CiteHeld =
   { readonly finding: FindingPin } | { readonly determination: DeterminationId } | { readonly entry: EntryId };
@@ -308,9 +313,10 @@ export type ApprovalHeld = {
   readonly version: number;
   readonly by: Actor;
   readonly at: Instant;
-  readonly fingerprint: Sha256Hex;
+  /** `null`, as the stamp's digest is, once words it is of went before the version was sent. */
+  readonly fingerprint: Sha256Hex | null;
   readonly print: Print;
-  readonly stamp: Omit<InBandStamp, "matterStake">;
+  readonly stamp: Omit<C.Approval["stamp"], "matterStake">;
   /** When the project's stake in the stamp was declared, `null` where it declares none; its words are a slot. */
   readonly stakeSince: Instant | null;
   readonly basis: string;
@@ -325,7 +331,7 @@ export function approvalsHeld(state: State, text: string): readonly ApprovalHeld
   const read = rows.map((row) => ({
     ...{ approval: row.act as unknown as C.FilingsActId, version: Number(row.version) },
     ...{ by: row.by_actor as unknown as Actor, at: row.at as unknown as Instant },
-    ...{ fingerprint: row.fingerprint as unknown as Sha256Hex, stamp: jsonOf<ApprovalHeld["stamp"]>(row.stamp) },
+    ...{ fingerprint: textOf(row.fingerprint) as Sha256Hex | null, stamp: jsonOf<ApprovalHeld["stamp"]>(row.stamp) },
     ...{ print: jsonOf<Print>(row.print), stakeSince: textOf(row.stake_since) as Instant | null },
     ...{ basis: String(row.basis), takenBack: textOf(row.taken_back) as C.FilingsActId | null },
   }));
@@ -348,6 +354,13 @@ export function fileHeld(
   const file = jsonOf<FileRest | C.OutgoingFile>(text);
   const whole = "words" in file && fillsHeld(state, version).every((one) => one.value !== null);
   return { rest: file, text: whole ? text : null };
+}
+
+/** The secret that a print is kept under, `null` for a plain one and where this copy doesn't hold it. */
+export function secretOf(state: State, { key }: Print): string | null {
+  if (key === undefined) return null;
+  const [row] = state.rows(sql`SELECT secret FROM ${MARK_KEY} WHERE key = ${key}`);
+  return row === undefined ? null : String(row.secret);
 }
 
 /** The texts a member ever approved, each with the order of their first approval of it, by which a list goes on. */
@@ -377,9 +390,10 @@ export const sendingsHeld = (state: State, text: string): readonly SendingHeld[]
     .map(({ act, version, entry, at }) => ({ act, version, entry, at }) as unknown as SendingHeld);
 
 export type SignatureHeld = {
+  readonly text: C.TextId;
   readonly act: C.FilingsActId;
   readonly of: EntityId;
-  readonly fingerprint: Sha256Hex;
+  readonly fingerprint: Sha256Hex | null;
   /** `null` for one held by a member's account, a slot of its act. */
   readonly document: InformationId | null;
   readonly by: Actor;
@@ -393,7 +407,13 @@ export const signaturesHeld = (state: State, text: string): readonly SignatureHe
     .map(
       (row) =>
         ({
-          ...{ act: row.act, of: row.signed_by, fingerprint: row.fingerprint, document: textOf(row.document) },
+          ...{
+            act: row.act,
+            text: row.outgoing,
+            of: row.signed_by,
+            fingerprint: textOf(row.fingerprint),
+            document: textOf(row.document),
+          },
           ...{ by: row.by_actor, at: row.at },
         }) as unknown as SignatureHeld,
     );

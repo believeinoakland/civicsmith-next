@@ -29,10 +29,11 @@ import {
   type TextId,
 } from "../../contract.ts";
 import { publisherWordsCopied } from "../../src/expunge.ts";
-import { reasonSlot, versionsHeld, whySlot } from "../../src/held.ts";
-import { TEMPLATE_VERSION } from "../../src/tables.ts";
+import { approvalsHeld, reasonSlot, versionsHeld, whySlot } from "../../src/held.ts";
+import { runIn } from "../../src/state.ts";
+import { APPROVAL, TEMPLATE_VERSION } from "../../src/tables.ts";
 import { sentenceKey } from "../../src/values.ts";
-import { keepProposal, keepReview, keepTemplateVersion } from "../../src/write.ts";
+import { keepProposal, keepReview, keepSignature, keepTemplateVersion } from "../../src/write.ts";
 import { approved, prepared, revised, slotOf, stateOf, versionOf, writing } from "./kept.ts";
 import { approve, givenTo, OWN, prepare, readAs, refusals, revise, says, send } from "./saying.ts";
 import { actionsOf, filingsOf, opened, words, world, wrote } from "./world.ts";
@@ -404,6 +405,58 @@ export const Cases = casesObject({
         [{ name: "act", value: instead.fills.act, from: "member" }, false],
       );
       assert.deepEqual(await refusals(w, held.text), []);
+    },
+
+  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+  "of a letter approved and not sent no plain digest is left of what went, and one recorded as sent later is still told":
+    async (state, env) => {
+      const w = world(state, env);
+      const { office, document, determination } = await oneOfEach(w);
+      const rests = [{ on: { determination }, as: "rests_on" }] as never;
+      const action = await opened(w, office, { rests, tier: "file_freely" });
+      const copies = ["What you did: No lease was published in May.", "Please send the zanzibar lease."] as const;
+      const letters = [await prepare(w, action, "What you did: {{act}}"), await prepare(w, action, copies[1])];
+      const partner = await entity(w, "institution", "The Tenants");
+      const digests: string[] = [];
+      for (const { text } of letters) {
+        const { approval } = await approve(w, text);
+        const [held] = approvalsHeld(stateOf(w), text);
+        const account = words("They wrote to us.");
+        const fingerprint = approval.fingerprint ?? assert.fail("no fingerprint");
+        const signed = { text, by: id(partner) as never, fingerprint, held: { account } };
+        await writing(w, "ann", (kept, tx, ctx) => keepSignature(kept, tx, ctx, signed));
+        digests.push(fingerprint, String(approval.stamp.sha256), String(held?.print.digest));
+      }
+      const compared = (at: 0 | 1) =>
+        w.done("ann", compareCopy, { text: id(letters[at]?.text ?? ""), version: 1, words: copies[at] });
+      assert.deepEqual([await compared(0), await compared(1)], [{ same: true }, { same: true }]);
+
+      await w.done("ann", expungeDocument, { document, ground: UNLAWFUL, reason: "It names a child." });
+      await w.settle();
+      const { act } = letters[1]?.words ?? assert.fail("no words");
+      value(await expunging(w, [{ act }]));
+      for (const digest of digests) assert.deepEqual(everywhere(w, digest), [], digest);
+      for (const { text } of letters) {
+        const { approvals, signatories } = await readAs(w, text);
+        const told = [
+          ...approvals.map((one) => one.stamp.sha256),
+          ...[...approvals, ...signatories].map((one) => one.fingerprint),
+        ];
+        assert.deepEqual(told, [null, null, null]);
+      }
+      // Nobody learns by asking what a letter said that never went out.
+      const untold = { same: "undetermined" };
+      assert.deepEqual([await compared(0), await compared(1)], [untold, untold]);
+
+      const went = await bring(w, copies[0]);
+      const sent = await send(w, letters[0]?.text ?? "", 1, went.document);
+      assert.deepEqual([sent.asApproved, await compared(0)], [true, { same: true }]);
+      // A copy put back without the secret can't tell, and never says no.
+      stateOf(w).transact(null, (tx) => {
+        runIn(tx, sql`UPDATE ${APPROVAL} SET print = replace(print, '"key":"', '"key":"lost')`);
+        return { ok: true as const, value: true };
+      });
+      assert.deepEqual(await compared(0), untold);
     },
 
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged

@@ -145,11 +145,14 @@ export const COVERED = table(
 );
 /** An approval, named by its act: the stamp but for the project's stake, which is a slot, with the instant it was
  *  declared; by what the words approved are known in a copy once a passage of them is removed (`Print`); how all the
- *  text rests on stood; and the act that took it back. The approved file is a slot. */
+ *  text rests on stood; and the act that took it back. The approved file is a slot. Of a version that isn't sent, the
+ *  fingerprint of its words and the stamp's digest of its file go with the words, and the print is then kept under a
+ *  secret (`MARK_KEY`). */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export const APPROVAL = table(
   "approval",
   (t) => [
-    sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, outgoing TEXT NOT NULL, version INTEGER NOT NULL, fingerprint TEXT NOT NULL, print TEXT NOT NULL, stamp TEXT NOT NULL, stake_since TEXT, basis TEXT NOT NULL, taken_back TEXT)`,
+    sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, outgoing TEXT NOT NULL, version INTEGER NOT NULL, fingerprint TEXT, print TEXT NOT NULL, stamp TEXT NOT NULL, stake_since TEXT, basis TEXT NOT NULL, taken_back TEXT)`,
     sql`CREATE INDEX ${t}_by_text ON ${t} (outgoing, version)`,
     sql`CREATE INDEX ${t}_by_stake ON ${t} (stake_since)`,
   ],
@@ -165,11 +168,12 @@ export const SENDING = table(
   ],
   { key: ["act"], bundleColumn: "outgoing" },
 );
-/** A partner's signature: held by a document, or by an account, which is a slot of its act. */
+/** A partner's signature: held by a document, or by an account, which is a slot of its act. Its fingerprint goes with that
+ *  of the approvals it signed. */
 export const SIGNATURE = table(
   "signature",
   (t) => [
-    sql`CREATE TABLE ${t} (act TEXT NOT NULL UNIQUE, outgoing TEXT NOT NULL, signed_by TEXT NOT NULL, fingerprint TEXT NOT NULL, document TEXT)`,
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL UNIQUE, outgoing TEXT NOT NULL, signed_by TEXT NOT NULL, fingerprint TEXT, document TEXT)`,
     sql`CREATE INDEX ${t}_by_text ON ${t} (outgoing)`,
   ],
   { key: ["act"], bundleColumn: "outgoing" },
@@ -197,6 +201,17 @@ export const EMPTIED = table(
     sql`CREATE TABLE ${t} (outgoing TEXT NOT NULL, act TEXT NOT NULL, slot TEXT NOT NULL, removal TEXT NOT NULL, UNIQUE (act, slot))`,
   ],
   { key: ["act", "slot"], bundleColumn: "outgoing" },
+);
+
+/** Each secret under which the print of an approval is kept once words of it went, drawn at the first of them; no answer,
+ *  log or refusal tells one. It goes along in the team's own copy, marked for administrators, or no copy put back could
+ *  tell the letter that a sending recorded later was of; where it is missing, that can't be told, and another is drawn. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
+export const MARK_KEY = table(
+  "mark_key",
+  (t) => [sql`CREATE TABLE ${t} (key TEXT NOT NULL UNIQUE, secret TEXT NOT NULL)`],
+  { key: ["key"], exportClass: "administrators_only" },
 );
 
 // ---- what follows from the rows above ----
@@ -257,6 +272,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
     SIGNATURE,
     REMOVAL,
     EMPTIED,
+    MARK_KEY,
     FEED,
     DRAWN,
     PROPOSAL,
