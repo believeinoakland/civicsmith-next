@@ -446,6 +446,12 @@
       "path": "packages/slice/action/test"
     },
     {
+      "path": "packages/slice/litigation-holds/test"
+    },
+    {
+      "path": "packages/slice/action-dates/test"
+    },
+    {
       "path": "packages/slice/assistant/test"
     },
     {

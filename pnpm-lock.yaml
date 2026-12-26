@@ -1012,6 +1012,9 @@ importers:
       '@civicsmith/kernel-scheduler':
         specifier: workspace:*
         version: link:../../kernel/scheduler
+      '@civicsmith/slice-action-dates':
+        specifier: workspace:*
+        version: link:../../slice/action-dates
       '@civicsmith/slice-aspirations':
         specifier: workspace:*
         version: link:../../slice/aspirations
@@ -1039,6 +1042,9 @@ importers:
       '@civicsmith/slice-escalation':
         specifier: workspace:*
         version: link:../../slice/escalation
+      '@civicsmith/slice-litigation-holds':
+        specifier: workspace:*
+        version: link:../../slice/litigation-holds
       '@civicsmith/slice-plans':
         specifier: workspace:*
         version: link:../../slice/plans
@@ -3694,6 +3700,19 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/slice/action-dates:
+    dependencies:
+      '@civicsmith/slice-action':
+        specifier: workspace:*
+        version: link:../action
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/slice/ai-accounts:
     dependencies:
       '@civicsmith/fleet-keyholder':
@@ -5713,12 +5732,18 @@ importers:
       '@civicsmith/slice-action':
         specifier: workspace:*
         version: link:../action
+      '@civicsmith/slice-action-dates':
+        specifier: workspace:*
+        version: link:../action-dates
       '@civicsmith/slice-determinations':
         specifier: workspace:*
         version: link:../determinations
       '@civicsmith/slice-guides':
         specifier: workspace:*
         version: link:../guides
+      '@civicsmith/slice-litigation-holds':
+        specifier: workspace:*
+        version: link:../litigation-holds
       '@civicsmith/slice-project-stances':
         specifier: workspace:*
         version: link:../project-stances
@@ -5865,6 +5890,9 @@ importers:
       '@civicsmith/slice-action':
         specifier: workspace:*
         version: link:../action
+      '@civicsmith/slice-action-dates':
+        specifier: workspace:*
+        version: link:../action-dates
       '@civicsmith/slice-case-facts':
         specifier: workspace:*
         version: link:../case-facts
@@ -5889,6 +5917,9 @@ importers:
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../inquiry
+      '@civicsmith/slice-litigation-holds':
+        specifier: workspace:*
+        version: link:../litigation-holds
       '@civicsmith/slice-project-journal':
         specifier: workspace:*
         version: link:../project-journal
@@ -6824,6 +6855,19 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/slice/litigation-holds:
+    dependencies:
+      '@civicsmith/slice-action':
+        specifier: workspace:*
+        version: link:../action
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/slice/looks:
     dependencies:
       '@civicsmith/found-html-capture':
@@ -7072,6 +7116,9 @@ importers:
       '@civicsmith/slice-action':
         specifier: workspace:*
         version: link:../action
+      '@civicsmith/slice-action-dates':
+        specifier: workspace:*
+        version: link:../action-dates
       '@civicsmith/slice-ai-use':
         specifier: workspace:*
         version: link:../ai-use
@@ -7099,6 +7146,9 @@ importers:
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../inquiry
+      '@civicsmith/slice-litigation-holds':
+        specifier: workspace:*
+        version: link:../litigation-holds
       '@civicsmith/slice-project-journal':
         specifier: workspace:*
         version: link:../project-journal
