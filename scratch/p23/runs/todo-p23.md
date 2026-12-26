@@ -63,3 +63,7 @@
 - 22:14 928 (action) MERGED, 3 closed.
 - 22:20 931 = litigation-holds, merged.sh runs (tell Arch: retire 8tgk19). land-w14-action-dates next (reads 3a8506edc too).
 - 22:32 931 failed on slice/action's changing.cases (927 x 928; main fails too): mended in 931; merged.sh again.
+- 22:45 931 (litigation-holds) MERGED, 11 closed. Arch told: 8tgk19.
+- 23:00 933 = action-dates: 502ca1d1d, b6df70e54, aeac1dc33 READ, sound; merged.sh runs. NEXT: land escalation (SAY say-23-escalation-land.txt; merge claude/w14-action-dates).
+- 23:08 933 (action-dates) MERGED, 14 closed. WAVE 14 COMPLETE.
+- 23:15 HALF OF THE CONTEXT USED (545k): START NOTHING NEW. A worker writes the handoff to Port #24. This session still lands: sm-23-g, sm-22-m, sm-23-e (small-p23-e2), and finishes six-plans' mends. Everything else is Port #24's at once: six-escalation, six-case-signing (after sm-23-e), unit H on six-filings (after sm-23-g), six-counsel-packets (after filings), small-p23-b1, b2, b3, plan-replies (after plans), assistant (last).
