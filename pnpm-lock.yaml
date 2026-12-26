@@ -73,6 +73,9 @@ importers:
       '@civicsmith/found-part-locks':
         specifier: workspace:*
         version: link:../../found/part-locks
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../../found/passages
       '@civicsmith/found-redaction':
         specifier: workspace:*
         version: link:../../found/redaction
@@ -193,6 +196,9 @@ importers:
       '@civicsmith/slice-aspirations':
         specifier: workspace:*
         version: link:../../slice/aspirations
+      '@civicsmith/slice-basis':
+        specifier: workspace:*
+        version: link:../../slice/basis
       '@civicsmith/slice-bias':
         specifier: workspace:*
         version: link:../../slice/bias
@@ -425,9 +431,6 @@ importers:
         specifier: workspace:*
         version: link:../../ui/feed
     devDependencies:
-      '@civicsmith/slice-basis':
-        specifier: workspace:*
-        version: link:../../slice/basis
       '@civicsmith/slice-case-document':
         specifier: workspace:*
         version: link:../../slice/case-document
@@ -7094,9 +7097,15 @@ importers:
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
+      '@civicsmith/intake-capture':
+        specifier: workspace:*
+        version: link:../../intake/capture
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety
+      '@civicsmith/intake-review':
+        specifier: workspace:*
+        version: link:../../intake/review
       '@civicsmith/intake-text':
         specifier: workspace:*
         version: link:../../intake/text
@@ -7115,9 +7124,6 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
-      '@civicsmith/kernel-passages':
-        specifier: workspace:*
-        version: link:../../kernel/passages
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance
@@ -7166,6 +7172,9 @@ importers:
       '@civicsmith/slice-publication':
         specifier: workspace:*
         version: link:../publication
+      '@civicsmith/slice-question-reading':
+        specifier: workspace:*
+        version: link:../question-reading
       '@civicsmith/slice-reevaluation':
         specifier: workspace:*
         version: link:../reevaluation
@@ -7206,9 +7215,6 @@ importers:
       '@civicsmith/intake-attestations':
         specifier: workspace:*
         version: link:../../intake/attestations
-      '@civicsmith/intake-capture':
-        specifier: workspace:*
-        version: link:../../intake/capture
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../../intake/fetch
@@ -7251,9 +7257,6 @@ importers:
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../looks
-      '@civicsmith/slice-question-reading':
-        specifier: workspace:*
-        version: link:../question-reading
       '@civicsmith/slice-steps':
         specifier: workspace:*
         version: link:../steps
@@ -15126,6 +15129,9 @@ importers:
       '@civicsmith/slice-ai-use':
         specifier: workspace:*
         version: link:../../slice/ai-use
+      '@civicsmith/slice-basis':
+        specifier: workspace:*
+        version: link:../../slice/basis
       '@civicsmith/slice-citing':
         specifier: workspace:*
         version: link:../../slice/citing

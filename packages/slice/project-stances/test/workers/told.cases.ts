@@ -197,6 +197,7 @@ export const Cases = casesObject({
         version: "first",
         falsifier,
         drafted: null,
+        againstOffice: { against: false },
       } as never);
       return { claim: { question: its, version: "first" } } as SideAsked & { claim: { question: string } };
     };

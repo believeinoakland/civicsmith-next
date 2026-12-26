@@ -15,13 +15,10 @@ import { State } from "./state.ts";
 const NOT_TOLD: C.LookAgain = { causes: [], unread: [], withheld: true, stamp: "" as C.LookStamp };
 
 type Placed = { readonly n: number; readonly item: C.ThinkingOpened };
-/** By what an act is kept from the public: a statement applied to a leg also where what the leg names is limited. */
+/** By what an act is kept from the public. */
 function keptBy(reader: Reader, act: Stance["acts"][number]): "source" | "limited_material" | null {
   const by = reader.keeps(act);
-  if (by === "source") return by;
-  const names = act.did === "applied" ? act.names : [];
-  const isOpen = (name: Id<string>): boolean => openToAll(reader.state as unknown as C.ProjectStances, name);
-  return by === null && names.every(isOpen) ? null : "limited_material";
+  return by === "withheld" ? "limited_material" : by;
 }
 /** One stance: that something is withheld, once for all of it, where its question is; else the stance, and each act on
  *  it or that it is withheld. */
@@ -48,7 +45,7 @@ function openedOf(reader: Reader, stance: Stance): readonly Placed[] {
 export const thinkingOf: typeof C.thinkingOf = (stances, project: Id<string>, withheld, after, limit) => {
   const state = State.of(stances);
   const eyes: Eyes = {
-    ...{ ctx: state.given.whole(), project, reads: "opened", keepsSources: true },
+    ...{ ctx: state.given.whole(), project, reads: "opened", everybodys: true, keepsSources: true },
     tells: (what) => tellsOfSource(stances, project, what, withheld),
   };
   const reader = new Reader(state, eyes);

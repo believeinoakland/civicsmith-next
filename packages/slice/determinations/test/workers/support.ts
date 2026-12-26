@@ -4,8 +4,8 @@ import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { recordFact } from "@civicsmith/substrate-money";
 import { recordAdoption, recordImposition, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { declareNorm } from "@civicsmith/substrate-norms";
-import { attest, chooseGoverning, holdEvent, readEvent, setStatus } from "@civicsmith/substrate-time";
-import { type DUES, TIPS, type Who, type World } from "@civicsmith/world";
+import { attest, chooseGoverning, holdEvent, holdEventFound, readEvent, setStatus } from "@civicsmith/substrate-time";
+import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
@@ -41,6 +41,30 @@ export const event = async (w: World, date: JsonValue) =>
       within: null,
     })
   ).id as string;
+/** An event that a paper states, on the day it gives. */
+export const eventOn = (w: World, document: string, date: string) => {
+  const passage = { document, extent: paragraph(0) };
+  return w.done("ann", holdEventFound, {
+    ...{ kind: "award", status: "scheduled", passage, directness: "direct", where: null, concerns: [], within: null },
+    date: { passage, kind: "meeting", value: day(date), method: "read" },
+  } as never);
+};
+/** One whose day a paper gives that bo may not see, and a member who was there another; and what has either govern. */
+export async function secretly(w: World, papers: string, spoken: string) {
+  const { document } = await bring(w, `It was done on ${papers}.`);
+  const its = await eventOn(w, document, papers);
+  const testimony = { basis: "I was there.", date: day(spoken) };
+  const { attestations } = await w.done("ann", attest, { event: its.id, attestation: { testimony } } as never);
+  const [paper] = its.attestations;
+  const said = attestations.find(({ id }) => id !== paper?.id);
+  const govern = (by: "paper" | "said") =>
+    w.done("ann", chooseGoverning, {
+      ...{ event: its.id, attestation: (by === "paper" ? paper : said)?.id ?? "", reason: "The clerk knows." },
+    });
+  await govern("paper");
+  await limit(w, document, [DUES]);
+  return { event: its.id as string, govern };
+}
 /** Places an event at another day, which a member says governs. */
 export async function placed(w: World, its: string, date: JsonValue): Promise<void> {
   const before = await w.done("ann", readEvent, { event: its });
@@ -110,6 +134,19 @@ export async function norm(
         : { designation: citation, edition: EDITION, editionDate: null, access: "paywalled", target: null },
   } as never);
   return { norm: id as string, document: document as string, kind };
+}
+/** A policy of the league's that begins at an event, and whose end a paper states. */
+export async function begins(w: World, citation: string, start: string, document: string) {
+  const text = await bring(w, `${citation}: a lease is put to a vote.`);
+  const { id } = await w.done("ann", declareNorm, {
+    ...{ citation, kind: "policy", issuer: { name: "The League of Ports" } },
+    held: { state: "text", text: [{ document: text.document, extent: paragraph(0) }] },
+    copy: { declared: "official", saysOfItself: [], currentThrough: null },
+    period: { start: { stated: true, event: start }, end: bound("2030-12-31", document) },
+    ...{ basis: null, supersedes: null, reason: "The league revised it.", inquiry: null, restrictedTo: null },
+    detail: null,
+  } as never);
+  return { norm: id as string, document: text.document as string, kind: "policy" as const };
 }
 /** Has an office adopt a policy or a standard, by a resolution of its own, from a day or an event on, and answers what
  *  withdraws that. */

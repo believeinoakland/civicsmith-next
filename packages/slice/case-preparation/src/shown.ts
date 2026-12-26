@@ -54,7 +54,8 @@ export function shownOf(state: State, ctx: CallContext, held: Held): C.PreparedS
     as,
     by,
     at,
-    sha256,
+    // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+    sha256: stands.is === "void" ? null : sha256,
     findings: held.findings.flatMap(({ key: _, ...one }) => (isSeen.has(one.finding) ? [one] : [])),
     unseen: seen.unseen,
     opens,

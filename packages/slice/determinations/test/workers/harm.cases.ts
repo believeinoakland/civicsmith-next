@@ -1,6 +1,7 @@
 // What a breach did: what a member may state of it, how each part reads and to whom, whether all of it was put right,
 // and where it is read once another determination takes its determination's place.
 import assert from "node:assert/strict";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import { reopenQuestion } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { reportWrongResolution, testify } from "@civicsmith/substrate-entities";
@@ -9,7 +10,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, MINE, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
-import { opened } from "@civicsmith/world/slice-inquiry";
+import { cited, opened } from "@civicsmith/world/slice-inquiry";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import {
   breachEnded,
@@ -224,6 +225,69 @@ export const Cases = casesObject({
     assert.deepEqual([anew.stirred, (await now(team.consequence)).stirred], [[], []]);
     assert.equal((await seenBy(w, id)).stirred.includes("flagged"), false);
   },
+
+  // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "what stirred is settled only by whoever was told of it, by a look, a part or a determination in another's place":
+    async (state, env) => {
+      const w = world(state, env);
+      const { id: first, its, of, office, found } = await broken(w);
+      /** Cites a paper on a question, one that bo sees no more. */
+      const citedUnseen = async (question: string, words: string) => {
+        const { document } = await bring(w, words);
+        await limit(w, document, [DUES]);
+        await cited(w, question, { document, place: null }, { limited: true });
+        await w.settle();
+        return document;
+      };
+      const why = await opened(w, "Did the tenants lose by it?");
+      const sides = { payer: office, payee: await entity(w, "institution", "Harbour Works") };
+      const fact = await paid(w, "$4,100", sides, "final", DUES);
+      /** What ann and bo are each told stirred under the determination, and under a part of its harm. */
+      const read = async (id: string, part: string) => {
+        const told = async (who: Who) => [
+          (await seenBy(w, id, who)).stirred,
+          (await harm(w, id, who)).parts.find(({ consequence }) => consequence === part)?.stirred,
+        ];
+        return [await told("ann"), await told("bo")];
+      };
+      const nothing = [[], []];
+
+      // What a paper says that bo doesn't see is cited on the question that a part follows by.
+      const follows = partOf(its, { followsBy: { question: why, answer: null } });
+      const part = await recorded(w, first, follows);
+      await citedUnseen(why, "The tenants kept their berths.");
+      assert.deepEqual(await read(first, part.consequence), [[["flagged"], ["flagged"]], nothing]);
+      const { seen } = await seenBy(w, first);
+      const his = await revised(w, part.consequence, follows, "bo");
+      assert.equal((await seenBy(w, first)).seen, seen, "what ann read of it stands");
+      assert.deepEqual(await read(first, his.consequence), [[["flagged"], ["flagged"]], nothing]);
+      assert.ok((await looked(w, first, null, "bo")).ok);
+      assert.deepEqual(await read(first, his.consequence), [[["flagged"], ["flagged"]], nothing]);
+      assert.ok((await looked(w, first)).ok);
+      assert.deepEqual(await read(first, his.consequence), [nothing, nothing]);
+
+      // So with a figure, and with what moved under a finding: by the causes that each is told of.
+      const sum = await recorded(w, first, partOf(its, { extent: { state: "computed", from: { fact } } }));
+      const secret = await citedUnseen(found.question, "The clerk's own note.");
+      assert.ok((await looked(w, first)).ok);
+      const goes = async (document: string) => {
+        const ground = { ground: "unlawful_to_hold" } as const;
+        await w.done("ann", expungeDocument, { document, ground, reason: "It names a child." });
+        await w.settle();
+      };
+      await w.done("ann", withdrawFact, { fact, reason: "It was read twice." });
+      await goes(secret);
+      const [told] = await read(first, sum.consequence);
+      assert.deepEqual(told, [["finding_reopened", "figure_moved"], ["figure_moved"]]);
+      assert.ok((await looked(w, first, null, "bo")).ok);
+      assert.deepEqual(await read(first, sum.consequence), [told, nothing]);
+      const norms = [{ ...its, outcome: "noncompliant" as const }];
+      const second = await determined(w, { ...of, norms, inPlaceOf: first }, "bo");
+      assert.deepEqual(await read(second, sum.consequence), [told, nothing]);
+      assert.ok((await looked(w, second)).ok);
+      assert.deepEqual(await read(second, sum.consequence), [nothing, nothing]);
+    },
 
   // canon:1rd2xv — A harmed party may be a person, the record names a harmed person a document names, and a source or whistleblower stays protected
   // canon:yw3b6b — A hidden project answers as an id that names nothing

@@ -177,8 +177,9 @@ export function earlierVersions(state: State, success: Id<string>): readonly Ver
   }
 }
 
-/** Tells what cites a success that another took its place, and settles the record's flag on it, since the one that took
- *  its place was made by a member who had both before them. Before the new one is made: it cites no success. */
+/** Tells what cites a success that another took its place, and clears the record's flag on it: what was under that and
+ *  the member who made the other wasn't told of goes on under the other (`flagsLeft` of `successes.ts`). Before the new
+ *  one is made: it cites no success. */
 // canon:cqpe2q — A cascade flags every direct dependent
 export function bundleReplaced(state: State, tx: Transaction, ctx: CallContext, success: Id<string>): void {
   const { record } = state.given;
