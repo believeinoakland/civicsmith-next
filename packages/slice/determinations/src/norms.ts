@@ -172,10 +172,10 @@ function restsOnKept(
   const isUnsure = binds?.answer === "undetermined" && binds.why === "in_force_undetermined";
   return { inForce: isOfKept || isOverridden || lacks(read.inForce), binds: isUnsure && lacks(binds) };
 }
-/** What a call is told that a norm said on the day of an act; what is so; and whether the two are the same. It is told
- *  what the norm's owners answer it, by which what it may not see is as none (`8vc2p7`): nothing hidden changes what it
- *  is told, or that something is withheld. An answer that rests on a text kept from its class alone, as from the
- *  assistant, is `null`, and whoever shows it says that something is withheld. Every reader asks here. */
+/** What a call is told that a norm said on the day of an act: what the norm's owners answer it, by which what it may not
+ *  see is as none (`8vc2p7`), so nothing hidden changes it. An answer that rests on a text kept from its class alone, as
+ *  from the assistant, is `null`, and whoever shows it says that something is withheld. A determination and a comparison
+ *  are read by it; what stirred and what fell are not. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -186,15 +186,9 @@ export const normTold: NormToldOf = (state, ctx, one, act) => {
   const held = answered(state, state.given.whole(), one, act, actDay(state, act.event));
   const isKept = restsOnKept(state, ctx, one, act, day, read, held);
   const none = untold(one.norm as NormId);
-  const same = (which: keyof NormThen) =>
-    canonicalJson(read[which] as unknown as JsonValue) === canonicalJson(held[which] as unknown as JsonValue);
   return {
-    told: {
-      inForce: isKept.inForce ? null : (read.inForce ?? none.inForce),
-      binds: isKept.binds ? null : (read.binds ?? none.binds),
-    },
-    so: { inForce: held.inForce ?? none.inForce, binds: held.binds ?? none.binds },
-    isSo: { inForce: same("inForce"), binds: same("binds") },
+    inForce: isKept.inForce ? null : (read.inForce ?? none.inForce),
+    binds: isKept.binds ? null : (read.binds ?? none.binds),
   };
 };
 
@@ -222,7 +216,7 @@ export function normRefused(
 // ---- what the answers turn on ----
 
 /** Every id of a kind that stands anywhere in an answer. */
-export function idsIn(answer: unknown, prefix: string, found: Set<string> = new Set()): ReadonlySet<string> {
+function idsIn(answer: unknown, prefix: string, found: Set<string> = new Set()): ReadonlySet<string> {
   if (typeof answer === "string") {
     if (answer.startsWith(`${prefix}-`)) found.add(answer);
   } else if (typeof answer === "object" && answer !== null)

@@ -22,7 +22,7 @@ import {
 import { determinationKept } from "../../src/kept.ts";
 import { State } from "../../src/state.ts";
 import { seenHolds, seenOf } from "../../src/stirred.ts";
-import { adopts, day, determined, entity, event, finding, looked, norm, placed, seenBy, stating } from "./support.ts";
+import { adopts, day, determined, entity, event, finding, looked, norm, placed, stating } from "./support.ts";
 import { determinationsOf, preparedOf, world } from "./world.ts";
 
 const held = async (w: World, id: string, who: Who = "ann"): Promise<DeterminationHeld> =>
@@ -201,10 +201,9 @@ export const Cases = casesObject({
     const id = await determined(w, { event: act, office, findings: [asked], norms });
     await placed(w, act, day("2024-06-04"));
     const { determination } = await w.done("ann", readDetermination, { determination: id });
-    assert.deepEqual([determination.standing, determination.stirred], [{ is: "live" }, ["event_moved"]]);
+    assert.deepEqual([determination.standing, determination.stirred], [{ is: "live" }, ["event_moved", "flagged"]]);
     await placed(w, act, day("2024-06-03"));
     assert.equal(await stands(w, id), "norm_moved");
-    assert.deepEqual((await seenBy(w, id)).stirred, []);
     await w.pass(SECOND);
     const again = await determined(w, { event: act, office, findings: [asked], norms, inPlaceOf: id });
     assert.deepEqual([await stands(w, id), await stands(w, again)], ["superseded", "live"]);
