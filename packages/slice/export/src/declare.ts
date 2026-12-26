@@ -325,7 +325,8 @@ export const exportProgress: Op<
     readonly began: Instant;
     readonly ends: Instant;
     readonly completed: Instant | null;
-    readonly tables: readonly (PartProgress & TablePlace & { readonly removed: boolean; readonly moved: boolean })[];
+    readonly tables: readonly (PartProgress &
+      TablePlace & { readonly removed: boolean; readonly moved: boolean; readonly written: boolean })[];
     readonly uncarried: readonly TablePlace[];
     readonly markers: readonly (PartProgress & { readonly scope: Scope; readonly stale: boolean })[];
     readonly files: { readonly named: number; readonly taken: number; readonly removed: number };
