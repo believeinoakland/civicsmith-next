@@ -116,6 +116,7 @@ export function bindingsFollowExpunged(
       ...{ store, record, clock, producedBy: PRODUCED_BY, name: "bindings-expunged", tables: EXPUNGED },
       phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
       held: (tx, _ctx, documents) => heldOf(tx, documents),
+      files: false,
       marks: (tx, _ctx, documents) => tellGone(state, tx, documents),
       remove: (tx, _ctx, { document }) => takeProposals(tx, document),
       under: [],
