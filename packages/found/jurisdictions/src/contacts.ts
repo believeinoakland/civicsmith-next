@@ -2,7 +2,7 @@
 // that whoever takes words from a source can leave both behind; and the marks that stand in their place.
 import type { ContactCutter, ContactFinder, ContactPlace, View } from "../contract.ts";
 import { languageWords } from "./languages/words.ts";
-import { DASHES, wordPiece } from "./localities.ts";
+import { DASHES, wordPiece, wordSources } from "./localities.ts";
 
 /** What stands between two groups of a telephone number, and what may after its area code. */
 const GAP = `(?:\\s?[${DASHES}./]\\s?|\\s)`;
@@ -99,24 +99,28 @@ function parcelsHider(view: View): (text: string) => string {
   return (text) => text.replace(named, hidden);
 }
 
+/** The whole part of an amount. */
+const WHOLE_AMOUNT = "\\d{1,12}(?:,\\d{3}){0,4}";
 /** What a sign joins to digits before it and is no house number, though a street may follow: what a 0 begins, as in
- *  "10:05" and "9.04"; the minutes of a time that says which half of the day; the year of a whole date; and the end of an
- *  amount. Any other may be one: "Unit 4:12 Quay Street". */
+ *  "10:05" and "9.04"; the minutes of a time that says which half of the day; the year of a whole date; and what is
+ *  of an amount, or of the second that a dash joins to it. Any other may be one: "Unit 4:12 Quay Street". */
 const NO_HOUSE = [
   "\\d[.,/:](?=0)",
   "(?<!\\d)\\d{1,2}:(?=[0-5]\\d\\s?(?:[ap]\\.?m|[AP]\\.?M)(?!\\p{L}))",
   "(?<!\\d)\\d{1,2}/\\d{1,2}/(?=(?:19|20)\\d{2}(?!\\d))",
-  "\\$\\d{1,12}(?:,\\d{3}){0,4}(?:,(?=\\d{3}(?!\\d))|\\.(?=\\d{2}(?!\\d)))",
+  `\\$(?:${WHOLE_AMOUNT}(?:\\.\\d{1,12})?[${DASHES}])?(?:${WHOLE_AMOUNT}(?:,(?=\\d{3}(?!\\d))|\\.))?`,
 ].join("|");
 
+/** One house number. */
+const NUMBER = "(?:\\d{1,3},\\d{3}|\\d{1,6})";
 /** A house number, with the second of a range, its letter or its fraction, where a word follows it. One that a dash
- *  joins to digits before it counts, one of thousands may have its comma, and what is a parcel's is made blank before this
+ *  joins to digits before it counts, each of thousands may have its comma, and what is a parcel's is made blank before this
  *  is asked. */
 const HOUSE = new RegExp(
-  `(?<![\\p{L}\\p{N}$])(?<!${NO_HOUSE})(?:\\d{1,3},\\d{3}|\\d{1,6})(?:\\s?[${DASHES}]\\s?\\d{1,6})?(?:[${DASHES}]?[A-Za-z])?(?:\\s+\\d/\\d|\\s?[\u00bc-\u00be])?(?=\\s+[\\p{L}\\p{N}])`,
+  `(?<![\\p{L}\\p{N}$])(?<!${NO_HOUSE})${NUMBER}(?:\\s?[${DASHES}]\\s?${NUMBER})?(?:[${DASHES}]?[A-Za-z])?(?:\\s+\\d/\\d|\\s?[\u00bc-\u00be])?(?=\\s+[\\p{L}\\p{N}])`,
   "gu",
 );
-const WORD = /\s+([\p{L}\p{N}][\p{L}\p{M}\p{N}'’.&-]*)/uy;
+const WORD = /\s+([\p{L}\p{N}][\p{L}\p{M}\p{N}'’.&-]*)?/uy;
 /** A word of a name, with a capital. */
 const NAME_WORD = /\s+[A-Z0-9][\w&.'’-]*/y;
 /** The most words of a street's name before its street word. */
@@ -126,7 +130,17 @@ const BEFORE = 40;
 
 /** What finds street addresses: a house number, one to four words and a street word, with the unit after it. */
 function streetsFinder(view: View): (text: string) => ContactPlace[] {
-  const street = new RegExp(`^${wordPiece(view, "street_words")}\\.?$`, "i");
+  // A street word may be of several words, or hold a sign that none of a name's does, so it is read in the text itself.
+  const streetOf = (word: string) => new RegExp(`${word}\\.?(?![\\p{L}\\p{M}\\p{N}'’.&-])`, "iuy");
+  const street = streetOf(wordPiece(view, "street_words"));
+  const streets = wordSources(view, "street_words").map(streetOf);
+  const endOf = (pattern: RegExp, text: string, at: number): number => {
+    pattern.lastIndex = at;
+    return pattern.test(text) ? pattern.lastIndex : -1;
+  };
+  /** Where the longest street word that begins at a place ends, or -1. */
+  const streetEnd = (text: string, at: number): number =>
+    endOf(street, text, at) < 0 ? -1 : Math.max(...streets.map((each) => endOf(each, text, at)));
   const unitWord = `${wordPiece(view, "address_unit_words")}(?![A-Za-z])`;
   const ordinal = wordPiece(view, "ordinal_suffixes");
   const unit = new RegExp(`(?:,?\\s*(?:${unitWord}\\s*[\\w-]+|\\d{1,3}${ordinal}?\\s+${unitWord}))*`, "iy");
@@ -159,30 +173,33 @@ function streetsFinder(view: View): (text: string) => ContactPlace[] {
       const from = m.index;
       if (from < past || (/^\d{1,2}$/.test(m[0]) && isNumbered.test(text.slice(Math.max(0, from - BEFORE), from))))
         continue;
-      const words: { readonly word: string; readonly to: number }[] = [];
+      const words: { readonly word: string; readonly from: number }[] = [];
       for (let at = from + m[0].length; words.length <= NAME_WORDS; ) {
         WORD.lastIndex = at;
         const next = WORD.exec(text);
-        if (next?.[1] === undefined) break;
+        if (next === null) break;
         at = WORD.lastIndex;
-        words.push({ word: next[1], to: at });
+        words.push({ word: next[1] ?? "", from: at - (next[1]?.length ?? 0) });
+        if (next[1] === undefined) break;
         // A sentence ends here: a point after a longer word is no abbreviation's.
         if (/[^.]{5,}\.$/.test(next[1])) break;
       }
-      for (let n = words.length - 1; n > 0; n--) {
-        const last = words[n];
-        if (last === undefined || !street.test(last.word)) continue;
+      const ends = words
+        .map(({ from }, n) => ({ n, to: n > 0 ? streetEnd(text, from) : -1 }))
+        .filter(({ to }) => to >= 0)
+        .sort((a, b) => b.to - a.to || b.n - a.n);
+      for (const { n, to } of ends) {
         const named = words.slice(0, n);
-        const isTitled = [...named, last].every(({ word }) => /^[\p{Lu}\p{N}]/u.test(word));
+        const isTitled = words.slice(0, n + 1).every(({ word }) => /^[\p{Lu}\p{N}]/u.test(word));
         const isAlone =
           /(?:^|[,;:\n])\s*$/.test(text.slice(Math.max(0, from - BEFORE), from)) &&
-          /^\s*(?:$|[,;\n])/.test(text.slice(last.to, last.to + BEFORE));
+          /^\s*(?:$|[,;\n])/.test(text.slice(to, to + BEFORE));
         const isSmall = n <= 3 && !named.some(({ word }) => small.test(word));
         if (!isTitled && !isAlone && !isSmall) continue;
-        if (isNamedBy.test(text.slice(from, last.to)) || isNameOf(text, last.to)) break;
-        unit.lastIndex = last.to;
+        if (isNamedBy.test(text.slice(from, to)) || isNameOf(text, to)) break;
+        unit.lastIndex = to;
         unit.exec(text);
-        past = Math.max(last.to, unit.lastIndex);
+        past = Math.max(to, unit.lastIndex);
         found.push({ is: "street_address", from, to: past });
         break;
       }

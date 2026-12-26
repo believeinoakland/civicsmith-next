@@ -85,11 +85,16 @@ function wordsRead(form: Raw): (written: string) => readonly string[] {
       .map((w) => one.get(w) ?? w);
 }
 
-/** The words of the kinds given of the view's language as one group, or one that never matches. `validate` passes only
- *  words that read alike with the flag `u` and without, so either may be composed of this. */
-export function wordPiece(view: View, ...kinds: readonly LanguageWordKind[]): string {
+/** The patterns of the words of the kinds given of the view's language. `validate` passes only words that read alike with
+ *  the flag `u` and without, so either may be composed of them. */
+export function wordSources(view: View, ...kinds: readonly LanguageWordKind[]): readonly string[] {
   const r = languageWords(view);
-  const sources = r.ok ? kinds.flatMap((kind) => r.words.words[kind].map(({ pattern }) => `(?:${pattern.re})`)) : [];
+  return r.ok ? kinds.flatMap((kind) => r.words.words[kind].map(({ pattern }) => `(?:${pattern.re})`)) : [];
+}
+
+/** Those words as one group, or one that never matches. */
+export function wordPiece(view: View, ...kinds: readonly LanguageWordKind[]): string {
+  const sources = wordSources(view, ...kinds);
   return sources.length ? `(?:${sources.join("|")})` : "(?!)";
 }
 
@@ -195,7 +200,10 @@ export function localityReader(view: View): (address: AddressGiven) => Locality 
   const region = atEnd(form?.region);
   const otherRegion = atEnd(form?.other_region);
   const readsWords = languageWords(view).ok;
-  const streetWord = new RegExp(`^${wordPiece(view, "street_words")}\\.?$`, "i");
+  // A street word may be of several words.
+  const streetWord = `(?:^|\\s)${wordPiece(view, "street_words")}\\.?`;
+  const streetAtEnd = new RegExp(`${streetWord}$`, "i");
+  const streetWithin = new RegExp(`${streetWord}(?!\\S)`, "i");
   const unitWord = wordPiece(view, "address_unit_words");
   const unit = new RegExp(`^(?:${unitWord}(?:\\W|\\d|$)|\\d)`, "i");
   const unitTaken = new RegExp(
@@ -203,9 +211,10 @@ export function localityReader(view: View): (address: AddressGiven) => Locality 
     "i",
   );
   const noTown = new RegExp(`^(?:${wordPiece(view, "not_town_words", "address_unit_words")}\\s*)+$`, "i");
-  /** Whether a word is one of a street, as the language writes it or as the form of the place shortens it. */
-  const isStreetWord = (word: string): boolean => streetWord.test(word) || streetWord.test(key(word));
-  const endsAsStreet = (written: string): boolean => isStreetWord(written.slice(written.lastIndexOf(" ") + 1));
+  /** Whether words end as a street does, or hold a street word, as the language writes it or as the form of the place
+   *  shortens it. */
+  const endsAsStreet = (written: string): boolean => streetAtEnd.test(written) || streetAtEnd.test(key(written));
+  const holdsStreet = (written: string): boolean => streetWithin.test(written) || streetWithin.test(key(written));
   const beginsAsNumber = new RegExp(`^(?:\\d|${wordPiece(view, "numbers")}\\s)`, "i");
   const isOfStreet = (piece: string): boolean => beginsAsNumber.test(piece) || endsAsStreet(piece) || unit.test(piece);
 
@@ -249,7 +258,13 @@ export function localityReader(view: View): (address: AddressGiven) => Locality 
       // The letters of a state that are a street's own word too ("12 Oak Ct"), where nothing before them is one, nor a
       // town the view holds.
       const words = rest.split(" ");
-      if (other && /^\d/.test(last) && endsAsStreet(last) && !words.slice(2).some(isStreetWord) && townFrom(words) < 0)
+      if (
+        other &&
+        /^\d/.test(last) &&
+        endsAsStreet(last) &&
+        !holdsStreet(words.slice(2).join(" ")) &&
+        townFrom(words) < 0
+      )
         break;
       // A state's name that would leave no town is the town's own: "New York, NY".
       if (
@@ -279,7 +294,7 @@ export function localityReader(view: View): (address: AddressGiven) => Locality 
     const from = townFrom(words);
     if (from >= 0) return { street: words.slice(0, from).join(" ") || null, town: words.slice(from).join(" ") };
     if (!isNumbered) return { street: null, town: isMarked ? written : null };
-    const street = words.findLastIndex((word, at) => at > 1 && streetWord.test(word));
+    const street = words.findLastIndex((_, at) => at > 1 && streetAtEnd.test(words.slice(2, at + 1).join(" ")));
     if (street < 0 || !isMarked) return { street: written, town: null };
     let rest = words.slice(street + 1).join(" ");
     while (rest !== "" && unitTaken.test(rest)) rest = rest.replace(unitTaken, "");

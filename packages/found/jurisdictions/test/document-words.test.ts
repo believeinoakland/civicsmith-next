@@ -149,11 +149,14 @@ test("language: a primary language subtag with its basis; language words: known 
     ["𐐀+sum", "u"],
     ["sum\\ud801"],
     ["(?:sum)?"],
+    ["\\b"],
+    ["sum|^"],
+    ["(?=(?:s|u)m)(?<!a)"],
   ] as const) {
     assert.equal(refused("totals", re, flags), true, re);
     assert.equal(refused("verdict_phrases", re, flags), false, re);
   }
-  for (const re of ["(a)sum\\\\1", "s\\u00fcm", "[À-ÿ]+sum", "\\\\p{2}sum", "𐐀sum", "\\[sum\\]"])
+  for (const re of ["(a)sum\\\\1", "s\\u00fcm", "[À-ÿ]+sum", "\\\\p{2}sum", "𐐀sum", "\\[sum\\]", "\\bsum(?=[$^])"])
     assert.equal(refused("totals", re), false, re);
   assert.ok(hasError(words({ totals: [{ pattern: { re: "sum" } }] }), "basis_missing"));
   assert.ok(

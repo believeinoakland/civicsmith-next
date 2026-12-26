@@ -547,8 +547,9 @@ export type LanguageWordKind = (typeof languageWordKinds)[number];
  *  A reader composes the pattern into its own, with the flag `u` or without, and its flags apply where it is tested alone. The pattern of a phrase
  *  (the kinds ending in `_phrases`) is never composed: it carries its own word boundaries and flags, and is tested as it
  *  is against one whole sentence. `validate` refuses any other as `pattern_invalid` unless it compiles both with `u` and
- *  without and reads alike in both: it has no `\p{…}` or `\u{…}` and no character past U+FFFF in a class or repeated,
- *  names no group, refers back to none (`\1`), and fits no empty text. `é`, `[À-ÿ]` and `\u00e9` are sound.
+ *  without and reads alike in both: it has no `\p{…}` or `\u{…}` and no character past U+FFFF in a class, repeated or
+ *  as `\ud801\udc00`, names no group, refers back to none (`\1`), and takes a character wherever it fits, as `\b` or
+ *  `(?=…)` alone does not. `é`, `[À-ÿ]` and `\u00e9` are sound.
  *
  *  Of an address in a heading the value says what the word is: `address`; `street`; `beside_street`, what may follow
  *  "street" in the heading of a street itself; `joining`, what joins the street to the parts after it; or `whole`, a
@@ -749,7 +750,7 @@ export type ContactFinder = {
  * A number after a digit and ":", "/", "." or "," may be a house's, as in "Unit 4:12 Quay Street", so "at 10:30 Oak
  * Street" loses "30 Oak Street", and a ratio, a decimal or a section of a law its last digits before a street's name.
  * None is one that begins with 0 there ("10:05"), a time's minutes before "am" or "pm", the year of a date such as
- * 12/26/2026, or the end of an amount after "$".
+ * 12/26/2026, or any of an amount right after "$" or of a second that a dash joins to it ("$12.50-15.75").
  * Ten digits with no country code that can't be a North American number are none, where nothing more is joined to them:
  * those run together or with the area code in parentheses whose area code or exchange would begin with 0 or 1, those
  * parted 3-3-4 whose exchange would, and those that blanks alone part 3-4-3, the first of them 0 or 1. But where only

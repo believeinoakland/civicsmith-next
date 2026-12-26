@@ -460,7 +460,9 @@ test("telephone numbers and street addresses are found in a text as they are wri
     ["Lot 7/12 Quay Street", "12 Quay Street"],
     ["Item 3.1234 Oak Street", "1234 Oak Street"],
     ["Pat Lee, 1,234 Oak Street", "1,234 Oak Street"],
+    ["Pat Lee, 1,234–1,240 Oak Street", "1,234–1,240 Oak Street"],
     ["at 10:30 Oak Street", "30 Oak Street"],
+    ["$1,500 - 12 Oak Street", "12 Oak Street"],
   ] as const)
     assert.deepEqual(found(text), [["street_address", address]], text);
   for (const other of [
@@ -484,7 +486,9 @@ test("telephone numbers and street addresses are found in a text as they are wri
     "10:30 AM City Hall Plaza",
     "12/26/2026 Oak Street",
     "$1,500 Oak Street",
-    "$12.50 Oak Street",
+    "$12.5 Oak Street",
+    "$1,500-2,500 Oak Street",
+    "$12.50-15.75 Oak Street",
     "Section 9.04 Park Place",
     "Ordinance No. 13579 C.M.S.",
     "plee@port-ellery.example",
@@ -584,6 +588,7 @@ test("a profile's words of any sound pattern find what they name: escapes, class
     parcel_words: words,
     unit_words: words,
     organization_words: words,
+    street_words: ["Camino", "Camino\\s+Real", "Calle/Rúa"].map((re) => ({ pattern: { re }, basis: "TEST" })),
     conjunctions: ["pl\\u00fas", "as\\s+well"].map((re) => ({ pattern: { re }, value: "and", basis: "TEST" })),
   };
   assert.equal(validate(profile).ok, true);
@@ -598,6 +603,16 @@ test("a profile's words of any sound pattern find what they name: escapes, class
   ])
     assert.deepEqual(find(text), [], text);
   assert.equal(find("12 Quay Street lee Société").length, 1);
+  // A street word of several words, or with a sign in it.
+  for (const address of ["12 Old Camino Real", "12 old camino real, Apt 4", "12 Old Calle/Rúa"])
+    assert.deepEqual(
+      find(`(Pat Lee, ${address})`),
+      [{ is: "street_address", from: 10, to: 10 + address.length }],
+      address,
+    );
+  const read = localityReader(viewOf(profile));
+  assert.equal(read({ whole: "12 Old Camino Real San Marlow QX 04001" }).town, "San Marlow");
+  assert.equal(read({ whole: "12 Quay St, Old Camino Real, QX" }).town, null);
 });
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
