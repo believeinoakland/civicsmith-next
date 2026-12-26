@@ -66,7 +66,7 @@ function look(state: State, held: Held): void {
   state.transact(null, held.draft.project, (tx) => {
     const isGone =
       stands.is === "void" &&
-      (held.ended === null ? writeVoid(state, tx, held, stands, null) : clearText(state, tx, held));
+      (held.ended === null ? writeVoid(state, tx, held, stands, null, moved) : clearText(state, tx, held, moved));
     // What isn't worked out keeps its mark, so that the next look reads it again.
     const mark = stands.is === "held" && moved !== null ? moved.mark : held.mark;
     if (!isGone && mark !== null) deal(tx, held, mark, at);

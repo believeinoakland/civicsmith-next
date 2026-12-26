@@ -34,7 +34,7 @@ export const casePreparationRebuild: typeof C.casePreparationRebuild = (preparin
       const open = unended(state, project).map((held) => ({ held, isOut: isPublished(state, held) }));
       state.transact(null, project, (tx) => {
         for (const { held, isOut } of open) {
-          if (!isOut) writeVoid(state, tx, held, { why: ["put_back"], findings: [] }, null);
+          if (!isOut) writeVoid(state, tx, held, { why: ["put_back"], findings: [] }, null, null);
           // Published and never closed before the copy was made: the consumer goes over it, and closes it.
           else
             runIn(

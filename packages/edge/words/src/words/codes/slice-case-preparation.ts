@@ -12,7 +12,7 @@ type Met = Codes<Told | At<CasePreparation.HeldState, "is"> | CasePreparation.Vo
 /** Codes of other packages among them, by the vocabulary that has their words. */
 const ELSEWHERE = {
   "case-evidence": ["reason"],
-  "case-checks": [
+  "case-checks.cause": [
     "preparer_changed",
     "counsel_matter",
     "finding_moved",

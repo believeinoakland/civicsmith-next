@@ -175,7 +175,6 @@
     "@civicsmith/slice-action-keeping": "workspace:*",
     "@civicsmith/slice-aspirations": "workspace:*",
     "@civicsmith/slice-assistant": "workspace:*",
-    "@civicsmith/slice-case-checks": "workspace:*",
     "@civicsmith/slice-case-signing": "workspace:*",
     "@civicsmith/slice-docket": "workspace:*",
     "@civicsmith/slice-docket-inbox": "workspace:*",

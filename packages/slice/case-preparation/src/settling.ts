@@ -41,11 +41,6 @@ const causesOf = (check: string, told: readonly MovedCause[]): readonly MovedCau
   const known = voids.filter((cause) => told.includes(cause));
   return known.length > 0 ? known : ["check_fails"];
 };
-/** Whether a fault may be of a check that could not be made: it says nothing of where it is or of whom, as one that
- *  threw does. That a withdrawal waits is said so of itself. */
-const isPlaceless = (fault: CaseFault): boolean =>
-  fault.check !== "withdrawal_waiting" &&
-  Object.entries(fault).every(([field, value]) => ["check", "told", "why"].includes(field) || value === null);
 
 /** What stands against a case by what judging it found and what moved. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -59,15 +54,17 @@ export function againstOf(
   const findings = new Set<QuestionId>(moved.findings);
   let unread = moved.untold;
   for (const fault of faults) {
+    if (fault.unmade) {
+      unread = true;
+      continue;
+    }
     if (fault.check === "not_publishable") {
       const cause = FORESEEN_VOIDS[fault.why];
       if (cause === null) unread = true;
       else why.add(cause);
       continue;
     }
-    const causes = causesOf(fault.check, moved.causes);
-    if (isPlaceless(fault) && !(VOIDS[fault.check] ?? []).some((cause) => moved.causes.includes(cause))) unread = true;
-    else for (const cause of causes) why.add(cause);
+    for (const cause of causesOf(fault.check, moved.causes)) why.add(cause);
     const of = held.findings.find(({ key }) => key === fault.finding);
     if (of !== undefined) findings.add(of.finding);
   }
@@ -96,7 +93,7 @@ export function judgedNow(state: State, ctx: CallContext, kept: CaseKept, after:
   try {
     return judgeCaseNow(state.given.checking, ctx, kept, after);
   } catch {
-    const moved: CaseMoved = { causes: [], findings: [], untold: true, mark: after as MovedMark };
+    const moved: CaseMoved = { causes: [], findings: [], untold: true, expunged: false, mark: after as MovedMark };
     return { faults: [], moved };
   }
 }
@@ -115,7 +112,7 @@ const alike = <T>(values: readonly T[]): readonly T[] => [...new Map(values.map(
 export type Weighed = {
   readonly held: Held;
   readonly stands: C.HeldState;
-  readonly against: (Against & { readonly mark: MovedMark }) | null;
+  readonly against: (Against & { readonly moved: CaseMoved }) | null;
   readonly faults: readonly CaseFault[];
   readonly wants: readonly CaseWant[];
 };
@@ -144,7 +141,7 @@ export async function weigh<R extends { readonly ok: false }>(
   const faults = alike([...judged.value.faults, ...lapsed]);
   const { wants, foreseen } = judged.value;
   const { why, findings, unread } = againstOf(held, { faults, wants }, moved);
-  const against = { why, findings, unread: unread || !foreseen, mark: moved.mark };
+  const against = { why, findings, unread: unread || !foreseen, moved };
   return accept<Weighed>({ held, stands, against, faults, wants });
 }
 /** Notes, once judging found a case whole, that nothing which had moved bears on it. */
@@ -165,13 +162,13 @@ export async function settleRun(state: State, ctx: CallContext, named: Named) {
   if (!weighed.ok) return weighed;
   const { held, stands, against } = weighed.value;
   if (stands.is === "undetermined" && against !== null) {
-    const { why, findings, unread, mark } = against;
+    const { why, findings, unread, moved } = against;
     if (why.length > 0)
       state.transact(ctx, named.project, (tx) => {
-        writeVoid(state, tx, held, { why, findings }, null);
+        writeVoid(state, tx, held, { why, findings }, null, moved);
         return accept(true);
       });
-    else if (!unread) settled(state, ctx, held, mark);
+    else if (!unread) settled(state, ctx, held, moved.mark);
   }
   return accept(shownAgain(state, ctx, named.project, held.preparation));
 }

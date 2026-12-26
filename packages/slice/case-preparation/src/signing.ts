@@ -77,7 +77,7 @@ export const recheck: typeof C.recheck = async (preparing, ctx, prepared) => {
   if (against.why.length > 0) return refuse("case_not_ready", { faults, wants });
   if (against.unread) return refuse("not_held", { state: UNTOLD, faults, wants });
   const at = state.instant();
-  if (stands.is === "undetermined") settled(state, ctx, held, against.mark);
+  if (stands.is === "undetermined") settled(state, ctx, held, against.moved.mark);
   return accept({ at });
 };
 

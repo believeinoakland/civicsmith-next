@@ -143,7 +143,7 @@ function record(
       const { code } = named;
       return code === "draft_moved" || code === "draft_stands_elsewhere" ? refuse("check_moved") : refuse(code);
     }
-    if (replaced !== null) writeVoid(state, tx, replaced.held, replaced.ended, ctx.caller);
+    if (replaced !== null) writeVoid(state, tx, replaced.held, replaced.ended, ctx.caller, replaced.moved);
     runIn(
       tx,
       sql`INSERT INTO ${PREPARED} (project, preparation, act, draft, stands, case_id, edition, by_actor, at, sha256, opens, words, findings, notes, named_at) VALUES (${project}, ${preparation}, ${nextAct(state, tx, project)}, ${draft}, ${json(stands)}, ${as.case}, ${as.edition}, ${ctx.caller}, ${asked.at}, ${sha256(text)}, ${asked.opens}, ${words}, ${json(findings)}, ${json(notes)}, ${named.value.at})`,
@@ -161,11 +161,12 @@ function record(
 }
 /** The case prepared before for the edition that another voids now, with every cause: whatever had moved under it, and
  *  that it was replaced; `null` where none is left to void. */
-function replacing(state: State, project: Id<string>, as: EditionRef): { held: Held; ended: Ended } | null {
+function replacing(state: State, project: Id<string>, as: EditionRef) {
   const held = lastOf(state, project, as);
   if (held === null || held.ended !== null) return null;
-  const { stands } = stateOf(state, held);
+  const { stands, moved } = stateOf(state, held);
   if (stands.is === "published") return null;
   const [why, findings] = stands.is === "void" ? [stands.why, stands.findings] : [[], []];
-  return { held, ended: { why: [...new Set<C.VoidCause>([...why, "replaced"])], findings } };
+  const ended: Ended = { why: [...new Set<C.VoidCause>([...why, "replaced"])], findings };
+  return { held, ended, moved };
 }

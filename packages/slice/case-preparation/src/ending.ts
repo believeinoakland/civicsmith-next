@@ -3,8 +3,8 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
-import { caseWasPublished, tellOutcomes } from "@civicsmith/slice-case-checks";
-import { CASE_PREPARATION_TEXT_MAX, creditsPublished, evidenceMovedAfter } from "@civicsmith/slice-case-evidence";
+import { type CaseMoved, caseWasPublished, tellOutcomes } from "@civicsmith/slice-case-checks";
+import { CASE_PREPARATION_TEXT_MAX, creditsPublished } from "@civicsmith/slice-case-evidence";
 import type * as C from "../contract.ts";
 import { type Ended, type Held, heldBy, isOpen, stateOf } from "./held.ts";
 import { reached, shownAgain } from "./shown.ts";
@@ -16,8 +16,8 @@ const REASON_MAX = CASE_PREPARATION_TEXT_MAX.reason;
 /** How long after outcomes couldn't be told they are told again. */
 const TOLD_AGAIN = 60 * 60 * 1000;
 
-/** Writes that a case is void for good, by whose act where it was one, and clears its text, answering whether that is
- *  gone. */
+/** Writes that a case is void for good, by whose act where it was one, and clears its text by what `moved` tells of it,
+ *  answering whether that is gone. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export function writeVoid(
   state: State,
@@ -25,38 +25,31 @@ export function writeVoid(
   held: Held,
   { why, findings }: Ended,
   by: Actor | null,
+  moved: CaseMoved | null,
 ): boolean {
   const { project } = held.draft;
   runIn(
     tx,
     sql`INSERT INTO ${ENDED} (project, preparation, became, act, causes, findings, by_actor, at) VALUES (${project}, ${held.preparation}, 'void', ${nextAct(state, tx, project)}, ${json(why)}, ${json(findings)}, ${by}, ${state.instant()}) ON CONFLICT DO NOTHING`,
   );
-  return clearText(state, tx, held);
+  return clearText(state, tx, held, moved);
 }
 
 /** Clears for good the text of a case that has its check no more, and answers whether it is gone; under a litigation
  *  hold, which is asked in this very turn, it is kept, unless something the text quotes was itself removed though the
- *  hold stood (rule: the text). */
+ *  hold stood (rule: the text). What moved is asked before the commit is opened (`stateOf`), `null` where nobody can
+ *  tell. */
 // canon:6v3f9w — Nothing named in a litigation hold is purged
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-export function clearText(state: State, tx: Transaction, held: Held): boolean {
+export function clearText(state: State, tx: Transaction, held: Held, moved: CaseMoved | null): boolean {
   const { project } = held.draft;
-  if (state.isHeldBack(project, held.as.case) && !quotesExpunged(state, held)) return false;
+  if (state.isHeldBack(project, held.as.case) && moved?.expunged !== true) return false;
   dropText(tx, held);
   return true;
 }
 function dropText(tx: Transaction, { draft: { project }, preparation }: Held): void {
   runIn(tx, sql`DELETE FROM ${CASE_TEXT} WHERE project = ${project} AND preparation = ${preparation}`);
   runIn(tx, sql`DELETE FROM ${DEALT} WHERE project = ${project} AND preparation = ${preparation}`);
-}
-/** Whether something of the evidence that a case quotes was expunged since it was prepared. */
-function quotesExpunged(state: State, { draft, at }: Held): boolean {
-  for (let after: Parameters<typeof evidenceMovedAfter>[2] = null; ; ) {
-    const page = evidenceMovedAfter(state.given.evidencing, draft.project, after, 500);
-    if (page.moved.some((one) => one.did === "expunged" && one.draft === draft.draft && one.at >= at)) return true;
-    if (page.moved.length === 0 || page.next === null) return false;
-    after = page.next;
-  }
 }
 
 /** Closes a case whose edition is published, in one commit: its credits are permanent, its acknowledgments end, its
@@ -115,9 +108,10 @@ export async function endRun(
   const reason = textOf(args.reason, REASON_MAX);
   if (reason === null) return textRefused("reason", args.reason, REASON_MAX);
   const held = door.value;
-  if (!isOpen(stateOf(state, held).stands)) return refuse("not_held");
+  const { stands, moved } = stateOf(state, held);
+  if (!isOpen(stands)) return refuse("not_held");
   state.transact(ctx, args.project, (tx) => {
-    writeVoid(state, tx, held, { why: ["ended"], findings: [] }, ctx.caller);
+    writeVoid(state, tx, held, { why: ["ended"], findings: [] }, ctx.caller, moved);
     runIn(
       tx,
       sql`INSERT INTO ${ENDED_WORDS} (project, preparation, reason) VALUES (${held.draft.project}, ${held.preparation}, ${reason})`,
@@ -144,6 +138,8 @@ export const preparationHoldReleased: typeof C.preparationHoldReleased = (prepar
   );
   for (const { preparation } of kept) {
     const held = heldBy(state, project, String(preparation));
-    if (held !== null) state.transact(null, project, (tx) => accept(clearText(state, tx, held)));
+    if (held === null) continue;
+    const { moved } = stateOf(state, held);
+    state.transact(null, project, (tx) => accept(clearText(state, tx, held, moved)));
   }
 };

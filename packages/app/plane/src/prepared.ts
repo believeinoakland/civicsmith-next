@@ -1,13 +1,7 @@
 // What the root makes of a project's prepared cases for the packages beneath and above them: what members did to prepare
-// one, as whoever counts the weeks of work reads it; the held cases that a determination may rest on; and what a case is
-// given of outward acts and determinations while the package that keeps them has no code.
+// one, as whoever counts the weeks of work reads it; and the held cases that a determination may rest on.
 import type { Id } from "@civicsmith/kernel-grammar";
-import {
-  acknowledgedAfter,
-  type Checking,
-  type DeterminationsForCases,
-  type OutwardActsForCases,
-} from "@civicsmith/slice-case-checks";
+import { acknowledgedAfter, type Checking } from "@civicsmith/slice-case-checks";
 import { type Evidencing, evidenceMovedAfter } from "@civicsmith/slice-case-evidence";
 import {
   heldFindings,
@@ -16,6 +10,7 @@ import {
   type Preparing,
   preparationsWorkedAfter,
 } from "@civicsmith/slice-case-preparation";
+import type { HeldCases } from "@civicsmith/slice-determinations";
 import type { PreparationsWorked, RowsWorked } from "@civicsmith/slice-network";
 
 type Positioned = { readonly position: number; readonly at: ReturnType<RowsWorked>[number]["at"] };
@@ -62,37 +57,11 @@ export const preparationsWorked = (
   ),
 });
 
-/** The held cases, as `HeldCases` of `slice/determinations` asks for them. */
+/** The held cases, as `slice/determinations` asks for them. */
 // canon:zx7qjw — A determination rests on published, held or accepted findings
-export const heldCasesOf = (preparing: Preparing) => ({
-  findings: (
-    ...[ctx, project, question]: Parameters<typeof heldFindings> extends [unknown, ...infer Asked] ? Asked : never
-  ) => heldFindings(preparing, ctx, project, question),
-  stands: (project: Id<string>, preparation: Id<string>) => heldStateOf(preparing, project, preparation),
-  movedAfter: (project: Id<string>, after: number | null, limit: number) =>
+export const heldCasesOf = (preparing: Preparing): HeldCases => ({
+  findings: (ctx, project, question) => heldFindings(preparing, ctx, project, question),
+  stands: (project, preparation) => heldStateOf(preparing, project, preparation),
+  movedAfter: (project, after, limit) =>
     heldMovedAfter(preparing, project, after as Parameters<typeof heldMovedAfter>[2], limit),
 });
-
-const unmoved = (_project: unknown, _of: unknown, after: string | null) => ({ moved: false, next: after ?? "" });
-/** The slots of `slice/case-checks` while the package that fills each has no code: a case then states that there is
- *  none, and nothing of it moves. */
-export const NO_OUTWARD_ACTS: OutwardActsForCases = {
-  read: () => ({ acts: [], risk: "undetermined" }),
-  sees: (_ctx, _project, named) => named.map(() => false),
-  movedAfter: unmoved,
-};
-export const NO_DETERMINATIONS: DeterminationsForCases = {
-  read: async () => ({
-    determinations: [],
-    outcomes: [],
-    undetermined: [],
-    ended: [],
-    waiting: [],
-    carried: [],
-    drafted: [],
-    unseen: false,
-  }),
-  sees: (_ctx, _project, named) => named.map(() => false),
-  published: () => {},
-  movedAfter: unmoved,
-};

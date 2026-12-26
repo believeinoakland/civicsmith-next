@@ -13,7 +13,6 @@ import {
 } from "@civicsmith/slice-case-checks";
 import { CASE_EVIDENCE_ITEMS, CASE_EVIDENCE_PACKAGE, startCaseEvidence } from "@civicsmith/slice-case-evidence";
 import { registerRowPlaces } from "@civicsmith/slice-content";
-import { DOCKET_SIGNING_ITEMS, DOCKET_SIGNING_PACKAGE, startDocketSigning } from "@civicsmith/slice-docket-signing";
 import { REGISTER_LIST_PACKAGE, REGISTERS_BUNDLES, startRegisterList } from "@civicsmith/slice-register-list";
 import { REGISTERS_PACKAGE, rowPlaces, startRegisters } from "@civicsmith/slice-registers";
 import { registerPositionReader, registerProjectConcerns } from "@civicsmith/substrate-organisations";
@@ -50,7 +49,7 @@ import {
   reviewCopiesOf,
 } from "@civicsmith/world-drafts";
 import { stancesOf } from "@civicsmith/world-stances";
-import { docketOf, importingOf } from "@civicsmith/world-stances/reevaluating";
+import { docketSigningOf, importingOf } from "@civicsmith/world-stances/reevaluating";
 import * as C from "../../contract.ts";
 
 export const evidenceOf = starter("slice-case-evidence", (w) => {
@@ -146,43 +145,6 @@ export const registersOf = starter("slice-registers", (w) => {
   value(registerRowPlaces(contents, rowPlaces(registers)));
   value(registerRegisterFiles(textKeepingOf(w), rowPlaces(registers).holds));
   return registers;
-});
-
-/** The docket as its owners sign it. */
-const docketSigningOf = starter("slice-docket-signing", (w) => {
-  const today = () => new Date(w.clock.now()).toISOString().slice(0, 10) as never;
-  const { contribute, owners, counselMatter } = w.authority;
-  const own = w.holds(DOCKET_SIGNING_PACKAGE);
-  return value(
-    startDocketSigning({
-      capturing: capturingOf(w),
-      withholding: withholdingOf(w),
-      safety: safetyOf(w),
-      renditions: renditionsOf(w),
-      publication: publicationOf(w),
-      contribute,
-      owners,
-      jurisdiction: w.jurisdiction,
-      demandKinds: w.demandKinds,
-      today,
-      clock: w.clock,
-      randomness: w.randomness,
-      store: own.store,
-      ops: own.ops,
-      scheduler: own.scheduler,
-      record: own.record(),
-      items: own.items(DOCKET_SIGNING_ITEMS),
-      docket: docketOf(w),
-      reviewing: reviewingOf(w),
-      contents: contentsOf(w),
-      inquiries: inquiriesOf(w),
-      contradictions: contradictionsOf(w),
-      publicDocket: publicDocketOf(w),
-      counselMatter,
-      team: w.team,
-      whole: w.whole,
-    }),
-  );
 });
 
 /** What the two slots answer of a case, and the project's stake as it stands, which a test may change at any moment. */
