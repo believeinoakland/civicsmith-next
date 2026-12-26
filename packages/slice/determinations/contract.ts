@@ -1464,7 +1464,8 @@ export type DeterminationsPosition = Branded<number, "DeterminationsPosition">;
  *  and `made` the new. `unsettled` is that it came to read undetermined; `settled`, that it was looked at again, or
  *  came back by itself; `republished`, that a held case it rests on was published; `cured`, `cure_ended` and
  *  `cure_moved`, each told of the breach, that a cure was linked, was ended, or came to stand or no longer to;
- *  `consequence`, that a part was recorded, revised or said to be addressed. */
+ *  `consequence`, that a part was recorded, revised or said to be addressed. `expunged` is that words of it, or of its
+ *  harm, were removed for good, and `cause_expunged` the same where those of its cause were among them. */
 export type DeterminationsChanged = {
   readonly position: DeterminationsPosition;
   readonly determination: DeterminationId;
@@ -1479,7 +1480,8 @@ export type DeterminationsChanged = {
     | "cure_ended"
     | "cure_moved"
     | "consequence"
-    | "expunged";
+    | "expunged"
+    | "cause_expunged";
   readonly at: Instant;
 };
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what happened since, in

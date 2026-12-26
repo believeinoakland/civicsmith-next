@@ -1,7 +1,7 @@
 // What a case is given of what the team determined and of what came of it (`DeterminationsForCases`). What has to be
 // waited for is gathered first, the case is then answered at once from what the record holds, and where that needs
 // something not gathered it is gathered and answered anew.
-import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
+import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DeterminationsForCases, StatedInCase } from "@civicsmith/slice-case-checks";
 import type { CaseDetermination, CaseOutcome, JudgedRef, MachineDraft } from "@civicsmith/slice-case-document";
@@ -15,7 +15,7 @@ import {
 } from "@civicsmith/slice-determinations";
 import type * as C from "../contract.ts";
 import { readsProject, Showing } from "./eyes.ts";
-import { type MovedOf, movedSince } from "./moved.ts";
+import { movedSince } from "./moved.ts";
 import {
   type Carried,
   carriedHeld,
@@ -26,13 +26,14 @@ import {
   waitingFor,
 } from "./outcomes.ts";
 import { type Gathered, ownActsOf } from "./own-acts.ts";
-import { determinationRests, newestOf, outcomeRests } from "./rests.ts";
+import { determinationRests, outcomeRests } from "./rests.ts";
 import { State } from "./state.ts";
-import { causeStated, determinationStated, isOfCase, type Work, workKey, workOf } from "./stating.ts";
+import { causeStated, determinationStated, isOfCase, isReadWhole, type Work, workKey, workOf } from "./stating.ts";
 import { must } from "./values.ts";
 import { writtenIn } from "./words.ts";
 
 type Read = NonNullable<Awaited<ReturnType<DeterminationsForCases["read"]>>>;
+type OfCase = Parameters<DeterminationsForCases["read"]>[2];
 type Drafted = { readonly edited: boolean } | null;
 
 /** What was waited for: what shows each success, by its id, and each of another team's findings. */
@@ -43,7 +44,7 @@ class Answering {
   readonly state: State;
   readonly ctx: CallContext;
   readonly project: Id<string>;
-  readonly of: MovedOf;
+  readonly of: OfCase;
   readonly stated: StatedInCase;
   readonly waited: Waited;
   /** What lacks still, each to be waited for. */
@@ -62,7 +63,7 @@ class Answering {
   readonly #waiting: Read["waiting"][number][] = [];
   readonly #drafts: { readonly part: "determinations" | "outcomes"; readonly edited: boolean }[] = [];
 
-  constructor(state: State, ctx: CallContext, project: Id<string>, of: MovedOf, stated: StatedInCase, waited: Waited) {
+  constructor(state: State, ctx: CallContext, project: Id<string>, of: OfCase, stated: StatedInCase, waited: Waited) {
     this.state = state;
     this.ctx = ctx;
     this.project = project;
@@ -96,7 +97,10 @@ class Answering {
       this.lacks.push(async () => waited.works.set(workKey(ref), await workOf(state, ctx, stated, ref)));
     if (lacking.length > 0) return null;
     const made = determinationStated(state, ctx, stated, held.value, waited.works);
-    if (made === "unseen" || (made !== "unread" && !this.#isSo(id, made))) this.unseen = true;
+    // What a call was given otherwise than the whole record reads could change with nothing to tell that, since what
+    // moved is told by how the whole record reads.
+    // canon:4v8k5m — A held check is void as soon as anything it covered changes
+    if (made === "unseen" || (made !== "unread" && !isReadWhole(state, ctx, id))) this.unseen = true;
     else if (made === "unread") this.unread = true;
     else {
       if (causeStated(stated, held.value) !== null) this.#began("determinations", held.value.cause?.says.drafted);
@@ -104,18 +108,6 @@ class Answering {
       return this.#determinations.push(made) - 1;
     }
     return null;
-  }
-
-  /** Whether the call reads of a determination what the whole record holds of it. Where it doesn't, as where a document
-   *  kept from it says which day governs, something is withheld from it; and what it was given could change with nothing
-   *  to tell that, since what moved is told by how the whole record reads. */
-  // canon:4v8k5m — A held check is void as soon as anything it covered changes
-  #isSo(id: Id<string>, made: CaseDetermination): boolean {
-    const { state, stated, waited } = this;
-    const whole = state.given.whole();
-    const held = determinationOf(state.given.determinations, whole, id);
-    const so = held.ok ? determinationStated(state, whole, stated, held.value, waited.works) : null;
-    return canonicalJson(so as unknown as JsonValue) === canonicalJson(made as unknown as JsonValue);
   }
 
   /** The determinations on the case's findings. One that rests on a held finding waits, and nothing is asked of it. */
@@ -168,7 +160,7 @@ class Answering {
     if (!cure.ok) return null;
     const { norm, portion } = cure.value;
     const breach = this.#judged(cure.value.breach, norm, portion);
-    const curedBy = this.#judged(newestOf(state, ctx, cure.value.by), norm, portion);
+    const curedBy = this.#judged(cure.value.by, norm, portion);
     return breach === null || curedBy === null ? null : ({ is: "cure", breach, curedBy } as const);
   }
 
@@ -242,7 +234,7 @@ class Answering {
  *  rests on. */
 const isDeterminationTold = (state: State, ctx: CallContext, project: Id<string> | null, id: string): boolean => {
   const held = determinationOf(state.given.determinations, ctx, id);
-  return held.ok && (project === null || held.value.project === project) && !held.value.withheld;
+  return held.ok && (project === null || held.value.project === project) && isReadWhole(state, ctx, id);
 };
 /** The same of an outcome, by the act that carried it. */
 function isOutcomeTold(state: State, ctx: CallContext, project: Id<string>, carried: string): boolean {
@@ -260,7 +252,7 @@ function isOutcomeTold(state: State, ctx: CallContext, project: Id<string>, carr
   const cure = cureOf(determinations, ctx, one.of.id);
   if (!cure.ok || !isDeterminationTold(state, ctx, project, cure.value.breach)) return false;
   // What cured a breach may have been found in another project.
-  return isDeterminationTold(state, ctx, null, newestOf(state, ctx, cure.value.by));
+  return isDeterminationTold(state, ctx, null, cure.value.by);
 }
 
 export const determinationsForCases: typeof C.determinationsForCases = (successes) => {

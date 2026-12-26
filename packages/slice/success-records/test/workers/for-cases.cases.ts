@@ -2,12 +2,12 @@
 import assert from "node:assert/strict";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { newDraftId } from "@civicsmith/kernel-work";
-import { determine, expungeFromDeterminations, readDetermination } from "@civicsmith/slice-determinations";
+import { determine, expungeFromDeterminations, readDetermination, supersede } from "@civicsmith/slice-determinations";
 import { askForDate } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS } from "@civicsmith/world";
 import { placed } from "@civicsmith/world/editions";
-import { bring } from "@civicsmith/world/intake-capture";
+import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import {
   carryOutcome,
@@ -343,5 +343,61 @@ export const Cases = casesObject({
     const acts = carried.slice(0, 1).map((one) => one.carried);
     await w.done("ann", expungeFromSuccessRecords, { acts, ground, reason: "It named a witness." });
     assert.deepEqual(rests(...carried), [null, now, now]);
+
+    // canon:fef1ad — The outside reviewer
+    // A determination whose cause was removed, and an outcome of it, may be repeated in a sentence.
+    const cause = { says: says("The clerk was away."), shownBy: [shown.given] };
+    const { determination } = await w.done("ann", determine, {
+      project: TIPS,
+      ...{ ...(await its.asked("noncompliant")), cause },
+    });
+    const isRemoved = () =>
+      slot.restsOn(TIPS, [{ determination }])[0]?.some((one) => "removed" in one && one.removed) === true;
+    assert.equal(isRemoved(), false);
+    const { act = "" } = (await w.done("ann", readDetermination, { determination })).determination.cause?.says ?? {};
+    await w.done("ann", expungeFromDeterminations, letting(act));
+    assert.equal(isRemoved(), true);
+  },
+
+  // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "what says when a norm was in force is among what a determination rests on, and is told to nobody who may not see it":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document: gazette } = await bring(w, "The gazette: the rule is in force from 2000 to 2030.");
+      const its = await breach(w, gazette);
+      const { slot, read } = caseOf(w, its.found);
+      const named = [{ determination: its.id as Id<string> }];
+      const bo = await w.as("bo");
+      assert.ok(slot.restsOn(TIPS, named)[0]?.some((one) => "document" in one && one.document === gazette));
+      assert.deepEqual(slot.sees(bo, TIPS, named), [true]);
+      await limit(w, gazette, [DUES]);
+      const given = await read("bo");
+      assert.deepEqual([given?.determinations.length, given?.unseen, slot.sees(bo, TIPS, named)], [0, true, [false]]);
+      assert.deepEqual(slot.sees(await w.as("ann"), TIPS, named), [true]);
+    },
+
+  "an outcome rests on what showed its cure, though a later judgment of that act finds otherwise": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const its = await breach(w);
+    const { slot } = caseOf(w, its.found);
+    const minutes = await piece(w, "The later minutes: a vote was held.");
+    const later = await event(w, day("2024-09-10"));
+    const { act, ...asked } = await its.asked("compliant", later);
+    const { determination: by } = await w.done("ann", determine, {
+      project: TIPS,
+      ...{ ...asked, act: { ...act, shownBy: [minutes.given.piece] } },
+    });
+    const cure = await cured(w, its, by);
+    const { carried } = (await w.done("ann", carryOutcome, carrying({ cure }, its))).carried;
+    const isAsked = () =>
+      slot.restsOn(TIPS, [{ carried }])[0]?.some((one) => "document" in one && one.document === minutes.document);
+    assert.equal(isAsked(), true);
+    const otherwise = await its.asked("noncompliant", later);
+    await w.done("ann", supersede, { determination: by, by: otherwise, reason: says("It was misread.") });
+    assert.equal(isAsked(), true);
   },
 });

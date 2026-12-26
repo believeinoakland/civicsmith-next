@@ -347,6 +347,10 @@ function slotsMoved(looking: Looking, state: State, { pins, draft }: Looked, fro
     case: pins.case as Id<"CASE"> | null,
     findings: pins.findings.flatMap(({ question, role }) => (role === null ? [] : [question as QuestionId])),
   };
+  const words = [
+    ...pins.causes.map((determination) => ({ determination: determination as Id<string> })),
+    ...pins.carried.map((carried) => ({ carried })),
+  ];
   const told = (was: string | null, moved: (after: string | null) => C.SlotMoved, onMove: () => void) => {
     const one = slotMoved(() => moved(was));
     if (one === null || was === null) looking.untold = true;
@@ -364,7 +368,7 @@ function slotsMoved(looking: Looking, state: State, { pins, draft }: Looked, fro
     ),
     determinations: told(
       from.determinations,
-      (was) => state.determinations?.movedAfter(project, asked, was) ?? null,
+      (was) => state.determinations?.movedAfter(project, { ...asked, words }, was) ?? null,
       () => looking.move("determination_misstated", "determination_changed"),
     ),
   };

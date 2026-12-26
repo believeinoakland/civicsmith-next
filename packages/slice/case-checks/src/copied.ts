@@ -262,14 +262,15 @@ export const seesCited = (state: State, ctx: CallContext, project: Id<string>, c
 
 /** Whether what each cite names, with all it rests on, may be told to a reader outside the team now. A document among
  *  `stated` is one that the copy asked about states or has behind what it states, with its source as the public may be
- *  shown them: whether that source may be named is no question then. */
+ *  shown them: whether that source may be named is no question then. It is `null` where a sentence is asked about, which
+ *  may repeat words of a determination that were removed; a copy states none of them, or is told of it otherwise. */
 // canon:fef1ad — The outside reviewer
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 export function mayShowCited(
   state: State,
   project: Id<string>,
   cites: readonly DraftCite[],
-  stated: ReadonlySet<string> = new Set(),
+  stated: ReadonlySet<string> | null = null,
 ): readonly boolean[] {
   const { given } = state;
   const conflictOf = conflictsOf(state, cites);
@@ -282,7 +283,7 @@ export function mayShowCited(
   const isDocumentOpen = (id: string): boolean => {
     const document = id as Id<string>;
     if (!isOpenIn(state, project, document)) return false;
-    if (stated.has(document)) return true;
+    if (stated?.has(document)) return true;
     if (isObservation(document)) return observationsNamed(given.contents, whole, [document])[0]?.withdrawn === null;
     const use = useOf(given.safety, whole, document, null);
     const rests = restsOf(given.sources, whole, document, "public");
@@ -363,7 +364,10 @@ export function mayShowCited(
   const isDeterminedShown = (one: Determined): boolean => {
     const [rests] = state.determinations?.restsOn(project, [one]) ?? [];
     if (rests === undefined || rests === null) return false;
-    return rests.every((on) => ("document" in on ? isDocumentOpen(on.document) : isLegOpen(on, new Set())));
+    return rests.every((on) => {
+      if ("removed" in on) return stated !== null;
+      return "document" in on ? isDocumentOpen(on.document) : isLegOpen(on, new Set());
+    });
   };
 
   return eachOf(cites, (cite) => {
