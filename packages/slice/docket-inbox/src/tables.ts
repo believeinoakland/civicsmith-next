@@ -1,5 +1,5 @@
-// The tables. Claims set aside and suggestions decided are only added to; what they say in words stands apart, so that it
-// can be expunged and what was done stays. A row goes with its bundle in a purge: a claim with the project of its case, a
+// The tables. That a claim was set aside and a suggestion decided is only added to; what they say in words stands apart, so
+// that it can be expunged and what was done stays. A row goes with its bundle in a purge: a claim with the project of its case, a
 // suggestion with the document it is of. No table keeps how an item of the inbox stands, nor what it was filed as.
 import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./values.ts";
@@ -50,7 +50,8 @@ export const CLAIM_REASON = table(
 export const SUGGESTION = table(
   "suggestion",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, suggestion TEXT NOT NULL UNIQUE, request TEXT, document TEXT NOT NULL, case_id TEXT NOT NULL, edition INTEGER NOT NULL, kind TEXT NOT NULL, from_json TEXT NOT NULL, why TEXT NOT NULL, summary TEXT, machine INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, over TEXT)`,
+    sql`CREATE TABLE ${t} (suggestion TEXT PRIMARY KEY, request TEXT, document TEXT NOT NULL, case_id TEXT NOT NULL, edition INTEGER NOT NULL, kind TEXT NOT NULL, from_json TEXT NOT NULL, why TEXT NOT NULL, summary TEXT, machine INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, over TEXT)`,
+    sql`CREATE INDEX ${t}_by_time ON ${t} (at, suggestion)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
   { mode: "mutable", key: ["suggestion"], bundleColumn: "document", exportClass: "never" },
@@ -65,12 +66,16 @@ export const DECIDED = table(
   ],
   { key: ["suggestion"], bundleColumn: "document" },
 );
+/** What it said in words, and why it was set aside. It is changed by an expunging alone, and mutable only because the
+ *  docket, as it expunges a filing, tells no answer of the hold's check, without which the store gives up no row of a
+ *  table that is only added to (`filingExpunged`). */
 export const DECIDED_WORDS = table(
   "suggestion_words",
   (t) => [
-    sql`CREATE TABLE ${t} (suggestion TEXT PRIMARY KEY, document TEXT NOT NULL, from_name TEXT NOT NULL, why TEXT NOT NULL, summary TEXT, reason TEXT, write_order INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (suggestion TEXT PRIMARY KEY, document TEXT NOT NULL, from_name TEXT NOT NULL, why TEXT NOT NULL, summary TEXT, reason TEXT)`,
+    sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
-  { key: ["suggestion"], bundleColumn: "document" },
+  { mode: "mutable", key: ["suggestion"], bundleColumn: "document" },
 );
 /** The hidden project in whose run a suggestion since decided was made. */
 export const DECIDED_OVER = table(
@@ -91,15 +96,20 @@ export const ACT_SESSION = table(
   ],
   { key: ["act", "done_on"], exportClass: "administrators_only" },
 );
-/** What was expunged while a litigation hold stood, or could not be asked. */
-export const UNDER_HOLD = table(
-  "under_hold",
+/** That the words of a suggestion or of a claim set aside were expunged: on what ground, why, by whom and when; and what
+ *  the hold's check answered of it, and of what it was asked (`over`, null for the whole store), or that they went with
+ *  a filing, of whose expunging the docket tells. Nothing removes a row, a purge included. It is for administrators
+ *  alone in a copy, since it names what was suggested over a hidden project, and what never travels while it is open. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const EXPUNGED = table(
+  "expunged",
   (t) => [
-    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, suggestion TEXT, item TEXT, project TEXT NOT NULL, over TEXT, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (thing TEXT PRIMARY KEY, what TEXT NOT NULL, project TEXT NOT NULL, over TEXT, ground_json TEXT NOT NULL, reason TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL, write_order INTEGER NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_hold ON ${t} (hold, write_order)`,
   ],
-  { mode: "mutable", exportClass: "administrators_only" },
+  { key: ["thing"], purge: "exempt", exportClass: "administrators_only" },
 );
-/** The secret positions are sealed under, and how far the consumer has read. It never leaves the team, so a copy put
+/** The secret positions are sealed under, how far the consumer has read, and what it couldn't expunge yet. It never leaves the team, so a copy put
  *  back reads its feed from the start. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   mode: "mutable",
@@ -114,6 +124,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DECIDED_WORDS,
   DECIDED_OVER,
   ACT_SESSION,
-  UNDER_HOLD,
+  EXPUNGED,
   KEPT,
 ]);

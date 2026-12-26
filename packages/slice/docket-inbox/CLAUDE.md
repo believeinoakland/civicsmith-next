@@ -33,12 +33,16 @@ Rules a change must keep:
 - `src/outside.ts`: the door, what is sent, and standing, read from the public docket at each call and kept nowhere.
 - `src/stated.ts` reads the form of what a member states; the docket judges the content.
 - `src/tables.ts`: members' words stand apart from what was done, so that an expunging takes the first and leaves the second. An open suggestion never travels; once decided it moves to tables that do.
-- `src/later.ts` stands for the items not written yet, and throws when one is called. The file goes with the last.
+- `src/suggestions.ts`: how a suggestion stands is told by the table it is in. Who sees one is judged in one place, `suggestionsSeen`, by its document as that is limited now and by the hidden project whose run it came from. Taking one up judges again inside the filing's own commit. An uptake is kept as `edited` where what is filed isn't what was proposed, whatever the call says.
+- `src/expunging.ts`: words go by the store's `expunge`, which leaves its tombstone, and `EXPUNGED` keeps why, and what the hold's check answered. The one exception is a suggestion that goes with its filing: the docket hands on no answer of the hold's check, so the row is deleted and `EXPUNGED` alone says so.
+- Places of several bundles go in one commit where no hold stands in the store. Where one does, each bundle is asked of and committed alone, after the confidential ground was judged for all.
+- `src/consumer.ts`: a document whose suggestions a hold keeps is set apart and tried again once a day, so that the feed goes on. Its wake is then an instant to come, never the present one, which would keep the alarm firing.
+- `src/items.ts`: a To-do is read from the inbox itself. A page may be empty and still have a next.
 
 ## Dependencies
 
 - `kernel/store`, `kernel/ops`, `kernel/scheduler`, `kernel/work`, `kernel/notice`, `kernel/authority`, `kernel/grammar`: its tables, ops, consumer, kind of work, items, who the caller is and the shared shapes. `kernel/provenance`: whether a reason begins with a web address.
 - `intake/inbox`: where what is sent lies. `intake/capture`, `intake/captured-files`, `intake/gathering`, `intake/file-safety`, `intake/withholding`: a document held, how its file is stated, and one expunged.
-- `slice/docket`: every filing. `slice/public-docket`, `slice/publication`: the published case and the standing given on it.
+- `slice/docket`: every filing, and what it calls as one is expunged. `slice/public-docket`, `slice/publication`: the published case and the standing given on it.
 
 No third-party dependency.

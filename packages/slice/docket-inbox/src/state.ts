@@ -14,8 +14,10 @@
 //    | open | `suggestResponse` | the assistant in a run, or a member's session | being taken up or set aside |
 //    | taken up, how, and as which filing | `takeUpResponse`, in the filing's own commit | a member who holds contribute and sees its document | nothing |
 //    | set aside, with or without a reason | `setResponseAside` | the same | nothing |
+//    | gone, being expunged while it was open | `expungeFromDocketInbox` by whoever sees it, or the consumer with its document | the same | nothing |
 //
-//    That its words were expunged is no state: it stands as it stood.
+//    That the words of a decided one were expunged is no state: it stands as it stood. An open one is nothing but what
+//    it says, so nothing is left of it to take up.
 //
 // Which one place answers each fact:
 //
@@ -30,6 +32,7 @@
 // | how many were sent, and whether a bound is reached | `boundOfKind` of `intake/inbox` |
 // | what a suggestion says | `suggestion` while it is open, `suggestion_words` after |
 // | which filing a suggestion was taken up as | `suggestion_decided` |
+// | that words were expunged, on what ground, why, and whether a hold stood | `expunged` |
 import type { CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
 import { type Id, type Instant, instantAt, type Outcome, parseId, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -81,8 +84,8 @@ export class State {
   }
   /** The secret positions are sealed under, drawn where none is held: at the first start, and in a copy put back. */
   secret(): string {
-    const [held] = this.rows(sql`SELECT value FROM ${KEPT} WHERE name = 'secret'`);
-    if (held !== undefined) return String(held.value);
+    const held = kept(this, "secret");
+    if (held !== null) return held;
     const bytes = new Uint8Array(32);
     this.given.randomness.fill(bytes);
     const made = sha256(bytes);
@@ -93,6 +96,11 @@ export class State {
 
 /** Runs a statement in a transaction. */
 export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => must(run(tx, statement), "a statement");
+/** A value kept by its name; `null` where none is. */
+export const kept = (state: State, name: string): string | null => {
+  const [held] = state.rows(sql`SELECT value FROM ${KEPT} WHERE name = ${name}`);
+  return held === undefined ? null : String(held.value);
+};
 export const keep = (tx: Transaction, name: string, value: string | number): void =>
   void runIn(
     tx,

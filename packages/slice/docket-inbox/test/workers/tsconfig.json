@@ -3,9 +3,14 @@
   "compilerOptions": {
     "outDir": "../../dist/test/workers",
     "rootDir": ".",
-    "types": ["@cloudflare/workers-types", "node"]
+    "types": [
+      "@cloudflare/workers-types",
+      "node"
+    ]
   },
-  "include": ["*.ts"],
+  "include": [
+    "*.ts"
+  ],
   "references": [
     {
       "path": "../.."
@@ -26,10 +31,22 @@
       "path": "../../../../intake/inbox"
     },
     {
+      "path": "../../../../intake/withholding"
+    },
+    {
       "path": "../../../../kernel/grammar"
     },
     {
+      "path": "../../../../kernel/notice"
+    },
+    {
       "path": "../../../../kernel/ops"
+    },
+    {
+      "path": "../../../../kernel/store"
+    },
+    {
+      "path": "../../../../kernel/work"
     },
     {
       "path": "../../../../slice/docket"

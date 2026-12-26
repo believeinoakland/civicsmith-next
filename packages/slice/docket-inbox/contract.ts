@@ -133,18 +133,26 @@ import type {
 import type { CaseUnknown, EditionUnknown, EntryDay, EntryFrom, PublicDocket } from "@civicsmith/slice-public-docket";
 import type { Publication } from "@civicsmith/slice-publication";
 import {
+  askForResponses as askForResponsesImpl,
   claimsSetAside as claimsSetAsideImpl,
   DOCKET_INBOX_PACKAGE as DOCKET_INBOX_PACKAGEImpl,
   docketDoor as docketDoorImpl,
+  expungeFromDocketInbox as expungeFromDocketInboxImpl,
   fileSubmission as fileSubmissionImpl,
+  openSuggestedResponses as openSuggestedResponsesImpl,
+  RESPONSE_WORK as RESPONSE_WORKImpl,
   SUBMISSION_BOUNDS as SUBMISSION_BOUNDSImpl,
   SUBMISSION_BYTES_MAX as SUBMISSION_BYTES_MAXImpl,
   sendToDocket as sendToDocketImpl,
   setClaimAside as setClaimAsideImpl,
+  setResponseAside as setResponseAsideImpl,
   standingOf as standingOfImpl,
   subjectsOf as subjectsOfImpl,
+  suggestResponse as suggestResponseImpl,
+  takeUpResponse as takeUpResponseImpl,
 } from "./src/declare.ts";
-import { later } from "./src/later.ts";
+import { docketInboxExpungedUnderHold as docketInboxExpungedUnderHoldImpl } from "./src/expunging.ts";
+import { DOCKET_ITEMS as DOCKET_ITEMSImpl } from "./src/items.ts";
 import { DOCKET_INBOX_READINGS as DOCKET_INBOX_READINGSImpl } from "./src/readings.ts";
 import { startDocketInbox as startDocketInboxImpl } from "./src/start.ts";
 
@@ -513,7 +521,7 @@ export type ResponseSuggestion = {
 /** The kind of work by which a member has responses to a case looked for among what the record holds. */
 // canon:3r4djs — How responses are found and placed after publication
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export const RESPONSE_WORK: WorkKind<{ readonly case: string }, ResponseSuggestion> = later("RESPONSE_WORK");
+export const RESPONSE_WORK: WorkKind<{ readonly case: string }, ResponseSuggestion> = RESPONSE_WORKImpl;
 
 /** Takes a case, and asks for responses to it to be looked for: the request goes to the member, who may do it or hand
  *  it to the assistant by starting a run. Rung: reversible. */
@@ -523,7 +531,7 @@ export const askForResponses: Op<
   { readonly request: string },
   ArgumentsMalformed | NotASession | CapabilityMissing | CaseUnknown | ForeignCode,
   "authored"
-> = later("askForResponses");
+> = askForResponsesImpl;
 
 /** Takes a suggestion and holds it, labeled the machine's where the assistant sent it, until a member acts. Nothing is
  *  filed by it. It is judged as far as it can be before a member states anything (`judgeOutline` of `slice/docket`); by
@@ -545,7 +553,7 @@ export const suggestResponse: Op<
   | FiledAlready
   | TextMalformed,
   "propose"
-> = later("suggestResponse");
+> = suggestResponseImpl;
 
 /** Takes what `kernel/work` asks of such a read, and answers the suggestions no member has decided on, oldest first.
  *  One whose document the caller may not see is left out. */
@@ -556,7 +564,7 @@ export const openSuggestedResponses: Op<
   readonly OpenProposal<ResponseSuggestion>[],
   ArgumentsMalformed,
   "look"
-> = later("openSuggestedResponses");
+> = openSuggestedResponsesImpl;
 
 /** No open suggestion has that id, or the caller may not see it. */
 export type SuggestionUnknown = "suggestion_unknown";
@@ -577,7 +585,7 @@ export const takeUpResponse: Op<
   Filed,
   ArgumentsMalformed | NotASession | CapabilityMissing | SuggestionUnknown | SuggestionOther | NotFiled,
   "authored"
-> = later("takeUpResponse");
+> = takeUpResponseImpl;
 
 /** Takes a suggestion and why, or `null`, and sets it aside for good. Rung: terminal. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -586,7 +594,7 @@ export const setResponseAside: Op<
   ProposalSetAside,
   ArgumentsMalformed | NotASession | CapabilityMissing | SuggestionUnknown | TextMalformed,
   "authored"
-> = later("setResponseAside");
+> = setResponseAsideImpl;
 
 // ---- what members are told ----
 
@@ -602,7 +610,7 @@ export type SubmissionWaitsCode = "claimed_response_waits" | "submission_waits";
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
-export const DOCKET_ITEMS: readonly [ItemKind<SubmissionWaitsCode>] = later("DOCKET_ITEMS");
+export const DOCKET_ITEMS: readonly [ItemKind<SubmissionWaitsCode>] = DOCKET_ITEMSImpl;
 
 // ---- removing what may not be held ----
 
@@ -645,7 +653,7 @@ export const expungeFromDocketInbox: Op<
   | HoldUnknown
   | TextMalformed,
   "authored"
-> = later("expungeFromDocketInbox");
+> = expungeFromDocketInboxImpl;
 
 // ---- for the packages above ----
 
@@ -674,4 +682,4 @@ export const docketInboxExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: DocketInboxPosition | null;
-} = later("docketInboxExpungedUnderHold");
+} = docketInboxExpungedUnderHoldImpl;

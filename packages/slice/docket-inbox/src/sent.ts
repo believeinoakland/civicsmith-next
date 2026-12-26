@@ -42,7 +42,7 @@ export const bindKind = (inbox: C.DocketInboxStart["inbox"], name: SentKind) => 
 
 type About = { readonly case: Id<"CASE">; readonly edition: number; readonly as: C.SenderClaims };
 export const aboutOf = (about: About): string => canonicalJson(about);
-const readAbout = (about: string | null): About => {
+export const readAbout = (about: string | null): About => {
   if (about === null) throw new TypeError("docket-inbox: an item of its own kind is about nothing");
   return JSON.parse(about) as About;
 };

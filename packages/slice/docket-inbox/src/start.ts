@@ -1,13 +1,20 @@
 // Starting: the two kinds of inbox item bound, what is registered with other packages, every op provided, and the handle
 // made.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
+import { registerConsumer } from "@civicsmith/kernel-scheduler";
+import { registerFilingExpunged } from "@civicsmith/slice-docket";
 import type * as C from "../contract.ts";
+import { goneConsumer } from "./consumer.ts";
 import * as D from "./declare.ts";
+import { expungeRun, filingExpunged } from "./expunging.ts";
 import { asidesRun, fileRun, setAsideRun } from "./filing.ts";
+import { producer } from "./items.ts";
 import { doorRun, sendRun, standingRun, subjectsRun } from "./outside.ts";
 import { bindKind } from "./sent.ts";
 import { State } from "./state.ts";
+import { askRun, openRun, setSuggestionAsideRun, suggestRun, takeUpRun } from "./suggestions.ts";
 import { accept, refuse } from "./values.ts";
 
 type Registered = { readonly ok: true } | { readonly ok: false; readonly code: string };
@@ -21,7 +28,11 @@ export const startDocketInbox: typeof C.startDocketInbox = (start) => {
   if (!unclaimed.ok) return refusedBy("intake/inbox", unclaimed.code);
   const state = new State(start, { docket_response: claimed.value, docket_submission: unclaimed.value });
   const held: object = state;
-  const registrations: readonly (readonly [string, () => Registered])[] = [];
+  const registrations: readonly (readonly [string, () => Registered])[] = [
+    ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
+    ["kernel/scheduler", () => registerConsumer(start.scheduler, goneConsumer(state))],
+    ["slice/docket", () => registerFilingExpunged(start.docket, filingExpunged(state))],
+  ];
   for (const [name, register] of registrations) {
     const done = register();
     if (!done.ok) return refusedBy(name, done.code);
@@ -51,6 +62,12 @@ export const startDocketInbox: typeof C.startDocketInbox = (start) => {
     provide(D.fileSubmission, PARSE.fileSubmission, fileRun),
     provide(D.setClaimAside, PARSE.setClaimAside, setAsideRun),
     provide(D.claimsSetAside, PARSE.claimsSetAside, asidesRun),
+    provide(D.askForResponses, PARSE.askForResponses, askRun),
+    provide(D.suggestResponse, PARSE.suggestResponse, suggestRun),
+    provide(D.openSuggestedResponses, PARSE.openSuggestedResponses, openRun),
+    provide(D.takeUpResponse, PARSE.takeUpResponse, takeUpRun),
+    provide(D.setResponseAside, PARSE.setResponseAside, setSuggestionAsideRun),
+    provide(D.expungeFromDocketInbox, PARSE.expungeFromDocketInbox, expungeRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);
   return accept(held as C.DocketInbox);

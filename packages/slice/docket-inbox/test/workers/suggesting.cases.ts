@@ -1,0 +1,143 @@
+// What is suggested to be a response: held until a member decides, seen by who may see it, and decided once.
+import assert from "node:assert/strict";
+import { filings, readFiling } from "@civicsmith/slice-docket";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { TIPS } from "@civicsmith/world-docket";
+import { published } from "@civicsmith/world-docket/cases";
+import {
+  askForResponses,
+  openSuggestedResponses,
+  setResponseAside,
+  suggestResponse,
+  takeUpResponse,
+} from "../../contract.ts";
+import { AS_PROPOSED, openTo, reaction, SUMMARY, statedOf, suggested } from "./suggestions.ts";
+import { world } from "./world.ts";
+
+const NO_PROPOSAL = `proposal-${"0".repeat(32)}`;
+
+export const Cases = casesObject({
+  // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  "what the assistant or a member suggests is held apart, says which of them it came from, and is judged as it comes":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { case: of } = await published(w);
+      const document = await w.read("The Rowing Club says that nobody voted.");
+      assert.equal(await w.refused("unsigned", askForResponses, { case: of }), "not_a_session");
+      const { request } = await w.done("dee", askForResponses, { case: of });
+      const proposal = reaction(of, document);
+      const machine = await suggested(w, "run", proposal, request);
+      const own = await suggested(w, "dee", { ...proposal, summary: null });
+      const all = { after: null, limit: 50 };
+      const answering = await w.done("bo", openSuggestedResponses, { ...all, request: request as never });
+      assert.deepEqual(
+        answering.map(({ at: _, ...one }) => one),
+        [{ id: machine, request, proposal, by: "ai-1", machine: true }],
+      );
+      const both = await w.done("bo", openSuggestedResponses, { ...all, request: null });
+      assert.deepEqual(
+        both.map((one) => [one.id, one.machine]).sort(),
+        [
+          [machine, true],
+          [own, false],
+        ].sort(),
+      );
+      const { items } = await w.done("dee", filings, { case: of, stands: null, after: null, limit: 50 });
+      assert.deepEqual(items, []);
+
+      const refused = (over: Parameters<typeof reaction>[2]) =>
+        w.refused("run", suggestResponse, { request: null, proposal: reaction(of, document, over) });
+      const nobody = { who: "subject", name: "Nobody Named" } as const;
+      assert.equal(await refused({ kind: "response", from: nobody, summary: null }), "not_named_in_case");
+      assert.equal(await refused({ kind: "statement", summary: null }), "arguments_malformed", "anyone else's");
+      assert.equal(await refused({ document: "INFO-2026-0123456789abcdef" }), "document_unknown");
+      assert.equal(await refused({ edition: 2 }), "edition_unknown");
+      assert.equal(await refused({ why: " " }), "text_malformed");
+      assert.equal(await refused({ summary: "a".repeat(601) }), "text_malformed");
+    },
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  // canon:3r4djs — How responses are found and placed after publication
+  "a member takes one up as their own filing, once, and what the machine drafted of it keeps its mark": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { case: of } = await published(w);
+    const first = await w.read("The Rowing Club says that nobody voted.");
+    const second = await w.read("The Rowing Club says so again.");
+    const proposal = await suggested(w, "run", reaction(of, first));
+    const states = statedOf(w, of);
+    const taking = { proposal, taken: AS_PROPOSED, states, came: null };
+    w.here.idle.add("cy");
+    assert.equal(await w.refused("cy", takeUpResponse, taking), "capability_missing");
+    const other = { ...states, edition: 2 };
+    assert.equal(await w.refused("dee", takeUpResponse, { ...taking, states: other }), "suggestion_other");
+    const content = reaction(of, second);
+    const elsewhere = { uptake: "edited", content } as const;
+    assert.equal(await w.refused("dee", takeUpResponse, { ...taking, taken: elsewhere }), "suggestion_other");
+
+    const both = await Promise.all([w.ask("dee", takeUpResponse, taking), w.ask("ann", takeUpResponse, taking)]);
+    const filed = both.flatMap((one) => (one.ok ? [one.value.filing] : []));
+    assert.deepEqual(
+      both.flatMap((one) => (one.ok ? [] : [one.code])),
+      ["suggestion_unknown"],
+    );
+    assert.equal(filed.length, 1);
+    assert.deepEqual(await openTo(w, "dee"), []);
+    const read = await w.done("dee", readFiling, { filing: String(filed[0]) });
+    assert.deepEqual([read.found, read.document], ["assistant", first]);
+    assert.ok(read.states?.kind === "reaction");
+    assert.equal(read.states.summary?.drafted?.edited, false);
+
+    const again = await suggested(w, "run", reaction(of, second));
+    const edited = { ...taking, proposal: again, states: statedOf(w, of, `${SUMMARY} It rows there.`) };
+    const { filing } = await w.done("dee", takeUpResponse, edited);
+    const { states: kept } = await w.done("dee", readFiling, { filing });
+    assert.ok(kept?.kind === "reaction");
+    assert.equal(kept.summary?.drafted?.edited, true);
+  },
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  "one set aside, with a reason or none, is open no more and is never taken up": async (state, env) => {
+    const w = await world(state, env);
+    const { case: of } = await published(w);
+    const document = await w.read("The Rowing Club says that nobody voted.");
+    const proposal = await suggested(w, "run", reaction(of, document));
+    assert.equal(await w.refused("unsigned", setResponseAside, { proposal, reason: null }), "not_a_session");
+    const { at: _, ...aside } = await w.done("dee", setResponseAside, { proposal, reason: "It is of another lease." });
+    assert.deepEqual(aside, { proposal, by: "dee", reason: "It is of another lease." });
+    assert.deepEqual(await openTo(w, "dee"), []);
+    const taking = { proposal, taken: AS_PROPOSED, states: statedOf(w, of), came: null };
+    assert.equal(await w.refused("dee", takeUpResponse, taking), "suggestion_unknown");
+    assert.equal(await w.refused("dee", setResponseAside, { proposal, reason: null }), "suggestion_unknown");
+    const second = await suggested(w, "run", reaction(of, document));
+    assert.equal((await w.done("dee", setResponseAside, { proposal: second, reason: null })).reason, null);
+  },
+  // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+  "one made over a hidden project, or of a limited document, is unknown to whoever doesn't see that, and leaves no gap":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { case: of } = await published(w);
+      const open = await w.read("The Rowing Club says that nobody voted.");
+      const limited = await w.read("The Rowing Club says so in confidence.");
+      const own = await suggested(w, "hidden", reaction(of, open));
+      w.clock.advance(1000);
+      const second = await suggested(w, "run", reaction(of, limited));
+      w.clock.advance(1000);
+      const third = await suggested(w, "run", reaction(of, open));
+      await w.limit(limited, [TIPS]);
+      assert.deepEqual(await openTo(w, "ann"), [own, second, third]);
+      assert.deepEqual(await openTo(w, "bo"), [second, third]);
+      assert.deepEqual(await openTo(w, "dee", 1), [third], "a page is filled past what isn't seen");
+      assert.deepEqual(await openTo(w, "ann", 1, own), [second]);
+      const states = statedOf(w, of);
+      for (const proposal of [own, second, NO_PROPOSAL as never])
+        assert.equal(
+          await w.refused("dee", takeUpResponse, { proposal, taken: AS_PROPOSED, states, came: null }),
+          "suggestion_unknown",
+        );
+      await w.done("bo", setResponseAside, { proposal: second, reason: null });
+      assert.deepEqual(await openTo(w, "ann", 50, second), [third], "read on from one decided since");
+    },
+});

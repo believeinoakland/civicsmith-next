@@ -1,6 +1,6 @@
 // What a member does with something sent: files it, or, as an owner, sets its claim aside.
 import assert from "node:assert/strict";
-import { discardItems, inboxItem, returnItem } from "@civicsmith/intake-inbox";
+import { discardItems, expungeItem, inboxItem, returnItem } from "@civicsmith/intake-inbox";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { Op } from "@civicsmith/kernel-ops";
 import { fileToDocket, filings, readFiling, takeBackFiling } from "@civicsmith/slice-docket";
@@ -157,4 +157,59 @@ export const Cases = casesObject({
       await w.done("dee", returnItem, { item: none, reason: "It answers the case after all." });
       assert.match(await filed(w, "dee", none, states), /^DFIL-/);
     },
+  // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+  "however something sent stands, it is filed or set aside from where it may be, and from nowhere else": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { case: of } = await published(w);
+    const asOther = response(w, of, NEIGHBOR, "record_only");
+    let sent = 0;
+    const send = (as: "subject" | "other", text = `Letter ${sent}.`) => {
+      sent += 1;
+      // Past the bound on what one sender sends in an hour.
+      w.clock.advance(2 * 60 * 60_000);
+      return w.sent(of, text, as, OFFICE, "guest-1");
+    };
+    /** Sends the same twice and files the first; the second is then refused, a document already. */
+    const twice = async (as: "subject" | "other") => {
+      const text = `The same, ${sent}.`;
+      const [first, second] = [await send(as, text), await send(as, text)];
+      const states = as === "subject" ? response(w, of) : asOther;
+      await filed(w, "bo", first, states);
+      assert.equal(await filed(w, "bo", second, states), "filed_already");
+      return second;
+    };
+    const aside = (item: string) =>
+      w.refused("bo", setClaimAside, { item, because: "no_response", reason: "It is a sales letter." });
+    const after = async (as: "subject" | "other", act: (item: string) => Promise<unknown>) => {
+      const item = await send(as);
+      await act(item);
+      return item;
+    };
+    const ground = { ground: "unlawful_to_hold" } as const;
+    const walk = {
+      waits: [() => send("subject"), "accepted", "accepted"],
+      waits_as_document: [() => twice("subject"), "accepted", "accepted"],
+      filed: [() => after("subject", (item) => filed(w, "bo", item, asOther)), "accepted", "submission_standing"],
+      found_filed: [() => twice("other"), "submission_standing", "no_claim_made"],
+      set_aside: [() => after("subject", aside), "submission_standing", "submission_standing"],
+      discarded: [
+        () => after("other", (item) => w.done("dee", discardItems, { items: [item], reason: "It is a sales letter." })),
+        "submission_standing",
+        "no_claim_made",
+      ],
+      expunged: [
+        () => after("subject", (item) => w.done("dee", expungeItem, { item, ground, reason: "It may not be held." })),
+        "submission_standing",
+        "submission_standing",
+      ],
+    } as const;
+    for (const [stands, [make, whenFiled, whenSetAside]] of Object.entries(walk)) {
+      const outcome = await filed(w, "bo", await make(), asOther);
+      assert.equal(outcome.startsWith("DFIL-") ? "accepted" : outcome, whenFiled, `filing one: ${stands}`);
+      assert.equal(await aside(await make()), whenSetAside, `setting one aside: ${stands}`);
+    }
+  },
 });
