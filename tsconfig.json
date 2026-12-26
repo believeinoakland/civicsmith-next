@@ -440,10 +440,25 @@
       "path": "packages/slice/determinations/test"
     },
     {
+      "path": "packages/slice/success-records/test"
+    },
+    {
       "path": "packages/slice/action/test"
     },
     {
+      "path": "packages/slice/litigation-holds/test"
+    },
+    {
+      "path": "packages/slice/action-dates/test"
+    },
+    {
       "path": "packages/slice/assistant/test"
+    },
+    {
+      "path": "packages/slice/case-evidence/test"
+    },
+    {
+      "path": "packages/slice/case-checks/test"
     },
     {
       "path": "packages/slice/case-preparation/test"

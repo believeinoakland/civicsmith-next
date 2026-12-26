@@ -113,7 +113,7 @@ import type {
   Page,
   PositionMalformed,
 } from "@civicsmith/substrate-entities";
-import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
+import type { ContactInText, Money, MoneyFactId } from "@civicsmith/substrate-money";
 import type { BindingUndetermined, NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { NormId, Norms } from "@civicsmith/substrate-norms";
 import type {
@@ -382,6 +382,8 @@ export type RefusedPart =
   | "limitations"
   | "period"
   | "measures_on"
+  | "measures"
+  | "words"
   | "resolution"
   | "combining"
   | "state_chosen"
@@ -447,9 +449,12 @@ export type CalculationKind =
 export const CALCULATION_KINDS: readonly CalculationKind[] = CALCULATION_KINDSImpl;
 
 /** What a member read at the passage of a figure they cite: what it measures, in the source's words; its own period;
- *  and how settled the source says it is, in its words. Each is `null`, or `undetermined`, where the source doesn't say. */
+ *  and how settled the source says it is, in its words. Each is `null`, or `undetermined`, where the source doesn't say.
+ *  A telephone number or a street address in the source's words is not taken into the record: they are quoted without
+ *  that part, and the source keeps it. */
 // canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type FigureSaid = {
   readonly measures: string | null;
   readonly period: AsJson<DateTime> | null;
@@ -808,6 +813,7 @@ export const createCalculation: Op<
   Calculation,
   | ArgumentsMalformed
   | TextMalformed
+  | ContactInText
   | NotAMember
   | VocabularyUnknown
   | DateMalformed
@@ -852,6 +858,7 @@ export const trialEvaluation: Op<
   Trial,
   | ArgumentsMalformed
   | TextMalformed
+  | ContactInText
   | VocabularyUnknown
   | DateMalformed
   | InputUnknown
@@ -1494,14 +1501,17 @@ export type SuggestionsOff = "suggestions_off";
  *  they may read or take up. A call of the assistant's class names no member its run is for, so whoever starts the run
  *  sees that the member's suggestions are on; what it sends is held, and is read and taken up only by members whose own
  *  suggestions are on. What a source's date is known by, and an explanation of lint, are the member's reasons once taken
- *  up, and are judged as such here. */
+ *  up, and are judged as such here. So are the source's words for how settled a proposed table's data is: with a
+ *  telephone number or a street address in them, nothing is held. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const proposeToAnalysis: Op<
   Proposed<AnalysisProposal>,
   { readonly proposal: WorkProposalId },
   | ArgumentsMalformed
   | TextMalformed
+  | ContactInText
   | SuggestionsOff
   | TableUnknown
   | CaptureUnknown
@@ -1544,6 +1554,7 @@ export const acceptAnalysisProposal: Op<
   | ProposalUnknown
   | NotAMember
   | TextMalformed
+  | ContactInText
   | VocabularyUnknown
   | DateMalformed
   | InputUnknown

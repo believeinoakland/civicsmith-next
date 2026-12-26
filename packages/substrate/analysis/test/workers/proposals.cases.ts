@@ -85,6 +85,14 @@ export const Cases = casesObject({
       dated.ok ? null : [dated.code, (dated as { facts?: readonly { code?: string }[] }).facts?.[0]?.code],
       ["text_malformed", "reason"],
     );
+    // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+    const standing = { standing: "final", words: "Call 510-555-0123", passage: page(captured(w)) };
+    const quoted = { structure: { ...structure, said: { standing, resolution: null, sourceDate: null } } };
+    assert.deepEqual(await act(w, proposeToAnalysis, { request: null, proposal: quoted }, w.ctx.assistant), {
+      ok: false,
+      code: "phone_in_text",
+      facts: [{ name: "field", code: "words", owner: "@civicsmith/substrate-analysis" }],
+    });
     // canon:z4kz1j — Product packages are written in strict TypeScript
     const recipe = {
       question: "How many?",

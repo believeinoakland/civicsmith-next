@@ -7,7 +7,6 @@ import { parsePackageName, transact } from "@civicsmith/kernel-store";
 import { adoptBiasSet, createBiasSet, moveBiasSet } from "@civicsmith/slice-bias";
 import { MANIFEST_PATH } from "@civicsmith/slice-case-judging";
 import {
-  IMPORT_ITEMS,
   IMPORT_PACKAGE,
   importedEdition,
   importedFindings,
@@ -55,7 +54,6 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     startImport({
       ...w.gives,
       ...w.holdsOf(IMPORT_PACKAGE),
-      items: w.itemsOf(IMPORT_PACKAGE, IMPORT_ITEMS),
       held,
       writing,
     }),

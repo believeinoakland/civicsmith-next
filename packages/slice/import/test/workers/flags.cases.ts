@@ -2,25 +2,12 @@
 import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import {
-  accepting,
-  type CasesEnv,
-  caseOf,
-  DREDGED,
-  LEASED,
-  MINE,
-  newKey,
-  Publisher,
-  pack,
-  type World,
-  world,
-} from "./support.ts";
+import { accepting, type CasesEnv, caseOf, DREDGED, LEASED, MINE, newKey, pack, type World, world } from "./world.ts";
 
 const ISSUE = "The minutes they cite were amended a week later.";
 async function brought(w: World): Promise<C.ImportedRef> {
-  const theirs = await Publisher.at(w);
-  theirs.publish(await pack(caseOf(), theirs.key));
-  return w.editionIn(await w.bring(theirs.casePage()));
+  const key = await newKey();
+  return w.kept(await pack(caseOf(), key), key);
 }
 /** Every answer a member is given that a flag could change. */
 async function answers(w: World, at: C.ImportedRef, who: "ann" | "bo" | "cy" | "run") {
@@ -31,7 +18,7 @@ async function answers(w: World, at: C.ImportedRef, who: "ann" | "bo" | "cy" | "
     edition: await w.shown(at, who),
     findings: await w.findings(at, who),
     history: await w.history(at, who),
-    items: who === "run" ? [] : await w.items(who),
+    raised: w.raised(),
   };
 }
 
@@ -109,8 +96,7 @@ export const Cases = casesObject({
   // canon:ba6par — The partner team
   "a flag stops nothing, names a finding that is there, and is a member's own words": async (state, env: CasesEnv) => {
     const w = await world(state, env);
-    const packed = await pack(caseOf(), await newKey());
-    const at = w.editionIn(await w.send(packed.parts));
+    const at = await brought(w);
     const refused = (given: object, who: "ann" | "run" = "ann") =>
       w.refused(who, C.flagImported, { at, finding: null, issue: ISSUE, ...given });
     assert.equal(await refused({ finding: "lease" }), "imported_finding_unknown");
