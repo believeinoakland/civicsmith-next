@@ -6,7 +6,7 @@ import type { CallContext, Op } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import { draftHeld } from "@civicsmith/slice-case-drafts";
 import type * as C from "../contract.ts";
-import { askOf, type Named, namedIn, type Standing, standingOf, stoodOf, wordId } from "./credit.ts";
+import { askOf, isHeld, type Named, namedIn, type Standing, standingOf, stoodOf, wordId } from "./credit.ts";
 import { askedOf, doorFor, ownerOn } from "./door.ts";
 import { CASE_PREPARATION_PAGE_MAX, CASE_PREPARATION_TEXT_MAX } from "./limits.ts";
 import { reachIn } from "./reach.ts";
@@ -68,7 +68,7 @@ export async function creditsRun(
   const again = doorFor(state, ctx, args);
   if (!again.ok) return again;
   const listed = reach.contributions
-    .filter(({ seen }) => seen)
+    .filter(({ of, seen }) => seen && isHeld(state, project, of))
     .map((one) => ({ ...one, place: placeOf(state, project, LIST, keyOf(one.of)) }))
     .filter(({ place }) => place > from.value)
     .sort((a, b) => (a.place < b.place ? -1 : 1));
@@ -120,7 +120,7 @@ export async function askRun(state: State, ctx: CallContext, args: C.DraftNamed)
     const again = ownerOn(state, ctx, args);
     if (!again.ok) return again;
     const asked = reach.contributions
-      .filter(({ of, seen }) => seen && ("observation" in of || "attested" in of))
+      .filter(({ of, seen }) => seen && ("observation" in of || "attested" in of) && isHeld(state, project, of))
       .map(({ of }) => namedIn(state, project, of))
       .filter((named) => isToAsk(state, ctx, here, named));
     if (asked.length > 0) {

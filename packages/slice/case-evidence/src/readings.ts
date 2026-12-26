@@ -27,12 +27,15 @@ export const caseEvidenceRebuild: typeof C.caseEvidenceRebuild = (evidencing) =>
     tables: [],
     rebuild: () => {
       for (const project of state.given.everyProject()) {
-        const [row] = state.rows(
-          project,
-          sql`SELECT max(n) AS n FROM (SELECT max(act) AS n FROM ${CREDIT} WHERE project = ${project} UNION ALL SELECT max(act) FROM ${LEFT_OUT} WHERE project = ${project} UNION ALL SELECT max(act) FROM ${KNOWS} WHERE project = ${project} UNION ALL SELECT max(act) FROM ${LOOK} WHERE project = ${project} UNION ALL SELECT max(act) FROM ${ASKED_AGAIN} WHERE project = ${project} UNION ALL SELECT max(position) FROM ${EXPUNGED} WHERE project = ${project})`,
-        );
-        if (row?.n == null) continue;
-        const last = Math.max(Number(row.n), Number(state.kept(project, LAST_ACT) ?? 0));
+        // One statement a table: the platform bounds how many reads one statement joins.
+        const lasts = [
+          ...[CREDIT, LEFT_OUT, KNOWS, LOOK, ASKED_AGAIN].map(
+            (table) => state.rows(project, sql`SELECT max(act) AS n FROM ${table} WHERE project = ${project}`)[0]?.n,
+          ),
+          state.rows(project, sql`SELECT max(position) AS n FROM ${EXPUNGED} WHERE project = ${project}`)[0]?.n,
+        ].flatMap((n) => (n == null ? [] : [Number(n)]));
+        if (lasts.length === 0) continue;
+        const last = Math.max(...lasts, Number(state.kept(project, LAST_ACT) ?? 0));
         state.transact(null, project, (tx) => accept(keep(tx, project, LAST_ACT, last)));
         state.secret(project);
       }

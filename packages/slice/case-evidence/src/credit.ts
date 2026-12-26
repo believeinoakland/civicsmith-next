@@ -50,6 +50,11 @@ export function whose(state: State, project: string, id: string) {
   if (row === undefined) return null;
   return { document: row.document === null ? null : String(row.document), member: String(row.member) as Actor };
 }
+/** Whether it is still held here whose a contribution is: one that was expunged as a case was read is not. */
+export const isHeld = (state: State, project: string, of: C.ContributionIn): boolean =>
+  "observation" in of || "attested" in of
+    ? whose(state, project, "observation" in of ? of.observation : of.attested) !== null
+    : true;
 export function namedIn(state: State, project: string, of: C.ContributionIn): Named {
   if ("publishing" in of) return { kind: "publishing", thing: "", member: of.publishing };
   if ("everythingElse" in of) return { kind: "everything_else", thing: "", member: of.everythingElse };

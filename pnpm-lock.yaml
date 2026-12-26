@@ -13456,6 +13456,19 @@ importers:
       '@civicsmith/world':
         specifier: workspace:*
         version: link:../world
+    devDependencies:
+      '@civicsmith/workers-test':
+        specifier: workspace:*
+        version: link:../workers-test
+      '@cloudflare/workers-types':
+        specifier: 5.20261216.1
+        version: 5.20261216.1
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
 
   tools/world-following:
     dependencies:

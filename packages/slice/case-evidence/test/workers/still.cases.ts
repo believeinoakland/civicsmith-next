@@ -3,13 +3,16 @@ import assert from "node:assert/strict";
 import { inbox, knock, pullItem } from "@civicsmith/intake-inbox";
 import { answerAsSource, recordAnswer, recordConsent, sourcesOf } from "@civicsmith/intake-sources";
 import { expungeDocument } from "@civicsmith/intake-withholding";
+import type { Actor } from "@civicsmith/kernel-store";
+import * as kernelStore from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
 import { at, SECOND, STRANGER, TIPS, type World } from "@civicsmith/world";
 import { capture } from "@civicsmith/world/intake-capture";
 import { draftOn } from "@civicsmith/world-drafts";
 import * as C from "../../contract.ts";
-import { account, finding, lapsed, lookThrough, on, pinned } from "./support.ts";
-import { evidenceOf, world } from "./world.ts";
+import { account, finding, hereOf, lapsed, lookThrough, on, pinned } from "./support.ts";
+import { evidenceOf, PREPARING, world } from "./world.ts";
 
 const did = (w: World) => C.evidenceMovedAfter(evidenceOf(w), TIPS, null, 100).moved.map((one) => one.did);
 const LIST = { status: null, order: "received", descending: true, after: null, limit: 50 } as const;
@@ -102,4 +105,35 @@ export const Cases = casesObject({
     assert.deepEqual(await lapsed(w, draft, pins), ["consent_lacking"]);
     assert.deepEqual(await lapsed(w, draft, pins, null), []);
   },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "in a team's copy put back a level chosen stands, nothing pinned before does, and the feed goes on past its end":
+    async (state, env) => {
+      const w = world(state, env);
+      const draft = await draftOn(w, []);
+      const mine = { ...on(draft), for: "everything_else" } as const;
+      const choose = (of: World) =>
+        of.done("bo", C.chooseCredit, { on: mine, credit: { level: "name" }, reason: "It is mine." });
+      await choose(w);
+      const its = [{ everythingElse: "bo" as Actor }] as const;
+      const { pins } = C.creditOf(evidenceOf(w), hereOf(w, draft), its);
+      assert.deepEqual(await lapsed(w, draft, [pins], null), []);
+      const { next } = C.evidenceMovedAfter(evidenceOf(w), TIPS, null, 100);
+
+      const copy = takeCopy(kernelStore, state, w.store, PREPARING.name);
+      await state.storage.deleteAll();
+      const back = world(state, env);
+      putBack(kernelStore, back.store, PREPARING.name, copy);
+      rebuilt(C.caseEvidenceRebuild(evidenceOf(back)));
+      const [credit] = C.creditOf(evidenceOf(back), hereOf(back, draft), its).credits;
+      assert.deepEqual([credit?.credit, credit?.chosen], [{ level: "name", name: "bo" }, true]);
+      assert.deepEqual(await lapsed(back, draft, [pins], null), ["credit_changed"]);
+      await choose(back);
+      const { moved } = C.evidenceMovedAfter(evidenceOf(back), TIPS, next, 100);
+      assert.deepEqual(
+        moved.map(({ did: what }) => what),
+        ["credit"],
+      );
+    },
 });
