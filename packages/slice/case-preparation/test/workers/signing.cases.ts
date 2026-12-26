@@ -4,7 +4,7 @@ import type { OwedFile } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, SECOND, TIPS, value } from "@civicsmith/world";
 import * as C from "../../contract.ts";
-import { type Id, irreconcilable, pause, prepare, readBack, ready } from "./support.ts";
+import { type Id, pause, prepare, readBack, ready } from "./support.ts";
 import { preparationOf, slotsOf, world } from "./world.ts";
 
 const project = TIPS as Id<string>;
@@ -82,7 +82,7 @@ export const Cases = casesObject({
   // canon:36t8tj — The checks before signing
   "what can't be read stops a signing and is told as that, and what is found to fail never is": async (state, env) => {
     const w = world(state, env);
-    const { document, question, draft } = await ready(w);
+    const { draft } = await ready(w);
     const { preparation } = await prepare(w, draft);
     const preparing = preparationOf(w);
     const ann = await w.as("ann");
@@ -104,8 +104,8 @@ export const Cases = casesObject({
     ]);
     // Judged whole, something is found that the case lacks, though something else still can't be read; and the case is
     // left as it was, for its preparer to settle.
-    await irreconcilable(w, document, question);
-    slotsOf(w).moved.determined = Number.NaN;
+    slotsOf(w).outward = { acts: [], risk: "file_with_caution" };
+    slotsOf(w).moved.outward = Number.NaN;
     const found = (await C.recheck(preparing, ann, prepared)) as C.RecheckDetail & { readonly code: string };
     assert.deepEqual([found.code, found.state], ["case_not_ready", undefined]);
     assert.ok([...(found.faults ?? []), ...(found.wants ?? [])].length > 0);
