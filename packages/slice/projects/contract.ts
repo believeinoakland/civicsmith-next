@@ -319,7 +319,8 @@ export type RegistrationRefused = "registration_refused";
 export type ProjectsConsumer =
   /** Reads what moved on steps, on what questions wait for and on watched sources (`stepsChangedAfter`,
    *  `questionsChangedAfter`, `newsAfter`), and keeps for each project only when its work went quiet, and which news is
-   *  still to be told. What stands is worked out again at each reading, never taken from here. */
+   *  still to be told. What stands is worked out again at each reading, never taken from here. Once a day it clears a
+   *  flag on a project's work under which a purge left nothing that anybody could look at. */
   // canon:p9sry9 — When the work goes quiet, the system shows once where the evidence stands against the condition
   // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
   | "project-moves"
@@ -707,7 +708,9 @@ export type ObjectiveMissing = "objective_missing";
 /** Takes a project with an objective, its needs, or an empty list to have no condition, why, and the act that wrote the
  *  condition they read, or took it away; and writes the condition, earlier ones staying in its history, answering it
  *  with this act. A need withheld from the member stands as it was, though they send an empty list, and the answer says
- *  that something is withheld; the bound counts only what they give. It says what the record must hold, and no act says
+ *  that something is withheld; the bound counts only what they give. A question that was
+ *  dismissed for the team is refused as `question_unknown`, unless the condition names it already. It says what the
+ *  record must hold, and no act says
  *  that it does. While the work is watched, the project's watches are made to fit what it now names, in the same act
  *  (`watched`); a source watched already that the member may not see stays watched, and is not told of; with no need
  *  left, the watching ends with it, and `watched` is `null`. Rung: reasoned. */
@@ -1093,7 +1096,9 @@ export const readProject: Op<{ readonly project: string }, ProjectShown, Argumen
 // canon:tnxf4b — The removal of cited material is never silent
 export type FlagShown = { readonly on: "work" | "selection" | "milestones" | AccountId | StanceId } & FlagStands;
 /** Takes a project, a position (or `null`) and a limit, and answers the flags that stand on it, a flag whose every
- *  cause is withheld from the caller left out, and the page saying so (rule: one page of three packages). */
+ *  cause is withheld from the caller left out, and the page saying so (rule: one page of three packages). An act on a
+ *  question of which the caller may not be told (`flagEventsSeen` of `slice/project-stances`) is in no flag, and
+ *  nothing says that one is left out. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const flagsOn: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
@@ -1101,9 +1106,12 @@ export const flagsOn: Op<
   ArgumentsMalformed | NotForYou | PositionMalformed,
   "look"
 > = flagsOnImpl;
-/** Takes a project, what is flagged (`FlagShown`'s `on`), what the member found on looking, and the last instant they
- *  were shown (`FlagShown`'s `last`); and records that it was looked at, which clears the flag until something moves
- *  again. What they would change they change by its own act: this one changes nothing else, and is written by the
+/** Takes a project, what is flagged (`FlagShown`'s `on`), what the member found on looking, and the stamp of what they
+ *  were shown (`FlagShown`'s `stamp`); and records that it was looked at, or refuses, `moved`, where they would be told
+ *  now of anything that isn't in that stamp. What they were shown is told no more until something moves again, which is
+ *  all that `cleared` says: what they may not be told of (`flagEventsSeen` of `slice/project-stances`) refuses nobody,
+ *  keeps the flag for whoever may, and is said to nobody else. A cause that is withheld (`FlagStands`) refuses it. What
+ *  they would change they change by its own act: this one changes nothing else, and is written by the
  *  package that keeps what is flagged, which clears no flag of the other two's. A stance that stands concluded is
  *  looked at by `lookedAgain` of `slice/project-stances`, and refused here. Rung: reasoned. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation

@@ -1,9 +1,11 @@
 // The record's flag on a project's work, the page of every flag on what the three packages keep, and the look that
 // clears one. An event under the flag is told to whoever may be told of it, settled by name by the member who was shown
-// it, and the flag is cleared once every event was settled or can be told to nobody.
+// it, and the flag is cleared once every event was settled or can be told to nobody: by a look, or, where a purge left
+// none that anybody could look at, by `project-moves`.
 import { compareInstants, type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { flagOn, readBundle, recordReevaluation } from "@civicsmith/kernel-record";
+import type { Transaction } from "@civicsmith/kernel-store";
 import { ACCOUNT_ID, journalFlags, lookAtJournalFlag } from "@civicsmith/slice-project-journal";
 import {
   type FlagStands,
@@ -25,6 +27,26 @@ import { accept, must, refuse, textOf } from "./values.ts";
 
 /** Kept by the record for good, so it is no member's words. */
 const NOTE = "A member looked at what moved under the project's work.";
+const SPENT_NOTE = "Nothing is left that moved under the project's work and that anybody could look at.";
+/** The flag on the project's work, `null` for none. */
+export function flagOf(state: State, project: Id<string>) {
+  const bundle = bundleOf(state, project);
+  return bundle === null
+    ? null
+    : must(flagOn(state.record(project), state.whole(), bundle), "the flag on a project's work");
+}
+
+/** The names of the events that a look at the work's flag settled. */
+const settledIn = (state: State, project: Id<string>): ReadonlySet<string> =>
+  new Set(actsOn(state, project, "flag").flatMap((one) => heldAt<"flag_looked_at">(state, project, one).body.events));
+
+const BEGINS = "work";
+/** The stamp of what a reader was shown: the names of it, which tell nothing of what was left out. */
+const stampOf = (names: readonly string[]): string => [BEGINS, ...names.toSorted()].join(".");
+const isInStamp = (stamp: string, names: readonly string[]): boolean => {
+  const [begins, ...shown] = stamp.split(".");
+  return begins === BEGINS && names.every((name) => shown.includes(name));
+};
 
 /** What stands under the flag on the work for one reader, `null` where they are told of nothing; the names of the events
  *  they are told of; whether another stands that somebody else may be told of; and what the page says is left out. */
@@ -42,11 +64,9 @@ function workFlag(reader: Eyes): WorkFlag {
   const bundle = bundleOf(state, project);
   if (bundle === null) return nothing;
   const record = state.record(project);
-  const flag = must(flagOn(record, state.whole(), bundle), "the flag on a project's work");
+  const flag = flagOf(state, project);
   if (flag === null) return nothing;
-  const settled = new Set(
-    actsOn(state, project, "flag").flatMap((one) => heldAt<"flag_looked_at">(state, project, one).body.events),
-  );
+  const settled = settledIn(state, project);
   const { edges } = must(readBundle(record, state.whole(), bundle), "a project's work");
   const cited = new Set(edges.map(({ target }) => target));
   let last: Instant | null = null;
@@ -72,7 +92,8 @@ function workFlag(reader: Eyes): WorkFlag {
     if (last === null || compareInstants(at, last) > 0) last = at;
   }
   if (last === null) return { ...nothing, isLeft: isLeft || isWithheld };
-  const stands = { moved: [...moved.values()], last, untold: isUntold, withheld: isWithheld };
+  const said = { moved: [...moved.values()], last, untold: isUntold, withheld: isWithheld };
+  const stands = { ...said, stamp: stampOf(shown) };
   return { stands, shown, isLeft, left: { withheld: false, sourceWithheld: false } };
 }
 
@@ -111,6 +132,24 @@ export function isFlagged(eyes: Eyes): boolean {
 
 // ---- the look ----
 
+/** Clears the record's flag on the work. */
+function clear(state: State, tx: Transaction, ctx: CallContext, project: Id<string>, note: string): void {
+  const record = state.record(project);
+  const bundle = must(orAbsent(bundleOf(state, project)), "the project's bundle");
+  const { version } = must(readBundle(record, state.whole(), bundle), "a project's work");
+  must(recordReevaluation(record, tx, ctx, bundle, version, note), "a look at a project's work");
+}
+/** Clears a flag under which nothing is left but what was settled or can be told to nobody any more. */
+export function clearSpent(state: State, tx: Transaction, project: Id<string>): void {
+  const whole = state.whole();
+  const flag = flagOf(state, project);
+  if (flag === null) return;
+  const settled = settledIn(state, project);
+  const events = flagEventsSeen(state.given.stances, whole, project, flag);
+  if (events.every(({ name, seen }) => seen === "nobody" || settled.has(name)))
+    clear(state, tx, whole, project, SPENT_NOTE);
+}
+
 type Look = { readonly project: Id<string>; readonly note: Wording; readonly seen: string };
 /** Records a member's look at the flag on the work. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
@@ -123,14 +162,11 @@ function lookAtWork(state: State, ctx: CallContext, { project, note, seen }: Loo
     const { stands, shown, isLeft } = workFlag(eyes.value);
     if (stands === null) return refuse("not_flagged_here");
     if (stands.withheld) return refuse("cause_withheld");
-    if (stands.last !== seen) return refuse("moved");
+    // Something may come to be told them that moved before the last they saw, so that instant wouldn't do.
+    if (!isInStamp(seen, shown)) return refuse("moved");
     writeAct<"flag_looked_at">(state, tx, ctx, project, { did: "flag_looked_at", note: text.value, events: shown });
     // What the member may not be told of keeps the flag for whoever may, and nothing tells them so.
-    if (isLeft) return accept({ cleared: true as const });
-    const record = state.record(project);
-    const bundle = must(orAbsent(bundleOf(state, project)), "the project's bundle");
-    const { version } = must(readBundle(record, state.whole(), bundle), "a project's work");
-    must(recordReevaluation(record, tx, ctx, bundle, version, NOTE), "a look at a project's work");
+    if (!isLeft) clear(state, tx, ctx, project, NOTE);
     return accept({ cleared: true as const });
   });
 }

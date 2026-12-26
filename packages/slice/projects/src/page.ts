@@ -26,7 +26,8 @@ function changedSinceClosed(eyes: Eyes): boolean {
   const since: Instant = shown.at;
   const closing = lifeNow(state, project)?.closing?.n ?? Number.POSITIVE_INFINITY;
   const isChanged = allActs(state, project).some((one) => {
-    if (one.did === "closed" || one.did === "reopened") return false;
+    // Nor is a look at a flag, which changes nothing and which not everybody may be told of.
+    if (one.did === "closed" || one.did === "reopened" || one.did === "flag_looked_at") return false;
     if (one.n < closing && compareInstants(one.at, since) <= 0) return false;
     return one.did !== "watched" || heldAt<"watched">(state, project, one).body.why !== null;
   });

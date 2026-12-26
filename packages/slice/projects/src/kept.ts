@@ -5,9 +5,10 @@ import { workServes } from "@civicsmith/slice-aspirations";
 import { runIn, type State } from "./state.ts";
 import { KEPT, READING } from "./tables.ts";
 
-/** What is kept of a project by a consumer: its position in a feed, when it last ran there, or since when
+/** What is kept of a project by a consumer: its position in a feed, when it last ran or looked
+ *  there, or since when
  *  the stake it last showed was declared. */
-export type KeptName = "steps" | "questions" | "news" | "stances" | "moves_at" | "stake";
+export type KeptName = "steps" | "questions" | "news" | "stances" | "moves_at" | "flag_at" | "stake";
 export function keptAt(state: State, project: Id<string>, name: KeptName): string | null {
   const [row] = state.rows(project, sql`SELECT value FROM ${KEPT} WHERE project = ${project} AND name = ${name}`);
   return row === undefined ? null : String(row.value);

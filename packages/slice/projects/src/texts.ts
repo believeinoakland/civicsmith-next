@@ -5,10 +5,10 @@ import { compareInstants, type Id, type Instant } from "@civicsmith/kernel-gramm
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHistory, expungeHistory, readBundle, type VersionKey } from "@civicsmith/kernel-record";
 import { askHold, type ExpungeGround, type HoldAnswer, sql } from "@civicsmith/kernel-store";
-import type { ActId, WordsNamed } from "@civicsmith/slice-project-stances";
+import { type ActId, flagLookSeen, type WordsNamed } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import type { Body, Held } from "./acts.ts";
-import { allActs, bundleOf, heldAt, type Indexed, lastOn, rewriteAct, writeAct } from "./documents.ts";
+import { allActs, bundleOf, heldAt, type Indexed, lastOn, orAbsent, rewriteAct, writeAct } from "./documents.ts";
 import { actingIn, type Eyes } from "./eyes.ts";
 import type { PartPage } from "./joined.ts";
 import { pageOf } from "./pages.ts";
@@ -58,6 +58,13 @@ function wordless(body: Body): Body {
   }
 }
 
+/** Whether a call may be told that a member looked at the flag on the work, as it may of what the look settled. */
+function lookSeen({ state, ctx, project }: Pick<Eyes, "state" | "ctx" | "project">, one: Indexed) {
+  const bundle = must(orAbsent(bundleOf(state, project)), "the project's bundle");
+  const { events } = heldAt<"flag_looked_at">(state, project, one).body;
+  return flagLookSeen(state.given.stances, ctx, project, bundle, events);
+}
+
 // ---- the list ----
 
 /** Whether an act still stands: nothing was done since on the same thing. A look, and where a project was begun from,
@@ -79,8 +86,9 @@ const stands = (state: State, project: Id<string>, { act, did }: Indexed): boole
 
 /** This package's part of `wordsKept`, newest first. */
 export function workWords(eyes: Eyes, after: string | null, limit: number): PartPage<C.WordsKept> {
-  const { state, project } = eyes.anew();
-  const texts = allActs(state, project).flatMap((one) =>
+  const { state, project } = eyes;
+  const acts = allActs(state, project).filter((one) => one.did !== "flag_looked_at" || lookSeen(eyes, one) === "seen");
+  const texts = acts.flatMap((one) =>
     // At most two texts an act, each with a place of its own, what it says before why.
     textsOf(heldAt(state, project, one).body).map((text, i) => ({ ...text, one, n: 2 * one.n + 1 - i })),
   );
@@ -102,10 +110,19 @@ const keptBy = (hold: HoldAnswer, { ground }: ExpungeGround) =>
 const overBundle = (bundle: Id<string>) => ({ form: "bundle", bundle }) as const;
 
 /** Which of the words named are this package's, those gone already among them, having asked the hold of its document. */
-export async function askWorkWords(state: State, project: Id<string>, words: WordsNamed, ground: ExpungeGround) {
+export async function askWorkWords(
+  state: State,
+  ctx: CallContext,
+  project: Id<string>,
+  words: WordsNamed,
+  ground: ExpungeGround,
+) {
   const named = new Set("acts" in words ? words.acts : []);
+  // A look of which the member may not be told answers as an act that names nothing.
+  const isTold = (one: Indexed): boolean =>
+    one.did !== "flag_looked_at" || lookSeen({ state, ctx, project }, one) !== "withheld";
   const acts = allActs(state, project)
-    .filter(({ act }) => named.has(act))
+    .filter((one) => named.has(one.act) && isTold(one))
     .map((one) => heldAt(state, project, one))
     .filter(({ body }) => textsOf(body).length > 0);
   const held = acts.filter(hasWords).map(({ act }) => act);

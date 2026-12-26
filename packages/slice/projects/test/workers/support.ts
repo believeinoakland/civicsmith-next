@@ -1,5 +1,7 @@
 // What the cases do again and again.
+import assert from "node:assert/strict";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
+import { changesAfter, onProject } from "@civicsmith/kernel-record";
 import { drawOn } from "@civicsmith/slice-project-stances";
 import { planStep, type StepId, type StepPlaceAsked } from "@civicsmith/slice-steps";
 import { declareProgression, placeInStage } from "@civicsmith/substrate-calendar";
@@ -55,6 +57,12 @@ export const flow = (of: string, given: object = {}) =>
     share: 100,
     ...given,
   }) as unknown as ConditionAsked["needs"][number];
+/** The document of a project's work, by its id: the one bundle of its type in the project's scope. */
+export function workOf(w: World, project: Id<string>): Id<string> {
+  const record = onProject(w.holds(C.PROJECTS_PACKAGE).record(C.PROJECTS_TYPES), project);
+  const { changes } = changesAfter(record, null, 500, w.whole());
+  return changes.find(({ type }) => type === "project_work")?.bundle ?? assert.fail("the project has no work");
+}
 /** What a refusal says beside its code. */
 export const why = async (answer: Promise<{ readonly ok: boolean }>) => {
   const said = (await answer) as { ok: boolean; code?: string; items?: unknown; facts?: readonly JsonValue[] };

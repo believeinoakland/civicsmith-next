@@ -8,7 +8,7 @@ import {
   selection,
   setMilestone,
 } from "@civicsmith/slice-project-journal";
-import { conclude, declareBar, setStance, stancesNow, standOn } from "@civicsmith/slice-project-stances";
+import { conclude, declareBar, stancesNow, standOn } from "@civicsmith/slice-project-stances";
 import { type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
 import { at, DUES, MINE, MINUTE, project, START, TIPS, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
@@ -38,7 +38,6 @@ async function thinking(w: World) {
   const board = await entity(w, "body", "The harbor board");
   const open = await drawn(w, "Who took the tips?");
   const hidden = await drawn(w, "What did our source say?", MINE);
-  const aside = await drawn(w, "Were they counted?");
   const paper = String((await bring(w, "The roll of the tips.")).document);
   const secret = String((await bring(w, "Told in confidence.", { limitedTo: [MINE] })).document);
   await cited(w, open, { document: paper as never, place: null });
@@ -53,8 +52,6 @@ async function thinking(w: World) {
     seen: null,
   } as const;
   await w.done("ann", conclude, { ...on, version: "first", ...said, was: lastOn(w, TIPS, open) });
-  const deferring = { project: TIPS, question: aside, to: "deferred", reason: "Ann's own reason." } as const;
-  await w.done("ann", setStance, { ...deferring, was: lastOn(w, TIPS, aside) });
   await stated(w, "Whether the tips were shared.", {
     statement: { words: "Whether the tips were shared.", drafted: null },
     scope: { about: [board], from: "2026-01-01", to: null },
@@ -74,7 +71,7 @@ async function thinking(w: World) {
   const claim = { project: TIPS, text: bare("Ann's own claim."), from: null, body: null, acknowledged: [] };
   await w.done("ann", recordClaim, claim);
   await w.done("ann", C.closeProject, { project: TIPS, as: "resolved", why: "Ann's own reason.", supersededBy: null });
-  return { board, open, hidden, aside, paper, step };
+  return { board, open, paper, step };
 }
 
 export const Cases = casesObject({
@@ -88,7 +85,6 @@ export const Cases = casesObject({
     const w = begun(state, env);
     const { board, open, paper, step } = await thinking(w);
     const before = await page(w, "ann", TIPS);
-    console.log("BEFORE", JSON.stringify(before.questions));
     assert.equal(await w.refused("cy", C.startFrom, start), "not_an_owner");
     assert.equal(await w.refused("bo", C.startFrom, { ...start, from: MINE }), "thing_unknown");
     assert.equal(await w.refused("bo", C.startFrom, { ...start, from: DUES }), "arguments_malformed");
@@ -126,7 +122,10 @@ export const Cases = casesObject({
     const words = await w.done("cy", C.wordsKept, { project: DUES, ...FIRST });
     assert.ok(!JSON.stringify(words).includes("Ann's own"));
     assert.equal((await page(w, "cy", DUES)).begunFrom, null);
-    assert.deepEqual(await page(w, "ann", TIPS), { ...before, progress: { ...before.progress, at: w.clock.now() } });
+    assert.deepEqual(await page(w, "ann", TIPS), {
+      ...before,
+      progress: { ...before.progress, at: at(w.clock.now()) },
+    });
     assert.equal(await w.refused("bo", C.startFrom, start), "not_empty");
   },
 

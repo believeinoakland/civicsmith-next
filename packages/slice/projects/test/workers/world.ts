@@ -7,6 +7,7 @@ import {
   deactivateProject,
   type ProjectId,
   type ProjectLifecycle,
+  projectStanding,
   reactivateProject,
 } from "@civicsmith/kernel-authority";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
@@ -21,11 +22,12 @@ import {
   registerCopyKeeper,
   startCaseDrafts,
 } from "@civicsmith/slice-case-drafts";
-import { FIND_PACKAGE, startFind } from "@civicsmith/slice-find";
+import { FIND_PACKAGE, registerTeamText, startFind } from "@civicsmith/slice-find";
 import { NETWORK_PACKAGE, startNetwork } from "@civicsmith/slice-network";
 import {
   PROJECT_JOURNAL_ITEMS,
   PROJECT_JOURNAL_PACKAGE,
+  PROJECT_JOURNAL_TEAM_TEXTS,
   PROJECT_JOURNAL_TYPES,
   startProjectJournal,
 } from "@civicsmith/slice-project-journal";
@@ -61,7 +63,13 @@ import { traverseOf } from "@civicsmith/world/substrate-traverse";
 import { joiningOf, leaveLife, stancesOf } from "@civicsmith/world-stances";
 import { stepsOf } from "@civicsmith/world-stances/reevaluating";
 import { STANDING_ACTS_FAMILY_FORGETTERS, startStandingActsFamily } from "@civicsmith/world-standing-acts";
-import { PROJECTS_ITEMS, PROJECTS_PACKAGE, PROJECTS_TYPES, startProjects } from "../../contract.ts";
+import {
+  PROJECTS_ITEMS,
+  PROJECTS_PACKAGE,
+  PROJECTS_TEAM_TEXTS,
+  PROJECTS_TYPES,
+  startProjects,
+} from "../../contract.ts";
 
 /** Authority as the acts on a project's life meet it: who last closed or opened each, and a call that is to be cut off
  *  before it lands, or once it has. */
@@ -93,6 +101,14 @@ const authorityOf = starter("kernel-authority", (w) => {
     };
   value(provideOp(ops, deactivateProject, moves(false), null, async () => []));
   value(provideOp(ops, reactivateProject, moves(true), null, async () => []));
+  // What a project is called, to a caller who sees it.
+  const called = async (ctx: CallContext, { project }: { readonly project: ProjectId }) => {
+    const one = w.here.projects.get(project);
+    if (one === undefined || (one.hidden && !one.owners.has(ctx.caller) && !one.joined.has(ctx.caller)))
+      return { ok: false, code: "project_absent" } as const;
+    return { ok: true, value: { project, name: "The tips", position: "joined", active: one.active } } as never;
+  };
+  value(provideOp(ops, projectStanding, called, null, null));
   return { lifecycle, cut };
 });
 /** Has the next call of authority's stop there, before it lands or once it has. */
@@ -367,5 +383,7 @@ export const projectsOf = starter("slice-projects", (w) => {
 export function world(state: DurableObjectState, env: CasesEnv, given: Given = {}): World {
   const w = begin(state, env, { ...given, finds: true, standsBehind: true, standing: STANDING_ACTS_FAMILY_FORGETTERS });
   projectsOf(w);
+  for (const text of [...PROJECT_JOURNAL_TEAM_TEXTS, ...PROJECTS_TEAM_TEXTS])
+    value(registerTeamText(findingOf(w), text));
   return w;
 }

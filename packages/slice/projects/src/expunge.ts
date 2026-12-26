@@ -78,7 +78,7 @@ export async function expungeRun(state: State, ctx: CallContext, asked: ExpungeA
   const { stancesJoining, journalJoining } = state.given;
   // canon:arfayn — Purging one record item leaves its observations, withheld from every member
   const isPurged = "purged" in what;
-  const work = await askWorkWords(state, project, what, ground);
+  const work = await askWorkWords(state, ctx, project, what, ground);
   const stances = work.ok ? await askStanceWords(stancesJoining, ctx, project, what, ground) : work;
   const journal = stances.ok ? await askJournalWords(journalJoining, ctx, project, what, ground) : stances;
   if (!work.ok || !stances.ok || !journal.ok) {

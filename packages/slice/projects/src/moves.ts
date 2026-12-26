@@ -3,14 +3,15 @@
 // be told, and that the project's gaps must be read again. It reads with sight of everything, and nothing of it reaches a
 // member: whatever they are told is worked out under their own sight.
 import { documentsAt } from "@civicsmith/intake-capture";
-import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { type QuestionPosition, questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import { type NewsPosition, newsAfter, type SourceNews, watchReader } from "@civicsmith/slice-operations";
 import { type ProjectPosition, projectChangedAfter } from "@civicsmith/slice-project-stances";
 import type { StepPosition } from "@civicsmith/slice-steps";
-import { inOrderOfWork, type KeptName, keepAt, keptAt, positionOf } from "./kept.ts";
+import { clearSpent, flagOf } from "./flags.ts";
+import { type DueProject, inOrderOfWork, type KeptName, keepAt, keptAt, positionOf } from "./kept.ts";
 import { runIn, type State } from "./state.ts";
 import { NEWS, QUIET, READING } from "./tables.ts";
 import { accept, must } from "./values.ts";
@@ -20,6 +21,7 @@ import { drawnOn, isQuietAll, noteTaken, stepsSince } from "./work.ts";
 const PROJECTS_AT_ONCE = 50;
 /** What the consumer waits before its work is late: nothing it reads comes by the day. */
 const HOUR = 60 * 60_000;
+const DAY = 24 * HOUR;
 
 type Feed<P extends number, T> = (
   after: P | null,
@@ -78,6 +80,15 @@ function moved(state: State, now: Instant) {
   });
 }
 
+/** The projects whose work bears a flag, each since when it is to be read again: at once for one never read, and once a
+ *  day, since a purge may leave nothing under it that anybody could look at. */
+const flagged = (state: State, now: Instant): readonly DueProject[] =>
+  state.given.everyProject().flatMap((project) => {
+    if (flagOf(state, project) === null) return [];
+    const read = keptAt(state, project, "flag_at");
+    return [{ project, since: read === null ? now : instantAt(Date.parse(read) + DAY, "millisecond") }];
+  });
+
 /** The news that is of a source the project's work was last fitted to: what a look at that address found while the work
  *  was watched. */
 // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
@@ -101,7 +112,13 @@ function noteQuiet(tx: Transaction, project: Id<string>, isQuiet: boolean, now: 
 }
 
 export function movesConsumer(state: State): ConsumerSpec {
-  const isDue = (now: Instant) => (moved(state, now).length > 0 ? now : null);
+  const isDue = (now: Instant): Instant | null =>
+    moved(state, now).length > 0
+      ? now
+      : flagged(state, now).reduce<Instant | null>(
+          (a, { since: at }) => (a === null || compareInstants(at, a) < 0 ? at : a),
+          null,
+        );
   return {
     name: "project-moves",
     phase: must(parsePhase(7), "a phase"),
@@ -149,7 +166,15 @@ export function movesConsumer(state: State): ConsumerSpec {
           return accept(true);
         });
       }
-      return { endedRows: due.length > 0 };
+      const spent = flagged(state, now).filter(({ since: at }) => compareInstants(at, now) <= 0);
+      const read = inOrderOfWork(state, spent, now, DAY, PROJECTS_AT_ONCE);
+      for (const project of read)
+        state.transact(ctx, project, (tx) => {
+          clearSpent(state, tx, project);
+          keepAt(tx, project, "flag_at", now);
+          return accept(true);
+        });
+      return { endedRows: due.length > 0 || read.length > 0 };
     },
   };
 }
