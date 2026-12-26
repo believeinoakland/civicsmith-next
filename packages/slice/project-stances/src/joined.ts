@@ -139,6 +139,8 @@ export const bringStances: typeof C.bringStances = async (joining, ctx, project,
       withheld = true;
       continue;
     }
+    // Set aside there; asked after the sight, since saying nothing of one withheld would tell that it was.
+    if (stance.state === "deferred" || stance.state === "dismissed") continue;
     const version = versionBrought(state, reader, stance);
     const brought = piece((tx) => {
       if (stanceOn(state, project, question) !== null) return;

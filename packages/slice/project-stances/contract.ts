@@ -1369,7 +1369,8 @@ export type NotBrought = { readonly withheld: boolean; readonly noRoom: boolean 
 /** Takes the hold, the context of an owner's own act, a project, another they have joined, and why, and brings from the
  *  second into the first its bar and the questions it draws on, each with the version it stands on, all as the caller's
  *  own acts and for their reason; and answers what was not brought, `noRoom` never, since neither has a bound. It is a
- *  part of `startFrom` of `slice/projects`, which says what is brought and what isn't.
+ *  part of `startFrom` of `slice/projects`, which says what is brought and what isn't: a question that the second
+ *  left or set aside is not. One set aside that the caller may not see is told as `withheld` all the same.
  *
  *  The bar and each stance are written one after another. Given again it passes over a bar that anybody declared or
  *  withdrew since, and a question already drawn on or left since, so it goes on where it stopped and writes over
