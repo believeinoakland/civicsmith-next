@@ -7,7 +7,7 @@
 - `slice/action`: `nn8yq0343`, on `takeBackEntry`: `action-step-products` withdraws the tie of a reply taken back (`productWithdrawn`). `nbce22kt2`, on `ACTION_ITEMS`: the item, worked out at each reading. `n90awym4h`, its share: the one table is `never`, names no source, and `ACTION_READINGS` says so. The first two are closed by this pull request; `n90awym4h` once the other three have done their shares.
 - `app/plane`, of `w14-action-contracts.md`, "from `slice/action`": `actionKindReader` to `slice/guides`, in place of `profiles.actionKinds`, which is gone; `startActions` with `stances` and an opener of its own; `ACTION_ITEMS`; its package, readings and rebuild.
 - `edge/words`: its acts, refusals, item and codes, and the words of what its refusals and those of `slice/action-keeping` tell ([`w14-action-keeping.md`](w14-action-keeping.md), "Owed by others": `state`, `why`). The types that page lists as between packages are met, but for those of the history, which `slice/action-dates` answers. A fact named `ground` is called "Reasons" now, since it names an override's ground too.
-- `slice/action`: its share of [`flb2-foia.md`](flb2-foia.md), "Must act". `actionKinds` and `judgeStated` offer a kind for the office spoken to (`KindOffered`): the level of its body, the venue and the records laws that are for it, and where that can't be told, why, with neither offered as the office's. A request to a federal agency has its law's stages, and may name what it seeks, by `kindNow`.
+- `slice/action`: its share of [`flb2-foia.md`](flb2-foia.md), "Must act". `actionKinds` and `judgeStated` offer a kind for whom it speaks to (`KindOffered`), a petition by the request it follows: the level of the body it is judged by, the venue and the records laws that are for it, and where that can't be told, why, with neither offered as the office's. A request to a federal agency has its law's stages, and may name what it seeks, by `kindNow`.
 
 ## Owed by others
 
@@ -15,7 +15,7 @@
 
 ## Contract changed
 
-- `KindOffered`, new, in place of `KindShown` in what `actionKinds` and `judgeStated` answer: a venue was given by its name alone, the City's portal for a request to the County, and no law was given. `kindForOffice` and `forOffice` of `slice/action-keeping` are passed on.
+- `KindOffered`, new, in place of `KindShown` in what `actionKinds` and `judgeStated` answer: a venue was given by its name alone, the City's portal for a request to the County, and no law was given. `kindForOffice` and `ruleForOffice` of `slice/action-keeping` are passed on.
 - `slice/action-keeping`, code: a sending is taken with the reply it answers, and shown with it (`1j8n2m`): only a sending was taken, so none could be recorded that answers a reply. What arose is taken of any entry that stands (`nt86ycmd0`, on `ActionWrite`, closed by this).
 - `slice/action-keeping`, `ActionSays`: a `null` in place of a law's citation, or of a partner's role, leaves what stands there. Without it a law whose citation was expunged fell from each new list, or had every change of the laws refused as `law_cited`; and a partner that the member may not see fell with its role (`mqv3vn`).
 - `ReasonedChange`, `laws`, and `LawKept`: a law on the list may be named by its key, to stay as it stands; a key that isn't on it is `action_moved`. It is how a law without its words stays.

@@ -248,7 +248,6 @@ export {
   ENTRY_ID,
   entriesOf,
   entryOf,
-  forOffice,
   kindForOffice,
   kindNow,
   linkedTo,
@@ -259,6 +258,7 @@ export {
   responseOf,
   responsesAfter,
   responsesOf,
+  ruleForOffice,
   sightOf,
   toldOfAction,
 } from "@civicsmith/slice-action-keeping";
@@ -464,11 +464,12 @@ export const suggestOffices: Op<
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 export type KindUnknown = "kind_unknown";
 
-/** A kind of action as it is offered for the office spoken to: what `KindShown` says of it; the level of the office's
- *  body, `null` where it isn't known; its venue for that office; and the records laws it goes under there, a member's to
- *  state on the action. A venue or a law of another body's is left out. One that can't be told to be the office's says
- *  why (`untold`), and isn't offered as the office's (`kindForOffice`). Where no office is spoken to, it reads as for one
- *  whose level isn't known. */
+/** A kind of action as it is offered for whom it would speak to: what `KindShown` says of it; the level of the body it
+ *  is judged by (`kindForOffice`), `null` where it isn't known; its venue there; and the records laws it goes under, a
+ *  member's to state on the action. That body is the office's; of a kind that takes a records request to a court or the
+ *  like it is the one whose records were asked for, by the request that the action follows. A venue or a law of another
+ *  body's is left out. One that can't be told to be that body's says why (`untold`), and isn't offered as its. Where no
+ *  office is spoken to, it reads as for one whose level isn't known. */
 // canon:ws0537 — See what actions are available against an office
 // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
 // canon:8ghvb1 — Undetermined is a first-class answer

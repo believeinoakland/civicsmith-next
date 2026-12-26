@@ -108,7 +108,7 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = world(state, env);
-    const clerk = await entity(w, "office", "Town Clerk");
+    const clerk = await entity(w, "office", "Town Clerk, City of Port Ellery");
     const kinds = async (office: string | null) =>
       (await w.done("ann", actionKinds, { office })).kinds.map(({ kind }) => String(kind));
     const all = ["bylaw_complaint", "recognition_letter", "records_request", "commitment_claim"];
@@ -120,7 +120,7 @@ export const Cases = casesObject({
     const [its, harbour] = [await asked(clerk), await asked(await entity(w, "office", "Harbour Master"))];
     assert.deepEqual([its?.level, its?.venue, its?.laws.length], ["city", { name: "the Town Clerk's office" }, 2]);
     const untold = "office_level_unknown";
-    assert.deepEqual([harbour?.level, harbour?.venue], [null, { untold }]);
+    assert.deepEqual([harbour?.level, harbour?.venue], [null, { untold, named: null }]);
     assert.deepEqual(
       harbour?.laws.map((law) => law.untold),
       [null, untold],
