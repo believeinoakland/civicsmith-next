@@ -44,6 +44,7 @@ import {
   TEMPLATE,
   TEMPLATE_VERSION,
 } from "./tables.ts";
+import { jsonOf, printOf } from "./values.ts";
 
 /** Works out what follows from a text's rows once they are written. */
 export function followText(state: State, tx: Transaction, ctx: CallContext, text: string): void {
@@ -141,7 +142,8 @@ function keepMark(tx: Transaction, act: Writing, { text, version, mark }: MarkAt
 }
 
 /** Keeps a member's approval of a version: the file's text whole, the stamp over it, the project's stake apart from
- *  that, since it may have to go while the stamp stays, and how all the text rests on stood. */
+ *  that, since it may have to go while the stamp stays, by what its words are known in a copy, and how all the text
+ *  rests on stood. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export function keepApproval(
   state: State,
@@ -161,9 +163,10 @@ export function keepApproval(
   act.gives("file", of.file);
   if (matterStake !== null) act.gives("stake", matterStake.says);
   const since: Instant | null = matterStake?.since ?? null;
+  const print = JSON.stringify(printOf(jsonOf<C.OutgoingFile>(of.file).words));
   runIn(
     tx,
-    sql`INSERT INTO ${APPROVAL} (act, outgoing, version, fingerprint, stamp, stake_since, basis) VALUES (${act.act}, ${of.text}, ${of.version}, ${of.fingerprint}, ${JSON.stringify(stamp)}, ${since}, ${of.basis})`,
+    sql`INSERT INTO ${APPROVAL} (act, outgoing, version, fingerprint, print, stamp, stake_since, basis) VALUES (${act.act}, ${of.text}, ${of.version}, ${of.fingerprint}, ${print}, ${JSON.stringify(stamp)}, ${since}, ${of.basis})`,
   );
   derive(state, tx, of.text);
   return act.act;

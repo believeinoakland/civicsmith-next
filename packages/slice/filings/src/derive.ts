@@ -4,12 +4,12 @@
 import { parseId } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { IMPORTED_EDITION_ID } from "@civicsmith/slice-import";
-import type * as C from "../contract.ts";
 import {
   approvalsHeld,
+  type FileRest,
   type FillHeld,
   fillSlot,
-  fillsHeld,
+  fillsKept,
   passagesIn,
   said,
   signaturesHeld,
@@ -29,7 +29,7 @@ type Drawn = readonly [act: string, slot: string, form: DrawnFrom, named: string
 /** What the lines and the exhibits of an approved file print of another package's: a line of the action's own stake and
  *  one of an override hold a member's words, by the acts that wrote them; one of another team's finding, whose it is.
  *  The stake a project declares stands in no file, but in a slot of its own. */
-function printedIn({ lines, exhibits }: C.OutgoingFile): readonly (readonly [DrawnFrom, string])[] {
+function printedIn({ lines, exhibits }: FileRest): readonly (readonly [DrawnFrom, string])[] {
   return [
     ...lines.flatMap((line): readonly (readonly [DrawnFrom, string])[] => {
       if (line.line === "stake") return [["act", line.says.act]];
@@ -55,7 +55,7 @@ const wordsIn = (one: FillHeld): readonly (readonly [DrawnFrom, string])[] => [
 function drawnFrom(state: State, text: string): readonly Drawn[] {
   const versions = versionsHeld(state, text).map((version) => ({
     version,
-    fills: fillsHeld(state, version).filter((one) => one.value !== null),
+    fills: fillsKept(state, version).filter((one) => one.value !== null),
   }));
   const fills = versions.flatMap(({ version, fills }) =>
     fills.flatMap((one) =>
@@ -69,7 +69,7 @@ function drawnFrom(state: State, text: string): readonly Drawn[] {
   const files = approvalsHeld(state, text).flatMap(({ approval, version }) => {
     const file = said(state, approval, "file")?.words ?? null;
     if (file === null) return [];
-    return [...(words.get(version) ?? []), ...printedIn(jsonOf<C.OutgoingFile>(file))].map(
+    return [...(words.get(version) ?? []), ...printedIn(jsonOf<FileRest>(file))].map(
       ([form, named]): Drawn => [approval, "file", form, named],
     );
   });

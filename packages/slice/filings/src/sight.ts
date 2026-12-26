@@ -5,6 +5,7 @@ import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
 import { type ActionHeld, actionOf, ENTRY_ID, placeOf, sightOf } from "@civicsmith/slice-action";
+import { OBSERVATION_ID } from "@civicsmith/slice-content";
 import { IMPORTED_EDITION_ID } from "@civicsmith/slice-import";
 import { gate, openToAll, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
@@ -61,18 +62,21 @@ export class Eyes {
     this.withheld = true;
     return true;
   }
-  /** Whether the call may see a thing the record holds; said to be withheld where it may not. A document that was removed,
-   *  and that the call could see until then, is kept from nobody: it is only there no more (`gone`). */
+  /** Whether the call may see a thing the record holds; said to be withheld where it may not. What an exhibit is a piece
+   *  of, a document or a member's observation, is kept from nobody once it is held no more (`went`). */
   sees(thing: Id<string>): boolean {
     if (heldAndVisible(this.state.given.record, this.ctx, thing).ok) return !this.tells(thing);
-    if (!this.gone(thing)) this.withheld = true;
+    if (this.went(thing) === null) this.withheld = true;
     return false;
   }
-  /** Whether a document was removed that the call could see until then, and may be told so. Of anything else a text rests
-   *  on, what it would have to say can't be told once that is gone, so it counts as withheld. */
-  gone(thing: Id<string>): boolean {
-    if (!parseId(INFORMATION_ID, thing).ok) return false;
-    return thingsSeen(this.state.given.stances, this.ctx, [thing])[0] === "gone" && !this.tells(thing);
+  /** How a document or an observation is held no more: `gone` as the call could see it until then and may be told so,
+   *  `untold` where nobody can say any more who could, as after a purge. `null` for one that is held, or that the call
+   *  could not see; and for anything else a text rests on, since what that would have to say can't be told once it is
+   *  gone, so it counts as withheld. */
+  went(thing: Id<string>): "gone" | "untold" | null {
+    if (!parseId(INFORMATION_ID, thing).ok && !parseId(OBSERVATION_ID, thing).ok) return null;
+    const stands = thingsSeen(this.state.given.stances, this.ctx, [thing])[0];
+    return (stands === "gone" || stands === "untold") && !this.tells(thing) ? stands : null;
   }
   /** What an act gave in a slot, as this call is shown it, or `null` where it gave nothing there. */
   written(act: C.FilingsActId, slot: string): C.Written | null {

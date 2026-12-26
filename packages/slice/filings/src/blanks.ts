@@ -3,7 +3,7 @@
 // would read as all there is.
 import { type DateTime, localDay, validAt } from "@civicsmith/found-civil-time";
 import { templateBlanks } from "@civicsmith/found-jurisdictions";
-import { type Id, instantAt } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, instantAt, sha256 } from "@civicsmith/kernel-grammar";
 import { type ActionHeld, type ActionId, type Written as ActionWords, kindNow } from "@civicsmith/slice-action";
 import { type ClockHeld, courseOf } from "@civicsmith/slice-action-dates";
 import { contentNamed, materialHeld, type PieceNamed } from "@civicsmith/slice-content";
@@ -32,10 +32,10 @@ import {
 import { Eyes, openToReaders } from "./sight.ts";
 import { zoneIn } from "./starters.ts";
 import { State } from "./state.ts";
-import { accept, must, refuse, wordsOf } from "./values.ts";
+import { accept, asJson, must, refuse, wordsOf } from "./values.ts";
 import type { BlankKept } from "./write.ts";
 
-type Why = Extract<C.BlankFilled, { readonly value: null }>["why"];
+type Why = Exclude<Extract<C.BlankFilled, { readonly value: null }>["why"], "passage_removed">;
 /** Which reason is told where several parts have none: what the call may not know first, what is only missing last. */
 const WHYS: readonly Why[] = ["withheld", "not_for_all", "expunged", "undetermined", "yours_to_fill", "not_recorded"];
 type Part = Why | Pick<BlankKept, "value" | "from" | "acts" | "through">;
@@ -65,6 +65,9 @@ function joined(parts: readonly Part[], by = "; "): Part {
   };
 }
 
+/** A passage that the record gives for a blank, and the document it is of. */
+export type PassageGiven = { readonly document: Id<string>; readonly words: string };
+
 /** What fills the blanks of one action: as it is, judged by what the call sees and, where a text is to keep the value,
  *  by what each of its readers does. */
 class Filling {
@@ -84,8 +87,9 @@ class Filling {
 
   /** Why a thing fills nothing, or `null` where it may. */
   private kept(thing: Id<string>): Why | null {
-    if (!this.eyes.sees(thing)) return this.eyes.gone(thing) ? "expunged" : "withheld";
-    return this.open(thing) ? null : "not_for_all";
+    if (this.eyes.sees(thing)) return this.open(thing) ? null : "not_for_all";
+    const went = this.eyes.went(thing);
+    return went === null ? "withheld" : went === "gone" ? "expunged" : "undetermined";
   }
   private open(thing: Id<string>): boolean {
     return !this.forAll || openToReaders(this.state, this.action.project, thing);
@@ -183,6 +187,17 @@ class Filling {
         ),
       " ",
     );
+  }
+  /** The passages that fill what was done, each with its document; none where it isn't filled. */
+  passages(): readonly PassageGiven[] {
+    if (isWhy(this.act())) return [];
+    const shown = determinationsUnder(this.action).flatMap(
+      (id) => determinationWhole(this.state, id)?.act.shownBy ?? [],
+    );
+    return shown.flatMap((piece) => {
+      const part = this.passage(piece);
+      return isWhy(part) ? [] : [{ document: piece.document, words: part.value }];
+    });
   }
   /** A passage of a document in the document's own words. What a machine read there is never given as the publisher's,
    *  and a member's own account is theirs to say. */
@@ -359,6 +374,23 @@ export const blanksGiven: BlanksGiven = (eyes, claims) => {
   const filling = action === null ? null : new Filling(eyes, actionWhole(state, action.action), claims, true);
   return filledBy(state, filling, "not_recorded");
 };
+
+/** The passages of documents that the record gives a text now, for `act`: no other blank is filled from one. */
+export function passagesGiven(eyes: Eyes): readonly PassageGiven[] {
+  if (eyes.action === null) return [];
+  const before = eyes.withheld;
+  const given = new Filling(eyes, actionWhole(eyes.state, eyes.action.action), new Map(), true).passages();
+  // Whoever shows the blank tells what is withheld of it.
+  eyes.withheld = before;
+  return given;
+}
+/** How those read to a call, given back with what a member states in their place, so that none is written back whose
+ *  document went meanwhile. */
+// canon:343836 — A write over a stale base is never silently applied
+export const givenSeen = (eyes: Eyes): C.GivenSeen =>
+  sha256(
+    `${eyes.state.secret()}\n${canonicalJson(asJson(["given", eyes.action?.action ?? null, passagesGiven(eyes)]))}`,
+  ) as string as C.GivenSeen;
 
 /** Whom the action of the eyes speaks to and where it goes, as far as the call may see: what any sentence may name. */
 export function addressed(eyes: Eyes): readonly string[] {

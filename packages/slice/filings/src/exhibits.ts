@@ -3,6 +3,7 @@ import type { View } from "@civicsmith/found-jurisdictions";
 import { gradeOf } from "@civicsmith/intake-capture";
 import type { Grade, GradeLetter } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
+import { purgedBundle } from "@civicsmith/kernel-record";
 import { earnedBy, materialHeld, type PieceNamed } from "@civicsmith/slice-content";
 import { findingStands } from "@civicsmith/slice-determinations";
 import { questionOf } from "@civicsmith/slice-inquiry";
@@ -60,7 +61,11 @@ export function exhibitsSeen(eyes: Eyes, kind: string | null, pieces: readonly P
 export const exhibitsFor: typeof C.exhibitsFor = (handle, ctx, kind, pieces) => {
   const eyes = Eyes.onTemplates(State.of(handle), ctx);
   const seen = exhibitsSeen(eyes, kind, pieces);
-  return { ...seen, withheld: eyes.withheld };
+  // An id that nobody can say anything of is of something purged, or never named anything.
+  const unknown = pieces.some(
+    ({ document }) => eyes.went(document) === "untold" && !purgedBundle(eyes.state.given.record, document),
+  );
+  return { ...seen, withheld: eyes.withheld || unknown };
 };
 
 /** The pieces an account of one of the team's questions rests on. A hunch is no evidence, so what one names is none. */

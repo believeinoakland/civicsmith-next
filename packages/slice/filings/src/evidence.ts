@@ -179,7 +179,7 @@ class Reading {
   private holding(held: EntryShown["held"], whole: EntryShown["held"]): readonly string[] {
     if (held === null || "account" in held) return [];
     const document = whole !== null && "document" in whole ? whole.document : null;
-    if (document !== null && this.eyes.gone(document)) return [];
+    if (document !== null && this.eyes.went(document) !== null) return [];
     if (held.document === null || !this.eyes.sees(held.document)) {
       this.eyes.withheld = true;
       return [];

@@ -19,7 +19,7 @@ import { actionWordsCopied, expungeRun, filingsExpunged, publisherWordsCopied } 
 import { textHeld } from "./held.ts";
 import { holdNoticeRun } from "./hold-notice.ts";
 import { producer } from "./items.ts";
-import { readOutgoingRun, textsRun } from "./outgoing.ts";
+import { compareCopyRun, readOutgoingRun, textsRun } from "./outgoing.ts";
 import { checkOwnWordsRun } from "./own-words.ts";
 import { prepareTextRun, reviseTextRun } from "./prepare.ts";
 import { beforePreparingRun } from "./preparing.ts";
@@ -85,6 +85,7 @@ export const startFilings: typeof C.startFilings = (start) => {
     provide(D.approveText, PARSE.approveText, approveTextRun),
     provide(D.takeBackApproval, PARSE.takeBackApproval, takeBackApprovalRun),
     provide(D.recordTextSent, PARSE.recordTextSent, recordTextSentRun),
+    provide(D.compareCopy, PARSE.compareCopy, compareCopyRun),
     provide(D.recordSignatory, PARSE.recordSignatory, recordSignatoryRun),
     provide(D.holdNotice, PARSE.holdNotice, holdNoticeRun),
     provide(D.checkOwnWords, PARSE.checkOwnWords, checkOwnWordsRun),

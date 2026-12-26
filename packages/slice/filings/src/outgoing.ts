@@ -7,6 +7,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import { entryOf } from "@civicsmith/slice-action";
 import { clockOf } from "@civicsmith/slice-action-dates";
+import type { PieceNamed } from "@civicsmith/slice-content";
 import type { DeterminationId } from "@civicsmith/slice-determinations";
 import { ENTITY_ID, entityOf } from "@civicsmith/substrate-entities";
 import { EVENT_ID, eventOf } from "@civicsmith/substrate-time";
@@ -14,14 +15,20 @@ import type * as C from "../contract.ts";
 import { basisMoved, basisSeen, goesToVenue } from "./basis.ts";
 import { blanksGiven, blankTold, claimsRead } from "./blanks.ts";
 import type { ArgsOf } from "./declare.ts";
-import { FILINGS_PAGE_MAX } from "./declare.ts";
+import { FILINGS_MAX, FILINGS_PAGE_MAX } from "./declare.ts";
 import { disclosedBy } from "./disclosures.ts";
 import type { ClaimsRead, RestsUpon } from "./given.ts";
 import {
   type ApprovalHeld,
   actHeld,
   approvalsHeld,
+  emptiedAt,
+  type FileRest,
+  fileHeld,
+  fillSlot,
   fillsHeld,
+  partsLeft,
+  passagesIn,
   type SignatureHeld,
   said,
   signaturesHeld,
@@ -29,8 +36,8 @@ import {
   textsBefore,
   textsHeld,
   thingsOf,
+  type VersionHeld,
   versionsHeld,
-  wordsFilled,
 } from "./held.ts";
 import { Library } from "./library.ts";
 import { citesUnder, printedWith, type VersionOf } from "./lines.ts";
@@ -41,7 +48,7 @@ import { sentencesRead, sentencesShown } from "./sentences.ts";
 import { Eyes, type TextSeen, textSeen } from "./sight.ts";
 import { sentNow } from "./standing.ts";
 import { orderAfter, positionAt, State } from "./state.ts";
-import { accept, asJson, blanksIn, jsonOf, limitOf, refuse, sentenceKey } from "./values.ts";
+import { accept, asJson, blanksIn, holdsPrinted, jsonOf, limitOf, refuse, sentenceKey, wordsOf } from "./values.ts";
 
 /** What a version rests on. */
 export const upon = (eyes: Eyes, of: VersionOf): RestsUpon => ({
@@ -119,14 +126,22 @@ function blanksShown(eyes: Eyes, { version }: VersionOf, names: readonly string[
       if (why === "withheld") eyes.withheld = true;
       return { name: blank, value: null, why };
     }
-    if (filled.value === null) return { name: blank, value: null, why: "expunged" };
+    if (filled.value === null) {
+      if (passagesIn(filled).length === 0) return { name: blank, value: null, why: "expunged" };
+      return { name: blank, value: null, ...removedFrom(eyes.state, version.act, name) };
+    }
     const { value, from } = filled;
     const things = thingsOf(filled).filter((one) => sourceSeen(eyes, one));
     if (typeof from === "string") return { name: blank, value, from };
     return { name: blank, value, from: "changed" in from ? { changed: things } : things };
   });
 }
-const blankWhy = (one: C.BlankFilled) => (one.value === null ? one.why : "yours_to_fill");
+/** That a passage was removed from a blank of a version, and when: `null` while a hold still stops that. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+const removedFrom = (state: State, act: string, blank: string) =>
+  ({ why: "passage_removed", at: emptiedAt(state, act, fillSlot(blank)) }) as const;
+const blankWhy = (one: C.BlankFilled) =>
+  one.value === null && one.why !== "passage_removed" ? one.why : "yours_to_fill";
 /** Whether a call sees what a blank was read from: the text's own action, or a thing the record holds. */
 function sourceSeen(eyes: Eyes, thing: Id<string>): boolean {
   const { entities, time } = eyes.state.given;
@@ -152,9 +167,10 @@ function daySeen({ state, ctx }: Eyes, { clock, due }: Extract<C.FaceLine, { rea
 }
 /** Whether a call may see all that an approved file holds: its exhibits, whose words its lines print, the day it asks an
  *  answer by, and what those lines and exhibits are told of, which is what the action rested on as it was approved and
- *  what its sentences cite; and that no passage in its words tells of a source. What the action took up since is nothing to it. */
+ *  what its sentences cite; and that no passage in its words tells of a source. What the action took up since is nothing
+ *  to it. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
-function fileSeen(eyes: Eyes, of: VersionOf, { basis }: ApprovalHeld, file: C.OutgoingFile): boolean {
+function fileSeen(eyes: Eyes, of: VersionOf, { basis }: ApprovalHeld, file: FileRest): boolean {
   if (eyes.action === null) return false;
   const { state } = eyes;
   const asking = Eyes.on(state, eyes.ctx, eyes.action.action);
@@ -180,14 +196,47 @@ function fileSeen(eyes: Eyes, of: VersionOf, { basis }: ApprovalHeld, file: C.Ou
   }
   return !asking.withheld;
 }
+/** What is left to show of an approved file: a place wherever a passage was removed, and no exhibit of which nothing may
+ *  be told any more. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+function leftOf(eyes: Eyes, { version }: VersionOf, { language, lines, exhibits }: FileRest): C.FileLeft {
+  const { state } = eyes;
+  const told = (piece: PieceNamed) => eyes.went(piece.document) !== "untold";
+  return {
+    words: (partsLeft(state, version) ?? []).map((part) =>
+      typeof part === "string" ? part : removedFrom(state, version.act, part.blank),
+    ),
+    language,
+    lines: lines.flatMap((line): readonly C.FaceLine[] => {
+      if (line.line !== "contestable") return [line];
+      const pieces = line.exhibits.filter(told);
+      return pieces.length === 0 ? [] : [{ ...line, exhibits: pieces }];
+    }),
+    exhibits: exhibits.filter(({ piece }) => told(piece)),
+  };
+}
+/** What a call reads of an approved file. */
+function fileShown(
+  eyes: Eyes,
+  of: VersionOf,
+  approval: ApprovalHeld,
+): Pick<C.Approval, "file" | "text" | "gone" | "left"> {
+  const none = { file: null, text: null, left: null };
+  const held = fileHeld(eyes.state, approval, of.version);
+  if (held === null) return { ...none, gone: "expunged" };
+  const { rest, text } = held;
+  if (!fileSeen(eyes, of, approval, rest)) {
+    eyes.withheld = true;
+    return { ...none, gone: "withheld" };
+  }
+  const whole = text !== null && rest.exhibits.every(({ piece }) => eyes.went(piece.document) !== "untold");
+  if (whole) return { file: jsonOf<C.OutgoingFile>(text), text, gone: null, left: null };
+  return { ...none, gone: "expunged", left: leftOf(eyes, of, rest) };
+}
 /** An approval as a call reads it. */
 export function approvalShown(eyes: Eyes, of: VersionOf, held: ApprovalHeld): C.Approval {
   const { state } = eyes;
   const { approval, by, at, fingerprint, stakeSince } = held;
-  const text = said(state, approval, "file")?.words ?? null;
-  const file = text === null ? null : jsonOf<C.OutgoingFile>(text);
-  const seen = file !== null && fileSeen(eyes, of, held, file);
-  if (file !== null && !seen) eyes.withheld = true;
   const stake = said(state, approval, "stake");
   const matterStake =
     stake === null || stakeSince === null
@@ -199,7 +248,7 @@ export function approvalShown(eyes: Eyes, of: VersionOf, held: ApprovalHeld): C.
   const why = ended === null ? null : eyes.written(ended.act, "why");
   return {
     ...{ approval, version: held.version, by, at, fingerprint },
-    ...(seen ? { file, text, gone: null } : { file: null, text: null, gone: file === null ? "expunged" : "withheld" }),
+    ...fileShown(eyes, of, held),
     stamp: { ...held.stamp, matterStake },
     replaced: held.state === "replaced",
     takenBack: ended === null || why === null ? null : { at: ended.at, why },
@@ -213,9 +262,12 @@ export function signatoryShown(eyes: Eyes, one: SignatureHeld): C.Signatory {
   return { of, fingerprint, held, by, at };
 }
 
-/** Letters, digits and marks alone, by which the words of a document are compared with those approved, wherever its
- *  lines and pages end. */
-const bare = (words: string): string => words.normalize("NFKC").replace(/[^\p{L}\p{M}\p{N}]/gu, "");
+/** Whether a copy holds the words of a version that was approved, one with a passage removed since too; `null` where no
+ *  approval was given of it. */
+function holdsApproved(state: State, version: VersionHeld, copy: string): boolean | null {
+  const approved = approvalsHeld(state, version.text).find((one) => one.version === version.version);
+  return approved === undefined ? null : holdsPrinted(copy, approved.print, partsLeft(state, version) ?? []);
+}
 /** Whether the document sent holds the words approved, by its own text: what a machine read in a picture tells
  *  nothing, and nothing is ever told as "no". */
 // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
@@ -224,15 +276,30 @@ function asApproved(eyes: Eyes, { text }: VersionOf): C.OutgoingShown["asApprove
   const sent = sentNow(state, text.text);
   if (sent === null) return null;
   const version = versionsHeld(state, text.text).find((one) => one.version === sent.version);
-  const words = version === undefined ? null : wordsFilled(state, version);
   const entry = entryOf(state.given.actions, state.given.whole(), sent.entry);
   const held = entry.ok ? entry.value.held : null;
-  if (words === null || held === null || !("document" in held) || held.document === null) return "undetermined";
+  if (version === undefined || said(state, version.act, "words")?.words == null) return "undetermined";
+  if (held === null || !("document" in held) || held.document === null) return "undetermined";
   if (!eyes.sees(held.document)) return "undetermined";
   const read = passageText(state.given.texts, ctx, held.document, { kind: "document", ref: "document" });
   if (!read.ok) return "undetermined";
   const own = read.value.parts.filter((one) => one.says === "document" && !one.machineRead);
-  return bare(own.map((one) => one.text).join("")).includes(bare(words)) ? true : "undetermined";
+  return holdsApproved(state, version, own.map((one) => one.text).join("")) === true ? true : "undetermined";
+}
+/** The longest copy that is compared, whose pages hold what was printed with the words too. */
+const COPY = { most: 4 * FILINGS_MAX.words, in: "bytes" } as const;
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export async function compareCopyRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.compareCopy>) {
+  const seen = textSeen(state, ctx, args.text);
+  const version =
+    seen === null ? undefined : versionsHeld(state, seen.text.text).find((one) => one.version === args.version);
+  if (seen === null || version === undefined) return refuse("text_unknown");
+  const copy = wordsOf(args.words, "words", COPY);
+  if (!copy.ok) return copy;
+  const same = holdsApproved(state, version, copy.value);
+  if (same === null) return refuse("not_approved");
+  // By the answer a call could try words that are withheld from it.
+  return accept({ same: seen.eyes.writtenIn(version).gone === "source" ? ("withheld" as const) : same });
 }
 
 /** The version of a template that a text's words were last taken from, in this version or an earlier one. */

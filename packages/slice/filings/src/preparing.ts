@@ -2,7 +2,7 @@
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
 import { mayPrepare } from "./basis.ts";
-import { blankTold } from "./blanks.ts";
+import { blankTold, givenSeen } from "./blanks.ts";
 import type { ArgsOf } from "./declare.ts";
 import { Library } from "./library.ts";
 import { givenFor, noticesFor } from "./points.ts";
@@ -28,6 +28,10 @@ function offered(eyes: Eyes, purpose: C.TextPurpose) {
 export async function beforePreparingRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.beforePreparing>) {
   const eyes = Eyes.on(state, ctx, args.action);
   if (eyes === null || eyes.action === null) return refuse("action_unknown");
+  // Asked first, since it may write.
+  state.secret();
+  // Before what is waited for, so that a passage read later than this is one that the act takes no more.
+  const seen = givenSeen(eyes);
   const { blanks, ...given } = await givenFor(eyes);
   const place = placeRefused(state, ctx, eyes.action);
   return accept({
@@ -37,5 +41,6 @@ export async function beforePreparingRun(state: State, ctx: CallContext, args: A
     notices: noticesFor(eyes, { namesBallot: false, profiles: null }),
     refusedFor: [...(place === null || place === "not_a_session" ? [] : [place]), ...mayPrepare(eyes, args.purpose)],
     withheld: eyes.withheld,
+    seen,
   });
 }

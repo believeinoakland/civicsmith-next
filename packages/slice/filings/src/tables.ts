@@ -115,7 +115,8 @@ export const FILL = table(
   { key: ["outgoing", "version", "blank"], bundleColumn: "outgoing" },
 );
 /** What a member said of a sentence of a version, which its key names (`sentenceKey`): how it is stated and how it was
- *  resolved. Why it stands is a slot of the version's act. */
+ *  resolved. Why it stands is a slot of the version's act. Once words of the sentence are removed its key goes too,
+ *  since a short one could be guessed by it, and `expunged.<mark>` stands there. */
 export const MARK = table(
   "mark",
   (t) => [
@@ -143,11 +144,12 @@ export const COVERED = table(
   { key: ["outgoing", "version", "mark", "reason"], bundleColumn: "outgoing" },
 );
 /** An approval, named by its act: the stamp but for the project's stake, which is a slot, with the instant it was
- *  declared; how all the text rests on stood; and the act that took it back. The approved file is a slot. */
+ *  declared; by what the words approved are known in a copy once a passage of them is removed (`Print`); how all the
+ *  text rests on stood; and the act that took it back. The approved file is a slot. */
 export const APPROVAL = table(
   "approval",
   (t) => [
-    sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, outgoing TEXT NOT NULL, version INTEGER NOT NULL, fingerprint TEXT NOT NULL, stamp TEXT NOT NULL, stake_since TEXT, basis TEXT NOT NULL, taken_back TEXT)`,
+    sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, outgoing TEXT NOT NULL, version INTEGER NOT NULL, fingerprint TEXT NOT NULL, print TEXT NOT NULL, stamp TEXT NOT NULL, stake_since TEXT, basis TEXT NOT NULL, taken_back TEXT)`,
     sql`CREATE INDEX ${t}_by_text ON ${t} (outgoing, version)`,
     sql`CREATE INDEX ${t}_by_stake ON ${t} (stake_since)`,
   ],
@@ -176,8 +178,8 @@ export const SIGNATURE = table(
 // ---- what was removed ----
 
 /** Each time a member removed words from a text or a template, `null` for a review of a starter one: the ground, whole,
- *  and why, empty where that is said elsewhere, as of a document that was expunged; and what a litigation hold answered, `null` where none stood. It is of no bundle, so that no purge takes
- *  what somebody is still to be told of. */
+ *  and why, empty where that is said elsewhere, as of a document that was expunged; and what a litigation hold answered,
+ *  `null` where none stood. It is of no bundle, so that no purge takes what somebody is still to be told of. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const REMOVAL = table(
   "removal",
@@ -185,6 +187,16 @@ export const REMOVAL = table(
     sql`CREATE TABLE ${t} (removal TEXT NOT NULL UNIQUE, removed_from TEXT, project TEXT, ground TEXT NOT NULL, reason TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT)`,
   ],
   { key: ["removal"] },
+);
+
+/** A slot of a text that held a passage of a document, and by which removal that went, whose day the text tells. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const EMPTIED = table(
+  "emptied",
+  (t) => [
+    sql`CREATE TABLE ${t} (outgoing TEXT NOT NULL, act TEXT NOT NULL, slot TEXT NOT NULL, removal TEXT NOT NULL, UNIQUE (act, slot))`,
+  ],
+  { key: ["act", "slot"], bundleColumn: "outgoing" },
 );
 
 // ---- what follows from the rows above ----
@@ -197,7 +209,8 @@ export const FEED = table(
 );
 /** What each slot of a text was drawn from, while its words are held: `act`, an act of the action whose words it holds;
  *  `edition`, the edition of another team's case whose publisher it names; `claim`, one of which it holds what a finding
- *  claims; `passage`, a document of which it holds a passage; `thing`, what an exhibit is a piece of, what a blank was read from and the documents that is known by, or what holds a signature. */
+ *  claims; `passage`, a document of which it holds a passage; `thing`, what an exhibit is a piece of, what a blank was
+ *  read from and the documents that is known by, or what holds a signature. */
 export const DRAWN = table(
   "drawn",
   (t) => [
@@ -238,5 +251,18 @@ export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMA
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ...[ACT, SAID, WORDS, TEMPLATE, TEMPLATE_VERSION, REVIEW, OUTGOING, OUTGOING_VERSION, FILL, MARK, CITE, COVERED],
-  ...[APPROVAL, SENDING, SIGNATURE, REMOVAL, FEED, DRAWN, PROPOSAL, PROPOSED, KEPT, EXPUNGED.read, EXPUNGED.gone],
+  ...[
+    APPROVAL,
+    SENDING,
+    SIGNATURE,
+    REMOVAL,
+    EMPTIED,
+    FEED,
+    DRAWN,
+    PROPOSAL,
+    PROPOSED,
+    KEPT,
+    EXPUNGED.read,
+    EXPUNGED.gone,
+  ],
 ]);

@@ -1,7 +1,7 @@
 // Removing words for good: a member's own act on what was written here, and the same member's act in another package,
 // whose words, or a stake or a publisher's, stand here too; and what goes once a document is expunged of which a passage
-// filled a blank. All of it is one removal: from the one table that holds
-// words, with what follows from them worked out anew, each text's or template's own litigation hold asked of it.
+// filled a blank. All of it is one removal: from the one table that holds words, with what follows from them worked out
+// anew, each text's or template's own litigation hold asked of it.
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { whenExpunged } from "@civicsmith/kernel-passages";
@@ -31,14 +31,31 @@ import type * as C from "../contract.ts";
 import { followBundle, forgetVersions } from "./bundle.ts";
 import { PRODUCED_BY } from "./declare.ts";
 import { type DrawnFrom, derive, slotsDrawn } from "./derive.ts";
-import { type ActHeld, actHeld, approvalsHeld, proposalHeld, reasonSlot, textHeld, versionsHeld } from "./held.ts";
+import {
+  type ActHeld,
+  actHeld,
+  approvalsHeld,
+  type FileRest,
+  marksHeld,
+  proposalHeld,
+  proposalsHeld,
+  reasonSlot,
+  said,
+  textHeld,
+  type VersionHeld,
+  versionsHeld,
+  wordsFilled,
+} from "./held.ts";
 import { actOnText, textSeen } from "./sight.ts";
+import { sentencesOf } from "./splitting.ts";
 import { add, keep, runIn, State, sessionRefused, templateActRefused } from "./state.ts";
 import {
   APPROVAL,
   COVERED,
+  EMPTIED,
   EXPUNGED,
   FEED,
+  MARK,
   OUTGOING,
   OUTGOING_VERSION,
   PROPOSED,
@@ -46,7 +63,7 @@ import {
   SAID,
   WORDS,
 } from "./tables.ts";
-import { accept, limitOf, must, refuse, wordsOf } from "./values.ts";
+import { accept, jsonOf, limitOf, must, refuse, sentenceKey, wordsOf } from "./values.ts";
 
 // ---- one removal ----
 
@@ -57,6 +74,8 @@ type Removal = {
   readonly from: Id<string> | null;
   readonly slots: () => readonly Slot[];
   readonly proposals: readonly string[];
+  /** Whether only the passages of a document go, so that the rest of each approved file stays. */
+  readonly passages?: true;
 };
 type Held = Outcome<true, HoldInPlace | HoldUnknown, OffendingItems>;
 
@@ -132,12 +151,18 @@ type Why = {
 function removeOne(
   state: State,
   tx: Transaction,
-  { from, slots, proposals }: Removal,
+  { from, slots, proposals, passages = undefined }: Removal,
   { ground, by, reason, hold }: Why,
 ): boolean {
   const why = { ground, by, hold };
   const going = slots().filter((slot) => isHeld(state, slot));
-  for (const { act, slot } of going) take(tx, WORDS, { act, slot, ...(from === null ? {} : { bundle: from }) }, why);
+  const rests = new Map(passages === true ? going.flatMap((one) => restOf(state, one)) : []);
+  for (const { act, slot } of going) {
+    take(tx, WORDS, { act, slot, ...(from === null ? {} : { bundle: from }) }, why);
+    const rest = rests.get(act);
+    if (slot === "file" && rest !== undefined)
+      runIn(tx, sql`INSERT INTO ${WORDS} (act, slot, bundle, words) VALUES (${act}, ${slot}, ${from}, ${rest})`);
+  }
   for (const proposal of proposals) take(tx, PROPOSED, { proposal, outgoing: from }, why);
 
   const project = from === null ? null : (textHeld(state, from)?.project ?? null);
@@ -153,14 +178,56 @@ function removeOne(
     at: state.instant(),
     hold: answered,
   });
+  if (passages === true)
+    for (const { act, slot } of going) if (slot !== "file") add(tx, EMPTIED, { outgoing: from, act, slot, removal });
   if (answered !== null) {
     const position = lastPosition(state) + 1;
     runIn(tx, sql`INSERT INTO ${FEED} (position, removal) VALUES (${position}, ${removal})`);
     keep(tx, POSITION, position);
   }
-  if (from !== null && textHeld(state, from) !== null) derive(state, tx, from);
+  if (from !== null && textHeld(state, from) !== null) {
+    const acts = new Set(going.map(({ act }) => act));
+    for (const version of versionsHeld(state, from))
+      if (acts.has(version.act)) forgetSentences(state, tx, version, why);
+    derive(state, tx, from);
+  }
   const written = new Set(["text_written", "template_written"]);
   return going.some(({ act }) => written.has(actHeld(state, act)?.did ?? ""));
+}
+/** What stays of an approved file once a passage goes from its words: what is printed with them. What is left of the
+ *  words themselves is the version's (`partsLeft`). */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+function restOf(state: State, { act, slot }: Slot): readonly (readonly [act: string, rest: string])[] {
+  const file = slot === "file" ? (said(state, act, slot)?.words ?? null) : null;
+  if (file === null) return [];
+  const { language, lines, exhibits } = jsonOf<FileRest>(file);
+  return [[act, JSON.stringify({ language, lines, exhibits } satisfies FileRest)]];
+}
+/** Takes out what was said of the sentences of a version that held words now removed: the key of each, a digest by which
+ *  a short one could be guessed; why it was pointed out; and what a proposal says of it. What a member wrote of one, how
+ *  they stated it and what it cites stay. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+function forgetSentences(state: State, tx: Transaction, of: VersionHeld, why: Omit<Why, "reason">): void {
+  const { act, text: outgoing, version } = of;
+  const left = new Set(sentencesOf(state, wordsFilled(state, of) ?? "", of.language).map(sentenceKey));
+  for (const { mark, sentence, as, resolved, covered } of marksHeld(state, of)) {
+    if (left.has(sentence)) continue;
+    take(tx, MARK, { outgoing, version, mark }, why);
+    add(tx, MARK, { outgoing, version, mark, sentence: `expunged.${mark}`, stated: as, resolved });
+    for (const reason of covered.keys())
+      take(tx, WORDS, { act, slot: reasonSlot(mark, reason), bundle: outgoing }, why);
+  }
+  for (const { proposal, says, version: read } of proposalsHeld(state, outgoing)) {
+    if (says === null || read !== version) continue;
+    const sentences = says.sentences.filter((one) => left.has(one.sentence));
+    if (sentences.length === says.sentences.length) continue;
+    take(tx, PROPOSED, { proposal, outgoing }, why);
+    if (sentences.length > 0)
+      runIn(
+        tx,
+        sql`INSERT INTO ${PROPOSED} (proposal, outgoing, says) VALUES (${proposal}, ${outgoing}, ${JSON.stringify({ ...says, sentences })})`,
+      );
+  }
 }
 /** Writes a bundle anew once words of a version went, and forgets those before it. A bundle holds a copy of what a
  *  version wrote: its words, with what filled its blanks but for a document's passages, and a title or notes. An approved
@@ -358,8 +425,8 @@ export const stakeCopies: typeof C.stakeCopies = (handle) => (ctx, project, sinc
 /** Before those of the packages beneath that follow an expunging too. */
 const PHASE = 20;
 /** The consumer `filings-expunged`: of a document expunged, empties each blank that a passage of it filled, changed since
- *  or not, in every version of every text, and each approved file of such a version, by the member and on the ground of
- *  that expunging, each text's own hold asked. No bundle is written, since none holds a passage. */
+ *  or not, in every version of every text, and takes the words from each approved file of such a version, by the member
+ *  and on the ground of that expunging, each text's own hold asked. No bundle is written, since none holds a passage. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
@@ -380,7 +447,8 @@ export function filingsExpunged(state: State): ConsumerSpec {
         remove: (tx, _ctx, { ground, by, hold }) => {
           const slots = () => copies(document).filter((one) => one.text === text);
           // Why the document went its own expunging says.
-          removeOne(state, tx, { from: text, slots, proposals: [] }, { ground, by, reason: "", hold });
+          const one: Removal = { from: text, slots, proposals: [], passages: true };
+          removeOne(state, tx, one, { ground, by, reason: "", hold });
         },
       })),
   });
