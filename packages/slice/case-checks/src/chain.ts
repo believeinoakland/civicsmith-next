@@ -72,7 +72,8 @@ function concludedUnder(making: Making, stance: StanceRead | null): ConcludedUnd
   const isSame = lens.inForce ? now.inForce && now.fingerprint === lens.fingerprint : !now.inForce;
   return isSame ? "in_force" : "another";
 }
-/** What would overturn a finding: by the project's own conclusion, else by the question's; `null` where nobody said. */
+/** What would overturn a finding: by the project's own conclusion, else by the question's; `null` where nobody said, or
+ *  what was said was removed for good. */
 function falsifierOf(making: Making, stance: StanceRead | null, question: string): CaseFalsifier | null {
   const own = questionOf(making.state.given.inquiries, making.ctx, question);
   const kept = stance?.stance.conclusion?.falsifier ?? (own.ok ? own.value.conclusion?.falsifier : null) ?? null;
@@ -109,7 +110,9 @@ async function draftedNoted(making: Making, one: FindingResolved, stance: Stance
   return true;
 }
 
-/** One finding as the case states it, or `null` where something of it can't be read. */
+/** One finding as the case states it, or `null` where something of it can't be stated: whoever can mend that is told all
+ *  that stands in the way of it, and not the first thing. */
+// canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 async function findingStated(
   making: Making,
   one: FindingResolved,
@@ -119,15 +122,16 @@ async function findingStated(
   const inquiry = one.question as unknown as Id<"INQ">;
   const falsifier = falsifierOf(making, stance, one.question);
   if (falsifier === null && one.seen) making.want({ want: "falsifier_stated", finding: one.question as QuestionId });
-  if (one.version === null || one.claim === null || falsifier === null || !one.seen) return null;
+  if (one.version === null || one.claim === null || !one.seen) return null;
   const legs: CaseLeg[] = [];
   for (const [at, leg] of one.legs.entries()) {
     const fact = facts[at];
     const rests = leg.seen ? await legRests(making, leg.target, { question: inquiry, leg: at }) : null;
-    if (fact === undefined || rests === null) return null;
+    if (fact === undefined || rests === null) continue;
     const { own, hunch, independentOf, applied, role, ground } = fact;
     legs.push({ ...rests, role, ground, facts: { own, hunch, independentOf, applied } });
   }
+  if (falsifier === null || legs.length < one.legs.length) return null;
   if (!(await draftedNoted(making, one, stance))) return null;
   const { dividedFrom } = one;
   const siblings = dividedFrom?.siblings.filter((id) => isPublished(making, id)) ?? [];

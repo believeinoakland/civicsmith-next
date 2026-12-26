@@ -17,7 +17,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { lensFor } from "@civicsmith/slice-bias";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
-import type { DraftHere } from "@civicsmith/slice-case-evidence";
+import { connectionBehind, type DraftHere } from "@civicsmith/slice-case-evidence";
 import { contentNamed, observationsNamed } from "@civicsmith/slice-content";
 import { tensionsOn } from "@civicsmith/slice-contradiction";
 import { workNamed } from "@civicsmith/slice-import";
@@ -30,7 +30,6 @@ import type { Composed, CopyEvidence } from "@civicsmith/slice-review-copies";
 import { calculationForCase, gradeFactsOf } from "@civicsmith/substrate-analysis";
 import { factOf } from "@civicsmith/substrate-money";
 import { normDocuments, normOf } from "@civicsmith/substrate-norms";
-import { connectionFrom } from "@civicsmith/substrate-ties";
 import { eventDocuments, eventListed, limitedTo } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { type EntryOf, readOn } from "./feeds.ts";
@@ -315,11 +314,8 @@ export function mayShowCited(state: State, project: Id<string>, cites: readonly 
       case "imported_finding":
         return workNamed(given.importing, target as Parameters<typeof workNamed>[1]) !== null;
       case "derived_connection": {
-        const read = connectionFrom(given.ties, whole, target.id, target.from);
-        if (!read.ok) return false;
-        const { references, cites: cited } = read.value.connection;
-        const passages = [references.from?.passage, references.to?.passage, ...cited];
-        return areOpen(passages.flatMap((one) => (one == null ? [] : [one.document as string])));
+        const read = connectionBehind(given.evidencing, whole, target);
+        return read.ok && read.value.documents.length > 0 && areOpen(read.value.documents);
       }
       // The event that set an occurrence running must be waited for.
       case "occurrence":

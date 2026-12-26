@@ -2,6 +2,7 @@
 // feed's position, the act or the mark by which it stood, or how it stood; and never what it says. It holds no words,
 // no name and no source. Only this package reads it.
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { LegTarget } from "@civicsmith/slice-basis";
 import type * as C from "../contract.ts";
 import type { Heads } from "./feeds.ts";
 import { asJson, isObject } from "./values.ts";
@@ -70,6 +71,14 @@ export type Pins = {
     readonly calculation: string;
     readonly mark: string | null;
     readonly stale: boolean;
+  }[];
+  /** Each connection and each occurrence that a leg names, with the mark by which it stood (`derivedMark`), `null` where
+   *  that couldn't be told. */
+  readonly derived: readonly {
+    readonly question: string;
+    readonly leg: number;
+    readonly target: Extract<LegTarget, { readonly kind: "derived_connection" | "occurrence" }>;
+    readonly mark: Sha256Hex | null;
   }[];
   /** Each standard it states, and each that makes one of them bind. */
   readonly norms: readonly string[];

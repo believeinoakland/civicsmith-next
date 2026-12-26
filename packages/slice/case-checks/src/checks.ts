@@ -86,6 +86,11 @@ const bindingOf = (leg: Leg): unknown => {
   const because = "because" in binding ? String(binding.because).replace(/^as of \d{4}-\d\d-\d\d, /, "") : null;
   return { ...leg.standard, binding: { ...binding, because } };
 };
+/** What a leg states of a thing the record derives. How the member who asserted it is named is another check's. */
+const derivedIn = (leg: Leg): unknown => {
+  if ("occurrence" in leg) return leg.occurrence;
+  return "connection" in leg ? { ...leg.connection, asserted: leg.connection.asserted.says } : null;
+};
 const wordsOf = (sentences: CaseDocument["account"]): string => sentences.map(({ text }) => text.trim()).join("\n");
 const publicAlready = (state: State, question: string): boolean =>
   editionsOfFinding(state.given.publication, question as Id<"INQ">, null, null, 1).items.length > 0;
@@ -193,7 +198,7 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
       const isWorth = role !== null && strength !== undefined && !same(strength, worth.get(key));
       return isOther || isWorth ? [{ finding: key }] : [];
     });
-    return [...unconcluded, ...moved, ...(differs(judging, "bar") ? [{}] : [])];
+    return [...unconcluded, ...moved, ...legsDiffering(judging, derivedIn), ...(differs(judging, "bar") ? [{}] : [])];
   },
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   contradiction_undisclosed: ({ now, kept }) => {

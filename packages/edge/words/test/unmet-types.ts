@@ -1178,7 +1178,16 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-evidence": {
     starting: ["RegistrationRefused"],
-    between_packages: ["EvidenceLapsed", "EvidenceMoved", "FileBehind", "MaterialReached"],
+    between_packages: [
+      "ConnectionBehind",
+      "ConnectionUnderived",
+      "ConnectionUnread",
+      "ConnectionUnseen",
+      "EvidenceLapsed",
+      "EvidenceMoved",
+      "FileBehind",
+      "MaterialReached",
+    ],
   },
   "slice/case-facts": {
     between_packages: ["CalculationInputMalformed"],

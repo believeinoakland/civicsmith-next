@@ -5,14 +5,16 @@ import { localDay } from "@civicsmith/found-civil-time";
 import { contentAddress, type Extent } from "@civicsmith/found-passages";
 import { heldDocument } from "@civicsmith/intake-review";
 import { passageText } from "@civicsmith/intake-text";
-import { type Id, instantAt, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, instantAt, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
+import { type ConnectionBehind, connectionBehind } from "@civicsmith/slice-case-evidence";
 import type {
   CitedConnection,
   CitedOccurrence,
   CitedPassage,
   CitedStandard,
+  LegRests,
   StandardAccess,
   StandardBinding,
 } from "@civicsmith/slice-case-facts";
@@ -22,11 +24,28 @@ import { type Binding, type BindingBasis, binds } from "@civicsmith/substrate-no
 import { type Norm, normDocuments, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { obligationOf, occurrenceAt } from "@civicsmith/substrate-obligations";
 import { readStandard } from "@civicsmith/substrate-standards";
-import { connectionFrom } from "@civicsmith/substrate-ties";
+import { dateGiven, eventListed } from "@civicsmith/substrate-time";
 import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
 import { asCarried } from "./quoted.ts";
-import { BINDING_NOW, BINDING_UNTOLD, BODY_UNTOLD, HOW_TO_READ, NAMING, PAIRED_BY } from "./said.ts";
+import {
+  BINDING_NOW,
+  BINDING_UNTOLD,
+  BODY_UNTOLD,
+  DUTY_OF,
+  EVENT_STANDS,
+  EVENTS,
+  HOW_TO_READ,
+  MATCHED,
+  MEMBER_UNNAMED,
+  NAMING,
+  PAIRED_BY,
+  PUT_OFF,
+  UNDATED,
+  UNDOCUMENTED,
+} from "./said.ts";
+import type { State } from "./state.ts";
+import { asJson } from "./values.ts";
 
 type Of<K extends LegTarget["kind"]> = Extract<LegTarget, { readonly kind: K }>;
 
@@ -179,12 +198,16 @@ function basisWords(making: Making, basis: BindingBasis): string {
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 export async function occurrenceStated(
   making: Making,
-  { obligation, occurrence }: Of<"occurrence">,
+  target: Of<"occurrence">,
+  at: At,
 ): Promise<CitedOccurrence | null> {
   const { obligations } = making.state.given;
+  const { obligation, occurrence } = target;
   const held = obligationOf(obligations, making.ctx, obligation, dayOf(making));
   const asOf = instantAt(Date.parse(making.asked.at), "second");
   const read = await occurrenceAt(obligations, making.ctx, { obligation, occurrence, asOf });
+  // Of a duty the call sees whole, one that it doesn't give is given to nobody.
+  if (!read.ok && read.code === "occurrence_unknown") citedAgain(making, at);
   if (!held.ok || !read.ok || read.value.unread.length > 0) return null;
   const { obligor, obligee, performance } = held.value.fields;
   const { source, trigger } = read.value;
@@ -195,6 +218,7 @@ export async function occurrenceStated(
   );
   const [owedBy, owedTo] = [labelOf(making, obligor), obligee === null ? null : labelOf(making, obligee)];
   if (heldIn === null || owedBy === null || (owedTo === null && obligee !== null)) return null;
+  derivedPinned(making, target, at);
   // An uncertain day, between several, is no one day.
   return {
     duty: performance.act,
@@ -207,32 +231,105 @@ export async function occurrenceStated(
 
 // ---- a derived connection ----
 
-/** A connection the record derives between two documents that name one thing, the one kind `substrate/ties` derives. */
+type OnConnection = Extract<LegRests, { readonly connection: unknown }>;
+/** A connection the record derives: that two documents name one thing, or that an event met a duty or used a power. One
+ *  it derives no more is to be cited otherwise. */
 // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
 export async function connectionStated(
   making: Making,
-  { id, from }: Of<"derived_connection">,
-): Promise<CitedConnection | null> {
-  const read = connectionFrom(making.state.given.ties, making.ctx, id, from);
-  if (!read.ok) return null;
-  const { connection } = read.value;
-  const { references, cites, through, assertedBy } = connection;
-  const thing = through === null ? null : labelOf(making, through);
-  if (connection.kind !== "mentioned_together" || thing === null || assertedBy.by !== "system") return null;
-  const passages = [references.from?.passage, references.to?.passage, ...cites];
-  const heldIn = statedAll(
-    making,
-    passages.flatMap((one) => (one == null ? [] : [one.document])),
-  );
-  const [first, second] = [await titleOf(making, connection.from), await titleOf(making, connection.to)];
-  if (heldIn === null || first === null || second === null) return null;
+  target: Of<"derived_connection">,
+  at: At,
+): Promise<OnConnection | null> {
+  const read = connectionBehind(making.state.given.evidencing, making.ctx, target);
+  if (!read.ok) {
+    if (read.code === "connection_underived") citedAgain(making, at);
+    return null;
+  }
+  const behind = read.value;
+  const heldIn = statedAll(making, behind.documents);
+  const said = behind.is === "named_alike" ? await namingSaid(making, behind) : dutySaid(making, behind);
+  if (heldIn === null || said === null || behind.withheld) return null;
+  derivedPinned(making, target, at);
+  return { target: behind.target, connection: { ...said, heldIn } };
+}
+type Behind<Is extends ConnectionBehind["is"]> = Extract<ConnectionBehind, { readonly is: Is }>;
+type Said = Omit<CitedConnection, "heldIn">;
+async function namingSaid(making: Making, { target, through, rule }: Behind<"named_alike">): Promise<Said | null> {
+  const thing = labelOf(making, through);
+  const [from, to] = [await titleOf(making, target.from), await titleOf(making, target.to)];
+  if (thing === null || from === null || to === null) return null;
   return {
-    from: first,
-    to: second,
+    from,
+    to,
     relationship: NAMING.relationship(thing),
-    asserted: { by: PAIRED_BY(assertedBy.version), says: NAMING.says(thing) },
-    heldIn,
+    asserted: { by: PAIRED_BY(rule), says: NAMING.says(thing) },
   };
+}
+/** What a case says of an event that met a duty, or used a power: the member who said so stands there as they chose to be
+ *  named, and their reason stays inside. */
+// canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
+function dutySaid(making: Making, { is, obligation, event, by, undocumented }: Behind<"duty_met" | "power_used">) {
+  const held = obligationOf(making.state.given.obligations, making.ctx, obligation, dayOf(making));
+  const happened = eventSaid(making, event);
+  if (!held.ok || happened === null) return null;
+  const { modality, obligor, performance } = held.value.fields;
+  const whose = labelOf(making, obligor);
+  if (whose === null) return null;
+  const { relationship, says } = MATCHED[is];
+  const credit = making.creditOf(by);
+  return {
+    from: DUTY_OF[modality](whose, performance.act),
+    to: happened,
+    relationship,
+    asserted: {
+      by: "name" in credit ? credit.name : MEMBER_UNNAMED,
+      says: [says, ...undocumented.map((one) => UNDOCUMENTED[one])].join(" "),
+    },
+  };
+}
+/** An event by its kind, its day and the bodies it concerns, and never by a person, as the timeline tells one; `null`
+ *  for one whose standing isn't known. */
+function eventSaid(making: Making, id: string): string | null {
+  const event = eventListed(making.state.given.time, making.ctx, id as Id<string>);
+  if (event === null || event.status === null) return null;
+  const when = dateGiven(event) as { readonly value: string; readonly precision: string } | null;
+  const day = when === null ? UNDATED : ` of ${when.precision === "edtf" ? when.value : when.value.slice(0, 10)}`;
+  const bodies = event.concerns.flatMap((one) => {
+    const read = entityOf(making.state.given.entities, making.ctx, one);
+    return read.ok && BODIES.has(read.value.kind) ? [read.value.label] : [];
+  });
+  const concerning = bodies.length === 0 ? "" : `, concerning ${bodies.join(", ")}`;
+  const kind = EVENTS[event.kind];
+  return `${kind.charAt(0).toLowerCase()}${kind.slice(1)}${day}${concerning}${event.putOff ? PUT_OFF : EVENT_STANDS[event.status]}`;
+}
+
+// ---- what is derived, and may be so no more ----
+
+export const citedAgain = (making: Making, { question, leg }: At): void =>
+  making.want({ want: "cited_again", finding: question as never, leg });
+/** Keeps how a thing that the record derives stood, by which it is known later to stand so. */
+function derivedPinned(making: Making, target: Of<"derived_connection" | "occurrence">, { question, leg }: At): void {
+  making.rests.derived.push({ question, leg, target, mark: derivedMark(making.state, target) });
+}
+/** A mark over all that a case states of a connection or an occurrence that can be told at once: another once it is
+ *  derived no more, rests on other documents, or its duty or its event reads otherwise; `null` where that can't be
+ *  told. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export function derivedMark({ given }: State, target: Of<"derived_connection" | "occurrence">): Sha256Hex | null {
+  const whole = given.whole();
+  const today = instantAt(given.clock.now(), "second").slice(0, 10);
+  const marked = (value: unknown) => sha256(canonicalJson(asJson(value)));
+  const dutyStands = (id: string) => {
+    const read = obligationOf(given.obligations, whole, id, today);
+    return read.ok ? [read.value.version, read.value.withdrawn] : null;
+  };
+  if (target.kind === "occurrence") return marked(dutyStands(target.obligation));
+  const read = connectionBehind(given.evidencing, whole, target);
+  if (!read.ok) return read.code === "connection_underived" ? marked(null) : null;
+  if (read.value.is === "named_alike") return marked(read.value);
+  const event = eventListed(given.time, whole, read.value.event);
+  const { kind, status, putOff, when, concerns } = event ?? {};
+  return marked([read.value, dutyStands(read.value.obligation), [kind, status, putOff, when, concerns]]);
 }
 /** What a case calls a document in a sentence: its title; else the address its site served it from; else, as of one
  *  that somebody gave, the fingerprint it is stated by. */

@@ -10,7 +10,7 @@ import { drawCaseId } from "@civicsmith/slice-publication";
 import { acknowledgeStatement, draftFor } from "@civicsmith/slice-review-copies";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { holdPortion } from "@civicsmith/substrate-norms";
-import { declareTie } from "@civicsmith/substrate-organisations";
+import { declareTie, discloseTie } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { placed, published } from "@civicsmith/world/editions";
@@ -267,20 +267,96 @@ export const Cases = casesObject({
     const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
     const question = await finding(w, [{ document, place: paragraph(0) }]);
     const draft = await drafted(w, [question], [document]);
-    const named = async (title: string) =>
-      (await judged(w, await composed(w, draft, {}, "ann", { ...worded(question), title }))).faults.flatMap((one) =>
-        one.check === "person_without_basis" ? [one.name] : [],
-      );
-    assert.deepEqual(await named("Jane Doe's lease"), ["Jane Doe"]);
-    assert.deepEqual(await named("The lease of jane doe’s berth"), ["jane doe"]);
+    const told = async (title: string, on = draft) => {
+      const { faults, notices } = await judged(w, await composed(w, on, {}, "ann", { ...worded(question), title }));
+      return {
+        faults: faults.flatMap((one) => (one.check === "person_without_basis" ? [one.name] : [])),
+        notices: notices.flatMap((one) => (one.notice === "name_in_small_letters" ? [one.name] : [])),
+      };
+    };
+    const named = async (title: string) => (await told(title)).faults;
+    assert.deepEqual(await told("Jane Doe's lease"), { faults: ["Jane Doe"], notices: [] });
+    assert.deepEqual(await named("JANE DOE'S LEASE"), ["JANE DOE"]);
+    // One written otherwise than the registry writes it names nobody for certain, and is told to be looked at.
+    assert.deepEqual(await told("The lease of jane doe’s berth"), { faults: [], notices: ["jane doe"] });
+    assert.deepEqual(await told("The lease of Jane doe, and jane doe's"), { faults: [], notices: ["Jane doe"] });
     assert.deepEqual(await named("What Janey did"), ["Janey"]);
     assert.deepEqual(await named("何と王小明が"), ["王小明"]);
     assert.deepEqual(await named(`The lease of ${long}.`), [long]);
     assert.deepEqual(await named("What nobody named did"), []);
+    await w.done("ann", createEntity, { kind: "person", label: "BILL DE BLASIO", aliases: ["de Blasio"] });
+    assert.deepEqual(await named("The lease of Bill de Blasio"), ["Bill de Blasio"]);
+    assert.deepEqual(await named("The lease of Mayor de Blasio"), ["de Blasio"]);
+
+    // Why the case relies on a document that nothing confirms is the owner's to say, and not the document's.
+    const relying = await drafted(w, [question], [document], { role: "relied_on" });
+    await w.done("ann", readyEvidence, { project: TIPS, draft: relying, after: null });
+    await w.done("ann", C.acknowledgeForCase, await relied(w, relying, document, "Jane Doe took it."));
+    assert.deepEqual(await told("The lease of the berth", relying), { faults: ["Jane Doe"], notices: [] });
     await w.done("ann", declareStake, { says: "Jane Doe pays our rent." } as never);
     await w.pass(SECOND);
     assert.deepEqual(await named("The lease of the berth"), ["Jane Doe"]);
   },
+
+  // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
+  "a name that several people have is borne out by the basis of one of them, and one within a longer name is a part of that":
+    async (state, env) => {
+      const w = world(state, env);
+      for (const [label, alias] of [
+        ["John Smith", "J. Smith"],
+        ["Jean Smith", "J. Smith"],
+        ["Mary Ann Smith", "Mary A. Smith"],
+        ["Ann Smith", "Annie Smith"],
+      ] as const)
+        await w.done("ann", createEntity, { kind: "person", label, aliases: [alias] });
+      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const question = await finding(w, [{ document, place: paragraph(0) }]);
+      const draft = await drafted(w, [question], [document]);
+      const named = async (title: string, names: readonly string[]) => {
+        const people = names.map((name) => ({ key: name, name, basis: "act", cites: [{ to: "finding", question }] }));
+        const made = await composed(w, draft, {}, "ann", { ...worded(question), title, people });
+        return (await judged(w, made)).faults.flatMap((one) =>
+          one.check === "person_without_basis" ? [one.name] : [],
+        );
+      };
+      assert.deepEqual(await named("What J. Smith did", ["John Smith"]), []);
+      assert.deepEqual(await named("What J. Smith and Jean Smith did", ["John Smith"]), ["Jean Smith"]);
+      assert.deepEqual(await named("What Mary Ann Smith did", ["Mary Ann Smith"]), []);
+      assert.deepEqual(await named("What Mary Ann Smith and Ann Smith did", ["Mary Ann Smith"]), ["Ann Smith"]);
+    },
+
+  // canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
+  // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
+  "a tie its publisher disclosed to the project stands once, at the level they chose there, and one like another member's stands beside it":
+    async (state, env) => {
+      const w = world(state, env);
+      const { entity } = await w.done("ann", createEntity, { kind: "office", label: "Harbor Board", aliases: [] });
+      slotsOf(w).concerns = [entity];
+      const declared = async (who: "ann" | "bo", capacity: string, attribution: string) =>
+        (await w.done(who, declareTie, { entity, kind: "holds", capacity, note: "I keep its books.", attribution }))
+          .line;
+      const disclosed = async (who: "ann" | "bo", tie: string) =>
+        await w.done(who, discloseTie, { tie, project: TIPS, attribution: "team" });
+      await disclosed("ann", await declared("ann", "employee", "name"));
+      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const question = await finding(w, [document], { about: [{ entity }] as never });
+      const draft = await drafted(w, [question], [document]);
+      await w.pass(SECOND);
+      const ties = async () =>
+        ((await composed(w, draft, {}, "ann", worded(question))).document?.ties ?? []).map(({ by, ties: to }) => [
+          by,
+          to,
+        ]);
+      const [none, unnamed] = [
+        [{ level: "team" }, []],
+        [{ level: "team" }, ["Harbor Board"]],
+      ];
+      assert.deepEqual(await ties(), [none, unnamed]);
+      await disclosed("bo", await declared("bo", "volunteer", "team"));
+      await declared("ann", "volunteer", "team");
+      await w.pass(SECOND);
+      assert.deepEqual(await ties(), [none, unnamed, unnamed, unnamed]);
+    },
 
   // canon:1ttscf — A case concerning the tied entity discloses the tie at the attribution level the member chooses
   "a case discloses a tie its publisher declared to whom it concerns and never disclosed there, and one declared since voids it":

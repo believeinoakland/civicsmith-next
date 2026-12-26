@@ -98,9 +98,10 @@ export const caseChecksWant = vocabulary<Codes<At<CaseChecks.CaseWant, "want">>>
   acceptance_words: "Something is missing from another team's finding, and nobody has said what in words.",
   in_your_sight:
     "Something the case rests on is outside what you can see. Another owner who can see it can prepare it.",
-  falsifier_stated: "Nobody has said what would show this finding to be wrong, nor accepted that nothing was named.",
+  falsifier_stated:
+    "The record doesn't hold what would show this finding to be wrong, nor that anyone accepted that nothing was named. It has to be said, or said again.",
   cited_again:
-    "What this quotes can't be shown beside what is covered in its document. Cite the whole paragraph, or another passage.",
+    "The case can't give this as it is cited. If it quotes a document in which something is covered, cite the whole paragraph, or another passage. If it is a connection or a duty that the record doesn't derive any more, cite it as it stands now, or do without it.",
   calculation_stated: "The case can't give this calculation yet.",
   readable: "This part can't be read just now.",
   factual_only:
@@ -123,6 +124,8 @@ export const caseChecksNotice = vocabulary<Codes<At<CaseChecks.CaseNotice, "noti
   no_timestamp_to_show: "The case has no timestamp it can show for this document, and says so.",
   judge_by_reading: "Read this yourself: whether it tells who the source is, or when, no check can say.",
   names_in_a_row: "A row of a register holds what may be a person's name.",
+  name_in_small_letters:
+    "This may be a person's name, and the case gives no basis for naming them. If it is one, write it as a name and say why the case names them.",
   left_out: "This is left out, since it would tell the hour.",
   released_from_hold: "The safety check once held this file, and it was released.",
   not_included: "This is not included in the case, which gives its fingerprint alone.",
