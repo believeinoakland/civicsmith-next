@@ -597,6 +597,28 @@ export const ACTS = {
     "Apply a bias statement in this project",
     "It counts in this project's reading of the question alone, until you take it off.",
   ],
+  state_objective: ["Write the objective", "What it said before stays in its history. The condition isn't changed."],
+  set_condition: [
+    "Write the condition",
+    "How far the project has come is worked out by it from now on. What it asked before stays in its history.",
+  ],
+  close_project: [
+    "Close the project",
+    "Its sweeps and the watching of its work stop, and what is still missing is kept with it. An owner can open it again.",
+  ],
+  reopen_project: ["Open the project again", "Its stage is worked out afresh. The watching of its work stays off."],
+  watch_work: [
+    "Watch the project's sources, or stop",
+    "What the condition rests on is looked at again from time to time, and the project is told of what is new.",
+  ],
+  looked_at_flag: [
+    "Say that you looked at this",
+    "What you were shown counts as looked at until something changes again. Nothing else is changed.",
+  ],
+  start_from: [
+    "Begin from another project",
+    "What it set out to do comes along, as far as you can see it. Its conclusions, reports and reasons don't.",
+  ],
   record_reevaluation: [
     "Say that you looked again",
     "What you looked at counts as answered until it changes again. Nothing else changes: not what the finding rests on, how strong it reads, or what was concluded.",
@@ -1303,6 +1325,10 @@ export const WARNED_ACTS = {
   expunge_applied_words: [
     "Remove these words for good",
     "Why the statement was applied, and why it was taken off, is destroyed. That it was applied stays. This can never be undone.",
+  ],
+  expunge_from_project: [
+    "Remove these words for good",
+    "They are destroyed wherever the project keeps them. What was done, by whom and when, stays, and so does your reason, so don't repeat the words in it. This can never be undone.",
   ],
   expunge_from_reevaluations: [
     "Remove these words for good",

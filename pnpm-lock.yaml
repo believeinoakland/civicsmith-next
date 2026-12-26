@@ -253,6 +253,9 @@ importers:
       '@civicsmith/slice-project-stances':
         specifier: workspace:*
         version: link:../../slice/project-stances
+      '@civicsmith/slice-projects':
+        specifier: workspace:*
+        version: link:../../slice/projects
       '@civicsmith/slice-public-docket':
         specifier: workspace:*
         version: link:../../slice/public-docket

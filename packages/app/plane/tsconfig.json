@@ -230,6 +230,9 @@
       "path": "../../slice/project-stances"
     },
     {
+      "path": "../../slice/projects"
+    },
+    {
       "path": "../../slice/public-docket"
     },
     {

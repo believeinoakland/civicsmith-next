@@ -245,7 +245,16 @@ export const READ_AS: Readonly<
   },
   // What the ops of `slice/project-journal` and `slice/projects` refuse with, by the types the three share.
   "slice/project-stances": {
-    refusal: ["DayMalformed", "DemandKindUnlisted", "NothingThere", "ReasonMissing", "ThingUnknown", "TooMany"],
+    refusal: [
+      "CauseWithheld",
+      "DayMalformed",
+      "DemandKindUnlisted",
+      "NotFlaggedHere",
+      "NothingThere",
+      "ReasonMissing",
+      "ThingUnknown",
+      "TooMany",
+    ],
   },
   "slice/public-read": {
     "public-read": ["DomainVerdict"],

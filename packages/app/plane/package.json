@@ -86,6 +86,7 @@
     "@civicsmith/slice-operations": "workspace:*",
     "@civicsmith/slice-project-journal": "workspace:*",
     "@civicsmith/slice-project-stances": "workspace:*",
+    "@civicsmith/slice-projects": "workspace:*",
     "@civicsmith/slice-public-docket": "workspace:*",
     "@civicsmith/slice-public-read": "workspace:*",
     "@civicsmith/slice-publication": "workspace:*",

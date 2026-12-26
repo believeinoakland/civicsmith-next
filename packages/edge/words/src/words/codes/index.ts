@@ -187,8 +187,9 @@ import { inquiry } from "./slice-inquiry.ts";
 import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
 import { operations, operationsFoundUnreachableFound, operationsLookBecause } from "./slice-operations.ts";
-import { projectJournal, projectsLane } from "./slice-project-journal.ts";
+import { projectJournal } from "./slice-project-journal.ts";
 import { projectStances, projectStancesStanceEntryDid, projectStancesUnmet } from "./slice-project-stances.ts";
+import { projects, projectsReportLineSays } from "./slice-projects.ts";
 import { publicDocketUnmet } from "./slice-public-docket.ts";
 import { publicReadUnmet } from "./slice-public-read.ts";
 import { publicationEditionRefusal } from "./slice-publication.ts";
@@ -377,7 +378,8 @@ export const VOCABULARIES = {
   "contradiction-acts": contradictionActs,
   reevaluation,
   "project-journal": projectJournal,
-  projects: projectsLane,
+  projects,
+  "projects.report-line.says": projectsReportLineSays,
   "project-stances": projectStances,
   "project-stances.stance-entry.did": projectStancesStanceEntryDid,
   "contradiction.weight": contradictionWeight,

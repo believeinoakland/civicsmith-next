@@ -103,6 +103,7 @@ import {
   type ProjectStances,
   projectStancesRebuild,
 } from "@civicsmith/slice-project-stances";
+import { PROJECTS_PACKAGE, PROJECTS_READINGS, type Projects, projectsRebuild } from "@civicsmith/slice-projects";
 import {
   PUBLIC_DOCKET_PACKAGE,
   PUBLIC_DOCKET_READINGS,
@@ -292,6 +293,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   PROJECT_STANCES_PACKAGE,
   PROJECT_JOURNAL_PACKAGE,
   CASE_DRAFTS_PACKAGE,
+  PROJECTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
   GUIDES_PACKAGE,
   EXPORT_PACKAGE,
@@ -381,6 +383,7 @@ export const READINGS: readonly OwnerReadings[] = [
   REEVALUATION_READINGS,
   PROJECT_STANCES_READINGS,
   PROJECT_JOURNAL_READINGS,
+  PROJECTS_READINGS,
   CASE_DRAFTS_READINGS,
   REVIEW_COPIES_READINGS,
   GUIDES_READINGS,
@@ -488,6 +491,7 @@ export const rebuildsOf = (made: {
   readonly reevaluating: Reevaluating;
   readonly stances: ProjectStances;
   readonly journal: ProjectJournal;
+  readonly pursued: Projects;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
@@ -526,6 +530,7 @@ export const rebuildsOf = (made: {
   reevaluationRebuild(made.reevaluating),
   projectStancesRebuild(made.stances),
   projectJournalRebuild(made.journal),
+  projectsRebuild(made.pursued),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
 ];

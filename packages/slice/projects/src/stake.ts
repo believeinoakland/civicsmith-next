@@ -11,17 +11,19 @@ import { accept, must, refuse } from "./values.ts";
 
 const PROJECTS_AT_ONCE = 50;
 const HOUR = 60 * 60_000;
-/** What is kept where the project never declared a stake. */
-const NEVER = "never";
+/** What is kept of a stake once it was shown: since when it is declared so, and whether there is one, since the words of
+ *  one may be expunged and its instant stand. */
+const markOf = ({ stake, since }: { readonly stake: string | null; readonly since: Instant | null }): string =>
+  `${stake === null ? "none" : "declared"} ${since}`;
 
-/** Has the door show the stake as it is declared now, and answers since when it is. */
+/** Has the door show the stake as it is declared now, and answers its mark. */
 function shown(state: State, project: Id<string>) {
   const declared = state.given.stake(project);
   if (declared === null) return refuse("stake_unread");
   const { stake, since } = declared;
   const says = stake === null || since === null ? null : { says: stake, since };
   const done = showMatterStake(state.given.publicRead, project, says);
-  return done.ok ? accept(since) : done;
+  return done.ok ? accept(markOf(declared)) : done;
 }
 export const showStake: typeof C.showStake = (projects, project) => {
   const done = shown(State.of(projects), project);
@@ -33,7 +35,7 @@ function showAndNote(state: State, project: Id<string>): void {
   const done = shown(state, project);
   if (!done.ok) return;
   state.transact(state.whole(), project, (tx) => {
-    keepAt(tx, project, "stake", done.value ?? NEVER);
+    keepAt(tx, project, "stake", done.value);
     return accept(true);
   });
 }
@@ -47,7 +49,7 @@ export const stakeWatcher: typeof C.stakeWatcher = (projects) => {
 function due(state: State, now: Instant): readonly DueProject[] {
   return state.given.everyProject().flatMap((project) => {
     const declared = state.given.stake(project);
-    if (declared === null || keptAt(state, project, "stake") === (declared.since ?? NEVER)) return [];
+    if (declared === null || keptAt(state, project, "stake") === markOf(declared)) return [];
     return hasPublished(state.given.publication, project) ? [{ project, since: declared.since ?? now }] : [];
   });
 }

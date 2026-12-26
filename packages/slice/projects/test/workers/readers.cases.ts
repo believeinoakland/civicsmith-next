@@ -127,6 +127,7 @@ export const Cases = casesObject({
       );
       // Told by no feed, a document placed in a flow is met within a day.
       await w.pass(MINUTE);
+      const between = at(w.clock.now());
       await placed(w, pier, "invoice", invoice);
       await w.done("ann", C.setCondition, condition([flow(pier)], { was: set.act }));
       await w.pass(DAY + MINUTE);

@@ -360,6 +360,7 @@ export const REFUSED_WORDS = {
   "refusal.fact.status": "The site's answer, by its number",
   "refusal.fact.at": "When",
   "refusal.fact.progression": "Progression",
+  "refusal.fact.stage": "Stage",
   "refusal.fact.entity": "Person, body or place",
   "refusal.fact.milestone": "Milestone, by its own id",
   // The fields of a place in a document, by which a refusal says what a passage lies outside.

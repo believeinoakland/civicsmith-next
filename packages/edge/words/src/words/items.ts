@@ -407,6 +407,36 @@ export const ITEMS = {
       reminder_unnamed: "You asked to be reminded of this. Its day is {day}. Its name was removed.",
     },
   },
+  project_went_quiet: {
+    name: "The work of a project has gone quiet",
+    says: {
+      met: "Every step has ended and nothing is awaited. The record holds what the condition asks: {project}",
+      not_met:
+        "Every step has ended and nothing is awaited. The record doesn't hold yet what the condition asks: {project}",
+      undetermined:
+        "Every step has ended and nothing is awaited. Whether the record holds what the condition asks can't be told: {project}",
+      cannot_be_computed:
+        "Every step has ended and nothing is awaited. There is no condition by which to tell how far it has come: {project}",
+    },
+  },
+  watched_source_news: {
+    name: "Something new at a source the project watches",
+    says: {
+      first: "A document was found at an address the project watches: {address}",
+      changed: "Another version was found at an address the project watches: {address}",
+      removed: "What the project watches is no longer at its address: {address}",
+    },
+  },
+  condition_gaps: {
+    name: "What the condition still needs",
+    says: {
+      stage: "Records are missing for what the condition asks: {count}. The project is {project}.",
+      connection: "Records are linked too weakly for what the condition asks: {count}. The project is {project}.",
+      evidence: "A question's evidence falls short of what the condition asks. The project is {project}.",
+      any_instance: "Nothing of what the condition asks about is held yet. The project is {project}.",
+      read_against_condition: "Read from the record as it stands now, against the project's condition.",
+    },
+  },
   wait_due: {
     name: "Something you wait for",
     says: {
