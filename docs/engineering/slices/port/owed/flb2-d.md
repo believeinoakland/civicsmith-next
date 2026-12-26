@@ -28,8 +28,8 @@ The rows of `records_response` and `immediate_disclosure` move on 104 of the 330
 
 ## Owed by others
 
-- `found/jurisdictions`: a venue's `receipt` doesn't say on whose closed days a request waits for the next business day, so `found/civil-time` takes the rule's own list. For the City that is the courts', and a request it receives on Friday 25 September 2026, a court holiday on which the City is open, is answered as due on 8 October, where 5 October is right. The profile names the list (the City's), and `found/civil-time` then rolls on it. Flaw notice ``.
-- `found/jurisdictions`: a deadline's `observed` practice doesn't say whose it is, so the City's days are told beside the date of a request to the County or the state as what that office usually does. Flaw notice ``.
+- `found/jurisdictions`: a venue's `receipt` doesn't say on whose closed days a request waits for the next business day, so `found/civil-time` takes the rule's own list. For the City that is the courts', and a request it receives on Friday 25 September 2026, a court holiday on which the City is open, is answered as due on 8 October, where 5 October is right. The profile names the list (the City's), and `found/civil-time` then rolls on it. Flaw notice `nxbavn8mg` (`validate`).
+- `found/jurisdictions`: a deadline's `observed` practice doesn't say whose it is, so the City's days are told beside the date of a request to the County or the state as what that office usually does. Flaw notice `nxbavn8mg` (`validate`).
 
 ## Must act
 
