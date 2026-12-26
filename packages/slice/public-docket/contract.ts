@@ -82,6 +82,7 @@ import {
   writeDocketEntry as writeDocketEntryImpl,
 } from "./src/entry-format.ts";
 import {
+  entriesLacking as entriesLackingImpl,
   numbersOf as numbersOfImpl,
   putBackAt as putBackAtImpl,
   settleNumbers as settleNumbersImpl,
@@ -363,7 +364,7 @@ export type RefusalDetail = {
  *    the last found is the last held: another would have to state one that nobody here can read, and the team begins a
  *    new case.
  *
- *  What a lost entry did is not known here. So a copy put back shows again what a deletion took by an entry it lacks,
+ *  What a lost entry did is not known here; which are lost `entriesLacking` says. So a copy put back shows again what a deletion took by an entry it lacks,
  *  until an owner has settled the case's numbers (`settleNumbers`) and the deletion is placed again by an entry, which
  *  nothing else delays. Whoever shows a case that isn't `sure` says that
  *  something later may be missing. The numbers of a finding, which run through every case, stand by themselves
@@ -382,6 +383,24 @@ export const numbersOf: (docket: PublicDocket, of: Id<"CASE">) => NumbersStand =
 
 /** Takes the handle and returns when a copy was last put back, or `null` where none was. */
 export const putBackAt: (docket: PublicDocket) => Instant | null = putBackAtImpl;
+
+/** Which public entries of a case this copy lacks, as far as can be told (`NumbersStand`). `runs`: their numbers, in
+ *  order, each run with an instant by which all of it was public: when the first copy was put back that is known to
+ *  lack it, by what an owner found then, or by the next entry held, which was placed after. So another copy put back,
+ *  which lacks no more, changes none of these. What an owner once found beyond what they found last was a mistake, and
+ *  counts for nothing. `later`: while nobody has compared the numbers since a copy was last put back, when that was:
+ *  any number of others may have been public by then; `null` once somebody has. An entry that this copy lacks and that
+ *  one held takes back is among them all the same. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type EntriesLacking = {
+  readonly runs: readonly { readonly first: number; readonly last: number; readonly before: Instant }[];
+  readonly later: Instant | null;
+};
+
+/** Takes the handle and a case, and returns which of its public entries this copy lacks; none where none was ever put
+ *  back. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const entriesLacking: (docket: PublicDocket, of: Id<"CASE">) => EntriesLacking = entriesLackingImpl;
 
 /** The case's numbers don't let the edition or the entry be numbered (`NumbersStand`), or a finding's don't let it
  *  be, which the detail names; or, of what an owner says was published, the last is before what is held here, an entry
@@ -640,7 +659,8 @@ export type EntryBody =
    *  name it for what was submitted before. */
   // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
   | { readonly kind: "standing_withdrawn"; readonly shelf: "listed"; readonly grant: number; readonly reason: string }
-  /** An earlier entry is taken back; it stays, marked. */
+  /** An earlier entry is taken back; it stays, marked. One that a copy put back lacks can be too (`EntryUnknown`), of
+   *  which nothing here tells whether it is one that can be: a final one stays as it is for whoever has it. */
   // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
   | { readonly kind: "take_back"; readonly shelf: "listed"; readonly entry: number; readonly reason: string };
 
@@ -757,7 +777,8 @@ export type AlreadyDeleted = "already_deleted";
 export type AlreadyWithdrawn = "already_withdrawn";
 
 /** The case's docket has no such entry, or not one of the kind named: a grant, an entry to take back, or one that
- *  carries a copy. */
+ *  carries a copy. An entry to take back may be one that this copy lacks, once an owner has compared the numbers and
+ *  within what they found (`entriesLacking`): what it says is then the signer's word. */
 export type EntryUnknown = "entry_unknown";
 
 /** The entry cannot be taken back: a withdrawal, a deletion of any kind, a grant of standing or its end, another taking

@@ -23,7 +23,7 @@ import type * as C from "../contract.ts";
 import { answeredOn, later, type Undisclosed, undisclosedPage } from "./conflicts.ts";
 import { casesOf, entriesOf } from "./entries.ts";
 import { isSession, owns, State } from "./state.ts";
-import { lastUntold, mayBeListed } from "./unnamed.ts";
+import { type MayBe, mayAnswer, NONE, Unsure } from "./unsure.ts";
 import { accept, must, refuse, type Told } from "./values.ts";
 
 /** What a disclosure is said to answer: a conflict of a finding, or a late disclosure. */
@@ -40,7 +40,7 @@ export type Answered = {
   | { readonly late: string }
 );
 
-export type Untold = "contradictions" | "other_disclosures";
+export type Untold = "contradictions" | "other_disclosures" | "taken_back";
 
 export const registerLateDisclosures: typeof C.registerLateDisclosures = (signing, reader) => {
   const state = State.of(signing);
@@ -96,13 +96,13 @@ async function conflictsOf(state: State, ctx: CallContext, ref: EditionRef, find
 }
 
 /** What a signing of an edition today would have to disclose, conflicts left out, and no entry does; or `null` where that
- *  can't be told, as while nobody registered who tells it. */
-async function othersOf(state: State, ctx: CallContext, ref: EditionRef): Promise<readonly C.LateDisclosure[] | null> {
+ *  can't be told, as while nobody registered who tells it. `answered` is when the last that did was taken back. */
+async function othersOf(state: State, ctx: CallContext, ref: EditionRef) {
   const told = (await state.lateDisclosures?.(ctx, ref)) ?? null;
   if (told === null) return null;
   return told.flatMap((one) => {
     const answered = answeredOn(state, ref.case, { late: one.key });
-    return answered === "answered" ? [] : [{ ...one, since: later(answered, one.since) }];
+    return answered === "answered" ? [] : [{ late: { ...one, since: later(answered, one.since) }, answered }];
   });
 }
 
@@ -145,10 +145,11 @@ async function lateOf(state: State, ctx: CallContext, ref: EditionRef) {
   const others = await othersOf(state, ctx, ref);
   if (others === null) untold.add("other_disclosures");
   // Its giver may give a key a later `since` than it first had, and nothing keeps that one: whichever it is, any
-  // disclosure of which it isn't known what it answered may be of it.
-  const mayBeDisclosed = lastUntold(state, ref.case) !== null;
-  for (const late of others ?? []) {
+  // disclosure of which it isn't known what it answered may be of it, but for one before what did was taken back.
+  const untoldBy = Unsure.of(state, ref.case)?.disclosing() ?? null;
+  for (const { late, answered } of others ?? []) {
     const { since } = late;
+    const mayBeDisclosed = mayAnswer(untoldBy, answered);
     owed.push({ owes: "late", case: ref.case, edition: ref.edition, late, mayBeDisclosed, since });
   }
   return { owed, untold };
@@ -167,7 +168,7 @@ export async function answersOwed(
   const base = { edition: ref.edition };
   if ("late" in answers) {
     const others = await othersOf(state, ctx, ref);
-    if (others?.some((one) => one.key === answers.late) !== true) return null;
+    if (others?.some(({ late }) => late.key === answers.late) !== true) return null;
     return { ...base, otherLimited: false, late: answers.late };
   }
   const { document } = must(editionAsSigned(state.given.publication, ref), "a published edition");
@@ -188,8 +189,9 @@ export async function answersOwed(
 // ---- of a case ----
 
 /** A filing that waits for an owner, with the entries that may list it already. */
-export type Due = FilingDue & { readonly mayBeListedAs: readonly number[] };
-/** Every filing on a case that waits for an owner, whether the docket owes it or not. */
+export type Due = FilingDue & MayBe;
+/** Every filing on a case that waits for an owner, whether the docket owes it or not. One that an entry is known to list
+ *  which a copy put back lacks is none, though the docket has it wait. */
 export async function filingsDue(state: State, ctx: CallContext, of: Id<"CASE">): Promise<readonly Due[]> {
   const due: FilingDue[] = [];
   let after: DocketPosition | null = null;
@@ -204,14 +206,25 @@ export async function filingsDue(state: State, ctx: CallContext, of: Id<"CASE">)
     due.push(...page.items);
     after = page.next;
   } while (after !== null);
-  const listed = due.length === 0 ? null : mayBeListed(state, of);
-  return due.map((one) => ({ ...one, mayBeListedAs: listed?.get(one.filing) ?? [] }));
+  const unsure = due.length === 0 ? null : Unsure.of(state, of);
+  if (unsure === null) return due.map((one) => ({ ...one, ...NONE }));
+  const waiting: Due[] = [];
+  for (const one of due) {
+    const { isListed, ...mayBe } = await unsure.listing(ctx, one.filing);
+    if (!isListed) waiting.push({ ...one, ...mayBe });
+  }
+  return waiting;
 }
 
-/** Each later edition that no standing entry quotes, since it was published or the entry that quoted it was taken back. */
+/** Each later edition that no standing entry is known to quote, since it was published or the entry that quoted it was
+ *  taken back, with the entries that may quote it already. */
 // canon:krb8v7 — A published case is revised only as a new edition
-function editionsUnquoted(state: State, of: Id<"CASE">): readonly C.Owed[] {
-  const quoted = new Map<number, Instant | "quoted">();
+export function editionsUnquoted(
+  state: State,
+  of: Id<"CASE">,
+  unsure: Unsure | null,
+): readonly OwedOf<"new_edition">[] {
+  const quoted = new Map<number, { readonly since: Instant; readonly by: number } | "quoted">();
   const takenBack = new Map<number, number>();
   for (const { entry, says, takenBack: taken, publishedAt } of entriesOf(state, of)) {
     const { body } = says.entry;
@@ -220,11 +233,13 @@ function editionsUnquoted(state: State, of: Id<"CASE">): readonly C.Owed[] {
       else takenBack.set(taken.by, body.newer);
     }
     const again = takenBack.get(entry);
-    if (again !== undefined && quoted.get(again) !== "quoted") quoted.set(again, publishedAt);
+    if (again !== undefined && quoted.get(again) !== "quoted") quoted.set(again, { since: publishedAt, by: entry });
   }
-  return editionsOf(state.given.publication, of).flatMap(({ edition, publishedAt }): readonly C.Owed[] => {
-    const since = quoted.get(edition) ?? publishedAt;
-    return edition === 1 || since === "quoted" ? [] : [{ owes: "new_edition", case: of, newer: edition, since }];
+  return editionsOf(state.given.publication, of).flatMap(({ edition, publishedAt }) => {
+    const last = quoted.get(edition) ?? { since: publishedAt, by: 0 };
+    if (edition === 1 || last === "quoted") return [];
+    const mayBe = unsure?.quoting(publishedAt, last.by) ?? NONE;
+    return [{ owes: "new_edition", case: of, newer: edition, ...mayBe, since: last.since } as const];
   });
 }
 
@@ -238,18 +253,21 @@ export async function owedBeside(state: State, ctx: CallContext, of: Id<"CASE">)
     for (const one of entriesOf(state, of)) entry = one.entry;
     owed.push({ owes: "numbers", case: of, edition, entry, since: stand.since });
   }
-  owed.push(...editionsUnquoted(state, of));
+  const unsure = Unsure.of(state, of);
+  owed.push(...editionsUnquoted(state, of, unsure));
+  const untold: readonly Untold[] = unsure?.takingBack() ? ["taken_back"] : [];
   const ref = newestHeld(state, of);
-  if (ref === null) return { owed, untold: new Set<Untold>() };
+  if (ref === null) return { owed, untold: new Set(untold) };
   // What an edition that isn't here would have to disclose, or discloses, nobody can look for.
-  if (isLaterLost(state, ref)) return { owed, untold: new Set<Untold>(["contradictions", "other_disclosures"]) };
+  if (isLaterLost(state, ref))
+    return { owed, untold: new Set<Untold>([...untold, "contradictions", "other_disclosures"]) };
   const late = await lateOf(state, ctx, ref);
-  return { owed: [...owed, ...late.owed], untold: late.untold };
+  return { owed: [...owed, ...late.owed], untold: new Set([...untold, ...late.untold]) };
 }
 /** A filing as the docket owes it. */
 export const filingOwed = (
   of: Id<"CASE">,
-  { filing, kind, bars, withdrawn, mayBeListedAs, since }: Due,
+  { filing, kind, bars, withdrawn, mayBeListedAs, notAllNamed, since }: Due,
 ): OwedOf<"filing"> => ({
   owes: "filing",
   case: of,
@@ -258,6 +276,7 @@ export const filingOwed = (
   bars,
   withdrawn,
   mayBeListedAs,
+  notAllNamed,
   since,
 });
 

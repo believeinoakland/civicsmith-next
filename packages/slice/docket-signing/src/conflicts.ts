@@ -17,6 +17,7 @@ import {
 } from "@civicsmith/slice-contradiction";
 import { docketEntryAt, type EditionRef, putBackAt } from "@civicsmith/slice-public-docket";
 import { findingAt, type PublishedEdition, publishedEdition } from "@civicsmith/slice-publication";
+import { entriesOf, takenBackIn } from "./entries.ts";
 import {
   type Conflict,
   certainlyMeant,
@@ -32,7 +33,7 @@ import {
 } from "./meant.ts";
 import { runIn, type State } from "./state.ts";
 import { ANSWERED, CONFLICTS } from "./tables.ts";
-import { lastUntold, mayAnswer } from "./unnamed.ts";
+import { mayAnswer, Unsure } from "./unsure.ts";
 import { must } from "./values.ts";
 
 // ---- how a conflict has stood ----
@@ -427,9 +428,10 @@ export function answeredOn(
   let last: Instant | null = null;
   for (const row of rows) {
     const entry = docketEntryAt(state.given.publicDocket, of, Number(row.entry));
-    // A copy put back may lack an entry that it says was placed: it was public, and nothing here says it was taken back.
-    if (!entry.ok || entry.value.takenBack === null) return "answered";
-    const { by } = entry.value.takenBack;
+    // A copy put back may lack an entry that it says was placed: it was public, and one held here may take it back.
+    // Whether one that the copy lacks does is told by itself (`takingBack` of `Unsure`).
+    const by = entry.ok ? entry.value.takenBack?.by : takenBackIn(entriesOf(state, of)).get(Number(row.entry))?.entry;
+    if (by === undefined) return "answered";
     const { publishedAt } = must(docketEntryAt(state.given.publicDocket, of, by), "a taking back");
     last = later(last, publishedAt);
   }
@@ -476,14 +478,14 @@ export async function undisclosedPage(
     stated.length === 0
       ? null
       : disclosedByEdition(standings, edition, finding, stated, await readTold(state, ctx, pinned, page.value, isAll));
-  const untold = lastUntold(state, ref.case);
+  const untold = Unsure.of(state, ref.case)?.disclosing() ?? null;
   const conflicts = items.flatMap((told): readonly Undisclosed[] => {
     const { candidate } = told;
     const answered = answeredOn(state, ref.case, { finding, candidate });
     if (disclosed?.certain.has(candidate) || answered === "answered") return [];
     const stands = later(standings.since(candidate), edition.publishedAt);
     const mayBeDisclosed =
-      mayAnswer(untold, standings.raised(candidate)) || (disclosed?.possible.has(candidate) ?? false);
+      mayAnswer(untold, later(answered, standings.raised(candidate))) || (disclosed?.possible.has(candidate) ?? false);
     return [{ told, since: later(answered, stands), mayBeDisclosed }];
   });
   return { conflicts, next, whole };

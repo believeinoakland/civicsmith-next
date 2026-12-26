@@ -7,14 +7,18 @@ import { contactFinder } from "@civicsmith/found-jurisdictions";
 import { docketStatement } from "@civicsmith/found-signatures";
 import type { NotAnOwner, NotASession } from "@civicsmith/kernel-authority";
 import { type Id, parseId, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
+import { type CallContext, call, type RefusalFact } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import {
   DOCKET_PACKAGE,
+  DOCKET_PAGE_MAX,
   DOCKET_TEXT_MAX,
+  type DocketPageOf,
   type FilingNow,
+  type FilingShown,
   filingFor,
+  filings,
   type HomeDetailsPrinted,
   type MayPublish,
   mayPublish,
@@ -36,6 +40,7 @@ import {
   type EntryFrom,
   type EntryRef,
   type EntryRefusal,
+  entriesLacking,
   foreseeEntry,
   nextDocketEntry,
   type PublishedEntry,
@@ -48,11 +53,11 @@ import { CASE_KIND, editionAsSigned, editionsOf, publishedEdition } from "@civic
 import type * as C from "../contract.ts";
 import { entriesOf } from "./entries.ts";
 import { pointsToOriginal } from "./originals.ts";
-import { type Answered, answersOwed } from "./owed.ts";
+import { type Answered, answersOwed, editionsUnquoted } from "./owed.ts";
 import { fromUtf8, utf8 } from "./platform.ts";
 import { isSession, owns, type State } from "./state.ts";
-import { UNDER_WAY } from "./tables.ts";
-import { mayBeListed } from "./unnamed.ts";
+import { PLACED, UNDER_WAY } from "./tables.ts";
+import { type MayBe, NONE, Unsure } from "./unsure.ts";
 import { accept, digestOf, fact, fieldFact, lengthOf, must, refuse, refuseWith, shows, type Told } from "./values.ts";
 
 /** Why an entry isn't prepared, or, of one signed already, isn't placed. */
@@ -157,12 +162,37 @@ export async function gather(
     answers = await answersOwed(state, ctx, edition, asked.answers);
     if (answers === null) return refuseWith("nothing_owed", [fact("edition", asked.edition)]);
   }
+  if (!signed && asked.place === "take_back" && (await isListedHere(state, ctx, subject.value.case, asked.entry)))
+    return refuseWith("entry_unknown", [fact("entry", asked.entry)]);
   const what = toPublish(asked);
   if (what === null) return accept({ asked, brings: null, answers });
   // Last, so that nothing else is waited for between this and the entry's being composed.
   const weighed = await weigh(state.given.docket, ctx, what);
   if (!weighed.ok) return refuse(weighed.code);
   return accept({ asked, brings: { what, weighed: weighed.value }, answers });
+}
+
+/** Whether an entry of a docket was public and a copy put back lacks it. */
+const isLacking = (state: State, of: Id<"CASE">, entry: number): boolean =>
+  entriesLacking(state.given.publicDocket, of).runs.some(({ first, last }) => first <= entry && entry <= last);
+/** Whether a copy put back lacks an entry, and a filing stands listed by it all the same: one that a row here names, or
+ *  one that the call may see. Taken back, that filing wouldn't be owed again: the docket reads that from the entry
+ *  itself. */
+async function isListedHere(state: State, ctx: CallContext, of: Id<"CASE">, entry: number): Promise<boolean> {
+  if (!isLacking(state, of, entry)) return false;
+  const isBy = ({ stands }: Pick<FilingNow, "stands">): boolean => "entry" in stands && stands.entry === entry;
+  const [placed] = state.rows(sql`SELECT filing FROM ${PLACED} WHERE case_id = ${of} AND entry = ${entry}`);
+  if (placed?.filing != null) {
+    const named = filingFor(state.given.docket, state.given.whole(), String(placed.filing));
+    if (named.ok && isBy(named.value)) return true;
+  }
+  for (let after: string | null = null; ; ) {
+    const asked = { case: of, stands: null, after, limit: DOCKET_PAGE_MAX };
+    const page: DocketPageOf<FilingShown> = must(await call(state.given.ops, ctx, filings, asked), "a case's filings");
+    if (page.items.some(isBy)) return true;
+    if (page.next === null) return false;
+    after = page.next;
+  }
 }
 
 // ---- the entry composed ----
@@ -366,6 +396,17 @@ function ofDeletion(state: State, of: Id<"CASE">, { what, ground, reason }: C.De
   return accept({ edition: what.from, body });
 }
 
+/** The edition that the taking back of an entry which isn't held here is on, where this copy lacks it: the newest, since
+ *  nothing here says which that one is on; or why it can't be taken back. */
+function newestOf(state: State, of: Id<"CASE">, entry: number): number | Refusal {
+  if (!isLacking(state, of, entry)) return refuseWith("entry_unknown", [fact("entry", entry)]);
+  const [placed] = state.rows(sql`SELECT place FROM ${PLACED} WHERE case_id = ${of} AND entry = ${entry}`);
+  if (placed !== undefined && HELD_TO[placed.place as C.EntryAsked["place"]].final)
+    return refuseWith("entry_final", [fact("entry", entry)]);
+  const next = nextDocketEntry(state.given.publicDocket, of);
+  return next.ok ? next.value.newestEdition : refuse(next.code);
+}
+
 /** What an entry that places no filing says, and what of it is shown. */
 function ofTheOwners(
   asked: Exclude<C.EntryAsked, { readonly filing: string }>,
@@ -411,10 +452,11 @@ function ofTheOwners(
     // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
     case "take_back": {
       const { entry } = asked;
-      const found = entryNamed(state, of, entry);
-      if (!found.ok) return found;
+      const found = docketEntryAt(state.given.publicDocket, of, entry);
+      const edition = found.ok ? editionOf(found.value) : newestOf(state, of, entry);
+      if (typeof edition !== "number") return edition;
       const body = { kind: "take_back", shelf: "listed", entry, reason } as const;
-      return plain(accept({ edition: editionOf(found.value), body }));
+      return plain(accept({ edition, body }));
     }
     // canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
     case "withdrawal":
@@ -603,15 +645,26 @@ function pointsBack(state: State, ctx: CallContext, { brings, carries, entry: { 
   return pointsToOriginal(state, ctx, brings, body.captured);
 }
 
+/** By which entries what an entry lists, or the edition it quotes, may be listed already. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+async function listedAlready(state: State, ctx: CallContext, { filing, entry }: Composed): Promise<MayBe> {
+  const unsure = Unsure.of(state, entry.case);
+  if (unsure === null) return NONE;
+  if (filing !== null) return unsure.listing(ctx, filing.filing);
+  const { body } = entry;
+  if (body.kind !== "new_edition") return NONE;
+  return editionsUnquoted(state, entry.case, unsure).find((one) => one.newer === body.newer) ?? NONE;
+}
+
 /** Tells an owner what they are to know of an entry before they sign it. None of it refuses anything. */
 export async function tell(state: State, ctx: CallContext, composed: Composed): Promise<C.EntryTold> {
   const { entry, told, filing } = composed;
-  const mayBeListedAs = filing === null ? [] : (mayBeListed(state, entry.case).get(filing.filing) ?? []);
+  const { mayBeListedAs, notAllNamed } = await listedAlready(state, ctx, composed);
   const contacts = contactsIn(state, entry.body);
   const copy = copyTold(composed);
   const leadsBack = pointsBack(state, ctx, composed);
   const { persons, truncated } = await personsIn(state, ctx, entry.body);
-  return { ...told, mayBeListedAs, persons, truncated, contacts, copy, pointsToOriginal: leadsBack };
+  return { ...told, mayBeListedAs, notAllNamed, persons, truncated, contacts, copy, pointsToOriginal: leadsBack };
 }
 
 /** The statement an owner signs over an entry. */
