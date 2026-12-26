@@ -11,7 +11,8 @@
 // package knows nothing.
 //
 // It lives in the meaning scope. What was sent to a docket is seen by every member, in the inbox; a suggestion by
-// whoever may see its document, and one made in a run over a hidden project by who sees that project alone.
+// whoever may see its document, or could as that last was where it is held no longer, and one made in a run over a
+// hidden project by who sees that project alone.
 //
 // Rule: what becomes of what somebody sent. An item's state is `intake/inbox`'s, and what it was filed as is asked of
 // `slice/docket` (`filingOfItem`); this package holds neither.
@@ -85,6 +86,7 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -113,6 +115,7 @@ import type {
 } from "@civicsmith/kernel-work";
 import type {
   CameNamed,
+  CopyNotFitting,
   DemandKindReader,
   DemandKindUnlisted,
   Docket,
@@ -133,12 +136,28 @@ import type {
 import type { CaseUnknown, EditionUnknown, EntryDay, EntryFrom, PublicDocket } from "@civicsmith/slice-public-docket";
 import type { Publication } from "@civicsmith/slice-publication";
 import {
+  askForResponses as askForResponsesImpl,
+  claimsSetAside as claimsSetAsideImpl,
   DOCKET_INBOX_PACKAGE as DOCKET_INBOX_PACKAGEImpl,
+  docketDoor as docketDoorImpl,
+  expungeFromDocketInbox as expungeFromDocketInboxImpl,
+  fileSubmission as fileSubmissionImpl,
+  openSuggestedResponses as openSuggestedResponsesImpl,
+  RESPONSE_WORK as RESPONSE_WORKImpl,
   SUBMISSION_BOUNDS as SUBMISSION_BOUNDSImpl,
   SUBMISSION_BYTES_MAX as SUBMISSION_BYTES_MAXImpl,
+  sendToDocket as sendToDocketImpl,
+  setClaimAside as setClaimAsideImpl,
+  setResponseAside as setResponseAsideImpl,
+  standingOf as standingOfImpl,
+  subjectsOf as subjectsOfImpl,
+  suggestResponse as suggestResponseImpl,
+  takeUpResponse as takeUpResponseImpl,
 } from "./src/declare.ts";
-import { later } from "./src/later.ts";
+import { docketInboxExpungedUnderHold as docketInboxExpungedUnderHoldImpl } from "./src/expunging.ts";
+import { DOCKET_ITEMS as DOCKET_ITEMSImpl } from "./src/items.ts";
 import { DOCKET_INBOX_READINGS as DOCKET_INBOX_READINGSImpl } from "./src/readings.ts";
+import { startDocketInbox as startDocketInboxImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -161,8 +180,9 @@ export type DocketInbox = Branded<object, "DocketInbox">;
 /** What the package is given at startup: its store handle; its holds on ops, the scheduler, work, bound with
  *  `RESPONSE_WORK`, and items, bound with `DOCKET_ITEMS`; the handles of the inbox, of capture and withholding, by
  *  which it knows a document held and one expunged, of the published editions, of the public docket, for the standing
- *  given on it, and of the docket; authority's readers of who holds contribute, who owns a project and whether one is
- *  hidden; the kinds of lawful demand; the clock; and randomness. */
+ *  given on it, and of the docket; the record's hold, by which it asks who saw a document since removed; authority's
+ *  readers of who holds contribute, who owns a project and whether one is hidden; the kinds of lawful demand; the
+ *  clock; and randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type DocketInboxStart = {
   readonly store: PackageStore;
@@ -176,6 +196,7 @@ export type DocketInboxStart = {
   readonly publication: Publication;
   readonly publicDocket: PublicDocket;
   readonly docket: Docket;
+  readonly record: RecordHold;
   readonly contribute: ContributeReader;
   readonly owners: ProjectReader;
   readonly hidden: HiddenReader;
@@ -206,7 +227,8 @@ export type RegistrationRefused = "registration_refused";
  *
  *  **Consumer.** `docket-expunged` expunges what was suggested of a document that `intake/withholding` expunged, taken
  *  up or not, on the same ground and by the same member; one that a litigation hold stops it tries again. What a filing
- *  states stays the members' to expunge (`expungeFromDocket` of `slice/docket`). It takes a bounded batch a firing,
+ *  states stays the members' to expunge (`expungeFromDocket` of `slice/docket`). It also ends what
+ *  `expungeFromDocketInbox` began and was stopped in. It takes a bounded batch a firing,
  *  keeps its own position, does its work before it marks it done, may run twice or be stopped at any instant, and wants
  *  no wake with nothing to do. */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
@@ -222,7 +244,7 @@ export const startDocketInbox: (
   DocketInbox,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
-> = later("startDocketInbox");
+> = startDocketInboxImpl;
 
 // ---- who has standing, and what they are told ----
 
@@ -248,7 +270,7 @@ export const subjectsOf: Op<
   { readonly subjects: readonly string[]; readonly told: readonly ResponseTold[] },
   ArgumentsMalformed | CaseUnknown | EditionUnknown,
   "look"
-> = later("subjectsOf");
+> = subjectsOfImpl;
 
 /** Standing the team gave someone: the entry that gave it, by number; to whom, and why; the day; and the entry that
  *  ended it and its day, or `null`. A response that came before it ended, that day included, keeps the rights it gave,
@@ -271,7 +293,7 @@ export const standingOf: Op<
   DocketPageOf<StandingGiven>,
   ArgumentsMalformed | CaseUnknown | PositionMalformed,
   "look"
-> = later("standingOf");
+> = standingOfImpl;
 
 // ---- what somebody outside sends ----
 
@@ -348,7 +370,7 @@ export const docketDoor: Op<
   },
   ArgumentsMalformed | CaseUnknown,
   "look"
-> = later("docketDoor");
+> = docketDoorImpl;
 
 /** Takes a published case and the edition responded to, who the sender says they are, the name their response is to be
  *  listed under, what they hand over, a file or words, which are kept as a plain text file, and a contact or `null`;
@@ -379,7 +401,7 @@ export const sendToDocket: Op<
   | BoundReached
   | FilesUnavailable,
   "authored"
-> = later("sendToDocket");
+> = sendToDocketImpl;
 
 /** No item of the docket's kinds has that id. */
 export type SubmissionUnknown = "submission_unknown";
@@ -429,7 +451,7 @@ export const fileSubmission: Op<
   | NotFiled
   | Exclude<FileItemCode, ItemUnknown | ItemStanding | FileNotWaiting>,
   "authored"
-> = later("fileSubmission");
+> = fileSubmissionImpl;
 
 /** The item claims no standing: any member discards it in the inbox. */
 export type NoClaimMade = "no_claim_made";
@@ -465,7 +487,7 @@ export const setClaimAside: Op<
   | FileThere
   | TextMalformed,
   "authored"
-> = later("setClaimAside");
+> = setClaimAsideImpl;
 
 /** Takes a case, a position (or `null`) and a limit, and answers the claims on it that owners set aside, newest first:
  *  the item, for what, why, `null` once that was expunged, by whom and when. It answers them in a team's copy put back
@@ -483,7 +505,7 @@ export const claimsSetAside: Op<
   }>,
   ArgumentsMalformed | NotASession | CaseUnknown | PositionMalformed,
   "look"
-> = later("claimsSetAside");
+> = claimsSetAsideImpl;
 
 // ---- what the assistant may suggest ----
 
@@ -505,7 +527,7 @@ export type ResponseSuggestion = {
 /** The kind of work by which a member has responses to a case looked for among what the record holds. */
 // canon:3r4djs — How responses are found and placed after publication
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export const RESPONSE_WORK: WorkKind<{ readonly case: string }, ResponseSuggestion> = later("RESPONSE_WORK");
+export const RESPONSE_WORK: WorkKind<{ readonly case: string }, ResponseSuggestion> = RESPONSE_WORKImpl;
 
 /** Takes a case, and asks for responses to it to be looked for: the request goes to the member, who may do it or hand
  *  it to the assistant by starting a run. Rung: reversible. */
@@ -515,7 +537,7 @@ export const askForResponses: Op<
   { readonly request: string },
   ArgumentsMalformed | NotASession | CapabilityMissing | CaseUnknown | ForeignCode,
   "authored"
-> = later("askForResponses");
+> = askForResponsesImpl;
 
 /** Takes a suggestion and holds it, labeled the machine's where the assistant sent it, until a member acts. Nothing is
  *  filed by it. It is judged as far as it can be before a member states anything (`judgeOutline` of `slice/docket`); by
@@ -535,9 +557,10 @@ export const suggestResponse: Op<
   | NotNamedInCase
   | NoStanding
   | FiledAlready
+  | CopyNotFitting
   | TextMalformed,
   "propose"
-> = later("suggestResponse");
+> = suggestResponseImpl;
 
 /** Takes what `kernel/work` asks of such a read, and answers the suggestions no member has decided on, oldest first.
  *  One whose document the caller may not see is left out. */
@@ -548,7 +571,7 @@ export const openSuggestedResponses: Op<
   readonly OpenProposal<ResponseSuggestion>[],
   ArgumentsMalformed,
   "look"
-> = later("openSuggestedResponses");
+> = openSuggestedResponsesImpl;
 
 /** No open suggestion has that id, or the caller may not see it. */
 export type SuggestionUnknown = "suggestion_unknown";
@@ -569,7 +592,7 @@ export const takeUpResponse: Op<
   Filed,
   ArgumentsMalformed | NotASession | CapabilityMissing | SuggestionUnknown | SuggestionOther | NotFiled,
   "authored"
-> = later("takeUpResponse");
+> = takeUpResponseImpl;
 
 /** Takes a suggestion and why, or `null`, and sets it aside for good. Rung: terminal. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -578,7 +601,7 @@ export const setResponseAside: Op<
   ProposalSetAside,
   ArgumentsMalformed | NotASession | CapabilityMissing | SuggestionUnknown | TextMalformed,
   "authored"
-> = later("setResponseAside");
+> = setResponseAsideImpl;
 
 // ---- what members are told ----
 
@@ -594,7 +617,7 @@ export type SubmissionWaitsCode = "claimed_response_waits" | "submission_waits";
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
-export const DOCKET_ITEMS: readonly [ItemKind<SubmissionWaitsCode>] = later("DOCKET_ITEMS");
+export const DOCKET_ITEMS: readonly [ItemKind<SubmissionWaitsCode>] = DOCKET_ITEMSImpl;
 
 // ---- removing what may not be held ----
 
@@ -611,7 +634,10 @@ export type DocketInboxPlace =
  *  stood. A suggestion that was taken up goes with the words of its filing (`expungeFromDocket` of `slice/docket`), and
  *  by itself here. Why a claim was set aside goes though its item is locked, expunged or not held here
  *  (`claimsSetAside`), and `nothing_there` is said of one only where no such reason is held. Under a litigation hold
- *  the confidential ground waits, and the other three go on. Admitted to a session of a member who holds contribute and
+ *  the confidential ground waits, and the other three go on. All that is named is judged before anything goes. What is
+ *  of several documents, or a claim beside a suggestion, then goes one after another, since a hold is asked of each
+ *  alone: once the first is gone the act stands, and what a stop, or a hold placed since, left of it goes later, on
+ *  the same ground and in the same name, by the consumer. Admitted to a session of a member who holds contribute and
  *  may see what is named. It asks for the member's password. Rung: terminal, and never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
@@ -637,7 +663,7 @@ export const expungeFromDocketInbox: Op<
   | HoldUnknown
   | TextMalformed,
   "authored"
-> = later("expungeFromDocketInbox");
+> = expungeFromDocketInboxImpl;
 
 // ---- for the packages above ----
 
@@ -666,4 +692,4 @@ export const docketInboxExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: DocketInboxPosition | null;
-} = later("docketInboxExpungedUnderHold");
+} = docketInboxExpungedUnderHoldImpl;
