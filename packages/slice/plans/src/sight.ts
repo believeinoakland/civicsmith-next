@@ -1,7 +1,7 @@
 // Who sees a plan and acts on it, and what of the things it names a call sees. Every way in, an op, an item, a reader or
 // a slot, comes through `doorOf`, and whatever is shown of another package's is asked of the door's `Eyes`.
 import type { CapabilityMissing, NotASession, PositionCode } from "@civicsmith/kernel-authority";
-import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type ActionHeld, actionOf, type EntryShown, entryOf } from "@civicsmith/slice-action";
@@ -9,7 +9,7 @@ import { type DeterminationHeld, determinationOf, type NormShown } from "@civics
 import { escalationsOf } from "@civicsmith/slice-escalation";
 import { type Question, questionOf } from "@civicsmith/slice-inquiry";
 import { gate, tellsOfSource } from "@civicsmith/slice-project-stances";
-import { type ObligationId, type OccurrenceKey, stateKnownOn } from "@civicsmith/substrate-obligations";
+import { changeSeen, type Transition } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import { type ActHeld, type MarkHeld, type MatterHeld, type Named, type PlanRows, rowsOf } from "./rows.ts";
 import { State } from "./state.ts";
@@ -138,7 +138,11 @@ export class Eyes {
     if (kind === "reply") return this.entry(id) !== null;
     if (kind === "action") return this.action(id) !== null;
     if (kind === "escalation") return this.#seesEscalation(id, rows);
-    if (kind === "change") return this.#seesChange(id);
+    if (kind === "change") {
+      const [obligation, occurrence, state, asOf] = JSON.parse(id);
+      const change = { obligation, occurrence, state, asOf } as Transition;
+      return changeSeen(this.state.given.obligations, this.ctx, change);
+    }
     return this.seesHeld(id);
   }
   /** Whether the call sees an escalation of a matter of the plan's, one taken off since too. */
@@ -152,19 +156,6 @@ export class Eyes {
           escalationsOf(escalations, this.ctx, about.determination as Id<string>),
         ).some(({ escalation }) => escalation === id),
     );
-  }
-  /** Whether the call sees a change of an occurrence's state: what was last known of it on that day reads to it as to the
-   *  whole record. */
-  #seesChange(id: string): boolean {
-    const [obligation, occurrence, at] = JSON.parse(id) as [ObligationId, OccurrenceKey, Instant];
-    const { obligations, whole } = this.state.given;
-    const day = this.state.today(at);
-    if (day === null) return false;
-    const [seen, held] = [this.ctx, whole()].map((ctx) => {
-      const known = stateKnownOn(obligations, ctx, obligation, occurrence, day);
-      return known.ok ? known.value : null;
-    });
-    return seen != null && seen.at === held?.at && seen.state === held.state;
   }
   /** Whether the call sees a cure, by the determination that shows it. */
   seesCure(id: string): boolean {

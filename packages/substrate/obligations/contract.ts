@@ -113,6 +113,7 @@ import { obligationsExpungedUnderHold as obligationsExpungedUnderHoldImpl } from
 import { obligationsChangedAfter as obligationsChangedAfterImpl } from "./src/feed.ts";
 import {
   bindingReader as bindingReaderImpl,
+  changeSeen as changeSeenImpl,
   commitmentsReader as commitmentsReaderImpl,
   everyDutyMet as everyDutyMetImpl,
   heldUses as heldUsesImpl,
@@ -997,6 +998,18 @@ export const stateKnownOn: (
   occurrence: OccurrenceKey,
   day: string,
 ) => Outcome<Transition | null, DateMalformed | ObligationUnknown | OccurrenceUnknown> = stateKnownOnImpl;
+
+/** Takes the handle, the call's context and one recorded change, by its obligation, its occurrence, the state it came to
+ *  and the instant that was derived as of, and answers whether the call may see it, by all it rests on as `transitionsOf`
+ *  says. One never recorded, or gone since, answers as one the call may not see. It answers at once, whatever the call's
+ *  class. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const changeSeen: (
+  obligations: Obligations,
+  ctx: CallContext,
+  change: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
+) => boolean = changeSeenImpl;
 
 /** A position in the feed of overdue occurrences: what the last change read says of itself, telling nothing of how many
  *  were recorded before it. Made only by `overdueNoticed`. */

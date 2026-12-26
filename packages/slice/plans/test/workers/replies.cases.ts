@@ -6,9 +6,11 @@ import { sql } from "@civicsmith/kernel-store";
 import type { ActionId } from "@civicsmith/slice-action";
 import { courseOf, stateClock } from "@civicsmith/slice-action-dates";
 import { declareObligation, matchOccurrence, occurrencesOf } from "@civicsmith/substrate-obligations";
-import { attest, chooseGoverning, holdEvent } from "@civicsmith/substrate-time";
+import { askForDate, attest, chooseGoverning, holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, DUES, TIPS, type Who, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { opened as asked } from "@civicsmith/world/slice-inquiry";
 import {
   judgeCheckpoint,
@@ -310,6 +312,40 @@ export const Cases = casesObject({
       const reply = await replied(w, action);
       assert.deepEqual(await marks(w, plan.plan), [["phase_opened", "no_answer", reply]]);
       assert.deepEqual(await marks(w, plan.plan, "cy"), []);
+    },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a phase that a duty opened is told as opened to who sees that change, though another of the same day is kept from them":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await deeds.breach(w);
+      const question = await asked(w, "Was the pier leased twice?");
+      const { plan } = await opens(w, { project: null, about: [breachOf(one), { question, infraction: false }] });
+      const obligation = await deeds.duty(w, one.office, "2027-01-02", "2027-01-10");
+      const owed = (of: "overdue" | "met_late") =>
+        ({ starts: { on: "occurrence", obligation, occurrence: null, state: of } }) as const;
+      await lays(w, plan.plan, [phase("no_answer", owed("overdue")), phase("late", owed("met_late"))]);
+      const action = await deeds.started(w, one, { project: null });
+      w.clock.advance(25 * DAY);
+      await w.settle();
+      const window = { obligation, asOf: "2027-01-02T20:00:00Z", from: null, to: null };
+      const occurrence = (await w.done("ann", occurrencesOf, window)).occurrences[0]?.key ?? assert.fail("none");
+      const { document } = await bring(w, "They answered on 11 January.", { limitedTo: [TIPS] });
+      const passage = { document, extent: paragraph(0) };
+      const read = { passage, kind: "received", value: on("2027-01-11"), method: "as printed" };
+      const fact = await w.done("ann", askForDate, read);
+      const event = await w.done("ann", holdEvent, {
+        ...{ kind: "discretion", status: "scheduled", where: null, concerns: [one.office], within: null },
+        attestation: { datedFact: fact.id, passage: null },
+      } as never);
+      await w.done("ann", matchOccurrence, {
+        ...{ obligation, occurrence, reason: "They answered.", event: event.id, exception: null, payment: null },
+      } as never);
+      await w.settle();
+      const reply = await replied(w, action);
+      const [overdue, late] = ["no_answer", "late"].map((key) => ["phase_opened", key, reply]);
+      assert.deepEqual(await marks(w, plan.plan), [overdue, late]);
+      assert.deepEqual(await marks(w, plan.plan, "cy"), [overdue]);
     },
 
   // canon:xenz0n — One date gives one reminder

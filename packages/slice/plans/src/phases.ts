@@ -3,7 +3,13 @@
 // out from the layouts, the judgments and the decisions held and from what matters and duties read, by the door's sight.
 // What has to be waited for is asked first (`waitFor`), so that an act judges a phase again inside its transaction.
 import { compareInstants, type Instant } from "@civicsmith/kernel-grammar";
-import { type Occurrence, occurrenceAt, occurrencesFor, transitionsFor } from "@civicsmith/substrate-obligations";
+import {
+  type Occurrence,
+  occurrenceAt,
+  occurrencesFor,
+  type Transition,
+  transitionsFor,
+} from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import type { PhaseStood, PhasesOf } from "./answers.ts";
 import { doneFor, firstReached } from "./done.ts";
@@ -54,7 +60,7 @@ type OccurrenceKnown = {
   readonly triggered: string | null;
   readonly due: string | null;
   readonly known: Instant | null;
-  readonly changes: readonly { readonly state: string; readonly at: Instant }[];
+  readonly changes: readonly Pick<Transition, "state" | "at" | "asOf">[];
   readonly state: string | null;
   readonly setBy: readonly Named[];
   readonly which: readonly [obligation: string, occurrence: string];
@@ -236,14 +242,15 @@ const judgedAt = ({ rows }: Door, { judged }: PhaseStood): Instant | null =>
 /** When an occurrence that was then the first came to a state, or why that can't be told. */
 function changedTo({ occurrences, whole }: DutyRead, state: string): Pick<Came, "at" | "by"> {
   const came = occurrences.flatMap((one, n) => {
-    const at = one.changes.find((change) => change.state === state)?.at;
-    if (at === undefined) return [];
+    const its = one.changes.find((change) => change.state === state);
+    if (its === undefined) return [];
+    const { at, asOf } = its;
     // One set running earlier and recorded only later wasn't the first yet.
     const before = occurrences
       .slice(0, n)
       .some((other) => other.known !== null && compareInstants(other.known, at) <= 0);
     // What the change rests on beside, as what met it, those who recorded it say.
-    const change: Named = { kind: "change", id: JSON.stringify([...one.which, at]) };
+    const change: Named = { kind: "change", id: JSON.stringify([...one.which, state, asOf]) };
     return before ? [] : [{ at, by: [...one.setBy, change] }];
   });
   const [first] = came.toSorted((one, other) => compareInstants(one.at, other.at));
