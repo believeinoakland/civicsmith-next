@@ -4,7 +4,7 @@ import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { citeLeg, concludeQuestion, moveVersion, writeVersion } from "@civicsmith/slice-citing";
 import { openQuestion } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
-import { type Cause, reevaluationOf } from "../../contract.ts";
+import { type Cause, recordReevaluation, reevaluationOf } from "../../contract.ts";
 import type { CallerName } from "./callers.ts";
 import type { World } from "./world.ts";
 
@@ -81,4 +81,10 @@ export function one<K extends Cause["why"]>(causes: readonly Cause[], why: K): C
   const found = causes.filter((cause) => cause.why === why);
   assert.equal(found.length, 1, `one cause ${why} among ${JSON.stringify(causes)}`);
   return found[0] as Cause & { readonly why: K };
+}
+/** A member looks again at everything they are told of a question, and notes what they found. */
+export async function looksAgain(w: World, question: string, words: string, who: CallerName = "ann") {
+  const { causes } = await told(w, question, who);
+  const note = { words, drafted: null };
+  return w.done(who, recordReevaluation, { question, causes: causes.map(({ cause }) => cause), note });
 }

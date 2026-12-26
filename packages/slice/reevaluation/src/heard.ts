@@ -17,7 +17,7 @@ const numbered = (state: State, feed: Feed): never => {
   return (held === null ? null : Number(held)) as never;
 };
 /** Everything a feed has told since the consumer last read it. */
-function since<T>(
+export function since<T>(
   state: State,
   feed: Feed,
   page: (after: never) => { readonly items: readonly T[]; readonly next: unknown },
@@ -67,11 +67,17 @@ export function contestsOf(state: State, of: string, edition: number): readonly 
 }
 
 /** Folds one thing import told into what is held. */
-export function hearImport(tx: Transaction, { edition, at }: ImportChange): void {
+export function hearImport(tx: Transaction, { edition, at, happened }: ImportChange): void {
+  const flags = happened === "flagged" ? 1 : happened === "flag_cleared" ? -1 : 0;
   runIn(
     tx,
-    sql`INSERT INTO ${EDITION} (edition, imported, number) VALUES (${edition}, ${at.imported}, ${at.edition}) ON CONFLICT (edition) DO NOTHING`,
+    sql`INSERT INTO ${EDITION} (edition, imported, number, flags) VALUES (${edition}, ${at.imported}, ${at.edition}, ${Math.max(flags, 0)}) ON CONFLICT (edition) DO UPDATE SET flags = max(flags + ${flags}, 0)`,
   );
+}
+/** Whether a flag is open on an imported edition, for the consumer, which import lets read none. No call is told it. */
+export function isFlagged(state: State, edition: string): boolean {
+  const [row] = state.rows(sql`SELECT flags FROM ${EDITION} WHERE edition = ${edition}`);
+  return Number(row?.flags ?? 0) > 0;
 }
 /** The case and number of an imported edition a leg names, `null` where import has told of nothing done to it. */
 export function editionNamed(state: State, edition: string): ImportChange["at"] | null {
