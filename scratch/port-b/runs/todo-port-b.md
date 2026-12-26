@@ -24,3 +24,10 @@
 - 877 landed
 - unit S (Arch): n41ymbjzx, small-s, claude/sm-22-s, lands after Port 22's claude/sm-22-k (substrate/norms) and after g2; tell Arch
 - unit T (Arch): nr107z9pb found/jurisdictions contactFinder, small-t, claude/sm-22-t, last in order. q3d2dba66 is put to Bob by Arch
+- 876 mended c55b0864e (not pushed); third read by ade2248...; then body.md, push, auto-merge, merged.sh 876 nf4ymd91k,nqc19yxcy
+- 876: third read: faults in the lost-entries part; it comes OUT of the branch and becomes its own unit (U, notice to come, slice/docket-signing docketOwes). Then land.
+- g2: 39ee79bab, third read by aaa86... judging corners (event_moved, hidden override, notes out of search until unit S's norms item). Then body.md known faults line, push, PR, merged.sh
+- 876 on its way in; merged.sh. New unit U: nrbh5qnw7 (docket-signing, lost entries): script to write once 876 is in
+- g2: last mend (event_moved; notes back as on main, flaw n21zcw8gs to be mended after S by its norms item: assign to S's follow-up). Then I read the diff, push, PR. S must NOT wait for g2 if g2 is late (it only shares the tools/world file).
+- 876 landed (E+N). Offered Arch: U nrbh5qnw7 (slice/docket-signing), V n21zcw8gs (slice/determinations, after S)
+- Arch assigned both: V n21zcw8gs right after S; U nrbh5qnw7 (small-u, claude/sm-22-u) started 15:48. Max 5 workers.

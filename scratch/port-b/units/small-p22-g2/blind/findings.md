@@ -75,3 +75,16 @@ S2. src/norms.ts `normTold` - an outsider's answer changes when something hidden
 
 - `readContent` of slice/content: a flaw. Shown by a run; notice raised on it.
 - A piece of a kept text in a determination that doesn't name that standard: seen as said (run: shownBy tells document and address). No flaw of slice/determinations: its contract keeps only the text of norms the record names, 5cajqx speaks of the text's words, none are answered here, and nothing tells that the piece is a standard's. What makes it lead to words is `readContent`. No notice.
+
+# Third read: 39ee79bab
+
+S1 and S2 are met. One temporary case was run, and removed.
+
+(a) `event_moved` - a FAULT; origin/main has it too, by the same line (src/stirred.ts, `same(seen, now)`; main read, not run).
+  Input: an event with two attestations: a paper saying 5 June, which governs, limited to DUES; and a testimony saying 3 June. ann determines. Then ann has the testimony govern.
+  bo (not in DUES) reads 3 June before and after. After: bo's `stirred` is [event_moved, flagged], as ann's; before it was []. So bo learns that another day stood, out of a paper hidden from them (8vc2p7; the contract: "told only where the call sees the thing that moved"). `flagged` tells the same, since the flag's source is the event, which bo sees.
+  No item is lacking: `limitedTo` and `seenOrGone` of substrate/time are made for a package that keeps what a reader was told. Keep with the event's pin the attestation that governed and who could see it then, and tell `event_moved`, and `flagged` by that event, only to a call that could. The same for who took part. So no notice: it is to be mended here.
+
+(b) a hidden override masking a kept one - NO fault, here or on main; it can't come about. Only a layer whose kind the overriding norm is may write an override (`writeOverride`), and only substrate/policies does, of a policy by a policy (src/acts.ts refuses another target: `not_a_policy`). Policies register `textKeptInTeam: null`; the one kind with a kept text is `standard`. So no kept text overrides anything. `isOverridden` in `restsOnKept` is then never true in what is shipped: harmless.
+
+(c) notes on rows against any standard - a FAULT, made by this branch; on main those notes are found (and the assistant is given those on kept texts, which this branch rightly stops). By reading; the world has no free standard. Remedy agreed: the item of claude/sm-22-s. Notice raised on DETERMINATIONS_TEAM_TEXTS. BUILDERS 6 lets a notice stand in for a mend only for a flaw found on main, and this one isn't on main yet, so by that rule the branch takes the item before it lands.
