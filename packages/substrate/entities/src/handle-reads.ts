@@ -21,13 +21,15 @@ import type {
   ResolutionFeedPosition,
   SchemeIdentifier,
 } from "../contract.ts";
+import { statedIn } from "./identifiers.ts";
+import { keptIn, resolutionsApart } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { mentionsIn, strongestAfter } from "./reads.ts";
 import { entitiesByFolds, entitiesOf, entityIdOf, heldEntity } from "./registry.ts";
 import { reachOf } from "./relations.ts";
 import { referenceKey } from "./shapes.ts";
 import { EntitiesState, text } from "./state.ts";
-import { CHANGE, ENTITY, IDENTIFIER, NAMED, RELATION, RESOLUTION } from "./tables.ts";
+import { CHANGE, ENTITY, GONE, IDENTIFIER, NAMED, RELATION, RESOLUTION } from "./tables.ts";
 
 type SpaceAndValue = Pick<SchemeIdentifier, "space" | "value">;
 
@@ -55,20 +57,40 @@ export function identifiersHeld(entities: Entities, id: unknown): readonly Space
   if (entity === null) return null;
   return state
     .rows(
-      sql`SELECT space, normal FROM ${IDENTIFIER} WHERE entity = ${entity} AND withdrawn_at IS NULL GROUP BY space, normal ORDER BY MIN(seq)`,
+      sql`SELECT space, normal FROM ${IDENTIFIER} WHERE entity = ${entity} AND withdrawn_at IS NULL AND (document IS NULL OR document NOT IN (SELECT document FROM ${GONE})) GROUP BY space, normal ORDER BY MIN(seq)`,
     )
     .map(({ space, normal }) => ({ space: text(space) as SchemeIdentifier["space"], value: text(normal) }));
 }
 
+export function identifierStatedIn(
+  entities: Entities,
+  id: unknown,
+  identifier: SpaceAndValue,
+): readonly (DocumentId | null)[] {
+  const state = EntitiesState.of(entities);
+  const entity = heldEntity(state, id);
+  return entity === null ? [] : statedIn(state, entity, identifier);
+}
+
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function entitySeen(entities: Entities, ctx: CallContext, id: unknown): boolean {
   const state = EntitiesState.of(entities);
   const entity = heldEntity(state, id);
   if (entity === null) return false;
   const behind = state.rows(
-    sql`SELECT document FROM ${RESOLUTION} WHERE entity = ${entity} UNION SELECT json_extract(basis, '$.document') FROM ${IDENTIFIER} WHERE entity = ${entity} AND basis IS NOT NULL UNION SELECT json_extract(cites, '$.document') FROM ${RELATION} WHERE (from_entity = ${entity} OR to_entity = ${entity}) AND cites IS NOT NULL`,
+    sql`SELECT document, max(stated) AS stated FROM (SELECT DISTINCT document, 0 AS stated FROM ${RESOLUTION} WHERE entity = ${entity} UNION ALL SELECT json_extract(basis, '$.document'), 1 FROM ${IDENTIFIER} WHERE entity = ${entity} AND basis IS NOT NULL UNION ALL SELECT json_extract(cites, '$.document'), 1 FROM ${RELATION} WHERE (from_entity = ${entity} OR to_entity = ${entity}) AND cites IS NOT NULL) GROUP BY document`,
   );
-  if (behind.some(({ document }) => state.sees(ctx, text(document) as DocumentId))) return true;
+  const keptOf = keptIn(state, ctx);
+  /** Whether a document that the call sees is one the entity could have come from, by what isn't kept from the call. */
+  const isTold = (document: DocumentId, stated: unknown): boolean => {
+    if (!state.sees(ctx, document)) return false;
+    // A passage that a member cites is what the member states, wherever it lies.
+    if (stated === 1) return true;
+    const isKept = keptOf(document);
+    return isKept === null || resolutionsApart(state, isKept, document, entity).given.length > 0;
+  };
+  if (behind.some(({ document, stated }) => isTold(text(document) as DocumentId, stated))) return true;
   return behind.length === 0 && state.rows(sql`SELECT 1 AS held FROM ${NAMED} WHERE entity = ${entity}`).length === 0;
 }
 

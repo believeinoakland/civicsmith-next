@@ -403,6 +403,7 @@ export async function world(state: DurableObjectState): Promise<World> {
       money,
       jurisdiction: () => current,
       cover: () => null,
+      randomness,
       clock,
     }),
   );

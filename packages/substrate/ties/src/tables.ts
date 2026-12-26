@@ -1,7 +1,9 @@
 // Ties' tables in the meaning scope, under no project. A withdrawal is written beside what it withdraws, never in its
 // place. A connection joins two ends and so names no one bundle: a single document's purge leaves its rows, which no
 // read answers once the record no longer holds that document; a whole-store purge clears them. A placement names the
-// document its target lies in, so that document's purge takes it.
+// document its target lies in, so that document's purge takes it. What any row holds of a document's words, or where they
+// stood, is taken out once that is expunged (`src/expunged.ts`), and a column that comes to hold any joins there.
+import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -158,7 +160,7 @@ export const DERIVATION = table(
  *  it, of what class and for which run (`null` for none); the documents it considered (as JSON), strongest first; the
  *  pairs and the bound; whether the bound or a document not in use cut it; the strongest connection found with its two
  *  ends (as JSON, `null` where it found none); and when. It names documents and no text of theirs, so a document's
- *  purge leaves it. */
+ *  purge leaves it; once a document at an end of the strongest is expunged, the row stands without that. */
 // canon:arfq6z — What each level's looks record
 export const DERIVATION_MADE = table(
   "derivation_made",
@@ -210,6 +212,10 @@ export const LAST_POSITION = table(
   "exempt",
 );
 
+/** How far the record's feed was read, and each document something is held of that was expunged. */
+export const EXPUNGED = declareExpungedTables();
+export const GONE = EXPUNGED.gone;
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CONNECTION,
   CHOICE,
@@ -223,4 +229,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   AWAITING_USE,
   FEED,
   LAST_POSITION,
+  EXPUNGED.read,
+  GONE,
 ]);

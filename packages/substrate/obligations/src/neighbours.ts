@@ -36,10 +36,15 @@ const USED_IN = "obligations/used-in/1: a member's link of the event to the powe
 /** A grade a member's act earns: their testimony. */
 const testimony = (by: string): Grade => ({ scale: "testimony", letter: "D", author: by as Actor });
 
-/** What an obligation's adoption cites: the norm or clause's contract it rests on and the documents of its passages. */
+/** What an obligation's adoption cites: the norm or clause's contract it rests on and the documents of its passages that
+ *  are held still. */
 function cites(held: Held): readonly Id<string>[] {
   const fields = fieldsOf(held);
-  const out = new Set<string>(namedIn(fields).passages.map((one) => one.document));
+  const out = new Set<string>(
+    namedIn(fields)
+      .passages.map((one) => one.document)
+      .filter((one) => !held.gone.has(one)),
+  );
   if (fields.source.kind === "norm" || fields.source.kind === "court") out.add(fields.source.norm);
   if (fields.source.kind === "clause") out.add(fields.source.contract);
   return [...out] as Id<string>[];

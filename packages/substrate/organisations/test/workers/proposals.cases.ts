@@ -52,7 +52,7 @@ export const Cases = casesObject({
     };
     const holds = value(await propose(2, { line: lineProposal })).proposal;
     const matching = await propose(3, {
-      match: { a: pat, candidate: { person: kim, fields: [], earns: { scale: "connection", letter: "C" } } },
+      match: { a: pat, candidate: { person: kim, fields: ["names"], earns: { scale: "connection", letter: "C" } } },
     });
     refusedWith(await propose(4, { person: { label: "Jo", passage: onPage(hidden) } }, w.ctx.bo), "passage_unknown");
     refusedWith(await propose(5, { line: { ...lineProposal, to: "ENT-2026-9999" } }), "entity_refused");
@@ -66,7 +66,8 @@ export const Cases = casesObject({
     for (const odd of [
       { probability: 0.93 },
       { fields: "anything" },
-      { fields: [{ field: "name", here: "Pat" }] },
+      { fields: [{ field: "dates", here: "birth 1970-01-02", there: "" }] },
+      { fields: ["birth 1970-01-02"] },
       { earns: 1 },
     ])
       refusedWith(

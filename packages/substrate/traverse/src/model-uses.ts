@@ -8,7 +8,7 @@ const { either, flag, list, orNull, record, text, whole } = shapes;
 export const modelUses: Readonly<Record<string, ModelUse>> = {
   explore: {
     purpose:
-      "Follow connections outward from one thing in the record, or find the paths between two, as of a moment. Each hop is cited and graded.",
+      "Follow connections outward from one thing in the record, or find the paths between two, as of a moment. Each hop is cited and graded. References in a text that only members may read were not counted, whether or not there are any.",
     args: record("The walk.", {
       from: text("The id it starts from."),
       to: orNull(text("The id it must reach; null for everything within the depth.")),

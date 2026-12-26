@@ -58,7 +58,7 @@ import type {
 import type { SearchLevel } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
-import type { RestingReader } from "@civicsmith/kernel-passages";
+import type { despiteHold, RestingReader } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -120,6 +120,7 @@ import {
   summable as summableImpl,
   switchDetector as switchDetectorImpl,
 } from "./src/declare.ts";
+import { moneySumsExpungedUnderHold as moneySumsExpungedUnderHoldImpl } from "./src/expunged.ts";
 import {
   contractMoneyReader as contractMoneyReaderImpl,
   detectorNoticedBy as detectorNoticedByImpl,
@@ -166,7 +167,8 @@ export type MoneySumsStart = {
 
 /** Takes what this package is given; registers the consumer `money-detectors` with `kernel/scheduler`, which runs the
  *  switched-on detectors within its budget and holds their results, idempotently, once a detector was defined or what
- *  money holds has moved since the last run (`moneyMoved`); provides every op below; and returns the handle, or
+ *  money holds has moved since the last run (`moneyMoved`), and `money-sums-expunged`, which takes out of each parameter
+ *  what was read of a document once that is expunged, its value and the passage; provides every op below; and returns the handle, or
  *  refuses. Called once, at startup, after `startMoney`. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const startMoneySums: (
@@ -176,6 +178,18 @@ export const startMoneySums: (
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly kernel?: string; readonly kernelCode?: string }
 > = startMoneySumsImpl;
+
+/** A position in what `moneySumsExpungedUnderHold` tells. */
+export type MoneySumsUnderHold = Branded<number, "MoneySumsUnderHold">;
+
+/** The detectors' versions whose parameters so lost a passage though a hold stood, for the package that keeps the holds:
+ *  `despiteHold` of `kernel/passages`. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const moneySumsExpungedUnderHold: (
+  sums: MoneySums,
+  after: MoneySumsUnderHold | null,
+  limit: number,
+) => ReturnType<typeof despiteHold<MoneySumsUnderHold>> = moneySumsExpungedUnderHoldImpl;
 
 // ---- the slot this package declares ----
 
@@ -494,13 +508,19 @@ export type Noticed = {
 };
 
 /** A threshold or share a check reads: its value and its citation, a held norm's passage or the member's own word; or
- *  `null` where the call may not see the document cited. */
+ *  `null` where the call may not see the document cited. Once that document is expunged the value is `null`, and the cites
+ *  `sourceGone` to a call that could see it: it states nothing then, nor does an earlier one in its place, and what reads
+ *  it is undetermined, `no_threshold_stated`, until a member states it again from another source. */
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 export type CheckParameter = {
   readonly check: string;
   readonly name: string;
-  readonly value: AsJson<Figure>;
-  readonly cites: { readonly passage: HeldPassage } | { readonly memberWord: string } | null;
+  readonly value: AsJson<Figure> | null;
+  readonly cites:
+    | { readonly passage: HeldPassage }
+    | { readonly memberWord: string }
+    | { readonly sourceGone: true }
+    | null;
   readonly contract: EntityId | null;
   readonly by: Actor;
   readonly at: Instant;
@@ -556,7 +576,8 @@ export type AmountCheckUndetermined =
 /** An amount check's answer, with what was chosen for its sums, the facts that these counted, each side's that was
  *  summed, and those they left out: noticed, nothing noticed, or undetermined with why (no threshold stated among
  *  them), all that its sums wait for, and, where a side's facts could be added over a longer period, the shortest that
- *  holds both sides' facts whole, or where none does, the shortest that serves every such side. */
+ *  holds both sides' facts whole, or where none does, the shortest that serves every such side. `shareSourceGone` is
+ *  there only where the share it is measured against reads `sourceGone` (`CheckParameter`), beside `no_threshold_stated`. */
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
@@ -565,6 +586,7 @@ export type AmountCheck = {
   readonly chosen: SumChosen;
   readonly counted: readonly MoneyFactId[];
   readonly leftOut: readonly LeftOut[];
+  readonly shareSourceGone?: true;
 } & (
   | { readonly noticed: Noticed }
   | { readonly noticed: null }

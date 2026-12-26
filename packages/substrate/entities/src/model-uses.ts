@@ -52,15 +52,18 @@ export const modelUses = (kinds: readonly string[]): Readonly<Record<string, Mod
     }),
   },
   resolutions_for: {
-    purpose: "Read who or what each reference in a document was resolved to, and the references left unresolved.",
+    purpose:
+      "Read who or what each reference in a document was resolved to, and the references left unresolved. Where `membersOnly` is given, others were left out, being of a text that only members may read.",
     args: record("The document.", { document: text("The document's id.") }),
   },
   documents_naming: {
-    purpose: "List the documents that name an entity by one of its aliases, resolved to it or not.",
+    purpose:
+      "List the documents that name an entity by one of its aliases, resolved to it or not. `membersOnly` says that references in a text that only members may read were not counted, whether or not there are any.",
     args: documentsOf,
   },
   documents_concerning: {
-    purpose: "List the documents that concern an entity, each with its strongest resolution, strongest first.",
+    purpose:
+      "List the documents that concern an entity, each with its strongest resolution, strongest first. `membersOnly` says that references in a text that only members may read were not counted, whether or not there are any.",
     args: documentsOf,
   },
   relations_of: { purpose: "Read the relations members declared between an entity and others.", args: oneEntity },

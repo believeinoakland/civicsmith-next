@@ -254,10 +254,11 @@ export const Cases = casesObject({
   "a table declared before what was left out was told is kept, and doesn't say": async (s) => {
     const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
     const store = value(openStore(s.storage, value(parseStoreName("ellery-team")), { now: () => 0 }, randomness));
-    // Every table as its first step made it.
-    const tables = DATASETS_PACKAGE.tables.map((one) =>
-      value(declareStored({ ...one, migrations: one.migrations.slice(0, 1) } as never)),
-    );
+    // Every table as its first step made it, its key of the columns it then had.
+    const tables = DATASETS_PACKAGE.tables.map((one) => {
+      const key = one.name === "table_row" ? ["data_table", "seq"] : one.key;
+      return value(declareStored({ ...one, key, migrations: one.migrations.slice(0, 1) } as never));
+    });
     value(bindPackage(store, { ...DATASETS_PACKAGE, tables }));
     const { sql } = s.storage;
     const name = String(

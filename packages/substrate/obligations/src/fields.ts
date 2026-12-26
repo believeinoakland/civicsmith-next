@@ -168,6 +168,17 @@ function judgeHeld(
   return null;
 }
 
+/** What the fields rest on asked again as they are written, after the waits of the act that judged them: the code of the
+ *  first that is held or seen no more, `null` where all stand. A document expunged meanwhile would else be cited by a row
+ *  that nothing asks of again. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export function judgeStanding(state: ObligationsState, ctx: CallContext, fields: ObligationFields): FieldCode | null {
+  const held = judgeHeld(state, ctx, fields);
+  if (held !== null) return held;
+  for (const fact of fields.performance.moneyFacts) if (!factOf(state.money, ctx, fact).ok) return "fact_unknown";
+  return fields.matter === null ? null : judgeMatter(state, ctx, fields.matter);
+}
+
 /** Judges a proposal's fields: their shape, and what they rest on, as the call may see it, with the kind of the norm
  *  still proposed where that is their source. Everything else a declaration checks is judged when a member takes the
  *  proposal up. */
