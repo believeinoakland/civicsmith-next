@@ -170,7 +170,7 @@ export type ThemeLeg = "theme_leg";
  *  `kernel/passages`: the document's derived connections and placements, and the passages, mentions and values that any
  *  other row holds of it, which stays and is seen by nobody; and so, of a document that stays while its file gives way
  *  to a copy, what was read up to then, while what is read in the copy is held anew). From the moment the document is
- *  deleted, or its file gives way, no read here answers or counts any of that, a member's choice of a mention neither,
+ *  expunged, or its file gives way, no read here answers or counts any of that, a member's choice of a mention neither,
  *  though a hold may keep it here a while; what a member asserted on their word alone stands. It provides
  *  every op below; and returns the handle, or refuses. Its work hold is the one the composition root bound with
  *  `THEME_PLACEMENT_WORK`. Called once, at startup. */

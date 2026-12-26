@@ -26,7 +26,8 @@ const table = (
 /** Every identity claim, in the order made (`seq`; its id is opaque): its two records, kind, basis and grade (as JSON),
  *  note, derived validity (as JSON), the documents it cites and the lines it rests on (as JSON), who made it and when,
  *  its withdrawal, and, for one that rests on an identifier, what stated that of each record that held it (as JSON, by
- *  the record's id: each document it was read from, `null` for a member's word). */
+ *  the record's id: each document it was read from, `null` for a member's word), and when that was last worked out anew
+ *  (`stated_at`), `null` while it is as when the claim was made. */
 // canon:fr0bs2 — Identity claim
 // canon:dk21v7 — Identity claims link records and never merge them
 export const IDENTITY_CLAIM = table(
@@ -42,6 +43,7 @@ export const IDENTITY_CLAIM = table(
       sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`,
     ],
     (t) => [sql`ALTER TABLE ${t} ADD COLUMN stated_in TEXT`],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN stated_at TEXT`],
   ),
 );
 
@@ -176,7 +178,8 @@ export const PERSON_REMOVED_DOCUMENT = removedDocuments("person_removed_document
 export const CONTACT_REMOVED = removedTable("contact_removed", "never");
 export const CONTACT_REMOVED_DOCUMENT = removedDocuments("contact_removed_document", "never");
 
-/** How far the record's feed was read, and each document something is held of that was expunged. */
+/** How far the record's feed was read, each document something is held of that was expunged, and each file likewise that
+ *  gave way while its document stays. */
 export const EXPUNGED = declareExpungedTables();
 export const GONE = EXPUNGED.gone;
 
@@ -193,4 +196,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CONTACT_REMOVED_DOCUMENT,
   EXPUNGED.read,
   GONE,
+  EXPUNGED.gaveWay,
+  EXPUNGED.notes,
 ]);

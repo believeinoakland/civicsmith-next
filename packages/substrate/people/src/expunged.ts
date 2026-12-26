@@ -1,21 +1,29 @@
-// What people does once a document is expunged, by the consumer that `kernel/passages` makes (`whenExpunged`). A person
-// fact read from it goes as one that a member expunges, and whoever might have seen it is told so. An identity claim that
-// cites it, or whose identifier it alone stated of one of the two records, stays between them, without what it said and
-// with the id of the document, by which it is seen by nobody. All of it goes by the hold's answer for the whole store, as
-// what a member expunges here does. A claim that only a line read from it corroborated says nothing of it, and
-// organisations tells that the line is seen by nobody (`lineSeenBy`).
-import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
-import { type ExpungedDocument, whenExpunged } from "@civicsmith/kernel-passages";
+// What people does once a document is expunged, or stays while its file gives way, by the consumer that `kernel/passages`
+// makes (`whenExpunged`). A person fact read from it goes as one that a member expunges, and whoever might have seen it is
+// told so. An identity claim that cites it, or whose identifier it alone stated of one of the two records, stays between
+// them, without what it said and with the id of the document, by which it is seen by nobody. All of it goes by the hold's
+// answer for the whole store, as what a member expunges here does. A claim that only a line read from it corroborated
+// says nothing of it, and organisations tells that the line is seen by nobody (`lineSeenBy`). Of a file, that goes which
+// was read up to when it gave way, hidden since then by the reads themselves (`standing` of `PeopleState`), and nothing is
+// kept that tells by which act; what was read in the copy stays.
+import { canonicalJson, type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import {
+  type DocumentWent,
+  type ExpungedDocument,
+  type FileWent,
+  readBefore,
+  whenExpunged,
+} from "@civicsmith/kernel-passages";
 import { type ConsumerSpec, parsePhase, registerConsumer, type SchedulerHold } from "@civicsmith/kernel-scheduler";
 import { expunge, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { People } from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
-import { claimRests, statedNow, statedStill } from "./identity.ts";
+import { claimRests, isStated, statedStill } from "./identity.ts";
 import { must } from "./outcome.ts";
 import { KEPT, KEPT_OF_CONTACT, keepRemoved } from "./removed.ts";
-import { text } from "./shapes.ts";
+import { json, text } from "./shapes.ts";
 import { PeopleState, runIn } from "./state.ts";
-import { CONTACT, EXPUNGED, IDENTITY_CLAIM, PERSON_FACT, PERSON_FACTS } from "./tables.ts";
+import { CONTACT, EXPUNGED, IDENTITY_CLAIM, PERSON_FACTS } from "./tables.ts";
 
 /** Before that of organisations, time and entities, beneath, and after that of every package that rests on people. */
 const PHASE = 31;
@@ -23,32 +31,51 @@ const PHASE = 31;
 /** A validity that states neither bound. */
 const UNBOUNDED = canonicalJson({ valid: { from: null, to: null } });
 
-/** Of the documents named, those that people holds anything of. A claim made before it was kept what states its
- *  identifier is given that first. */
-function heldOf(state: PeopleState, tx: Transaction, documents: readonly Id<string>[]): readonly Id<string>[] {
-  for (const row of runIn(
-    tx,
-    sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE stated_in IS NULL AND json_type(basis, '$.identifiers') IS NOT NULL`,
-  ))
-    runIn(tx, sql`UPDATE ${IDENTITY_CLAIM} SET stated_in = ${statedNow(state, row)} WHERE id = ${text(row.id)}`);
-  return runIn(
-    tx,
-    sql`SELECT d.value AS document FROM json_each(${canonicalJson(documents)}) d WHERE EXISTS (SELECT 1 FROM ${PERSON_FACT} f WHERE f.document = d.value) OR EXISTS (SELECT 1 FROM ${CONTACT} f WHERE f.document = d.value) OR EXISTS (SELECT 1 FROM ${IDENTITY_CLAIM} c JOIN json_tree(json_array(json(c.documents), json(c.stated_in))) o WHERE o.atom = d.value AND c.basis <> '{}')`,
-  ).map((row) => text(row.document) as Id<string>);
+type Went = DocumentWent | FileWent;
+
+/** Up to when what was read of a document goes with what went, in the form in which a row says when it was made: `null`
+ *  for all of it, with the document. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+const untilOf = (went: Went): string | null =>
+  went.went === "document" ? null : instantAt(Date.parse(went.until), "millisecond");
+
+const goesWith = (went: Went, at: string): boolean => {
+  const until = untilOf(went);
+  return until === null || at <= until;
+};
+
+/** Of what went, what people holds anything of. */
+function heldOf(tx: Transaction, asked: readonly Went[]): readonly Went[] {
+  const named = canonicalJson(asked.map(({ document }) => document));
+  // Each the document of what a row holds and when that was first read.
+  const held = [
+    ...PERSON_FACTS.map(
+      (table) =>
+        sql`SELECT document, min(made_at) AS at FROM ${table} WHERE document IN (SELECT value FROM json_each(${named})) GROUP BY 1`,
+    ),
+    sql`SELECT d.value AS document, min(c.made_at) AS at FROM ${IDENTITY_CLAIM} c JOIN json_each(c.documents) d WHERE c.basis <> '{}' AND d.value IN (SELECT value FROM json_each(${named})) GROUP BY 1`,
+    sql`SELECT t.atom AS document, min(coalesce(c.stated_at, c.made_at)) AS at FROM ${IDENTITY_CLAIM} c JOIN json_tree(c.stated_in) t WHERE c.stated_in IS NOT NULL AND t.atom IN (SELECT value FROM json_each(${named})) GROUP BY 1`,
+  ].flatMap((statement) => runIn(tx, statement));
+  return asked.filter((went) => held.some((row) => row.document === went.document && goesWith(went, text(row.at))));
 }
 
-/** Expunges each person fact read from the document by the fact's own id, by which it is told of, and keeps what is kept
- *  of one a member expunges. */
+/** Expunges each person fact that goes by the fact's own id, and keeps what is kept of one a member expunges, by which it is
+ *  told of. Of one read in a file that gave way nothing is kept, though its document is expunged by now: whoever sees the
+ *  document was told that a passage went, and no more. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-function takeFacts(state: PeopleState, tx: Transaction, { document, ground, by, hold }: ExpungedDocument): void {
+function takeFacts(state: PeopleState, tx: Transaction, went: ExpungedDocument): void {
+  const { document, ground, by, hold } = went;
   for (const table of PERSON_FACTS)
-    for (const { id, person } of runIn(
+    for (const { id, person, made_at: at } of runIn(
       tx,
-      sql`SELECT id, person FROM ${table} WHERE document = ${document} ORDER BY seq`,
+      sql`SELECT id, person, made_at FROM ${table} WHERE document = ${document} ORDER BY seq`,
     )) {
+      if (!goesWith(went, text(at))) continue;
       must(expunge(tx, table, { id: text(id) } as Row, ground, by, hold), "an expunging of a person fact");
+      if (readBefore(state.record, document, text(at) as Instant)) continue;
       const kept = {
         item: text(id),
         what: "person_fact",
@@ -60,23 +87,36 @@ function takeFacts(state: PeopleState, tx: Transaction, { document, ground, by, 
     }
 }
 
-/** Expunges each identity claim that rests on the document, and writes it again under its own id without what it said: it
+/** Expunges each identity claim that rests on what went, and writes it again under its own id without what it said: it
  *  keeps its two records, who made it, when and at what grade, and its withdrawal. Its note and its basis say what the
- *  document does, and its validity is made of its documents' dates. One whose identifier something else states stands,
- *  resting on that. */
+ *  document does, and its validity is made of its documents' dates. One whose identifier something else states, the copy
+ *  of the letter among it, stands, resting on that. */
 // canon:2fvj3r — Expunging
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-function takeClaims(state: PeopleState, tx: Transaction, { document, ground, by, hold }: ExpungedDocument): void {
+function takeClaims(state: PeopleState, tx: Transaction, went: ExpungedDocument): void {
+  const { document, ground, by, hold } = went;
+  const stands = state.standing();
   for (const row of runIn(
     tx,
     sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE basis <> '{}' AND EXISTS (SELECT 1 FROM json_tree(json_array(json(documents), json(stated_in))) o WHERE o.atom = ${document}) ORDER BY seq`,
   )) {
     const id = text(row.id);
-    const cites = claimRests(row).documents.includes(document);
-    const still = cites ? "lost" : statedStill(state, row);
-    if (still !== "lost") {
-      runIn(tx, sql`UPDATE ${IDENTITY_CLAIM} SET stated_in = ${canonicalJson(still)} WHERE id = ${id}`);
-      continue;
+    const cites = claimRests(row).documents.includes(document) && goesWith(went, text(row.made_at));
+    if (!cites) {
+      if (row.stated_in === null || !goesWith(went, text(row.stated_at ?? row.made_at))) continue;
+      const stated = statedStill(state, row, stands);
+      const kept = json<typeof stated>(row.stated_in);
+      const isLost = Object.keys(kept).some((one) => kept[one]?.includes(document) && stated[one]?.length === 0);
+      if (!isLost) {
+        // Where all that stated it of the other record went by an act of its own, that act takes it.
+        const at = state.readAt(...Object.values(stated).flat());
+        if (isStated(stated))
+          runIn(
+            tx,
+            sql`UPDATE ${IDENTITY_CLAIM} SET stated_in = ${canonicalJson(stated)}, stated_at = ${at} WHERE id = ${id}`,
+          );
+        continue;
+      }
     }
     must(expunge(tx, IDENTITY_CLAIM, { id }, ground, by, hold), "an expunging of what a claim says");
     runIn(
@@ -101,11 +141,12 @@ const peopleExpunged = (state: PeopleState): ConsumerSpec =>
     producedBy: PRODUCED_BY,
     name: "people-expunged",
     phase: must(parsePhase(PHASE), "the phase of what follows an expunging"),
-    files: false,
+    files: true,
     tables: EXPUNGED,
-    held: (tx, _ctx, documents) => heldOf(state, tx, documents),
+    held: (tx, _ctx, went) => heldOf(tx, went),
     remove: () => {},
     under: [],
+    stays: () => [],
     // Any hold in the team covers a person fact and a claim, whatever document it rests on.
     elsewhere: () => [
       {

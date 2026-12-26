@@ -1525,10 +1525,12 @@ export const linesRemovedOf: Op<
 export type UnderHoldPosition = Branded<number, "UnderHoldPosition">;
 
 /** An expunging that went on while a litigation hold stood, or could not be asked: on what ground, by whom and when,
- *  and never of what. */
+ *  and never of what; with the document whose hold was asked (`over`) where that was not any in the team, as for what was
+ *  read of a file that gave way. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type ExpungedDespiteHold = {
   readonly position: UnderHoldPosition;
+  readonly over?: Id<string>;
   readonly ground: ExpungeGround["ground"];
   readonly by: Actor;
   readonly at: Instant;

@@ -10,7 +10,6 @@ import {
   bundleHeld,
   heldAndVisible,
   originalsOf,
-  purgedBundle,
   type RecordHold,
   readBundle,
   type VersionKey,
@@ -139,7 +138,7 @@ export class MoneyState {
     return heldAndVisible(this.record, ctx, id as Id<string>).ok;
   }
 
-  /** Tells, for one read or act, what of a document still stands: nothing from the moment the document was deleted, and
+  /** Tells, for one read or act, what of a document still stands: nothing from the moment the document was expunged, and
    *  nothing read up to when its file last gave way to another; of one that was only purged, what it said stays. Every
    *  read that shows or counts what was read of a document asks this, whether or not its rows have gone yet, for each
    *  document once. */
@@ -154,10 +153,12 @@ export class MoneyState {
     };
   }
 
+  /** Whether a document went with all that it said. One held no more, of which nothing says so, was purged: the record of
+   *  a copy put back doesn't know that any was. */
   #isGone(document: string): boolean {
     const bundle = document as Id<string>;
     if (bundleHeld(this.record, bundle)) return false;
-    if (!purgedBundle(this.record, bundle) || wholeExpunging(this.record, bundle) !== null) return true;
+    if (wholeExpunging(this.record, bundle) !== null) return true;
     return this.rows(sql`SELECT 1 AS marked FROM ${GONE} WHERE document = ${document}`).length > 0;
   }
 

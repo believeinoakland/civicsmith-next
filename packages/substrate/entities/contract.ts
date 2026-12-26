@@ -304,7 +304,7 @@ export const registerEntityRows: (
  *  while one that something else states stands. The entity stays, and each relation that cited the document reads as one
  *  that cites none. The same goes, of a document that stays while its file gives way to a copy (`replaceOriginal` of
  *  `kernel/record`), for what was read up to then; what is read in the copy is held anew, and stands. From the moment
- *  the document is deleted, or its file gives way, no read here answers or counts any of it, an identifier's value
+ *  the document is expunged, or its file gives way, no read here answers or counts any of it, an identifier's value
  *  neither, whoever asks, though a hold may keep it here a while. Until this is called, nothing is known to have gone.
  *  Called once, at startup, before the scheduler starts. */
 // canon:2fvj3r — Expunging

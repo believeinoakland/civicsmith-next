@@ -288,7 +288,7 @@ export const startMoney: (
  *  refuses. A fact that follows an expunged document's sight stays, seen by nobody, without its figure, period, parties
  *  and words, and what else cites it without the passage. The same goes, of a document that stays while its file gives
  *  way to a copy (`replaceOriginal` of `kernel/record`), for what was read up to then; what is read in the copy is held
- *  anew, and stands. From the moment the document is deleted, or its file gives way, no read here answers or counts any
+ *  anew, and stands. From the moment the document is expunged, or its file gives way, no read here answers or counts any
  *  of it, though a hold may keep it here a while. Called at startup. */
 // canon:2fvj3r — Expunging
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged

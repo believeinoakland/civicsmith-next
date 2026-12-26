@@ -190,9 +190,13 @@ export const startPeople: (
  *  (`whenExpunged` of `kernel/passages`), or refuses as the scheduler does. Once a document is expunged, each person fact
  *  read from it goes as by `expungeOfPerson`, any hold in place counting, and is told of by `removedOfPerson`; and each
  *  identity claim that cites it, or rests on an identifier that it alone stated of either record, loses its basis, note
- *  and dates, seen by nobody from when the consumer finds the document gone. `peopleExpungedUnderHold` tells of each
- *  that went on under a hold. Called once, at startup, before the scheduler starts. */
+ *  and dates. The same goes, of a document that stays while its file gives way to a copy (`replaceOriginal` of
+ *  `kernel/record`), for what was read of it up to then, without a word of it in `removedOfPerson`; what is read in the
+ *  copy is held anew, and a claim whose identifier the copy states again stands. From the moment the document is
+ *  expunged, or its file gives way, no read here answers or counts any of it, though a hold may keep it a while.
+ *  `peopleExpungedUnderHold` tells of each that went on under a hold. Called once, at startup, before the scheduler starts. */
 // canon:2fvj3r — Expunging
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const registerPeopleExpunged: (
   people: People,
   scheduler: SchedulerHold,
@@ -572,7 +576,7 @@ export const expungeOfPerson: Op<
  *  see it if it still stood, as `substrate/organisations`' `linesRemovedOf` says of a line, whose answer stands
  *  beside this one on a person's page. The claim's other record is told nothing: told of at both, one removal would
  *  say that the two were linked. Of a source link nothing is told, to anyone: it would say that somebody was a
- *  source. */
+ *  source; and nothing here of what went with a file that gave way, the document staying. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
@@ -596,7 +600,8 @@ export type PeopleExpungedDespiteHold = Omit<ExpungedDespiteHold, "position"> & 
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns this
  *  package's expungings under a litigation hold, as `substrate/organisations`' `linesExpungedUnderHold` returns its
- *  own; of a source link no more than of any other. A copy put back holds no answer of the hold's, so in it each of
+ *  own, once each file too that gave way and of which something was read here; of a source link no more than of any
+ *  other. A copy put back holds no answer of the hold's, so in it each of
  *  those made before reads `unknown`. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const peopleExpungedUnderHold: (

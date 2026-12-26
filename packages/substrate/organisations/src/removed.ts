@@ -110,7 +110,8 @@ export function linesExpungedUnderHold(
       // The store gives the position after a page, so a tombstone's own is that after a page ending with it.
       const position = tombstones(state.store, from, at + 1).next as UnderHoldPosition;
       const answered = hold.stands === null ? "unknown" : "in_place";
-      expunged.push({ position, ground: ground.ground, by, at: instant, hold: answered });
+      const over = hold.over.form === "bundle" ? { over: hold.over.bundle } : {};
+      expunged.push({ position, ...over, ground: ground.ground, by, at: instant, hold: answered });
       if (expunged.length === most) break;
     }
     from = page.next;

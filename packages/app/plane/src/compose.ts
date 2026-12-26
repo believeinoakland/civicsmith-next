@@ -2389,6 +2389,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       inbox,
       sources,
     },
+    ...{ entities, money },
     ...{ calendar, contracts, judgments, norms, organisations, people },
     ...{ ties, bindings, obligations, moneySums, datasets, analysis },
     ...{ contents, citing, publication, contradictions, steps, understanding, aspiring, acts, following, watches },

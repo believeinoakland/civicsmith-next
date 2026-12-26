@@ -41,8 +41,10 @@ import {
 import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
   deleteBundle,
   expungeHistory,
   heldAndVisible,
@@ -53,6 +55,7 @@ import {
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -282,6 +285,11 @@ export type World = {
   readonly sources: Map<string, readonly string[]>;
   /** What binds people, as the obligations fake answers. */
   readonly bindings: Map<string, readonly Binding[]>;
+  /** Puts another file in the place of a document's own, by the act that expunged the document named, as the removal of a
+   *  passage from a letter does. */
+  readonly givesWay: (document: string, follows: string) => Promise<void>;
+  /** What happens once while an act waits for a passage to be judged. */
+  readonly meanwhile: { then: (() => Promise<void>) | null };
   /** Why a captured document is held out of use, by its id; any other is released. */
   readonly heldFor: Map<string, string>;
   /** Whether a document's passages lie inside it, by its id; any other's do. */
@@ -334,11 +342,15 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       return code === undefined ? { use: "released" } : { use: "held", code: code as ForeignCode };
     }),
   );
+  const meanwhile: World["meanwhile"] = { then: null };
   if (options.passageReader !== false)
     value(
-      registerPassageReader(record, ({ document }) =>
-        boundsOf(inside.has(document) ? (inside.get(document) as boolean | null) : true),
-      ),
+      registerPassageReader(record, async ({ document }) => {
+        const { then } = meanwhile;
+        meanwhile.then = null;
+        await then?.();
+        return boundsOf(inside.has(document) ? (inside.get(document) as boolean | null) : true);
+      }),
     );
   const ops = createOps<"credential_unknown", never>(clock);
   value(
@@ -362,6 +374,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const docsStore = value(bindPackage(store, DOCS));
   const docsHold = value(bindRecordPackage(record, stores.corpus, DOCS, [DOC_TYPE]));
+  const replacing = value(declareMechanicalOperation(docsHold, "replace_file", ["last_updated"]));
   const schedulerStore = value(bindPackage(store, SCHEDULER_PACKAGE));
   const current = jurisdiction(HARBOR);
   const entities = value(
@@ -505,6 +518,21 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     bindings,
     heldFor,
     inside,
+    meanwhile,
+    givesWay: (document, follows) => {
+      const bundle = document as Id<string>;
+      const by = { producedBy: { component: DOCS.name, version: "1.0.0" }, actor: ctx.admin.caller };
+      return askHold(docsStore, { form: "bundle", bundle }, (hold) => {
+        const file = { held: "large", path: "capture.bin", sha256: sha256(crypto.randomUUID()), bytes: 900 } as const;
+        const asked = { bundle, follows: follows as Id<string>, file, operation: replacing, hold };
+        value(
+          transact(docsStore, by, (tx) => {
+            value(replaceOriginal(docsHold, tx, ctx.admin, asked));
+            return cascade(docsHold, tx, ctx.admin, { cause: "source_status", source: bundle });
+          }),
+        );
+      });
+    },
   };
 }
 

@@ -280,6 +280,120 @@ export const Cases = casesObject({
       assert.deepEqual([said(await told(w.ctx.ann)).length, said(await told(w.ctx.bo)).length], [4, 2]);
     },
 
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "what was read in a file that gave way is hidden at once and goes, and what is read in the copy is held anew": async (
+    s,
+  ) => {
+    const DAY = 86_400_000;
+    const held = new Set<string>();
+    const w = await world(s, {
+      holds: async (over) => (over.form === "bundle" ? held.has(over.bundle) : held.size > 0),
+    });
+    const [letter, confidence, court, another] = [document(w), document(w), document(w), document(w)];
+    const [pat, kim] = [await entity(w, "person", "Pat Lee"), await entity(w, "person", "Kim Ray")];
+    const number = { space: "person", value: "P-12" };
+    const states = async (of: string, valid: unknown, basis: unknown) =>
+      value(await act(w, addIdentifier, { entity: of, ...number, valid, basis }));
+    /** What a member reads in the letter of Pat: a name, a contact, and that Pat is Kim. */
+    const reads = async (name: string) => {
+      await fact(w, pat, "name", name, letter);
+      await fact(w, pat, "contact", `${name.split(" ")[0]?.toLowerCase()}@quay.example`, letter);
+      return claimed(w, pat, kim, { name: { a: onPage(letter, 5), b: onPage(letter, 6), directory: false } });
+    };
+    const shown = async () => {
+      const { claims } = await looked<unknown, IdentityCluster, string>(w, identityOf, { person: kim });
+      const facts = await looked(w, personFactsOf, { person: pat });
+      return [facts.map((one) => one.value), claims.map((one) => one.id)];
+    };
+    const HIDDEN = [[], []];
+    const standing = (...of: readonly string[]) => of.filter((text) => heldIn(s, text).length > 0);
+    const told = async () => {
+      const of = async (person: string) =>
+        (await looked(w, removedOfPerson, { person, after: null, limit: 9 }, w.ctx.admin)).items.map((x) => x.ground);
+      return [await of(pat), await of(kim)];
+    };
+
+    // Read, and the file gives way on a confidence that a hold stops: hidden before any run. The letter alone states the
+    // identifier of Kim that one claim rests on.
+    await states(pat, days(null, "2010-12-31"), null);
+    await states(kim, days("2011-01-01", null), onPage(letter, 7));
+    const { id: shared } = await wrote(w, claimIdentity, {
+      ...{ a: pat, b: kim, kind: "same_as", basis: { identifiers: number }, grade: "A", note: "One number." },
+    });
+    const old = await reads("Ada Vane");
+    assert.deepEqual(await shown(), [
+      ["Ada Vane", "ada@quay.example"],
+      [shared, old],
+    ]);
+    await expungeDocument(w, confidence, { ground: "confidential" });
+    await expungeDocument(w, court, ORDER);
+    await expungeDocument(w, another, { ground: "confidential" });
+    w.clock.advance(DAY);
+    await w.givesWay(letter, confidence);
+    assert.deepEqual(await shown(), HIDDEN);
+    held.add(letter);
+    await fire(w.scheduler);
+    assert.deepEqual(standing("Ada Vane", "P-12"), ["Ada Vane", "P-12"], "a hold keeps the rows");
+
+    // The same is read in the copy, in the very millisecond in which the file gave way. The claim on the identifier
+    // stands again as the copy states it.
+    const again = await reads("Ada Vane");
+    assert.deepEqual(await shown(), [["Ada Vane", "ada@quay.example"], [again]]);
+    await states(kim, days("2011-01-01", null), onPage(letter, 7));
+    assert.deepEqual((await shown())[1], [shared, again]);
+
+    // No hold stops a court's order: what was read in both files goes with the second, and nobody is told by which act.
+    w.clock.advance(DAY / 2);
+    await w.givesWay(letter, court);
+    assert.deepEqual(await shown(), HIDDEN);
+    const third = await reads("Bea Vane");
+    await fire(w.scheduler);
+    assert.deepEqual(standing("Ada Vane", "ada@quay.example", "P-12", "One number."), []);
+    assert.deepEqual(await shown(), [["Bea Vane", "bea@quay.example"], [third]]);
+    assert.deepEqual(await told(), [[], []]);
+    const feed = () => peopleExpungedUnderHold(w.people, null, 50).expunged.map((one) => one.ground);
+    assert.deepEqual(feed(), Array(9).fill("court_order"), "of each fact and claim, and once of each file");
+
+    // It gives way once more, a member being about to cite it, and is expunged before the hold lets go of what was old.
+    w.meanwhile.then = async () => {
+      held.clear();
+      await w.givesWay(letter, another);
+      held.add(letter);
+    };
+    await fact(w, pat, "name", "Cy Vane", letter);
+    assert.deepEqual(await shown(), [["Cy Vane"], []]);
+    await fire(w.scheduler);
+    assert.deepEqual(standing("Bea Vane"), ["Bea Vane"]);
+    await expungeDocument(w, letter, UNLAWFUL);
+    assert.deepEqual(await shown(), HIDDEN);
+    await fire(w.scheduler);
+    assert.deepEqual(standing("Bea Vane", "Cy Vane"), []);
+    assert.deepEqual(await told(), [["unlawful_to_hold"], []], "of the fact that was read in the file as it stood");
+  },
+
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "that a fact went with a limited document purged before it was taken is told to nobody, in a copy put back too":
+    async (s) => {
+      const w = await world(s);
+      const limited = document(w, true);
+      const pat = await entity(w, "person", "Pat Lee");
+      await fact(w, pat, "name", "Patricia Vane", limited);
+      await expungeDocument(w, limited, { ground: "confidential" });
+      value(await purge(w.database, TEAM, { form: "bundle", bundle: limited as never }));
+      await fire(w.scheduler);
+      const told = async (now: World) =>
+        (await looked(now, removedOfPerson, { person: pat, after: null, limit: 9 }, now.ctx.bo)).items.length;
+      assert.equal(await told(w), 0);
+      const copy = takeCopy(kernelStore, s, w.database, BY);
+      await s.storage.deleteAll();
+      const again = await world(s);
+      putBack(kernelStore, again.database, BY, copy);
+      assert.equal(await told(again), 0);
+    },
+
   // canon:arfayn — Purging one record item leaves its observations, withheld from every member
   "what was seen by a document since purged is told to nobody, in a copy put back too": async (s) => {
     const w = await world(s);

@@ -1,7 +1,8 @@
 // What stays of a claim or a person fact removed for good: beside its tombstone, whom it is told of and by what it was
 // seen; and the read that tells it.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { purgedBundle } from "@civicsmith/kernel-record";
 import {
   allocateId,
   append,
@@ -53,7 +54,10 @@ export function keepRemoved(state: PeopleState, tx: Transaction, where: KeptIn, 
     append(tx, where.rows, { ...kept, id, documents: documents.length, events }),
     "what is kept of something removed",
   );
-  for (const document of documents)
+  // Of one purged already none is kept, as where the purge comes after: a copy put back knows of no purge, and would take
+  // the document for one that everybody saw.
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  for (const document of documents.filter((one) => !purgedBundle(state.record, one as Id<string>)))
     must(append(tx, where.documents, { kept: id, document }), "a document something removed was seen by");
 }
 
