@@ -160,7 +160,7 @@ export const followLooks: typeof C.followLooks = look("follow_looks", PARSE.foll
 const FOLLOW = said("The id of a follow.");
 export const compareVersions: typeof C.compareVersions = look("compare_followed_versions", PARSE.compareVersions, {
   purpose:
-    "Shows, row by row, what differs between two versions that a followed register, dataset or listing page was served, with counts over all of them. It says what each version reads, and nothing of what that means.",
+    "Shows, row by row, what differs between two versions that a followed register, dataset or listing page was served, with counts over all of them. It says what each version reads, and nothing of what that means. Where membersOnly is given, the rows are left out, since only members may read them.",
   args: shapes.record("Which two versions, the earlier first.", {
     follow: FOLLOW,
     before: said("The id of the document of the earlier version, as follow_looks answers it."),
@@ -171,12 +171,12 @@ export const compareVersions: typeof C.compareVersions = look("compare_followed_
 });
 export const rowsLeftOut: typeof C.rowsLeftOut = look("rows_left_out", PARSE.rowsLeftOut, {
   purpose:
-    "Lists the rows of a followed body, or of a proceeding's register, that the last whole reading could not write as an event or a seat, each with why, such as an identifier that nobody in the registry holds.",
+    "Lists the rows of a followed body, or of a proceeding's register, that the last whole reading could not write as an event or a seat, each with why, such as an identifier that nobody in the registry holds. Where membersOnly is given, keys and identifiers are left out, since only members may read them.",
   args: shapes.record("Of which follow.", { follow: FOLLOW, ...PAGE }),
 });
 export const portalEntries: typeof C.portalEntries = look("portal_entries", PARSE.portalEntries, {
   purpose:
-    "Lists the policies that a followed portal links to, the latest listed first, each with the words of its link, since when it has been listed, and the copy held of it.",
+    "Lists the policies that a followed portal links to, the latest listed first, each with the words of its link, since when it has been listed, and the copy held of it. Where membersOnly is given, the words of links are left out, since only members may read them.",
   args: shapes.record("Which entries of which portal.", {
     follow: FOLLOW,
     which: shapes.word("All listed now, those listed now of which no copy is held, or those listed no longer.", [

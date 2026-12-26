@@ -54,6 +54,7 @@ import {
 import { type Reads, readsOf } from "./formula-reads.ts";
 import { heldAs, heldOf, hold } from "./held.ts";
 import { calculationRow, countedSeen, fieldsOf, figureOf, tableInput, weakest } from "./inputs.ts";
+import { workbookTold } from "./kept.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { about, CODES_OF, over, passedOn, textRefused } from "./refusals.ts";
 import { resultsOf } from "./results.ts";
@@ -1020,7 +1021,7 @@ export async function readWorkbookRun(
       .filter((one) => one.kind === finding.kind && one.sheet === finding.sheet && one.cell === finding.cell)
       .map(({ note, by, at }) => ({ note, by, at })),
   }));
-  return accept({
+  const read: Workbook = {
     calculation: calculation as CalculationId,
     capture: text(held.book.capture) as Workbook["capture"],
     bindings,
@@ -1039,7 +1040,8 @@ export async function readWorkbookRun(
       at: text(row.made_at) as Instant,
     })),
     grade: gradeOf(state, ctx, envelope, bindings, text(held.calc.author)),
-  });
+  };
+  return accept(workbookTold(state, ctx, read, text(held.book.document)));
 }
 
 /** What a case carries of a workbook the call may see: its capture; each standing binding with what it is tied to and

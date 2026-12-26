@@ -20,6 +20,7 @@ import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-st
 import { type CitedPassage, entityOf, type UncheckedBound } from "@civicsmith/substrate-entities";
 import type { TiesField, TiesPart, TiesRecordType } from "../contract.ts";
 import { connectionOf, KINDS, seen, testimony } from "./connections.ts";
+import { toldTo } from "./kept.ts";
 import { citesOf } from "./neighbours.ts";
 import { accept, must } from "./outcome.ts";
 import { boundIn, uncheckedParts } from "./shapes.ts";
@@ -192,15 +193,18 @@ class Look {
     };
   }
 
-  /** The standing connections the call may see: both ends and every passage each cites. */
+  /** The standing connections the call may see, both ends and every passage each cites, as it is told them. */
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   // canon:dszjns — A search hit is an address, never content, and a candidate list withholds the whole row across the fence
   // canon:nyrrff — A connection's one letter is the weaker end's, shown first, with each end's grade beside it; the grade's first part stays who asserts
   *#connections(after: string | null, entities: string | null, documents: string | null): Iterable<FindRecord> {
     const statement = (from: string) =>
       sql`SELECT *, id AS key FROM ${CONNECTION} WHERE withdrawn_at IS NULL AND id > ${from} AND (${entities} IS NULL OR from_id IN (SELECT value FROM json_each(${entities})) OR to_id IN (SELECT value FROM json_each(${entities})) OR through IN (SELECT value FROM json_each(${entities}))) AND (${documents} IS NULL OR EXISTS (SELECT 1 FROM json_each(cites) c WHERE json_extract(c.value, '$.document') IN (SELECT value FROM json_each(${documents})))) ORDER BY id LIMIT ${BATCH}`;
+    const told = toldTo(this.#state, this.#ctx);
     for (const row of this.#rows(after, statement)) {
-      const connection = connectionOf(this.#state, this.#ctx, row);
-      if (!seen(this.#state, this.#ctx, connection, this.#seen)) continue;
+      const held = connectionOf(this.#state, this.#ctx, row);
+      const connection = seen(this.#state, this.#ctx, held, this.#seen) ? told(held) : null;
+      if (connection === null) continue;
       const { from, to, through, assertedBy, grade, ends, basis, judgment } = connection;
       const labelled = [...new Set([from, to, ...(through === null ? [] : [through])] as string[])].flatMap((id) => {
         const label = this.#label(id);
