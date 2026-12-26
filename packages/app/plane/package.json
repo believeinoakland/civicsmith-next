@@ -88,6 +88,7 @@
     "@civicsmith/slice-import-keeping": "workspace:*",
     "@civicsmith/slice-import-lens": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
+    "@civicsmith/slice-litigation-holds": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
     "@civicsmith/slice-network": "workspace:*",
     "@civicsmith/slice-operations": "workspace:*",

@@ -202,7 +202,13 @@ import {
   registerUseReader,
 } from "@civicsmith/kernel-record";
 import { arm, bindSchedulerPackage, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
-import { fileKey, nameExporter, nameRestorer, type PackageDeclaration } from "@civicsmith/kernel-store";
+import {
+  fileKey,
+  nameExporter,
+  nameRestorer,
+  type PackageDeclaration,
+  registerHoldCheck,
+} from "@civicsmith/kernel-store";
 import { ACTION_ITEMS, ACTION_PACKAGE, actionKindReader, startActions } from "@civicsmith/slice-action";
 import {
   ACTION_KEEPING_PACKAGE,
@@ -371,6 +377,15 @@ import {
   questionBegun,
   startInquiry,
 } from "@civicsmith/slice-inquiry";
+import {
+  holdCheck,
+  holdsExpungedUnderHold,
+  holdsResting,
+  LITIGATION_HOLDS_ITEMS,
+  LITIGATION_HOLDS_PACKAGE,
+  registerRemovedUnderHold,
+  startLitigationHolds,
+} from "@civicsmith/slice-litigation-holds";
 import {
   forgetLookWords,
   LOOKS_PACKAGE,
@@ -711,6 +726,7 @@ import { FEED_ITEMS, FEED_PACKAGE, startFeed } from "@civicsmith/ui-feed";
 import type { Installed, Release } from "../contract.ts";
 import { aboveReader, instanceNamer, nameReader } from "./above.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
+import { casesOf, holdFeeds } from "./holds.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { heldCasesOf, preparationsWorked } from "./prepared.ts";
@@ -1938,7 +1954,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       today,
     }),
   );
-  kept(
+  const docketInbox = kept(
     startDocketInbox({
       ...holds(DOCKET_INBOX_PACKAGE),
       ...common,
@@ -2267,6 +2283,21 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   casesMade = { evidencing, checking, preparing };
+  const litigation = kept(
+    startLitigationHolds({
+      ...holds(LITIGATION_HOLDS_PACKAGE),
+      ...common,
+      record: recordOf(LITIGATION_HOLDS_PACKAGE),
+      items: itemsOf(LITIGATION_HOLDS_PACKAGE, LITIGATION_HOLDS_ITEMS),
+      opener: kept(bindQuestionOpener(citing, LITIGATION_HOLDS_PACKAGE.name)),
+      actions,
+      docket,
+      caseDrafts: drafts,
+      preparing,
+      stances,
+      cases: casesOf(publication, preparing),
+    }),
+  );
   const guides = kept(
     startGuides({
       ...holds(GUIDES_PACKAGE),
@@ -2276,6 +2307,40 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       team,
     }),
   );
+
+  // ---- what a litigation hold covers, asked of each purge and expunging, and what was removed all the same ----
+
+  // canon:6v3f9w — Nothing named in a litigation hold is purged
+  kept(registerHoldCheck(bound.store, holdCheck(litigation)));
+  const feeds = holdFeeds({
+    ...{
+      members,
+      authority: projects,
+      projects: everyProject,
+      looks,
+      withholding,
+      inbox,
+      sources,
+    },
+    ...{ calendar, contracts, judgments, norms, organisations, people },
+    ...{ contents, citing, publication, contradictions, steps, understanding, aspiring, acts, following, watches },
+    ...{ registers, registerImports: bringingIn, importing, lens, arrivals, docket, docketInbox, signing },
+    ...{
+      reevaluating,
+      stances,
+      pursued,
+      determining,
+      successes,
+      copies: reviewCopies,
+      evidencing,
+      checking,
+      preparing,
+      journal,
+    },
+    ...{ guides, actions },
+  });
+  for (const [name, feed] of Object.entries(feeds)) kept(registerRemovedUnderHold(litigation, name, feed));
+  kept(registerRemovedUnderHold(litigation, "slice/litigation-holds", holdsExpungedUnderHold(litigation)));
 
   // ---- the open web, in a run of the assistant's ----
 
@@ -2364,6 +2429,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [REVIEW_COPIES_PACKAGE.name]: copiesResting(reviewCopies),
     [ACTION_KEEPING_PACKAGE.name]: actionsResting(actions),
     [CASE_PREPARATION_PACKAGE.name]: preparationsResting(preparing),
+    [LITIGATION_HOLDS_PACKAGE.name]: holdsResting(litigation),
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -2560,6 +2626,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     checking,
     journal,
     preparing,
+    litigation,
     pursued,
   };
   for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));
