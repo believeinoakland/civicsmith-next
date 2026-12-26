@@ -42,9 +42,11 @@
   "devDependencies": {
     "@civicsmith/clock": "workspace:*",
     "@civicsmith/intake-gathering": "workspace:*",
+    "@civicsmith/intake-inbox": "workspace:*",
     "@civicsmith/intake-sources": "workspace:*",
     "@civicsmith/slice-citing": "workspace:*",
     "@civicsmith/slice-contradiction-acts": "workspace:*",
+    "@civicsmith/slice-docket-inbox": "workspace:*",
     "@civicsmith/slice-question-reading": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",

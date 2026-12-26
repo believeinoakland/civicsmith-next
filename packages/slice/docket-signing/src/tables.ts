@@ -1,5 +1,5 @@
-// The tables. A placing under way or stopped, with the signed entry it is of, stands in `under_way`, which never leaves
-// the team; once the public docket has the entry the placing stands in `placed` and there alone, so that whether one is
+// The tables. A placing under way or stopped, with the signed entry it is of, stands in `under_way`, which travels
+// for administrators only, and of which a copy put back keeps nothing that isn't public there (`placing.ts`); once the public docket has the entry the placing stands in `placed` and there alone, so that whether one is
 // placed is told by where it stands. What an owner wrote and may have to be expunged stands in `reasons` alone.
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
@@ -40,7 +40,7 @@ export const UNDER_WAY = table(
     sql`CREATE INDEX ${t}_by_case ON ${t} (case_id, state)`,
     sql`CREATE INDEX ${t}_by_filing ON ${t} (filing)`,
   ],
-  { key: ["placing"], exportClass: "never" },
+  { key: ["placing"], exportClass: "administrators_only" },
 );
 /** The file each placing carries, or carried, while something is still to be done about it (`FILE_MOVES`): its digest and
  *  size, and the upload as it stood after its last part, `null` before the first and once it is held or given up. A

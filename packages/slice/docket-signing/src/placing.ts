@@ -2,7 +2,7 @@
 // transaction spans two scopes: the public docket's, and then this package's, which follows it. So a placing is kept
 // first, and whatever a stopped call left of one is found by what is kept and gone on from, by the same steps, by
 // `docket-placing` or by the next call that needs it done.
-import { type Id, type Instant, instantAt, sha256 } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Id, type Instant, instantAt, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import {
@@ -12,6 +12,7 @@ import {
   joinTransaction,
   type Row,
   sql,
+  type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
 import { type EntryDid, entryMoved, type FilingId, type StopsPlacing } from "@civicsmith/slice-docket";
@@ -23,6 +24,7 @@ import {
   type EntryDay,
   PUBLIC_DOCKET_PACKAGE,
   type PublishedEntry,
+  putBackAt,
   readDocketEntry,
   readyEntry,
   type VerifiedEntry,
@@ -237,6 +239,11 @@ const later = (state: State, placing: C.PlacingId, at: Instant): void =>
     ),
   );
 
+/** Whether something of a placing is kept already. A copy put back may have a part of it, since each table is read into a
+ *  copy at a moment of its own. */
+const isKeptOf = (tx: Transaction, kept: TableDeclaration, placing: C.PlacingId): boolean =>
+  runIn(tx, sql`SELECT placing FROM ${kept} WHERE placing = ${placing} LIMIT 1`).length > 0;
+
 /** Follows an entry that the public docket has: who signed it and what it answers is kept for good, its filing says so,
  *  and, where it is an act that never waits, whatever else was being placed on that docket stops. */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
@@ -263,12 +270,19 @@ function follow(state: State, held: Held, entry: PublishedEntry): Instant {
     const { n, draft, edited, printed, signed_at } = row;
     const [place, by] = [held.signed.asked.place, { placing, case_id: held.case, entry: held.entry }];
     const own = { n, project: held.project, place, filing, draft, edited, printed, by_actor: held.by, signed_at };
-    must(append(tx, PLACED, { ...by, ...own, placed_at: entry.publishedAt } as Row), "who signed an entry");
-    must(append(tx, SESSIONS, { placing, session: String(row.session) }), "the session of an entry");
-    if (row.brings !== null)
+    if (!isKeptOf(tx, PLACED, placing))
+      must(append(tx, PLACED, { ...by, ...own, placed_at: entry.publishedAt } as Row), "who signed an entry");
+    if (!isKeptOf(tx, SESSIONS, placing))
+      must(append(tx, SESSIONS, { placing, session: String(row.session) }), "the session of an entry");
+    const [brought] = runIn(
+      tx,
+      sql`SELECT document FROM ${BROUGHT} WHERE case_id = ${held.case} AND entry = ${held.entry}`,
+    );
+    if (row.brings !== null && brought === undefined)
       must(append(tx, BROUGHT, { case_id: held.case, entry: held.entry, document: String(row.brings) }), "a document");
-    for (const one of JSON.parse(String(row.answers)) as ReturnType<typeof answeredBy>)
-      must(append(tx, ANSWERED, { ...by, ...one }), "what an entry answers");
+    if (!isKeptOf(tx, ANSWERED, placing))
+      for (const one of JSON.parse(String(row.answers)) as ReturnType<typeof answeredBy>)
+        must(append(tx, ANSWERED, { ...by, ...one }), "what an entry answers");
     runIn(
       tx,
       sql`UPDATE ${UNDER_WAY} SET signed_again = ${placing} WHERE same = ${String(row.same)} AND state = 'stopped' AND signed_again IS NULL`,
@@ -294,6 +308,35 @@ export const stopsPlacing =
       if (publicAs(state, one) === null) stopIn(state, tx, one, "filing_barred");
     }
   };
+
+// ---- a team's copy put back ----
+
+/** What a copy put back brought of placings that weren't done as it was made: those signed before it was put back. */
+function fromCopy(state: State): readonly Row[] {
+  const at = putBackAt(state.given.publicDocket);
+  if (at === null) return [];
+  return state
+    .rows(sql`SELECT * FROM ${UNDER_WAY} ORDER BY n`)
+    .filter((row) => compareInstants(String(row.signed_at) as Instant, at) <= 0);
+}
+/** Settles each of these. One that the public docket has was made public by the first of its two commits, and is
+ *  followed as after any stop, or its filing would be owed though it is listed; nothing else goes on from a copy, since
+ *  it may have gone on where the copy was made. */
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+async function settleCopy(state: State): Promise<void> {
+  for (const row of fromCopy(state)) {
+    const held = row.state === "going_on" ? heldOf(row) : null;
+    const entry = held === null ? null : publicAs(state, held);
+    if (held !== null && entry !== null) {
+      follow(state, held, entry);
+      await afterwards(state, held);
+    } else {
+      state.transact(null, (tx) =>
+        accept(void runIn(tx, sql`DELETE FROM ${UNDER_WAY} WHERE placing = ${String(row.placing)}`)),
+      );
+    }
+  }
+}
 
 // ---- going on with one ----
 
@@ -643,8 +686,10 @@ export const withdrawRun = async (state: State, ctx: CallContext, signed: C.Sign
 
 // ---- the consumer ----
 
-/** The first instant at which a placing, or a file to give up, is to be taken up; `null` while there is none. */
+/** The first instant at which a placing, or a file to give up, is to be taken up; `null` while there is none. What a copy
+ *  put back brought is taken up at once. */
 function nextTry(state: State): Instant | null {
+  if (fromCopy(state).length > 0) return putBackAt(state.given.publicDocket);
   const [row] = state.rows(
     sql`SELECT min(at) AS at FROM (SELECT min(try_at) AS at FROM ${UNDER_WAY} WHERE state = 'going_on' UNION ALL SELECT min(try_at) AS at FROM ${CARRIED} WHERE state = 'to_drop')`,
   );
@@ -652,7 +697,7 @@ function nextTry(state: State): Instant | null {
 }
 
 /** `docket-placing`: finishes each placing that the call that signed it did not, those that never wait first, and gives up
- *  each file that no call did. */
+ *  each file that no call did; and settles first what a copy put back brought. */
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 export const placingConsumer = (state: State): ConsumerSpec => ({
   name: "docket-placing",
@@ -664,6 +709,7 @@ export const placingConsumer = (state: State): ConsumerSpec => ({
   async run(ctx, began) {
     const budget = { parts: PARTS_A_RUN };
     let endedRows = false;
+    await settleCopy(state);
     const due = state.rows(
       sql`SELECT placing FROM ${UNDER_WAY} WHERE state = 'going_on' AND try_at <= ${began} ORDER BY place IN ('withdrawal', 'deletion') DESC, n LIMIT ${BATCH}`,
     );

@@ -168,8 +168,9 @@ import { startDocketSigning as startDocketSigningImpl } from "./src/start.ts";
 /** What the package declares to the store and to ops: its name, the meaning scope, its tables, its id kind and its
  *  dependencies. Who signed each public entry is only added to and is exported; so is that an owner was told of a
  *  thing, that one let a document in again, and what one said of a case's numbers; all in a team's copy of either kind,
- *  since none is a source's. The session that delivered an act travels for administrators only. A signed entry whose
- *  placing is not done never travels. */
+ *  since none is a source's. The session that delivered an act travels for administrators only, and so does a signed
+ *  entry whose placing is not done: put back, it is followed as after any stop where the public docket has it there,
+ *  and is dropped where it has not, since it may have gone on where the copy was made. */
 // canon:x5344y — Every package declares its scope, and the store hands out handles by scope
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted

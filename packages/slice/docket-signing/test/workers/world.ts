@@ -1,8 +1,16 @@
 // The world of this package's tests: what stands beneath the docket, by the starter its pieces share, and the docket and
-// this package over it.
+// this package over it; and, for what crosses the three pieces the docket is parted in, `slice/docket-inbox` too.
 import { registerPublishedReader, registerRestingReader } from "@civicsmith/intake-withholding";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { PackageDeclaration, PackageStore } from "@civicsmith/kernel-store";
 import { DOCKET_PACKAGE, type Docket, restingReader, startDocket } from "@civicsmith/slice-docket";
+import {
+  DOCKET_INBOX_PACKAGE,
+  DOCKET_ITEMS,
+  type DocketInbox,
+  RESPONSE_WORK,
+  startDocketInbox,
+} from "@civicsmith/slice-docket-inbox";
 import { publishedPlaces } from "@civicsmith/slice-publication";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { aboveOf, type World as Beneath, startBeneathDocket, value } from "@civicsmith/world-docket";
@@ -13,17 +21,20 @@ import {
   startDocketSigning,
 } from "../../contract.ts";
 
-const ABOVE = aboveOf([DOCKET_PACKAGE, DOCKET_SIGNING_PACKAGE]);
-
 export type World = Beneath & { readonly docket: Docket; readonly signing: DocketSigning };
 
-/** `whole` is the context that sees everything as this package is given it, where a case has one of its own. */
-export async function world(
+/** Starts the docket and this package over what is beneath them, and, before anything falls due, what else is given. */
+async function started<T>(
   state: DurableObjectState,
   env: CasesEnv,
-  whole: (() => CallContext | null) | null = null,
-): Promise<World> {
-  const w = await startBeneathDocket(state, env, { above: ABOVE, resting: [DOCKET_PACKAGE.name] });
+  above: readonly PackageDeclaration[],
+  whole: (() => CallContext | null) | null,
+  also: (w: Beneath, docket: Docket) => T,
+): Promise<World & T> {
+  const w = await startBeneathDocket(state, env, {
+    above: aboveOf([DOCKET_PACKAGE, ...above, DOCKET_SIGNING_PACKAGE]),
+    resting: [DOCKET_PACKAGE.name],
+  });
   const docket = value(
     startDocket({
       ...w.gives,
@@ -34,6 +45,7 @@ export async function world(
   );
   value(registerRestingReader(w.gives.withholding, DOCKET_PACKAGE.name, restingReader(docket)));
   value(registerPublishedReader(w.gives.withholding, publishedPlaces(w.publication)));
+  const more = also(w, docket);
   const signing = value(
     startDocketSigning({
       ...w.gives,
@@ -45,5 +57,31 @@ export async function world(
     }),
   );
   await w.open();
-  return { ...w, docket, signing };
+  return { ...w, ...more, docket, signing };
 }
+
+/** `whole` is the context that sees everything as this package is given it, where a case has one of its own. */
+export const world = (
+  state: DurableObjectState,
+  env: CasesEnv,
+  whole: (() => CallContext | null) | null = null,
+): Promise<World> => started(state, env, [], whole, () => ({}));
+
+/** The three pieces of the docket as the composition root starts them. `inboxStore` is the store of `slice/docket-inbox`,
+ *  by which a case reads the tombstones left in it. */
+export type Family = World & { readonly docketInbox: DocketInbox; readonly inboxStore: PackageStore };
+export const family = (state: DurableObjectState, env: CasesEnv): Promise<Family> =>
+  started(state, env, [DOCKET_INBOX_PACKAGE], null, (w, docket) => {
+    const holds = w.holds(DOCKET_INBOX_PACKAGE);
+    const docketInbox = value(
+      startDocketInbox({
+        ...w.gives,
+        ...holds,
+        work: w.workOf(DOCKET_INBOX_PACKAGE, [RESPONSE_WORK]),
+        items: w.itemsOf(DOCKET_INBOX_PACKAGE, [...DOCKET_ITEMS]),
+        docket,
+        record: w.recordOf(DOCKET_INBOX_PACKAGE),
+      }),
+    );
+    return { docketInbox, inboxStore: holds.store };
+  });

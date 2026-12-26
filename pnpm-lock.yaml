@@ -6099,6 +6099,9 @@ importers:
       '@civicsmith/intake-gathering':
         specifier: workspace:*
         version: link:../../intake/gathering
+      '@civicsmith/intake-inbox':
+        specifier: workspace:*
+        version: link:../../intake/inbox
       '@civicsmith/intake-sources':
         specifier: workspace:*
         version: link:../../intake/sources
@@ -6108,6 +6111,9 @@ importers:
       '@civicsmith/slice-contradiction-acts':
         specifier: workspace:*
         version: link:../contradiction-acts
+      '@civicsmith/slice-docket-inbox':
+        specifier: workspace:*
+        version: link:../docket-inbox
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../question-reading

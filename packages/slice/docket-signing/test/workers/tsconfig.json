@@ -32,6 +32,15 @@
       "path": "../../../docket"
     },
     {
+      "path": "../../../docket-inbox"
+    },
+    {
+      "path": "../../../../intake/inbox"
+    },
+    {
+      "path": "../../../../kernel/store"
+    },
+    {
       "path": "../../../public-docket"
     },
     {
