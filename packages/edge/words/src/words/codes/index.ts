@@ -98,6 +98,7 @@ import { recordDeclared } from "./kernel-record-declared.ts";
 import { store, storeUnmet } from "./kernel-store.ts";
 import { work } from "./kernel-work.ts";
 import { action } from "./slice-action.ts";
+import { actionDates } from "./slice-action-dates.ts";
 import {
   aiAccounts,
   aiAccountsAccountLimitPer,
@@ -123,6 +124,7 @@ import {
   aiCatalogUnmet,
 } from "./slice-ai-catalog.ts";
 import { aiUse, aiUseAiAttentionAbout, aiUseMovedFromWhy } from "./slice-ai-use.ts";
+import { answerCheck } from "./slice-answer-check.ts";
 import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
@@ -328,6 +330,7 @@ export const VOCABULARIES = {
   store,
   work,
   action,
+  "action-dates": actionDates,
   "ai-catalog": aiCatalog,
   "ai-catalog.check-answer.met": aiCatalogCheckAnswerMet,
   "ai-catalog.not-offered.by": aiCatalogNotOfferedBy,
@@ -350,6 +353,7 @@ export const VOCABULARIES = {
   "ai-use": aiUse,
   "ai-use.ai-attention.about": aiUseAiAttentionAbout,
   "ai-use.moved-from.why": aiUseMovedFromWhy,
+  "answer-check": answerCheck,
   bias,
   "bias.policy-sentence.why": biasPolicySentenceWhy,
   "bias.adoption.pins": biasAdoptionPins,

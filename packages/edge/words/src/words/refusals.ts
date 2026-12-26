@@ -1016,6 +1016,10 @@ export const REFUSALS = {
     "The date rests on a law that isn't named, or isn't among the action's laws.",
     "Add the law to the action first.",
   ],
+  day_not_of_law: [
+    "Your team doesn't hold what is named here as a law or an order.",
+    "Name a law or an order, or say that the day comes from a commitment, a report or a contract.",
+  ],
   hold_not_found: ["There is no such hold on anything you can see.", "Go back to the list of holds."],
   pressure_unknown: ["There is no such pressure recorded that you can see.", "Go back to the list."],
   stage_refused: [
