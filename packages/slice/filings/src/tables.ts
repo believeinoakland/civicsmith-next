@@ -1,6 +1,7 @@
 // The tables. No statement applies a call's sight, so every read does. What was done is only added to; the words and the
 // values that a member may have removed stand in `words` alone, and every row beside them says that they were given, so
 // that what was removed never reads as none given. Each table names the bundle its rows go with in a purge.
+import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./values.ts";
 
@@ -175,7 +176,7 @@ export const SIGNATURE = table(
 // ---- what was removed ----
 
 /** Each time a member removed words from a text or a template, `null` for a review of a starter one: the ground, whole,
- *  and why; and what a litigation hold answered, `null` where none stood. It is of no bundle, so that no purge takes
+ *  and why, empty where that is said elsewhere, as of a document that was expunged; and what a litigation hold answered, `null` where none stood. It is of no bundle, so that no purge takes
  *  what somebody is still to be told of. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const REMOVAL = table(
@@ -196,7 +197,7 @@ export const FEED = table(
 );
 /** What each slot of a text was drawn from, while its words are held: `act`, an act of the action whose words it holds;
  *  `edition`, the edition of another team's case whose publisher it names; `claim`, one of which it holds what a finding
- *  claims; `thing`, what an exhibit is a piece of, what a blank was read from and the documents that is known by, or what holds a signature. */
+ *  claims; `passage`, a document of which it holds a passage; `thing`, what an exhibit is a piece of, what a blank was read from and the documents that is known by, or what holds a signature. */
 export const DRAWN = table(
   "drawn",
   (t) => [
@@ -208,6 +209,9 @@ export const DRAWN = table(
     derivedFrom: ["fill", "approval", "signature", "words"],
   },
 );
+
+/** Where the record's feed of documents expunged is read to, and those of which words are still to go from texts here. */
+export const EXPUNGED = declareExpungedTables();
 
 // ---- what never leaves ----
 
@@ -234,5 +238,5 @@ export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMA
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ...[ACT, SAID, WORDS, TEMPLATE, TEMPLATE_VERSION, REVIEW, OUTGOING, OUTGOING_VERSION, FILL, MARK, CITE, COVERED],
-  ...[APPROVAL, SENDING, SIGNATURE, REMOVAL, FEED, DRAWN, PROPOSAL, PROPOSED, KEPT],
+  ...[APPROVAL, SENDING, SIGNATURE, REMOVAL, FEED, DRAWN, PROPOSAL, PROPOSED, KEPT, EXPUNGED.read, EXPUNGED.gone],
 ]);

@@ -5,14 +5,25 @@ import { parseId } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { IMPORTED_EDITION_ID } from "@civicsmith/slice-import";
 import type * as C from "../contract.ts";
-import { approvalsHeld, type FillHeld, fillSlot, fillsHeld, said, signaturesHeld, versionsHeld } from "./held.ts";
+import {
+  approvalsHeld,
+  type FillHeld,
+  fillSlot,
+  fillsHeld,
+  passagesIn,
+  said,
+  signaturesHeld,
+  thingsOf,
+  versionsHeld,
+} from "./held.ts";
 import { runIn, type State } from "./state.ts";
 import { DRAWN } from "./tables.ts";
 import { jsonOf } from "./values.ts";
 
 /** By what a slot is found: an act of `slice/action`; an edition of another team's case, whose publisher it names
- *  (`edition`) or of which it holds what a finding claims (`claim`); or a thing of the record. */
-export type DrawnFrom = "act" | "edition" | "claim" | "thing";
+ *  (`edition`) or of which it holds what a finding claims (`claim`); a document of which it holds a passage; or a thing
+ *  of the record. */
+export type DrawnFrom = "act" | "edition" | "claim" | "passage" | "thing";
 type Drawn = readonly [act: string, slot: string, form: DrawnFrom, named: string];
 
 /** What the lines and the exhibits of an approved file print of another package's: a line of the action's own stake and
@@ -34,11 +45,12 @@ function printedIn({ lines, exhibits }: C.OutgoingFile): readonly (readonly [Dra
 }
 
 /** What a blank holds words of, so that it goes with them, and a file that has it filled too. */
-const wordsIn = ({ acts, from }: FillHeld): readonly (readonly [DrawnFrom, string])[] => [
-  ...acts.map((act) => ["act", act] as const),
-  ...(typeof from === "string" ? [] : from)
+const wordsIn = (one: FillHeld): readonly (readonly [DrawnFrom, string])[] => [
+  ...one.acts.map((act) => ["act", act] as const),
+  ...thingsOf(one)
     .filter((thing) => parseId(IMPORTED_EDITION_ID, thing).ok)
     .map((edition) => ["claim", edition] as const),
+  ...passagesIn(one).map((document) => ["passage", document] as const),
 ];
 function drawnFrom(state: State, text: string): readonly Drawn[] {
   const versions = versionsHeld(state, text).map((version) => ({
@@ -47,12 +59,9 @@ function drawnFrom(state: State, text: string): readonly Drawn[] {
   }));
   const fills = versions.flatMap(({ version, fills }) =>
     fills.flatMap((one) =>
-      [
-        ...wordsIn(one),
-        ...[...(typeof one.from === "string" ? [] : one.from), ...one.through].map(
-          (thing) => ["thing", thing] as const,
-        ),
-      ].map(([form, named]): Drawn => [version.act, fillSlot(one.blank), form, named]),
+      [...wordsIn(one), ...[...thingsOf(one), ...one.through].map((thing) => ["thing", thing] as const)].map(
+        ([form, named]): Drawn => [version.act, fillSlot(one.blank), form, named],
+      ),
     ),
   );
   // A file holds the words of its version whole, so what filled a blank of that stands in the file too.

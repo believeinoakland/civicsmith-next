@@ -2,6 +2,7 @@
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type CallContext, type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
+import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { registerWordsCopied } from "@civicsmith/slice-action";
 import { registerPublisherWordsCopied } from "@civicsmith/slice-import";
 import type * as C from "../contract.ts";
@@ -14,7 +15,7 @@ import {
 } from "./approving.ts";
 import { focusReaders } from "./bundle.ts";
 import * as D from "./declare.ts";
-import { actionWordsCopied, expungeRun, publisherWordsCopied } from "./expunge.ts";
+import { actionWordsCopied, expungeRun, filingsExpunged, publisherWordsCopied } from "./expunge.ts";
 import { textHeld } from "./held.ts";
 import { holdNoticeRun } from "./hold-notice.ts";
 import { producer } from "./items.ts";
@@ -43,6 +44,7 @@ export const startFilings: typeof C.startFilings = (start) => {
     ...focusReaders(state).map((register) => ["kernel/record", register] as const),
     ["slice/action", () => registerWordsCopied(start.actions, D.PACKAGE_NAME, actionWordsCopied(state))],
     ["slice/import", () => registerPublisherWordsCopied(start.importing, D.PACKAGE_NAME, publisherWordsCopied(state))],
+    ["kernel/scheduler", () => registerConsumer(start.scheduler, filingsExpunged(state))],
     ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
   ];
   for (const [name, register] of registrations) {

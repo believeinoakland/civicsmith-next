@@ -6,9 +6,10 @@ import { dependentsOf, readBundle } from "@civicsmith/kernel-record";
 import { stateClock } from "@civicsmith/slice-action-dates";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { rebuilt } from "@civicsmith/workers-test/copies";
-import { DUES, id, TIPS, value } from "@civicsmith/world";
+import { DUES, id, MINE, TIPS, value } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { entity } from "@civicsmith/world/substrate-entities";
+import { aboveOf } from "@civicsmith/world-actions";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
   actionOfFiling,
@@ -23,7 +24,7 @@ import {
 import { keepRetired, keepSignature, keepTemplateVersion } from "../../src/write.ts";
 import { beforeEvent, meetingIn } from "./cited.ts";
 import { approved, prepared, versionOf, writing } from "./kept.ts";
-import { prepare } from "./saying.ts";
+import { prepare, readAs } from "./saying.ts";
 import { filingsOf, opened, words, world } from "./world.ts";
 
 const citing = (things: readonly (readonly [form: string, thing: string])[]) => ({
@@ -107,6 +108,34 @@ export const Cases = casesObject({
     const filings = filingsOf(w);
     assert.deepEqual([actionOfFiling(filings, text), actionOfFiling(filings, template)], [action, null]);
   },
+
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "a document's passage in a text is given to no search, and keeps the words from whom it would tell of a source":
+    async (state, env) => {
+      const w = world(state, env);
+      const action = await opened(w, await entity(w, "office", "Harbour Master"), {}, { project: MINE });
+      const { document } = await bring(w, "No lease was published in May.");
+      const fill = { value: "No lease was published in May.", acts: [], through: [] };
+      const text = await prepared(w, action, "You did: {{act}}", {
+        fills: [{ name: "act", from: { changed: [document] }, ...fill }],
+      });
+      await approved(w, text);
+      const ann = await w.as("ann");
+      const item = value(readBundle(w.holds(FILINGS_PACKAGE).record(), ann, text));
+      const read = FILINGS_TEAM_TEXTS.find(({ type }) => type === item.type)?.read(item);
+      assert.deepEqual(read?.parts, [{ part: "words", text: "You did: {{act}}", machineWritten: false }]);
+
+      const { opened: open, tells } = aboveOf(w);
+      open.set(MINE, "team");
+      const shown = async () => {
+        const { words: held, sentences, blanks, approvals } = await readAs(w, text, "dee");
+        return [held.gone, sentences.length, blanks.length, approvals.map((one) => one.gone)];
+      };
+      assert.deepEqual(await shown(), [null, 1, 1, [null]]);
+      tells.add(document);
+      assert.deepEqual(await shown(), ["source", 0, 0, ["withheld"]]);
+    },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   "a text rests on what an exhibit, a blank and a signature hold, for who sees it outside the projects": async (

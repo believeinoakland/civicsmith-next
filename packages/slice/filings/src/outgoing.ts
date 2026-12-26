@@ -28,6 +28,7 @@ import {
   type TextHeld,
   textsBefore,
   textsHeld,
+  thingsOf,
   versionsHeld,
   wordsFilled,
 } from "./held.ts";
@@ -119,8 +120,10 @@ function blanksShown(eyes: Eyes, { version }: VersionOf, names: readonly string[
       return { name: blank, value: null, why };
     }
     if (filled.value === null) return { name: blank, value: null, why: "expunged" };
-    const from = typeof filled.from === "string" ? filled.from : filled.from.filter((one) => sourceSeen(eyes, one));
-    return { name: blank, value: filled.value, from };
+    const { value, from } = filled;
+    const things = thingsOf(filled).filter((one) => sourceSeen(eyes, one));
+    if (typeof from === "string") return { name: blank, value, from };
+    return { name: blank, value, from: "changed" in from ? { changed: things } : things };
   });
 }
 const blankWhy = (one: C.BlankFilled) => (one.value === null ? one.why : "yours_to_fill");
@@ -149,7 +152,7 @@ function daySeen({ state, ctx }: Eyes, { clock, due }: Extract<C.FaceLine, { rea
 }
 /** Whether a call may see all that an approved file holds: its exhibits, whose words its lines print, the day it asks an
  *  answer by, and what those lines and exhibits are told of, which is what the action rested on as it was approved and
- *  what its sentences cite. What the action took up since is nothing to it. */
+ *  what its sentences cite; and that no passage in its words tells of a source. What the action took up since is nothing to it. */
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 function fileSeen(eyes: Eyes, of: VersionOf, { basis }: ApprovalHeld, file: C.OutgoingFile): boolean {
   if (eyes.action === null) return false;
@@ -157,6 +160,7 @@ function fileSeen(eyes: Eyes, of: VersionOf, { basis }: ApprovalHeld, file: C.Ou
   const asking = Eyes.on(state, eyes.ctx, eyes.action.action);
   if (asking === null) return false;
   for (const { piece } of file.exhibits) asking.sees(piece.document);
+  asking.tellsPassages(of.version);
   for (const line of file.lines) {
     if (line.line === "stake") asking.tells(line.says.act);
     else if (line.line === "answer_by") asking.withheld ||= !daySeen(asking, line);
@@ -254,8 +258,7 @@ export async function outgoingShown(eyes: Eyes, of: VersionOf): Promise<C.Outgoi
   state.secret();
   const claims = await claimsRead(eyes);
   const sentences = sentencesShown(eyes, version);
-  const words = eyes.written(version.act, "words");
-  if (words === null) throw new TypeError("filings: a version that gave no words");
+  const words = eyes.writtenIn(version);
   const printed = printedWith(eyes, of);
   const { template, profiles } = templateOf(state, of);
   const gone = words.words === null;

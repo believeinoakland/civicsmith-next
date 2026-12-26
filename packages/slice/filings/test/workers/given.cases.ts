@@ -63,10 +63,10 @@ const upon = (action: ActionId, cites: RestsUpon["cites"] = []): RestsUpon => ({
 
 export const Cases = casesObject({
   // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
-  "a blank is filled from the record and names what it was read from, and words that could be removed elsewhere fill none":
+  "a blank is filled from the record and names what it was read from, and words of a member's that aren't published fill none":
     async (state, env) => {
       const w = world(state, env);
-      const { office, determination, event, norm } = await oneOfEach(w);
+      const { office, document, determination, event, norm } = await oneOfEach(w);
       const law = { law: null, level: "local", citation: words("P.E.B.L. § 4"), norm: null };
       const action = await opened(w, office, { ...resting(determination), laws: [law] as never });
       const answer = await dated(w, action, "An answer", "2027-01-15");
@@ -83,12 +83,12 @@ export const Cases = casesObject({
       );
       assert.deepEqual(
         ["act", "findings", "addressee_body", "team", "remedy"].map((name) => told[name]),
-        ["(yours_to_fill)", "(yours_to_fill)", "(not_recorded)", "(not_recorded)", "(yours_to_fill)"],
+        ["No lease was published in May.", "(yours_to_fill)", "(not_recorded)", "(not_recorded)", "(yours_to_fill)"],
       );
       const sources = Object.fromEntries(blanks.flatMap((one) => ("from" in one ? [[one.name, one.from]] : [])));
       assert.deepEqual(
-        [sources.act_day, sources.norms, sources.dates, sources.venue],
-        [[event], [norm], [action], "profile"],
+        [sources.act, sources.act_day, sources.norms, sources.dates, sources.venue],
+        [[document], [event], [norm], [action], "profile"],
       );
       // What holds the action's own words is kept with the acts that wrote them, so that it goes with them.
       const given = blanksGiven(await eyesOf(w, action), new Map());
@@ -106,7 +106,7 @@ export const Cases = casesObject({
       const w = world(state, env);
       const theirs = await oneOfEach(w, { project: DUES });
       const action = await opened(w, theirs.office, resting(theirs.determination), { project: null });
-      const judged = ["act_day", "norms", "findings"];
+      const judged = ["act", "act_day", "norms", "findings"];
       const ann = await before(w, action);
       assert.deepEqual(
         judged.map((name) => read(ann.blanks)[name]),

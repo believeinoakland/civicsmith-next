@@ -71,7 +71,8 @@ export const FILINGS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   tables: TABLES,
   idKinds: Object.freeze([TEXT_ID, TEMPLATE_ID]),
   dependsOn: Object.freeze(
-    ["kernel-store", "kernel-ops", "kernel-record", "kernel-work", "kernel-notice", "intake-capture", "intake-text"]
+    ["kernel-store", "kernel-ops", "kernel-record", "kernel-work", "kernel-notice", "kernel-scheduler"]
+      .concat("intake-capture", "intake-text")
       .concat("substrate-analysis", "substrate-entities", "substrate-norms", "substrate-obligations")
       .concat("substrate-organisations", "substrate-time")
       .concat("slice-inquiry", "slice-question-reading", "slice-content", "slice-publication", "slice-public-read")

@@ -6,7 +6,7 @@ import { templateBlanks } from "@civicsmith/found-jurisdictions";
 import { type Id, instantAt } from "@civicsmith/kernel-grammar";
 import { type ActionHeld, type ActionId, type Written as ActionWords, kindNow } from "@civicsmith/slice-action";
 import { type ClockHeld, courseOf } from "@civicsmith/slice-action-dates";
-import { contentNamed, type PieceNamed } from "@civicsmith/slice-content";
+import { contentNamed, materialHeld, type PieceNamed } from "@civicsmith/slice-content";
 import type { DeterminationHeld } from "@civicsmith/slice-determinations";
 import { displayNameOf } from "@civicsmith/slice-public-read";
 import { entityOf } from "@civicsmith/substrate-entities";
@@ -14,7 +14,9 @@ import { normOf } from "@civicsmith/substrate-norms";
 import { lineSeenBy, linesConcerning } from "@civicsmith/substrate-organisations";
 import { dateGiven, EVENT_ID, eventDocuments, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { FILINGS_MAX } from "./declare.ts";
 import type { BlankGiven, BlanksGiven, ClaimsRead } from "./given.ts";
+import { thingsOf } from "./held.ts";
 import { Library } from "./library.ts";
 import { kindIn } from "./profile.ts";
 import {
@@ -30,7 +32,7 @@ import {
 import { Eyes, openToReaders } from "./sight.ts";
 import { zoneIn } from "./starters.ts";
 import { State } from "./state.ts";
-import { accept, must, refuse } from "./values.ts";
+import { accept, must, refuse, wordsOf } from "./values.ts";
 import type { BlankKept } from "./write.ts";
 
 type Why = Extract<C.BlankFilled, { readonly value: null }>["why"];
@@ -49,14 +51,14 @@ const through = (part: Part, documents: readonly Id<string>[]): Part =>
   isWhy(part) ? part : { ...part, through: [...new Set([...part.through, ...documents])] };
 
 /** One value of several parts, each once. */
-function joined(parts: readonly Part[]): Part {
+function joined(parts: readonly Part[], by = "; "): Part {
   const whys = parts.filter(isWhy);
   if (parts.length === 0) return "not_recorded";
   if (whys.length > 0) return WHYS.find((why) => whys.includes(why)) ?? "undetermined";
   const given = parts.flatMap((part) => (isWhy(part) ? [] : [part]));
-  const things = given.flatMap((one) => (typeof one.from === "string" ? [] : one.from));
+  const things = given.flatMap(thingsOf);
   return {
-    value: [...new Set(given.map((one) => one.value))].join("; "),
+    value: [...new Set(given.map((one) => one.value))].join(by),
     from: [...new Set(things)],
     acts: [...new Set(given.flatMap((one) => one.acts))],
     through: [...new Set(given.flatMap((one) => one.through))],
@@ -82,7 +84,7 @@ class Filling {
 
   /** Why a thing fills nothing, or `null` where it may. */
   private kept(thing: Id<string>): Why | null {
-    if (!this.eyes.sees(thing)) return "withheld";
+    if (!this.eyes.sees(thing)) return this.eyes.gone(thing) ? "expunged" : "withheld";
     return this.open(thing) ? null : "not_for_all";
   }
   private open(thing: Id<string>): boolean {
@@ -159,7 +161,7 @@ class Filling {
   }
 
   /** What every determination the action rests on gives, one by one. */
-  private judged(read: (held: DeterminationHeld) => Part): Part {
+  private judged(read: (held: DeterminationHeld) => Part, by?: string): Part {
     return joined(
       determinationsUnder(this.action).map((id) => {
         const why = this.kept(id);
@@ -167,7 +169,34 @@ class Filling {
         const held = determinationWhole(this.state, id);
         return held === null ? "undetermined" : read(held);
       }),
+      by,
     );
+  }
+  /** What was done, by the passages that show it, one after another, each as its document has it. */
+  // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
+  act(): Part {
+    return this.judged(
+      ({ act }) =>
+        joined(
+          act.shownBy.map((piece) => this.passage(piece)),
+          " ",
+        ),
+      " ",
+    );
+  }
+  /** A passage of a document in the document's own words. What a machine read there is never given as the publisher's,
+   *  and a member's own account is theirs to say. */
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  private passage(piece: PieceNamed): Part {
+    const { contents, whole } = this.state.given;
+    const why = this.kept(piece.document);
+    if (why !== null) return why;
+    if (materialHeld(contents, piece.document)?.is === "observation") return "yours_to_fill";
+    const text = contentNamed(contents, whole(), [piece])[0]?.text;
+    if (text === undefined || text.words === null || !text.whole) return "undetermined";
+    if (text.stretches.some((one) => one.says !== "document" || one.machineRead || one.hidden)) return "yours_to_fill";
+    const carried = wordsOf(text.words, "fills", { most: FILINGS_MAX.words, in: "bytes" });
+    return carried.ok ? from(carried.value.trim(), piece.document) : "undetermined";
   }
   actDay(): Part {
     const { time, whole } = this.state.given;
@@ -285,12 +314,8 @@ function today(state: State): DateTime | null {
   return typeof day === "string" ? { value: day, precision: "day", zone } : null;
 }
 
-/** The blanks that a member fills, whatever the record holds. The act has no words but those of a document or of a
- *  member's own account, and neither fills one: removed for good where they stand, they would still stand here. The points
- *  of an account show them. */
-// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+/** The blanks that a member fills, whatever the record holds. */
 const YOURS: ReadonlySet<C.BlankName> = new Set([
-  "act",
   ...(["records", "period", "form", "cost_limit", "reference", "account", "remedy", "interest"] as const),
   ...(["signer", "contact"] as const),
 ]);
@@ -298,6 +323,7 @@ const READ: Partial<Record<C.BlankName, (one: Filling) => Part>> = {
   addressee_role: (one) => one.role(),
   addressee_body: (one) => one.body(),
   addressee_described: (one) => one.described(),
+  act: (one) => one.act(),
   act_day: (one) => one.actDay(),
   norms: (one) => one.norms(),
   findings: (one) => one.findings(),

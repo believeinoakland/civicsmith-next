@@ -11,7 +11,7 @@ import { basisNow, mayPrepare } from "./basis.ts";
 import { blanksGiven, claimsRead } from "./blanks.ts";
 import { type ArgsOf, FILINGS_MAX } from "./declare.ts";
 import type { ClaimsRead } from "./given.ts";
-import { fillsHeld, said, type TextHeld, type VersionHeld } from "./held.ts";
+import { fillsHeld, passagesIn, said, type TextHeld, type VersionHeld } from "./held.ts";
 import { Library } from "./library.ts";
 import { latestOf, nowShown, seenNow } from "./outgoing.ts";
 import { citesStand, marksJudged } from "./sentences.ts";
@@ -53,8 +53,11 @@ function wordsStated({ eyes, purpose }: Place, { words }: C.TextAsked) {
   });
 }
 /** What fills the blanks that stand in the words: the member's own words, else what the record gives. A value that the
- *  version before had, or that the record gives, keeps where it came from, so that it goes with the words it holds. */
+ *  version before had, or that the record gives, keeps where it came from, so that it goes with the words it holds. One
+ *  that a member states where a passage of a document stood, or would stand in a first version, names the document as
+ *  what they changed, however little of it is left: any measure of that would let some word of it pass for theirs. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 function fillsStated({ eyes, before }: Place, stated: C.TextAsked, names: readonly string[], claims: ClaimsRead) {
   const given = new Map<string, BlankKept>(
     blanksGiven(eyes, claims).flatMap((one) =>
@@ -80,7 +83,12 @@ function fillsStated({ eyes, before }: Place, stated: C.TextAsked, names: readon
     if (was?.value === value) {
       const { from, acts, through } = was;
       fills.push({ name, value, from, acts, through });
-    } else fills.push(recorded?.value === value ? recorded : { name, value, from: "member", acts: [], through: [] });
+    } else if (recorded?.value === value) fills.push(recorded);
+    else {
+      const began = was ?? recorded;
+      const changed = began === undefined || began.value === null ? [] : passagesIn(began);
+      fills.push({ name, value, from: changed.length > 0 ? { changed } : "member", acts: [], through: [] });
+    }
   }
   return accept(fills);
 }

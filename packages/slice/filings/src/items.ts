@@ -5,7 +5,7 @@ import type { ForeignCode } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
 import { actionOver, basisMoved } from "./basis.ts";
 import { PACKAGE_NAME, recordTextSent, TYPES, takeBackApproval } from "./declare.ts";
-import { type ApprovalHeld, approvalsHeld, textsApprovedBy } from "./held.ts";
+import { type ApprovalHeld, approvalsHeld, said, textsApprovedBy } from "./held.ts";
 import type { VersionOf } from "./lines.ts";
 import { latestOf, upon } from "./outgoing.ts";
 import { type Eyes, textSeen } from "./sight.ts";
@@ -41,7 +41,10 @@ function reminded(state: State, eyes: Eyes, of: VersionOf): ApprovalHeld | null 
 }
 function itemOf(eyes: Eyes, of: VersionOf, { approval, at, by, basis }: ApprovalHeld) {
   const { text, project, action } = of.text;
-  const code = basisMoved(eyes, upon(eyes, of), basis) ? "approved_basis_moved" : "approved_unsent";
+  // Of a file emptied since, what filled it is gone, and it can be sent no more as it was approved.
+  const emptied = said(eyes.state, approval, "file")?.words === null;
+  const moved = basisMoved(eyes, upon(eyes, of), basis) || emptied;
+  const code = moved ? "approved_basis_moved" : "approved_unsent";
   const says = { code, values: {} } as const;
   return {
     ...{ kind: UNSENT, key: approval, subject: { kind: TYPES.text.name, id: text, title: null }, instances: [] },

@@ -38,7 +38,7 @@ export type SentenceRead = {
  *  judged by it in its own transaction. */
 export function sentencesRead(eyes: Eyes, of: VersionHeld): readonly SentenceRead[] {
   const { state } = eyes;
-  const words = eyes.written(of.act, "words")?.words == null ? null : wordsFilled(state, of);
+  const words = eyes.writtenIn(of).words === null ? null : wordsFilled(state, of);
   if (words === null) return [];
   const sentences = sentencesOf(state, words, of.language);
   const marks = new Map(marksHeld(state, of).map((one) => [one.sentence, one] as const));
