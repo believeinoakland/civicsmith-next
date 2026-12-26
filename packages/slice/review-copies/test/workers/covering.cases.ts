@@ -19,22 +19,22 @@ const texts = (sentences: readonly C.CopySentence[] | null | undefined) => sente
 const PAPER = id("INFO-2026-aaaaaaaaaaaaaaaa");
 
 export const Cases = casesObject({
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   "a telephone number or a street address in a draft's words is covered outside, unless a member wrote it down as an office's":
     async (state, env) => {
       const w = await world(state, env);
       const draft = await w.start({ title: "The harbor lease" });
       w.composing.evidence = {
-        contradictions: [{ publisherSays: "She said so from 555-010-0199." }, { publisherSays: null }],
+        contradictions: [{ publisherSays: "She said so from 555-555-0199." }, { publisherSays: null }],
         calculations: [{ disclosed: "It differs." }],
       };
       await w.write(draft, {
-        account: [says("Ask at 12 Elm Street or call 555-010-0143, she said."), says("It was leased.")],
+        account: [says("Ask at 12 Elm Street or call 555-555-0143, she said."), says("It was leased.")],
         related_work: [{ team: "Bay Watch", title: "Who lives at 14 Oak Avenue", address: "https://example.org/a" }],
-        left_out: leftOut("Nobody answered 555-010-0177.", "The clerk's line, 555-010-0143"),
+        left_out: leftOut("Nobody answered 555-555-0177.", "The clerk's line, 555-555-0143"),
         disclosures: [
-          { says: "She said so from 555-010-0199.", of: { contradiction: "CONT-1" } },
-          { says: "Nobody drew this one: 555-010-0188.", of: { contradiction: "CONT-2" } },
+          { says: "She said so from 555-555-0199.", of: { contradiction: "CONT-1" } },
+          { says: "Nobody drew this one: 555-555-0188.", of: { contradiction: "CONT-2" } },
         ],
       });
       const link = await w.link(draft);
@@ -52,7 +52,7 @@ export const Cases = casesObject({
       assert.equal(outside.evidence?.facts.calculations?.[0]?.disclosed, "It differs.");
       // A member's own copy has the words whole, and says what of them is covered; of what was not drawn, only there.
       assert.ok(texts(inside.words.account)?.[0]?.includes("12 Elm Street"));
-      assert.deepEqual(stated(inside), ["She said so from 555-010-0199.", null]);
+      assert.deepEqual(stated(inside), ["She said so from 555-555-0199.", null]);
       const contact = (part: C.DraftPart, place: C.WordsCovered["place"]) => ({ part, place, why: "contact" });
       const told = [
         contact("left_out", { sentence: 0 }),
@@ -73,15 +73,15 @@ export const Cases = casesObject({
 
       // An office's is shown as it was written down, and nothing that only holds the same.
       await w.write(draft, {
-        offices: ["555-010-0143", "2 Elm Street"],
-        account: [says("Ask at 12 Elm Street or call 555-010-0143, she said."), says("Or at 2 Elm Street.")],
+        offices: ["555-555-0143", "2 Elm Street"],
+        account: [says("Ask at 12 Elm Street or call 555-555-0143, she said."), says("Or at 2 Elm Street.")],
       });
       const after = (await both(w, draft, link)).outside;
       assert.deepEqual(texts(after.words.account), [
-        `Ask at ${MARK} or call 555-010-0143, she said.`,
+        `Ask at ${MARK} or call 555-555-0143, she said.`,
         "Or at 2 Elm Street.",
       ]);
-      assert.equal(after.statement?.exclusions[0]?.what, "The clerk's line, 555-010-0143");
+      assert.equal(after.statement?.exclusions[0]?.what, "The clerk's line, 555-555-0143");
     },
 
   // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it

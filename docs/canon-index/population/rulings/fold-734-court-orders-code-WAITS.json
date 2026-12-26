@@ -1,5 +1,5 @@
 {
- "reason": "Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, \"There's no need for Civicsmith to support this situation.\"): the rules on carrying out a court order about something published go, with the code on main that carried them out (docs/engineering/slices/port/owed/court-orders.md). Material that is unlawful to possess keeps its rules, by Bob's answer to qr37stc50 (item 772).",
+ "reason": "Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, \"There's no need for Civicsmith to support this situation.\"): the rules on carrying out a court order about something published go, with the code on main that carried them out (docs/engineering/slices/port/owed/court-orders.md). Material that is unlawful to possess keeps its rules, by Bob's answer to qr37stc50 (item 772). The words of slice/docket on orders go with fold-529-w10-docket-2-pieces, which is applied before this one.",
  "source": "docs/harvest/rulings/734.md",
  "ops": [
   {
@@ -117,12 +117,6 @@
   },
   {
    "op": "edit",
-   "key": "4wkpe7",
-   "body": "A published case's life afterwards: what others submit and members file, what an owner places in public, standing granted to others, withdrawals, and, for cause, destroying one document of an edition, or the copy a docket entry carries.",
-   "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. Leave this op out where fold-529-w10-docket-2-pieces has been applied first, since that rewrites the entry."
-  },
-  {
-   "op": "edit",
    "key": "9q422r",
    "body": "A signed, final notice that the team no longer stands behind an edition: who gives it, what stays readable and what it raises.",
    "note": "Bob, 25 December 2026, five answers in the viewer (harvest map §6 items 727 and 731): Civicsmith has no need to handle a court demanding that something be removed. The clause on court orders goes."
@@ -190,12 +184,6 @@
   {
    "op": "source",
    "key": "n5rbt9",
-   "document": "docs/harvest/HARVEST-MAP.md",
-   "locator": "§6 item 734"
-  },
-  {
-   "op": "source",
-   "key": "4wkpe7",
    "document": "docs/harvest/HARVEST-MAP.md",
    "locator": "§6 item 734"
   },

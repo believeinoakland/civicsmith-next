@@ -1119,6 +1119,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/ai-use": {
     between_packages: ["CallMade", "HoldAbsent", "NotAnswered", "NotThisAccounts", "ProviderTrouble", "QuestionHidden"],
   },
+  "slice/answer-check": {
+    between_packages: ["AnswerUnreadable"],
+    shape: ["AnswerSentence", "RunResult", "SentenceRests"],
+  },
   "slice/basis": {
     between_packages: [
       "BasisReading",

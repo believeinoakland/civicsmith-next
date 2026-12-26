@@ -77,7 +77,7 @@ function rosterReads(view: View, heading: string): boolean {
 export const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export function headingReads(view: View, heading: string): "address" | "phone" | null {
   const given = heading.normalize("NFC").trim();
   if (given === "") return null;
