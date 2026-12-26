@@ -38,18 +38,18 @@ The rules a change must keep are in the head of the contract, by name: who may a
 
 **One place answers each fact.** Whoever needs one asks there.
 
-| Fact                                                                                           | Answered by                                                                                                            |
-| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| May this call act on this action, on this entry, in this project                               | `acting`, `actingOnEntry` (`src/linking.ts`), `projectRefused` (`src/state.ts`), asked in the transaction that writes  |
-| How an action stands, where it may move, what it discloses, what an entry answers, who is told | `slice/action-keeping`; nothing here works it out again                                                                |
-| What an action states when it starts: every refusal of it, and what would be kept              | `judged` (`src/stated.ts`), for `judgeStated`, `createAction` and `createFor`                                          |
-| May a claim that a norm was broken stand                                                       | `claimRefused` over `isCarried` (`src/basis.ts`), for the start and each change that can break it                      |
-| What a change comes to                                                                         | `changed`, `changedFor` (`src/changing.ts`), by `writeChange` and `writeReasoned`, in whoever's transaction it is made |
-| Whether what is named is of its place's kind                                                   | `TAKES` (`src/addressees.ts`)                                                                                          |
-| Which kinds there are now                                                                      | `kindKeys` (`src/kinds.ts`); what is said of one, `kindNow` of `slice/action-keeping`; what is offered of one for an office, `kindOffered`                                  |
-| What day it is for the team                                                                    | `today` (`src/state.ts`): the first and the last day it may be, where the profiles state no zone                       |
-| Which dates cite a law                                                                         | the slot `lawCites`; `null` while it is empty, which reads as cited                                                    |
-| How far a reply has come to a step                                                             | the row of its entry in `tying`, which `happens` alone writes, by `MOVES` (`src/tying.ts`)                             |
+| Fact                                                                                           | Answered by                                                                                                                                |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| May this call act on this action, on this entry, in this project                               | `acting`, `actingOnEntry` (`src/linking.ts`), `projectRefused` (`src/state.ts`), asked in the transaction that writes                      |
+| How an action stands, where it may move, what it discloses, what an entry answers, who is told | `slice/action-keeping`; nothing here works it out again                                                                                    |
+| What an action states when it starts: every refusal of it, and what would be kept              | `judged` (`src/stated.ts`), for `judgeStated`, `createAction` and `createFor`                                                              |
+| May a claim that a norm was broken stand                                                       | `claimRefused` over `isCarried` (`src/basis.ts`), for the start and each change that can break it                                          |
+| What a change comes to                                                                         | `changed`, `changedFor` (`src/changing.ts`), by `writeChange` and `writeReasoned`, in whoever's transaction it is made                     |
+| Whether what is named is of its place's kind                                                   | `TAKES` (`src/addressees.ts`)                                                                                                              |
+| Which kinds there are now                                                                      | `kindKeys` (`src/kinds.ts`); what is said of one, `kindNow` of `slice/action-keeping`; what is offered of one for an office, `kindOffered` |
+| What day it is for the team                                                                    | `today` (`src/state.ts`): the first and the last day it may be, where the profiles state no zone                                           |
+| Which dates cite a law                                                                         | the slot `lawCites`; `null` while it is empty, which reads as cited                                                                        |
+| How far a reply has come to a step                                                             | the row of its entry in `tying`, which `happens` alone writes, by `MOVES` (`src/tying.ts`)                                                 |
 
 **What goes through states here.** An action, an entry, a sending, a promise and a mark of pressure are `slice/action-keeping`'s, and their tables stand there. Two things are this package's:
 
