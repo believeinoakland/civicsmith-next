@@ -143,6 +143,7 @@ import {
 } from "./src/declare.ts";
 import { INQUIRY_FIND_FIELDS as INQUIRY_FIND_FIELDSImpl } from "./src/find.ts";
 import { flagOf as flagOfImpl, settleFlag as settleFlagImpl } from "./src/flag.ts";
+import { questionMarkable as questionMarkableImpl } from "./src/history.ts";
 import {
   citableStill as citableStillImpl,
   judgeLeg as judgeLegImpl,
@@ -1300,3 +1301,20 @@ export const purposeWordsReader: (reading: QuestionReading) => PurposeWordsReade
 // canon:388sqf — A run's context kind must match the item it names
 // canon:74htc9 — Starting a run over a question never depends on a project the member cannot see
 export const questionCheck: (reading: QuestionReading) => QuestionCheck = questionCheckImpl;
+/** Takes the handle, and returns the reader `registerMarkable` of `slice/watches` asks of the kind `question`,
+ *  marked by members or flagged by the team. `titled` answers its words; `item_unknown` is any id that `heldQuestion`
+ *  refuses. `changes` answers the acts after an instant, the latest last, that moved its state, opened it to the
+ *  team, reworded it, tied its subjects, wrote its live basis, an account, a statement on its conclusion or a wait, or
+ *  expunged of it, words too (`parts_changed`). It tells no other act; none that `questionHistory` leaves out for the
+ *  call; and, a move of state or expunging aside, none on a version that is gone or may be or has a leg the call
+ *  may not see, or on subjects of which it sees none still tied. */
+// canon:yjtmcf — Watch mark
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+export const questionMarkable: (reading: QuestionReading) => {
+  readonly titled: (ctx: CallContext, id: Id<string>) => Outcome<string, "item_unknown">;
+  readonly changes: (
+    ctx: CallContext,
+    id: Id<string>,
+    since: Instant,
+  ) => readonly { readonly at: Instant; readonly what: "state_moved" | "words_changed" | "parts_changed" }[];
+} = questionMarkableImpl;
