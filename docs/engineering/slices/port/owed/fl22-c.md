@@ -12,6 +12,7 @@ Two flaw notices whole, `nqry8tjqm` (`startCapture`) and `nh3fz228s` (`startRegi
 
 - `intake/capture`, `slice/register-list`, `substrate/contracts`: "none registers a focus reader for its bundles", of `w14-litigation-holds.md` on `claude/w14-litigation-holds`.
 - `slice/network`: the flaw notice `nzga4vztz` on `WorkCounted`. A document limited after a week ended and before its focus was asked gave that week of the project a line it should not have, which this unit made reachable. Such a record is left out now with the lines of what it cited, as one written again since is.
+- `slice/network`, `app/plane`: to link or to end a cure of a breach changes no record, so the weekly list left out that a member did it (`mdtadz`). The composition root gives `slice/network` what `determinationsChangedAfter` tells of cures, as work on rows (`NetworkStart.worked.cures`), for the project in which the breach was determined.
 
 ## Left on a package of this unit
 
@@ -35,3 +36,4 @@ Two flaw notices whole, `nqry8tjqm` (`startCapture`) and `nh3fz228s` (`startRegi
 - `substrate/contracts` `startContracts` -> none: the same.
 - `slice/network` `WorkCounted` -> none: its type is the same, and a seal may say less, as the item always allowed.
 - `slice/network` `startNetwork` -> none: its comment names one thing more that the consumer reads.
+- `slice/network` `NetworkStart` -> none: `worked` takes `cures` too, which `app/plane` and the worlds of `slice/restore`, `slice/review-copies` and `tools/world-drafts` give here.

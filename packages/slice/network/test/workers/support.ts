@@ -239,11 +239,12 @@ export type Now = {
   readonly asked: string[];
   /** The one alarm, which the runtime would fire by its own clock and not the case's. */
   alarm: number | null;
-  /** What was done on steps, on the drafts of a project, and on hypotheses and what was noticed, in order. */
+  /** What was done on steps, on the drafts of a project, and on hypotheses and what was noticed, and the rest, in order. */
   readonly steps: RowWorked[];
   readonly drafts: RowWorked[];
   readonly understanding: RowWorked[];
   readonly aspirations: RowWorked[];
+  readonly cures: RowWorked[];
   /** How many more times the randomness may be drawn before it fails, as if the program were stopped there. */
   draws: number;
 };
@@ -280,6 +281,7 @@ export async function bound(
     drafts: [],
     understanding: [],
     aspirations: [],
+    cures: [],
     draws: Number.POSITIVE_INFINITY,
   };
   const clock = { now: () => now.at };
@@ -366,6 +368,7 @@ export async function bound(
       drafts: (project) => rowsOf(() => now.drafts.filter((one) => one.project === project)),
       understanding: rowsOf(() => now.understanding),
       aspirations: rowsOf(() => now.aspirations),
+      cures: rowsOf(() => now.cures),
     },
     scheduler: value(bindSchedulerPackage(scheduler, NETWORK_PACKAGE)),
     publication,
