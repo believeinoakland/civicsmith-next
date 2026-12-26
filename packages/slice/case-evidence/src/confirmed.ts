@@ -7,7 +7,8 @@ import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import { type CaseDay, dayOf } from "@civicsmith/slice-case-facts";
 import type * as C from "../contract.ts";
-import { heldCredit, remember, wordId } from "./credit.ts";
+import { type Named, standingOf } from "./credit.ts";
+import { capturedBy, vouching } from "./reach.ts";
 import { leftOutRows } from "./said.ts";
 import { confirmStands, type Stamp, stampShown, statedOn } from "./standing.ts";
 import type { State } from "./state.ts";
@@ -21,11 +22,15 @@ export async function accountsOf(state: State, ctx: CallContext, document: strin
   return read.ok ? read.value.flatMap(({ by, at, words }) => (words === null ? [] : [{ by, at, words }])) : [];
 }
 
+/** An account's own id, since one member may sign several of one document: made under the project's secret, so that it
+ *  tells neither who nor which. */
+const accountId = (state: State, project: string, document: string, one: Account): Id<string> =>
+  `ACCOUNT-${state.sealed(project, "account", [document, one.by, one.at, one.words]).slice(0, 32)}` as Id<string>;
 /** The last time what confirms a document was asked for again for a draft. */
 export function askedAgainOf(state: State, { project, draft }: C.DraftHere, document: string) {
   const [row] = state.rows(
     project,
-    sql`SELECT act, form, due, at FROM ${ASKED_AGAIN} WHERE project = ${project} AND draft = ${draft} AND document = ${document} ORDER BY act DESC LIMIT 1`,
+    sql`SELECT act, form, due, put_off, at FROM ${ASKED_AGAIN} WHERE project = ${project} AND draft = ${draft} AND document = ${document} ORDER BY act DESC LIMIT 1`,
   );
   return row === undefined
     ? null
@@ -33,6 +38,7 @@ export function askedAgainOf(state: State, { project, draft }: C.DraftHere, docu
         act: Number(row.act),
         form: String(row.form) as "own" | "sealed",
         due: row.due === null ? null : (String(row.due) as Instant),
+        putOff: Number(row.put_off) === 1,
         at: String(row.at) as Instant,
       };
 }
@@ -114,11 +120,12 @@ export function confirmedHere(
         may,
       )
     : stamp;
-  const copy = one.source.withheld
-    ? undefined
-    : held?.attempts.find((attempt) => attempt.kind === "archive_save" && attempt.outcome === "held");
-  const archive = copy !== undefined && "copy" in copy ? copy : null;
-  const showsArchive = archive !== null && !isOut("archived_copy");
+  // Where the address of the first copy is left out, one that the archive made on another day tells no hour.
+  const copies = one.source.withheld
+    ? []
+    : (held?.attempts ?? []).filter((attempt) => attempt.kind === "archive_save" && attempt.outcome === "held");
+  const archive = copies[0] ?? null;
+  const shownArchive = isOut("archived_copy") ? (copies.find(({ at }) => !tellsHour(at)) ?? null) : archive;
 
   const day = <T extends object>(at: Instant, rest: T) =>
     one.source.withheld ? { ...rest, day: dayOf(at) } : { ...rest, at: statedOn(days, at, dayOf) };
@@ -132,42 +139,48 @@ export function confirmedHere(
             token: shownStamp.token as Sha256Hex,
           }),
         ]),
-    ...(showsArchive ? [{ by: "archive", locator: archive.copy, at: statedOn(days, archive.at, dayOf) }] : []),
+    ...(shownArchive === null
+      ? []
+      : [{ by: "archive", locator: shownArchive.copy, at: statedOn(days, shownArchive.at, dayOf) }]),
   ] as C.ConfirmedHere["shown"];
 
-  // One signed over the document's own fingerprint would let what a copy leaves out be found by trying.
-  const whoseWords = accounts.map(({ by }) => ({
-    id: wordId(state, project, one.material, by),
-    document: one.material,
-    member: by,
-  }));
-  remember(state, project, whoseWords);
-  const isShown = (account: Account) =>
-    !one.sealed &&
-    !isOut("signed_accounts") &&
-    heldCredit(state, draft, { attested: wordId(state, project, one.material, account.by) }).credit?.level === "name";
+  // One signed over the document's own fingerprint would let what a copy leaves out be found by trying. A member who gave
+  // their word for the document is named with it; whoever captured it is credited for that under everything else.
+  const words = isDocument ? (vouching(state, ctx, one.material) ?? []) : [];
+  const captured = capturedBy(state, one.material);
+  const isByName = (member: Actor): boolean => {
+    const named: Named | null = words.includes(member)
+      ? { kind: "attested", thing: one.material, member }
+      : captured.includes(member)
+        ? { kind: "everything_else", thing: "", member }
+        : null;
+    return named !== null && standingOf(state, draft, named).level === "name";
+  };
+  const isShown = (account: Account) => !one.sealed && !isOut("signed_accounts") && isByName(account.by);
 
   const lacking: C.Lacking[] = [];
   if (isDocument && shownStamp === null) lacking.push("timestamp");
-  if (isDocument && one.fromAddress && !one.source.withheld && !showsArchive) lacking.push("archive_save");
+  if (isDocument && one.fromAddress && !one.source.withheld && shownArchive === null) lacking.push("archive_save");
 
   // Once a document comes to travel as a copy, or its timestamp is left out, what was asked for its timestamp before
   // counts no more.
   const last = askedAgainOf(state, draft, one.material);
   const outSince = isOut("timestamp") ? (out.get("timestamp")?.act ?? 0) : 0;
-  const counts =
+  const isLast =
     last !== null &&
     (!lacking.includes("timestamp") || (last.form === (one.sealed ? "sealed" : "own") && last.act > outSince));
-  const due = lacking.includes("timestamp") && counts ? last.due : null;
+  const due = lacking.includes("timestamp") && isLast ? last.due : null;
+  const isOwed = due !== null && due > state.instant();
+  const counts = isLast && (!last.putOff || isOwed);
   const stands = confirmStands({
     asked: counts,
     lacks: lacking.length > 0,
-    owed: due !== null && due > state.instant(),
+    owed: isOwed,
   });
   return {
     shown,
     accounts: accounts.map((account) => ({
-      account: wordId(state, project, one.material, account.by),
+      account: accountId(state, project, one.material, account),
       ...account,
       inTheCase: isShown(account),
     })),

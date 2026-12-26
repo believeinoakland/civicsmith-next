@@ -9,11 +9,10 @@ import type { Actor } from "@civicsmith/kernel-store";
 import type { CreditLevel, LegTarget } from "@civicsmith/slice-basis";
 import type { ObservationId } from "@civicsmith/slice-content";
 import { observationsNamed } from "@civicsmith/slice-content";
-import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { stanceOf, stancesTaken } from "@civicsmith/slice-project-stances";
 import { type Chain, chainOf } from "@civicsmith/slice-question-reading";
 import type { EvidencePart } from "@civicsmith/slice-review-copies";
-import { calculationForCase, gradeFactsOf } from "@civicsmith/substrate-analysis";
+import { gradeFactsOf } from "@civicsmith/substrate-analysis";
 import { normDocuments } from "@civicsmith/substrate-norms";
 import { occurrenceAt } from "@civicsmith/substrate-obligations";
 import { connectionFrom } from "@civicsmith/substrate-ties";
@@ -50,65 +49,47 @@ export function behindOf(state: State, id: Id<string>, by: "any" | "unpacked"): 
 
 type By = C.MaterialReached["by"][number];
 type Found = { readonly by: Set<By>; reliedOn: boolean; seen: boolean };
-type Documents = {
-  readonly documents: readonly Id<string>[];
-  readonly seen: boolean;
-  readonly unread: EvidencePart | null;
-};
-const none = (seen: boolean, unread: EvidencePart | null = null): Documents => ({ documents: [], seen, unread });
+/** The documents behind what a leg names, and whether something of it could not be read. */
+type Behind = { readonly documents: readonly Id<string>[]; readonly unread: EvidencePart | null };
 
-/** The inputs that may rest on no document though everything of them was read: a visit or a set may name an event that
- *  a member's word attests, and another calculation may be of such a one. */
-const WORD_ALONE = ["set", "draw", "calculation"] as const;
-
-/** The documents that a calculation's inputs were read from. */
-function ofCalculation(state: State, ctx: CallContext, id: Id<"CALC">): Documents {
-  const facts = gradeFactsOf(state.given.analysis, ctx, id);
-  if (!facts.ok) return none(false);
-  const whole = calculationForCase(state.given.analysis, ctx, id);
-  const inputs = whole.ok ? whole.value.calculation.inputs : [];
+/** The documents that a calculation's inputs were read from. An input that may rest on others is unread: nothing tells
+ *  one attested by somebody's word alone from one of which a document couldn't be told. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function ofCalculation(state: State, who: CallContext, id: Id<"CALC">): Behind | null {
+  const facts = gradeFactsOf(state.given.analysis, who, id);
+  if (!facts.ok) return null;
   const rests = facts.value.restsOn();
-  const mayBeWord = (name: string) =>
-    inputs.some((input) => input.name === name && WORD_ALONE.some((kind) => kind in input.ref));
   return {
     documents: unique(rests.flatMap(({ documents }) => documents)),
-    seen: true,
-    unread: rests.every((one) => one.whole || mayBeWord(one.name)) ? null : "calculations",
+    unread: rests.every(({ whole }) => whole) ? null : "calculations",
   };
-}
-/** The documents that hold the text of a standard, a law or a policy, or the passage that cites it. */
-function ofStandard(state: State, ctx: CallContext, norm: Extract<LegTarget, { readonly kind: "standard" }>["norm"]) {
-  const documents = normDocuments(state.given.norms, ctx, norm);
-  return documents.ok ? { documents: documents.value, seen: true, unread: null } : none(false);
 }
 /** The documents that hold an occurrence's rule and the date that set it running. */
 async function ofOccurrence(
   state: State,
-  ctx: CallContext,
+  who: CallContext,
   { obligation, occurrence }: Extract<LegTarget, { readonly kind: "occurrence" }>,
-): Promise<Documents> {
-  const read = await occurrenceAt(state.given.obligations, ctx, { obligation, occurrence, asOf: state.instant() });
-  if (!read.ok) return none(true, "materials");
+): Promise<Behind | null> {
+  const read = await occurrenceAt(state.given.obligations, who, { obligation, occurrence, asOf: state.instant() });
+  if (!read.ok) return null;
   const passages = [...read.value.source.passages, ...(read.value.trigger?.passages ?? [])];
   return {
     documents: unique(passages.map(({ document }) => document as Id<string>)),
-    seen: true,
     unread: read.value.unread.length > 0 ? "materials" : null,
   };
 }
 /** The documents that hold a derived connection: those it was read in, and those it cites. */
 function ofConnection(
   state: State,
-  ctx: CallContext,
+  who: CallContext,
   { id, from }: Extract<LegTarget, { readonly kind: "derived_connection" }>,
-): Documents {
-  const read = connectionFrom(state.given.ties, ctx, id, from);
-  if (!read.ok) return none(true, "materials");
+): Behind | null {
+  const read = connectionFrom(state.given.ties, who, id, from);
+  if (!read.ok) return null;
   const { references, cites } = read.value.connection;
   const passages = [references.from?.passage, references.to?.passage, ...cites];
   return {
     documents: unique(passages.flatMap((one) => (one == null ? [] : [one.document as Id<string>]))),
-    seen: true,
     unread: null,
   };
 }
@@ -118,6 +99,18 @@ const BY = {
   occurrence: "occurrence",
   derived_connection: "connection",
 } as const;
+type Bringing = Extract<LegTarget, { readonly kind: keyof typeof BY }>;
+const isBringing = (target: LegTarget): target is Bringing => target.kind in BY;
+/** The documents behind a leg that names no document, as a call may see them; `null` where it may not see what the leg
+ *  names, or nothing of that name is held. */
+async function behindLeg(state: State, who: CallContext, target: Bringing): Promise<Behind | null> {
+  if (target.kind === "calculation") return ofCalculation(state, who, target.calculation);
+  if (target.kind === "occurrence") return ofOccurrence(state, who, target);
+  if (target.kind === "derived_connection") return ofConnection(state, who, target);
+  // The text of a standard, a law or a policy, or the passage that cites it.
+  const documents = normDocuments(state.given.norms, who, target.norm);
+  return documents.ok ? { documents: documents.value, unread: null } : null;
+}
 
 /** The members who gave their word for how a document that came off the record reached the team: those behind each
  *  arrival in which a person gave it. `null` where that can't be told. */
@@ -133,17 +126,38 @@ export function vouching(state: State, ctx: CallContext, document: Id<string>): 
   return unique(given.value.arrivals.flatMap(({ arrival }) => arrivalNamed(capturing, arrival)?.arrived?.by ?? []));
 }
 
+/** The members who captured a document, or what it was cut from or served with: each behind an arrival in which nobody
+ *  gave it to them. */
+// canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+export function capturedBy(state: State, id: Id<string>, seen: readonly string[] = []): readonly Actor[] {
+  if (isObservation(id) || seen.includes(id)) return [];
+  return unique(
+    arrivalsOf(state.given.capturing, id).flatMap(({ came, by, from }) =>
+      came === "unpacked" || came === "with_page"
+        ? from === null
+          ? []
+          : capturedBy(state, from, [...seen, id])
+        : by !== null && CAPTURES.some((way) => way === came)
+          ? [by]
+          : [],
+    ),
+  );
+}
+const CAPTURES = ["fetched", "own_browser", "in_person", "imported"] as const;
+
 /** Whether a member has said that they know who gave a document. */
 const vouchesFor = (state: State, ctx: CallContext, document: Id<string>, member: Actor): boolean => {
   const told = attributionOf(state.given.sources, ctx, document, "public");
   return told.ok && told.value.sources.some(({ said }) => said.some(({ by, knows }) => knows && by === member));
 };
 
+/** All that a case reaches is read as the record has it, and beside each part whether the call may see it: what it may
+ *  not see brings its documents in too, unseen, since the days a case may not tell the hours of turn on them. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 // canon:enk06k — Only a concluded finding may be a member of a case
 export async function reachIn(state: State, ctx: CallContext, asked: C.ReachAsked): Promise<C.CaseReach> {
   const { project, draft, stands } = asked;
-  const { stances, reading, contents } = state.given;
+  const { stances, reading, contents, whole } = state.given;
   const here: C.DraftHere = { project, draft, stands };
   const unread = new Set<EvidencePart>();
   const findings = new Map<string, C.FindingReached>();
@@ -184,38 +198,45 @@ export async function reachIn(state: State, ctx: CallContext, asked: C.ReachAske
   };
 
   // The version each finding of the draft is asked at: what the project stands on, while its conclusion does.
-  const roots: (C.ReachAsked["findings"][number] & { readonly at: string })[] = [];
+  const standsOn = async (who: CallContext, question: string) => {
+    const stance = await stanceOf(stances, who, project, question);
+    if (!stance.ok) return { at: null, seen: stance.code !== "question_unknown" };
+    const { conclusion, stands: on } = stance.value.stance;
+    return { at: conclusion === null ? null : (on?.version ?? null), seen: true };
+  };
+  type Root = C.ReachAsked["findings"][number] & { readonly at: string };
+  const chainAt = (who: CallContext, one: Root, credits: Parameters<typeof chainOf>[2]["credits"]) =>
+    chainOf(reading, who, { question: one.question, version: one.at, stands: standing, audience: "public", credits });
+  // Each with its chain, which of a question the call may not see is read as the record has it and given to nobody.
+  const roots: { readonly root: Root; readonly chain: Chain; readonly seen: boolean }[] = [];
   for (const one of asked.findings) {
-    let at = one.version;
-    let seen = true;
-    if (at === null) {
-      const stance = await stanceOf(stances, ctx, project, one.question);
-      if (stance.ok)
-        at = stance.value.stance.conclusion === null ? null : (stance.value.stance.stands?.version ?? null);
-      else seen = stance.code !== "question_unknown";
+    const stands = one.version === null ? await standsOn(ctx, one.question) : { at: one.version, seen: true };
+    let { at, seen } = stands;
+    if (!seen) ({ at } = await standsOn(whole(), one.question));
+    if (at !== null) {
+      const root: Root = { ...one, at };
+      let chain = await chainAt(ctx, root, []);
+      if (chain.ok) chains.set(one.question, chain.value);
+      else if (chain.code === "question_unknown") {
+        seen = false;
+        chain = await chainAt(whole(), root, []);
+      }
+      if (chain.ok) roots.push({ root, chain: chain.value, seen });
+      else unread.add("chain");
     }
     reachFinding({ question: one.question, version: at, entry: one.entry, reliedOn: one.role === "relied_on", seen });
     if (!seen) withheld = true;
-    else if (at !== null) roots.push({ ...one, at });
-  }
-
-  const chainAt = (one: (typeof roots)[number], credits: Parameters<typeof chainOf>[2]["credits"]) =>
-    chainOf(reading, ctx, { question: one.question, version: one.at, stands: standing, audience: "public", credits });
-  for (const one of roots) {
-    const chain = await chainAt(one, []);
-    if (chain.ok) chains.set(one.question, chain.value);
-    else unread.add("chain");
   }
 
   // What the legs of every finding name, a finding beneath one that is relied on being relied on itself.
   const reached = new Map<string, { readonly target: LegTarget; reliedOn: boolean; seen: boolean }>();
-  for (const { question, role } of roots) {
-    const chain = chains.get(question);
-    if (chain === undefined) continue;
+  for (const { root, chain, seen: isSeen } of roots) {
+    const { question, role } = root;
     const reliedOn = role === "relied_on";
     if (!chain.whole) unread.add("chain");
     for (const finding of chain.findings.values()) {
-      const { version, seen } = finding;
+      const { version } = finding;
+      const seen = isSeen && finding.seen;
       if (!seen) withheld = true;
       if (finding.question !== question)
         reachFinding({ question: finding.question, version, entry: null, reliedOn, seen });
@@ -236,24 +257,16 @@ export async function reachIn(state: State, ctx: CallContext, asked: C.ReachAske
       continue;
     }
     if (!seen) withheld = true;
-    if (!(target.kind in BY)) continue;
-    const behind =
-      target.kind === "calculation"
-        ? ofCalculation(state, ctx, target.calculation)
-        : !seen
-          ? none(false)
-          : target.kind === "standard"
-            ? ofStandard(state, ctx, target.norm)
-            : target.kind === "occurrence"
-              ? await ofOccurrence(state, ctx, target)
-              : target.kind === "derived_connection"
-                ? ofConnection(state, ctx, target)
-                : none(true);
-    if (target.kind === "calculation") calculations.set(target.calculation, seen && behind.seen);
-    if (!behind.seen) withheld = true;
-    if (behind.unread !== null) unread.add(behind.unread);
-    for (const document of behind.documents)
-      reachMaterial(document, BY[target.kind as keyof typeof BY], reliedOn, seen);
+    if (!isBringing(target)) continue;
+    const behind = await behindLeg(state, whole(), target);
+    const shown = seen ? await behindLeg(state, ctx, target) : null;
+    if (target.kind === "calculation") calculations.set(target.calculation, shown !== null);
+    if (behind === null) unread.add(target.kind === "calculation" ? "calculations" : "materials");
+    else if (behind.unread !== null) unread.add(behind.unread);
+    if (behind !== null && (shown === null || (shown.unread !== null && behind.unread === null))) withheld = true;
+    // One the call sees, but not that this rests on it, is told as out of its sight.
+    for (const document of unique([...(behind?.documents ?? []), ...(shown?.documents ?? [])]))
+      reachMaterial(document, BY[target.kind], reliedOn, shown?.documents.includes(document) ?? false);
   }
 
   // Who contributed what. Of one the call may not see its author isn't told, and `withheld` says that something is.
@@ -281,11 +294,12 @@ export async function reachIn(state: State, ctx: CallContext, asked: C.ReachAske
     }
   }
   remember(state, project, words);
-  if (isSession(ctx)) {
-    if (state.given.position(ctx, project) === "owner")
-      contributions.push({ of: { publishing: ctx.caller }, by: ctx.caller, seen: true });
-    contributions.push({ of: { everythingElse: ctx.caller }, by: ctx.caller, seen: true });
-  }
+  if (isSession(ctx) && state.given.position(ctx, project) === "owner")
+    contributions.push({ of: { publishing: ctx.caller }, by: ctx.caller, seen: true });
+  // Everything else a case shows of a member: here the caller's own, and that of whoever captured a document.
+  const capturing = [...materials].flatMap(([id, one]) => (one.seen ? capturedBy(state, id) : []));
+  for (const by of unique([...(isSession(ctx) ? [ctx.caller] : []), ...capturing]))
+    contributions.push({ of: { everythingElse: by }, by, seen: true });
 
   // Each chain is read again at the levels in force, which decide what a member's word counts for: of an observation its
   // author's; of a document from a source who is not named, that of a member who knows them and vouches.
@@ -306,9 +320,9 @@ export async function reachIn(state: State, ctx: CallContext, asked: C.ReachAske
       : [];
   });
   if (credits.length > 0)
-    for (const one of roots) {
-      const chain = await chainAt(one, credits);
-      if (chain.ok) chains.set(one.question as QuestionId, chain.value);
+    for (const { root } of roots.filter(({ seen }) => seen)) {
+      const chain = await chainAt(ctx, root, credits);
+      if (chain.ok) chains.set(root.question, chain.value);
       else unread.add("chain");
     }
 

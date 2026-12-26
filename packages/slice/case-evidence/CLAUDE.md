@@ -42,10 +42,12 @@ Nine rules a change must keep.
 
 `src/credit.ts` is the one reading of a credit, `src/credits.ts` what members are asked and choose, `src/removing.ts` the two acts that remove for good, `src/still.ts` whether a case's evidence stands and the feeds. A name stands once, in `credit_words` under the act that chose it, and what an edition showed (`credit_shown`) points to that act. A pin (`src/pins.ts`) holds marks under the project's secret and names nobody. Nothing under `still.ts` waits.
 
+`src/reach.ts` reads every leg twice: with the scheduler's own context (`whole`), so that all a case reaches is in the answer, and with the call's, which says what of it is `seen`. The days a case may not tell the hours of are judged over both. What `readyEvidence` puts off until such a day has ended is marked in `asked_again` (`put_off`), and the document then reads as not asked for until the act is done again.
+
 Its tests run over `tools/world`, `tools/world-stances` and `tools/world-drafts`; `test/workers/support.ts` publishes an edition from a draft and closes it as `slice/case-preparation` will.
 
 Export classes: levels, covers, what is left out, how a source knows and that something was expunged are exported; requests put to members, whether they might see a source, and the secrets, never.
 
 ## Dependencies
 
-`slice/case-drafts`, `case-document` (types), `case-facts`, `case-judging` (`writeExtractedText`), `basis` (a type), `content`, `inquiry` (a type), `project-stances`, `public-docket` (a type), `publication`, `question-reading`, `registers`, `renditions`, `review-copies`; `intake/attestations`, `capture`, `file-safety`, `gathering`, `review` (`captureAccounts`), `sources`, `text`, `withholding`; `substrate/analysis`, `norms`, `obligations`, `ties`; `found/civil-time` and `found/redaction` (types); `kernel/authority`, `grammar`, `notice`, `ops`, `provenance`, `scheduler`, `store`. No third-party dependency.
+`slice/case-drafts`, `case-document` (types), `case-facts`, `case-judging` (`writeExtractedText`), `basis` (a type), `content`, `inquiry` (a type), `project-stances`, `public-docket` (a type), `publication`, `question-reading`, `registers`, `renditions`, `review-copies`; `intake/attestations`, `capture`, `file-safety`, `gathering`, `review` (`captureAccounts`, `heldDocument`), `sources`, `text`, `withholding`; `substrate/analysis`, `norms`, `obligations`, `ties`; `found/civil-time` and `found/redaction` (types); `kernel/authority`, `grammar`, `notice`, `ops`, `provenance`, `scheduler`, `store`. No third-party dependency.

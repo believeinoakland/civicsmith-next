@@ -15,7 +15,7 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import { observationsChangedAfter } from "@civicsmith/slice-content";
-import { keep, moved, runIn, type State } from "./state.ts";
+import { keep, moved, runIn, type State, textName } from "./state.ts";
 import {
   ASKED_AGAIN,
   CREDIT,
@@ -23,6 +23,7 @@ import {
   CREDIT_SIGHT,
   CREDIT_WORDS,
   EXPUNGED,
+  KEPT,
   KNOWS,
   KNOWS_WORDS,
   LEFT_OUT,
@@ -127,6 +128,9 @@ function remove(state: State, tx: Transaction, project: string, gone: NonNullabl
   );
   runIn(tx, sql`DELETE FROM ${CREDIT_SIGHT} WHERE project = ${project} AND document = ${material}`);
   runIn(tx, sql`DELETE FROM ${WHOSE} WHERE project = ${project} AND (id = ${material} OR document = ${material})`);
+  // The digests of its covered text, each under a name of its own (`keepTextCopy`).
+  const text = textName(material, "");
+  runIn(tx, sql`DELETE FROM ${KEPT} WHERE project = ${project} AND substr(name, 1, ${text.length}) = ${text}`);
   for (const table of [LOOK, LEFT_OUT, ASKED_AGAIN, TOKEN])
     runIn(tx, sql`DELETE FROM ${table} WHERE project = ${project} AND document = ${material}`);
   for (const { draft } of drafts) {

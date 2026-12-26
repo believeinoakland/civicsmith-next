@@ -18,7 +18,8 @@
 //   that what confirms a document was asked for again     `asked_again`, the newest row
 //   a timestamp over a sealed fingerprint                 `token`, by the document
 //   that something was expunged                           `expunged`
-//   secrets, and how far each feed was read               `kept`
+//   secrets, how far each feed was read, and of which
+//   copy a covered text was made                          `kept`
 //
 // Worked out at each read and kept nowhere: what a case reaches, how a credit stands, whether a request still stands,
 // what confirms a document, and whether a look still holds (`standing.ts`).
@@ -71,8 +72,7 @@ export const CREDIT_WORDS = table("credit_words", ["project", "act"], (t) => [
 export const CREDIT_SHOWN = table("credit_shown", ["project", "case_id", "edition", "kind", "thing", "member"], (t) => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, case_id TEXT NOT NULL, edition INTEGER NOT NULL, kind TEXT NOT NULL, thing TEXT NOT NULL, member TEXT NOT NULL, act INTEGER NOT NULL, level TEXT NOT NULL, gone INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (project, case_id, edition, kind, thing, member)) WITHOUT ROWID`,
 ]);
-/** Whether a member may see each source of a document they gave their word for, as they last chose their level; under an
- *  empty name where they could see the document no more, and so none of its sources. */
+/** Whether a member may see each source of a document they gave their word for, as they last chose their level. */
 export const CREDIT_SIGHT = table(
   "credit_sight",
   ["project", "document", "member", "source"],
@@ -92,12 +92,13 @@ export const WHOSE = table(
   ],
   NEVER,
 );
-/** `ask` is drawn at random, so that it tells nothing of the project; `act` sets it before or after a choice. */
+/** `ask` is drawn at random, so that it tells nothing of the project; `act` sets it before or after a choice. `sources`
+ *  are those of the document then, by which a member who can see it no more is noted as seeing none of them. */
 export const CREDIT_ASK = table(
   "credit_ask",
   ["project", "ask"],
   (t) => [
-    sql`CREATE TABLE ${t} (project TEXT NOT NULL, ask TEXT NOT NULL, act INTEGER NOT NULL, draft TEXT NOT NULL, stood TEXT NOT NULL, kind TEXT NOT NULL, thing TEXT NOT NULL, member TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (project, ask)) WITHOUT ROWID`,
+    sql`CREATE TABLE ${t} (project TEXT NOT NULL, ask TEXT NOT NULL, act INTEGER NOT NULL, draft TEXT NOT NULL, stood TEXT NOT NULL, kind TEXT NOT NULL, thing TEXT NOT NULL, member TEXT NOT NULL, sources TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (project, ask)) WITHOUT ROWID`,
     sql`CREATE INDEX ${t}_of ON ${t} (project, member, draft, kind, thing)`,
   ],
   NEVER,
@@ -118,9 +119,10 @@ export const LOOK = table("look", ["project", "act"], (t) => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, act INTEGER NOT NULL, draft TEXT NOT NULL, document TEXT NOT NULL, reading TEXT NOT NULL, not_personal TEXT NOT NULL, marked TEXT NOT NULL, covers TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (project, act)) WITHOUT ROWID`,
 ]);
 /** `form` is over what a timestamp was asked: the file's `own` digest or the `sealed` one; `due` is when one that was
- *  owed may be asked for, `null` for none owed. */
+ *  owed may be asked for, `null` for none owed. `put_off` marks that something was left for after a day has ended which
+ *  nothing but the act itself asks for: then it counts as asked only while a timestamp waits. */
 export const ASKED_AGAIN = table("asked_again", ["project", "act"], (t) => [
-  sql`CREATE TABLE ${t} (project TEXT NOT NULL, act INTEGER NOT NULL, draft TEXT NOT NULL, document TEXT NOT NULL, form TEXT NOT NULL, due TEXT, at TEXT NOT NULL, PRIMARY KEY (project, act)) WITHOUT ROWID`,
+  sql`CREATE TABLE ${t} (project TEXT NOT NULL, act INTEGER NOT NULL, draft TEXT NOT NULL, document TEXT NOT NULL, form TEXT NOT NULL, due TEXT, put_off INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (project, act)) WITHOUT ROWID`,
 ]);
 /** `day_ended` says how it was asked for: after every day had ended on which the material came in. */
 export const TOKEN = table("token", ["project", "token"], (t) => [
@@ -131,7 +133,7 @@ export const TOKEN = table("token", ["project", "token"], (t) => [
 export const EXPUNGED = table("expunged", ["project", "position"], (t) => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, position INTEGER NOT NULL, draft TEXT, place TEXT NOT NULL, ground TEXT NOT NULL, reason TEXT, by_actor TEXT, at TEXT NOT NULL, hold TEXT, PRIMARY KEY (project, position)) WITHOUT ROWID`,
 ]);
-/** A project's secret, how far each feed was read for it, and the number a copy put back goes on from. */
+/** A project's secret, how far each feed was read for it, of which copy a covered text was made, and the number a copy put back goes on from. */
 export const KEPT = table(
   "kept",
   ["project", "name"],

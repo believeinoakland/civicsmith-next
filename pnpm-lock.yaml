@@ -4865,6 +4865,9 @@ importers:
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../../substrate/contracts
+      '@civicsmith/substrate-datasets':
+        specifier: workspace:*
+        version: link:../../substrate/datasets
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities

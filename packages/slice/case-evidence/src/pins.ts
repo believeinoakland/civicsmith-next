@@ -4,7 +4,7 @@ import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type { Carried } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
-import { type Named, namedIn, standingOf, whose } from "./credit.ts";
+import { isHeld, type Named, namedIn, standingOf, whose } from "./credit.ts";
 import { knowsOf, leftOutRows, lookActOf, lookOf } from "./said.ts";
 import type { State } from "./state.ts";
 import { CREDIT } from "./tables.ts";
@@ -23,14 +23,17 @@ export const containerOf = (travels: Carried): Sha256Hex | null =>
     : null;
 
 /** One document or observation: a mark of the acts that last decided what is covered in it and left out of it, and one of
- *  what was last said of how its source knows; the copy and the archive that travel; a mark of all that is told of its
- *  source; and one of each detail of a source that the case shows, by which it is told whether each may be shown yet. */
+ *  what was last said of how its source knows; whether a file of it travels, or the case states its fingerprint alone;
+ *  the copy and the archive that travel, with a mark of what is covered in each other file of that archive, which holds
+ *  its original; a mark of all that is told of its source; and one of each detail of a source that the case shows, by which it is told whether each may be shown yet. */
 export type MaterialPin = {
   readonly material: Id<string>;
   readonly cover: string;
   readonly knows: string;
+  readonly travels: boolean;
   readonly copy: Sha256Hex | null;
   readonly container: Sha256Hex | null;
+  readonly beside: readonly { readonly document: Id<string>; readonly cover: string }[];
   readonly source: string;
   readonly shows: readonly string[];
 };
@@ -86,6 +89,8 @@ const markOf = (state: State, draft: C.DraftHere, kind: string, who: string, nam
   ]);
 };
 export function creditPin(state: State, draft: C.DraftHere, of: C.ContributionIn): CreditPin {
+  // One expunged since is pinned as nothing's: what rests on it stands no longer.
+  if (("observation" in of || "attested" in of) && !isHeld(state, draft.project, of)) return { of, act: "" };
   const named = namedIn(state, draft.project, of);
   const who = whoMark(state, draft.project, named.member);
   return {
@@ -134,6 +139,7 @@ export const pinsOf = (
   draft: C.DraftHere,
   materials: readonly C.MaterialHere[],
   began: number,
+  beside: (document: Id<string>, container: Sha256Hex | null) => readonly Id<string>[],
 ): C.EvidencePins =>
   pinned({
     made: madeFrom(state, draft.project, began),
@@ -145,8 +151,13 @@ export const pinsOf = (
               material: one.material,
               cover: coverMark(state, draft, one.material),
               knows: knowsMark(state, draft, one.material),
+              travels: one.travels.as === "whole" || copyOf(one.travels) !== null,
               copy: copyOf(one.travels),
               container: containerOf(one.travels),
+              beside: beside(one.material, containerOf(one.travels)).map((document) => ({
+                document,
+                cover: coverMark(state, draft, document),
+              })),
               source: sourceMark(state, draft.project, one.source),
               shows: showsMarks(state, draft.project, one.material, one.source),
             },

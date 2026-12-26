@@ -78,6 +78,8 @@ export const keep = (tx: Transaction, project: string, name: string, value: stri
     sql`INSERT INTO ${KEPT} (project, name, value) VALUES (${project}, ${name}, ${String(value)}) ON CONFLICT (project, name) DO UPDATE SET value = excluded.value`,
   );
 
+/** Under which name `KEPT` holds of which copy a covered document's text of some digest was made (`material.ts`). */
+export const textName = (document: string, digest: string): string => `text ${document} ${digest}`;
 /** Under which name `KEPT` holds the last number that a copy put back brought (`readings.ts`). */
 export const LAST_ACT = "last act";
 /** Writes that something was done that bears on a draft's case, in the commit of the act itself, and answers its number.

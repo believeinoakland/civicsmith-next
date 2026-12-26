@@ -7,7 +7,7 @@ import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { type CaseDay, dayOf } from "@civicsmith/slice-case-facts";
 import type * as C from "../contract.ts";
 import { goneConsumer } from "./consumer.ts";
-import { heldCredit } from "./credit.ts";
+import { heldCredit, isHeld } from "./credit.ts";
 import { askedRun, askRun, chooseRun, creditsRun } from "./credits.ts";
 import * as D from "./declare.ts";
 import { bytesIn } from "./files.ts";
@@ -78,7 +78,10 @@ export const bytesOf: typeof C.bytesOf = (evidencing, ctx, file, range) =>
   bytesIn(State.of(evidencing), ctx, file, range);
 export const creditOf: typeof C.creditOf = (evidencing, draft, of) => {
   const state = State.of(evidencing);
-  return { credits: of.map((one) => heldCredit(state, draft, one)), pins: creditPinsOf(state, draft, of) };
+  return {
+    credits: of.filter((one) => isHeld(state, draft.project, one)).map((one) => heldCredit(state, draft, one)),
+    pins: creditPinsOf(state, draft, of),
+  };
 };
 export const evidenceStill: typeof C.evidenceStill = (evidencing, ctx, draft, pins) =>
   stillIn(State.of(evidencing), ctx, draft, pins);

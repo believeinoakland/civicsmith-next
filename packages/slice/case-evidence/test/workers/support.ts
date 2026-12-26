@@ -1,5 +1,6 @@
 // What the cases do again and again: a finding a project concluded on, resting on accounts and documents; a draft whose
 // case would rest on it; and an edition published from a draft, closed as the package above closes it.
+import { pullItem } from "@civicsmith/intake-inbox";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { type Attribution, projectStore, type Transaction, transact } from "@civicsmith/kernel-store";
 import { type CaseDraftId, draftHeld, draftWasPublished, nameDraft } from "@civicsmith/slice-case-drafts";
@@ -9,6 +10,7 @@ import { drawCaseId } from "@civicsmith/slice-publication";
 import { actor, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import type { Brought } from "@civicsmith/world/intake-capture";
+import { knocks } from "@civicsmith/world/intake-sources";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { caseDraftsOf } from "@civicsmith/world-drafts";
@@ -96,6 +98,25 @@ export const lapsed = async (
   C.evidenceStill(evidenceOf(w), who === null ? null : await w.as(who), hereOf(w, draft), pins)
     .lapsed.map(({ why }) => why)
     .sort();
+
+/** Has somebody with no account hand words over at the doorbell, and a member pull them in as a document. */
+export async function pulled(w: World, words: string, who: Who, limitedTo: readonly Id<string>[] | null) {
+  const { receipt } = await knocks(w, words);
+  await w.settle();
+  const { filed } = await w.done(who, pullItem, {
+    item: receipt,
+    stated: {
+      evidence: "document",
+      letter: "C",
+      weighing: { classification: "fact", criticality: "supporting" },
+      purpose: { question: null, project: null },
+      limitedTo,
+    },
+    reason: "It bears on the lease.",
+  } as never);
+  await w.settle();
+  return filed as { readonly document: string };
+}
 
 /** Looks through a document for a draft, all that is found said to be no person's or covered, and covers what is marked. */
 export async function lookThrough(w: World, draft: string, document: string, notPersonal: "all" | "none" = "all") {

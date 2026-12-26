@@ -62,7 +62,7 @@ export const creditStands = standing(CREDIT_TABLE);
 // ---- what confirms a document, for one draft ----
 
 /** What is known of what confirms a document: whether it was asked for again for this draft, as the document now stands
- *  in the case; whether the case lacks something; and whether a timestamp is owed for a day that has not ended. */
+ *  in the case, and nothing was put off then that is still to be asked for; whether the case lacks something; and whether a timestamp is owed for a day that has not ended. */
 export type ConfirmFacts = { readonly asked: boolean; readonly lacks: boolean; readonly owed: boolean };
 export type ConfirmStands = "shown" | "waits" | "asked" | "not_asked";
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
@@ -79,7 +79,7 @@ export const CONFIRM_TABLE: readonly Row<ConfirmStands, ConfirmFacts>[] = [
     reads: "waits",
     when: ({ asked, owed }) => asked && owed,
     next: [
-      { by: "the day ends", to: ["shown", "asked"] },
+      { by: "the day ends", to: ["shown", "asked", "not_asked"] },
       { by: "readyEvidence", to: ["shown", "waits", "asked"] },
       { by: "it comes to travel as a copy", to: ["not_asked"] },
     ],

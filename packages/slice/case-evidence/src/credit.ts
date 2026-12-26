@@ -137,7 +137,7 @@ export function askOf(
 export const creditOfLevel = (level: CreditLevel, name: string | null): Credit =>
   level === "team" || level === "project" ? { level } : { level, name: name ?? "" };
 
-/** How a contribution is credited, for the packages that compose and judge it. */
+/** How a contribution is credited, for the packages that compose and judge it; one that `isHeld`. */
 export function heldCredit(state: State, draft: C.DraftHere, of: C.ContributionIn): C.CreditHeld {
   const named = namedIn(state, draft.project, of);
   const { stands, level, name, kept, asked } = standingOf(state, draft, named);

@@ -11,8 +11,8 @@ import { readObservation } from "@civicsmith/slice-content";
 import { coveredText, readCopy } from "@civicsmith/slice-renditions";
 import { calculationForCase } from "@civicsmith/substrate-analysis";
 import type * as C from "../contract.ts";
-import { ownDigest, textCopy, textOfCase } from "./material.ts";
-import { behindOf, isObservation } from "./reach.ts";
+import { archiveOf, ownDigest, textCopy, textOfCase } from "./material.ts";
+import { isObservation } from "./reach.ts";
 import { positionIn, type State } from "./state.ts";
 import { TOKEN } from "./tables.ts";
 import { accept, rangeOf, refuse, toBytes, utf8 } from "./values.ts";
@@ -66,8 +66,8 @@ export async function bytesIn(state: State, ctx: CallContext, file: C.FileBehind
   if (file.is === "original") return original(state, ctx, material, digest, range);
   if (file.is === "copy") return passed(await readCopy(state.given.renditions, ctx, material, digest, range));
   if (file.is === "container") {
-    const from = behindOf(state, material, "unpacked").find((one) => ownDigest(state, ctx, one) === digest);
-    return from === undefined ? refuse("file_absent") : original(state, ctx, from, digest, range);
+    const from = archiveOf(state, ctx, material, digest);
+    return from === null ? refuse("file_absent") : original(state, ctx, from, digest, range);
   }
   if (file.is === "attestation") return token(state, ctx, material, digest, range);
   if (file.is === "text")

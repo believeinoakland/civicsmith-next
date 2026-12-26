@@ -7,7 +7,8 @@ import {
   requestTimestamp,
   timestampMade,
 } from "@civicsmith/intake-attestations";
-import { type Instant, instantAt, sha256 } from "@civicsmith/kernel-grammar";
+import { documentFacts } from "@civicsmith/intake-capture";
+import { type Id, type Instant, instantAt, sha256 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { type CaseDay, dayOf, type HowTheyKnow, sealedOriginal } from "@civicsmith/slice-case-facts";
@@ -18,7 +19,7 @@ import { askedOf, contributorOn, ownerOn } from "./door.ts";
 import { CASE_PREPARATION_TEXT_MAX, READY_AT_ONCE } from "./limits.ts";
 import { type Material, materialIn } from "./material.ts";
 import { reachIn } from "./reach.ts";
-import { givers, knowsOf, leftOutRows } from "./said.ts";
+import { daysGiven, knowsOf, leftOutRows } from "./said.ts";
 import { type Here, moved, placeAfter, placeOf, positionAt, runIn, type State } from "./state.ts";
 import { ASKED_AGAIN, KNOWS, KNOWS_WORDS, LEFT_OUT, TOKEN } from "./tables.ts";
 import { accept, refuse, textOf, textRefused, toText, utf8 } from "./values.ts";
@@ -43,49 +44,57 @@ const toldOf = (one: Material): Told => ({
   fromAddress: one.confirmed.lacking.includes("archive_save"),
 });
 
-/** Asks again for what one document lacks, and answers when what was owed for a day's end is due. */
+/** Asks again for what one document lacks. On a day whose hours the case may not tell nothing is asked of a service: a
+ *  timestamp of a day's end is owed where a case may show one, and all else is put off, to be asked for by this act
+ *  once the day has ended. Answers when that is, and whether anything was put off. */
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 async function askFor(state: State, ctx: CallContext, project: string, one: Material, days: readonly CaseDay[]) {
-  const { attesting, ops, renditions } = state.given;
+  const { attesting, ops } = state.given;
   const lacks = (what: C.Lacking) => one.confirmed.lacking.includes(what);
   const isToday = days.includes(dayOf(state.instant()));
-  let due: Instant | null = null;
+  const ended = dayEnds(state);
+  let putOff = false;
   if (lacks("archive_save")) {
     // Asking tells an archive of the address, so it is asked only where the member or the team had asked for a copy.
     const held = attestationsOf(attesting, ctx, one.own);
-    if (held.ok && held.value.noArchiveSave === null) await call(ops, ctx, requestArchiveSave, { capture: one.own });
+    const isWanted = held.ok && held.value.noArchiveSave === null;
+    if (isWanted && isToday) putOff = true;
+    else if (isWanted) await call(ops, ctx, requestArchiveSave, { capture: one.own });
   }
-  if (!lacks("timestamp")) return due;
-  if (one.sealed) {
-    if (isToday) return dayEnds(state);
-    const seal = originalSeal(renditions, ctx, one.material);
-    if (!seal.ok) return due;
-    // Whether every day on which somebody brought it had ended is told now, before the service is asked, and of every
-    // arrival a person gave, since a source who may be named today may not be so later.
-    const asked = state.instant();
-    const brought = givers(state, ctx, one.material);
-    const isEnded = brought !== null && !brought.some(({ days: on }) => on.includes(dayOf(asked)));
-    const made = await timestampMade(attesting, bytesOfSeal(one, seal.value.secret));
-    // It keeps nothing, so the token is kept here, by the document, for every later edition of the project's cases.
-    if (made.ok)
-      state.transact(ctx, project, (tx) => {
-        const { service, states, token } = made.value;
-        runIn(
-          tx,
-          sql`INSERT INTO ${TOKEN} (project, token, document, fingerprint, authority, states, asked, day_ended, bytes) VALUES (${project}, ${sha256(token)}, ${one.material}, ${seal.value.fingerprint}, ${service}, ${states}, ${asked}, ${isEnded ? 1 : 0}, ${toText(token)}) ON CONFLICT (project, token) DO NOTHING`,
-        );
-        return accept(true);
-      });
-    return due;
+  let due: Instant | null = null;
+  if (lacks("timestamp")) {
+    const { timestamps } = one.source;
+    if (!one.sealed && (timestamps === "day_end" || (timestamps === "any" && isToday))) {
+      const owed = await oweDayEndTimestamp(attesting, ctx, one.own);
+      due = owed.ok ? owed.value.due : null;
+      // One is held already that this case may not show: another is asked for once the day has ended.
+      if (due === null && timestamps === "any") putOff = true;
+    } else if (isToday) putOff = true;
+    else if (one.sealed) await stampSeal(state, ctx, project, one);
+    else await call(ops, ctx, requestTimestamp, { capture: one.own });
   }
-  if (one.source.withheld || isToday) {
-    const owed = await oweDayEndTimestamp(attesting, ctx, one.own);
-    due = owed.ok ? owed.value.due : null;
-    return due;
-  }
-  await call(ops, ctx, requestTimestamp, { capture: one.own });
-  return due;
+  return { due: due ?? (putOff ? ended : null), putOff };
+}
+/** Asks for a timestamp over the sealed fingerprint of a document, and keeps its token here by the document, for every
+ *  later edition of the project's cases, since the service keeps nothing. */
+async function stampSeal(state: State, ctx: CallContext, project: string, one: Material): Promise<void> {
+  const seal = originalSeal(state.given.renditions, ctx, one.material);
+  if (!seal.ok) return;
+  // Whether every day on which somebody gave it had ended is told now, before the service is asked, and of every
+  // arrival a person gave, since a source who may be named today may not be so later.
+  const asked = state.instant();
+  const isEnded = !daysGiven(state, ctx, one.material).includes(dayOf(asked));
+  const made = await timestampMade(state.given.attesting, bytesOfSeal(one, seal.value.secret));
+  if (!made.ok) return;
+  const { service, states, token } = made.value;
+  state.transact(ctx, project, (tx) => {
+    runIn(
+      tx,
+      sql`INSERT INTO ${TOKEN} (project, token, document, fingerprint, authority, states, asked, day_ended, bytes) VALUES (${project}, ${sha256(token)}, ${one.material}, ${seal.value.fingerprint}, ${service}, ${states}, ${asked}, ${isEnded ? 1 : 0}, ${toText(token)}) ON CONFLICT (project, token) DO NOTHING`,
+    );
+    return accept(true);
+  });
 }
 const bytesOfSeal = (one: Material, secret: Parameters<typeof sealedOriginal>[1]): Uint8Array =>
   utf8(sealedOriginal(one.own, secret));
@@ -114,11 +123,16 @@ export async function readyRun(state: State, ctx: CallContext, args: C.DraftName
   );
   const made: C.MadeReady[] = [];
   for (const one of told.materials) {
-    // What is out of use or in no reading's reach now has nothing that could be asked for.
-    if (!("own" in one)) continue;
+    if (!("own" in one)) {
+      // Of one that can't be read now the case shows nothing at all, and nothing is asked; one gone or out of the
+      // caller's sight since is in the answer no more.
+      if (one.is === "unread")
+        made.push({ document: one.material, lacking: lackingWhole(state, one.material), waits: false });
+      continue;
+    }
     let confirmed: C.ConfirmedHere = one.confirmed;
     if (one.confirmed.lacking.length > 0) {
-      const due = await askFor(state, ctx, project, one, told.days);
+      const { due, putOff } = await askFor(state, ctx, project, one, told.days);
       // The draft may have been published, set aside or taken from the caller while a service was asked.
       const still = state.transact(ctx, project, (tx) => {
         const again = contributorOn(state, ctx, args);
@@ -126,7 +140,7 @@ export async function readyRun(state: State, ctx: CallContext, args: C.DraftName
         const act = moved(state, tx, project, { draft: here.draft, did: "asked", material: one.material });
         runIn(
           tx,
-          sql`INSERT INTO ${ASKED_AGAIN} (project, act, draft, document, form, due, at) VALUES (${project}, ${act}, ${here.draft}, ${one.material}, ${one.sealed ? "sealed" : "own"}, ${due}, ${state.instant()})`,
+          sql`INSERT INTO ${ASKED_AGAIN} (project, act, draft, document, form, due, put_off, at) VALUES (${project}, ${act}, ${here.draft}, ${one.material}, ${one.sealed ? "sealed" : "own"}, ${due}, ${putOff ? 1 : 0}, ${state.instant()})`,
         );
         return accept(true);
       });
@@ -143,6 +157,9 @@ export async function readyRun(state: State, ctx: CallContext, args: C.DraftName
     withheld: relied.some(({ seen }) => !seen) || reach.withheld,
   });
 }
+
+const lackingWhole = (state: State, document: Id<string>): readonly C.Lacking[] =>
+  documentFacts(state.given.capturing, [document])[0]?.address != null ? ["timestamp", "archive_save"] : ["timestamp"];
 
 /** One thing of a draft's case by its id, as the caller may see it; `null` for anything else. */
 export async function inCase(state: State, ctx: CallContext, door: Here, id: string) {

@@ -8,7 +8,8 @@ import * as kernelStore from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { putBack, rebuilt, takeCopy } from "@civicsmith/workers-test/copies";
 import { at, SECOND, STRANGER, TIPS, type World } from "@civicsmith/world";
-import { capture } from "@civicsmith/world/intake-capture";
+import { bring, capture } from "@civicsmith/world/intake-capture";
+import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { draftOn } from "@civicsmith/world-drafts";
 import * as C from "../../contract.ts";
 import { account, finding, hereOf, lapsed, lookThrough, on, pinned } from "./support.ts";
@@ -53,6 +54,30 @@ export const Cases = casesObject({
     await w.settle();
     assert.equal(did(w).at(-1), "expunged");
     assert.ok(!w.keeps(C.CASE_EVIDENCE_PACKAGE, document).some((table) => table.endsWith("look")));
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "of a document expunged since it was reached no credit is answered, and no digest of its text is kept": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { document } = await bring(w, "The Board heard Rosa Lind, 510 555 0142, on the lease.");
+    await givenBySomeone(w, document);
+    const draft = await draftOn(w, [{ question: await finding(w, [document]) }]);
+    await lookThrough(w, draft, document, "none");
+    const { reach, materials } = await pinned(w, draft);
+    const [one] = materials;
+    assert.ok(one !== undefined && "own" in one && one.text !== null);
+    assert.notDeepEqual(w.keeps(C.CASE_EVIDENCE_PACKAGE, one.text), []);
+    const ground = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", expungeDocument, { document, ground, reason: "It names a child." });
+    await w.settle();
+    assert.deepEqual(w.keeps(C.CASE_EVIDENCE_PACKAGE, one.text), []);
+    const words = reach.contributions.flatMap(({ of }) => ("attested" in of ? [of] : []));
+    assert.equal(words.length, 1);
+    const { credits, pins } = C.creditOf(evidenceOf(w), hereOf(w, draft), words);
+    assert.deepEqual([credits, await lapsed(w, draft, [pins])], [[], ["credit_changed"]]);
   },
 
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal

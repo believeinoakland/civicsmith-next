@@ -59,6 +59,7 @@ export const evidenceOf = starter("slice-case-evidence", (w) => {
       demandKinds: w.demandKinds,
       clock: w.clock,
       randomness: w.randomness,
+      whole: w.whole,
     }),
   );
 });

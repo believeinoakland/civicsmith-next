@@ -1,13 +1,13 @@
 // How members are asked and choose how they are named, over the editions of one case, and what each is told of it.
 import assert from "node:assert/strict";
-import { sayKnowsSource } from "@civicsmith/intake-sources";
+import { recordGiver, sayKnowsSource, sourcesOf } from "@civicsmith/intake-sources";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { MINE, TIPS, type Who, type World } from "@civicsmith/world";
+import { MINE, SECOND, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { draftOn, findingsOf } from "@civicsmith/world-drafts";
 import * as C from "../../contract.ts";
-import { account, finding, hereOf, lapsed, on, PAGE, pinned, publish } from "./support.ts";
+import { account, finding, hereOf, lapsed, on, PAGE, pinned, publish, pulled } from "./support.ts";
 import { evidenceOf, world } from "./world.ts";
 
 const SEEN = "The clerk read the lease aloud, and nobody voted.";
@@ -142,6 +142,35 @@ export const Cases = casesObject({
     await w.done("bo", sayKnowsSource, { source, knows: true });
     assert.equal(await unsaid(), 0);
     assert.equal((await w.items("bo", C.CASE_EVIDENCE_PACKAGE)).length, 0);
+  },
+
+  // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+  "one who chose with the document out of their sight is asked anew of a source that is stated later": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    w.here.projects.get(MINE)?.joined.add("bo");
+    const words = "The lease was never put to a vote.";
+    const { document } = await pulled(w, words, "bo", [MINE]);
+    const question = await finding(w, [document], "Who wrote about the lease?", MINE);
+    const draft = await draftOn(w, [{ question }]);
+    const unsaid = async () => {
+      const [one] = (await pinned(w, draft)).materials;
+      return one !== undefined && "own" in one ? one.source.unsaid.length : assert.fail(JSON.stringify(one));
+    };
+    assert.equal((await w.done("ann", C.askForCredits, on(draft))).asked, 1);
+    const ask = await askedOf(w, "bo");
+    w.here.projects.get(MINE)?.joined.delete("bo");
+    await choose(w, "bo", { ask }, "team");
+    assert.equal(await unsaid(), 0);
+    await w.pass(SECOND);
+    w.here.projects.get(MINE)?.joined.add("bo");
+    assert.equal((await bring(w, words, { limitedTo: [MINE] }, "bo")).document, document);
+    const arrived = (await w.done("bo", sourcesOf, { document })).arrivals.at(-1)?.arrived ?? assert.fail();
+    await w.done("bo", recordGiver, { document, arrived, giver: "someone_new", reason: "I was there." });
+    assert.equal(await unsaid(), 1);
+    assert.equal((await w.done("ann", C.askForCredits, on(draft))).asked, 1);
   },
 
   // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member

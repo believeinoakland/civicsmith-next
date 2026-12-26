@@ -9,11 +9,11 @@ import type * as C from "../contract.ts";
 import { askOf, isHeld, type Named, namedIn, type Standing, standingOf, stoodOf, wordId } from "./credit.ts";
 import { askedOf, doorFor, ownerOn } from "./door.ts";
 import { CASE_PREPARATION_PAGE_MAX, CASE_PREPARATION_TEXT_MAX } from "./limits.ts";
-import { reachIn } from "./reach.ts";
+import { reachIn, seesMaterial } from "./reach.ts";
 import { askedOfSource, sightNoted } from "./said.ts";
 import { isSession, moved, placeAfter, placeOf, positionAt, positionIn, runIn, type State } from "./state.ts";
 import { CREDIT, CREDIT_ASK, CREDIT_SIGHT, CREDIT_WORDS } from "./tables.ts";
-import { accept, asJson, limitOf, refuse, textOf, textRefused } from "./values.ts";
+import { accept, asJson, fromJson, json, limitOf, refuse, textOf, textRefused, unique } from "./values.ts";
 
 const LIST = "credits";
 
@@ -68,7 +68,9 @@ export async function creditsRun(
   const again = doorFor(state, ctx, args);
   if (!again.ok) return again;
   const listed = reach.contributions
-    .filter(({ of, seen }) => seen && isHeld(state, project, of))
+    .filter(
+      ({ of, by, seen }) => seen && isHeld(state, project, of) && (!("everythingElse" in of) || by === ctx.caller),
+    )
     .map((one) => ({ ...one, place: placeOf(state, project, LIST, keyOf(one.of)) }))
     .filter(({ place }) => place > from.value)
     .sort((a, b) => (a.place < b.place ? -1 : 1));
@@ -93,6 +95,12 @@ function sourcesUnsaid(state: State, ctx: CallContext, { kind, thing, member }: 
   if (kind !== "attested") return [];
   const told = attributionOf(state.given.sources, ctx, thing as Id<string>, "public");
   return told.ok ? askedOfSource(told.value, member) : [];
+}
+/** Every source a document has now, as the call may tell. */
+function sourcesNow(state: State, ctx: CallContext, { kind, thing }: Pick<Named, "kind" | "thing">) {
+  if (kind !== "attested") return [];
+  const told = attributionOf(state.given.sources, ctx, thing as Id<string>, "public");
+  return told.ok ? told.value.sources.map(({ source }) => source as Id<string>) : [];
 }
 /** Whether a member is still to be asked for a contribution. One whose request still stands is not asked again: it
  *  stands until they choose after it, and, where they saw the source as they chose, until they say whether they know
@@ -130,7 +138,7 @@ export async function askRun(state: State, ctx: CallContext, args: C.DraftNamed)
         state.given.randomness.fill(drawn);
         runIn(
           tx,
-          sql`INSERT INTO ${CREDIT_ASK} (project, ask, act, draft, stood, kind, thing, member, at) VALUES (${project}, ${`ASK-${sha256(drawn).slice(0, 32)}`}, ${act}, ${here.draft}, ${stoodOf(here.stands)}, ${kind}, ${thing}, ${member}, ${state.instant()})`,
+          sql`INSERT INTO ${CREDIT_ASK} (project, ask, act, draft, stood, kind, thing, member, sources, at) VALUES (${project}, ${`ASK-${sha256(drawn).slice(0, 32)}`}, ${act}, ${here.draft}, ${stoodOf(here.stands)}, ${kind}, ${thing}, ${member}, ${json(sourcesNow(state, ctx, { kind, thing }))}, ${state.instant()})`,
         );
       }
     }
@@ -146,6 +154,8 @@ export type Put = {
   readonly here: C.DraftHere;
   readonly named: Named;
   readonly joined: boolean;
+  /** The sources the document had as they were asked. */
+  readonly sources: readonly Id<string>[];
 };
 type Asks = readonly Readonly<Record<string, unknown>>[];
 const put = (state: State, ctx: CallContext, rows: Asks): readonly Put[] =>
@@ -161,6 +171,7 @@ const put = (state: State, ctx: CallContext, rows: Asks): readonly Put[] =>
         here: { project: held.project, draft: held.draft, stands: held.stands },
         named: { kind: String(row.kind) as Named["kind"], thing: String(row.thing), member: ctx.caller },
         joined: positionIn(state, ctx, project) !== null,
+        sources: fromJson<readonly Id<string>[]>(row.sources),
       },
     ];
   });
@@ -272,7 +283,8 @@ async function ownByDraft(state: State, ctx: CallContext, on: Extract<C.MyContri
   const kind = "observation" in on.for ? "observation" : "attested";
   const reach = await reachIn(state, ctx, askedOf(door.value));
   const found = reach.contributions.find(({ of, seen }) => seen && kind in of && keyOf(of) === id);
-  if (found === undefined) return refuse("not_in_the_case");
+  // One expunged as the case was read is in it no more.
+  if (found === undefined || !isHeld(state, here.project, found.of)) return refuse("not_in_the_case");
   if (found.by !== ctx.caller) return refuse("not_your_contribution");
   return accept<Own>({
     here,
@@ -283,22 +295,29 @@ async function ownByDraft(state: State, ctx: CallContext, on: Extract<C.MyContri
   });
 }
 
-/** Notes of each source of a document whether its member may see them now, which their own call alone can tell. */
-function noteSight(state: State, tx: Transaction, ctx: CallContext, project: string, document: string): void {
-  const { sources } = state.given;
-  const told = attributionOf(sources, ctx, document as Id<string>, "public");
-  const sees = sourceReader(sources);
-  const notes = told.ok
-    ? told.value.sources.map(({ source }) => ({ source: String(source), sees: sees(ctx, source as Id<string>) }))
-    : [{ source: "", sees: false }];
+/** Notes of each source of a document whether its member may see it now, which their own call alone can tell. Where they
+ *  can see the document no more, that is of the sources it had as they were asked, and none stated since has a note. */
+function noteSight(
+  state: State,
+  tx: Transaction,
+  ctx: CallContext,
+  project: string,
+  on: Named,
+  asked: Put | null,
+): void {
+  const sees = sourceReader(state.given.sources);
+  const now = sourcesNow(state, ctx, on);
   runIn(
     tx,
-    sql`DELETE FROM ${CREDIT_SIGHT} WHERE project = ${project} AND document = ${document} AND member = ${ctx.caller}`,
+    sql`DELETE FROM ${CREDIT_SIGHT} WHERE project = ${project} AND document = ${on.thing} AND member = ${ctx.caller}`,
   );
-  for (const one of notes)
+  for (const source of unique([
+    ...now,
+    ...(seesMaterial(state, ctx, on.thing as Id<string>) ? [] : (asked?.sources ?? [])),
+  ]))
     runIn(
       tx,
-      sql`INSERT INTO ${CREDIT_SIGHT} (project, document, member, source, sees) VALUES (${project}, ${document}, ${ctx.caller}, ${one.source}, ${one.sees ? 1 : 0})`,
+      sql`INSERT INTO ${CREDIT_SIGHT} (project, document, member, source, sees) VALUES (${project}, ${on.thing}, ${ctx.caller}, ${source}, ${sees(ctx, source) ? 1 : 0})`,
     );
 }
 /** The name a level shows: the cover the roster has, or the handle the record has; `null` for a level that names nobody. */
@@ -324,10 +343,15 @@ export async function chooseRun(
   state.secret(project);
   return state.transact(ctx, project, (tx) => {
     let { joined } = own.value;
+    // What it is for may have been expunged as the case was read, with all that is kept here of it.
+    const asked = "ask" in on ? putTo(state, ctx, on.ask) : null;
+    if ("ask" in on && asked === null) return refuse("ask_unknown");
     if (!("ask" in on)) {
       const again = doorFor(state, ctx, on);
       if (!again.ok) return again;
       if (on.for === "publishing" && !again.value.owner) return refuse("not_an_owner");
+      if (typeof on.for !== "string" && !isHeld(state, project, on.for as C.ContributionIn))
+        return refuse("not_in_the_case");
       joined = true;
     }
     const held = draftHeld(state.given.caseDrafts, project, here.draft);
@@ -352,7 +376,7 @@ export async function chooseRun(
       tx,
       sql`INSERT INTO ${CREDIT_WORDS} (project, act, name, reason) VALUES (${project}, ${act}, ${name}, ${reason})`,
     );
-    if (kind === "attested") noteSight(state, tx, ctx, project, thing);
+    if (kind === "attested") noteSight(state, tx, ctx, project, named, asked);
     return accept(toldOf(state, now, named, own.value.for, true, joined));
   });
 }

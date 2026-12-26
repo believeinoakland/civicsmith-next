@@ -31,16 +31,15 @@ import { limitOf, unique } from "./values.ts";
 
 type Lapsed = ReturnType<typeof C.evidenceStill>["lapsed"][number];
 
-/** Whether a document or an observation was removed since, or, as the caller may ask, is out of use. */
+/** Whether a document or an observation was removed since, or is out of use. */
 function isRemoved(state: State, ctx: CallContext | null, id: Id<string>): boolean {
-  const { capturing, contents, safety } = state.given;
+  const { capturing, contents, safety, whole } = state.given;
   if (isObservation(id)) {
     const isSeen = ctx !== null && observationsNamed(contents, ctx, [id])[0] != null;
     return !isSeen && observationExpunged(state, id);
   }
   if (documentFacts(capturing, [id])[0] == null) return true;
-  if (ctx === null) return false;
-  const use = useOf(safety, ctx, id, null);
+  const use = useOf(safety, ctx ?? whole(), id, null);
   return use.ok && use.value.use === "held";
 }
 
@@ -81,12 +80,16 @@ export function stillIn(
     const documents = held.filter(({ material }) => !isObservation(material));
     const moved = carriageLapsed(
       state.given.renditions,
-      documents.map(({ material, copy, container }) => ({ document: material, copy, container })),
+      // Of one stated by its fingerprint alone nothing travels that could be another.
+      documents
+        .filter(({ travels }) => travels)
+        .map(({ material, copy, container }) => ({ document: material, copy, container })),
       sinceOf(state, draft.project, made),
     );
     for (const material of moved) lapsed.push({ why: "copy_changed", material });
-    for (const { material, cover, knows } of held) {
-      if (coverMark(state, draft, material) !== cover) lapsed.push({ why: "cover_changed", material });
+    for (const { material, cover, knows, beside } of held) {
+      const isOther = beside.some((one) => coverMark(state, draft, one.document) !== one.cover);
+      if (isOther || coverMark(state, draft, material) !== cover) lapsed.push({ why: "cover_changed", material });
       if (knowsMark(state, draft, material) !== knows) lapsed.push({ why: "source_changed", material });
     }
     for (const one of credits.filter((credit) => !creditStill(state, draft, credit))) {

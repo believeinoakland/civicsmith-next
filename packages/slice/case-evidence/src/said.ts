@@ -1,8 +1,8 @@
 // What of a document's source, its reading and its coverings was decided or can be told now: each answers at once and
 // waits for nothing, so that the turn that states a case can ask it again.
 
-import { arrivalNamed, arrivalsOf } from "@civicsmith/intake-capture";
-import { type Attribution, arrivalsGiven, attributionOf } from "@civicsmith/intake-sources";
+import { arrivalsOf, arrivalsUntold } from "@civicsmith/intake-capture";
+import { type Attribution, arrivalsGiven, attributionOf, restsOf } from "@civicsmith/intake-sources";
 import { citedFacts } from "@civicsmith/intake-text";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -110,39 +110,56 @@ export function sightNoted(
 ): boolean | null {
   const [row] = state.rows(
     project,
-    sql`SELECT sees FROM ${CREDIT_SIGHT} WHERE project = ${project} AND document = ${document} AND member = ${member} AND source IN (${source}, '') ORDER BY source DESC LIMIT 1`,
+    sql`SELECT sees FROM ${CREDIT_SIGHT} WHERE project = ${project} AND document = ${document} AND member = ${member} AND source = ${source}`,
   );
   return row === undefined ? null : Number(row.sees) === 1;
 }
 
-/** The members behind each arrival in which a person gave a document, or may have; `null` where the call may not see it. */
-export function givers(state: State, ctx: CallContext, document: Id<string>) {
-  const given = arrivalsGiven(state.given.sources, ctx, document);
-  if (!given.ok) return null;
-  return given.value.arrivals.map(({ arrival, at, reached }) => ({
-    by: arrivalNamed(state.given.capturing, arrival)?.arrived?.by ?? null,
-    days: unique([at, ...(reached === null ? [] : [reached])].map((one) => dayOf(one))),
-  }));
+/** A document and all that its bytes came through, however far, those that no arrival tells of included. */
+function waysOf(state: State, document: Id<string>): readonly Id<string>[] {
+  const { capturing } = state.given;
+  const found: Id<string>[] = [document];
+  // It grows as it is gone through.
+  for (const one of found) {
+    const from = arrivalsOf(capturing, one).flatMap((arrived) => (arrived.from === null ? [] : [arrived.from]));
+    for (const next of [...from, ...arrivalsUntold(capturing, one)]) if (!found.includes(next)) found.push(next);
+  }
+  return found;
+}
+/** The days, by UTC, on which a person gave a document, or what it was made from: when it came in, and when it reached
+ *  the team. Of what the call may not see the second isn't told. */
+export function daysGiven(state: State, ctx: CallContext, document: Id<string>): readonly CaseDay[] {
+  const { sources, capturing } = state.given;
+  const given = arrivalsGiven(sources, ctx, document);
+  const told = given.ok
+    ? given.value.arrivals.flatMap(({ at, reached }) => [at, ...(reached === null ? [] : [reached])])
+    : [];
+  const isWhole = given.ok && given.value.whole;
+  const held = (isWhole ? [] : waysOf(state, document)).flatMap((one) =>
+    arrivalsOf(capturing, one).flatMap(({ came, at }) => (came === "given" || came === "pulled" ? [at] : [])),
+  );
+  return unique([...told, ...held].map((at) => dayOf(at)));
 }
 
-/** The days, by UTC, on which a document of a case came in from a source it does not name. Of one the call may not see
- *  no source can be told, so each day a person brought it counts. */
+/** The days, by UTC, on which material came in from a source that a case doesn't name, whatever the call may see. Of a
+ *  document it may not see no source can be told, so each day a person gave it counts, unless it stands on an arrival
+ *  that no person made. */
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 export function daysOf(state: State, ctx: CallContext, id: Id<string>): readonly CaseDay[] {
+  const { sources, contents, whole } = state.given;
   if (id.startsWith("OBS")) {
-    const one = observationsNamed(state.given.contents, ctx, [id])[0];
+    const one = observationsNamed(contents, whole(), [id])[0];
     return one?.relays === "unnamed" ? [dayOf(one.at)] : [];
   }
-  const told = attributionOf(state.given.sources, ctx, id, "public");
-  if (!told.ok)
-    return unique(
-      arrivalsOf(state.given.capturing, id).flatMap(({ came, at }) =>
-        came === "given" || came === "pulled" ? [dayOf(at)] : [],
-      ),
-    );
-  if (!isUntold(told.value.rests)) return [];
+  const told = attributionOf(sources, ctx, id, "public");
+  if (!told.ok) {
+    const rests = restsOf(sources, whole(), id, "public");
+    return rests.ok && rests.value === "no_source" ? [] : daysGiven(state, ctx, id);
+  }
+  // Where one who gave it may be named and another may not, only the timestamps say so.
+  if (!isUntold(told.value.rests) && told.value.timestamps !== "day_end") return [];
   const receipts = told.value.sources.flatMap((one) => one.receipts.map(({ day }) => day as unknown as CaseDay));
-  return unique([...(givers(state, ctx, id) ?? []).flatMap(({ days }) => days), ...receipts]);
+  return unique([...daysGiven(state, ctx, id), ...receipts]);
 }
 
 // ---- what is covered in it ----

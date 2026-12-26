@@ -200,8 +200,8 @@ export type Evidencing = Branded<object, "Evidencing">;
  *  and items, bound with `CASE_EVIDENCE_ITEMS`; the handles of the packages that hold what a case rests on; the drafts,
  *  read by `draftHeld` for a member outside the project and by the consumer; authority's readers; the reader of a
  *  member's cover; the team's jurisdiction, by whose calendar a street or a number is found; the kinds of lawful
- *  demand; the clock and the randomness. The day an unnamed source's material came in is by UTC, never in the team's
- *  zone. */
+ *  demand; the clock and the randomness; and the scheduler's own context, by which all that a case reaches is read,
+ *  whatever the call may see. The day an unnamed source's material came in is by UTC, never in the team's zone. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 export type CaseEvidenceStart = {
@@ -238,6 +238,7 @@ export type CaseEvidenceStart = {
   readonly demandKinds: DemandKindReader;
   readonly clock: Clock;
   readonly randomness: Randomness;
+  readonly whole: () => CallContext;
 };
 
 /** Takes what this package is given; registers its producer of items and its one consumer; provides every op below; and
@@ -515,9 +516,10 @@ export type DaysKept = Branded<readonly CaseDay[], "DaysKept">;
 
 /** What a case rests on of its evidence, as `materialOf` and `creditOf` found it: of each document its id, the act that
  *  last decided what is covered, left out or said of it, its copy and its archive, and, under a secret kept here, a
- *  digest of what is told of its source; of each contribution its act. It is the act and not only what it says, so that
- *  a change undone is seen. It holds no words, no name, no source and no instant, and the package above keeps it with
- *  the prepared case and reads nothing in it. */
+ *  digest of what is told of its source; of each other file of that archive the act that decided what is covered in it;
+ *  of each contribution its act. It is the act and not only what it says, so that a change undone is seen. It holds no
+ *  words, no name, no source and no instant, and the package above keeps it with the prepared case and reads nothing in
+ *  it. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export type EvidencePins = Branded<JsonValue, "EvidencePins">;
 
@@ -770,6 +772,7 @@ export type CreditHeld = {
 /** Takes the handle, a draft and contributions to its case, and returns how each is credited in the edition it would
  *  be, in the order asked, with what that rests on. It answers at once. A name is the cover as the roster has it, or
  *  the handle, read as the member chose, and as the edition it is kept from showed it; one expunged is none in force.
+ *  A contribution whose observation or document was expunged since is left out, and what it is pinned by never stands.
  *  Internal: it applies no sight. */
 // canon:g7jv8z — A member's contribution to a published case is credited at one of four levels, chosen by the member at the act
 // canon:9xr2xx — Choose how I am named for my observation in a case
@@ -783,8 +786,9 @@ export const creditOf: (
 
 // What confirms a document, for one draft: `not asked`; `asked`, with what came; `waits`, for a day to end; or `shown`,
 // the case having all it can ask for. One that comes to travel as a copy, or whose timestamp is left out, goes back to
-// `not asked` for its timestamp alone. An owner may acknowledge what is lacking of one asked or one that waits. One
-// asked for in vain is `asked`, never `shown`.
+// `not asked` for its timestamp alone. One of which something was put off until a day had ended, that only
+// `readyEvidence` asks for, goes back to it whole once the day has. An owner may acknowledge what is lacking of one
+// asked or one that waits. One asked for in vain is `asked`, never `shown`.
 
 /** What came of making one document ready: what the case still could not show of its capture after asking again; and
  *  whether a timestamp of it `waits` to be asked for after a day has ended, which is not said why. */
@@ -807,7 +811,9 @@ export const READY_AT_ONCE: 10 = READY_AT_ONCEImpl;
  *  A timestamp is asked for at once, but where it would tell the hour: for material from an unnamed source; and for
  *  every document of a case in which such material came in on this very day, by UTC. There it is owed, to be asked for
  *  after the day has ended, and `waits`. So nothing asked here is a cause of `hour_told`, unless such material comes in
- *  later that same day, when it can be left out (`leaveOutOfCase`).
+ *  later that same day, when it can be left out (`leaveOutOfCase`). An archive is not asked on such a day either. A
+ *  timestamp of a day's end over a document's own file is asked for by itself; an archive's copy, and any other
+ *  timestamp, by the next call once the day has ended, and from then until that call the document reads as `not asked`.
  *
  *  Of a document whose copy travels and not its own file, the timestamp a case can show is one over the sealed
  *  fingerprint the case states (`originalSeal` of `slice/renditions`), and that is what is asked for: over
@@ -839,9 +845,9 @@ export type TellsNoHour = "tells_no_hour";
 /** Takes a draft, a document of its case and what of it would tell the hour an unnamed source's material came in, and
  *  leaves that out of the case whole, or puts it back, answering how it stands. It is never cut or changed. The record
  *  keeps it, and it holds for this draft. Whether a signed account tells the hour only a reader can judge, so any is
- *  taken; a member may sign another instead. Without its timestamp a document reads as one that lacks it, so that a later
- *  one is asked for (`readyEvidence`) or the want of one is acknowledged. The case doesn't say that something was left
- *  out. Admitted to a session of an owner. Rung: reversible. */
+ *  taken; a member may sign another instead. Without its timestamp or its archived copy a document reads as one that
+ *  lacks it, so that a later one, which tells no hour, is asked for (`readyEvidence`) and shown, or the want of one is
+ *  acknowledged. The case doesn't say that something was left out. Admitted to a session of an owner. Rung: reversible. */
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 export const leaveOutOfCase: Op<
   DraftNamed & { readonly document: string; readonly what: LeavesOut; readonly leftOut: boolean },

@@ -7,7 +7,7 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import { drawOn } from "@civicsmith/slice-project-stances";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DAY, MINE, SECOND, TIPS, type Who, type World } from "@civicsmith/world";
+import { DAY, MINE, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { paragraph } from "@civicsmith/world/slice-content";
@@ -91,10 +91,13 @@ export const Cases = casesObject({
     const given = { ...asked, shown, notPersonal: [], marked: [] };
     const wrong = { ...given, notPersonal: ["nothing found"] };
     assert.equal(await w.refused("bo", C.checkHomeDetails, wrong), "detail_unknown");
-    const marked = [{ what: "home_address", place: { at: "passage", extent: paragraph(1) } }] as const;
-    void marked;
-    const after = await w.done("bo", C.checkHomeDetails, given);
-    assert.equal(after.checked?.by, "bo");
+    const place = { at: "extent", extent: paragraph(1) } as const;
+    const marked = [{ what: "home_address", place }] as const;
+    const after = await w.done("bo", C.checkHomeDetails, { ...given, marked });
+    assert.deepEqual(
+      [after.checked?.by, after.marked, after.copy?.covered.includes("home_address")],
+      ["bo", marked, true],
+    );
     // Somebody looked meanwhile: what the first was shown stands no more.
     assert.equal(await w.refused("ann", C.checkHomeDetails, given), "shown_moved");
     assert.equal(await w.refused("dee", C.homeDetails, asked), "draft_unknown");
@@ -112,8 +115,19 @@ export const Cases = casesObject({
     const draft = await draftOn(w, [{ question: await finding(w, [open.document]) }, { question: theirs }]);
     assert.equal(await reads(w, draft, kept.document, "bo"), "unseen");
     assert.equal(await reads(w, draft, open.document, { away: "ann" }), "unseen");
-    const { withheld, materials } = await reachOf(w, draft, "bo");
-    assert.deepEqual([withheld, materials.map(({ material }) => material)], [true, [open.document]]);
+    const { withheld, materials, findings } = await reachOf(w, draft, "bo");
+    const sights = materials.map(({ material, seen }) => [material, seen]);
+    assert.deepEqual(
+      [withheld, sights, findings.map(({ seen }) => seen)],
+      [
+        true,
+        [
+          [open.document, true],
+          [kept.document, false],
+        ],
+        [true, false],
+      ],
+    );
 
     // What was removed says who could see it only while its bytes are held as something else yet.
     const ground = { ground: "unlawful_to_hold" } as const;
@@ -211,7 +225,5 @@ export const Cases = casesObject({
       assert.equal(await w.refused("ann", C.sayHowTheyKnow, knows), "source_not_withheld");
       await w.done("ann", C.sayHowTheyKnow, { ...knows, material: given.document });
       assert.deepEqual((await told(w, draft, given.document)).source.howTheyKnow, { notSafeToSay: true });
-      await w.pass(SECOND);
-      void TIPS;
     },
 });
