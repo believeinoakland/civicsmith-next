@@ -1712,6 +1712,33 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **845** [What the record answers of an entity, and three flaws beside it](rulings/845.md). 26 December, a session, under Bob's delegation
 - **846** [How the list of public registers, and their files and rows, are held](rulings/846.md). 26 December, a session, under Bob's delegation
 - **847** [How rows are brought in from a public register, and what its screen asks](rulings/847.md). 26 December, a session, under Bob's delegation
+- **848** [What the docket's three pieces decided together](rulings/848.md). 26 December, a session, under Bob's delegation
+- **849** [How the docket keeps and judges a filing](rulings/849.md). 26 December, a session, under Bob's delegation
+- **850** [How what is sent to the docket, and what the assistant suggests for it, is kept](rulings/850.md). 26 December, a session, under Bob's delegation
+- **851** [How the docket's entries are placed, what an owner is told is owed, and how a document is deleted](rulings/851.md). 26 December, a session, under Bob's delegation
+- **852** [What went with court orders and with a home left visible, beneath the docket](rulings/852.md). 26 December, a session, under Bob's delegation
+- **853** [What went with court orders and with a home left visible, above the published record](rulings/853.md). 26 December, a session, under Bob's delegation
+- **854** [How a conflict that was purged is still told from another](rulings/854.md). 26 December, a session, under Bob's delegation
+- **855** [An office's acts are told by a mark, not a feed](rulings/855.md). 26 December, a session, under Bob's delegation
+- **856** [When an event's date has moved, and who is told](rulings/856.md). 26 December, a session, under Bob's delegation
+- **857** [A cited register row is known by its id, and a corrected period tells each row that loses something](rulings/857.md). 26 December, a session, under Bob's delegation
+- **858** [A sentence of an AI's tells every word of what bears it out](rulings/858.md). 26 December, a session, under Bob's delegation
+- **859** [How what moved under a finding is worked out and told](rulings/859.md). 26 December, a session, under Bob's delegation
+- **860** [How a team's copy tells which tables don't stand at one moment](rulings/860.md). 26 December, a session, under Bob's delegation
+- **861** [A project's stances are worked out from its acts, and each reader is told only what they may see of what moved](rulings/861.md). 26 December, a session, under Bob's delegation
+- **862** [How a project's journal is kept, and what can be named in it](rulings/862.md). 26 December, a session, under Bob's delegation
+- **863** [The open web in a run of the assistant's](rulings/863.md). 26 December, a session, under Bob's delegation
+- **864** [A case's evidence is read twice, and nothing it can't tell is taken for nothing](rulings/864.md). 26 December, a session, under Bob's delegation
+- **865** [A workbook's results are the cells that nothing in the file takes further, and no member is asked to name them](rulings/865.md). 26 December, a session, under Bob's delegation
+- **866** [How a determination stands is worked out at each read, and every look pins what it was shown](rulings/866.md). 26 December, a session, under Bob's delegation
+- **867** [A flow's current definition is answered at once, within a transaction too, and with no sight applied](rulings/867.md). 26 December, a session, under Bob's delegation
+- **868** [Digits that may be a telephone number are found unless the text calls them a parcel's](rulings/868.md). 26 December, a session, under Bob's delegation
+- **869** [A document answers for a litigation hold by every project it was ever limited to, and by those of the document it came from](rulings/869.md). 26 December, a session, under Bob's delegation
+- **870** [Once a document is expunged, time tells of each date that moved, and then removes what it read there](rulings/870.md). 26 December, a session, under Bob's delegation
+- **871** [Only a document that is unlawful to hold is destroyed in what is published, and the kernel itself refuses any other ground](rulings/871.md). 26 December, a session, under Bob's delegation
+- **872** [What is told of a part of a sentence, of a denied cause and of one that breaks off](rulings/872.md). 26 December, a session, under Bob's delegation
+- **873** [The shared cache's patience is real time, and what it wasn't given is offered once more at the end](rulings/873.md). 26 December, a session, under Bob's delegation
+- **874** [After a copy is put back, no act lets an owner say which docket entry a response is](rulings/874.md). 26 December, Bob
 
 ### Leaning, not yet firm
 

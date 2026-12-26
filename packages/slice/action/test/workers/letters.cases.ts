@@ -5,7 +5,21 @@ import { value } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { recordNoResponse, recordReceipt, takeBackEntry } from "../../contract.ts";
-import { changeFor, code, day, fields, receive, received, send, sent, shown, started, words, world } from "./world.ts";
+import {
+  changeFor,
+  code,
+  day,
+  fields,
+  LEFT,
+  receive,
+  received,
+  send,
+  sent,
+  shown,
+  started,
+  words,
+  world,
+} from "./world.ts";
 
 export const Cases = casesObject({
   // canon:1j8n2m — A records request and its reply are one round trip
@@ -44,6 +58,14 @@ export const Cases = casesObject({
       ],
     );
     assert.equal((await shown(w, action)).state, "active");
+    const again = await sent(w, action, { at: day("2026-05-06"), stage: "reconsideration", answers: reply.entry });
+    assert.equal(again.answers, reply.entry);
+  },
+  // canon:30y5b7 — At a meeting a member speaks for the team, held to every rule here, or as themselves in their own notes
+  "a letter is recorded by whoever spoke for the team, though they have left it since": async (state, env) => {
+    const w = world(state, env);
+    const { action } = await started(w, await entity(w, "office", "Harbour Master"));
+    assert.equal((await sent(w, action, { spokenBy: LEFT })).spokenBy, LEFT);
   },
   // canon:j7jxx2 — A response is recorded wherever it is found
   // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile

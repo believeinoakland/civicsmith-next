@@ -7,7 +7,7 @@ import { entryOf } from "@civicsmith/slice-action-keeping";
 import { type QuestionUnknown, questionOf } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import { acting, actRefused, projectRefused, type State, writes } from "./state.ts";
-import { accept, atField, idsOf, must, refuse, spelled } from "./values.ts";
+import { accept, atField, idsOf, must, refuse, spelled, told } from "./values.ts";
 
 /** An entry from outside that a member's act concerns, with its action, judged whole as `acting` judges that. Asked in
  *  the transaction that writes. */
@@ -30,7 +30,7 @@ export function actingOnEntry(
 
 type Arisen = C.EntryShown["arisen"][number];
 /** Links what arose from a reply, once however often it is given. Nothing arises from what the team sent, nor from its own
- *  note that nothing came. */
+ *  note that nothing came: `writeAction` takes any entry, since a question may be asked of each. */
 // canon:j4zh0b — A response that may itself be an infraction becomes a new suspected matter, linked both ways
 export function link(
   state: State,
@@ -40,7 +40,8 @@ export function link(
   arisen: Arisen,
 ): Outcome<true, C.EntryUnknown, OffendingItems> {
   const { entry, held } = at;
-  if (entry.is !== "received") return refuse("entry_unknown", { items: idsOf(entry.entry) });
+  if (entry.is !== "received")
+    return refuse("entry_unknown", { items: idsOf(entry.entry), facts: [told("state", held.state)] });
   if (entry.stands && entry.arisen.some((one) => spelled(one) === spelled(arisen))) return accept(true);
   const done = writes(state, tx, ctx, held.action, { write: "arisen", entry: entry.entry, arisen }, ["entry_unknown"]);
   return done.ok ? accept(true) : done;

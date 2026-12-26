@@ -349,7 +349,8 @@ export const Cases = casesObject({
     });
     const both = [part("Was it billed once?", [legs[0]]), part("Who asked?", [legs[0]])];
     const args = { question, seen, reason: REASON, parts: both, acknowledged: [] };
-    assert.equal(await w.refused("bo", divideQuestion, args), "leg_unplaced");
+    const byBo = { ...args, seen: (await w.read(question, "bo")).seen };
+    assert.equal(await w.refused("bo", divideQuestion, byBo), "leg_unplaced");
     const placed = { ...args, parts: [part("Was it billed once?", [legs[0]]), part("Who asked?", [legs[1]])] };
     assert.equal(await w.refused("ann", divideQuestion, placed), `target_limited, leg ${legs[1]}`);
     await w.done("ann", divideQuestion, { ...placed, limited: true });

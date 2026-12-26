@@ -4,7 +4,7 @@ import type * as C from "../contract.ts";
 import { judgeBasis } from "./basis.ts";
 import { Eyes } from "./eyes.ts";
 import { sentIn } from "./letters.ts";
-import { addSource, outwardMoved, readOutward } from "./outward.ts";
+import { addSource, outwardMoved, readOutward, seesOutward } from "./outward.ts";
 import * as page from "./page.ts";
 import * as readers from "./readers.ts";
 import { State } from "./state.ts";
@@ -42,6 +42,7 @@ export const outwardActs: typeof C.outwardActs = (dates) => {
   const state = State.of(dates);
   return {
     read: (ctx, project) => readOutward(state, ctx, project),
+    sees: (ctx, project, acts) => seesOutward(state, ctx, project, acts),
     movedAfter: (project, _of, after) => outwardMoved(state, project, after),
   };
 };

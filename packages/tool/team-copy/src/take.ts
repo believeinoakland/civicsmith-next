@@ -60,6 +60,10 @@ type Taking = {
 /** How often the whole is made and checked again where the record moved on under it. */
 const ROUNDS = 5;
 
+/** How often in one round the tables that were written in since they were taken are taken again. Each pass takes fewer
+ *  than the one before, and so sooner; what is written in still, the manifest names. */
+const PASSES = 4;
+
 /** How long to wait before asking again for parts that are being made, and in all in one run, in seconds. */
 const PAUSE = 15;
 const PAUSED_MOST = 600;
@@ -270,6 +274,21 @@ class Taker {
       if (stale) await this.#remove(pageName(place, pages - 1));
       const held = stale ? { pages: pages - 1, done: false } : { pages, done };
       if (!(await this.#pages(place, held, torn.has(placeName(place))))) return false;
+    }
+    return true;
+  }
+
+  /** Takes again the tables written in since they were taken, once everything else is there, and the files they name
+   *  since, so that the tables stand together in the copy as far as the record's work allows. */
+  // canon:hv0erp — An export carries its own manifest and is checked on both sides
+  async together(): Promise<boolean> {
+    for (let pass = 0; pass < PASSES; pass += 1) {
+      const written = (await this.progress()).tables.filter((one) => one.written);
+      if (written.length === 0) return true;
+      this.#session.say("program.taking_again", { count: written.length });
+      for (const { pages, done, scope, owner, table } of written)
+        if (!(await this.#pages({ scope, owner, table }, { pages, done }, true))) return false;
+      if (!(await this.files(new Set()))) return false;
     }
     return true;
   }
@@ -502,6 +521,7 @@ export async function take(session: Session, path: string, asked: TakeAsked): Pr
     if (!(await taker.pages(torn)) || !(await taker.files(torn))) continue;
     // The parts come last, since a page of a making that no longer stands is taken for nothing.
     if (asked.kind === "complete" && !(await taker.sources(torn))) continue;
+    if (!(await taker.together())) continue;
     torn = new Set();
     const fingerprint = await taker.manifest();
     if (fingerprint === null) continue;

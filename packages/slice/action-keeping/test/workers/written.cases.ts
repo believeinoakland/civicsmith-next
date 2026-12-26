@@ -117,6 +117,28 @@ export const Cases = casesObject({
     ] as const)
       assert.deepEqual(await refused(w, action, write), ["entry_unknown", [sent], ["planned"]]);
   },
+  // canon:1j8n2m — A records request and its reply are one round trip
+  // canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+  "a sending answers a reply, and a question arises from a silence or a sending as from a reply": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const action = await opened(w, await entity(w, "office", "Harbour Master"), { replyOwed: true });
+    const question = (await asked(w, "Was the silence lawful?")) as never;
+    const sent = await recorded(w, action, "sent", "2026-05-01");
+    const reply = await recorded(w, action, "received", "2026-05-20", { answers: sent });
+    const again = await recorded(w, action, "sent", "2026-05-21", { answers: reply });
+    const silence = await recorded(w, action, "no_response", "2026-06-20");
+    const read = async (entry: string) => value(entryOf(heldOf(w), await w.as("ann"), entry));
+    assert.deepEqual([(await read(again)).answers, (await read(silence)).answers], [reply, again]);
+    const turned = { ...LETTER, is: "sent", at: day("2026-05-22"), answers: sent } as const;
+    assert.equal((await refused(w, action, { write: "entry", entry: turned }))[0], "entry_unknown");
+    for (const entry of [silence, again]) {
+      value(await wrote(w, action, { write: "arisen", entry, arisen: { question } }));
+      assert.deepEqual((await read(entry)).arisen, [{ question }]);
+    }
+  },
   // canon:svwcqz — Record correspondence: sent, received, no response, fee quotes
   // canon:37bgcp — A reply to a request for comment is laid out claim by claim by a member, and nothing rates it
   // canon:jz96b0 — Response

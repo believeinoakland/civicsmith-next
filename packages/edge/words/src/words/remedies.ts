@@ -43,6 +43,7 @@ export const REMEDIES = {
   expunge_document: {
     hold_in_place: "Limit the document to fewer projects meanwhile, or wait until the hold is released.",
   },
+  choose_credit: { draft_published: "How you are named in it can't be changed. The next edition asks you again." },
   expunge_from_docket_inbox: {
     text_malformed:
       "Write something, shorten it, or say why before you give the address. Nothing is ever cut off for you.",

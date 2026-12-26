@@ -137,6 +137,7 @@ import type {
   KindShown,
   LawAsked,
   LawCited,
+  LawKept,
   LawShown,
   LetterRefused,
   LevelUnknown,
@@ -361,12 +362,13 @@ export type ClockAsked = {
   readonly proposed: string | null;
 };
 
-/** The basis is not of a shape above. */
+/** The basis is not of a shape above. A passage of a document that the call may not see is told so too, by the field
+ *  `cites`, exactly as one that is no passage. */
 export type BasisMalformed = "basis_malformed";
 
 /** The date rests on a rule, by its key or as a day a law states itself, and names no law, on a records request; or
  *  it is a day a law states itself, on any action, and names none; or the law it names is not on the action's list,
- *  where it is added first. */
+ *  where it is added first. Of a proposed list of laws: one that is to stay isn't on the action's. */
 // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
 export type LawMissing = "law_missing";
 
@@ -423,7 +425,8 @@ export const stateClock: Op<
 /** No such dated entry is held that the call may see. */
 export type ClockUnknown = "clock_unknown";
 
-/** The entry was met or waived already, or it is to be open again and was not settled. */
+/** The entry was met or waived already; it is to be open again and was not settled; or the letter that carries it, or
+ *  that states it for the other side, was taken back. */
 export type ClockSettled = "clock_settled";
 
 /** Takes a dated entry and how it ended: met, on a day; waived, as no longer due or stated wrongly; or open again,
@@ -515,8 +518,11 @@ export const clocks: Op<
   "look"
 > = clocksImpl;
 
+/** What a date is counted from by a rule of a profile, named by its key. */
+type RuleByKey = Extract<ClockBasis, { readonly rule: string }>;
 /** A date worked out from a profile's rule for an action's kind, kept apart until a member states it: what would be
- *  stated, and the date as it is now. */
+ *  stated, and the date as it is now. Where the rule counts from a start that nobody recorded, `anchor` is `null`, and
+ *  `due` is undetermined and names the start it wants; stated so, it is `basis_malformed`. */
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
 // canon:pmgp2e — A deadline is proposed from a rule and adopted by a member, in one act, and none is invented
 // canon:ppmm1n — A profile's deadline is counted in calendar or business days, saying whether a member confirmed the holiday calendar
@@ -524,7 +530,7 @@ export type ClockProposed = {
   readonly proposed: string;
   readonly states: {
     readonly says: string;
-    readonly basis: AsJson<ClockBasis>;
+    readonly basis: AsJson<ClockBasis> | (Omit<AsJson<RuleByKey>, "anchor"> & { readonly anchor: null });
     readonly owedBy: OwedBy;
   };
   readonly due: AsJson<DueDate>;
@@ -596,8 +602,11 @@ export type SentRefused = LetterRefused | ClockRefused;
 export const recordSent: Op<SentWithNext, { readonly entry: EntryShown }, ActRefused | SentRefused, "authored"> =
   recordSentImpl;
 
-/** What a member records of a reply: what `slice/action` keeps of it, and the date of the next stage, or `null`. */
+/** What a member records of a reply: what `slice/action` keeps of it, and the date of the next stage, or `null`. A day
+ *  that this very reply states for the other side has `said` as `null`, for "this reply", which has no id yet; it is
+ *  kept with the reply's id. */
 // canon:wg6f63 — A records request's next-stage due date lives on its correspondence entry
+// canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 export type ReceivedWithNext = ReceivedAsked & { readonly next: ClockAsked | null };
 
 /** Takes what came back, with the date of the next stage or `null`, and records both in one commit, as evidence,
@@ -775,15 +784,16 @@ export const beforeStarting: Op<
 
 // ---- what is proposed ----
 
-/** What the machine proposes for an action, or a member who does the work asked for: the laws that govern it; its risk,
- *  with why; what a records request seeks; a dated entry; or how a reply bears on each claim. */
+/** What the machine proposes for an action, or a member who does the work asked for: the laws that govern it,
+ *  the whole list, where one on it already stays by its key; its risk, with why; what a records request seeks; a dated
+ *  entry; or how a reply bears on each claim. */
 // canon:y3c7fr — The assistant, where the account's owner has enabled it, adds labeled proposals
 // canon:edrpre — Who does what in Action: the member, the assistant and the system
 // canon:37bgcp — A reply to a request for comment is laid out claim by claim by a member, and nothing rates it
 export type ActionProposal = { readonly action: string } & (
   | {
       readonly propose: "laws";
-      readonly laws: readonly (Omit<LawAsked, "citation"> & { readonly citation: string })[];
+      readonly laws: readonly (LawKept | (Omit<LawAsked, "citation"> & { readonly citation: string }))[];
       readonly why: string;
     }
   | { readonly propose: "tier"; readonly tier: Exclude<RiskTier, "undetermined">; readonly why: string }
@@ -1055,13 +1065,19 @@ export const registerReplyFollower: (dates: ActionDates, follower: ReplyFollower
   registerReplyFollowerImpl;
 
 /** A team's outward acts of another package, for the record of actions of a project's case. `read` answers them as
- *  `outwardActs` gives this family's, or `null` where they can't be read. `movedAfter` tells, after a position of
+ *  `outwardActs` gives this family's, each with the id of what it was done on, by which a draft cites it, or `null`
+ *  where they can't be read. `sees` answers at once whether a call, or, for `null`, a reader outside the team, may be
+ *  told of each such id, and no for one that isn't its own. `movedAfter` tells, after a position of
  *  its own (`null` for the start), whether anything `read` would give of the project has changed, though it was
  *  changed back, and the position to ask from next; or `null` where that can't be told, which is taken as moved. */
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export type OutwardActSource = {
-  readonly read: (ctx: CallContext, project: Id<string>) => readonly OutwardAct[] | null;
+  readonly read: (
+    ctx: CallContext,
+    project: Id<string>,
+  ) => readonly { readonly action: Id<string>; readonly act: OutwardAct }[] | null;
+  readonly sees: (ctx: CallContext | null, project: Id<string>, acts: readonly Id<string>[]) => readonly boolean[];
   readonly movedAfter: (
     project: Id<string>,
     after: string | null,
@@ -1081,14 +1097,19 @@ export const registerOutwardActSource: (
 // ---- readers the root hands on ----
 
 /** Takes the handle, and returns what `slice/case-checks` asks for a case (`registerOutwardActs`). `read` answers
- *  the project's outward acts, each sending and each action's end, with evidence-seeking ones that claim no breach
+ *  the project's outward acts, each with the id of its action: each sending and each action's end, with
+ *  evidence-seeking ones that claim no breach
  *  as context, those of every source registered, and the risk of its actions that claim a breach. That is
  *  `not_without_counsel` where it governs (`TierShown`) one whose risk a member stated; else `undetermined` where
  *  there is none, or nobody stated the risk of one; else the strictest that governs any. No act is of an action that
  *  may not go out (`mayGoOut` of `slice/action`), or taken back, and no reporter's name, promise or pressure is in
- *  it. It is `null` where any part can't be read, and for a counsel matter. `movedAfter` tells, as
+ *  it. It is `null` where any part can't be read, and for a counsel matter. `sees` answers at once whether a call may see
+ *  the action, or a source's own thing, by the id a draft cites it by; or, for `null`, whether a reader outside the
+ *  team may be told of it, which is of one that `read` gives an act of. `movedAfter` tells, as
  *  `OutwardActSource` does, whether anything `read` would give has changed, the risk and every source registered
- *  among it, by which the check of a held case is void. */
+ *  among it, by which the check of a held case is void. Asked again of a project while it is answering, as by a
+ *  prepared case that an action rests on by a determination, it can't tell, and answers `null`; nothing told here goes
+ *  by what follows from that. */
 // canon:mdzrps — A published case's record of actions holds the team's outward acts only
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
 // canon:11j3g7 — The risk classification is included in the evidence package's metadata
@@ -1103,7 +1124,11 @@ export const outwardActs: (dates: ActionDates) => {
     ctx: CallContext,
     project: Id<string>,
     of: { readonly draft: CaseDraftId; readonly case: Id<"CASE"> | null },
-  ) => { readonly acts: readonly OutwardAct[]; readonly risk: RiskTier } | null;
+  ) => {
+    readonly acts: readonly { readonly action: Id<string>; readonly act: OutwardAct }[];
+    readonly risk: RiskTier;
+  } | null;
+  readonly sees: (ctx: CallContext | null, project: Id<string>, acts: readonly Id<string>[]) => readonly boolean[];
   readonly movedAfter: (
     project: Id<string>,
     of: { readonly draft: CaseDraftId; readonly case: Id<"CASE"> | null },

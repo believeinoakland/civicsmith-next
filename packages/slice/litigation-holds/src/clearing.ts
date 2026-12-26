@@ -3,7 +3,7 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { draftHoldReleased } from "@civicsmith/slice-case-drafts";
-import { preparationHoldReleased } from "./awaited.ts";
+import { preparationHoldReleased } from "@civicsmith/slice-case-preparation";
 import { runIn, type State } from "./state.ts";
 import { CLEARING } from "./tables.ts";
 import { accept } from "./values.ts";

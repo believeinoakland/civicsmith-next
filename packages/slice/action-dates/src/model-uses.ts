@@ -88,11 +88,14 @@ const PROPOSALS: readonly ArgumentShape[] = [
     propose: word("The laws.", ["laws"]),
     laws: list(
       "The laws.",
-      record("A law.", {
-        level: said("The level it is made at, as its place's profile names it."),
-        citation: said("Its citation."),
-        norm: or(said("The id of the norm the record holds of it, or null.")),
-      }),
+      one("A law.", [
+        record("One on the list already, which stays as it stands.", { law: said("Its key on the list.") }),
+        record("One stated anew.", {
+          level: said("The level it is made at, as its place's profile names it."),
+          citation: said("Its citation."),
+          norm: or(said("The id of the norm the record holds of it, or null.")),
+        }),
+      ]),
     ),
     why: WHY,
   }),

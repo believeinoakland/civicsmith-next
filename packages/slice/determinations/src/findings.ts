@@ -111,7 +111,7 @@ export function fellBy<Arm extends Pin["arm"]>(
   return rows.filter(([, falls]) => falls(pin, now)).map(([cause]) => cause);
 }
 
-/** A finding at an edition as it stands: withdrawn or not; and the newest edition there is. */
+/** A finding at an edition as it stands: whether it was withdrawn, and the newest edition there is. */
 function atEdition(state: State, at: EditionRef, finding: QuestionId) {
   const read = findingAt(state.given.publication, at, finding);
   if (!read.ok) return read;

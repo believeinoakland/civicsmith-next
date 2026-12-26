@@ -135,13 +135,13 @@ export const UNDER_HOLD = table(
 // ---- what changed since, and what owners were told ----
 
 /** Each change of a conflict in the record, by its place in the feed it was read from: the digests of both its sides'
- *  names; how it stood when the change was read, `stands` where it was to be disclosed, `resolved`, or `not`; when it
- *  changed, and when that was read. It names a conflict that a reader may not see, so it leaves with nobody; in a copy
- *  put back whether one stood earlier may not be told, and it is then owed. */
+ *  names; those of the documents and norms each is in; how it stood when the change was read, `stands` where it was to be disclosed, `resolved`, or `not`; when the
+ *  conflict was raised, when it changed, and when that was read. It names a conflict that a reader may not see, so it leaves
+ *  with nobody; in a copy put back whether one stood earlier may not be told, and it is then owed. */
 export const CONFLICTS = table(
   "conflicts",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, candidate TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, stood TEXT NOT NULL, at TEXT NOT NULL, read_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, candidate TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, in_a TEXT NOT NULL, in_b TEXT NOT NULL, stood TEXT NOT NULL, raised TEXT NOT NULL, at TEXT NOT NULL, read_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_candidate ON ${t} (candidate, n)`,
     sql`CREATE INDEX ${t}_by_a ON ${t} (a)`,
     sql`CREATE INDEX ${t}_by_b ON ${t} (b)`,
@@ -158,14 +158,6 @@ export const TOLD_CITED = table(
     sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, passage TEXT NOT NULL, newer TEXT NOT NULL, document TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (case_id, edition, passage, newer))`,
   ],
   { mode: "append-only", key: ["case_id", "edition", "passage", "newer"], exportClass: "exported" },
-);
-/** The document whose copy each public entry carries, which the entry's own text says by no id. */
-export const BROUGHT = table(
-  "brought",
-  (t) => [
-    sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, document TEXT NOT NULL, PRIMARY KEY (case_id, entry))`,
-  ],
-  { mode: "append-only", key: ["case_id", "entry"], exportClass: "exported", bundleColumn: "document" },
 );
 /** That a published place still carries what was removed on a ground other than confidence: `removal` names the removal,
  *  by its place in the feed it was read from, or by the case and the entry that deleted it here; `place` is the path in
@@ -214,7 +206,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   UNDER_HOLD,
   CONFLICTS,
   TOLD_CITED,
-  BROUGHT,
   TOLD_PUBLISHED,
   TOLD_HELD,
   KEPT,

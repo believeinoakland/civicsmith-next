@@ -869,7 +869,8 @@ export const sectorsOf: Op<
 
 /** An office seeded from a profile, as organisations' own table holds it (the entity registry holds no mark of its
  *  own; the head's rule "an office"): the office entity, the system rule that asserts it (the profile and its entry,
- *  the key that keeps seeding idempotent), machine-written, and when. */
+ *  the key that keeps seeding idempotent), machine-written, and when. `rule.entry` is written
+ *  `counterparties/<role>/<body>`, in the profile's own words for both, and that form stays. */
 // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
 export type SeededOffice = {
   readonly office: EntityId;

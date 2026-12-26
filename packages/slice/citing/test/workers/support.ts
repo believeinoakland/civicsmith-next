@@ -77,9 +77,10 @@ export const writing = async (
   name: string,
   legs: readonly string[],
   given: Partial<ArgsOf<typeof writeVersion>> = {},
+  by: "ann" | "bo" = "ann",
 ): Promise<ArgsOf<typeof writeVersion>> => ({
   question,
-  seen: (await w.read(question)).seen,
+  seen: (await w.read(question, by)).seen,
   derivedFrom: null,
   name,
   description: "What the letter says by itself.",

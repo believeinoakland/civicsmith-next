@@ -36,6 +36,7 @@
     "@civicsmith/substrate-norm-binding": "workspace:*",
     "@civicsmith/substrate-norms": "workspace:*",
     "@civicsmith/substrate-people": "workspace:*",
+    "@civicsmith/substrate-standards": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
     "@civicsmith/world-acquisition": "workspace:*",

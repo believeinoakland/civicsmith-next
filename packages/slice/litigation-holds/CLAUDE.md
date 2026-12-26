@@ -57,8 +57,6 @@ The rules a change must keep are in the head of the contract, by name: what a ho
 
 **An expunging** (`src/expunging.ts`) judges all it was given, then takes each thing in a commit of its own, asked of the store by that thing's id. Its reason stands in `expunged`, which nothing cuts, and those rows are this package's own feed.
 
-`src/awaited.ts` stands in for the two items of `slice/case-preparation` that aren't on this branch yet.
-
 ## Dependencies
 
 `slice/action`, `case-drafts`, `case-preparation`, `citing`, `docket`, `inquiry`, `project-stances`, `public-docket`; `publication` (the id kind of a case); `intake/capture` (that of a document), `file-safety`, `withholding`; `found/civil-time`; `kernel/authority`, `grammar`, `notice`, `ops`, `record`, `scheduler`, `store`, `work` (the mark of a draft). No third-party dependency.

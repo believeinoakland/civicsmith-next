@@ -4,7 +4,7 @@ import { entriesOf } from "@civicsmith/slice-action-keeping";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { clocks, courseOf, recordReceived, recordSent, registerReplyFollower } from "../../contract.ts";
-import { actionsOf, clock, datesOf, letter, opened, replyTo, words, world } from "./world.ts";
+import { actionsOf, clock, datesOf, day, letter, opened, replyTo, words, world } from "./world.ts";
 
 const ALL = { project: null, action: null, owedBy: null, stands: null, after: null, limit: 50 };
 
@@ -41,6 +41,20 @@ export const Cases = casesObject({
       course.value.dates.map((one) => [one.entry, one.stands]),
       [[entry, "pending"]],
     );
+  },
+
+  // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
+  "a day that a reply states itself is recorded with the reply, and is said by it": async (state, env) => {
+    const w = world(state, env);
+    const action = await opened(w, await entity(w, "office", "Harbour Master", "ann"));
+    const said = { basis: "other_side", date: day("2027-01-05"), said: null };
+    const came = replyTo(action, "2026-12-22", { next: clock({ basis: said }) });
+    const { entry } = (await w.done("ann", recordReceived, came)).entry;
+    const [date] = (await w.done("ann", clocks, ALL)).items;
+    assert.deepEqual([date?.entry, date?.basis, date?.stands], [entry, { ...said, said: entry }, "pending"]);
+    // Of any other entry it is no reply that says it.
+    const sending = letter(action, "2026-12-22", { next: clock({ basis: said }) });
+    assert.equal(await w.refused("ann", recordSent, sending), "basis_malformed");
   },
 
   // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own

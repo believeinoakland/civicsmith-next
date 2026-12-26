@@ -1,6 +1,6 @@
 // Time's tables in the meaning scope, under no project. Dated facts name the document they were read from as their
-// bundle column, so purging that document takes them (the whens resting on them are then rebuilt by `when-rebuild`);
-// every other row is team data a whole-store purge clears. A withdrawal or a correction is written beside what it ends,
+// bundle column, so purging that document takes them (the whens resting on them are then rebuilt by `when-rebuild`), and
+// `when-expunged` removes them once it is expunged; every other row is team data a whole-store purge clears. A withdrawal or a correction is written beside what it ends,
 // never in its place, save a source's row: it stands for the row as the source now publishes it, so a re-import writes
 // the date the row now states over the one it stated, the earlier date kept in the event's history.
 import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
@@ -105,7 +105,7 @@ export const EVENT = table(
  *  the source's system and key, the testimony's author and basis, the date a source row or a testimony states (value,
  *  precision, zone; a dated fact's date is read from the fact, never copied), its directness and grade (as JSON),
  *  the document its dated fact was read from, which stays when a purge takes the fact (`null` where it did before that
- *  was kept), the bound its passage went unchecked at, or `null`, who held it and when. */
+ *  was kept) or an expunging does, which leaves neither the fact's id nor more of the passage than its document, the bound its passage went unchecked at, or `null`, who held it and when. */
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 export const ATTESTATION = table(
   "attestation",
@@ -158,6 +158,30 @@ export const PASSAGE_ON = table(
     sql`INSERT INTO ${t} (attestation, document) SELECT id, json_extract(passage, '$.document') FROM ${ATTESTATION} WHERE passage IS NOT NULL AND event IS NOT NULL`,
   ]),
   ["attestation", RECORD_PACKAGE.name],
+);
+
+/** Each document the record holds no more by an expunging, while time's rows of it stand: what rests on it counts for
+ *  nobody, as though a purge had taken it, and what that moved has been told. `again_at` is when removing its rows is next
+ *  tried; the mark goes with them, by an expunging too. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const GONE = table(
+  "gone_document",
+  "exported",
+  "mutable",
+  [],
+  "document",
+  created((t) => [sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, again_at TEXT NOT NULL)`]),
+);
+
+/** How far time has read the record's feed of cascades in the corpus, in one row. It stays here, so a copy put back
+ *  reads the feed from its start, whether or not the copy brought the key that places in it are read by. */
+export const DELETIONS_READ = table(
+  "deletions_read",
+  "never",
+  "mutable",
+  [],
+  null,
+  created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY, position INTEGER NOT NULL)`]),
 );
 
 /** Every choice of an event's governing attestation, in the order made, with its reason; the latest still on the
@@ -377,6 +401,8 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   EVENT,
   ATTESTATION,
   PASSAGE_ON,
+  GONE,
+  DELETIONS_READ,
   CHOICE,
   WHEN,
   CONCERN,

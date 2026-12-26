@@ -10,7 +10,9 @@ import type { Actor } from "@civicsmith/kernel-store";
 import { type Actions, actionsExpungedUnderHold } from "@civicsmith/slice-action";
 import { type ActionDates, datesExpungedUnderHold } from "@civicsmith/slice-action-dates";
 import { aspirationsExpungedUnderHold } from "@civicsmith/slice-aspirations";
-import { type Preparing, preparedCaseSeen } from "@civicsmith/slice-case-preparation";
+import { checksExpungedUnderHold } from "@civicsmith/slice-case-checks";
+import { evidenceExpungedUnderHold } from "@civicsmith/slice-case-evidence";
+import { type Preparing, preparationsExpungedUnderHold, preparedCaseSeen } from "@civicsmith/slice-case-preparation";
 import { questionsExpungedUnderHold } from "@civicsmith/slice-citing";
 import { observationsExpungedUnderHold } from "@civicsmith/slice-content";
 import { contradictionsExpungedUnderHold } from "@civicsmith/slice-contradiction";
@@ -26,6 +28,7 @@ import { entriesExpungedUnderHold } from "@civicsmith/slice-import-arrivals";
 import { appliedExpungedUnderHold } from "@civicsmith/slice-import-lens";
 import type { CaseReader, RemovedUnderHold, RemovedUnderHoldSource } from "@civicsmith/slice-litigation-holds";
 import { wordsExpungedUnderHold } from "@civicsmith/slice-looks";
+import { journalExpungedUnderHold } from "@civicsmith/slice-project-journal";
 import { projectsExpungedUnderHold } from "@civicsmith/slice-project-stances";
 import type { PublishedPosition } from "@civicsmith/slice-public-docket";
 import { type Publication, publishedCases, publishedRemovedUnderHold } from "@civicsmith/slice-publication";
@@ -68,7 +71,7 @@ type Line<P extends string | number> = {
   readonly over?: Id<string> | null;
   readonly project?: Id<string> | null;
   readonly ground: RemovedUnderHold["ground"];
-  readonly by: Actor;
+  readonly by: Actor | null;
   readonly at: Instant;
   readonly hold: "in_place" | "unknown";
 };
@@ -173,6 +176,10 @@ export type HoldFeedsGiven = {
   readonly determining: First<typeof determinationsExpungedUnderHold>;
   readonly successes: First<typeof successesExpungedUnderHold>;
   readonly copies: First<typeof draftsExpungedUnderHold>;
+  readonly evidencing: First<typeof evidenceExpungedUnderHold>;
+  readonly checking: First<typeof checksExpungedUnderHold>;
+  readonly preparing: Preparing;
+  readonly journal: First<typeof journalExpungedUnderHold>;
   readonly guides: First<typeof guideWordsExpungedUnderHold>;
   readonly actions: Actions;
   readonly escalations: Escalations;
@@ -215,6 +222,10 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "slice/determinations": source(determinationsExpungedUnderHold, given.determining),
   "slice/success-records": source(successesExpungedUnderHold, given.successes),
   "slice/review-copies": byProject(draftsExpungedUnderHold, given.copies, given.projects),
+  "slice/case-evidence": byProject(evidenceExpungedUnderHold, given.evidencing, given.projects),
+  "slice/case-checks": byProject(checksExpungedUnderHold, given.checking, given.projects),
+  "slice/case-preparation": byProject(preparationsExpungedUnderHold, given.preparing, given.projects),
+  "slice/project-journal": byProject(journalExpungedUnderHold, given.journal, given.projects),
   "slice/guides": source(guideWordsExpungedUnderHold, given.guides),
   "slice/action-keeping": (after, most) => actionsExpungedUnderHold(given.actions, after, most),
   "slice/escalation": (after, most) => escalationsExpungedUnderHold(given.escalations, after, most),

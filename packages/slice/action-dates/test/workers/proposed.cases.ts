@@ -14,8 +14,9 @@ import {
   proposeForAction,
   recordReceived,
   setActionProposalAside,
+  stateClock,
 } from "../../contract.ts";
-import { changed, day, opened, replyTo, sent, shown, states, takenBack, words, world } from "./world.ts";
+import { changed, clock, day, opened, replyTo, sent, shown, states, takenBack, words, world } from "./world.ts";
 
 const AI = aiIn(TIPS);
 const OPEN = { request: null, after: null, limit: 50 };
@@ -65,6 +66,13 @@ export const Cases = casesObject({
       [law?.citation.words, law?.citation.drafted?.edited, law?.norm],
       [edited.laws[0]?.citation, true, norm],
     );
+    // One on the list already stays by its key, as a date that goes by it needs.
+    const { law: kept } = law ?? assert.fail();
+    const both = [{ law: kept }, { level: "city", citation: "Lease Bylaw 9", norm: null }] as const;
+    const more = await propose({ action, propose: "laws", laws: both as never, why });
+    const longer = (await accept(more, AS_PROPOSED, "Both do.")).laws;
+    assert.deepEqual([longer[0], longer[1]?.citation.words, longer.length], [law, "Lease Bylaw 9", 2]);
+
     const tier = await propose({ action, propose: "tier", tier: "file_with_caution", why });
     assert.equal((await accept(tier, AS_PROPOSED, "A fine may follow.")).tier.stated, "file_with_caution");
 
@@ -122,6 +130,7 @@ export const Cases = casesObject({
     );
     const seeks = [{ progression: "none", of: office, stage: "one" }];
     assert.equal(await send({ propose: "seeks", seeks }), "progression_unknown");
+    assert.equal(await send({ propose: "laws", laws: [{ law: "none" }] }), "law_missing");
     assert.equal(await send({ propose: "laws", laws: [], action: "none" }), "action_unknown");
   },
 
@@ -160,7 +169,12 @@ export const Cases = casesObject({
     const [date] = told.dates;
     assert.ok(date !== undefined && "due" in date.due);
     const unsaid = await w.done("ann", beforeStarting, { states: asked, countedFrom: null });
-    assert.ok(unsaid.dates[0] !== undefined && "undetermined" in unsaid.dates[0].due);
+    const [wanting] = unsaid.dates;
+    assert.ok(wanting !== undefined && "undetermined" in wanting.due);
+    // No day stands where nobody recorded what the time is counted from, and what is so can't be stated.
+    assert.equal((wanting.states.basis as { anchor: unknown }).anchor, null);
+    const blank = { action: first, entry: null, states: clock({ basis: wanting.states.basis }) };
+    assert.equal(await w.refused("ann", stateClock, blank), "basis_malformed");
     const rests = [{ on: { determination }, as: "rests_on" }] as const;
     const carried = await w.done("ann", beforeStarting, { states: { ...asked, rests }, countedFrom });
     assert.deepEqual([carried.refusedFor, carried.rests.length], [[], 1]);
