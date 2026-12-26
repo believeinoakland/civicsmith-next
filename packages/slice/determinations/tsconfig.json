@@ -7,6 +7,12 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/calc"
+    },
+    {
+      "path": "../../found/civil-time"
+    },
+    {
       "path": "../../found/passages"
     },
     {
@@ -40,28 +46,40 @@
       "path": "../../kernel/work"
     },
     {
-      "path": "../../slice/case-document"
+      "path": "../case-preparation"
     },
     {
-      "path": "../../slice/content"
+      "path": "../citing"
     },
     {
-      "path": "../../slice/contradiction"
+      "path": "../content"
     },
     {
-      "path": "../../slice/find"
+      "path": "../contradiction"
     },
     {
-      "path": "../../slice/import"
+      "path": "../contradiction-acts"
     },
     {
-      "path": "../../slice/inquiry"
+      "path": "../find"
     },
     {
-      "path": "../../slice/project-stances"
+      "path": "../import"
     },
     {
-      "path": "../../slice/publication"
+      "path": "../inquiry"
+    },
+    {
+      "path": "../project-stances"
+    },
+    {
+      "path": "../public-docket"
+    },
+    {
+      "path": "../publication"
+    },
+    {
+      "path": "../reevaluation"
     },
     {
       "path": "../../substrate/analysis"
@@ -79,13 +97,10 @@
       "path": "../../substrate/norms"
     },
     {
+      "path": "../../substrate/organisations"
+    },
+    {
       "path": "../../substrate/time"
-    },
-    {
-      "path": "../citing"
-    },
-    {
-      "path": "../public-docket"
     }
   ]
 }

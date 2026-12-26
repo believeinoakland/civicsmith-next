@@ -440,6 +440,9 @@
       "path": "packages/slice/determinations/test"
     },
     {
+      "path": "packages/slice/success-records/test"
+    },
+    {
       "path": "packages/slice/action/test"
     },
     {

@@ -449,8 +449,9 @@ export declare const determinationsForCases: (successes: Successes) => Determina
  *
  *  While a litigation hold covers the record or its project the confidential ground waits, and the other three go on.
  *  What is named of several records goes record by record, each in one commit, and every hold is asked before anything
- *  goes. What is gone already is passed over, so the act is repeated after an interruption. It asks for the member's
- *  password. Rung: terminal, and never undone. */
+ *  goes. What is gone already is passed over, so the act is repeated after an interruption. Nothing could cut its
+ *  reason later, so one that begins with a web address is `text_malformed`. It asks for the member's password. Rung:
+ *  terminal, and never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
