@@ -13,8 +13,8 @@ import {
   caseFactsSearchOutcome,
 } from "../codes/slice-case-facts.ts";
 import { caseJudging } from "../codes/slice-case-judging.ts";
-import { docket, docketHomeDetails, docketPressureKind } from "../codes/slice-docket.ts";
-import { publicDocket, publicDocketEntryBodyKind, publicDocketStampEffect } from "../codes/slice-public-docket.ts";
+import { docketInbox } from "../codes/slice-docket-inbox.ts";
+import { publicDocket, publicDocketEntryBodyKind } from "../codes/slice-public-docket.ts";
 import { publicRead } from "../codes/slice-public-read.ts";
 import { publication } from "../codes/slice-publication.ts";
 import {
@@ -46,12 +46,9 @@ export const OUTSIDE_VOCABULARIES = {
   "case-facts.search-outcome": caseFactsSearchOutcome,
   "case-facts.case-calculation.recomputed": caseFactsCaseCalculationRecomputed,
   "case-judging": caseJudging,
-  docket,
-  "docket.home-details": docketHomeDetails,
-  "docket.pressure-kind": docketPressureKind,
+  "docket-inbox": docketInbox,
   "public-read": publicRead,
   "public-docket": publicDocket,
   "public-docket.entry-body.kind": publicDocketEntryBodyKind,
-  "public-docket.stamp.effect": publicDocketStampEffect,
   publication,
 } as const;

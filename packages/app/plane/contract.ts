@@ -266,8 +266,8 @@ export type PlaneCode =
 
 /** What is answered as JSON: the value, or a refusal with its code and detail, one of `PlaneCode` or of the package that
  *  refused. At the program's own addresses the status is 200 for either once a package was asked. This package's own codes
- *  have 400, 403, 404, 413, 500 or 503. A public address refused by `slice/public-read` has 410 where every edition that
- *  carried the file was deleted, 451 where an order withholds it, 503 where the storage or the checker's program did not answer, and else 404.
+ *  have 400, 403, 404, 413, 500 or 503. A public address refused by `slice/public-read` has 410 where the file was
+ *  deleted, 503 where the storage or the checker's program did not answer, and else 404.
  *
  *  **Who is asking.** `signIn`'s answer sets the session as a cookie no script can read, sent to this address alone, and
  *  its secret is taken out of the answer; `signOut` clears it, as does a session that is over or unknown, whose refusal

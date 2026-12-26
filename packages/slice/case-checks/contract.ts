@@ -133,7 +133,7 @@ import type { Inquiries, QuestionId } from "@civicsmith/slice-inquiry";
 import type { Looks } from "@civicsmith/slice-looks";
 import type { Network, WeeksToOpen } from "@civicsmith/slice-network";
 import type { LookAgain, OpenedTo, ProjectStances } from "@civicsmith/slice-project-stances";
-import type { EditionRef, OrderRef, PublicDocket } from "@civicsmith/slice-public-docket";
+import type { EditionRef, EntryRef, PublicDocket } from "@civicsmith/slice-public-docket";
 import type { PublicRead } from "@civicsmith/slice-public-read";
 import type { EditionRefusal, Publication, RemovedFrom } from "@civicsmith/slice-publication";
 import type { QuestionReading } from "@civicsmith/slice-question-reading";
@@ -363,7 +363,7 @@ export type CaseFault = { readonly told: MissingToldTo } & (
   | ({
       readonly check: "not_publishable";
       readonly why: EditionRefusal;
-      readonly order: OrderRef | null;
+      readonly by: EntryRef | null;
       readonly name: null;
       readonly hour: null;
     } & FaultPlace)

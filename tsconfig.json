@@ -431,6 +431,12 @@
       "path": "packages/slice/docket/test"
     },
     {
+      "path": "packages/slice/docket-inbox/test"
+    },
+    {
+      "path": "packages/slice/docket-signing/test"
+    },
+    {
       "path": "packages/slice/projects/test"
     },
     {

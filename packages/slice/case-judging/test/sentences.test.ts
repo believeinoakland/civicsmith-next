@@ -10,9 +10,7 @@ import {
   caseOf,
   complied,
   cure,
-  DELETED,
   determination,
-  digest,
   document,
   everyForm,
   finding,
@@ -504,16 +502,4 @@ test("many sentences that cite one long text are read as fast as the text and th
   checkSentences([said(`Not ${"harbor ".repeat(200_000)}.`, { cites })], { of: () => repeated, names: [] });
   // Read again for each sentence, either would take minutes.
   assert.ok(spent() < 20_000);
-});
-
-// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
-test("a sentence on an edition deleted may give when and on which ground, and a name only where something says it", () => {
-  const doc = caseOf({ edition: 2, previous: { edition: 1, document: digest("edition one"), deletedBy: DELETED } });
-  const on = (text: string) =>
-    checkSentences([said(text, { cites: [{ to: "previous_edition" }] })], caseEvidence(doc)).map(({ code }) => code);
-  assert.deepEqual(on("Edition 1 was deleted on September 4, 2026, because a court ordered it."), []);
-  assert.deepEqual(on("Edition 1 was deleted on September 5, 2026."), ["sentence_fact_not_cited"]);
-  assert.deepEqual(on("Edition 1 was deleted because the Superior Court of Alameda County ordered it."), [
-    "sentence_fact_not_cited",
-  ]);
 });
