@@ -48,11 +48,10 @@ import { CASE_KIND, editionAsSigned, editionsOf, publishedEdition } from "@civic
 import type * as C from "../contract.ts";
 import { entriesOf } from "./entries.ts";
 import { pointsToOriginal } from "./originals.ts";
-import { type Answered, answersOwed } from "./owed.ts";
+import { type Answered, answersOwed, entriesThatMayList } from "./owed.ts";
 import { fromUtf8, utf8 } from "./platform.ts";
 import { isSession, owns, type State } from "./state.ts";
 import { UNDER_WAY } from "./tables.ts";
-import { mayBeListed } from "./unnamed.ts";
 import { accept, digestOf, fact, fieldFact, lengthOf, must, refuse, refuseWith, shows, type Told } from "./values.ts";
 
 /** Why an entry isn't prepared, or, of one signed already, isn't placed. */
@@ -606,7 +605,7 @@ function pointsBack(state: State, ctx: CallContext, { brings, carries, entry: { 
 /** Tells an owner what they are to know of an entry before they sign it. None of it refuses anything. */
 export async function tell(state: State, ctx: CallContext, composed: Composed): Promise<C.EntryTold> {
   const { entry, told, filing } = composed;
-  const mayBeListedAs = filing === null ? [] : (mayBeListed(state, entry.case).get(filing.filing) ?? []);
+  const mayBeListedAs = filing === null ? [] : await entriesThatMayList(state, ctx, entry.case, filing.filing);
   const contacts = contactsIn(state, entry.body);
   const copy = copyTold(composed);
   const leadsBack = pointsBack(state, ctx, composed);

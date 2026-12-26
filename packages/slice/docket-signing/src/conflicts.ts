@@ -476,7 +476,7 @@ export async function undisclosedPage(
     stated.length === 0
       ? null
       : disclosedByEdition(standings, edition, finding, stated, await readTold(state, ctx, pinned, page.value, isAll));
-  const untold = lastUntold(state, ref);
+  const untold = lastUntold(state, ref.case);
   const conflicts = items.flatMap((told): readonly Undisclosed[] => {
     const { candidate } = told;
     const answered = answeredOn(state, ref.case, { finding, candidate });

@@ -137,10 +137,19 @@ function putBack({ storage }: DurableObjectState, w: Family): void {
 
 /** Takes from a table that takes no removal the rows that a copy never had. */
 function lacks({ storage: { sql } }: DurableObjectState, of: string, where = "true", ...values: readonly string[]) {
-  const table = `meaning__${of}`;
+  const table = of.startsWith("published__") ? of : `meaning__${of}`;
   const guards = sql.exec("SELECT name FROM sqlite_master WHERE type = 'trigger' AND tbl_name = ?", table);
   for (const { name } of guards.toArray()) sql.exec(`DROP TRIGGER "${name}"`);
   sql.exec(`DELETE FROM ${table} WHERE ${where}`, ...values);
+}
+
+/** Has the owner say what was published last of a case: what is held here, or an entry that a copy put back lacks. */
+async function compared(w: Family, of: Id<"CASE">, edition: number, entry: number, lost: number | null = null) {
+  const { text } = value(editionAsSigned(w.publication, { case: of, edition }));
+  const last = lost === null ? value(docketEntryAt(w.publicDocket, of, entry)).sha256 : sha256("an entry lost");
+  const [project, why] = [TIPS, "Our address shows it."];
+  const said = { edition: { number: edition, sha256: sha256(text) }, entry: { number: lost ?? entry, sha256: last } };
+  return (await w.done("bo", settleCaseNumbers, { case: of, project, ...said, why })).stand;
 }
 
 export const Cases = casesObject({
@@ -362,25 +371,50 @@ export const Cases = casesObject({
         listing.map(({ summary, detail }) => [summary.values.entries, detail.code]),
         letters.map(() => ["1", "response_owed"]),
       );
-      const { text } = value(editionAsSigned(w.publication, { case: other.case, edition: 1 }));
-      const last = value(docketEntryAt(w.publicDocket, other.case, 1));
-      await w.done("bo", settleCaseNumbers, {
-        case: other.case,
-        project: TIPS,
-        edition: { number: 1, sha256: sha256(text) },
-        entry: { number: 1, sha256: last.sha256 },
-        why: "Nothing later is at our address.",
-      });
+      assert.deepEqual(await compared(w, other.case, 1, 1), { numbers: "sure" });
       assert.deepEqual((await prepared(w, receipt)).told.mayBeListedAs, [1]);
       // Whoever lists the second all the same is told no more of it, and of the first as before.
       await placed(w, { ...receipt, filing: letters[1] });
       assert.deepEqual((await prepared(w, receipt)).told.mayBeListedAs, [1]);
       assert.deepEqual(await owed(w, other.case), [letters[0]]);
+
+      // The next copy lacks an entry itself, which it says was placed; and later ones, of which it says nothing.
+      await w.pass(MINUTE);
+      unfollowed(letters[1]);
+      lacks(state, "published__slice_public_docket__entries", "case_id = ? AND entry = 2", other.case);
+      putBack(state, w);
+      await w.settle();
+      const mayList = async () => {
+        const { items } = await w.done("bo", docketOwes, { case: other.case, after: null, limit: 50 });
+        return new Map(items.flatMap((one) => (one.owes === "filing" ? [[one.filing, one.mayBeListedAs]] : [])));
+      };
+      const [first, second] = letters;
+      assert.deepEqual(
+        await mayList(),
+        new Map([
+          [first, [1]],
+          [second, [1, 2]],
+        ]),
+      );
+      const lost = { numbers: "later_lost", edition: 1, entry: 3 };
+      assert.deepEqual(await compared(w, other.case, 1, 1, 3), lost);
+      await w.pass(MINUTE);
+      const { filing: later } = await letterFiled(w, other.case, {}, "The lease was let in May.\n");
+      assert.deepEqual(
+        await mayList(),
+        new Map([
+          [first, [1, 3]],
+          [second, [1, 2, 3]],
+          [later, []],
+        ]),
+      );
+      assert.deepEqual((await prepared(w, receipt)).told.mayBeListedAs, [1, 3]);
+      assert.deepEqual((await prepared(w, { place: "filing", filing: later })).told.mayBeListedAs, []);
     },
 
   // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
   // canon:8ghvb1 — Undetermined is a first-class answer
-  "a disclosure that a copy put back tells nothing of is never taken for a member's in the same words, and may answer only what came before it":
+  "a disclosure that a copy put back tells nothing of is never taken for a member's in the same words, and may answer what came before it, on whichever edition":
     async (state, env) => {
       const w = await family(state, env);
       const { case: of, finding } = await published(w);
@@ -399,6 +433,10 @@ export const Cases = casesObject({
       const own = { place: "disclosure", case: of, edition: 1, says, drafted: null, document: null } as const;
       await placed(w, { ...own, answers: { late: "answered" } });
       await w.pass(MINUTE);
+      // An entry answers for its case, so one on the edition before counts for this one.
+      await publish(w, { project: TIPS, findings: [finding] }, of);
+      // Its giver has the one answered as new.
+      late[0] = lateNow("answered");
       late.push(lateNow("after"));
       const after = await inConflict(w, finding.question, "The lease was voted on twice");
       /** What is owed, each with whether it may be done already. */
@@ -424,6 +462,10 @@ export const Cases = casesObject({
       lacks(state, "slice_docket_signing__placed");
       putBack(state, w);
       await w.settle();
+      // Until an owner has compared the numbers, an entry may be public that isn't here.
+      const all = known.map(([one, may]) => [one, may === false ? true : may] as const);
+      assert.deepEqual(await mayBeDone(), new Map<string, unknown>(all));
+      assert.deepEqual(await compared(w, of, 2, 1), { numbers: "sure" });
       assert.deepEqual(await mayBeDone(), new Map<string, unknown>(known));
 
       // The next copy read neither.
@@ -431,16 +473,23 @@ export const Cases = casesObject({
       lacks(state, "slice_docket_signing__answered");
       putBack(state, w);
       await w.settle();
-      assert.deepEqual(
-        await mayBeDone(),
-        new Map<string, unknown>([
-          [filing, [1]],
-          [before.candidate, true],
-          [after.candidate, false],
-          ["answered", true],
-          ["before", true],
-          ["after", false],
-        ]),
-      );
+      await compared(w, of, 2, 1);
+      const unsure = new Map<string, unknown>([
+        [filing, [1]],
+        [before.candidate, true],
+        [after.candidate, false],
+        ["answered", true],
+        ["before", true],
+        // Nothing keeps when a key was first given, so that this one came later can't be told.
+        ["after", true],
+      ]);
+      assert.deepEqual(await mayBeDone(), unsure);
+
+      // An entry comes to light that this copy lacks: it may be of all there was as the copy was put back.
+      await compared(w, of, 2, 1, 2);
+      await w.pass(MINUTE);
+      const last = await inConflict(w, finding.question, "The lease was never put to a vote");
+      unsure.set(filing, [1, 2]).set(after.candidate, true).set(last.candidate, false);
+      assert.deepEqual(await mayBeDone(), unsure);
     },
 });

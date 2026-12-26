@@ -9,6 +9,7 @@ import {
   type DocketPageOf,
   type DocketPosition,
   type FilingDue,
+  type FilingId,
   filingsOwed,
 } from "@civicsmith/slice-docket";
 import { type EditionRef, numbersOf } from "@civicsmith/slice-public-docket";
@@ -23,7 +24,7 @@ import type * as C from "../contract.ts";
 import { answeredOn, later, type Undisclosed, undisclosedPage } from "./conflicts.ts";
 import { casesOf, entriesOf } from "./entries.ts";
 import { isSession, owns, State } from "./state.ts";
-import { lastUntold, mayAnswer, mayBeListed } from "./unnamed.ts";
+import { lastUntold, mayBeListed } from "./unnamed.ts";
 import { accept, must, refuse, type Told } from "./values.ts";
 
 /** What a disclosure is said to answer: a conflict of a finding, or a late disclosure. */
@@ -144,10 +145,11 @@ async function lateOf(state: State, ctx: CallContext, ref: EditionRef) {
   }
   const others = await othersOf(state, ctx, ref);
   if (others === null) untold.add("other_disclosures");
-  const answering = lastUntold(state, ref);
+  // Its giver may give a key a later `since` than it first had, and nothing keeps that one: whichever it is, any
+  // disclosure of which it isn't known what it answered may be of it.
+  const mayBeDisclosed = lastUntold(state, ref.case) !== null;
   for (const late of others ?? []) {
     const { since } = late;
-    const mayBeDisclosed = mayAnswer(answering, since);
     owed.push({ owes: "late", case: ref.case, edition: ref.edition, late, mayBeDisclosed, since });
   }
   return { owed, untold };
@@ -188,8 +190,7 @@ export async function answersOwed(
 
 /** A filing that waits for an owner, with the entries that may list it already. */
 export type Due = FilingDue & { readonly mayBeListedAs: readonly number[] };
-/** Every filing on a case that waits for an owner, whether the docket owes it or not. */
-export async function filingsDue(state: State, ctx: CallContext, of: Id<"CASE">): Promise<readonly Due[]> {
+async function waitingOn(state: State, ctx: CallContext, of: Id<"CASE">): Promise<readonly FilingDue[]> {
   const due: FilingDue[] = [];
   let after: DocketPosition | null = null;
   do {
@@ -203,8 +204,23 @@ export async function filingsDue(state: State, ctx: CallContext, of: Id<"CASE">)
     due.push(...page.items);
     after = page.next;
   } while (after !== null);
+  return due;
+}
+/** By which entries one filing may be listed already, as an owner is told of it. */
+export async function entriesThatMayList(
+  state: State,
+  ctx: CallContext,
+  of: Id<"CASE">,
+  filing: FilingId,
+): Promise<readonly number[]> {
+  const waiting = await waitingOn(state, ctx, of);
+  return mayBeListed(state, of)(filing, waiting.find((one) => one.filing === filing)?.since ?? null);
+}
+/** Every filing on a case that waits for an owner, whether the docket owes it or not. */
+export async function filingsDue(state: State, ctx: CallContext, of: Id<"CASE">): Promise<readonly Due[]> {
+  const due = await waitingOn(state, ctx, of);
   const listed = due.length === 0 ? null : mayBeListed(state, of);
-  return due.map((one) => ({ ...one, mayBeListedAs: listed?.get(one.filing) ?? [] }));
+  return due.map((one) => ({ ...one, mayBeListedAs: listed?.(one.filing, one.since) ?? [] }));
 }
 
 /** Each later edition that no standing entry quotes, since it was published or the entry that quoted it was taken back. */

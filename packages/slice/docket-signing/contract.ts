@@ -278,7 +278,9 @@ export const startDocketSigning: (
 // ---- what the docket owes ----
 
 /** Something the case would have had to disclose, as the package that knows it gives it: its own key for it, the same
- *  each time; which code of that package's says what it is, with the values its words take; and since when. */
+ *  each time; which code of that package's says what it is, with the values its words take; and since when it stands.
+ *  Under one key that may be later than was given before, as of something that went and came again; an entry that
+ *  answered the key answers it all the same. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 export type LateDisclosure = {
   readonly key: string;
@@ -312,9 +314,11 @@ export const registerLateDisclosures: (
  *  - `filing`: a filing the docket owes, with what keeps it from being placed, as `slice/docket`'s `filingsOwed`
  *    answers it; for a response that its sender withdrew, the day they did: what is owed is then the entry that says
  *    so; and `mayBeListedAs`, the entries, by number, of which one may list it already: each became public before a
- *    copy of the team was put back that doesn't tell what it lists, and may be of this filing or of another. It is
- *    empty for all else. An owner compares them; once such an entry is taken back it lists nothing, and is named no
- *    more;
+ *    copy of the team was put back that doesn't tell what it lists, and may be of this filing or of another. One that
+ *    the copy lacks is among them, where the filing waited by the time the copy was put back: one that is known to list
+ *    it, or, once an owner has said what was published (`settleCaseNumbers`), any of which nothing is known, the last
+ *    hundred of these. Until then such an entry can't be named, and `numbers` is owed. It is empty for all else. An
+ *    owner compares them; once such an entry is taken back it lists nothing, and is named no more;
  *  - `new_edition`: a later edition that no entry quotes;
  *  - `contradiction`: a conflict a signing today would have to disclose of a finding of the newest standing edition,
  *    unresolved or held irreconcilable (rule: newest standing edition), that neither the edition nor an entry
@@ -326,8 +330,10 @@ export const registerLateDisclosures: (
  *    published. Where it can't, as where it may be of another in the same words, one settled, purged or
  *    expunged since among them, each that it may be of is owed, and `mayBeDisclosed` says so; so too, of what was
  *    acknowledged before a copy of the team was put back, where it may be of one that the copy doesn't tell of; and of
- *    every conflict raised by the time that an entry on the edition was published which discloses something and of
- *    which such a copy doesn't tell what it answered.
+ *    every conflict raised by the time that an entry of the case, on whichever edition, was published which discloses
+ *    something and of which such a copy doesn't tell what it answered; and of every one raised by the time the copy was
+ *    put back, while an entry may be public that it lacks and of which nothing is known: until an owner has said what
+ *    was published, and after, where there is one.
  *    `mayBeDisclosed` goes by what the owner may be told: of a conflict whose other side they may not see, or that was
  *    settled or went, only that it is there. So one may be owed to them
  *    that an owner who sees more is not told of. For those whose other side they may not see it is `true` where it is so
@@ -335,8 +341,9 @@ export const registerLateDisclosures: (
  *    finding rests on a side in conflict with a record not shown, and nothing of what that is or whose. `readInPart`:
  *    more stands at a side the owner may see than was read, or may, so that the words of the disclosure claim no more.
  *    The sides are read at their candidate (`slice/contradiction`);
- *  - `late`: what `LateDisclosures` gave, that no entry discloses; and `mayBeDisclosed`, that such an entry may,
- *    published after it came.
+ *  - `late`: what `LateDisclosures` gave, that no entry is known to disclose; and `mayBeDisclosed`, that an entry may of
+ *    which a copy put back doesn't tell what it answered, or one that it lacks, as above. It is so of every one while
+ *    there may be any such entry, whatever its `since`, which may be later than it was when the entry answered it.
  *
  *  An entry since taken back lists, quotes and discloses nothing: what it answered is owed again.
  *

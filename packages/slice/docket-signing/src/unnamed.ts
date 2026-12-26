@@ -6,8 +6,8 @@ import { sql } from "@civicsmith/kernel-store";
 import { type FilingFits, type FilingId, filingsFitting } from "@civicsmith/slice-docket";
 import {
   docketEntryAt,
-  type EditionRef,
   type EntryBody,
+  numbersOf,
   type PublishedEntry,
   putBackAt,
 } from "@civicsmith/slice-public-docket";
@@ -71,35 +71,75 @@ export function listedBy(
   });
 }
 
-/** By which of its docket's entries each filing of a case may be listed already, though nothing says so. */
-export function mayBeListed(state: State, of: Id<"CASE">): ReadonlyMap<FilingId, readonly number[]> {
-  const entries = new Map<FilingId, number[]>();
-  for (const { entry, fit } of unnamedOn(state, of))
-    for (const { filing } of fit) entries.set(filing, [...(entries.get(filing) ?? []), entry.entry]);
-  return entries;
+/** How many entries of which nothing is known are named to an owner. */
+const LOST_NAMED = 100;
+/** The entries of a case that became public and that this copy lacks, but for those known here to have answered
+ *  something: `placed`, those that it says were placed, as each table is read into a copy at a moment of its own;
+ *  `unknown`, the numbers of those that an owner found or that are missing before the last, the last `LOST_NAMED` of
+ *  them, of which nothing is known; and `isCompared`, `false` until an owner has said whether there are any. All of them
+ *  were public before the copy was put back. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function lostOn(state: State, of: Id<"CASE">) {
+  const held = new Set<number>();
+  for (const { entry } of entriesOf(state, of)) held.add(entry);
+  const placed = state
+    .rows(sql`SELECT entry, filing FROM ${PLACED} WHERE case_id = ${of}`)
+    .filter((row) => !held.has(Number(row.entry)));
+  const answered = state.rows(sql`SELECT entry FROM ${ANSWERED} WHERE case_id = ${of}`);
+  const known = new Set([...held, ...[...placed, ...answered].map((row) => Number(row.entry))]);
+  const stand = numbersOf(state.given.publicDocket, of);
+  const unknown: number[] = [];
+  // From the last down, so that a number an owner mistyped costs no more than the rest.
+  if (stand.numbers === "later_lost")
+    for (let one = Math.max(stand.entry, ...held); one > 0 && unknown.length < LOST_NAMED; one--)
+      if (!known.has(one)) unknown.unshift(one);
+  return { placed, unknown, isCompared: stand.numbers !== "to_compare" };
+}
+/** Says of a filing of a case by which of its docket's entries it may be listed already, though nothing says so: one held
+ *  here that it fits, or one that this copy lacks, where the filing waited by the time the copy was put back. `since` is
+ *  when it came to wait, `null` where that isn't known. */
+export function mayBeListed(
+  state: State,
+  of: Id<"CASE">,
+): (filing: FilingId, since: Instant | null) => readonly number[] {
+  const at = putBackAt(state.given.publicDocket);
+  if (at === null) return () => [];
+  const unnamed = unnamedOn(state, of);
+  const { placed, unknown } = lostOn(state, of);
+  return (filing, since) => {
+    const fitting = unnamed
+      .filter(({ fit }) => fit.some((one) => one.filing === filing))
+      .map(({ entry }) => entry.entry);
+    const saidOf = placed.filter((row) => row.filing === filing).map((row) => Number(row.entry));
+    const lost = since === null || compareInstants(since, at) <= 0 ? unknown : [];
+    return [...fitting, ...saidOf, ...lost].sort((a, b) => a - b);
+  };
 }
 
-/** When the last disclosure of an edition was published, from before a copy was put back, of which nothing here says what
- *  of what is owed it answered, if anything; `null` for none. It may have answered what there was by then, and nothing
- *  that came later. What one answered is kept in a table of its own, which may have been read into the copy before the
- *  row of its placing was. */
-export function lastUntold(state: State, { case: of, edition }: EditionRef): Instant | null {
+/** When the last disclosure of a case was published, on whichever edition, from before a copy was put back, of which
+ *  nothing here says what of what is owed it answered, if anything; `null` for none. An entry answers for its whole case
+ *  (`answeredOn`), so one on an earlier edition counts. It may have answered what there was by then, and nothing that
+ *  came later. What one answered is kept in a table of its own, which may have been read into the copy before the row of
+ *  its placing was. While an entry may be public that this copy lacks and nothing is known of, it is when the copy was
+ *  put back. */
+export function lastUntold(state: State, of: Id<"CASE">): Instant | null {
   const at = putBackAt(state.given.publicDocket);
   if (at === null) return null;
+  const { unknown, isCompared } = lostOn(state, of);
+  if (!isCompared || unknown.length > 0) return at;
   const unsaid = state
     .rows(
-      sql`SELECT entry FROM ${PLACED} WHERE case_id = ${of} AND place = 'disclosure' AND placing NOT IN (SELECT placing FROM ${ANSWERED})`,
+      sql`SELECT entry, placed_at FROM ${PLACED} WHERE case_id = ${of} AND place = 'disclosure' AND placing NOT IN (SELECT placing FROM ${ANSWERED})`,
     )
-    .flatMap((row) => {
+    .flatMap((row): readonly Instant[] => {
       const entry = docketEntryAt(state.given.publicDocket, of, Number(row.entry));
-      return entry.ok ? [entry.value] : [];
+      if (!entry.ok) return [String(row.placed_at) as Instant];
+      return entry.value.takenBack === null ? [entry.value.publishedAt] : [];
     });
+  const unnamed = unnamedOn(state, of).flatMap(({ entry }) => (entry.kind === "disclosure" ? [entry.publishedAt] : []));
   let last: Instant | null = null;
-  for (const { kind, says, takenBack, publishedAt } of [...unsaid, ...unnamedOn(state, of).map((one) => one.entry)]) {
-    if (kind !== "disclosure" || says.entry.edition !== edition || takenBack !== null) continue;
-    if (compareInstants(publishedAt, at) <= 0 && (last === null || compareInstants(publishedAt, last) > 0))
-      last = publishedAt;
-  }
+  for (const one of [...unsaid, ...unnamed])
+    if (compareInstants(one, at) <= 0 && (last === null || compareInstants(one, last) > 0)) last = one;
   return last;
 }
 /** Whether something that came at an instant, `null` where that isn't known, may be what such a disclosure answered. */
