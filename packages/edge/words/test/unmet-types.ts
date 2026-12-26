@@ -1163,6 +1163,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "WorkProductKindMalformed",
     ],
   },
+  "slice/case-checks": {
+    starting: ["DeterminationsRegistered", "OutwardActsRegistered", "RegistrationRefused"],
+    names: ["CheckedLine", "CheckRow", "CheckTable", "MoveTold"],
+  },
   "slice/case-document": {
     between_packages: ["CaseFormatUnknown", "CaseMalformed", "CaseMethodUnknown", "CasePageDiffers", "CaseTooLarge"],
     names: ["Moments"],
@@ -1399,7 +1403,6 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/project-stances": {
     starting: ["DefaultBarReader", "RegistrationRefused", "SlotFilled"],
     names: ["ProjectStancesConsumer"],
-    // The last two become a member's own refusals, or a flag's own words, with the ops of `slice/projects`.
     between_packages: [
       "FlagEventSeen",
       "FlagLookSeen",
@@ -1408,9 +1411,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ProjectChanged",
       "ProjectGate",
       "ThingSeen",
-      "CauseWithheld",
-      "NotFlaggedHere",
     ],
+  },
+  "slice/projects": {
+    starting: ["RegistrationRefused"],
+    names: ["ProjectsConsumer"],
+    between_packages: ["NothingPublished", "ProjectWorkChanged", "StakeUnread"],
   },
   "slice/question-keeping": {
     starting: ["RegistrationRefused"],
@@ -1509,7 +1515,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "substrate/calendar": {
     starting: ["RegistrationRefused", "SlotClosed"],
-    between_packages: ["DueAsk", "InForce", "LateStageCase", "MeetingSight"],
+    between_packages: ["DueAsk", "InForce", "LateStageCase", "MeetingSight", "StageChanged"],
     names: ["CalendarField", "CalendarPart", "CalendarRecordType"],
   },
   "substrate/contracts": {

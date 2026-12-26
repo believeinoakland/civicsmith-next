@@ -1,18 +1,25 @@
 // What a member may determine and what is refused; a determination in another's place; and a look at one again.
 import assert from "node:assert/strict";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
 import { questionOf } from "@civicsmith/slice-inquiry";
+import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
+import { holdPortion, recordKnownThrough } from "@civicsmith/substrate-norms";
+import { attest, chooseGoverning, holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, MINE, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { aiIn, DUES, MINE, SCHEDULER, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { placed as entered } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
-import { passage } from "@civicsmith/world/slice-content";
+import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { inquiriesOf, opened } from "@civicsmith/world/slice-inquiry";
 import {
   type DeterminationAsked,
   determinationOf,
   determine,
   type NormAsked,
+  openComparisons,
+  proposeComparison,
+  type RowAsked,
   reevaluate,
   supersede,
 } from "../../contract.ts";
@@ -144,6 +151,185 @@ export const Cases = casesObject({
       act: { ...breach.act, event: undated },
     });
     assert.equal(codeOf(made), "accepted");
+  },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:rq3rct — Measuring conduct against a norm
+  "a standard whose text is kept inside the team is judged in a member's own call, whole and by a portion": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { of, office, breach } = await begun(w);
+    const its = await norm(w, "Harbour Code 1", undefined, null, null, "standard");
+    const passages = { passage: { document: its.document, extent: paragraph(0) }, requires: [] };
+    await w.done("ann", holdPortion, { norm: its.norm, path: "3 (b)", ...passages });
+    const { act, norms: whole } = await stating(w, { ...of, norms: [{ ...its, outcome: "noncompliant" }] });
+    const [minutes] = act.shownBy;
+    assert.ok(minutes !== undefined);
+    type Rows = Pick<NormAsked, "norm" | "portion" | "rows">;
+    const askedOf = (given: Partial<RowAsked>) =>
+      [null, "3 (b)"].flatMap((portion) =>
+        whole.map((one) => ({ ...one, portion, rows: one.rows.map((row) => ({ ...row, ...given })) })),
+      );
+    const comparing = (norms: readonly Rows[]) => ({
+      request: null,
+      proposal: {
+        project: TIPS,
+        event: of.event,
+        office,
+        norms: norms.map(({ norm: one, portion, rows }) => ({ norm: one, portion, rows })),
+        unanswered: [],
+      },
+    });
+    const [within, astray] = [askedOf({ reading: "diverges" }), askedOf({ requires: minutes })];
+    const assistant = aiIn(TIPS);
+
+    // Nothing binds the office to it yet. One that names where in the text a row points is shown to a member alone.
+    await w.done("ann", proposeComparison, comparing(within));
+    const compared = async (who: Who) =>
+      (await w.done(who, openComparisons, { request: null, after: null, limit: 9 })).map(({ proposal }) =>
+        proposal.norms.map(({ rows }) => rows[0]?.reading),
+      );
+    assert.deepEqual(await compared("ann"), [["below_benchmark", "below_benchmark"]]);
+    assert.deepEqual(await compared(assistant), []);
+
+    await adopts(w, its, office);
+    const asked = { project: TIPS, ...breach, act, norms: within };
+    for (const one of astray)
+      assert.equal(await w.refused("ann", determine, { ...asked, norms: [one] }), "portion_not_in_text");
+    const { determination } = await w.done("ann", determine, asked);
+    const read = async (who: Who, id: string = determination) => {
+      const { norms, withheld } = await held(w, id, who);
+      const said = norms.map((one) => [one.portion, one.inForce?.answer ?? null, one.binds?.answer, one.rows.length]);
+      return [said, withheld];
+    };
+    const both = [
+      [null, "in_force", "binds", 1],
+      ["3 (b)", "in_force", "binds", 1],
+    ];
+    assert.deepEqual(await read("ann"), [both, false]);
+    assert.deepEqual(await read(SCHEDULER), [both, false]);
+    // Where in the text a row points is kept from the assistant, and so is whether the portion was in force.
+    const kept = [
+      [null, "in_force", "binds", 0],
+      ["3 (b)", null, "binds", 0],
+    ];
+    assert.deepEqual(await read(assistant), [kept, true]);
+
+    // No other caller judges it, and whether a passage lies in the text isn't told: one in it is refused as one that isn't.
+    assert.equal(await w.refused(assistant, determine, asked), "assistant_fenced");
+    assert.equal(await w.refused(SCHEDULER, determine, asked), "class_refused");
+    const answers = async (norms: readonly Rows[]) => {
+      const codes: string[] = [];
+      for (const one of norms) codes.push(await w.refused(assistant, proposeComparison, comparing([one])));
+      return codes;
+    };
+    assert.deepEqual(await answers(within), ["portion_not_in_text", "portion_unknown"]);
+    assert.deepEqual(await answers(astray), await answers(within));
+
+    // An act with no date asks the portion nothing, so nothing of that is withheld.
+    const said = async (who: Who, id: string) =>
+      (await held(w, id, who)).norms.map(({ inForce, binds }) => [inForce, binds]);
+    const ask = { ask: { words: "On what day?", drafted: null }, acknowledged: [] };
+    const unclear = within.map((one) => ({ ...one, outcome: "unclear" as const, questions: [ask] }));
+    const undated = await event(w, null);
+    const dayless = await w.done("ann", determine, { ...asked, act: { ...act, event: undated }, norms: unclear });
+    const nothing = [
+      { answer: "undetermined", reason: { eventUndated: undated }, version: null },
+      { answer: "undetermined", why: "date_undetermined", restsOn: [] },
+    ];
+    for (const who of ["ann", assistant]) assert.deepEqual(await said(who, dayless.determination), [nothing, nothing]);
+
+    // In force only by a record made from the text itself: to the assistant that is withheld, and not undetermined.
+    const code = await norm(w, "Harbour Code 2", ["2000-01-01", null], null, null, "standard");
+    await w.done("ann", recordKnownThrough, {
+      norm: code.norm,
+      through: "2025-01-01",
+      source: { document: code.document, extent: paragraph(0) },
+      reason: "The code says so.",
+    });
+    const known = await determined(w, { ...of, norms: [{ ...code, outcome: "compliant" }] });
+    assert.deepEqual(await read("ann", known), [[[null, "in_force", "benchmark", 1]], false]);
+    const [[[, force]], withheld] = (await read(assistant, known)) as [[[null, string | null]], boolean];
+    assert.deepEqual([force, withheld], [null, true]);
+
+    // What is hidden for any other reason is as none: that it came or went changes nothing that the norm reads as, nor
+    // whether anything of it is said to be withheld.
+    const open = await norm(w, "LP 401");
+    const plain = await determined(w, { ...of, norms: [{ ...open, outcome: "compliant" }] });
+    const before = await held(w, plain, "bo");
+    assert.deepEqual([before.norms[0]?.binds?.answer, before.withheld], ["benchmark", false]);
+    const resolution = await norm(w, "Resolution 9", undefined, office, DUES);
+    const { id: adopted } = await w.done("ann", recordAdoption, {
+      norm: open.norm,
+      body: null,
+      act: { norm: resolution.norm },
+      cites: { document: resolution.document, extent: paragraph(0) },
+      from: { date: "2020-01-01" },
+      detail: null,
+      reason: "The board adopted it behind closed doors.",
+    });
+    assert.equal((await held(w, plain)).norms[0]?.binds?.answer, "binds");
+    assert.deepEqual(await held(w, plain, "bo"), before);
+    await w.done("ann", withdrawBinding, { fact: adopted, reason: "It was read wrong." });
+    assert.deepEqual(await held(w, plain, "bo"), before);
+
+    // So with a day that a paper kept from them told: the norm reads by the other day to them all along.
+    const { document: paper } = await bring(w, "The lease was signed on 5 June 2024.");
+    const stated = { document: paper, extent: paragraph(0) };
+    const signed = await w.done("ann", holdEventFound, {
+      kind: "award",
+      status: "scheduled",
+      passage: stated,
+      date: { passage: stated, kind: "meeting", value: day("2024-06-05"), method: "read" },
+      directness: "direct",
+      where: null,
+      concerns: [],
+      within: null,
+    } as never);
+    const testimony = { basis: "I was there.", date: day("2024-06-03") };
+    const { attestations } = await w.done("ann", attest, { event: signed.id, attestation: { testimony } } as never);
+    const [papers] = signed.attestations;
+    const spoken = attestations.find(({ id }) => id !== papers?.id);
+    const govern = (one: typeof papers) =>
+      w.done("ann", chooseGoverning, { event: signed.id, attestation: one?.id ?? "", reason: "The clerk knows." });
+    await govern(papers);
+    await limit(w, paper, [DUES]);
+    // The norm binds the office from the day between the two.
+    const later = await norm(w, "LP 402");
+    await adopts(w, later, office, { date: "2024-06-04" });
+    const onDay = await determined(w, { ...of, event: signed.id, norms: [{ ...later, outcome: "compliant" }] });
+    const bound = async (who: Who) => (await held(w, onDay, who)).norms[0]?.binds?.answer;
+    const was = await held(w, onDay, "bo");
+    assert.deepEqual([await bound("ann"), await bound("bo"), was.withheld], ["binds", "benchmark", false]);
+    await govern(spoken);
+    assert.equal(await bound("ann"), "benchmark");
+    assert.deepEqual(await held(w, onDay, "bo"), was);
+
+    // Whom it binds is one answer of the whole and of a portion that is held no more.
+    const { document } = await bring(w, "The harbour code, in its second part.");
+    const parted = await norm(w, "Harbour Code 3", undefined, null, null, "standard", [document]);
+    const second = { passage: { document, extent: paragraph(0) }, requires: [] };
+    await w.done("ann", holdPortion, { norm: parted.norm, path: "3 (b)", ...second });
+    const rows = [{ requires: await passage(w, document, 0), did: null, reading: "diverges" as const, note: null }];
+    const [, on] = unclear.map((one) => ({ ...one, norm: parted.norm, rows }));
+    assert.ok(on !== undefined);
+    const { determination: gone } = await w.done("ann", determine, { ...asked, norms: [{ ...on, portion: null }, on] });
+    await w.done("ann", proposeComparison, comparing([on]));
+    const ground = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", expungeDocument, { document, ground, reason: "It names a child." });
+    for (const who of ["ann", assistant]) {
+      const { norms } = await held(w, gone, who);
+      assert.deepEqual(
+        norms.map(({ inForce, binds, rows: [one] }) => [inForce?.answer, binds?.answer, one?.reading]),
+        [
+          ["in_force", "benchmark", "below_benchmark"],
+          ["undetermined", "benchmark", "below_benchmark"],
+        ],
+      );
+    }
+    assert.deepEqual((await compared("ann")).at(-1), ["below_benchmark"]);
   },
 
   // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides

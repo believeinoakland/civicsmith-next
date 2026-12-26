@@ -129,6 +129,7 @@ import { answerCheck } from "./slice-answer-check.ts";
 import { aspirations } from "./slice-aspirations.ts";
 import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
+import { caseChecks, caseChecksCause, caseChecksNotice, caseChecksWant } from "./slice-case-checks.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
 import { caseDraftsLastChangeWhat } from "./slice-case-drafts.ts";
 import { caseEvidence } from "./slice-case-evidence.ts";
@@ -201,8 +202,9 @@ import { inquiry } from "./slice-inquiry.ts";
 import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
 import { operations, operationsFoundUnreachableFound, operationsLookBecause } from "./slice-operations.ts";
-import { projectJournal, projectsLane } from "./slice-project-journal.ts";
+import { projectJournal } from "./slice-project-journal.ts";
 import { projectStances, projectStancesStanceEntryDid, projectStancesUnmet } from "./slice-project-stances.ts";
+import { projects, projectsReportLineSays } from "./slice-projects.ts";
 import { publicDocketUnmet } from "./slice-public-docket.ts";
 import { publicReadUnmet } from "./slice-public-read.ts";
 import { publicationEditionRefusal } from "./slice-publication.ts";
@@ -393,7 +395,8 @@ export const VOCABULARIES = {
   "contradiction-acts": contradictionActs,
   reevaluation,
   "project-journal": projectJournal,
-  projects: projectsLane,
+  projects,
+  "projects.report-line.says": projectsReportLineSays,
   "project-stances": projectStances,
   "project-stances.stance-entry.did": projectStancesStanceEntryDid,
   "contradiction.weight": contradictionWeight,
@@ -482,6 +485,10 @@ export const VOCABULARIES = {
   "register-imports.reading-cut": registerImportsReadingCut,
   "publication.edition-refusal": publicationEditionRefusal,
   "case-drafts.last-change.what": caseDraftsLastChangeWhat,
+  "case-checks": caseChecks,
+  "case-checks.cause": caseChecksCause,
+  "case-checks.want": caseChecksWant,
+  "case-checks.notice": caseChecksNotice,
   "case-evidence": caseEvidence,
   renditions,
   "renditions.carried.is": renditionsCarriedIs,

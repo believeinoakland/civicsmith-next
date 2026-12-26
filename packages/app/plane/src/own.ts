@@ -57,6 +57,12 @@ import {
   aspirationsRebuild,
 } from "@civicsmith/slice-aspirations";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
+import {
+  CASE_CHECKS_PACKAGE,
+  CASE_CHECKS_READINGS,
+  type Checking,
+  caseChecksRebuild,
+} from "@civicsmith/slice-case-checks";
 import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-case-drafts";
 import {
   CASE_EVIDENCE_PACKAGE,
@@ -116,6 +122,7 @@ import {
   type ProjectStances,
   projectStancesRebuild,
 } from "@civicsmith/slice-project-stances";
+import { PROJECTS_PACKAGE, PROJECTS_READINGS, type Projects, projectsRebuild } from "@civicsmith/slice-projects";
 import {
   PUBLIC_DOCKET_PACKAGE,
   PUBLIC_DOCKET_READINGS,
@@ -315,8 +322,10 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   SUCCESS_RECORDS_PACKAGE,
   PROJECT_JOURNAL_PACKAGE,
   CASE_DRAFTS_PACKAGE,
+  PROJECTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
   CASE_EVIDENCE_PACKAGE,
+  CASE_CHECKS_PACKAGE,
   GUIDES_PACKAGE,
   RUN_WEB_PACKAGE,
   EXPORT_PACKAGE,
@@ -409,9 +418,11 @@ export const READINGS: readonly OwnerReadings[] = [
   DETERMINATIONS_READINGS,
   SUCCESS_RECORDS_READINGS,
   PROJECT_JOURNAL_READINGS,
+  PROJECTS_READINGS,
   CASE_DRAFTS_READINGS,
   REVIEW_COPIES_READINGS,
   CASE_EVIDENCE_READINGS,
+  CASE_CHECKS_READINGS,
   GUIDES_READINGS,
   RUN_WEB_READINGS,
   EXPORT_READINGS,
@@ -520,7 +531,9 @@ export const rebuildsOf = (made: {
   readonly determining: Determinations;
   readonly successes: Successes;
   readonly evidencing: Evidencing;
+  readonly checking: Checking;
   readonly journal: ProjectJournal;
+  readonly pursued: Projects;
 }): readonly OwnerRebuild[] => [
   recordRebuild(made.scopes, made.everyProject, made.randomness),
   timeRebuild(made.time),
@@ -561,7 +574,9 @@ export const rebuildsOf = (made: {
   determinationsRebuild(made.determining),
   successRecordsRebuild(made.successes),
   caseEvidenceRebuild(made.evidencing),
+  caseChecksRebuild(made.checking),
   projectJournalRebuild(made.journal),
+  projectsRebuild(made.pursued),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
 ];
