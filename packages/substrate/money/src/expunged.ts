@@ -18,6 +18,7 @@ import type { BindingKey, Money, MoneyExpungedDespiteHold, MoneyUnderHoldPositio
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { nextPosition, positionAt } from "./feed.ts";
 import { must } from "./outcome.ts";
+import { keepPartyNotes } from "./removed.ts";
 import { text } from "./shapes.ts";
 import { MoneyState, runIn } from "./state.ts";
 import { EXPUNGED, FACT, FUND_TYPE, GONE, PROPOSAL, STANDING_SAID, WITHDRAWAL } from "./tables.ts";
@@ -75,7 +76,7 @@ function tell(state: MoneyState, tx: Transaction, went: Went): void {
 // canon:2fvj3r — Expunging
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:44bnqh — A fund's type is held by the money dimension, set by a member's act
-function takeWords(tx: Transaction, went: Went): void {
+function takeWords(state: MoneyState, tx: Transaction, went: Went): void {
   const { document } = went;
   const until = untilOf(went);
   for (const table of [FACT, STANDING_SAID])
@@ -98,6 +99,7 @@ function takeWords(tx: Transaction, went: Went): void {
     tx,
     sql`UPDATE ${PROPOSAL} SET uptake = json_remove(uptake, '$.content') WHERE id IN (SELECT value FROM json_each(${citedIn(0)}))`,
   );
+  keepPartyNotes(state, tx, document, until);
   runIn(
     tx,
     sql`UPDATE ${FACT} SET figure = 'null', currency = '', period = ${NO_PERIOD}, period_start = NULL, period_end = NULL, fiscal_label = NULL, fiscal_body = NULL, payer = ${NO_PARTY}, payee = ${NO_PARTY}, payer_entity = NULL, payer_fund = NULL, payer_account = NULL, payee_entity = NULL, payee_fund = NULL, payee_account = NULL, payer_matched = 0, payee_matched = 0, buys = NULL, source = iif(source_fact IS NULL, json_object('passage', json_object('document', ${document})), source), standing_words = NULL, standing_passage = iif(standing_passage IS NULL, NULL, json_object('document', json_extract(standing_passage, '$.document'))) WHERE sight_document = ${document} AND (${until} IS NULL OR made_at <= ${until})`,
@@ -129,7 +131,7 @@ const moneyExpunged = (state: MoneyState): ConsumerSpec =>
     marks: (tx, _ctx, went) => {
       for (const one of went) tell(state, tx, one);
     },
-    remove: (tx, _ctx, went) => takeWords(tx, went),
+    remove: (tx, _ctx, went) => takeWords(state, tx, went),
     under: [],
     stays: () => [],
   });
@@ -173,7 +175,7 @@ export function expungeTableFacts(
     sql`UPDATE ${FACT} SET sight_document = ${document}, sight_table = NULL, sight_binding = NULL, row_key = NULL WHERE sight_table = ${table} AND sight_binding = ${binding} AND (${until} IS NULL OR made_at <= ${until})`,
   );
   tell(state, own, expunged);
-  takeWords(own, expunged);
+  takeWords(state, own, expunged);
   // A mark that stands leaves the tombstone as it goes.
   const [marks, key] =
     expunged.went === "file"

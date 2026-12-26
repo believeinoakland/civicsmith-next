@@ -4,6 +4,7 @@ import { type FigureStanding, figureStandings } from "@civicsmith/found-calc";
 import { contactFinder } from "@civicsmith/found-jurisdictions";
 import type { Instant, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { HeldPassage } from "@civicsmith/substrate-contracts";
 import type { CitationRefused, ContactInText, FactStanding, MoneyFactId, StandingSaid } from "../contract.ts";
@@ -14,6 +15,7 @@ import { boundOf, factRow, isUnquoted, seenRow, withdrawnOf } from "./facts.ts";
 import { hypothesisFence, type Judging, refused } from "./judge.ts";
 import { standingTold } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
+import { type Read, saidRemoved } from "./removed.ts";
 import { isObject, json, keysAre, memberText, passage as passageOf, text, textOrNull } from "./shapes.ts";
 import { type MoneyState, runIn, type Standing } from "./state.ts";
 import { STANDING_SAID } from "./tables.ts";
@@ -177,6 +179,23 @@ export function standingOf(state: MoneyState, ctx: CallContext, row: Row, words?
     if (isSeen(state, ctx, stands, one))
       return words === "all" ? one.standing : standingTold(state, ctx, one.standing, () => isUnquoted(state, ctx, row));
   return { standing: "undetermined", why: "not_read" };
+}
+
+/** What the call is told went from a fact's standing: what was said of it later than what governs now for the call, till
+ *  somebody says something later; and, where its table's own standing would govern, what went from that. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function standingRemoved(state: MoneyState, ctx: CallContext, row: Row): readonly RemovedNote[] {
+  const stands = state.standing();
+  const gone: Read[] = [];
+  for (const one of saidIn([...[...saidRows(state, text(row.id))].reverse(), row])) {
+    const document = standingDocument(one.standing);
+    if (isSeen(state, ctx, stands, one)) return saidRemoved(state, ctx, row, gone);
+    if (document !== null && one.at !== null && !isStanding(stands, one)) gone.push({ document, at: one.at });
+  }
+  const own = saidRemoved(state, ctx, row, gone);
+  const ofIts = isRow(row) ? (boundOf(state, ctx, row)?.standingRemoved ?? []) : [];
+  const told = new Set(own.map((one) => one.document));
+  return ofIts.length === 0 ? own : [...own, ...ofIts.filter((one) => !told.has(one.document))];
 }
 
 /** What members said of a fact's standing since it was recorded, oldest first, as far as the call may see it. */

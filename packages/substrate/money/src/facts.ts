@@ -29,7 +29,7 @@ import type {
 import { areWordsKept, factUnquoted, isGivenAll } from "./kept.ts";
 import { rowNow } from "./period.ts";
 import { idText, json, text, textOrNull } from "./shapes.ts";
-import { standingOf } from "./standing.ts";
+import { standingOf, standingRemoved } from "./standing.ts";
 import { type MoneyState, runIn, type Standing } from "./state.ts";
 import { ATTESTATION, CONCERN, FACT, WITHDRAWAL } from "./tables.ts";
 
@@ -270,6 +270,7 @@ export function factView(state: MoneyState, ctx: CallContext, row: Row, words?: 
     basis: text(row.basis) as MoneyFact["basis"],
     period: json<AccountingPeriod>(row.period),
     standing: standingOf(state, ctx, row, words),
+    standingRemoved: standingRemoved(state, ctx, row),
     debtPart: textOrNull(row.debt_part) as MoneyFact["debtPart"],
     payer: json<Party>(row.payer),
     payee: json<Party>(row.payee),

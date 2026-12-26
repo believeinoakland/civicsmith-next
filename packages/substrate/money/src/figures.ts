@@ -27,7 +27,7 @@ import { isGivenAll, unprinted } from "./kept.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { rowNow } from "./period.ts";
 import { idText, memberReason, text, textOrNull } from "./shapes.ts";
-import { standingOf } from "./standing.ts";
+import { standingOf, standingRemoved } from "./standing.ts";
 import { MoneyState, runIn, type Standing } from "./state.ts";
 import { FACT, SAME_FACT, SAME_SAID, WITHDRAWAL } from "./tables.ts";
 import { axis, textTold } from "./told.ts";
@@ -399,7 +399,7 @@ export class Figures {
   }
 
   /** The states of a fact's figure, the later first and those out of order last. */
-  ordered(id: string): readonly Omit<FigureState, "figure" | "standing">[] {
+  ordered(id: string): readonly Pick<FigureState, "fact" | "place" | "laterThan">[] {
     const states = [...this.states(id)].sort();
     const later = this.#later(states);
     const under = (one: string) => later.get(one) ?? [];
@@ -431,6 +431,7 @@ export class Figures {
           fact: state.fact,
           figure: (isKept ? unprinted(figureOf(row)) : figureOf(row)) as FigureState["figure"],
           standing: standingOf(this.#state, this.#ctx, row),
+          standingRemoved: standingRemoved(this.#state, this.#ctx, row),
           place: state.place,
           laterThan: state.laterThan,
           ...(isKept ? { membersOnly: true as const } : {}),

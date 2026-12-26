@@ -9,6 +9,7 @@ import { inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
 import { FUND_TYPES, oneOf, parseFundTypeOf, parseSetFundType } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
+import { basisRemoved } from "./removed.ts";
 import { json, passage, text } from "./shapes.ts";
 import { type MoneyState, runIn } from "./state.ts";
 import { FUND_TYPE } from "./tables.ts";
@@ -89,5 +90,9 @@ export async function fundTypeOfRun(
     by: text(row.author) as Actor,
     at,
     basis,
+    removed:
+      basis === null && "passage" in held
+        ? basisRemoved(state, ctx, fund, { document: held.passage.document, at })
+        : [],
   });
 }

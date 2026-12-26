@@ -83,6 +83,7 @@ import type {
   DespiteHold,
   ExpungedDocument,
   LimitAsked,
+  RemovedNote,
   RestingReader,
   StandsOutside,
 } from "@civicsmith/kernel-passages";
@@ -119,11 +120,13 @@ import type { HeldPassage } from "@civicsmith/substrate-contracts";
 import type {
   AsJson,
   CitedPassage,
+  DocumentUnknown,
   Entities,
   EntityId,
   JurisdictionReader,
   Page,
   PositionMalformed,
+  Removed,
 } from "@civicsmith/substrate-entities";
 import type { EventId, Time, TimelineSource } from "@civicsmith/substrate-time";
 import type { DepthOver, KindUnregistered, Traverse, Walked } from "@civicsmith/substrate-traverse";
@@ -136,6 +139,7 @@ import {
   createSet as createSetImpl,
   factLabelsOf as factLabelsOfImpl,
   factsFromPassage as factsFromPassageImpl,
+  factsRemoved as factsRemovedImpl,
   followFlow as followFlowImpl,
   fundTypeOf as fundTypeOfImpl,
   MONEY_FACT_ID as MONEY_FACT_IDImpl,
@@ -381,7 +385,7 @@ export type BindingKey = Sha256Hex;
  *  finds the table's facts by it, and shows them only to a call that sees that document. Absent, datasets names none; a
  *  search by document then misses those facts, and each says that its document's use is undetermined (`FactSource`).
  *  `standing` is how settled the table's source says its data is as a whole, as datasets holds it now and the call may
- *  see it; absent, nobody has said, or the source says it row by row. It is read afresh and never copied, so a
+ *  see it; absent, nobody has said, or the source says it row by row, or it went (`standingRemoved`, as `Removed` has it). It is read afresh and never copied, so a
  *  correction there holds here at once. `dated` is the date that a member said the table's source was made or given out
  *  on, which counts only where the document states none itself, and orders the states of a figure (`FigureState`);
  *  without `passage` it does nothing, since it is documents that are ordered. `membersOnly` says that the table's words
@@ -393,6 +397,7 @@ export type AdoptedBinding = {
   readonly table: TableKey;
   readonly passage?: CitedPassage;
   readonly standing?: FactStanding;
+  readonly standingRemoved?: readonly RemovedNote[];
   readonly dated?: AsJson<DateTime>;
   readonly membersOnly?: true;
   readonly adoptedBy: Actor;
@@ -648,7 +653,8 @@ export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly re
 
 /** A money fact: its id; its figure, exact, signed, at its precision, with its currency and as the source printed it;
  *  its kind, phase, stage (for an actual) and the fact it adjusts, if it is a signed adjustment; its basis and period;
- *  how settled its source says the figure is; its debt part; its payer and payee; a balance's class; what it buys; what
+ *  how settled its source says the figure is, and what went of that (`standingRemoved`, as `Removed` has it) until
+ *  somebody says something later; its debt part; its payer and payee; a balance's class; what it buys; what
  *  it concerns (events, entities, lines); its source and method; its grade; its attestations; the inquiry it was
  *  recorded while asking, shown only to who may see it (`null` otherwise); who recorded it and when; and its
  *  withdrawal, or `null`. It is never a total, and no field marks it as the team's own. `membersOnly` says that the words
@@ -675,6 +681,7 @@ export type MoneyFact = {
   readonly basis: Basis;
   readonly period: AccountingPeriod;
   readonly standing: FactStanding;
+  readonly standingRemoved: readonly RemovedNote[];
   readonly debtPart: DebtPart | null;
   readonly payer: Party;
   readonly payee: Party;
@@ -694,7 +701,8 @@ export type MoneyFact = {
 
 /** A fact as read, with the signed adjustments of it answered beside it, never netted into it; the figure it states,
  *  with its other states; the facts that may state the same payment, of all that the call may see; and what members
- *  said of its standing since it was recorded, oldest first, as far as the call may see it. */
+ *  said of its standing since it was recorded, oldest first, as far as the call may see it. `removed` is of the fact it
+ *  adjusts and of its adjustments. */
 // canon:1atyyt — A fact's adjustments are answered beside it, never netted into it
 // canon:5nm0qr — A figure's revision history is evidence
 export type FactRead = {
@@ -703,7 +711,7 @@ export type FactRead = {
   readonly states: StatesHeld;
   readonly mayBeOne: MayBeOne;
   readonly standings: readonly StandingSaid[];
-};
+} & Removed;
 
 // ---- what an act or a read is given ----
 
@@ -1077,7 +1085,8 @@ export type FactListed = MoneyFact & {
  *  sources' own dates leading and those out of order last (`FigureState`), each naming the others. A fact whose period
  *  is undetermined cannot be shown to lie outside any period, so it is listed under every period asked, after the
  *  placed facts, its period answered undetermined; but beside a state of its figure that is placed there, where there
- *  is one. It answers facts, never a total. */
+ *  is one. It answers facts, never a total. The first page says what went of all of them (`Removed`). */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
 // canon:swmen6 — A total is a calculation, never entered again as a money fact; a read answers facts, never a total
 export const moneyOf: Op<
@@ -1090,10 +1099,15 @@ export const moneyOf: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<FactListed>,
+  Page<FactListed> & Removed,
   ArgumentsMalformed | EntityUnknown | PeriodMalformed | VocabularyUnknown | PositionMalformed,
   "look"
 > = moneyOfImpl;
+
+/** Takes a document, and answers what the call is told went from the facts read in it. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const factsRemoved: Op<{ readonly document: string }, Removed, ArgumentsMalformed | DocumentUnknown, "look"> =
+  factsRemovedImpl;
 
 /** Takes a passage, and answers the standing facts whose source is that passage or lies inside it, for the slice that
  *  reads documents. It is a read, so a document out of use is answered as any other. */
@@ -1294,6 +1308,7 @@ export type FigureState = {
   readonly fact: MoneyFactId;
   readonly figure: AsJson<Figure>;
   readonly standing: FactStanding;
+  readonly standingRemoved: readonly RemovedNote[];
   readonly place: number | null;
   readonly laterThan: readonly MoneyFactId[];
   readonly membersOnly?: true;
@@ -1449,7 +1464,7 @@ export type SetAct = {
  *  project it names as its focus, shown only to who may see the project; who made it, when and why (`null` for one made
  *  before a reason was asked); the facts it includes, each read "attributed by a member" with its reason for an
  *  attribution; every act, oldest first; and the machine's proposed inclusions, labeled, not yet decided, each with the
- *  proposal `acceptMoneyProposal` takes up. */
+ *  proposal `acceptMoneyProposal` takes up. `removed` is of the facts it has acts on. */
 // canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
 // canon:b93jzv — Where no identifier joins a payment to a contract, a member may attribute it, and the read says so
 // canon:te25x3 — An attribution concerns exactly one contract
@@ -1470,7 +1485,7 @@ export type MoneySet = {
     readonly fact: MoneyFactId;
     readonly at: Instant;
   }[];
-};
+} & Removed;
 
 /** No set has that id. */
 export type SetUnknown = "set_unknown";
@@ -1603,7 +1618,7 @@ export const setFundType: Op<
 > = setFundTypeImpl;
 
 /** A fund's type as read: the fund, its type, who set it and when, and on what basis: the passage that states it, the
- *  member's own word, or `null` where the passage lies in a document the call's sight may not see, or went. */
+ *  member's own word, or `null` where the passage lies in a document the call's sight may not see, or went (`removed`). */
 // canon:44bnqh — A fund's type is held by the money dimension, set by a member's act
 export type FundTypeRead = {
   readonly fund: EntityId;
@@ -1611,7 +1626,7 @@ export type FundTypeRead = {
   readonly by: Actor;
   readonly at: Instant;
   readonly basis: { readonly passage: HeldPassage } | { readonly memberWord: true } | null;
-};
+} & Removed;
 
 /** Takes a fund, and answers its type with who set it, when and on what basis. */
 export const fundTypeOf: Op<

@@ -2,6 +2,7 @@
 // would then stand; and expunging it.
 import assert from "node:assert/strict";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { originalsOf } from "@civicsmith/kernel-record";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { tombstones } from "@civicsmith/kernel-store";
@@ -16,6 +17,7 @@ import {
   factsFromPassage,
   factsListed,
   factsOutside,
+  factsRemoved,
   factsResting,
   fundTypeOf,
   MONEY_PACKAGE,
@@ -247,6 +249,7 @@ export const Cases = casesObject({
       await wrote(w, stateStanding, { fact: other, standing });
       await wrote(w, setFundType, { fund, type: "governmental", basis: onPage(letter, 6) });
       await wrote(w, sayWhetherSame, { facts: [read, other], same: false, reason: "Two payments." });
+      await fact(w, letter, { adjusts: other });
       const set = await trail(w, read);
       const axes = { kind: "payment", phase: "actual", stage: "paid", basis: "cash", period: day("2026-03-01") };
       const unread = { standing: "undetermined", why: "not_read" };
@@ -296,6 +299,25 @@ export const Cases = casesObject({
       ...{ listed: 0, paid: 0, on: [0, false], from: 0, concerning: 0, states: [false, false, false], acts: 0 },
       ...{ open: 0, standing: ["undetermined", 0], adjusting: "undetermined", type: false, outside: "hidden" },
     };
+    /** The days on which a call is told that something went: of the facts of the council, which one concerned, and of the
+     *  supplier, which one named; of the standing of a fact read elsewhere, and of what adjusts it; of the set; of what the
+     *  fund's type rests on; and of the letter's facts. */
+    const notes = async (ctx: CallContext, set: string) => {
+      const paid = { period: null, kinds: null, phases: null, withdrawn: false, after: null, limit: 50 };
+      const beside = await looked(w, readFact, { fact: other }, ctx);
+      const letters = await act(w, factsRemoved, { document: letter }, ctx);
+      const told = [
+        (await looked(w, moneyOf, { ...paid, entity: council }, ctx)).removed,
+        (await looked(w, moneyOf, { ...paid, entity: vendor }, ctx)).removed,
+        beside.fact.standingRemoved,
+        beside.removed,
+        (await looked(w, readSet, { set, at: null }, ctx)).removed,
+        (await looked(w, fundTypeOf, { fund }, ctx)).removed,
+        letters.ok ? letters.value.removed : [],
+      ];
+      return told.map((of) => of.map((one) => (one.document === letter ? one.on : "another")).join());
+    };
+    const UNTOLD = ["", "", "", "", "", "", ""];
     const held = (word: string) => ["settled", "Paid", "So"].filter((of) => heldIn(s, `${of} ${word}`).length > 0);
     const until = () => originalsOf(w.docs.hold, letter as Id<string>).gone.at(-1)?.at as Instant;
     const moved = () => moneyMoved(w.money, () => w.ctx.scheduler);
@@ -307,12 +329,18 @@ export const Cases = casesObject({
       ...{ listed: 3, paid: 2, on: [1, false], from: 1, concerning: 1, states: [true, true, false], acts: 1 },
       ...{ open: 2, standing: ["final", 1], adjusting: "final", type: true, outside: "goes" },
     });
+    assert.deepEqual(await notes(w.ctx.ann, first.set), UNTOLD);
     await expungeDocument(w, confidence, { ground: "confidential" });
     await expungeDocument(w, court, byOrder);
     await fire(w.scheduler);
     w.clock.advance(DAY);
     await w.givesWay(letter, confidence);
     assert.deepEqual(await shown(first), NOTHING);
+    // Whoever could not see the document removed is told of nothing that stands on a party, nor on a payment's set.
+    const [day1, day2] = ["2026-12-22", "2026-12-23"];
+    const FIRST = [day1, day1, day1, day1, day1, day1, day1];
+    assert.deepEqual(await notes(w.ctx.ann, first.set), FIRST);
+    assert.deepEqual(await notes(w.ctx.bo, first.set), ["", "", day1, day1, "", day1, day1]);
     for (const id of [first.read, first.under, first.row])
       refusedWith(await act(w, recordFact, factArgs(elsewhere, { source: { fact: id } })), "fact_unknown");
     refusedWith(
@@ -329,6 +357,9 @@ export const Cases = casesObject({
     const second = await reads("beta");
     assert.deepEqual(await shown(second), before);
     assert.deepEqual((await shown(first)).listed, 0);
+    // A list read again keeps its note; a standing said since governs, and a later act states the fund's type.
+    assert.deepEqual(await notes(w.ctx.ann, first.set), [day1, day1, "", day1, day1, "", day1]);
+    assert.deepEqual((await notes(w.ctx.ann, second.set))[4], "");
     const again = moved();
     await fire(w.scheduler);
     assert.equal(moved(), again, "once");
@@ -344,12 +375,16 @@ export const Cases = casesObject({
 
     // No hold stops a court's order: what was read in both files goes with the second.
     assert.deepEqual(await shown(second), NOTHING);
+    const LAST = [day2, day2, day2, day2, day2, day2, day2];
+    assert.deepEqual([await notes(w.ctx.ann, second.set), await notes(w.ctx.bo, second.set)], [LAST, LAST]);
     const third = await reads("gamma");
     await forgetTable(w, table.table, table.binding, letter, { until: until(), ground: byOrder });
     await fire(w.scheduler);
     assert.deepEqual([held("alpha"), held("beta"), held("gamma")], [[], [], ["settled", "Paid", "So"]]);
     assert.deepEqual(await shown(third), before);
     assert.deepEqual((await shown(second)).listed, 0);
+    const kept = [day2, day2, "", day2, day2, "", day2];
+    assert.deepEqual([await notes(w.ctx.ann, second.set), await notes(w.ctx.bo, second.set)], [kept, kept]);
     assert.equal((await looked(w, readFact, { fact: third.row })).fact.id, third.row, "a row of the copy stays");
     const over = moneyExpungedUnderHold(w.money, null, 10).expunged;
     assert.deepEqual(
@@ -365,6 +400,7 @@ export const Cases = casesObject({
     assert.deepEqual([on.facts.map(({ id }) => id), on.unseen], [[other], false]);
     await fire(w.scheduler);
     assert.deepEqual(held("gamma"), []);
+    assert.deepEqual(await notes(w.ctx.ann, second.set), UNTOLD);
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
