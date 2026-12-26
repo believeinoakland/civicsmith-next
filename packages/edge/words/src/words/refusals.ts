@@ -29,6 +29,7 @@ import type * as Provenance from "@civicsmith/kernel-provenance";
 import type * as AiAccounts from "@civicsmith/slice-ai-accounts";
 import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as AiUse from "@civicsmith/slice-ai-use";
+import type * as Aspirations from "@civicsmith/slice-aspirations";
 import type * as Bias from "@civicsmith/slice-bias";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
 import type * as CaseEvidence from "@civicsmith/slice-case-evidence";
@@ -157,6 +158,7 @@ type OfOps =
   | RefusedBy<typeof StandingActs>
   | RefusedBy<typeof Steps>
   | RefusedBy<typeof Sweeps>
+  | RefusedBy<typeof Aspirations>
   | RefusedBy<typeof Understanding>
   | RefusedBy<typeof Watches>
   | RefusedBy<typeof WebSearch>
@@ -2231,6 +2233,33 @@ export const REFUSALS = {
     "Questions still refer to this step for your team.",
     "Take off those references first. They are named here.",
   ],
+  aim_unknown: [
+    "Something this directs work at is not in your team's record, or is not something you can see.",
+    "Choose it again, or leave it out.",
+  ],
+  aims_over: [
+    "This names more people, bodies and places, or more progressions, than fit here.",
+    "Leave out some of them.",
+  ],
+  aspiration_retired: ["This was retired, and stays as it is.", "Say what you want to achieve now in a new one."],
+  aspiration_unknown: [
+    "There is nothing of this kind that you can see.",
+    "Go back to the list of what your team wants to achieve.",
+  ],
+  departure_unchanged: ["Your project's stand on this is already so.", "There is nothing more to do."],
+  goal_closed: ["This goal was closed, and stays as it is.", "Set a new goal."],
+  goal_unknown: ["There is no such goal.", "Go back to the list of goals."],
+  link_unchanged: ["This is already said of your project and this goal.", "There is nothing more to do."],
+  no_contact: [
+    "These two do not touch each other, or not any more.",
+    "Reload the page to see which ones touch each other now.",
+  ],
+  not_the_teams: [
+    "This is not your whole team's, so there is nothing for a project to depart from.",
+    "Choose one of your team's.",
+  ],
+  not_your_aspiration: ["This is another member's own.", "Say what you want to achieve in one of your own."],
+  thing_unknown: ["There is no such thing that you can see.", "Go back to the list, and choose it again."],
   about_over: ["This names more things than fit here.", "Leave out some of them."],
   ends_missing: [
     "This kind of hypothesis joins two different things, and two were not given.",
@@ -3354,6 +3383,13 @@ export const OWNERS_REFUSALS = {
   inquiry: {
     nothing_to_reopen: ["This question is already open.", "There is nothing more to do."],
   },
+  aspirations: {
+    nothing_there: [
+      "Some of these words are not held any more, or are not something you can see.",
+      "Reload the page to see what is still there.",
+    ],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   understanding: {
     matter_unknown: [
       "Something named here is not in your team's record, or is not something you can see, or is what no hypothesis is about.",
@@ -3536,6 +3572,7 @@ export const OWNERS_REFUSALS = {
   ties: OwnRefusals<typeof Ties>;
   time: OwnRefusals<typeof Time>;
   watches: OwnRefusals<typeof Watches>;
+  aspirations: OwnRefusals<typeof Aspirations>;
   understanding: OwnRefusals<typeof Understanding>;
   withholding: OwnRefusals<typeof Withholding>;
 };
