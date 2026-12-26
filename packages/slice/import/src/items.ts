@@ -15,7 +15,7 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { IMPORT_LIMITS } from "@civicsmith/slice-import-keeping";
 import type * as C from "../contract.ts";
 import { acceptedBy, standingAccepted, unstatedOf, unstatedSince } from "./acceptances.ts";
-import { bringingShown, comeTo, endedAt, type Held, heldRead } from "./bringings.ts";
+import { bringingShown, endedAt, type Held, heldRead } from "./bringings.ts";
 import * as D from "./declare.ts";
 import { ENTRY_KINDS, entryRead, lastRead } from "./docket.ts";
 import { questionsOn } from "./flags.ts";
@@ -204,8 +204,7 @@ function endedAs(
     return held.waits?.why === "browser_unread" ? { code: "waits_for_member", edition: null } : null;
   if (held.state === "failed")
     return { code: held.row.why === "not_published_by_us" ? "in_our_name" : "nothing_brought", edition: null };
-  if (held.state !== "done" && held.state !== "checking") return null;
-  if (comeTo(state, held)?.is !== "done") return null;
+  if (held.state !== "done") return null;
   const edition = editionOf(state, String(held.row.edition ?? ""));
   if (edition === null) return null;
   if (held.row.held === "added") return { code: "files_added", edition };

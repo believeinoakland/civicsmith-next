@@ -38,6 +38,7 @@ import {
   heldRead,
   isChecking,
   type Step,
+  standsAt,
   type What,
 } from "./bringings.ts";
 import { FilesDown, keepPut, letGo, one, putStream } from "./files.ts";
@@ -294,26 +295,34 @@ export async function putPieceRun(
   if (!first.ok) return first;
   const sha = sha256(bytes);
   const { id: act } = first.value.held;
-  if ((await putStream(state, act, sha, one(bytes))).put !== "held") return refuse("files_unavailable");
-  return state.transact(ctx, (tx): Awaited<ReturnType<typeof putPieceRun>> => {
-    const again = judge();
-    if (!again.ok) return again;
-    const { held, given } = again.value;
-    const key = sql`SELECT sha FROM ${GIVEN_PIECE} WHERE bringing = ${held.id} AND file = ${given.file} AND place = ${index}`;
-    const before = state.row(key)?.sha;
-    // The piece last kept may be given again: the same bytes change nothing, and others are not that piece.
-    if (before !== undefined && before !== sha) return notNext(given);
-    if (before === undefined) {
-      runIn(
-        tx,
-        sql`INSERT INTO ${GIVEN_PIECE} (bringing, file, place, sha) VALUES (${held.id}, ${given.file}, ${index}, ${sha})`,
-      );
-      runIn(tx, sql`UPDATE ${GIVEN} SET pieces = ${index + 1} WHERE bringing = ${held.id} AND file = ${given.file}`);
-      touch(state, tx, held.id);
-    }
-    keepPut(state, tx, act, [{ sha256: sha, path: null, carries: null }]);
-    return accept({ ...given, piecesHeld: Math.max(given.piecesHeld, index + 1) });
-  });
+  const put = await putStream(state, act, sha, one(bytes));
+  const done =
+    put.put !== "held"
+      ? refuse("files_unavailable")
+      : state.transact(ctx, (tx): Awaited<ReturnType<typeof putPieceRun>> => {
+          const again = judge();
+          if (!again.ok) return again;
+          const { held, given } = again.value;
+          const key = sql`SELECT sha FROM ${GIVEN_PIECE} WHERE bringing = ${held.id} AND file = ${given.file} AND place = ${index}`;
+          const before = state.row(key)?.sha;
+          // The piece last kept may be given again: the same bytes change nothing, and others are not that piece.
+          if (before !== undefined && before !== sha) return notNext(given);
+          if (before === undefined) {
+            runIn(
+              tx,
+              sql`INSERT INTO ${GIVEN_PIECE} (bringing, file, place, sha) VALUES (${held.id}, ${given.file}, ${index}, ${sha})`,
+            );
+            runIn(
+              tx,
+              sql`UPDATE ${GIVEN} SET pieces = ${index + 1} WHERE bringing = ${held.id} AND file = ${given.file}`,
+            );
+            touch(state, tx, held.id);
+          }
+          keepPut(state, tx, act, [{ sha256: sha, path: null, carries: null }]);
+          return accept({ ...given, piecesHeld: Math.max(given.piecesHeld, index + 1) });
+        });
+  await armImportsHeld(state.given.writing);
+  return done;
 }
 
 export async function finishRun(
@@ -372,10 +381,13 @@ export async function completeRun(
   try {
     put = await putStream(state, act, sha, readingOf(state, ctx, document));
   } catch (error) {
-    if (error instanceof FilesDown) return refuse("files_unavailable");
-    throw error;
+    if (!(error instanceof FilesDown)) throw error;
+    put = { put: "files_unavailable" };
   }
-  if (put.put !== "held") return refuse(put.put === "differs" ? "document_not_wanted" : put.put);
+  if (put.put !== "held") {
+    await armImportsHeld(state.given.writing);
+    return refuse(put.put === "differs" ? "document_not_wanted" : put.put);
+  }
   const done = state.transact(ctx, (tx): Judged<true, Barred | C.EditionRefused | C.DocumentNotWanted> => {
     const refused = actRefused(state, ctx);
     if (refused !== null) return refuse(refused);
@@ -400,6 +412,7 @@ export async function completeRun(
   });
   if (!done.ok) {
     state.write(ctx, (tx) => letGo(state, tx, act, "all"));
+    await armImportsHeld(state.given.writing);
     return done;
   }
   await armBoth(state);
@@ -459,7 +472,7 @@ export async function takeUpRun(
     const held = bringingHeld(state, args.bringing);
     if (held === null || !held.isListed) return refuse("bringing_unknown");
     const isWaiting = held.state === "coming" && held.waits !== null;
-    const hasFailed = held.state === "failed" && held.address !== null;
+    const hasFailed = standsAt(state, held) === "failed" && held.address !== null;
     if (!isWaiting && !hasFailed) return standingAt(state, held);
     runIn(
       tx,
@@ -469,7 +482,7 @@ export async function takeUpRun(
     if (hasFailed)
       runIn(
         tx,
-        sql`UPDATE ${BRINGING} SET manifest = NULL, page = NULL, keys = NULL, of_bytes = NULL WHERE bringing = ${held.id}`,
+        sql`UPDATE ${BRINGING} SET manifest = NULL, page = NULL, keys = NULL, of_bytes = NULL, edition = NULL, held = NULL, turn = NULL WHERE bringing = ${held.id}`,
       );
     goOn(state, tx, held.id, hasFailed ? "page" : held.step);
     return accept(true);

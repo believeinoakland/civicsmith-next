@@ -198,11 +198,11 @@ export const KEYS = table(
   { key: ["imported"] },
 );
 /** What the publisher says of itself and its stake in the case's matter, each as it said it, or who expunged that and
- *  when. */
+ *  when. `stake_at` is when a page that gives the stake was read, `null` where none was. */
 export const SAYS = table(
   "says",
   (t) => [
-    sql`CREATE TABLE ${t} (imported TEXT PRIMARY KEY, identity TEXT NOT NULL, stake TEXT NOT NULL, address TEXT NOT NULL, read_at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (imported TEXT PRIMARY KEY, identity TEXT NOT NULL, stake TEXT NOT NULL, address TEXT NOT NULL, read_at TEXT NOT NULL, stake_at TEXT)`,
   ],
   { key: ["imported"] },
 );
@@ -226,11 +226,13 @@ export const MOVE = table(
   ],
   { key: ["imported"] },
 );
-/** What each move says: what changed in a new edition, or why. */
+/** What each move says: what changed in a new edition, or why; and the entry that says it, `null` for a signed text. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const MOVE_WORDS = table(
   "move_words",
-  (t) => [sql`CREATE TABLE ${t} (move INTEGER PRIMARY KEY, imported TEXT NOT NULL, words TEXT NOT NULL)`],
+  (t) => [
+    sql`CREATE TABLE ${t} (move INTEGER PRIMARY KEY, imported TEXT NOT NULL, entry INTEGER, words TEXT NOT NULL)`,
+  ],
   { key: ["move", "imported"] },
 );
 /** The entries whose words were expunged, whether or not the entry was read here, so that none of them is kept again. */
@@ -241,12 +243,13 @@ export const UNSAID_ENTRY = table(
   ],
   { key: ["imported", "entry"] },
 );
-/** Of which cases the publisher's pages were read, which nobody signed: whether any gave the list of its editions; when
- *  the last page of a docket read whole was; and what of the case they last said may be missing at the publisher's. */
+/** Of which cases the publisher's pages were read, which nobody signed: when the last was that gave the list of its
+ *  editions, and the last page of a docket read whole; and what of the case they last said may be missing at the
+ *  publisher's, and when. */
 export const PAGES = table(
   "pages",
   (t) => [
-    sql`CREATE TABLE ${t} (imported TEXT PRIMARY KEY, listed INTEGER NOT NULL, last_whole TEXT, later_missing TEXT)`,
+    sql`CREATE TABLE ${t} (imported TEXT PRIMARY KEY, listed_at TEXT, last_whole TEXT, later_missing TEXT, missing_at TEXT)`,
   ],
   NEVER,
 );

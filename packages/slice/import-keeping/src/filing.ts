@@ -76,15 +76,28 @@ export async function fileNext(state: HeldState, ctx: CallContext): Promise<bool
     );
   return true;
 }
-/** A file's bytes, or that it can't be had: one that goes while it is read is never filed as what was read of it. */
-async function* wholeOnly(state: HeldState, sha: Sha256Hex, bytes: number): AsyncGenerator<Uint8Array> {
+/** A file's bytes, or that it can't be had: one that goes while it is read is never filed as what was read of it, and one
+ *  whose document is expunged meanwhile (`isStill` no longer) is not filed. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+async function* wholeOnly(
+  state: HeldState,
+  sha: Sha256Hex,
+  bytes: number,
+  isStill: () => boolean,
+): AsyncGenerator<Uint8Array> {
   let came = 0;
   for await (const part of streamed(storedFile(state, sha), bytes)) {
+    if (!isStill()) throw new FilesDown();
     came += part.length;
     yield part;
   }
-  if (came !== bytes) throw new FilesDown();
+  if (came !== bytes || !isStill()) throw new FilesDown();
 }
+/** Whether an edition still holds the file of a document that is to be filed, and nothing of it was expunged. */
+const isStillToFile = (state: HeldState, edition: string, { sha, held }: Row): boolean =>
+  state.has(
+    sql`SELECT 1 AS held FROM ${HELD} WHERE edition = ${edition} AND sha = ${held ?? null} AND NOT EXISTS (SELECT 1 FROM ${GONE_FILE} g WHERE g.sha IN (${sha ?? null}, ${held ?? null}))`,
+  );
 async function fileOne(state: HeldState, ctx: CallContext, edition: Edition, row: Row): Promise<void> {
   const [n, bytes] = [Number(row.n), Number(row.bytes)];
   const again = (cause: NotCome | null, wait: number): void =>
@@ -114,7 +127,7 @@ async function fileOne(state: HeldState, ctx: CallContext, edition: Edition, row
     publisherShown: shownOf(state, edition.id) === "shown",
     edition: edition.document,
   };
-  const file = wholeOnly(state, String(row.held) as Sha256Hex, bytes);
+  const file = wholeOnly(state, String(row.held) as Sha256Hex, bytes, () => isStillToFile(state, edition.id, row));
   let filed: Awaited<ReturnType<typeof admitImported>>;
   try {
     const letter = textOrNull<"A" | "B" | "C">(row.letter);
@@ -135,7 +148,7 @@ async function fileOne(state: HeldState, ctx: CallContext, edition: Edition, row
   if (filed.ok) {
     const { document } = filed.value;
     state.write(ctx, (tx) => {
-      // Gone from here meanwhile, the document stays capture's own, and is told of by the expunging that removed it.
+      // Gone from here as capture was filing it, the document stays capture's own, and what the case rests on says so.
       runIn(tx, sql`UPDATE ${MATERIAL} SET document = ${document} WHERE edition = ${edition.id} AND n = ${n}`);
       keepFiled(state, tx, document, String(row.sha));
       runIn(tx, sql`DELETE FROM ${FILING} WHERE edition = ${edition.id} AND n = ${n}`);

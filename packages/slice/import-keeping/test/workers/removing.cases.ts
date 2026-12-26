@@ -89,7 +89,7 @@ export const Cases = casesObject({
     const expunged = { by: w.ctx.caller, at: new Date(at).toISOString(), ground: "confidential" };
     for (const edition of [first, other]) {
       const [minutes, its] = await w.materials(edition);
-      assert.deepEqual([minutes?.state, its], ["held_back", { state: "removed", expunged }]);
+      assert.deepEqual([minutes?.state, its], ["held_back", { state: "removed", expunged, stillFiled: null }]);
       assert.deepEqual([w.inHand(edition.id).whole, w.inHand(edition.id).checking], [true, true]);
       assert.equal(w.inHand(edition.id).document, edition.document);
     }
@@ -111,12 +111,12 @@ export const Cases = casesObject({
     // No edition takes it in again by itself, and a member's giving it brings it back for that edition alone.
     const packed = await pack(caseOf({ title: "A third" }), key);
     const third = await w.kept(ACT, packed, key, { into: "apart" });
-    assert.deepEqual((await w.materials(third))[1], { state: "removed", expunged });
+    assert.deepEqual((await w.materials(third))[1], { state: "removed", expunged, stillFiled: null });
     await w.put(NEXT, bytesOf(LEASE));
     assert.equal(give(w, third.id, false), null);
     assert.notEqual(give(w, third.id, true), null);
     assert.equal((await w.materials(third))[1]?.state, "held_back");
-    assert.deepEqual((await w.materials(first))[1], { state: "removed", expunged });
+    assert.deepEqual((await w.materials(first))[1], { state: "removed", expunged, stillFiled: null });
     assert.equal(w.inHand(first.id).whole, true);
     await w.put(NEXT, bytesOf(LEASE));
     assert.equal(give(w, first.id, false), null);
@@ -147,15 +147,18 @@ export const Cases = casesObject({
     assert.equal(await removeLease(w, id, UNLAWFUL), null);
     assert.deepEqual([await w.reads(known), await w.reads(LEASE)], ["case_file_gone", "case_file_gone"]);
     assert.equal(await w.reads(unopened), "an archive nobody opened");
-    const refused = w.write((tx) =>
-      C.keepCaseFiles(
-        w.writing,
-        tx,
-        act,
-        [known, unopened, late].map((sha256) => ({ sha256, path: null, carries })),
-      ),
-    );
-    assert.deepEqual(refused, [known, unopened, late]);
+    const refused = () =>
+      w.write((tx) =>
+        C.keepCaseFiles(
+          w.writing,
+          tx,
+          act,
+          [known, unopened, late].map((sha256) => ({ sha256, path: null, carries })),
+        ),
+      );
+    assert.deepEqual(refused(), [known, unopened, late]);
+    // The act may have the same bytes for another file, and is told so of that one too.
+    assert.deepEqual(refused(), [known, unopened, late]);
     const kept = value(w.keep(coming)).edition;
     assert.deepEqual([kept.whole, (await w.materials(kept))[1]?.state], [true, "removed"]);
     await w.settled();
@@ -182,7 +185,7 @@ export const Cases = casesObject({
     w.told.length = 0;
     await w.done("ann", expungeDocument, { document: filed.document, ground: CONFIDENTIAL, reason: REASON });
     // From that moment nobody is told that it is held, and a hold placed since keeps its file until it is released.
-    assert.deepEqual((await w.materials(shown))[1], { state: "removed", expunged: null });
+    assert.deepEqual((await w.materials(shown))[1], { state: "removed", expunged: null, stillFiled: null });
     w.here.hold = true;
     await w.settled();
     const [, now] = await w.materials(shown);

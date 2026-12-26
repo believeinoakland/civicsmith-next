@@ -21,34 +21,45 @@ const keysRead = (row: Row): KeysRead => ({
   team: textOrNull<TeamSlug>(row.team),
   keys: json(row.keys),
 });
+/** The last page read that was the named team's own (1), or one beside it that was not (0). */
+function keysAt(state: HeldState, imported: string, own: 0 | 1): KeysRead | null {
+  const row = state.row(sql`SELECT * FROM ${KEYS} WHERE imported = ${imported} AND own = ${own}`);
+  return row === null ? null : keysRead(row);
+}
 /** The publisher's keys as last read for a case, whoever's page that was. */
-export function keysOf(state: HeldState, imported: string): KeysRead | null {
-  const row = state.row(sql`SELECT * FROM ${KEYS} WHERE imported = ${imported} ORDER BY own LIMIT 1`);
-  return row === null ? null : keysRead(row);
-}
-/** Those of the last page that was the named team's own. */
-function ownKeysOf(state: HeldState, imported: string): KeysRead | null {
-  const row = state.row(sql`SELECT * FROM ${KEYS} WHERE imported = ${imported} AND own = 1`);
-  return row === null ? null : keysRead(row);
-}
-/** Writes the keys read last, in place of those before; a page that is not the named team's leaves the last that was. */
-export function writeKeys(tx: Transaction, imported: string, team: string, read: KeysRead): void {
-  const own = read.team === team ? 1 : 0;
-  if (own === 1) runIn(tx, sql`DELETE FROM ${KEYS} WHERE imported = ${imported}`);
-  runIn(
-    tx,
-    sql`INSERT OR REPLACE INTO ${KEYS} (imported, own, address, given_by, read_at, team, keys) VALUES (${imported}, ${own}, ${read.address}, ${read.givenBy}, ${read.readAt}, ${read.team}, ${written(read.keys)})`,
-  );
-}
+export const keysOf = (state: HeldState, imported: string): KeysRead | null =>
+  keysAt(state, imported, 0) ?? keysAt(state, imported, 1);
 
-/** The keys to go by where some were read before and some now: those read now, but for a page the case alone names, which
- *  takes no place of one a member gave. A page a member gave stays theirs when it is read again. */
+/** The keys to go by of two readings: those of a page a member gave, before those of one the case alone names; and of
+ *  two alike, the later. A page a member gave stays theirs when it is read again. */
 // canon:bdshj6 — A package from another team proves integrity, not authorship
 export function betterKeys(before: KeysRead | null, now: KeysRead | null): KeysRead | null {
   if (now === null || before === null) return now ?? before;
-  if (now.givenBy === "member" || before.givenBy === "case") return now;
-  return now.address === before.address ? { ...now, givenBy: "member" } : before;
+  const later = Date.parse(now.readAt) >= Date.parse(before.readAt) ? now : before;
+  const isMembers = [before, now].map(({ givenBy }) => givenBy === "member");
+  if (now.address === before.address) return { ...later, givenBy: isMembers.includes(true) ? "member" : "case" };
+  return isMembers[0] === isMembers[1] ? later : isMembers[1] ? now : before;
 }
+/** Keeps the keys a page listed, where they are to go by; and beside a page that is not the named team's, the last that
+ *  was, which is read again at its own address whatever stands before it. Its caller tells of what then stands
+ *  otherwise (`comparing`). */
+// canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
+export function keepRead(state: HeldState, tx: Transaction, imported: string, read: KeysRead): void {
+  const team = teamOf(state, imported);
+  const [own, other] = [keysAt(state, imported, 1), keysAt(state, imported, 0)];
+  const last = betterKeys(other ?? own, read);
+  const isOwn = read.team === team && (own !== null || last?.address === read.address);
+  const ownNow = isOwn ? betterKeys(own, read) : own;
+  runIn(tx, sql`DELETE FROM ${KEYS} WHERE imported = ${imported}`);
+  if (ownNow !== null) writeKeys(tx, imported, 1, ownNow);
+  if (last !== null && last.team !== team) writeKeys(tx, imported, 0, last);
+}
+const writeKeys = (tx: Transaction, imported: string, own: 0 | 1, read: KeysRead): void => {
+  runIn(
+    tx,
+    sql`INSERT INTO ${KEYS} (imported, own, address, given_by, read_at, team, keys) VALUES (${imported}, ${own}, ${read.address}, ${read.givenBy}, ${read.readAt}, ${read.team}, ${written(read.keys)})`,
+  );
+};
 
 /** Why the keys read can't be set beside an edition of a team, `null` where they can. */
 export const uncompared = (read: KeysRead | null, team: string): KeysUncompared | null =>
@@ -94,7 +105,7 @@ export function keyStanding(state: HeldState, imported: string, key: SshPublicKe
     sql`SELECT 1 AS held FROM ${EDITION} e JOIN ${CHECKED} c ON c.edition = e.edition WHERE e.imported = ${imported} AND e.signer = ${key} AND c.shown = 'shown'`,
   );
   if (isOfOne) return "of_an_edition";
-  const read = ownKeysOf(state, imported);
+  const read = keysAt(state, imported, 1);
   if (read === null) return "not_told";
   const listed = read.keys.find((one) => one.key === key);
   if (listed === undefined) return "not_listed";

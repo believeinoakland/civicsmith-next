@@ -12,7 +12,7 @@ import { keepFacts, whatChanged } from "./findings.ts";
 import { isMarked, keepFiled, REMOVED, type Removed, removedAt, unmark } from "./gone.ts";
 import { inHand } from "./hand.ts";
 import { IMPORT_ID, IMPORTED_EDITION_ID } from "./ids.ts";
-import { betterKeys, keysOf, teamOf, writeKeys } from "./keys.ts";
+import { keepRead } from "./keys.ts";
 import { handedOver, letGo } from "./marks.ts";
 import { comparing, isShownByText, keepMove } from "./moves.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -104,13 +104,6 @@ function newCase(state: HeldState, tx: Transaction, coming: C.EditionComing): C.
   );
   return imported;
 }
-/** Keeps the keys a page listed, where they are to go by. Its caller tells of what then stands otherwise. */
-export function keepRead(state: HeldState, tx: Transaction, imported: C.ImportId, read: C.KeysRead): void {
-  const before = keysOf(state, imported);
-  const now = betterKeys(before, read);
-  if (now !== null && now !== before) writeKeys(tx, imported, teamOf(state, imported), now);
-}
-
 /** Writes each file the manifest lists, with those that came: the act's marks on them end, and the edition has them. A
  *  file of a document expunged meanwhile is not taken. */
 // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"

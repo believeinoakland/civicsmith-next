@@ -22,7 +22,7 @@ import { findingsHeld, markOf, marksOf } from "./findings.ts";
 import { gapRead } from "./gaps.ts";
 import { isMarked, REMOVED } from "./gone.ts";
 import { hasUnknownKey, keysOf } from "./keys.ts";
-import { announcedIn, publisherStanding, readWhole, statedAs, unverifiedPast } from "./moves.ts";
+import { announcedIn, deletedFrom, publisherStanding, readWhole, unverifiedPast } from "./moves.ts";
 import { accept, type Judged, refuse } from "./outcome.ts";
 import { saysOf } from "./saying.ts";
 import type { HeldState } from "./state.ts";
@@ -173,13 +173,10 @@ export function* findingsRead(state: HeldState, id: string): Generator<C.Finding
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
 function takenAt(state: HeldState, edition: Edition): ReadonlyMap<number, C.MaterialTaken> {
   const taken = new Map<number, C.MaterialTaken>();
-  for (const { material: deleted, move } of publisherStanding(state, edition).taken?.deleted ?? [])
-    for (const material of statedAs(state, edition.id, deleted)) {
-      const row = state.row(sql`SELECT n, sha FROM ${MATERIAL} WHERE edition = ${edition.id} AND sha = ${material}`);
-      const place = Number(row?.n);
-      if (move !== null || !taken.has(place))
-        taken.set(place, { material: String(row?.sha) as Sha256Hex, by: move === null ? "listing" : "entry" });
-    }
+  for (const [material, by] of deletedFrom(state, edition, publisherStanding(state, edition).taken)) {
+    const row = state.row(sql`SELECT n, sha FROM ${MATERIAL} WHERE edition = ${edition.id} AND sha = ${material}`);
+    taken.set(Number(row?.n), { material: String(row?.sha) as Sha256Hex, by });
+  }
   return taken;
 }
 // canon:hb48e3 — A team accepts finding by finding or the whole case in one act, and never a finding that did not recreate
@@ -224,7 +221,7 @@ export function wantedOf(state: HeldState, edition: string): readonly C.FileWant
     }),
   ];
 }
-export const wantedBy = (state: HeldState, { files }: Manifest): readonly C.FileWanted[] =>
+export const wantedBy = (state: HeldState, { files }: Pick<Manifest, "files">): readonly C.FileWanted[] =>
   files.map(({ path, sha256, bytes, part }) => ({
     path,
     listed: true,

@@ -96,7 +96,13 @@ export async function calculationsRun(
 // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 function heldAs(state: HeldState, edition: Edition, row: Row): C.ImportedMaterial["held"] {
-  const removed = (expunged: Removed | null): C.ImportedMaterial["held"] => ({ state: "removed", expunged });
+  const document = textOrNull<InformationId>(row.document);
+  const [facts = null] = document === null ? [] : documentFacts(state.given.capturing, [document]);
+  const removed = (expunged: Removed | null): C.ImportedMaterial["held"] => ({
+    state: "removed",
+    expunged,
+    stillFiled: facts?.document ?? null,
+  });
   const said = jsonOrNull<Removed>(row.removed);
   if (said !== null) return removed(said);
   const sha = String(row.sha);
@@ -105,11 +111,7 @@ function heldAs(state: HeldState, edition: Edition, row: Row): C.ImportedMateria
   const held = textOrNull(file.held);
   const goneSince = held === null ? null : removedAt(state, path ?? sha, held);
   if (goneSince !== null) return removed(goneSince);
-  const document = textOrNull<InformationId>(row.document);
-  if (document !== null) {
-    const [facts = null] = documentFacts(state.given.capturing, [document]);
-    return facts === null ? removed(null) : { state: "filed", document: facts.document };
-  }
+  if (document !== null) return facts === null ? removed(null) : { state: "filed", document: facts.document };
   if (held === null) {
     if (path === null) return { state: "not_carried" };
     if (file.cause === REMOVED) return removed(removedAt(state, path, sha));

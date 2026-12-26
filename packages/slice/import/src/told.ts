@@ -1,5 +1,6 @@
-// What follows here of a change to what is held, in the commit that makes it: the case's history and the feed say so, an
-// act that judges an edition reached has it read again, and an acceptance a check no longer supports is suspended.
+// What follows here of a change to what is held, in the commit that makes it: the case's history and the feed say so; a
+// bringing in that waited for a check is done; an act that judges an edition reached has it read again; and an
+// acceptance a check no longer supports is suspended.
 
 import { joinTransaction, type Transaction } from "@civicsmith/kernel-store";
 import {
@@ -10,6 +11,7 @@ import {
   moveNumbered,
 } from "@civicsmith/slice-import-keeping";
 import { settleAcceptances } from "./acceptances.ts";
+import { settleChecked } from "./bringings.ts";
 import { type Edition, editionOf } from "./held.ts";
 import type { ImportState } from "./state.ts";
 import { keepDone, keepUnderHold, moved, ofEdition, tell } from "./telling.ts";
@@ -65,6 +67,7 @@ function happened(
   switch (change.happened) {
     case "checked": {
       const { marks, otherwise } = change;
+      settleChecked(state, tx, edition.id);
       keepDone(tx, of, { did: "checked", by: null, at, said: marks });
       if (otherwise === null || otherwise.length > 0) tell(state, tx, of, "result_moved", otherwise);
       settleAcceptances(state, tx, edition, findingsInHand(state.given.held, edition.id));

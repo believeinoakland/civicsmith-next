@@ -61,6 +61,31 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a document expunged while its file is being filed is not filed": async (state, env: CasesEnv) => {
+    const w = await world(state, env);
+    const key = await newKey();
+    const { id } = await w.kept(ACT, await pack(caseOf(), key), key, { keys: page(key, TEAM) });
+    let going: Promise<string | null> | null = null;
+    // The bucket is asked for the first document's bytes once the edition is checked.
+    w.here.bucketDown = () => {
+      if (going === null && w.told.some(({ happened }) => happened === "checked"))
+        going = w.removes((tx, hold) =>
+          C.removeDocument(w.writing, tx, id, MINUTES, { ground: "unlawful_to_hold" }, w.ctx.caller, hold),
+        );
+      return false;
+    };
+    await w.settled();
+    assert.equal(await going, null);
+    assert.deepEqual([C.filedFrom(w.held, id, MINUTES), C.filedFrom(w.held, id, LEASE).length], [[], 1]);
+    // What was filed before stays capture's own, and is told of beside what went from here.
+    const remove = { ground: "unlawful_to_hold" } as const;
+    await w.removes((tx, hold) => C.removeDocument(w.writing, tx, id, LEASE, remove, w.ctx.caller, hold));
+    const [document] = C.filedFrom(w.held, id, LEASE);
+    const [, its] = await w.materials(w.inHand(id));
+    assert.ok(its?.state === "removed" && its.expunged?.by === w.ctx.caller && its.stillFiled === document);
+  },
+
   // canon:bdshj6 — A package from another team proves integrity, not authorship
   "those of any other are filed in the name of the member who has them filed, or who takes it on": async (
     state,

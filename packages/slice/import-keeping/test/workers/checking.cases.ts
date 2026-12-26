@@ -233,6 +233,6 @@ export const Cases = casesObject({
     assert.deepEqual(untold.revocationUntold, [key.key]);
     assert.equal(await shownBy({ ...theirs, keys: [] }), "key_not_listed");
     assert.equal(w.inHand(id).marks.did_not_recreate, 3);
-    assert.equal(await shownBy(page(key, "somebody-else")), "publisher_other_team");
+    assert.equal(await shownBy(page(key, "somebody-else", { readAt })), "publisher_other_team");
   },
 });

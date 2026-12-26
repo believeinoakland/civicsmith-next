@@ -142,7 +142,7 @@ export const Cases = casesObject({
     // Another copy has the same documents, filed by nobody; and a later edition waits on a page that doesn't answer.
     const other = await pack(caseOf({ title: "Another lease" }), await newKey());
     const apart = w.editionIn(await w.send(other.parts, { for: "edition", into: "apart", again: false }));
-    await assert.deepEqual(await states(w, apart), ["held_back", "held_back"]);
+    assert.deepEqual(await states(w, apart), ["held_back", "held_back"]);
     const next = await pack(caseOf({}, first.document), theirs.key);
     const { bringing } = await w.done("ann", C.openBringing, {
       what: { for: "edition", into: { into: at.imported }, again: false },

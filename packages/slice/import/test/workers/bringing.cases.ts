@@ -5,6 +5,7 @@ import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import {
+  bytesOf,
   type CasesEnv,
   caseOf,
   DAY,
@@ -16,7 +17,10 @@ import {
   LEASE,
   LEASED,
   LOCKED,
+  legOnLetter,
+  letter,
   MINUTE,
+  MINUTES,
   newKey,
   type Packed,
   Publisher,
@@ -24,6 +28,7 @@ import {
   pathOf,
   publishOurs,
   survey,
+  tampered,
   type World,
   world,
 } from "./support.ts";
@@ -388,9 +393,14 @@ export const Cases = casesObject({
     theirs.publish(await pack(caseOf(), theirs.key));
     await w.done("cy", C.takeUpBringing, { bringing });
     await w.settle();
-    w.editionIn(await w.bringing(bringing));
+    const at = w.editionIn(await w.bringing(bringing));
     await w.pass(31 * DAY + MINUTE);
-    assert.deepEqual((await w.done("ann", C.bringings, { after: null, limit: 10 })).items, []);
+    const listed = async () => (await w.done("ann", C.bringings, { after: null, limit: 10 })).items;
+    assert.deepEqual(await listed(), []);
+    // A later check of its edition is none of what it asked for.
+    await w.done("ann", C.checkAgain, { at, publisher: null });
+    await w.settle();
+    assert.deepEqual([await listed(), await w.said("cy")], [[], []]);
   },
 
   // canon:343836 — A write over a stale base is never silently applied
@@ -438,6 +448,46 @@ export const Cases = casesObject({
     const minutes = packed.document.materials[0]?.sha256 ?? assert.fail();
     const [sent] = receiptsOf(w.provenance, await w.as("ann"), minutes);
     assert.deepEqual([sent?.fetch, (await w.shown(at)).broughtBy], [null, "ann"]);
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "an archive that has one file's bytes in another's place takes neither, and both come": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const theirs = await Publisher.at(w);
+    const packed = await pack(caseOf(), theirs.key);
+    // The one taken out first is sound, and the other has its bytes.
+    const [sound = LEASE, other = LEASE] = [LEASE, MINUTES].sort();
+    const at = pathOf({ is: "original", material: other });
+    const { parts } = await tampered(packed, { [at]: new TextDecoder().decode(bytesOf(sound)) });
+    theirs.publish({ ...packed, parts });
+    const edition = w.editionIn(await w.bring(theirs.casePage()));
+    assert.deepEqual([(await w.shown(edition)).marks.recreated, w.asked.includes(theirs.fileAt(other))], [3, true]);
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "an edition held that lacks a file is completed from its address, though its case only names something": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const theirs = await Publisher.at(w);
+    const document = caseOf({
+      chain: [finding(), dredging({ legs: [...dredging().legs, legOnLetter()] }), gate()],
+      materials: [...caseOf().materials, letter()],
+    });
+    const packed = await pack(document, theirs.key);
+    const lease = pathOf({ is: "original", material: LEASE });
+    const at = w.editionIn(await w.send((await tampered(packed, { [lease]: null })).parts));
+    theirs.publish(packed);
+    const added = await w.bring(theirs.casePage());
+    assert.ok(added.state === "done" && added.held === "added");
+    assert.deepEqual(
+      (await w.materials(at)).map(({ held }) => held.state),
+      ["filed", "filed", "not_carried"],
+    );
   },
 
   // canon:q6r1jt — Each finding is "Recreated", "Recreated in part" or "Did not recreate"

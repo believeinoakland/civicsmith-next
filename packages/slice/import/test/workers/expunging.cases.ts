@@ -1,28 +1,52 @@
 // Removing for good what may not be held of an imported case, and what is left of it.
 import assert from "node:assert/strict";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import {
+  bytesOf,
   type CasesEnv,
   caseOf,
+  DAY,
   DREDGED,
+  HOUR,
+  LEASE,
   LEASED,
   MINE,
+  newKey,
   type Packed,
   Publisher,
   pack,
+  pathOf,
+  tampered,
   type World,
   world,
 } from "./support.ts";
 
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
 const REASON = "It names somebody who may not be named.";
+const lease = pathOf({ is: "original", material: LEASE });
+/** Has files sent for a publisher whose page never answers, so that what they brought waits, and answers its id. */
+async function sendWaiting(w: World, files: readonly Uint8Array[], what: C.BringingFor): Promise<string> {
+  const { bringing } = await w.done("ann", C.openBringing, { what, publisher: "https://gone.example.org/" });
+  for (const bytes of files) {
+    const { file } = await w.done("ann", C.addFile, { bringing, name: null, bytes: bytes.length });
+    await w.done("ann", C.putPiece, { bringing, file, index: 0, bytes });
+  }
+  await w.done("ann", C.finishFiles, { bringing });
+  await w.settle();
+  assert.equal((await w.bringing(bringing)).state, "coming");
+  return bringing;
+}
 async function brought(w: World): Promise<{ theirs: Publisher; first: Packed; at: C.ImportedRef }> {
   const theirs = await Publisher.at(w);
   const first = await pack(caseOf(), theirs.key);
   theirs.publish(first);
   return { theirs, first, at: w.editionIn(await w.bring(theirs.casePage())) };
 }
+/** Whether nothing a publisher said of itself and its stake is told but that it was expunged. */
+const isUnsaid = (says: C.PublisherSays | null): boolean =>
+  says !== null && [says.identity, says.matterStake].every((one) => typeof one === "object" && "expungedBy" in one);
 type Expunging = Parameters<World["done"]>[2] & object;
 const expunging = (at: C.ImportedRef, what: C.ExpungedPlace, over: object = {}) =>
   ({ at, what, ground: UNLAWFUL, reason: REASON, ...over }) as Expunging as {
@@ -85,6 +109,12 @@ export const Cases = casesObject({
     assert.ok(what?.did === "expunged" && what.what === "edition" && what.ground === "unlawful_to_hold");
     await w.audit();
 
+    // What had brought it came to nothing, and begins again where a member takes it up.
+    const { items: ended } = await w.done("ann", C.bringings, { after: null, limit: 5 });
+    const { bringing } = ended.at(-1) ?? assert.fail();
+    assert.deepEqual([ended.length, ended.at(-1)?.state], [1, "failed"]);
+    assert.equal((await w.done("ann", C.takeUpBringing, { bringing })).state, "coming");
+    await w.settle();
     const failed = await w.bring(theirs.casePage());
     assert.ok(failed.state === "failed" && failed.why === "edition_expunged");
     const back = w.editionIn(await w.bring(theirs.casePage(), { again: true }));
@@ -171,9 +201,9 @@ export const Cases = casesObject({
     const { withdrawn } = (await w.shown(at)).publisher;
     assert.ok(withdrawn !== null && typeof withdrawn.reason === "object");
     assert.equal(await go({ at: "publisher_says" }), "accepted");
-    assert.equal((await w.shown(at)).says, null);
+    assert.ok(isUnsaid((await w.shown(at)).says));
     await readNow();
-    assert.equal((await w.shown(at)).says, null);
+    assert.ok(isUnsaid((await w.shown(at)).says));
     const [still] = (await w.done("ann", C.docketSeen, { imported: at.imported, after: null, limit: 5 })).items;
     assert.equal(still?.is, "expunged");
     assert.equal(await go({ at: "publisher_says" }), "nothing_there");
@@ -247,7 +277,7 @@ export const Cases = casesObject({
     // The team's own page gives its name and stake, and not its stake in the matter.
     await w.done("ann", C.checkAgain, { at, publisher: null });
     await w.settle();
-    assert.equal((await w.shown(at)).says, null);
+    assert.ok(isUnsaid((await w.shown(at)).says));
     theirs.stake = "stake_none";
     theirs.refresh();
     await readNow();
@@ -263,7 +293,7 @@ export const Cases = casesObject({
     assert.equal((await w.shown(at)).says?.matterStake, "stake_none");
     await go();
     await readNow();
-    assert.equal((await w.shown(at)).says, null);
+    assert.ok(isUnsaid((await w.shown(at)).says));
   },
 
   // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
@@ -304,6 +334,97 @@ export const Cases = casesObject({
     await w.settle();
     assert.equal((await w.materials(at))[0]?.held.state, "removed");
     assert.ok((await w.findings(at)).some(({ acceptance }) => (acceptance?.unstated ?? []).length > 0));
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "what is expunged while an edition is being fetched is asked for no more, and is left in nothing read of it": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { theirs, first, at } = await brought(w);
+    const next = await pack(caseOf({}, first.document), theirs.key);
+    theirs.publish(next);
+    const archive = theirs.fileAt(sha256(next.parts[0] ?? assert.fail()));
+    w.pages.set(archive, { status: 500 });
+    const begun = await w.bring(theirs.casePage());
+    assert.equal(begun.state, "coming");
+    await w.done("ann", C.expungeImported, expunging(at, { at: "document", material: LEASE }));
+    const says = { at: { imported: at.imported, edition: null } };
+    await w.done("ann", C.expungeImported, expunging(at, { at: "publisher_says" }, says));
+    const { rows } = { rows: state.storage.sql.exec(`SELECT page FROM "${w.tableOf("slice_import", "bringing")}"`) };
+    assert.ok(![...rows].some(({ page }) => String(page).includes("rent a berth")));
+    theirs.refresh();
+    const asked = w.asked.length;
+    await w.pass(HOUR);
+    const second = w.editionIn(await w.bringing(begun.bringing));
+    const since = w.asked.slice(asked);
+    assert.deepEqual([since.includes(archive), since.includes(theirs.fileAt(LEASE))], [false, false]);
+    // What its page says beside is had from the page as it is now.
+    assert.deepEqual([isUnsaid((await w.shown(at)).says), (await w.shown(at)).publisher.newer?.edition], [true, 2]);
+    assert.equal((await w.shown(second)).publisher.lists, "this_text");
+    assert.deepEqual(
+      (await w.materials(second)).map(({ held }) => held.state),
+      ["filed", "removed"],
+    );
+  },
+
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "a document that only what is being brought in holds is expunged as an act, under the hold there was": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const packed = await pack(caseOf(), await newKey());
+    const at = w.editionIn(await w.send((await tampered(packed, { [lease]: null })).parts));
+    const waits = await sendWaiting(w, [bytesOf(LEASE)], { for: "missing", at });
+    w.here.hold = true;
+    const what = { at: "document", material: LEASE } as const;
+    await w.done("ann", C.expungeImported, expunging(at, what));
+    const [last] = await w.history(at);
+    assert.ok(last?.did === "expunged" && last.what === "document" && last.by === "ann");
+    const { expunged } = C.importsExpungedUnderHold(w.importing, null, 10);
+    assert.deepEqual(
+      expunged.map((one) => [one.at.edition, one.hold]),
+      [[at.edition, "in_place"]],
+    );
+    await w.pass(DAY);
+    assert.equal((await w.bringing(waits)).state, "failed");
+    assert.ok(!(await w.filesHeld()).includes(LEASE));
+  },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
+  "an archive sent goes with a document it holds, however it was cut, and with no other": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { at } = await brought(w);
+    const partOf = (path: string) => (path.includes(LEASE) ? 2 : 1);
+    const packed = await pack(caseOf({ title: "Another lease" }), await newKey(), { partOf });
+    const [first, second] = (await tampered(packed, { [lease]: null })).parts;
+    assert.ok(first !== undefined && second !== undefined);
+    const apart = { for: "edition", into: "apart", again: false } as const;
+    const both = await sendWaiting(w, [first, second], apart);
+    const alone = await w.done("ann", C.openBringing, { what: apart, publisher: null });
+    const { file } = await w.done("ann", C.addFile, { bringing: alone.bringing, name: null, bytes: first.length });
+    await w.done("ann", C.putPiece, { bringing: alone.bringing, file, index: 0, bytes: first });
+    assert.ok((await w.filesHeld()).includes(sha256(second)));
+    await w.done("ann", C.expungeImported, expunging(at, { at: "document", material: LEASE }));
+    await w.settle();
+    // Its text was in the second.
+    const files = await w.filesHeld();
+    assert.deepEqual([files.includes(sha256(first)), files.includes(sha256(second))], [true, false]);
+    await w.done("ann", C.stopBringing, { bringing: both });
+    await w.done("ann", C.finishFiles, { bringing: alone.bringing });
+    await w.pass(DAY);
+    const edition = w.editionIn(await w.bringing(alone.bringing));
+    assert.deepEqual(
+      (await w.materials(edition)).map(({ held }) => held.state),
+      ["held_back", "removed"],
+    );
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

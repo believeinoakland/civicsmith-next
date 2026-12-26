@@ -18,7 +18,7 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import type { ImportId } from "../contract.ts";
+import type { ImportId, WordsExpunged } from "../contract.ts";
 import { queueCheck } from "./checks.ts";
 import { type Edition, editionRead } from "./editions.ts";
 import { mayDrop } from "./files.ts";
@@ -26,7 +26,7 @@ import { bearing, digestsOf, documentAt, formsOf, markGone, REMOVED, type Remove
 import { DAY_MS } from "./limits.ts";
 import { endHolding } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
-import { saidKeys } from "./saying.ts";
+import { keepUnsaid, saidKeys } from "./saying.ts";
 import { type HeldState, runIn, setReached } from "./state.ts";
 import {
   CHECKING,
@@ -81,7 +81,7 @@ function gone(tx: Transaction, { ground, by, hold }: Act, table: TableDeclaratio
   throw new TypeError(`import-keeping: an expunging was refused (${left.code})`);
 }
 /** What stands in the place of words removed. */
-const unsaid = ({ by, at, ground }: Act): string => written({ expungedBy: by, at, ground: ground.ground });
+const unsaid = ({ by, at, ground }: Act): WordsExpunged => ({ expungedBy: by, at, ground: ground.ground });
 
 // ---- an edition whole ----
 
@@ -109,7 +109,7 @@ export function dropEdition(state: HeldState, tx: Transaction, edition: Edition,
 /** Removes what a move says, answering whether it said anything. */
 function dropWords(tx: Transaction, imported: string, move: number, act: Act): boolean {
   if (!gone(tx, act, MOVE_WORDS, { move, imported })) return false;
-  runIn(tx, sql`UPDATE ${MOVE} SET gone = ${unsaid(act)} WHERE n = ${move}`);
+  runIn(tx, sql`UPDATE ${MOVE} SET gone = ${written(unsaid(act))} WHERE n = ${move}`);
   return true;
 }
 /** Removes what the moves drawn from an entry say, and the reason the publisher's pages list for it; answers whether any
@@ -130,9 +130,11 @@ export function dropEntry(state: HeldState, tx: Transaction, imported: ImportId,
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export function dropSaid(state: HeldState, tx: Transaction, imported: ImportId, act: Act): boolean {
   const row = state.row(sql`SELECT * FROM ${SAYS} WHERE imported = ${imported}`);
-  if (row === null) return false;
+  const said = row === null ? [] : saidKeys(json(row.identity), json(row.stake));
+  if (row === null || said.length === 0) return false;
   gone(tx, act, SAYS, { imported });
-  for (const words of saidKeys(json(row.identity), json(row.stake)))
+  keepUnsaid(tx, imported, row, unsaid(act));
+  for (const words of said)
     runIn(
       tx,
       sql`INSERT OR IGNORE INTO ${UNSAID} (imported, words, by_actor, at, ground) VALUES (${imported}, ${words}, ${act.by}, ${act.at}, ${act.ground.ground})`,

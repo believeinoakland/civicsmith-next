@@ -100,39 +100,22 @@ async function openOf(files: readonly GivenFile[], held: GivenHeld | null): Prom
 
 type Carried = readonly Pick<FileWanted, "path" | "sha256">[];
 /** Which of the case's files each file a member sent carries: a document, itself, by the path the manifest gives it, or
- *  by its digest where the case only names it; an archive, the files of each part that it holds. */
+ *  by its digest where the case only names it; an archive, each file that it has at its path, however it was cut. */
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
 export async function carriedBy(
   files: readonly GivenFile[],
   opened: { readonly value: OpenCaseFile; readonly archives: readonly GivenFile[] } | null,
 ): Promise<ReadonlyMap<number, Carried>> {
   const listed = opened?.value.manifest.files ?? [];
-  const parts = new Map<number, Manifest["files"][number][]>();
-  for (const file of listed) {
-    const ofPart = parts.get(file.part);
-    if (ofPart === undefined) parts.set(file.part, [file]);
-    else ofPart.push(file);
-  }
-  const isWhole = parts.size === 1 || opened?.archives.length === 1;
   const carried = new Map<number, Carried>();
   let text: Uint8Array | null = null;
   for (const file of files) {
     if (opened?.archives.includes(file) !== true) {
       const is = listed.filter(({ sha256 }) => sha256 === file.sha);
       carried.set(file.file, is.length > 0 ? is : [{ path: file.sha, sha256: file.sha }]);
-    } else if (isWhole) carried.set(file.file, listed);
-    else {
+    } else {
       text ??= await textIn(opened.value);
-      const signed = text;
-      const alone = await openCaseFile(
-        [source(file.read, file.bytes)],
-        [source(async (offset, length) => signed.subarray(offset, offset + length), signed.length)],
-      );
-      // Of one that can't be opened alone it can't be told, so it may hold any.
-      const holds: Manifest["files"][number][] = [];
-      for (const ofPart of parts.values())
-        if (!alone.ok || (await holdsAny(alone.value, ofPart))) holds.push(...ofPart);
-      carried.set(file.file, holds);
+      carried.set(file.file, await listedIn(file, listed, text));
     }
   }
   return carried;
@@ -143,11 +126,23 @@ async function textIn(opened: OpenCaseFile): Promise<Uint8Array> {
   for await (const chunk of opened.file(DOCUMENT_PATH).chunks) parts.push(chunk);
   return joined(...parts);
 }
-/** Whether an archive opened alone holds a part of the case, told by the smallest file of it. */
-async function holdsAny(alone: OpenCaseFile, files: Manifest["files"]): Promise<boolean> {
-  const least = files.reduce((so, one) => (one.bytes < so.bytes ? one : so));
-  const { chunks, done } = alone.file(least.path);
-  for await (const _chunk of chunks);
-  const read = await done;
-  return read.ok || read.code !== "file_missing";
+/** The files a case lists that one of its archives has at their paths, sound or not. Its directory alone is read, for of
+ *  a file that is there and gives no bytes the checker says that it can't be read, and of none that it is missing. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+async function listedIn(file: GivenFile, listed: Manifest["files"], signed: Uint8Array): Promise<Manifest["files"]> {
+  let isOpen = false;
+  const read: ReadRange = async (offset, length) => (isOpen ? new Uint8Array(0) : file.read(offset, length));
+  const text = source(async (offset, length) => signed.subarray(offset, offset + length), signed.length);
+  const alone = await openCaseFile([source(read, file.bytes)], [text]);
+  // Of one that can't be opened alone it can't be told, so it may hold any.
+  if (!alone.ok) return listed;
+  isOpen = true;
+  const holds: Manifest["files"][number][] = [];
+  for (const one of listed) {
+    const { chunks, done } = alone.value.file(one.path);
+    for await (const _chunk of chunks);
+    const found = await done;
+    if (found.ok || found.code !== "file_missing") holds.push(one);
+  }
+  return holds;
 }

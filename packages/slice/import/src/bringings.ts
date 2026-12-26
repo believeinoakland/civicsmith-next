@@ -3,8 +3,6 @@
 import type { Id, Instant, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
-  type CheckOutcome,
-  type CheckTurn,
   checkOutcome,
   type DeletedThere,
   type ImportedEditionId,
@@ -29,7 +27,9 @@ export type Step =
 export type What = "edition" | "missing" | "check";
 /** What the case's page said that later steps need. */
 export type PageFacts = {
-  readonly said: PageSaid;
+  /** `to_read_again` once words of the publisher's that it may have held were expunged, until its page is asked again;
+   *  `null` where that gave nothing. */
+  readonly said: PageSaid | "to_read_again" | null;
   readonly document: Sha256Hex;
   /** The files its publisher deleted since, each by its path and with the entry that did. */
   readonly deleted: readonly { readonly path: string; readonly by: Extract<C.NotCome, { why: DeletedThere }>["by"] }[];
@@ -129,28 +129,23 @@ function comeOf(state: ImportState, { id, row }: Held): Bringing["come"] {
   return { bytes: of === null ? bytes : Math.min(bytes, of), of };
 }
 
-/** Where a bringing in stands whose edition is kept: being checked, until a check ends that answers what it asked for;
- *  or done, and when. `null` once the edition is expunged. */
-export function comeTo(
-  state: ImportState,
-  { state: at, touched, row }: Held,
-): { readonly is: "checking" } | { readonly is: "done"; readonly at: number } | null {
-  const outcome = checkOutcome(state.given.held, String(row.edition) as ImportedEditionId);
-  if (!outcome.ok) return null;
-  if (at === "done") return { is: "done", at: touched };
-  const { ended }: CheckOutcome = outcome.value;
-  return ended !== null && ended.turn >= (Number(row.turn) as CheckTurn)
-    ? { is: "done", at: Date.parse(ended.at) }
-    : { is: "checking" };
+/** Ends the bringings in of an edition that a check of it, just ended, answers. A later check is none of theirs. */
+export function settleChecked(state: ImportState, tx: Transaction, edition: ImportedEditionId): void {
+  const outcome = checkOutcome(state.given.held, edition);
+  const ended = outcome.ok ? outcome.value.ended : null;
+  if (ended === null) return;
+  runIn(
+    tx,
+    sql`UPDATE ${BRINGING} SET state = 'done', touched = ${Date.parse(ended.at)} WHERE edition = ${edition} AND state = 'checking' AND turn <= ${ended.turn}`,
+  );
 }
 
+/** Where a bringing in stands now: one whose edition was expunged since came to nothing, which took what it brought. */
+export const standsAt = (state: ImportState, { state: at, row }: Held): Bringing["state"] =>
+  (at === "checking" || at === "done") && editionOf(state, String(row.edition ?? "")) === null ? "failed" : at;
 /** When a bringing in ended; one under way ends later than any time. */
-export function endedAt(state: ImportState, held: Held): number {
-  if (held.state === "taking_files" || held.state === "coming") return Number.POSITIVE_INFINITY;
-  const come = held.state === "checking" ? comeTo(state, held) : null;
-  if (come !== null) return come.is === "done" ? come.at : Number.POSITIVE_INFINITY;
-  return held.touched;
-}
+export const endedAt = (state: ImportState, held: Held): number =>
+  ["taking_files", "coming", "checking"].includes(standsAt(state, held)) ? Number.POSITIVE_INFINITY : held.touched;
 
 /** A bringing in as it is told. */
 export function bringingShown(state: ImportState, held: Held, waitMs: number): Bringing {
@@ -185,11 +180,9 @@ export function bringingShown(state: ImportState, held: Held, waitMs: number): B
       };
     default: {
       const edition = editionOf(state, String(row.edition ?? ""));
-      const come = edition === null ? null : comeTo(state, held);
-      // An edition that was expunged since took what this one brought with it.
-      if (edition === null || come === null)
+      if (edition === null)
         return { ...base, state: "failed", why: "edition_expunged", opening: null, held: null, given: null, fits: [] };
-      return come.is === "checking"
+      return held.state === "checking"
         ? { ...base, state: "checking", edition: refOf(edition) }
         : {
             ...base,

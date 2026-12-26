@@ -6,10 +6,12 @@ import type { Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { cascade } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { readCaseFilePath } from "@civicsmith/slice-case-judging";
 import type { DeletionGround } from "@civicsmith/slice-public-docket";
 import type { LaterMissing } from "@civicsmith/slice-public-read";
 import type {
   ImportId,
+  MaterialTaken,
   MoveNumber,
   MoveShown,
   OnlyListed,
@@ -52,24 +54,53 @@ const reachOf = (move: MoveShown): Reach => {
 };
 
 /** The documents and observations of an edition, by the fingerprints it states, that something deleted by its digest
- *  was: the one of that fingerprint, or those of which a file of that digest is one, as an archive that several came
- *  in. */
-export function statedAs(state: HeldState, edition: string, deleted: string): ReadonlySet<string> {
-  const named = new Set([
-    deleted,
-    ...state
-      .rows(sql`SELECT path, sha FROM ${FILE} WHERE edition = ${edition} AND sha = ${deleted}`)
-      .flatMap((row) => bearing(String(row.path), String(row.sha))),
-  ]);
-  return new Set(
-    [...named].filter((sha) =>
-      state.has(sql`SELECT 1 AS stated FROM ${MATERIAL} WHERE edition = ${edition} AND sha = ${sha}`),
-    ),
-  );
+ *  was: the one of that fingerprint, or of which a file of that digest is a copy or the text (`itself`); and those that
+ *  only came in it, as in an archive (`within`). */
+type Stated = { readonly itself: ReadonlySet<string>; readonly within: ReadonlySet<string> };
+function statedAs(state: HeldState, edition: string, deleted: string): Stated {
+  const [itself, within] = [new Set([deleted]), new Set<string>()];
+  for (const row of state.rows(sql`SELECT path, sha FROM ${FILE} WHERE edition = ${edition} AND sha = ${deleted}`)) {
+    const path = String(row.path);
+    const into = readCaseFilePath(path)?.is === "container" ? within : itself;
+    for (const sha of bearing(path, deleted)) if (sha !== deleted) into.add(sha);
+  }
+  const stated = (among: ReadonlySet<string>) =>
+    new Set(
+      [...among].filter((sha) =>
+        state.has(sql`SELECT 1 AS stated FROM ${MATERIAL} WHERE edition = ${edition} AND sha = ${sha}`),
+      ),
+    );
+  return { itself: stated(itself), within: stated(within) };
 }
 /** Whether a move that names an edition by its number is about anything it has. */
-const isAbout = (state: HeldState, edition: string, move: Row): boolean =>
-  move.material === null || statedAs(state, edition, String(move.material)).size > 0;
+function isAbout(state: HeldState, edition: string, move: Row): boolean {
+  if (move.material === null) return true;
+  const { itself, within } = statedAs(state, edition, String(move.material));
+  return itself.size + within.size > 0;
+}
+/** The documents and observations that a publisher deleted from an edition, by the fingerprints it states, each with
+ *  whether a verified entry shows it. An archive that a deleted document came in goes with it, and says nothing of what
+ *  else came in that: only where its entry names nothing else is what came in it what was deleted. */
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+export function deletedFrom(
+  state: HeldState,
+  { id, imported }: Edition,
+  taken: TakenFromEdition | null,
+): ReadonlyMap<string, MaterialTaken["by"]> {
+  const found = new Map<string, MaterialTaken["by"]>();
+  const deleted = taken?.deleted ?? [];
+  for (const { entry, material, move } of deleted) {
+    const { itself, within } = statedAs(state, id, material);
+    const isAlone =
+      !deleted.some((one) => one.entry === entry && one.material !== material) &&
+      !state.has(
+        sql`SELECT 1 AS other FROM ${MOVE} WHERE imported = ${imported} AND entry = ${entry} AND material <> ${material}`,
+      );
+    for (const sha of itself.size > 0 || !isAlone ? itself : within)
+      if (move !== null || !found.has(sha)) found.set(sha, move === null ? "listing" : "entry");
+  }
+  return found;
+}
 const reached = (state: HeldState, move: Row): readonly Edition[] =>
   state
     .rows(
@@ -132,15 +163,25 @@ function isKnown(
   move: MoveShown & { readonly happened: "new_edition" },
 ): boolean {
   const known = state.row(
-    sql`SELECT n, entry, taken_back FROM ${MOVE} WHERE imported = ${imported} AND happened = 'new_edition' AND number = ${move.edition} AND (taken_back IS NULL OR verified_by = 'signed_text') ORDER BY n LIMIT 1`,
+    sql`SELECT * FROM ${MOVE} WHERE imported = ${imported} AND happened = 'new_edition' AND number = ${move.edition} AND (taken_back IS NULL OR verified_by = 'signed_text') ORDER BY n LIMIT 1`,
   );
   if (known === null) return false;
   const n = Number(known.n);
-  if ((known.entry === null || known.taken_back !== null) && move.entry !== null)
+  if ((known.entry === null || known.taken_back !== null) && move.entry !== null) {
+    if (known.entry !== null) setAsideWords(state, tx, imported, known);
     runIn(tx, sql`UPDATE ${MOVE} SET entry = ${move.entry}, taken_back = NULL WHERE n = ${n}`);
+  }
   if (move.verifiedBy === "signed_text") runIn(tx, sql`UPDATE ${MOVE} SET verified_by = 'signed_text' WHERE n = ${n}`);
   keepMoveWords(state, tx, imported, n, move);
   return true;
+}
+/** Takes from a move what the entry taken back said of it, or that this was expunged, in whose place another entry's
+ *  words come. What its signed text says stays. */
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+function setAsideWords(state: HeldState, tx: Transaction, imported: string, { n = null, entry = null }: Row): void {
+  runIn(tx, sql`DELETE FROM ${MOVE_WORDS} WHERE move = ${n} AND entry = ${entry}`);
+  const gone = entryUnsaid(state, imported, Number(entry));
+  if (gone !== null) runIn(tx, sql`UPDATE ${MOVE} SET gone = NULL WHERE n = ${n} AND gone = ${written(gone)}`);
 }
 /** Keeps what a move says, unless words of it stand or were expunged; and of an entry whose words were expunged, whether
  *  or not it was ever read, only that they were. */
@@ -152,7 +193,7 @@ function keepMoveWords(state: HeldState, tx: Transaction, imported: string, n: n
   if (gone === null)
     runIn(
       tx,
-      sql`INSERT OR IGNORE INTO ${MOVE_WORDS} (move, imported, words) SELECT n, imported, ${written(words)} FROM ${MOVE} WHERE n = ${n} AND gone IS NULL`,
+      sql`INSERT OR IGNORE INTO ${MOVE_WORDS} (move, imported, entry, words) SELECT n, imported, ${move.entry}, ${written(words)} FROM ${MOVE} WHERE n = ${n} AND gone IS NULL`,
     );
   else
     runIn(
@@ -297,7 +338,8 @@ export function publisherStanding(state: HeldState, edition: Edition): Publisher
   };
 }
 function listsOf(state: HeldState, { imported, number, document }: Edition): PublisherStanding["lists"] {
-  if (!state.has(sql`SELECT 1 AS listed FROM ${PAGES} WHERE imported = ${imported} AND listed = 1`)) return null;
+  if (!state.has(sql`SELECT 1 AS listed FROM ${PAGES} WHERE imported = ${imported} AND listed_at IS NOT NULL`))
+    return null;
   const row = state.row(sql`SELECT document FROM ${LISTED} WHERE imported = ${imported} AND edition = ${number}`);
   if (row === null) return "no_such_edition";
   return row.document === document ? "this_text" : "another_text";
@@ -346,14 +388,27 @@ function takenFrom(state: HeldState, edition: Edition, moves: readonly Row[]): T
   return { deleted, conclusions: "unchanged", next: nextWhole(state, edition) };
 }
 /** The newest edition after one that its publisher's pages list as not withdrawn and with nothing taken from it, by
- *  them or by an entry read here. */
+ *  them or by an entry read here. An entry that deletes a document from every edition through one takes it from those
+ *  alone that carried it: of one not held here, that is what the pages say. */
 function nextWhole(state: HeldState, { imported, number }: Edition): number | null {
-  const next = state.row(
-    sql`SELECT max(l.edition) AS next FROM ${LISTED} l WHERE l.imported = ${imported} AND l.edition > ${number}
-      AND NOT EXISTS (SELECT 1 FROM ${LISTED_STAMP} s WHERE s.imported = l.imported AND s.edition = l.edition)
-      AND NOT EXISTS (SELECT 1 FROM ${MOVE} m WHERE m.imported = l.imported AND m.happened <> 'new_edition' AND l.edition BETWEEN m.first AND m.through)`,
-  )?.next;
-  return numberOrNull(next);
+  const held = new Map(editionsOf(state, imported).map((one) => [one.number, one.id]));
+  const reaches = (move: Row, listed: number): boolean => {
+    if (move.happened === "withdrawn" || Number(move.first) !== FROM_START) return true;
+    const id = held.get(listed);
+    return id !== undefined && isAbout(state, id, move);
+  };
+  const listed = state.rows(
+    sql`SELECT l.edition FROM ${LISTED} l WHERE l.imported = ${imported} AND l.edition > ${number}
+      AND NOT EXISTS (SELECT 1 FROM ${LISTED_STAMP} s WHERE s.imported = l.imported AND s.edition = l.edition) ORDER BY l.edition DESC`,
+  );
+  for (const row of listed) {
+    const edition = Number(row.edition);
+    const moves = state.rows(
+      sql`SELECT * FROM ${MOVE} WHERE imported = ${imported} AND happened <> 'new_edition' AND ${edition} BETWEEN first AND through`,
+    );
+    if (!moves.some((move) => reaches(move, edition))) return edition;
+  }
+  return null;
 }
 
 /** Does what changes what is read of a publisher's pages, and tells of each edition held that then stands otherwise with

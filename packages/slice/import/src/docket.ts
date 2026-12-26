@@ -40,20 +40,24 @@ type PulledDocket = Extract<PulledPage, { readonly at: "docket" }>;
 /** Every page of a docket, in order, or why it can't be read to its end, with the pages before that. */
 type Pages = {
   readonly pages: readonly PulledDocket[];
+  /** When the last of them was read. */
+  readonly readAt: Instant | null;
   readonly unread: { readonly why: DocketUnread; readonly until: Instant | null } | null;
 };
 async function pagesOf(asking: Asking, copy: string, of: Id<"CASE">): Promise<Pages> {
   const pages: PulledDocket[] = [];
   const positions = new Set<string>();
+  let readAt: Instant | null = null;
   for (let after: string | null = null; ; ) {
     const came: PageCame<PulledDocket> = await askPage(asking, copy, { at: "docket", case: of, after });
-    if ("nothing" in came) return { pages, unread: { why: came.nothing.why, until: untilOf(came.nothing) } };
-    if ("unread" in came) return { pages, unread: { why: came.unread, until: null } };
+    if ("nothing" in came) return { pages, readAt, unread: { why: came.nothing.why, until: untilOf(came.nothing) } };
+    if ("unread" in came) return { pages, readAt, unread: { why: came.unread, until: null } };
     pages.push(came.page);
+    readAt = came.at;
     after = came.page.next;
-    if (after === null) return { pages, unread: null };
+    if (after === null) return { pages, readAt, unread: null };
     // A docket that leads back to a page read before is no docket, and would be read for ever.
-    if (positions.has(after)) return { pages, unread: { why: "public_page_malformed", until: null } };
+    if (positions.has(after)) return { pages, readAt, unread: { why: "public_page_malformed", until: null } };
     positions.add(after);
   }
 }
@@ -282,7 +286,7 @@ async function newerShown(
 // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
 export async function readDocket(asking: Asking, of: Imported, publisher: Publisher): Promise<DocketRead> {
   const { state, ctx } = asking;
-  const { pages, unread } = await pagesOf(asking, publisher.address, of.case);
+  const { pages, readAt, unread } = await pagesOf(asking, publisher.address, of.case);
   const listed = pages.flatMap(({ entries }) => entries);
   const keys = await keysFor(asking, of, publisher, listed);
   const entries: Judged[] = [];
@@ -318,7 +322,7 @@ export async function readDocket(asking: Asking, of: Imported, publisher: Publis
         identity,
         matterStake,
         address,
-        readAt: at,
+        readAt: readAt ?? at,
         editions,
         docketWhole: why === null,
         ...(laterMissing === undefined ? {} : { laterMissing }),

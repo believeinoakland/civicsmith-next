@@ -1,42 +1,69 @@
 // What a publisher's pages say beside anything signed: of the team itself and its stake in the matter, and which editions
 // they list, each with what they stamp it with. Such a page moves nothing.
 import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
-import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { MatterStake, TeamIdentity } from "@civicsmith/slice-public-read";
 import type { ImportId, PageSaid, PublisherSays, WordsExpunged } from "../contract.ts";
 import { entryUnsaid, WITHDRAWAL } from "./moves.ts";
 import { type HeldState, runIn } from "./state.ts";
 import { LISTED, LISTED_REASON, LISTED_STAMP, PAGES, SAYS, UNSAID } from "./tables.ts";
 import { goneAs } from "./texts.ts";
-import { json, written } from "./values.ts";
+import { json, textOrNull, written } from "./values.ts";
 
-/** Keeps what a page said, in place of what was said before. Of an identity or a stake that still gives words expunged
- *  here, only that they were is kept; and where that leaves nothing, nothing is. Its caller tells of what then stands
- *  otherwise (`comparing`). */
+/** Whether what was read at one time takes the place of what was read at another, if ever. */
+const isLater = (now: Instant, before: string | null): boolean =>
+  before === null || Date.parse(now) >= Date.parse(before);
+/** Keeps what a page said, in place of what was said before, but where a later page said otherwise already: pages are
+ *  not always kept in the order they were read. Of an identity or a stake that still gives words expunged here, only
+ *  that they were is kept. Its caller tells of what then stands otherwise (`comparing`). */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export function keepPage(state: HeldState, tx: Transaction, imported: ImportId, said: PageSaid): void {
+  const { readAt, editions, laterMissing } = said;
+  runIn(tx, sql`INSERT OR IGNORE INTO ${PAGES} (imported) VALUES (${imported})`);
+  const pages = state.row(sql`SELECT * FROM ${PAGES} WHERE imported = ${imported}`) ?? {};
+  if (said.docketWhole && isLater(readAt, textOrNull(pages.last_whole)))
+    runIn(tx, sql`UPDATE ${PAGES} SET last_whole = ${readAt} WHERE imported = ${imported}`);
+  if (laterMissing !== undefined && isLater(readAt, textOrNull(pages.missing_at))) {
+    const missing = laterMissing === null ? null : written(laterMissing);
+    runIn(tx, sql`UPDATE ${PAGES} SET later_missing = ${missing}, missing_at = ${readAt} WHERE imported = ${imported}`);
+  }
+  if (editions !== null && isLater(readAt, textOrNull(pages.listed_at))) {
+    runIn(tx, sql`UPDATE ${PAGES} SET listed_at = ${readAt} WHERE imported = ${imported}`);
+    keepListed(state, tx, imported, editions);
+  }
+  const held = state.row(sql`SELECT * FROM ${SAYS} WHERE imported = ${imported}`);
+  const before = held === null ? null : saysRead(held);
+  const { identity, address } =
+    before !== null && !isLater(readAt, before.readAt)
+      ? before
+      : { identity: saidOr(state, imported, said.identity), address: said.address };
+  // A page that does not give the case's own stake says nothing against what one that does gave before.
+  const stakeAt = textOrNull<Instant>(held?.stake_at);
+  const isStakes = said.matterStake !== "stake_untold" && isLater(readAt, stakeAt);
+  writeSays(tx, imported, {
+    identity,
+    matterStake: isStakes ? saidOr(state, imported, said.matterStake) : (before?.matterStake ?? "stake_untold"),
+    address,
+    readAt: before === null || isLater(readAt, before.readAt) ? readAt : before.readAt,
+    stakeAt: isStakes ? readAt : stakeAt,
+  });
+}
+function writeSays(tx: Transaction, imported: string, says: PublisherSays & { readonly stakeAt: string | null }): void {
   runIn(
     tx,
-    sql`INSERT INTO ${PAGES} (imported, listed, last_whole) VALUES (${imported}, ${said.editions === null ? 0 : 1}, ${said.docketWhole ? said.readAt : null}) ON CONFLICT (imported) DO UPDATE SET listed = max(listed, excluded.listed), last_whole = coalesce(excluded.last_whole, last_whole)`,
+    sql`INSERT OR REPLACE INTO ${SAYS} (imported, identity, stake, address, read_at, stake_at) VALUES (${imported}, ${written(says.identity)}, ${written(says.matterStake)}, ${says.address}, ${says.readAt}, ${says.stakeAt})`,
   );
-  if (said.laterMissing !== undefined) {
-    const missing = said.laterMissing === null ? null : written(said.laterMissing);
-    runIn(tx, sql`UPDATE ${PAGES} SET later_missing = ${missing} WHERE imported = ${imported}`);
-  }
-  if (said.editions !== null) keepListed(state, tx, imported, said.editions);
-  const { identity, matterStake, address, readAt } = said;
-  // A page that does not give the case's own stake says nothing against what one that does gave before.
-  const before = state.row(sql`SELECT stake FROM ${SAYS} WHERE imported = ${imported}`)?.stake;
-  const who = saidOr(state, imported, identity);
-  const what =
-    matterStake === "stake_untold" && before != null ? json<Said>(before) : saidOr(state, imported, matterStake);
-  if (isUnsaid(who) && (what === "stake_untold" || isUnsaid(what)))
-    runIn(tx, sql`DELETE FROM ${SAYS} WHERE imported = ${imported}`);
-  else
-    runIn(
-      tx,
-      sql`INSERT OR REPLACE INTO ${SAYS} (imported, identity, stake, address, read_at) VALUES (${imported}, ${written(who)}, ${written(what)}, ${address}, ${readAt})`,
-    );
+}
+/** Keeps, in the place of a row just expunged, that what it said was, but of what was expunged before or never told. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export function keepUnsaid(tx: Transaction, imported: string, row: Row, gone: WordsExpunged): void {
+  const { identity, matterStake, ...rest } = saysRead(row);
+  writeSays(tx, imported, {
+    ...rest,
+    identity: isUnsaid(identity) ? identity : gone,
+    matterStake: isUnsaid(matterStake) || matterStake === "stake_untold" ? matterStake : gone,
+    stakeAt: textOrNull(row.stake_at),
+  });
 }
 function keepListed(
   state: HeldState,
@@ -67,22 +94,21 @@ function keepListed(
     }
   }
 }
+const saysRead = (row: Row): PublisherSays => ({
+  identity: json(row.identity),
+  matterStake: json(row.stake),
+  address: String(row.address),
+  readAt: String(row.read_at) as Instant,
+});
 export function saysOf(state: HeldState, imported: string): PublisherSays | null {
   const row = state.row(sql`SELECT * FROM ${SAYS} WHERE imported = ${imported}`);
-  return row === null
-    ? null
-    : {
-        identity: json(row.identity),
-        matterStake: json(row.stake),
-        address: String(row.address),
-        readAt: String(row.read_at) as Instant,
-      };
+  return row === null ? null : saysRead(row);
 }
 
 type Said = TeamIdentity | MatterStake | WordsExpunged;
 const isUnsaid = (said: Said): said is WordsExpunged => typeof said === "object" && "expungedBy" in said;
 /** What a page says, or, where any word of it was expunged here, who did that and when. */
-function saidOr(state: HeldState, imported: string, said: TeamIdentity | MatterStake): Said {
+function saidOr<T extends TeamIdentity | MatterStake>(state: HeldState, imported: string, said: T): T | WordsExpunged {
   for (const words of keysIn(said)) {
     const gone = state.row(sql`SELECT * FROM ${UNSAID} WHERE imported = ${imported} AND words = ${words}`);
     if (gone !== null) return goneAs(gone);

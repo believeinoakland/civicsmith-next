@@ -17,8 +17,8 @@ import {
   wantedBy,
   wantedOf,
 } from "./hand.ts";
-import { addFiles, keepNew, keepRead, placed } from "./keeping.ts";
-import { keyStanding } from "./keys.ts";
+import { addFiles, keepNew, placed } from "./keeping.ts";
+import { keepRead, keyStanding } from "./keys.ts";
 import { keepMarks, letGo } from "./marks.ts";
 import { comparing, isInForce, keepMove, moveAt, moveRead, movesOn, takenBackBy } from "./moves.ts";
 import { accept, type Judged, refuse } from "./outcome.ts";
@@ -168,6 +168,10 @@ export const removeEdition: typeof C.removeEdition = (writing, tx, id, ground, b
   const state = writingOf(writing);
   const refused = refusedBy({ ground, hold });
   if (refused !== null) return refused;
-  dropEdition(state, state.joined(tx), mustHold(state, id), { ground, by, hold, at: state.instant() });
+  const [joined, edition] = [state.joined(tx), mustHold(state, id)];
+  // By its key, and by being held, the others stood otherwise with their publisher.
+  comparing(state, joined, edition.imported, () =>
+    dropEdition(state, joined, edition, { ground, by, hold, at: state.instant() }),
+  );
   return null;
 };

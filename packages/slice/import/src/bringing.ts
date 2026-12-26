@@ -3,7 +3,7 @@
 import { CAPTURE_LIMITS } from "@civicsmith/intake-capture";
 import { type Instant, instantAt, type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { parseFileUpload, sql, type Transaction } from "@civicsmith/kernel-store";
+import { parseFileUpload, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type CaseDocument, readCaseDocument } from "@civicsmith/slice-case-document";
 import {
   caseFilePath,
@@ -66,7 +66,7 @@ import {
 } from "./opening.ts";
 import { textOf, utf8 } from "./platform.ts";
 import { type ImportState, runIn } from "./state.ts";
-import { BRINGING, COMING, GIVEN } from "./tables.ts";
+import { BRINGING, COMING, GIVEN, GIVEN_PIECE } from "./tables.ts";
 import { json, textOrNull, written } from "./values.ts";
 
 /** Why a file is not here that nothing a member sent held, and one that was expunged from here. */
@@ -198,6 +198,12 @@ const saidOn = (
   docketWhole: false,
   ...(laterMissing === undefined ? {} : { laterMissing }),
 });
+/** What a team's own page says of it, which gives neither a case's stake nor its editions. */
+const teamSaid = (
+  { identity }: Extract<PulledPage, { readonly at: "team" }>,
+  address: string,
+  readAt: Instant,
+): PageSaid => ({ identity, matterStake: "stake_untold", address, readAt, editions: null, docketWhole: false });
 /** What follows where the store took no file: a wait, or, where the bytes are not their digest's, what the step says. */
 function notPut(at: At, put: Exclude<Put, { readonly put: "held" }>, differs: () => void): void {
   if (put.put === "files_unavailable") wait(at, "files_unavailable", null, false);
@@ -256,14 +262,7 @@ async function takeKeys(at: At): Promise<void> {
   if ("nothing" in came) return without(at, came.nothing, () => next(at, then));
   if ("unread" in came) return next(at, then);
   const read = keysOn(came.page, copy.value, held.givenBy ?? "case", came.at);
-  const said: PageSaid = {
-    identity: came.page.identity,
-    matterStake: "stake_untold",
-    address: copy.value,
-    readAt: came.at,
-    editions: null,
-    docketWhole: false,
-  };
+  const said = teamSaid(came.page, copy.value, came.at);
   settle(at, (tx) => {
     runIn(tx, sql`UPDATE ${BRINGING} SET keys = ${written(read)} WHERE bringing = ${held.id}`);
     if (held.page === null)
@@ -406,17 +405,23 @@ async function takeArchives(at: At): Promise<void> {
     settle(
       at,
       (tx) => {
-        const isKept = carries !== null && keepPut(state, tx, held.id, [{ sha256: sha, path: null, carries }]);
+        const isKept =
+          carries !== null &&
+          !isExpunged(state, held, carries) &&
+          keepPut(state, tx, held.id, [{ sha256: sha, path: null, carries }]);
         runIn(
           tx,
           sql`UPDATE ${GIVEN} SET state = ${isKept ? "whole" : "never"}, got = ${got}, by_actor = ${held.member}, upload = NULL, etag = NULL WHERE bringing = ${held.id} AND file = ${file}`,
         );
+        if (!isKept) letGoUnnamed(state, tx, held, sha);
         goOn(state, tx, held.id, "archives");
       },
       carries === null ? [] : [sha],
     );
   const manifest = held.manifest === null ? null : await manifestOf(state, held.manifest);
   if (manifest === null || bytes > CAPTURE_LIMITS.archive) return never();
+  const its = manifest.files.filter(({ part }) => part === Number(row.part));
+  if (isExpunged(state, held, its)) return never();
   const kept = row.upload === null ? null : parseFileUpload(json(row.upload));
   const upload = kept?.ok === true ? kept.value : null;
   const etag = row.etag === null ? null : String(row.etag);
@@ -436,11 +441,7 @@ async function takeArchives(at: At): Promise<void> {
           ),
         ),
     });
-    if (put.put === "held")
-      ended(
-        manifest.files.filter(({ part }) => part === Number(row.part)),
-        observed.servedFrom,
-      );
+    if (put.put === "held") ended(its, observed.servedFrom);
     else notPut(at, put, never);
   } catch (error) {
     if (!(error instanceof BrokenOff)) throw error;
@@ -598,6 +599,10 @@ async function unpack(at: At): Promise<void> {
     const row = wanted();
     if (row === null) return next(at, after);
     const { n, path, sha } = { n: Number(row.n), path: String(row.path), sha: String(row.sha) as Sha256Hex };
+    if (isExpunged(state, held, [wantedAt(row)])) {
+      settle(at, (tx) => notTaken(tx, held, n));
+      continue;
+    }
     const given = files.find((file) => file.sha === sha);
     if (opened === undefined && given === undefined) opened = await caseIn(state, held, files, trouble);
     const took: TookOut | null =
@@ -616,13 +621,13 @@ async function unpack(at: At): Promise<void> {
     // One that came altered in an archive that was fetched may be sound by itself.
     const isHeld = took?.put.put === "held" && (took.sha === sha || after !== "files");
     // What is nowhere in the archives of a case that is fetched is asked for by itself.
-    const cause = after === "files" ? ASK_ALONE : NOT_SENT;
+    const cause = after === "files" && Number(row.listed) === 1 ? ASK_ALONE : NOT_SENT;
     settle(
       at,
       (tx) => {
-        if (isHeld && took.put.put === "held") hold(at, tx, { n, path }, took.sha, took.put, from?.got ?? null, by);
+        if (isHeld && took.put.put === "held") hold(at, tx, row, took.sha, took.put, from?.got ?? null, by);
         else {
-          if (took?.put.put === "held") letGo(state, tx, held.id, [took.sha]);
+          if (took?.put.put === "held") letGoUnnamed(state, tx, held, took.sha);
           runIn(
             tx,
             sql`UPDATE ${COMING} SET cause = ${cause} WHERE bringing = ${held.id} AND n = ${n} AND cause IS NULL`,
@@ -643,19 +648,46 @@ const ASK_ALONE = "alone";
 function hold(
   { state, held }: At,
   tx: Transaction,
-  { n, path }: { readonly n: number; readonly path: string },
+  row: Row,
   sha: Sha256Hex,
   put: Extract<Put, { readonly put: "held" }>,
   got: string | null,
   by: string,
 ): void {
-  const isKept = keepPut(state, tx, held.id, [{ sha256: sha, path }]);
+  const n = Number(row.n);
+  if (isExpunged(state, held, [wantedAt(row)])) {
+    notTaken(tx, held, n);
+    return letGoUnnamed(state, tx, held, sha);
+  }
+  if (!keepPut(state, tx, held.id, [{ sha256: sha, path: String(row.path) }])) return notTaken(tx, held, n);
   runIn(
     tx,
-    isKept
-      ? sql`UPDATE ${COMING} SET held = ${sha}, held_bytes = ${put.bytes}, got = ${got}, by_actor = ${by}, cause = NULL WHERE bringing = ${held.id} AND n = ${n}`
-      : sql`UPDATE ${COMING} SET cause = ${REMOVED} WHERE bringing = ${held.id} AND n = ${n}`,
+    sql`UPDATE ${COMING} SET held = ${sha}, held_bytes = ${put.bytes}, got = ${got}, by_actor = ${by}, cause = NULL WHERE bringing = ${held.id} AND n = ${n}`,
   );
+}
+const notTaken = (tx: Transaction, { id }: Held, n: number): void => {
+  runIn(tx, sql`UPDATE ${COMING} SET cause = ${REMOVED} WHERE bringing = ${id} AND n = ${n}`);
+};
+/** A file wanted, as a manifest lists it. */
+const wantedAt = (row: Row): Manifest["files"][number] => ({
+  path: String(row.path),
+  sha256: String(row.sha) as Sha256Hex,
+  bytes: Number(row.bytes),
+  part: Number(row.part),
+});
+/** Whether the document of any of these files was expunged by now, as it may have been since they were listed; never for
+ *  a member who gives files for an edition that lacks them. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+const isExpunged = (state: ImportState, { forEdition }: Held, files: Manifest["files"]): boolean =>
+  forEdition === null && [...wantedFiles(state.given.held, { files })].some(({ expunged }) => expunged);
+/** Lets a file go that was put and is not taken, unless this bringing in has the same bytes for something else. */
+function letGoUnnamed(state: ImportState, tx: Transaction, { id, manifest }: Held, sha: Sha256Hex): void {
+  const isNamed =
+    manifest === sha ||
+    state.has(
+      sql`SELECT 1 AS named FROM ${COMING} WHERE bringing = ${id} AND held = ${sha} UNION ALL SELECT 1 FROM ${GIVEN} WHERE bringing = ${id} AND state = 'whole' AND sha = ${sha} UNION ALL SELECT 1 FROM ${GIVEN_PIECE} WHERE bringing = ${id} AND sha = ${sha} LIMIT 1`,
+    );
+  if (!isNamed) letGo(state, tx, id, [sha]);
 }
 
 /** The case the files given hold, or `null` where they hold none of this edition. */
@@ -695,7 +727,11 @@ async function takeFiles(at: At): Promise<void> {
   );
   if (row === null || held.publisher === null) return next(at, "keep");
   const [n, bytes, sha] = [Number(row.n), Number(row.bytes), String(row.sha) as Sha256Hex];
-  const path = String(row.path);
+  if (isExpunged(state, held, [wantedAt(row)]))
+    return settle(at, (tx) => {
+      notTaken(tx, held, n);
+      goOn(state, tx, held.id, "files");
+    });
   const lacks = (why: Extract<NotCome, { readonly why: string }>["why"], isLast: boolean) =>
     settle(at, (tx) => {
       const cause = written({ why });
@@ -736,7 +772,7 @@ async function takeFiles(at: At): Promise<void> {
   settle(
     at,
     (tx) => {
-      hold(at, tx, { n, path }, is, its, came.came.observed.servedFrom, held.member);
+      hold(at, tx, row, is, its, came.came.observed.servedFrom, held.member);
       goOn(state, tx, held.id, "files");
     },
     [is],
@@ -805,6 +841,31 @@ const comeOf = (state: ImportState, { id, member }: Held): readonly FileCome[] =
     by: (row.by_actor ?? member) as FileCome["by"],
   }));
 
+/** What the publisher's page said, `null` where none is had of it. */
+const saidOf = ({ page }: Held): PageSaid | null => (typeof page?.said === "object" ? page.said : null);
+/** Asks again for what a publisher's page says, since what was read of it went with words that were expunged: of those,
+ *  the store keeps only that they were. A page that can't be had stops nothing. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+async function readAgain(at: At, facts: PageFacts): Promise<void> {
+  const { held } = at;
+  const goOnWith = (said: PageSaid | null) =>
+    settle(at, (tx) => {
+      runIn(tx, sql`UPDATE ${BRINGING} SET page = ${written({ ...facts, said })} WHERE bringing = ${held.id}`);
+      goOn(at.state, tx, held.id, "keep");
+    });
+  const copy = copyOf(held.address ?? held.publisher ?? "");
+  if (!copy.ok) return goOnWith(null);
+  if (held.address === null || held.askedCase === null) {
+    const team = await askPage(askingOf(at), copy.value, { at: "team" });
+    if ("nothing" in team) return without(at, team.nothing, () => goOnWith(null));
+    return goOnWith("page" in team ? teamSaid(team.page, copy.value, team.at) : null);
+  }
+  const target = { at: "case", case: held.askedCase, edition: Number(held.row.number) } as const;
+  const came = await askPage(askingOf(at), copy.value, target);
+  if ("nothing" in came) return without(at, came.nothing, () => goOnWith(null));
+  return goOnWith("page" in came ? saidOn(came.page, copy.value, came.at) : null);
+}
+
 /** Keeps the edition with what came of it, in the project it belongs to now; or adds what came to the one held. */
 // canon:ctgmk2 — A case file is imported into a new, read-only project; a newer edition arrives beside the old
 async function keep(at: At): Promise<void> {
@@ -814,6 +875,7 @@ async function keep(at: At): Promise<void> {
     if (edition === null) return failed(at, "edition_expunged");
     return settle(at, (tx) => add(at, tx, edition));
   }
+  if (held.page?.said === "to_read_again") return readAgain(at, held.page);
   const sha = held.manifest;
   const manifest = sha === null ? null : await manifestOf(state, sha);
   if (sha === null || manifest === null) throw new FilesDown();
@@ -845,7 +907,7 @@ async function keep(at: At): Promise<void> {
       document,
       signer,
       keys: held.keys,
-      said: held.page?.said ?? null,
+      said: saidOf(held),
       files: comeOf(state, held),
       into: held.into,
       again: held.again,
@@ -896,7 +958,8 @@ function recheck(at: At): void {
   settle(at, (tx) => {
     if (edition !== null) {
       if (held.keys !== null) keepKeys(writing, tx, edition.imported, held.keys);
-      if (held.page !== null && held.keys !== null) keepSaid(writing, tx, edition.imported, held.page.said);
+      const said = saidOf(held);
+      if (said !== null && held.keys !== null) keepSaid(writing, tx, edition.imported, said);
       checkAnew(writing, tx, edition.id);
     }
     runIn(tx, sql`DELETE FROM ${BRINGING} WHERE bringing = ${held.id}`);

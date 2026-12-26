@@ -233,8 +233,8 @@ export const startImportKeeping: (
  *  (`document_added`) or otherwise; a check of it ended, with how its findings came out, and which came out otherwise
  *  than by the one before, or lack something else: none after its first check, and `null`, for all, where whose it is
  *  shown to be changed; its publisher did what `move` says, or took back a new edition it had announced, told once for
- *  the case, with every edition held that it reaches; what was read of its publisher's pages, or a check of an edition
- *  beside them, changed how those `reached` stand with it (`PublisherStanding`), or how the key of a move that reached
+ *  the case, with every edition held that it reaches; what was read of its publisher's pages, or a check or the removing
+ *  of an edition beside them, changed how those `reached` stand with it (`PublisherStanding`), or how the key of a move that reached
  *  them stands, though the publisher did nothing that is told here: once for the call that changed it, and not where
  *  only the time of a reading is another; or a document it has was expunged, `here` (`removeDocument`) or where it is
  *  filed, on that ground and under that answer of the hold, told once for each edition that lost a file of it. */
@@ -679,10 +679,10 @@ export type FileWanted = {
   readonly part: number;
   readonly expunged: boolean;
 };
-/** Takes the reading handle and a manifest, or an edition held, and returns the files it wants, one at a time and in
- *  its order: all the manifest lists; or, of one held, those it lacks or holds altered, and the originals. It may be
+/** Takes the reading handle and a manifest, or some files of one, or an edition held, and returns the files it wants, one
+ *  at a time and in its order: all that are listed; or, of one held, those it lacks or holds altered, and the originals. It may be
  *  asked within an open transaction. */
-export const wantedFiles: (held: ImportsHeld, of: Manifest | ImportedEditionId) => Iterable<FileWanted> =
+export const wantedFiles: (held: ImportsHeld, of: Pick<Manifest, "files"> | ImportedEditionId) => Iterable<FileWanted> =
   wantedFilesImpl;
 /** A file of a case as an act has it for an edition: the path it is wanted at; the digest it was put under for that
  *  act, or why it did not come; the address it was served from, `null` for one a member gave; and the member it was
@@ -830,8 +830,8 @@ export type KeysRead = {
   readonly keys: readonly TeamKey[];
 };
 /** Takes the writing handle, an open transaction, an imported case and the keys a page listed, and keeps them in place
- *  of those read before, but for one: a page the case alone names takes no place of one a member gave, unless it is at
- *  that very address: then what it lists now is kept, still as the member's. Beside a page that is not the named
+ *  of those read earlier, never of any read later, but for one: a page the case alone names takes no place of one a
+ *  member gave, unless it is at that very address: then what it lists now is kept, still as the member's. Beside a page that is not the named
  *  team's, the last that was is kept, by which `keyStands` goes. Where a move here is signed by a key that then stands
  *  otherwise, it tells of it (`ImportsHeldTold`). */
 // canon:bdshj6 — A package from another team proves integrity, not authorship
@@ -889,7 +889,7 @@ export type PageSaid = {
   readonly laterMissing?: LaterMissing | null;
 };
 /** Takes the writing handle, an open transaction, an imported case and what a page said, and keeps it in place of what
- *  was said before. Words expunged here are not kept again, only that they were; and of an edition listed, its digest,
+ *  was said earlier, never of what a page read later said. Words expunged here are not kept again, only that they were; and of an edition listed, its digest,
  *  and each withdrawal and document's deletion it is stamped with, by its entry, with the reason the
  *  stamp gives, but one that was expunged (`forgetMove`). Where an edition held then stands otherwise with its
  *  publisher, it tells of it (`ImportsHeldTold`). */
@@ -1195,7 +1195,8 @@ export const importedCalculations: Op<
  *  shown to be the named team's (`fileMaterials` of `slice/import`); `not_carried` by the case, which names it alone;
  *  `not_come`, with why; `differs`, since what came is not it; or `removed` from here by an expunging, with its ground,
  *  when, and by whom. That last is `null` for one expunged where it was filed, of which `intake/withholding` tells who
- *  did, and all of it is `null` for the moment until that is heard here. The fingerprint and what the signed text says
+ *  did, and all of it is `null` for the moment until that is heard here. `stillFiled` is the document that capture
+ *  filed of it and the team holds still. The fingerprint and what the signed text says
  *  of it stay. It is opened, once file safety has released it, as any document is, and never through this package. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
@@ -1213,6 +1214,7 @@ export type ImportedMaterial = {
           readonly at: Instant;
           readonly ground: ExpungeGround["ground"];
         } | null;
+        readonly stillFiled: InformationId | null;
       }
     | { readonly state: "waits" | "held_back" | "not_carried" | "differs" };
 };
@@ -1302,7 +1304,7 @@ export const removeEdition: (
  *  sound or altered: its original, the copy carried in its place, its extracted text, and each container it came in,
  *  whatever else came in that and wherever the case lists it. It goes from every edition of every case that holds it,
  *  and from whatever is being brought in, and their bytes from the store a moment after; one that waited to be filed is
- *  filed no more. No edition takes it in again but where a member gives the file itself (`addToEdition`).
+ *  filed no more, and one filed, or that capture had whole just then, stays capture's (`stillFiled`). No edition takes it in again but where a member gives the file itself (`addToEdition`).
  *
  *  Each such edition stays, under its number: its signed text, its signature and its manifest, which goes on listing
  *  the file, are untouched, and its other files stay. It lacks the file from then on (`removed_here`), says on what

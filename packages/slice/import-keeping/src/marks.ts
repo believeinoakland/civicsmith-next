@@ -145,7 +145,10 @@ export function keepMarks(
     runIn(tx, sql`UPDATE ${MARK} SET until = NULL, holds = ${holds} WHERE act = ${act} AND sha = ${sha}`);
   }
   for (const holds of replaced) forgetSet(tx, holds);
-  letGo(state, tx, act, refused);
+  // It keeps the file no more, and stands until the act ends, which may have it for another file of the same bytes.
+  for (const sha of refused)
+    runIn(tx, sql`UPDATE ${MARK} SET gone = 1, until = NULL WHERE act = ${act} AND sha = ${sha}`);
+  mayDrop(state, tx, refused);
   return [...refused];
 }
 
