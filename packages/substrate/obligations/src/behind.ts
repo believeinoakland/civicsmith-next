@@ -1,7 +1,7 @@
 // The documents that an obligation, a proposal of one, or a recorded change rests on through what other packages hold,
 // so that nothing in its own row names them: that of a clause, those of a norm's text, those of money facts, and those a day was read from. They
 // are kept as the row is written, since once a document is expunged nothing beneath tells any more what was read from it.
-import type { Id } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld } from "@civicsmith/kernel-record";
 import { type ClauseRef, clauseAt } from "@civicsmith/substrate-contracts";
@@ -15,15 +15,20 @@ import type { Rests } from "./rests.ts";
 import { isObject } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
-/** A document behind a version: a clause's text (`source`), without which nobody sees the obligation, and nothing of it is taken; the text of a norm
- *  that the obligation names (`norm`), which leaves it as it was adopted, with whom the document was limited to once it
- *  is expunged; or that of a money fact (`fact`). */
+/** A document behind a version: the text it was adopted from (`text`), a clause's or that of a norm it names, which
+ *  leaves it as it was adopted, with whom the document was limited to once it is expunged; or that of a money fact
+ *  (`fact`). `named` is what names it there: the clause's reference (`clauseKey`) or the fact's id. A proposal's clause, or
+ *  the text of the norm still proposed that is its source, is a `source`, without which nobody sees the proposal. */
 export type Behind = {
   readonly version: number;
   readonly document: string;
-  readonly by: "source" | "norm" | "fact";
+  readonly by: "source" | "text" | "fact";
+  readonly named?: string;
   readonly limitedTo?: LimitedTo;
 };
+
+/** A clause's reference as one key. */
+export const clauseKey = (ref: ClauseRef): string => canonicalJson(ref as unknown as JsonValue);
 
 const clauseIn = (state: ObligationsState, ctx: CallContext, ref: ClauseRef): readonly string[] => {
   const found = clauseAt(state.contracts, ctx, ref);
@@ -59,20 +64,21 @@ function factIn(state: ObligationsState, ctx: CallContext, id: string): readonly
   return "fact" in source ? factIn(state, ctx, source.fact) : [];
 }
 
-/** The documents behind a version's clause, the norms it names and its money facts, each once for each. */
+/** The documents behind a version's clause, the norms it names and its money facts, each once for each it is behind. */
 export function behindOf(
   state: ObligationsState,
   ctx: CallContext,
   fields: ObligationFields,
   version: number,
 ): readonly Behind[] {
-  const said = new Set(clauseBehind(state, ctx, fields.source));
-  const texts = new Set(normsIn(state, ctx, fields));
-  const facts = new Set(fields.performance.moneyFacts.flatMap((fact) => factIn(state, ctx, fact)));
+  const { source, performance } = fields;
+  const clause = source.kind === "clause" ? { named: clauseKey(source.clause) } : {};
   return [
-    ...[...said].map((document) => ({ version, document, by: "source" as const })),
-    ...[...texts].map((document) => ({ version, document, by: "norm" as const })),
-    ...[...facts].map((document) => ({ version, document, by: "fact" as const })),
+    ...clauseBehind(state, ctx, source).map((document) => ({ version, document, by: "text" as const, ...clause })),
+    ...[...new Set(normsIn(state, ctx, fields))].map((document) => ({ version, document, by: "text" as const })),
+    ...[...new Set(performance.moneyFacts)].flatMap((named) =>
+      factIn(state, ctx, named).map((document) => ({ version, document, by: "fact" as const, named })),
+    ),
   ];
 }
 

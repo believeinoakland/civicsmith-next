@@ -244,9 +244,8 @@ export type RegistrationRefused = "registration_refused";
  *  transition, no "Noticed" and no live deadline until it does, while members' reads still derive it, and
  *  `occurrencesOf` says so as `transitions` unread) and `obligations-expunged` (once a document is expunged, it takes out
  *  what was read from it, which nobody is shown by then: of an obligation that cites it, by a passage or its matter, all
- *  but who did what to it, when and why; and each recorded change with a day read there. One adopted from a contract's
- *  clause that stood there is left as it is, answered to nobody and with nothing told of it. Where the document is the
- *  text of a norm that the obligation names, what a member adopted stays, in the words it has, with what was matched to
+ *  but who did what to it, when and why; and each recorded change with a day read there. Where the document is
+ *  the text that the obligation was adopted from, its clause's or that of a norm it names, what a member adopted stays, in the words it has, with what was matched to
  *  it and recorded of it, and only where the passages cited there stood goes: `ObligationVersion`); registers its work
  *  kinds (a proposed obligation, a proposed power)
  *  with `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at startup. */
@@ -420,11 +419,11 @@ export type PassageUndetermined = { readonly passage: CitedPassage } & Unchecked
  *  record could not place when each was first cited (none where it could place every one), with, on the first version of
  *  one adopted from a proposal, the passage the proposal was read from where it could not be placed, each only where the
  *  call may see its document; the reason for a
- *  revision (`null` for the first), who made it and when. Every version is kept. A passage in the text of a norm that the
- *  obligation names, once the record holds that document no more, names it whole (an extent of kind `document`), to who
- *  could see it; a revision that keeps such a passage, or that document as its matter, is refused as
- *  one that names any document not held. */
-// canon:te0cnm — An obligation adopted from a norm's text stays once the team's copy of that text is expunged
+ *  revision (`null` for the first), who made it and when. Every version is kept. A passage in the text that the
+ *  obligation was adopted from, its clause's or that of a norm it names, once the record holds that document no more, names it whole (an extent of kind `document`), to who
+ *  could see it; a revision that keeps such a passage, that document as its matter, or a clause or a money fact that
+ *  stood there, is refused as one that names any not held. */
+// canon:te0cnm — An obligation adopted from the text of a norm or a contract stays once the team's copy of that text is expunged
 export type ObligationVersion = {
   readonly version: number;
   readonly fields: ObligationFields;
@@ -1034,8 +1033,7 @@ export type ObligationPosition = Branded<number, "ObligationPosition">;
 
 /** What was done to an obligation, and when: it was revised or withdrawn, or a change of an occurrence's state was
  *  recorded, `occurrence` being that occurrence's key and else `null`. One that nobody is answered any more, since
- *  something it rests on is held no more, is told once as withdrawn (but one whose clause went with its contract's
- *  document), whether or not it was withdrawn before; and an
+ *  something it rests on is held no more, is told once as withdrawn, whether or not it was withdrawn before; and an
  *  occurrence as a change recorded, where one recorded before went with a document that was expunged. */
 export type ObligationChanged = {
   readonly position: ObligationPosition;

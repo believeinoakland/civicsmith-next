@@ -16,9 +16,9 @@ import {
 } from "@civicsmith/kernel-passages";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { factsOutside } from "@civicsmith/substrate-money";
-import { eventsOutside, type LimitedTo } from "@civicsmith/substrate-time";
+import { eventsOutside } from "@civicsmith/substrate-time";
 import type { ObligationFields, Obligations, ObligationsProposal, OccurrenceTrigger } from "../contract.ts";
-import { areGone, seenBy, textsGone } from "./held.ts";
+import { areGone, type Gone, seenBy, textsGone } from "./held.ts";
 import { json, text, textOrNull } from "./shapes.ts";
 import { ObligationsState } from "./state.ts";
 import { MATCH, OBLIGATION, PROPOSAL, TRANSITION, USE_LINK, VERSION } from "./tables.ts";
@@ -51,27 +51,27 @@ class Outside {
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   seenBy(obligation: string): readonly (StandsOutside | null)[] {
     const [row] = this.#state.rows(sql`SELECT behind FROM ${OBLIGATION} WHERE id = ${obligation}`);
-    const gone = row === undefined ? new Map<string, LimitedTo>() : textsGone(this.#state, row);
+    const gone: Gone = row === undefined ? new Map() : textsGone(this.#state, row);
     return this.#state
       .rows(sql`SELECT fields FROM ${VERSION} WHERE obligation = ${obligation}`)
       .flatMap((row) => this.#named(json<ObligationFields>(row.fields), gone));
   }
 
-  /** How a text that an obligation was adopted from stands, held no more: seen outside unless it was limited. */
-  #text(to: LimitedTo): StandsOutside {
-    return to.every((projects) => projects.some((one) => !this.#within.includes(one))) ? "apart" : "hidden";
+  /** How what went with a text that an obligation was adopted from stands: seen outside unless that was limited; `null`
+   *  for what didn't go so. */
+  #text(gone: Gone, id: string): StandsOutside | null {
+    const text = gone.get(id);
+    if (text === undefined) return null;
+    const isOutside = (projects: readonly Id<string>[]) => projects.some((one) => !this.#within.includes(one));
+    return text.limitedTo.every(isOutside) ? "apart" : "hidden";
   }
 
-  #named(fields: ObligationFields, gone: ReadonlyMap<string, LimitedTo>): readonly (StandsOutside | null)[] {
+  #named(fields: ObligationFields, gone: Gone): readonly (StandsOutside | null)[] {
     if (areGone(fields)) return ["hidden"];
-    const { held, facts } = seenBy(this.#state, this.#whole, fields);
+    const { held, facts } = seenBy(this.#state, this.#whole, fields, gone);
     return [
-      ...held.map((id) => {
-        if (id === null) return "hidden";
-        const to = gone.get(id);
-        return to === undefined ? this.#document(id) : this.#text(to);
-      }),
-      ...facts.map((fact) => this.#fact(fact)),
+      ...held.map((id) => (id === null ? "hidden" : (this.#text(gone, id) ?? this.#document(id)))),
+      ...facts.map((fact) => this.#text(gone, fact) ?? this.#fact(fact)),
     ];
   }
 

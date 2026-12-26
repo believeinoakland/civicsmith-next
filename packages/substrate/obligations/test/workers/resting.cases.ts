@@ -280,8 +280,8 @@ export const Cases = casesObject({
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-  // canon:te0cnm — An obligation adopted from a norm's text stays once the team's copy of that text is expunged
-  "what obligations read from an expunged document goes once no hold keeps it, each that rests on it told once as withdrawn, and an occurrence it dated is recorded anew; a duty adopted from a law's text stays without the places of its passages":
+  // canon:te0cnm — An obligation adopted from the text of a norm or a contract stays once the team's copy of that text is expunged
+  "what obligations read from an expunged document goes once no hold keeps it, each that rests on it told once as withdrawn, and an occurrence it dated is recorded anew; a duty adopted from a law's text or a contract's clause stays without the places of its passages":
     async (s) => {
       const w = await world(s);
       const office = await entity(w);
@@ -336,8 +336,14 @@ export const Cases = casesObject({
         }),
       );
       const { document: terms, contract, clause } = await contractClause(w);
-      const source = { kind: "clause", clause, contract };
-      await declared(w, fields(office, n, { source, performance: performing("keep the berth") }));
+      const berth = await declared(
+        w,
+        fields(office, n, {
+          source: { kind: "clause", clause, contract },
+          performance: performing("keep the berth", [await paidIn(w, office, terms)]),
+          exceptions: [{ words: "but at low tide", cites: page(terms, 4) }],
+        }),
+      );
       const paying = await declared(
         w,
         fields(office, n, { performance: performing("pay the grant", [await paidIn(w, office, doc)]) }),
@@ -375,12 +381,12 @@ export const Cases = casesObject({
         ).items.map(({ derivation }) => derivation.triggerDate?.value);
       assert.deepEqual(await days(), ["2026-02-03"]);
 
-      const recorded = async () => {
-        const all = { obligation: swept, occurrence: null, knownOn: null, after: null, limit: 10 };
+      const recorded = async (obligation: string) => {
+        const all = { obligation, occurrence: null, knownOn: null, after: null, limit: 10 };
         return (await looked(w, transitionsOf, all)).items.map(({ state, at }) => [state, at]);
       };
-      const before = await recorded();
-      assert.notDeepEqual(before, []);
+      const before = [await recorded(swept), await recorded(berth)];
+      for (const changes of before) assert.notDeepEqual(changes, []);
 
       const { next } = obligationsChangedAfter(w.obligations, null, 500);
       const told = () => obligationsChangedAfter(w.obligations, next, 500).changes;
@@ -406,21 +412,21 @@ export const Cases = casesObject({
       await firePass(w);
       assert.deepEqual(kept("in a flood"), []);
       assert.deepEqual(withdrawn(), [...gone, pleaded], "each once, and one whose matter alone is held no more");
-      assert.notDeepEqual(kept("keep the berth"), [], "one under a contract's clause is left as it is, seen by nobody");
       assert.notDeepEqual(kept("It froze that day."), [], "a member's own reason stays");
       assert.deepEqual(await days(), ["2026-02-10"], "recorded anew from what is left");
       const asked = { entity: office, as: "obligor", modalities: null, at: "2026-06-01", withdrawn: true };
       const left = await looked(w, obligationsOf, { ...asked, after: null, limit: 10 });
-      assert.deepEqual(left.items.map(({ id }) => id).sort(), [swept, dated].sort());
-      const stays = left.items.find(({ id }) => id === swept)?.fields;
-      assert.equal(stays?.performance.act, "sweep the quay");
-      assert.deepEqual(stays?.exceptions, [
-        {
-          words: "but at low tide",
-          cites: { document: text, extent: { kind: "document", ref: "the whole document" } },
-        },
-      ]);
-      assert.deepEqual(await recorded(), before);
+      assert.deepEqual(left.items.map(({ id }) => id).sort(), [swept, berth, dated].sort());
+      for (const [id, act, document] of [
+        [swept, "sweep the quay", text],
+        [berth, "keep the berth", terms],
+      ]) {
+        const stays = left.items.find((one) => one.id === id)?.fields;
+        assert.equal(stays?.performance.act, act);
+        const cites = { document, extent: { kind: "document", ref: "the whole document" } };
+        assert.deepEqual(stays?.exceptions, [{ words: "but at low tide", cites }]);
+      }
+      assert.deepEqual([await recorded(swept), await recorded(berth)], before);
       assert.deepEqual(resting(w, captured(w)), []);
       assert.deepEqual(obligationsExpungedUnderHold(w.obligations, null, 10).expunged, []);
     },

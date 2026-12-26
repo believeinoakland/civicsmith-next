@@ -22,18 +22,18 @@ import type {
   PassageUndetermined,
   Withdrawal,
 } from "../contract.ts";
-import type { Behind } from "./behind.ts";
+import { type Behind, clauseKey } from "./behind.ts";
 import { judgeMatter, obligorBinding } from "./fields.ts";
 import { idText, json, placeless, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState, seesProject } from "./state.ts";
 import { OBLIGATION, PROPOSAL, USE_LINK, VERSION } from "./tables.ts";
 
-/** An obligation held: its row, every version, oldest first, and the texts it was adopted from that are held no more
+/** An obligation held: its row, every version, oldest first, and what went with the texts it was adopted from
  *  (`textsGone`). */
 export type Held = {
   readonly row: Row;
   readonly versions: readonly ObligationVersion[];
-  readonly gone: ReadonlyMap<string, LimitedTo>;
+  readonly gone: Gone;
 };
 
 /** The current version's fields of a held obligation. */
@@ -51,31 +51,42 @@ export function obligationRow(state: ObligationsState, id: unknown): Row | null 
   return row ?? null;
 }
 
-/** The documents of the laws and policies an obligation was adopted from that the record holds no more, each with whom it
- *  was limited to. What a member adopted from one stays, in the words it has; of the passages cited there, only the
- *  document is told. Whom a purged one was limited to can't be told, so it then hides what cites it from whoever doesn't
- *  see every project, unless its expunging was marked before the purge. */
-// canon:te0cnm — An obligation adopted from a norm's text stays once the team's copy of that text is expunged
-export function textsGone(
-  { record, time }: ObligationsState,
-  { behind }: Pick<Row, string>,
-): ReadonlyMap<string, LimitedTo> {
-  const gone = new Map<string, LimitedTo>();
-  for (const { by, document, limitedTo: kept } of json<readonly Behind[]>(behind ?? "[]"))
-    if (by === "norm" && !bundleHeld(record, document as Id<string>))
-      gone.set(
+/** What an obligation rests on that went with a text it was adopted from, by the id or the key it is named by: the
+ *  document of a law, a policy, a standard or a contract's clause that the record holds no more, the clause, and each
+ *  money fact read there; each with that document and whom it was limited to. */
+export type Gone = ReadonlyMap<string, { readonly document: Id<string>; readonly limitedTo: LimitedTo }>;
+
+/** What went with the texts an obligation was adopted from. What a member adopted from one stays, in the words it has; of
+ *  the passages cited there, only the document is told. Whom a purged one was limited to can't be told, so it then hides
+ *  what cites it from whoever doesn't see every project, unless its expunging was marked before the purge. */
+// canon:te0cnm — An obligation adopted from the text of a norm or a contract stays once the team's copy of that text is expunged
+export function textsGone({ record, time }: ObligationsState, { behind }: Pick<Row, string>): Gone {
+  const gone = new Map<string, { readonly document: Id<string>; readonly limitedTo: LimitedTo }>();
+  const rests = json<readonly Behind[]>(behind ?? "[]");
+  for (const { by, document: id, limitedTo: kept } of rests) {
+    const document = id as Id<string>;
+    if (by === "text" && !gone.has(document) && !bundleHeld(record, document))
+      gone.set(document, {
         document,
-        kept ?? (purgedBundle(record, document as Id<string>) ? [[]] : limitedTo(time, document as Id<string>)),
-      );
+        limitedTo: kept ?? (purgedBundle(record, document) ? [[]] : limitedTo(time, document)),
+      });
+  }
+  for (const { document, named } of rests) {
+    const text = gone.get(document);
+    if (named !== undefined && text !== undefined) gone.set(named, text);
+  }
   return gone;
 }
 
+/** Whether the call could see, or sees, a text that is held no more. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function goneSeen(state: ObligationsState, ctx: CallContext, gone: Gone, id: string): boolean {
+  const text = gone.get(id);
+  return text !== undefined && seenOrGone(state.time, ctx, text.document, text.limitedTo);
+}
+
 /** Every version of an obligation, oldest first, a passage in a text that is held no more naming its document whole. */
-function versionsOf(
-  state: ObligationsState,
-  id: string,
-  gone: ReadonlyMap<string, LimitedTo>,
-): readonly ObligationVersion[] {
+function versionsOf(state: ObligationsState, id: string, gone: Gone): readonly ObligationVersion[] {
   return state.rows(sql`SELECT * FROM ${VERSION} WHERE obligation = ${id} ORDER BY version`).map((row) => ({
     version: Number(row.version),
     fields: placeless(json<ObligationFields>(row.fields), gone),
@@ -92,36 +103,35 @@ function versionsOf(
  *  report's passage, practice's passages), the norms named beside it, every passage it cites, the money facts its
  *  performance cites, and its matter. A public document a hidden project captured is held team-wide and seen by all;
  *  only what rests on confidential material or a project's own thinking is withheld. What is judged here, the matter's
- *  proceeding aside, `seenBy` names. A text in `gone`, one it was adopted from that is held no more, hides nothing. */
+ *  proceeding aside, `seenBy` names. What went with a text it was adopted from (`gone`) hides it only from
+ *  who couldn't see that text. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
-function restsOnSeen(
-  state: ObligationsState,
-  ctx: CallContext,
-  fields: ObligationFields,
-  gone: ReadonlySet<string>,
-): boolean {
+function restsOnSeen(state: ObligationsState, ctx: CallContext, fields: ObligationFields, gone: Gone): boolean {
   const s = fields.source;
+  const isGone = (id: string) => goneSeen(state, ctx, gone, id);
   if ((s.kind === "norm" || s.kind === "court") && !normOf(state.norms, ctx, s.norm).ok) return false;
-  if (s.kind === "clause" && !clauseAt(state.contracts, ctx, s.clause).ok) return false;
+  if (s.kind === "clause" && !clauseAt(state.contracts, ctx, s.clause).ok && !isGone(clauseKey(s.clause))) return false;
   const { normsBeside, passages } = namedIn(fields);
   for (const norm of normsBeside) if (!normOf(state.norms, ctx, norm).ok) return false;
-  for (const { document } of passages) if (!gone.has(document) && !state.sees(ctx, document)) return false;
-  for (const fact of fields.performance.moneyFacts) if (!factOf(state.money, ctx, fact).ok) return false;
+  for (const { document } of passages) if (!state.sees(ctx, document) && !isGone(document)) return false;
+  for (const fact of fields.performance.moneyFacts)
+    if (!factOf(state.money, ctx, fact).ok && !isGone(fact)) return false;
   const { matter } = fields;
-  if (matter === null || ("document" in matter && gone.has(matter.document))) return true;
+  if (matter === null || ("document" in matter && isGone(matter.document))) return true;
   return judgeMatter(state, ctx, matter) === null;
 }
 
 /** What one version's fields are seen by, which is what `restsOnSeen` judges but for a matter's proceeding, an entity:
  *  as `held`, the norm of its source and those beside it, and the document of its matter, of each passage and of its
- *  clause, `null` for a clause that the context doesn't find; and its money facts. What is named twice is in it twice.
+ *  clause, `null` for a clause that the context doesn't find and that didn't go with its text; and its money facts. What is named twice is in it twice.
  *  The one list of these: what limits a document and what tells the documents behind an obligation both go by it. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function seenBy(
   state: ObligationsState,
   ctx: () => CallContext,
   fields: ObligationFields,
+  gone: Gone,
 ): { readonly held: readonly (Id<string> | null)[]; readonly facts: readonly Id<string>[] } {
   const { source, matter, performance } = fields;
   const { normsBeside, passages } = namedIn(fields);
@@ -130,7 +140,7 @@ export function seenBy(
   if (matter !== null && "document" in matter) held.push(matter.document);
   if (source.kind === "clause") {
     const found = clauseAt(state.contracts, ctx(), source.clause);
-    held.push(found.ok ? found.value.clause.passage.document : null);
+    held.push(found.ok ? found.value.clause.passage.document : (gone.get(clauseKey(source.clause))?.document ?? null));
   }
   return { held: held as (Id<string> | null)[], facts: performance.moneyFacts };
 }
@@ -138,8 +148,8 @@ export function seenBy(
 /** Whether a version's fields are gone with a document that is expunged, of which the row then holds the id alone. */
 export const areGone = (fields: object): boolean => !("modality" in fields);
 
-/** Whether each document still stands in the record that the clause of an obligation or a proposal, or the norm still
- *  proposed that is a proposal's source, says what it does in. */
+/** Whether each document still stands in the record that a proposal's clause, or the norm still proposed that is its
+ *  source, says what it does in. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const isSaidStill = ({ record }: ObligationsState, { behind }: Pick<Row, string>): boolean =>
   json<readonly Behind[]>(behind ?? "[]").every(
@@ -152,10 +162,7 @@ export function seenHeld(state: ObligationsState, ctx: CallContext, id: unknown)
   if (row === null) return null;
   const gone = textsGone(state, row);
   const versions = versionsOf(state, text(row.id), gone);
-  const open = new Set(
-    [...gone].flatMap(([id, to]) => (seenOrGone(state.time, ctx, id as Id<string>, to) ? [id] : [])),
-  );
-  const seen = versions.every(({ fields }) => !areGone(fields) && restsOnSeen(state, ctx, fields, open));
+  const seen = versions.every(({ fields }) => !areGone(fields) && restsOnSeen(state, ctx, fields, gone));
   return seen ? { row, versions, gone } : null;
 }
 

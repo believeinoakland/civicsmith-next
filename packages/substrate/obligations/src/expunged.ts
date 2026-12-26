@@ -1,7 +1,6 @@
 // What obligations does once a document is expunged, by the consumer that `kernel/passages` makes (`whenExpunged`). An
-// obligation adopted from a law or a policy stays when the document is that one's text: only where its passages stood
-// goes, from what cites them. One adopted from a contract's clause is left as it is, and seen by nobody, when the
-// document is the contract's. Any other is seen only with everything each of its versions names, so one that rests on the
+// obligation adopted from the text of a norm or from a contract's clause stays when the document is that text: only where
+// its passages stood goes, from what cites them. Any other is seen only with everything each of its versions names, so one that rests on the
 // document has been seen by nobody since the document was deleted: whoever rested on it is told once, as of a withdrawal.
 // It stays under its id with who did what to it and when, and what was read from the document goes. A recorded change
 // whose days came from it goes whole, since nothing names one and the next pass derives the occurrence again from what
@@ -33,26 +32,25 @@ const PHASE = 29;
 // ---- what rests on a document ----
 
 /** The versions that cite one of the documents, each with which: a passage or a matter in it. One whose
- *  fields went already is among them, its row holding the document's id; none is of an obligation that names a norm whose
- *  text the document is, or of one adopted from a clause that stood there, which is left as it is and seen by nobody. */
-// canon:te0cnm — An obligation adopted from a norm's text stays once the team's copy of that text is expunged
+ *  fields went already is among them, its row holding the document's id; none is of an obligation adopted from the
+ *  document's text, a clause's or that of a norm it names. */
+// canon:te0cnm — An obligation adopted from the text of a norm or a contract stays once the team's copy of that text is expunged
 const citing = (documents: readonly string[]): Statement =>
-  sql`SELECT v.obligation, v.version, t.atom AS document, json_type(v.fields, '$.modality') IS NULL AS gone, json_extract(v.fields, '$.trigger.kind') AS trigger FROM ${VERSION} v JOIN json_tree(v.fields) t WHERE t.key = 'document' AND t.atom IN (SELECT value FROM json_each(${canonicalJson(documents)})) AND NOT EXISTS (SELECT 1 FROM ${OBLIGATION} o JOIN json_each(o.behind) b WHERE o.id = v.obligation AND json_extract(b.value, '$.by') IN ('norm', 'source') AND json_extract(b.value, '$.document') = t.atom)`;
+  sql`SELECT v.obligation, v.version, t.atom AS document, json_type(v.fields, '$.modality') IS NULL AS gone, json_extract(v.fields, '$.trigger.kind') AS trigger FROM ${VERSION} v JOIN json_tree(v.fields) t WHERE t.key = 'document' AND t.atom IN (SELECT value FROM json_each(${canonicalJson(documents)})) AND NOT EXISTS (SELECT 1 FROM ${OBLIGATION} o JOIN json_each(o.behind) b WHERE o.id = v.obligation AND json_extract(b.value, '$.by') = 'text' AND json_extract(b.value, '$.document') = t.atom)`;
 
-/** The versions with a passage of the document whose place in it was untold, but for those of an obligation adopted from a
- *  clause that stood there. */
+/** The versions with a passage of the document whose place in it was untold. */
 const untoldIn = (document: string): Statement =>
-  sql`SELECT v.obligation, v.version FROM ${VERSION} v WHERE EXISTS (SELECT 1 FROM json_each(v.undetermined) p WHERE json_extract(p.value, '$.passage.document') = ${document}) AND NOT EXISTS (SELECT 1 FROM ${OBLIGATION} o JOIN json_each(o.behind) b WHERE o.id = v.obligation AND json_extract(b.value, '$.by') = 'source' AND json_extract(b.value, '$.document') = ${document})`;
+  sql`SELECT v.obligation, v.version FROM ${VERSION} v WHERE EXISTS (SELECT 1 FROM json_each(v.undetermined) p WHERE json_extract(p.value, '$.passage.document') = ${document})`;
 
-/** The recorded changes with a day that was read from one of the documents, but for those of an obligation that names a
- *  norm whose text it is, or was adopted from a clause there. */
+/** The recorded changes with a day that was read from one of the documents, but for those of an obligation
+ *  adopted from its text. */
 const datedBy = (documents: readonly string[]): Statement =>
-  sql`SELECT DISTINCT t.obligation, t.occurrence, t.state, t.as_of FROM ${TRANSITION} t JOIN json_each(t.documents) d WHERE d.value IN (SELECT value FROM json_each(${canonicalJson(documents)})) AND NOT EXISTS (SELECT 1 FROM ${OBLIGATION} o JOIN json_each(o.behind) b WHERE o.id = t.obligation AND json_extract(b.value, '$.by') IN ('norm', 'source') AND json_extract(b.value, '$.document') = d.value) ORDER BY t.write_order`;
+  sql`SELECT DISTINCT t.obligation, t.occurrence, t.state, t.as_of FROM ${TRANSITION} t JOIN json_each(t.documents) d WHERE d.value IN (SELECT value FROM json_each(${canonicalJson(documents)})) AND NOT EXISTS (SELECT 1 FROM ${OBLIGATION} o JOIN json_each(o.behind) b WHERE o.id = t.obligation AND json_extract(b.value, '$.by') = 'text' AND json_extract(b.value, '$.document') = d.value) ORDER BY t.write_order`;
 
 /** Where in the document a passage stood, told still by a version (its number) or a recorded change (`null`) of an
- *  obligation that names a norm whose text it is. */
+ *  obligation adopted from its text. */
 const placedIn = (document: string): Statement =>
-  sql`WITH stays AS (SELECT o.id FROM ${OBLIGATION} o JOIN json_each(o.behind) b WHERE json_extract(b.value, '$.by') = 'norm' AND json_extract(b.value, '$.document') = ${document}), told AS (SELECT obligation, version, fields AS said FROM ${VERSION} UNION ALL SELECT obligation, NULL, derivation FROM ${TRANSITION}) SELECT DISTINCT t.obligation, t.version FROM told t JOIN json_tree(t.said) p WHERE t.obligation IN (SELECT id FROM stays) AND p.key = 'document' AND p.atom = ${document} AND json_extract(t.said, p.path || '.extent') <> ${JSON.stringify(whole(document).extent)}`;
+  sql`WITH stays AS (SELECT o.id FROM ${OBLIGATION} o JOIN json_each(o.behind) b WHERE json_extract(b.value, '$.by') = 'text' AND json_extract(b.value, '$.document') = ${document}), told AS (SELECT obligation, version, fields AS said FROM ${VERSION} UNION ALL SELECT obligation, NULL, derivation FROM ${TRANSITION}) SELECT DISTINCT t.obligation, t.version FROM told t JOIN json_tree(t.said) p WHERE t.obligation IN (SELECT id FROM stays) AND p.key = 'document' AND p.atom = ${document} AND json_extract(t.said, p.path || '.extent') <> ${JSON.stringify(whole(document).extent)}`;
 
 /** Of the documents named, those that obligations holds anything of. */
 function heldOf(tx: Transaction, documents: readonly Id<string>[]): readonly Id<string>[] {
@@ -69,8 +67,7 @@ function heldOf(tx: Transaction, documents: readonly Id<string>[]): readonly Id<
 /** Tells the feed of each obligation that rests on the documents, by a money fact too, as of one withdrawn, unless
  *  another that it rests on had gone before; and of each
  *  other occurrence of which a recorded change goes. Of an obligation that stays though the document was the text it was
- *  adopted from, nothing is told: it is kept with it whom the document was limited to. Nor of one adopted from a clause
- *  that stood there. */
+ *  adopted from, nothing is told: it is kept with it whom the document was limited to. */
 // canon:tnxf4b — The removal of cited material is never silent
 function tellGone(state: ObligationsState, tx: Transaction, documents: readonly string[]): void {
   const at = state.now();
@@ -79,7 +76,7 @@ function tellGone(state: ObligationsState, tx: Transaction, documents: readonly 
       ...runIn(tx, citing(documents)).filter(({ gone }) => Number(gone) === 0),
       ...runIn(
         tx,
-        sql`SELECT o.id AS obligation FROM ${OBLIGATION} o JOIN json_each(o.behind) b WHERE json_extract(b.value, '$.by') = 'fact' AND json_extract(b.value, '$.document') IN (SELECT value FROM json_each(${canonicalJson(documents)})) AND NOT EXISTS (SELECT 1 FROM json_each(o.behind) c WHERE json_extract(c.value, '$.by') = 'source' AND json_extract(c.value, '$.document') = json_extract(b.value, '$.document'))`,
+        sql`SELECT o.id AS obligation FROM ${OBLIGATION} o JOIN json_each(o.behind) b WHERE json_extract(b.value, '$.by') = 'fact' AND json_extract(b.value, '$.document') IN (SELECT value FROM json_each(${canonicalJson(documents)})) AND NOT EXISTS (SELECT 1 FROM json_each(o.behind) c WHERE json_extract(c.value, '$.by') = 'text' AND json_extract(c.value, '$.document') = json_extract(b.value, '$.document'))`,
       ),
     ].map(({ obligation }) => text(obligation) as ObligationId),
   );
@@ -94,7 +91,7 @@ function tellGone(state: ObligationsState, tx: Transaction, documents: readonly 
   for (const document of documents)
     runIn(
       tx,
-      sql`UPDATE ${OBLIGATION} SET behind = (SELECT json_group_array(json(iif(json_extract(b.value, '$.by') = 'norm' AND json_extract(b.value, '$.document') = ${document}, json_set(b.value, '$.limitedTo', json(${canonicalJson(limitedTo(state.time, document as Id<string>))})), b.value))) FROM json_each(behind) b) WHERE EXISTS (SELECT 1 FROM json_each(behind) b WHERE json_extract(b.value, '$.by') = 'norm' AND json_extract(b.value, '$.document') = ${document})`,
+      sql`UPDATE ${OBLIGATION} SET behind = (SELECT json_group_array(json(iif(json_extract(b.value, '$.by') = 'text' AND json_extract(b.value, '$.document') = ${document}, json_set(b.value, '$.limitedTo', json(${canonicalJson(limitedTo(state.time, document as Id<string>))})), b.value))) FROM json_each(behind) b) WHERE EXISTS (SELECT 1 FROM json_each(behind) b WHERE json_extract(b.value, '$.by') = 'text' AND json_extract(b.value, '$.document') = ${document})`,
     );
 }
 
@@ -194,7 +191,7 @@ function takeWords(tx: Transaction, document: string): void {
   );
   runIn(
     tx,
-    sql`UPDATE ${OBLIGATION} SET behind = (SELECT json_group_array(json(b.value)) FROM json_each(behind) b WHERE json_extract(b.value, '$.document') <> ${document} OR json_extract(b.value, '$.by') <> 'fact') WHERE EXISTS (SELECT 1 FROM json_each(behind) b WHERE json_extract(b.value, '$.document') = ${document})`,
+    sql`UPDATE ${OBLIGATION} SET behind = (SELECT json_group_array(json(b.value)) FROM json_each(behind) b WHERE json_extract(b.value, '$.document') <> ${document} OR json_extract(b.value, '$.by') <> 'fact') WHERE EXISTS (SELECT 1 FROM json_each(behind) b WHERE json_extract(b.value, '$.document') = ${document}) AND NOT EXISTS (SELECT 1 FROM json_each(behind) b WHERE json_extract(b.value, '$.by') = 'text' AND json_extract(b.value, '$.document') = ${document})`,
   );
 
   runIn(
@@ -217,7 +214,7 @@ function takeWords(tx: Transaction, document: string): void {
   );
   runIn(
     tx,
-    sql`UPDATE ${OBLIGATION} SET proposed_why = NULL WHERE proposal IN (SELECT value FROM json_each(${proposed})) AND NOT EXISTS (SELECT 1 FROM json_each(behind) b WHERE json_extract(b.value, '$.by') = 'source' AND json_extract(b.value, '$.document') = ${document})`,
+    sql`UPDATE ${OBLIGATION} SET proposed_why = NULL WHERE proposal IN (SELECT value FROM json_each(${proposed}))`,
   );
 }
 
