@@ -38,7 +38,7 @@ import type {
 import { CONNECTION_ID } from "./declare.ts";
 import { must } from "./outcome.ts";
 import { boundIn, heldBound, keyOf, uncheckedAt } from "./shapes.ts";
-import { jsonOrNull, runIn, type TiesState, text, textOrNull } from "./state.ts";
+import { jsonOrNull, runIn, type Standing, type TiesState, text, textOrNull } from "./state.ts";
 import { CHOICE, CONNECTION, FILE_JUDGMENT } from "./tables.ts";
 
 /** The hub bound of every kind ties registers: the exploration's fan-out. */
@@ -131,12 +131,15 @@ type Choices = { readonly from: Chosen | null; readonly to: Chosen | null };
 function choicesOf(state: TiesState, ctx: CallContext, connection: Row): Choices {
   const out: { from: Chosen | null; to: Chosen | null } = { from: null, to: null };
   if (connection.pair_key === null || connection.through === null) return out;
+  const stands = state.standing();
   for (const row of state.rows(
-    sql`SELECT side, reference, unchecked FROM ${CHOICE} WHERE pair_key = ${text(connection.pair_key)} AND superseded_at IS NULL ORDER BY seq`,
+    sql`SELECT side, reference, unchecked, made_at FROM ${CHOICE} WHERE pair_key = ${text(connection.pair_key)} AND superseded_at IS NULL ORDER BY seq`,
   )) {
     const side = row.side === "from" ? "from" : "to";
     const document = text(side === "from" ? connection.from_id : connection.to_id) as DocumentId;
-    const reference = JSON.parse(text(row.reference)) as Reference;
+    // One made in a file that gave way isn't there, nor told as lapsed: the reference chosen is that file's words.
+    const reference = JSON.parse(text(row.reference)) as Reference | null;
+    if (reference === null || !stands(document, text(row.made_at) as Instant)) continue;
     const now = mentionAt(state.entities, ctx, document, text(connection.through) as EntityId, reference);
     out[side] = {
       reference,
@@ -219,14 +222,45 @@ export function connectionOf(state: TiesState, ctx: CallContext, row: Row): Conn
   };
 }
 
-/** Whether the call may see a held connection: both its ends and every document it cites. */
-// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
-export function seen(state: TiesState, ctx: CallContext, connection: Connection, memo: Map<string, boolean>): boolean {
-  return (
-    state.sees(ctx, connection.from, memo) &&
-    state.sees(ctx, connection.to, memo) &&
-    connection.cites.every((cited) => state.sees(ctx, cited.document, memo))
+/** Whether every passage that a held connection cites, by its row, still stands; one that was emptied stands no more. */
+export const passagesStand = (row: Row, stands: Standing): boolean =>
+  (JSON.parse(text(row.cites)) as readonly CitedPassage[]).every(
+    ({ document, extent }) => extent !== undefined && stands(document, text(row.made_at) as Instant),
   );
+
+/** Tells of held connections, by their rows, whether what each was read from still stands (`standing` of `TiesState`):
+ *  each passage it cites; or, for one derived through an entity, the mention at
+ *  each end, which is found there now though the derivation be older than the document's present file. What a member
+ *  asserted on their word alone rests on no passage, and stands. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export function restingNow(state: TiesState, ctx: CallContext): (row: Row) => boolean {
+  const stands = state.standing();
+  return (row) => {
+    if (row.kind !== "mentioned_together") return passagesStand(row, stands);
+    // One set aside as its pair was derived anew.
+    if (row.pair_key === null) return false;
+    return [
+      [row.from_id, row.ref_from],
+      [row.to_id, row.ref_to],
+    ].every(([end, held]) => {
+      const document = text(end) as DocumentId;
+      const reference = jsonOrNull<Reference>(held);
+      if (reference === null || stands(document, text(row.made_at) as Instant)) return true;
+      return mentionAt(state.entities, ctx, document, text(row.through) as EntityId, reference) !== null;
+    });
+  };
+}
+
+/** Tells of held connections, by their rows, whether the call may see each: both its ends and every document it cites,
+ *  where what it was read from still stands. */
+// canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
+export function seenBy(state: TiesState, ctx: CallContext, memo: Map<string, boolean>): (row: Row) => boolean {
+  const rests = restingNow(state, ctx);
+  return (row) =>
+    state.sees(ctx, text(row.from_id), memo) &&
+    state.sees(ctx, text(row.to_id), memo) &&
+    (JSON.parse(text(row.cites)) as readonly CitedPassage[]).every((one) => state.sees(ctx, one.document, memo)) &&
+    rests(row);
 }
 
 /** The standing connection of one of the kinds given with that id, if the call may see it. */
@@ -238,8 +272,7 @@ export function standingConnection(
 ): Connection | null {
   const [row] = state.rows(sql`SELECT * FROM ${CONNECTION} WHERE id = ${id} AND withdrawn_at IS NULL`);
   if (row === undefined || !kinds.includes(text(row.kind) as ConnectionKind)) return null;
-  const connection = connectionOf(state, ctx, row);
-  return seen(state, ctx, connection, new Map()) ? connection : null;
+  return seenBy(state, ctx, new Map())(row) ? connectionOf(state, ctx, row) : null;
 }
 
 /** The standing held connections with the node at an end, or, for an entity, through it, of the kinds given (all when
@@ -256,8 +289,8 @@ export function heldWith(
     .rows(
       sql`SELECT * FROM ${CONNECTION} WHERE withdrawn_at IS NULL AND (from_id = ${node} OR to_id = ${node} OR through = ${node}) AND kind IN (SELECT value FROM json_each(${kindList})) ORDER BY id`,
     )
-    .map((row) => connectionOf(state, ctx, row))
-    .filter((connection) => seen(state, ctx, connection, memo));
+    .filter(seenBy(state, ctx, memo))
+    .map((row) => connectionOf(state, ctx, row));
 }
 
 /** The most other mentions one end is answered with. */
@@ -348,9 +381,9 @@ export function connectionFromEnd(state: TiesState, ctx: CallContext, id: string
   const linked = linkNamed(state, ctx, id, end);
   if (linked !== null) return { connection: linked, end: linked.from === end ? "from" : "to", mentions: null };
   const [row] = state.rows(sql`SELECT * FROM ${CONNECTION} WHERE id = ${id} AND withdrawn_at IS NULL`);
-  if (row === undefined) return null;
+  if (row === undefined || (row.from_id !== end && row.to_id !== end) || !seenBy(state, ctx, new Map())(row))
+    return null;
   const connection = connectionOf(state, ctx, row);
-  if ((connection.from !== end && connection.to !== end) || !seen(state, ctx, connection, new Map())) return null;
   const side = connection.from === end ? "from" : "to";
   const mentions =
     connection.through === null ? null : endMentions(state, ctx, row, side, end as DocumentId, connection.through);

@@ -39,8 +39,15 @@ import type {
   ValueNotCaptured,
   VerdictUnknown,
 } from "../contract.ts";
-import { mayCite, notInUse } from "./citing.ts";
-import { connectionGrade, connectionOf, seen, standingConnection, writeConnection } from "./connections.ts";
+import { mayCite, notInUse, versionsOf } from "./citing.ts";
+import {
+  connectionGrade,
+  connectionOf,
+  restingNow,
+  seenBy,
+  standingConnection,
+  writeConnection,
+} from "./connections.ts";
 import type { AttachArgs, FileMembershipsArgs, JudgeFileArgs, JudgeSharedArgs } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { currentRule } from "./rules.ts";
@@ -138,6 +145,7 @@ export async function judgeSharedRun(
   const documents = [first.document, second.document];
   const outOfUse = notInUse(state, ctx, documents);
   if (outOfUse !== null) return outOfUse;
+  const isOfNow = versionsOf(state, ctx, documents);
   const found = [await captureHolds(state, ctx, first), await captureHolds(state, ctx, second)];
   for (const code of ["value_not_captured", "text_unread", "texts_unreadable"] as const) {
     const items = [...new Set(documents.filter((_, i) => found[i] === code))] as Id<string>[];
@@ -146,6 +154,7 @@ export async function judgeSharedRun(
   // A document's use may have been withdrawn while the other's text was read.
   const since = notInUse(state, ctx, documents);
   if (since !== null) return since;
+  if (!isOfNow()) return judgeSharedRun(state, ctx, args);
   const [a, b] = ends;
   if (a === undefined || b === undefined) throw new TypeError("ties: a pair has two ends");
   const judged = judgePair(jurisdiction, space, a, b, args.reading as ReferentReading | null);
@@ -162,11 +171,12 @@ export async function judgeSharedRun(
     .join("|");
   return transact(state.store, state.attribution(ctx), (tx) => {
     let connection: Connection | null = null;
+    const at = state.readAt(...documents);
     if (asserts) {
-      const [held] = runIn(
+      const held = runIn(
         tx,
-        sql`SELECT id FROM ${CONNECTION} WHERE kind = 'shared_identifier' AND pair_key = ${pairKey} AND withdrawn_at IS NULL`,
-      );
+        sql`SELECT * FROM ${CONNECTION} WHERE kind = 'shared_identifier' AND pair_key = ${pairKey} AND withdrawn_at IS NULL`,
+      ).find(restingNow(state, ctx));
       const id =
         held === undefined
           ? writeConnection(state, tx, {
@@ -178,14 +188,14 @@ export async function judgeSharedRun(
               cites: [wholeOf(first), wholeOf(second)],
               pairKey,
               recordedBy: ctx.caller,
-              at: state.now(),
+              at,
             })
           : text(held.id);
       connection = readBack(state, ctx, tx, id);
     }
     runIn(
       tx,
-      sql`INSERT INTO ${SHARED} (space, first, second, judgment, connection, author, made_at) VALUES (${space}, ${JSON.stringify(first)}, ${JSON.stringify(second)}, ${JSON.stringify(judgment)}, ${connection?.id ?? null}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${SHARED} (space, first, second, judgment, connection, author, made_at) VALUES (${space}, ${JSON.stringify(first)}, ${JSON.stringify(second)}, ${JSON.stringify(judgment)}, ${connection?.id ?? null}, ${ctx.caller}, ${at})`,
     );
     return accept({ space, first, second, judgment: judgment as AsJson<PairJudgment>, connection });
   });
@@ -213,12 +223,13 @@ export async function attachRun(
   const relation = relations.ok ? relations.value.find((held) => held.id === args.relation) : undefined;
   if (relation === undefined) return refuse("relation_unknown");
   if (judged === null || !state.sees(ctx, cited.document)) return refuse("passage_unknown");
+  if (!judged.value.isOfNow()) return attachRun(state, ctx, args);
   const pairKey = `${relation.id}|${keyOf(cited)}`;
   return transact(state.store, state.attribution(ctx), (tx) => {
-    const [held] = runIn(
+    const held = runIn(
       tx,
-      sql`SELECT id FROM ${CONNECTION} WHERE kind = 'step_source' AND pair_key = ${pairKey} AND withdrawn_at IS NULL`,
-    );
+      sql`SELECT * FROM ${CONNECTION} WHERE kind = 'step_source' AND pair_key = ${pairKey} AND withdrawn_at IS NULL`,
+    ).find(restingNow(state, ctx));
     if (held !== undefined) return accept(readBack(state, ctx, tx, text(held.id)));
     const id = writeConnection(state, tx, {
       kind: "step_source",
@@ -229,9 +240,9 @@ export async function attachRun(
       cites: [cited],
       relation: relation.id,
       pairKey,
-      unchecked: judged.value[0] ?? null,
+      unchecked: judged.value.bounds[0] ?? null,
       recordedBy: ctx.caller,
-      at: state.now(),
+      at: state.readAt(cited.document),
     });
     return accept(readBack(state, ctx, tx, id));
   });
@@ -244,8 +255,8 @@ export function stepSourcesFor(state: TiesState, ctx: CallContext, relation: str
     .rows(
       sql`SELECT * FROM ${CONNECTION} WHERE kind = 'step_source' AND relation = ${relation} AND withdrawn_at IS NULL ORDER BY seq`,
     )
-    .map((row) => connectionOf(state, ctx, row))
-    .filter((connection) => seen(state, ctx, connection, memo));
+    .filter(seenBy(state, ctx, memo))
+    .map((row) => connectionOf(state, ctx, row));
 }
 
 /** Marks as stale the inferred memberships named, by their two documents and the one their basis lies in, that a new
@@ -266,9 +277,7 @@ export async function markStaleRun(
       sql`SELECT * FROM ${CONNECTION} WHERE kind = 'file_member' AND pair_key = ${pairKeyOf(one)} AND withdrawn_at IS NULL AND stale IS NULL`,
     ),
   );
-  const ids = new Set(
-    rows.filter((row) => seen(state, ctx, connectionOf(state, ctx, row), memo)).map((row) => text(row.id)),
-  );
+  const ids = new Set(rows.filter(seenBy(state, ctx, memo)).map((row) => text(row.id)));
   return transact(state.store, state.attribution(ctx), (tx) => {
     for (const id of ids) runIn(tx, sql`UPDATE ${CONNECTION} SET stale = ${state.now()} WHERE id = ${id}`);
     return accept({ marked: ids.size });
@@ -294,7 +303,8 @@ function membership(
 /** Holds each membership as a connection at C from the item to the file, asserted by the system on the containment
  *  rule, labeled machine work graded as inferred and citing the passage it was inferred from. A membership recorded
  *  again (the documents read again) is derived again in place, keeping its id and its judgments, and no longer stale
- *  where it was. With the rule turned off, it holds none. */
+ *  where it was; one inferred in a file that gave way is left as it is, and what the copy gives is held anew. With the
+ *  rule turned off, it holds none. */
 // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
 export async function recordFilesRun(
   state: TiesState,
@@ -325,19 +335,21 @@ export async function recordFilesRun(
     const { ok: _, code, ...why } = judged;
     return refuse(code === "passage_unknown" ? "end_unknown" : code, why);
   }
+  if (!judged.value.isOfNow()) return recordFilesRun(state, ctx, args);
   // Read again, since a member may have turned the rule off while the passages were read.
   const rule = currentRule(state, "file_containment");
   if (!rule.enabled) return accept([]);
   return transact(state.store, state.attribution(ctx), (tx) => {
-    const at = state.now();
+    const rests = restingNow(state, ctx);
     const out: Connection[] = [];
     for (const [index, held] of memberships.entries()) {
-      const unchecked = judged.value[index] ?? null;
+      const unchecked = judged.value.bounds[index] ?? null;
+      const at = state.readAt(held.basis.document);
       const pairKey = pairKeyOf(held);
-      const [standing] = runIn(
+      const standing = runIn(
         tx,
-        sql`SELECT id FROM ${CONNECTION} WHERE kind = 'file_member' AND pair_key = ${pairKey} AND withdrawn_at IS NULL`,
-      );
+        sql`SELECT * FROM ${CONNECTION} WHERE kind = 'file_member' AND pair_key = ${pairKey} AND withdrawn_at IS NULL`,
+      ).find(rests);
       if (standing !== undefined) {
         runIn(
           tx,

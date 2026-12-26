@@ -168,11 +168,16 @@ export type ThemeLeg = "theme_leg";
  *  (it derives the connections of entities whose resolutions changed, read from entities' feed, at most a batch a
  *  firing) and `ties-expunged` (it removes what was read here out of a document that is expunged, by `whenExpunged` of
  *  `kernel/passages`: the document's derived connections and placements, and the passages, mentions and values that any
- *  other row holds of it, which stays and is seen by nobody); provides every op below; and returns the handle, or refuses. Its work hold is the one the composition root
- *  bound with `THEME_PLACEMENT_WORK`. Called once, at startup. */
+ *  other row holds of it, which stays and is seen by nobody; and so, of a document that stays while its file gives way
+ *  to a copy, what was read up to then, while what is read in the copy is held anew). From the moment the document is
+ *  deleted, or its file gives way, no read here answers or counts any of that, a member's choice of a mention neither,
+ *  though a hold may keep it here a while; what a member asserted on their word alone stands. It provides
+ *  every op below; and returns the handle, or refuses. Its work hold is the one the composition root bound with
+ *  `THEME_PLACEMENT_WORK`. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:2swc10 — A theme is never the basis of a claim, and the attempt is refused by name
 // canon:2fvj3r — Expunging
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export const startTies: (
   start: TiesStart,
 ) => Outcome<
@@ -520,7 +525,8 @@ export type DerivationPosition = Branded<number, "DerivationPosition">;
  *  considered under that call's sight, by id, strongest resolution first, empty where none resolves to the entity; how
  *  many pairs it wrote, none among them; the bound applied; whether that bound kept documents out (`overBound`);
  *  whether a pair was left out for a document not in use (`notInUse`); and the strongest connection it wrote with its
- *  two ends, `null` where it wrote none, or where a document at an end was expunged since. It is how the derivation went,
+ *  two ends, `null` where it wrote none, or where a document at an end was deleted since, or its file
+ *  gave way. It is how the derivation went,
  *  otherwise never rewritten: what stands now is
  *  `connectionsOf`'s to say, and the connection named may since have been replaced. */
 // canon:arfq6z — What each level's looks record
@@ -563,14 +569,15 @@ export const derivationsMade: (
  *  package's feed is never taken for it. Positions only increase, and are no count. */
 export type TiesUnderHoldPosition = Branded<number, "TiesUnderHoldPosition">;
 
-/** One derivation as made whose strongest connection was expunged while a hold stood, or could not be asked
- *  (`DespiteHold` of `kernel/passages`). `over` is `null`, the whole store: it rests on more than one document. */
+/** One thing expunged while a hold stood, or could not be asked (`DespiteHold` of `kernel/passages`): the strongest
+ *  connection of a derivation as made, `over` being `null`, the whole store, since it rests on more than one document;
+ *  or what was read out of one file that gave way, `over` being its document, which stays. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type TiesExpungedDespiteHold = DespiteHold<TiesUnderHoldPosition>;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns those that
  *  went on under a hold, in order, for the package that keeps the holds, which alone can tell the hold's placer and the
- *  administrators. What else ties read out of the document goes by the hold on the document, and is told of with it.
+ *  administrators. What else ties read out of a document expunged whole goes by the hold on it, and is told of with it.
  *  `next` is the position to read after, the one given where none is returned. In a copy put back each made before reads
  *  `unknown`. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
