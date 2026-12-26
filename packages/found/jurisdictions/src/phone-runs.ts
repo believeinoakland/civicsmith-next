@@ -118,11 +118,14 @@ function isFigures(written: string): boolean {
   const sums = end < 0 ? groups : groups.slice(0, end);
   if (sums.length >= 2 && areRound(sums, 50)) return true;
   if (groups.length < 3) return false;
+  if (areRound(groups, groups.length === 3 ? 10 : 5)) return true;
+  // Whole numbers side by side are alike in size too: of eight digits or more, or of seven that "/" parts.
+  if (groups.some((group) => group.length >= (written.includes("/") ? 7 : 8))) return false;
   const sizes = sums.map(Number);
   if (sums.length >= 3 && Math.min(...sizes) >= 0.75 * Math.max(...sizes)) return true;
   const step = Number(rest[0]) - Number(first);
   const isEven = groups.every((group, n) => Number(group) === Number(first) + n * step);
-  return areRound(groups, groups.length === 3 ? 10 : 5) || (isEven && (Math.abs(step) <= 10 || step % 5 === 0));
+  return isEven && (Math.abs(step) <= 10 || step % 5 === 0);
 }
 /** A letter right after digits that is no extension's. */
 const LETTERED = /(?!x\d)\p{L}/iuy;

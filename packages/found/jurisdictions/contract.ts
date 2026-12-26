@@ -805,10 +805,12 @@ export type ContactFinder = {
  * digits or more, each a multiple of 50, "12500 13000"; three that are multiples of 10, or four or more of 5, "100 200
  * 300", "5410-100-200"; three or more that rise or fall by even steps of 10 at most or of a multiple of 5, "20 21 22
  * 23"; three or more of four digits or more of which none is less than three quarters of another, "1215 1342 1422"; and
- * what has a line's end before it and another within. Of the shapes that a slighter sign makes no number, a range is
- * one only where its ends are less than 100 apart, of fives less than 2,000, so that "mob. 98765-43210" is a number;
- * and "cel. 91234-5678" is one, not a postal code. Other figures beside such a word can't be told from a number and are
- * marked: "Mob. 12540 13215".
+ * what has a line's end before it and another within. But three or more side by side of eight digits or more, or of
+ * seven that "/" parts, are figures only where each is a multiple of 10 or 5 as said: "mob. 612345678 / 632145679 /
+ * 678345670" is three numbers. Of the shapes that a slighter sign makes no number, a range is one only where its ends
+ * are less than 100 apart, of fives less than 2,000, so that "mob. 98765-43210" is a number; and "cel. 91234-5678" is
+ * one, not a postal code. Other figures beside such a word can't be told from a number and are marked: "Mob. 12540
+ * 13215".
  *
  * By its shape alone: 9 to 12 digits that begin with 0, run together, or in groups of two or more, as "06 12 34 56 78",
  * "020 7946 0958", "(0)20 7946 0958", "030 1234 567", "0171/1234567", "(0)6 12 34 56 78", "06·12·34·56·78", "0 30 / 12
