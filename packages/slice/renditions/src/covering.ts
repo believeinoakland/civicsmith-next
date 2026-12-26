@@ -3,9 +3,10 @@
 import { officeFlavours } from "@civicsmith/found-formats";
 import { openPdf } from "@civicsmith/found-formats-pdf";
 import { cleanDocument } from "@civicsmith/found-images";
-import { type ContactFinder, contactFinder } from "@civicsmith/found-jurisdictions";
+import { type ContactFinder, contactFinder, headingLabel } from "@civicsmith/found-jurisdictions";
 import { canonicalExtent, type Extent, extentCovers } from "@civicsmith/found-passages";
 import {
+  type CellBeside,
   findPlaces,
   type LookedAt,
   type Place,
@@ -26,7 +27,7 @@ import type * as C from "../contract.ts";
 import { wholeFile } from "./bytes.ts";
 import { copyOf, keepFile, nameFile } from "./copies.ts";
 import { isSupplied, lookAt } from "./kinds.ts";
-import { bare, type Letters, mayHold, placesOf } from "./letters.ts";
+import { bare, type Letters, mayHold } from "./letters.ts";
 import { accept, refuse } from "./outcome.ts";
 import { RenditionsState, runIn } from "./state.ts";
 import { COVERED } from "./tables.ts";
@@ -63,45 +64,55 @@ const contactsIn = (finder: ContactFinder, text: string): readonly Found[] =>
     what: AS[is],
   }));
 
-/** The numbers of a table that a word in another cell of their row says are a telephone's, by the words of the cell they
- *  stand in: the letters of each. */
-type ToldByRow = Map<string, Set<string>>;
-const cellKey = (text: string): string => text.trim().replace(/\s+/gu, " ");
+/** The fewest digits that a word beside them says are a telephone's. */
+const DIGITS = /(?:\d\D*){5}/u;
 
-/** Adds to `told` what a row tells of its cells. Each is looked at with the words before it in the row, from the nearest
- *  cell that has any, and with the next cell. What is found must stand in the one cell, since any two figures beside
- *  each other would make a number. */
-function tellByRow(finder: ContactFinder, row: string, told: ToldByRow): void {
-  const cells = row.split("\t");
-  for (const [i, cell] of cells.entries()) {
-    if (!/\d/u.test(cell)) continue;
-    const word = cells.findLastIndex((one, at) => at < i && /\p{L}/u.test(one));
-    const before = word < 0 ? "" : `${cells.slice(word, i).join("\t")}\t`;
-    const after = cells.find((one, at) => at > i && one.trim() !== "");
-    for (const [text, start] of [
-      [before + cell, before.length],
-      [`${cell}\t${after ?? ""}`, 0],
-    ] as const)
-      for (const { from, to, what } of contactsIn(finder, text))
-        if (what === "phone_number" && from >= start && to <= start + cell.length)
-          told.set(cellKey(cell), (told.get(cellKey(cell)) ?? new Set()).add(bare(text.slice(from, to))));
-  }
+/** The telephone numbers of a table's cell that what stands beside it tells: a heading of its column, the first cell of
+ *  its row, the words before it in its row, or the next cell. What is found must stand in the one cell, since any two
+ *  figures beside each other would make a number. */
+function toldBeside(finder: ContactFinder, cell: string, beside: CellBeside): readonly Found[] {
+  if (!DIGITS.test(cell)) return [];
+  const { column, row, before, after } = beside;
+  const leads = new Set([
+    ...column.map(headingLabel),
+    row === null ? "" : `${row}\t`,
+    before === "" ? "" : `${before}\t`,
+  ]);
+  leads.delete("");
+  const asked = [...leads].map((lead) => [lead, lead + cell] as const);
+  if (after !== "") asked.push(["", `${cell}\t${after}`]);
+  return asked.flatMap(([lead, text]) =>
+    contactsIn(finder, text)
+      .map(({ from, to, what }) => ({ from: from - lead.length, to: to - lead.length, what }))
+      .filter(({ from, to, what }) => what === "phone_number" && from >= 0 && to <= cell.length),
+  );
 }
 
-/** What looks for both in a text: whatever the finder finds, which alone says what a telephone number is, and in a cell
- *  what its row tells. Of a table's row itself only an address is told, as its house number and its street stand in two
- *  cells. */
+/** What was found, in order and apart: those that share a character are one, taken for what the longest is. */
+function apart(found: readonly Found[]): readonly Found[] {
+  const all: Found[] = [];
+  for (const one of [...found].sort((a, b) => a.from - b.from)) {
+    const last = all.at(-1);
+    if (last === undefined || one.from >= last.to) all.push(one);
+    else {
+      const { what } = one.to - one.from > last.to - last.from ? one : last;
+      all[all.length - 1] = { from: last.from, to: Math.max(last.to, one.to), what };
+    }
+  }
+  return all;
+}
+
+/** What looks for both in a text: whatever the finder finds, which alone says what a telephone number is, and in a
+ *  table's cell besides that whatever it finds there by what stands beside the cell. Of a table's row itself only an
+ *  address is told, as its house number and its street stand in two cells. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 const lookingBy =
-  (finder: ContactFinder, told: ToldByRow = new Map()) =>
-  (text: string, of: LookedAt = "passage"): readonly Found[] => {
+  (finder: ContactFinder) =>
+  (text: string, of: LookedAt = "passage", beside: CellBeside | null = null): readonly Found[] => {
     const found = contactsIn(finder, text);
     if (of === "row")
       return found.filter(({ what, from, to }) => what === "home_address" && text.slice(from, to).includes("\t"));
-    const byRow = placesOf(text, [...(told.get(cellKey(text)) ?? [])])
-      .filter((one) => !found.some(({ from, to }) => one.from < to && from < one.to))
-      .map((one): Found => ({ ...one, what: "phone_number" }));
-    return [...found, ...byRow];
+    return beside === null ? found : apart([...found, ...toldBeside(finder, text, beside)]);
   };
 
 const finderOf = (state: RenditionsState): ContactFinder => contactFinder(state.given.jurisdiction().view);
@@ -130,26 +141,13 @@ const TOO_LARGE: RedactRefusal = {
   place: null,
   shownAt: [],
 };
-/** Looks through a file; and once more where a row told of a number in one of its cells, since a row is looked at after
- *  its cells. */
-async function looked(
+/** Looks through a file. */
+const looked = async (
   finder: ContactFinder,
   file: Uint8Array | null,
   declaredType: string | null,
-): Promise<PlacesFound<Found> | RedactRefusal> {
-  if (file === null) return TOO_LARGE;
-  const told: ToldByRow = new Map();
-  const look = lookingBy(finder);
-  const found = await findPlaces(
-    file,
-    (text, of) => {
-      if (of === "row") tellByRow(finder, text, told);
-      return look(text, of);
-    },
-    { declaredType },
-  );
-  return found.ok && told.size > 0 ? findPlaces(file, lookingBy(finder, told), { declaredType }) : found;
-}
+): Promise<PlacesFound<Found> | RedactRefusal> =>
+  file === null ? TOO_LARGE : findPlaces(file, lookingBy(finder), { declaredType });
 
 /** What a machine read of a picture: its text, `null` where it read none, and whether that is all that stands there. */
 function readIn(
