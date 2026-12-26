@@ -60,7 +60,8 @@ export const OWN_WORDS = table(
 export const UNDER_HOLD = table("under_hold", (t) => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, position INTEGER NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL, PRIMARY KEY (project, position))`,
 ]);
-/** The last place given in a project's order of acts, which a purge of some of them doesn't lower. */
+/** What is kept once for a project, by name: the last place given in its order of acts, which a purge of some of them
+ *  doesn't lower; and when its flags were last read by the consumer. */
 export const KEPT = table("kept", (t) => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, name TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (project, name))`,
 ]);

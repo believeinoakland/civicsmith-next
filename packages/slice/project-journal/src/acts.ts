@@ -69,13 +69,16 @@ type AccountBody =
   | { readonly did: "step_tied"; readonly step: StepKept }
   | { readonly did: "found_tied"; readonly found: C.Selected | null }
   | { readonly did: "withdrawn" };
+/** An event under a flag that a look settled, by its name (`flagEventsSeen`), and what it was of; `null` for an act on a
+ *  question, whose own cascade says who may be told of it. */
+export type Settled = { readonly name: string; readonly source: Id<string> | null };
 /** What may be done to any bundle here. */
 type AnyBody =
   | {
       readonly did: "looked";
       readonly note: Text;
-      /** The names of the events that the member was shown, which are told no more (`flagEventsSeen`). */
-      readonly settled: readonly string[];
+      /** The events that the member was shown, which are told no more. */
+      readonly settled: readonly Settled[];
     }
   | {
       readonly did: "expunged";

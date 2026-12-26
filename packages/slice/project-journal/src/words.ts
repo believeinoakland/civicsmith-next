@@ -8,7 +8,6 @@ import {
   type ActId,
   type FlagLookSeen,
   flagLookPurged,
-  flagLookSeen,
   type KeptWords,
   type WordsAsked,
   type WordsNamed,
@@ -17,7 +16,8 @@ import type * as C from "../contract.ts";
 import { accountsKept } from "./accounts.ts";
 import { type Act, type Holds, isDid, type TextOn, textsOf, type Waited } from "./acts.ts";
 import { actsOf, bundleOf, held, writeAct } from "./documents.ts";
-import { type Eyes, eyesOf, Left } from "./eyes.ts";
+import { type Eyes, everything, eyesOf, Left } from "./eyes.ts";
+import { actsSettled, lookSeen } from "./flags.ts";
 import { milestonesFrom, thingOf, waitedKey } from "./folds.ts";
 import { ownAct } from "./own-words.ts";
 import { type Entry, orderOf, pageOf } from "./pages.ts";
@@ -50,8 +50,8 @@ const onOf = (bundle: Id<string> | null, acts: readonly Act[]): On => {
   return { bundle, question: acts.find(isDid("reported"))?.question ?? null, off };
 };
 /** The texts of an act that the call is told of. A text on a question that is withheld is left out, and so is one that
- *  says why something withheld was selected or taken off, as the reads of those leave it out. Those of a look at a
- *  flag of which the call may not be told are left out unsaid. */
+ *  says why something withheld was selected or taken off, as the reads of those leave it out. Those of a look are left
+ *  out unsaid where the call may be told of nothing that was looked at. */
 function textsTold(
   eyes: Eyes,
   act: Act,
@@ -61,10 +61,7 @@ function textsTold(
 ) {
   const texts = textsOf(act);
   if (question !== null && !left.shows(eyes.of(question))) return [];
-  if (act.did === "looked" && bundle !== null) {
-    const { state, ctx, project } = eyes;
-    return unsaid.includes(flagLookSeen(state.given.stances, ctx, project, bundle, act.settled)) ? [] : texts;
-  }
+  if (act.did === "looked" && bundle !== null) return unsaid.includes(lookSeen(eyes, bundle, act.settled)) ? [] : texts;
   const isAnyShown = (stands: readonly ReturnType<Eyes["of"]>[]): boolean => {
     const own = new Left();
     const isShown = stands.length === 0 || stands.filter((one) => own.shows(one)).length > 0;
@@ -166,7 +163,6 @@ function targetOf(state: State, project: Id<string>, act: string): Target | null
  *  told, so its act isn't among them, and is named by itself. */
 function onPurged(state: State, project: Id<string>, thing: Id<string>): readonly ActId[] {
   const isPurged = (one: Id<string>) => purgedBundle(state.record(project), one);
-  if (!isPurged(thing)) return [];
   const reports = reportsKept(state, project).filter(({ question }) => question === thing);
   const milestones = actsOf(state, project, "project_milestones");
   const { off } = onOf(null, milestones);
@@ -175,12 +171,20 @@ function onPurged(state: State, project: Id<string>, thing: Id<string>): readonl
     project,
     sql`SELECT DISTINCT bundle FROM ${ACT} WHERE project = ${project} AND did = 'looked'`,
   );
+  const eyes = everything(state, project);
   const looks = bundles.flatMap((row) => {
     const bundle = String(row.bundle) as Id<string>;
     return (held(state, project, bundle)?.acts ?? [])
       .filter(isDid("looked"))
-      .filter(({ settled }) => flagLookPurged(state.given.stances, project, bundle, settled, thing));
+      .filter(
+        ({ settled }) =>
+          (settled.some(({ source }) => source === thing) ||
+            flagLookPurged(state.given.stances, project, bundle, actsSettled(settled), thing)) &&
+          lookSeen(eyes, bundle, settled) === "nobody",
+      );
   });
+  // A look may be at a row that went, too, of which the record keeps no trace that says so.
+  if (!isPurged(thing)) return looks.map(({ act }) => act);
   return [
     ...looks,
     ...reports.flatMap(({ report }) => held(state, project, report)?.acts ?? []),

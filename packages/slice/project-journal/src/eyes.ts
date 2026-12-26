@@ -15,7 +15,7 @@ import {
 } from "@civicsmith/slice-project-stances";
 import type { Act, StepKept, Waited } from "./acts.ts";
 import type { State } from "./state.ts";
-import { accept, refuse, type Text } from "./values.ts";
+import { accept, must, refuse, type Text } from "./values.ts";
 
 type NotForYou = Extract<ReturnType<typeof gate>, { readonly ok: false }>["code"];
 
@@ -108,6 +108,11 @@ export function eyesOf(state: State, ctx: CallContext, project: unknown): Outcom
   const opened = gateOf(state, ctx, project);
   return opened.ok ? accept(new Eyes(state, ctx, opened.value)) : opened;
 }
+/** The scheduler's own eyes, from which nothing is withheld: what they are told nothing of, nobody can be told of. What
+ *  is read with them reaches no member. */
+// canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
+export const everything = (state: State, project: Id<string>): Eyes =>
+  must(eyesOf(state, state.given.whole(), project), "the reading of a project for its housekeeping");
 /** What an act begins with that any member of the project may do, before it waits for anything and again in the
  *  transaction that writes. */
 // canon:9vkpjy — Every act on a project checks the actor's own position

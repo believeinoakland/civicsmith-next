@@ -274,8 +274,9 @@ export type RegistrationRefused = "registration_refused";
 // canon:aqe6nw — What a consumer costs a team
 export type ProjectJournalConsumer =
   /** Once a day it reads the record's flags on what this package keeps. Where nothing is left under one but events that
-   *  a look settled and those that nobody can be told of any more, as once what they were on was purged, it clears the
-   *  flag by a re-evaluation that says so, since no member is shown it and none could look. */
+   *  a look settled and those that nobody can be told of any more, as once what they were on was purged, or the flag is
+   *  on a report whose question was purged, it clears the flag by a re-evaluation that says so, since no
+   *  member is shown it and none could look. */
   // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
   "project-journal-flags";
 
@@ -1054,8 +1055,9 @@ export const lookAtJournalFlag: (
  *  every text members wrote in what this package keeps for the project, those replaced among them, newest first. A
  *  withdrawn account's words are not given, and can still be expunged by its act. A text on a question that is withheld
  *  from the caller is left out, and `withheld` says so, or `sourceWithheld` where it would tell of a source. What
- *  was written on looking at a flag of which they aren't told is left out unsaid (`flagLookSeen` of
- *  `slice/project-stances`). Of a member's own words that were checked it tells nothing. */
+ *  was written on looking at a flag is left out unsaid where they may be told of nothing that was looked at
+ *  (`flagLookSeen` and `thingsSeen` of `slice/project-stances`), and so from everybody once all of that was purged.
+ *  Of a member's own words that were checked it tells nothing. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const journalWords: (
   joining: JournalForProjects,

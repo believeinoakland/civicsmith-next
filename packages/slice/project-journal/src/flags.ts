@@ -5,11 +5,18 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { agedFlags, flagOn, recordReevaluation } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
-import { type FlagStands, flagEventsSeen, TEXT_MAX, type Wording } from "@civicsmith/slice-project-stances";
+import {
+  type FlagLookSeen,
+  type FlagStands,
+  flagEventsSeen,
+  flagLookSeen,
+  TEXT_MAX,
+  type Wording,
+} from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
-import { type Act, type Holds, isDid } from "./acts.ts";
+import { type Act, type Holds, isDid, type Settled } from "./acts.ts";
 import { bundleOf, held, writeAct } from "./documents.ts";
-import { actingIn, type Eyes, Left } from "./eyes.ts";
+import { actingIn, type Eyes, everything, Left } from "./eyes.ts";
 import { orderOf, pageOf } from "./pages.ts";
 import type { State } from "./state.ts";
 import { ACT } from "./tables.ts";
@@ -52,12 +59,27 @@ const isAllShown = (now: string, shown: string): boolean => {
 
 /** The names of the events that looks at a bundle's flag settled. */
 const settledIn = (acts: readonly Act[]): ReadonlySet<string> =>
-  new Set(acts.filter(isDid("looked")).flatMap(({ settled }) => settled));
+  new Set(acts.filter(isDid("looked")).flatMap(({ settled }) => settled.map(({ name }) => name)));
+/** The names of the acts on questions among what a look settled. */
+export const actsSettled = (settled: readonly Settled[]): readonly string[] =>
+  settled.flatMap(({ name, source }) => (source === null ? [name] : []));
+/** Whether a call may be told of a look at a bundle's flag: as it may of any one thing that the look settled. */
+// canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
+export function lookSeen(eyes: Eyes, bundle: Id<string>, settled: readonly Settled[]): FlagLookSeen {
+  const names = actsSettled(settled);
+  const each = settled.flatMap(({ source }): readonly FlagLookSeen[] => {
+    if (source === null) return [];
+    const stands = eyes.told(source);
+    return [stands === "untold" ? "nobody" : stands === "seen" || stands === "gone" ? "seen" : "withheld"];
+  });
+  if (names.length > 0) each.push(flagLookSeen(eyes.state.given.stances, eyes.ctx, eyes.project, bundle, names));
+  return each.includes("seen") ? "seen" : each.includes("withheld") ? "withheld" : "nobody";
+}
 
 type Under = {
   readonly stands: FlagStands;
-  /** The names of what the call is told of, which a look settles. */
-  readonly names: readonly string[];
+  /** What the call is told of, which a look settles. */
+  readonly settles: readonly Settled[];
   /** Whether an event stands besides that others may be told of, which nothing here says to the caller. */
   readonly isLeft: boolean;
 };
@@ -99,9 +121,15 @@ function underFlag(
     left.add(kept);
     return null;
   }
-  const names = told.map(({ name }) => name);
-  const stands = { moved: [...moved.values()], last, untold, withheld: kept.any, stamp: stampOf(names) };
-  return { stands, names, isLeft: mayBeTold.length < open.length };
+  const settles = told.map(({ name, seen, event }) => ({ name, source: seen === "not_asked" ? event.source : null }));
+  const stands = {
+    moved: [...moved.values()],
+    last,
+    untold,
+    withheld: kept.any,
+    stamp: stampOf(settles.map(({ name }) => name)),
+  };
+  return { stands, settles, isLeft: mayBeTold.length < open.length };
 }
 
 // canon:tnxf4b — The removal of cited material is never silent
@@ -149,14 +177,21 @@ function flagsIn(state: State, project: Id<string>) {
   );
 }
 export const isFlagged = (state: State, project: Id<string>): boolean => flagsIn(state, project).length > 0;
-/** Clears, as the scheduler, each flag of a project's under which every event was settled or can be told to nobody: no
- *  member is shown it, and it would age into a finding that nobody can answer. */
+/** Clears, as the scheduler, each flag of a project's under which every event was settled or can be told to nobody, or
+ *  which is on a report on a question that nobody can be told of: no member is shown it, and it would age into a finding
+ *  that nobody can answer. */
 // canon:92rbqw — A flag older than the policy age is a surfaced finding
 export function clearSpent(state: State, tx: Transaction, ctx: CallContext, project: Id<string>): void {
+  const eyes = everything(state, project);
+  const unread = new Set(
+    flaggable(state, project).flatMap(({ bundle, question }) =>
+      question !== null && eyes.told(question) === "untold" ? [bundle] : [],
+    ),
+  );
   for (const flag of flagsIn(state, project)) {
     const settled = settledIn(held(state, project, flag.bundle)?.acts ?? []);
     const events = flagEventsSeen(state.given.stances, ctx, project, flag);
-    if (events.every(({ name, seen }) => seen === "nobody" || settled.has(name)))
+    if (unread.has(flag.bundle) || events.every(({ name, seen }) => seen === "nobody" || settled.has(name)))
       clear(state, tx, ctx, project, flag.bundle, SPENT);
   }
 }
@@ -184,7 +219,7 @@ export function lookAt(
     // By name and never by an instant, since an event may be told to them only now that came before the last they saw.
     if (!isAllShown(under.stands.stamp, seen)) return refuse("moved");
     const { holds, bundle } = one;
-    const body = { did: "looked", note: note.value, settled: under.names } as const;
+    const body = { did: "looked", note: note.value, settled: under.settles } as const;
     if (!writeAct(state, tx, ctx, project, { holds, bundle, body }).ok)
       throw new TypeError("project-journal: a look at a flag couldn't be written");
     // It stands on for whoever is told of more, which this member isn't told.

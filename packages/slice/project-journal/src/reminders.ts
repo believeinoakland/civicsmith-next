@@ -1,5 +1,5 @@
-// Members' reminders of milestones. Each is its member's own: nobody else is told that there is one, and the package has
-// no consumer, so what ends one is worked out as it is read (`REMINDER` of `milestone-table.ts`).
+// Members' reminders of milestones. Each is its member's own: nobody else is told that there is one, and no consumer
+// goes through them, so what ends one is worked out as it is read (`REMINDER` of `milestone-table.ts`).
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";

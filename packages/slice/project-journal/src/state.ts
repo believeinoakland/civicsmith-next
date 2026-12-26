@@ -38,7 +38,8 @@
 //   any words           kept; expunged, for good, whatever else becomes of what they are on
 //   own words, checked  kept; expunged. No act withdraws or replaces them.
 //   the record's flag   none; standing, with each thing that moved; each settled by a look that was shown it;
-//                       cleared once every one was settled or can be told to nobody, by that look or by `consumer.ts`
+//                       cleared once every one was settled or can be told to nobody, or the question that the report
+//                       it is on is on was purged, by that look or by `consumer.ts`
 
 import { bounds, localDay } from "@civicsmith/found-civil-time";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";

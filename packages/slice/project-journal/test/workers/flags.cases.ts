@@ -8,7 +8,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, MINE, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { cited } from "@civicsmith/world/slice-inquiry";
 import * as C from "../../contract.ts";
-import { bare, change, drawn, paper } from "./support.ts";
+import { bare, change, drawn, expunged, paper } from "./support.ts";
 import { joiningOf, journalOf, world } from "./world.ts";
 
 /** Lets every cascade be replayed, and the next one come later. */
@@ -27,6 +27,13 @@ async function citedLimited(w: World, question: string, document: string): Promi
   await cited(w, question, { document, place: null } as never, says);
 }
 const flags = async (w: World, who: Who) => C.journalFlags(joiningOf(w), await w.as(who), TIPS, null, 10);
+/** The looks of which a member is told, each by its act and by whom. */
+const looks = async (w: World, who: Who) =>
+  C.journalWords(joiningOf(w), await w.as(who), TIPS, null, 10)
+    .words.filter(({ on }) => on === "flag")
+    .map(({ by, written }) => ({ by, act: written.act }));
+const ask = async (w: World, who: Who, named: Parameters<typeof C.askJournalWords>[3]) =>
+  value(await C.askJournalWords(joiningOf(w), await w.as(who), TIPS, named, { ground: "confidential" })).held;
 const look = async (w: World, who: Who, seen?: string) => {
   const stamp = seen ?? (await flags(w, who)).flags[0]?.stamp ?? "";
   const done = C.lookAtJournalFlag(joiningOf(w), await w.as(who), TIPS, "selection", bare("It holds."), stamp);
@@ -111,21 +118,14 @@ export const Cases = casesObject({
       const [source, later] = [await paper(w, "What she gave us.", MINE), await paper(w, "And later.", MINE)];
       const since = (await change(w, [question]))?.at ?? "";
       await replayed(w);
-      const words = async (who: Who) =>
-        C.journalWords(joiningOf(w), await w.as(who), TIPS, null, 10).words.map(({ by, written }) => ({
-          by,
-          act: written.act,
-        }));
-      const ask = async (who: Who, named: Parameters<typeof C.askJournalWords>[3]) =>
-        value(await C.askJournalWords(joiningOf(w), await w.as(who), TIPS, named, { ground: "confidential" })).held;
       await citedLimited(w, question, source);
       await replayed(w);
       assert.equal(await look(w, "ann"), "cleared");
       assert.equal(C.journalChangedSince(joiningOf(w), TIPS, since as never), false);
-      const [hers] = await words("ann");
-      assert.deepEqual([hers?.by, await words("bo")], ["ann", []]);
+      const [hers] = await looks(w, "ann");
+      assert.deepEqual([hers?.by, await looks(w, "bo")], ["ann", []]);
       const act = hers?.act ?? "";
-      assert.deepEqual([await ask("bo", { acts: [act] }), await ask("ann", { acts: [act] })], [[], [act]]);
+      assert.deepEqual([await ask(w, "bo", { acts: [act] }), await ask(w, "ann", { acts: [act] })], [[], [act]]);
 
       // The one document that the flag is of is purged, and no member is left who could look.
       await citedLimited(w, question, later);
@@ -136,9 +136,49 @@ export const Cases = casesObject({
       assert.deepEqual([(await flags(w, "ann")).flags, stands(w)], [[], false]);
 
       // Once nobody can be told of her look, its words are found by the document that what she looked at was on.
-      assert.deepEqual(await ask("ann", { purged: later }), []);
+      assert.deepEqual(await ask(w, "ann", { purged: later }), []);
       await w.purge(source);
-      assert.deepEqual(await words("ann"), []);
-      assert.deepEqual([await ask("bo", { purged: source }), await ask("bo", { acts: [act] })], [[act], [act]]);
+      assert.deepEqual(await looks(w, "ann"), []);
+      assert.deepEqual([await ask(w, "bo", { purged: source }), await ask(w, "bo", { acts: [act] })], [[act], [act]]);
     },
+
+  // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  "a look at a document some may not see is told to the others alone, and once it is purged to nobody, and is found by it":
+    async (state, env) => {
+      const w = world(state, env);
+      const source = await paper(w, "What Mrs Vole gave us.", MINE);
+      await change(w, [source]);
+      await replayed(w);
+      await expunged(w, source);
+      const { flags: his, withheld } = await flags(w, "bo");
+      assert.deepEqual([his, withheld], [[], true]);
+      assert.equal(await look(w, "ann"), "cleared");
+      const [hers] = await looks(w, "ann");
+      const act = hers?.act ?? "";
+      assert.deepEqual([hers?.by, await looks(w, "bo"), await ask(w, "bo", { acts: [act] })], ["ann", [], []]);
+      assert.deepEqual(await ask(w, "ann", { purged: source }), []);
+      await w.purge(source);
+      assert.deepEqual([await looks(w, "ann"), await ask(w, "bo", { purged: source })], [[], [act]]);
+    },
+
+  // canon:92rbqw — A flag older than the policy age is a surfaced finding
+  "the flag on a report goes once its question is purged, whatever else moved under it": async (state, env) => {
+    const w = world(state, env);
+    const question = await drawn(w, "Who took the tips?");
+    const source = await paper(w, "Another thing.");
+    const kept = { project: TIPS, question, text: bare("We asked."), rests: [source], corrects: null };
+    const { report } = await w.done("ann", C.keepReport, kept);
+    await replayed(w);
+    await expunged(w, source);
+    await w.pass(SECOND);
+    const standsOn = () =>
+      agedFlags(onProject(w.holds(C.PROJECT_JOURNAL_PACKAGE).record(), TIPS), w.whole(), 0, 0, 10).flags.some(
+        ({ bundle }) => bundle === report.report,
+      );
+    assert.deepEqual([(await flags(w, "ann")).flags.map(({ on }) => on), standsOn()], [[report.report], true]);
+    await w.purge(question);
+    await w.pass(DAY);
+    assert.deepEqual([(await flags(w, "ann")).flags, standsOn()], [[], false]);
+  },
 });
