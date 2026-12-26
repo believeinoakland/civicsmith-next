@@ -1,123 +1,147 @@
-# What a member is told has moved under a determination (notice `nn1h913mj`)
+# What a member is told has moved under a determination (notices `nn1h913mj`, `njyba7fef`)
 
-Read on `origin/main` a2572f515, `six-success-records` 7dba5165a, `dt-1` e62b4b4f7, `sm-22-g2` 132a4efff, 26 December 2026. Nothing was run. "By reading" means read in the code and not run; "unchecked" means neither.
+Read on `origin/main` 0c91778b6, `six-success-records` abc1a219c (with `dt-1`), `sm-22-k` 62549bb92, `sm-22-j` 6e2a7ee8e, `sm-22-l` cc31838de, `sm-22-s` 8038dd14f, `sm-22-v` f995c4203, `sm-22-g2` fa26b656d, 26 December 2026. Nothing was run or compiled. "By reading" means read in the code and not run; "unchecked" means neither. Bytes are measured with `wc -c` on the contracts written out and joined.
 
-**Words.** A *determination* is a member's judgment of one government act against one or more rules (*norms*). A *look* is not opening the page: it is the recorded act `reevaluate`, by which any member of the project says "I looked again, it stands". It begins the "since" for everybody. The *flag* is the record's own mark on anything that cites a thing that moved. Ann sees everything; Bo doesn't see what is limited to the project DUES.
+**Words.** A *determination* is a member's judgment of one government act against one or more rules (*norms*). A *look* is the recorded act `reevaluate`: "I looked again, it stands". The *flag* is the record's own mark on whatever cites a thing that moved. Ann sees everything; Bo doesn't see what is limited to the project DUES.
 
-## 1. What is really required
+## 1. What is required, and what is decided
 
-| Must be told | Words | Where |
-|---|---|---|
-| That a determination no longer holds, until a member looks | "reads 'undetermined' until a member re-evaluates it when" its findings are voided, withdrawn or revised, or a norm "is found not to have been in force on the day of the act or, where the act was found noncompliant with it, not to bind the office. So it does where the norm was changed more than once since and reads as it did." | `e2accy`; Bob, items 143, 717, 763 (a) |
-| Why | "with the reason that its rule has changed" (the option Bob took); "Undetermined is … stated with its reason" | item 717; `8ghvb1` |
-| That something it cites moved, and what | "A flag that a basis changed, naming its causes." "the flag says what set it, clears only by a recorded re-evaluation" | `cyhzyr` (the Matter screen); `e7h6gf`, `cqpe2q`, `a7tmjt` |
-| Of the act's event: a moved day, a corrected participant | in the closed list of what sets a flag: "a moved date of an event a record rests on; the correction of a participant in such an event" | `aef3q8`, `fn7snk`, `vydbpq` |
-| How each norm reads **now** on the act's day | "reads each norm it names as in force at the date of the act … Undetermined is … stated beside that norm with its reason" | `k1g17w` |
-| To whoever may not see a thing: the same as if it weren't there | "Something hidden and something absent answer identically." A restricted policy "is answered exactly as an absent norm" | `8vc2p7`, `m3nb22`, `jppjc8`, `aqdamk` |
+| Must be told | Where |
+|---|---|
+| That a determination holds no longer, until a member looks, and why | `e2accy`, `8ghvb1`; items 143, 717, 763 (a) |
+| **That a norm changed since the last look, though the judgment stands, marked beside the norm, for whoever may see the change** | `fgqh1e`, new; Bob, item 891, "option 2" |
+| That something it cites moved, and what | `cyhzyr`, `e7h6gf`, `cqpe2q`, `a7tmjt` |
+| Of the act's event: a moved day, a corrected participant | `aef3q8`, `fn7snk`, `vydbpq` |
+| How each norm reads now on the act's day | `k1g17w` |
+| To whoever may not see a thing, the same as if it weren't there | `8vc2p7`, `m3nb22`, `jppjc8`, `aqdamk` |
 
-`z5zsfd` ("the system says which findings are affected and how"), the only entry that `Stirred` cites, speaks of findings, not of determinations.
+Arch #15 decided the rest: a change is told by going through the changes, never by comparing two readings; it sets nothing `withheld`; the words are "something about whether this rule applies changed"; and a look settles only what that member was shown.
 
-**What nobody asked for.** I found no entry and no ruling for these; they came with the contract and item 866 (1), a session's reading:
-- that a norm "reads otherwise" than at the last look, where that upsets no judgment (`norm_reads_otherwise`);
-- that a reader be told *something hidden from you moved* (`withheld` set by a move);
-- a comparison of two readings, then and now, for each reader. Only the flag, and "changed more than once" for a norm, ask for any memory at all.
+One tension stays. Whether a determination holds is one answer for all (`e2accy`), so a hidden thing can turn it to "undetermined" for Bo too. Nothing else told to Bo turns on hidden things.
 
-One tension can't be designed away. Whether a determination holds is one answer for everybody (`e2accy`), so a hidden thing can turn it to "undetermined" for Bo too. Bob's own ruling makes that so. What can be had is that nothing *else* told to Bo turns on hidden things.
+## 2. The answer in short
 
-## 2. What a member sees today, and does with it
+1. **Why it fell.** A cause is told to whoever sees the finding or the norm it is about. The test "reads what the whole record reads" (`readsAsItIs`) goes.
+2. **Norms.** Of each norm: was something changed, since the last look, that bears on whether it applies, and may this call hear of that change? Then `changed` is true beside that norm, and `norm_reads_otherwise` is among `stirred`.
+3. **The act's event.** `event_moved` is told where the flag holds a moved day or a corrected participant of it and `substrate/time` lets the call hear. It is then not told again as `flagged`, nor as a change of the norm: the act moved, not the rule.
+4. **`flagged`** is told of anything else cited that moved and that the call sees; of a question, only as `movesSeen` of `slice/question-reading` allows (item 839).
+5. **`withheld`** is set by what the determination names and the call may not see, moved or not. Never by a move.
+6. The other codes stay.
+7. **A look settles what the member was shown.** The rest stays told to those who may hear it.
 
-- **No screen shows it.** No package under `packages/ui` reads a determination, and the Matter page isn't built. The assistant and any caller of `readDetermination` or `determinations` get it. `edge/words` holds a sentence for each code.
-- `standing.because` leads somewhere: a To-do to whoever looked last, resolved by `reevaluate` or `supersede`. With every cause withheld it says only that.
-- `stirred` is for the page and the list, raises no To-do, and ends at the next look. `slice/success-records` borrows three of its codes, `flagged` among them.
-- A flag older than 30 days should surface (`92rbqw`). By reading, nothing does that for determinations. It is a gap beside this one, not solved here.
+**Turned down.** *Comparing readings, or pinning each reader's own:* the notice's 5, 6, 8 and 10 show why, and what came back is lost. *Showing only how a norm reads now:* Bob chose otherwise. *One bare "look again":* against "naming its causes" (`cyhzyr`). *Giving the feeds a context that filters them:* a few bytes less, but determinations keeps each feed once for all readers, and would read it again for each.
 
-## 3. Option A: what moved since the last look, for each reader, done rightly
+## 3. The form: one type, three items
 
-**Not by comparing readings.** The blind reads show why that fails: the look keeps the whole record's reading, and what Bo *would* have read then can't be worked out later. It has to be asked of each change: *may this call be told of it?* Only the owner of the change knows. Item 839 settled the same question so for questions (`movesSeen`).
+`ChangesSeen<Handle, Change>`: takes the handle, the call and changes; answers of each, in order, `seen` or `withheld`. It stands once, in **`substrate/time`**, with its long comment. `norms` and `norm-binding` import from time already, and it has room.
 
-- **Kept, by the owners, once and not per reader:** with each change, who could tell it.
-  - `substrate/time`: for each move of an event's day, for whom it moved. **It works this out already** (`movedSince`, `src/moved.ts`: it compares each reader's day before and after, by the limits they are let in by) and then throws it away.
-  - `substrate/norms`, `substrate/norm-binding`: whether the call may see a fact recorded or withdrawn. Today their feeds "apply no sight". `substrate/organisations`: an office read as another.
-- **Then:** `stirred` goes through the changes since the look that bear on the determination (`forces.ts` of `six-success-records` finds them) and tells each that its owner lets this call hear.
-- **Cost.** State: a row for each moved event; for norms perhaps none, unless a withdrawn or purged fact can't be judged later (unchecked). Reads: one question to an owner for each change that bears on the determination. Code: new contract items in four substrate packages, and a second use of the hardest code here.
-- **Still can't be told:** whether *Bo's own* answer about the norm changed, only that a fact Bo sees was changed. An open adoption withdrawn while a hidden one binds would be told as "something about whether it binds changed".
-
-## 4. Option B: how it stands now, and the record's flag for each reader (recommended)
-
-One sentence: **a determination says whether it holds and what kind of thing upset it, how each rule reads to you now, and which of the things it cites moved since the last look, as far as the move was one for you.** The only memory is the flag, which the canon demands anyway and which a look already clears.
-
-1. **Why it fell.** A cause is told to whoever sees the *thing the cause is about*: the finding, as today, or the norm. The second test, "reads exactly what the whole record reads" (`readsAsItIs`), goes. *Tradeoff:* Bo may read "a rule was found not to apply, or was changed" where they see no change. They are told "undetermined" already, and item 717 has the reason told.
-2. **Norms.** `norm_reads_otherwise` goes. Each norm still shows whether it was in force and whether it binds, as this reader reads it now (after `sm-22-g2`, by `normTold`).
-3. **The act's event.** `event_moved` is no longer a comparison. It is told where the flag holds a moved day or a corrected participant of that event, and `substrate/time` says that this call may hear of that move. The flag alone is then not told a second time as `flagged`.
-4. **`flagged`** is told of any other thing cited that moved and that the call sees. Where that is a question, `movesSeen` of `slice/question-reading` is asked too (item 839), which `main` doesn't do.
-5. **`withheld` is never set by a move.** It is set by what the determination names and the call may not see, which stays the same whether that moved or not.
-6. The other codes (`finding_reopened`, `newer_edition`, `piece_moved`, `figure_moved`) stay: each is judged by what the call sees, once 5 holds.
-
-**What it takes.**
-- `substrate/time`: one item in the form of `movesSeen`: takes the handle, the call, an event and the instants at which its moves were told; answers of each `seen` or `withheld`. It keeps with each move for which sets of projects the day moved ("everyone" in most). No day, no word, no document's id is needed, except a purged document's own id, by which its limit is judged today. For a participant it keeps who could see the attestation that named them.
-- `kernel/record`: nothing. The flag gives each event its instant.
-- `slice/determinations`: `slice/question-reading` becomes a dependency (only its tests have it now). The event's pin, `readsAsItIs` and the norm comparison in `stirred` go. The norms' pins stay, for "changed more than once".
-
-**Cost.** State: one small row for each moved event. Reads: nothing unless a flag stands; then one lookup for each event under it. The 2.7 s of the tried mend can't recur, since no feed is walked. Code: less in `slice/determinations`, one table and one item in `substrate/time`.
-
-**What a member loses against today.** One line, for a judgment that still stands: "Whether a rule was in force that day, or binds the office, reads otherwise now." They see how it reads now, not that this is new. Example: the office "complied" with a rule that later proves not to bind it. The page says "doesn't bind the office", with no mark of a change.
-
-**What stays as on `main`, and is a hole.** A look by Bo clears the flag though Ann alone could be told of one event under it. `slice/project-journal` solved that: a look settles by name what the member was shown, and the flag stands for the rest. Doing so here is a small addition, wanted for `a7tmjt`; I would take it in the same unit. And `DeterminationSeen` moves with hidden things, as its contract says: Bo's look may be refused once with "read it again". `343836` wants that.
-
-## 5. The cases
-
-| Case | `main` | A | B |
+| Owner | Item | A change is named by | Seen by |
 |---|---|---|---|
-| Moved and seen: an open statement moves the day | told | told | told |
-| Moved and hidden: the governing hidden paper gives way, Bo reads the 3rd throughout | Bo told: a leak | Ann told, Bo nothing | the same as A |
-| Moved and came back, before a look | `flagged` to whoever sees the event, Bo too | told to those for whom it moved | the same as A. The norms fell as well (`e2accy`), so all who see the norm read "undetermined", with that cause |
-| Visible to one and not another: a hidden adoption is recorded | Bo: `withheld` becomes true | Bo nothing | Bo nothing |
-| Hidden adoption added after an open one was withdrawn | what Bo was told vanishes | stays told | nothing to vanish; Bo reads `benchmark` throughout. If it fell, the cause stays told |
-| A pin from before this change | read as it is | moves told before it have no row: say nothing of them | the same. No migration needed for pins; none is installed (item 637 (6)) |
-| A source expunged | its day stays in the pin, in plain | "for whom" is kept, no content | the same, and the event's pin with its day is gone |
-| A member who first looks later, or joins DUES later | told against the last recorded look, whoever made it | told by what they may see at the reading | the same |
+| `substrate/time` | `eventMovesSeen` | a cascade's source and its instant, as the flag and the record's feed give them | for a day: whoever read another day before than after, by what they see; for a participant: whoever sees the attestation that named them |
+| `substrate/norms` | `normChangesSeen` | its position in `normsChangedAfter` | whoever sees the norm; or every norm, passage and event the fact names |
+| `substrate/norm-binding` | `bindingChangesSeen` | its position in `bindingsChangedAfter` | whoever sees everything the fact names |
+| `substrate/organisations` | **none needed** | the entries of `officesReadFor` | every reader of the office |
 
-**The notice's ten.** B meets 1, 2, 6, 7, 8 and 9 by `substrate/time`'s answer: it goes by Bo's first visible day before and after, whatever hidden paper governed. It meets 3, 5 and 10 by telling no comparison of norms; there the open withdrawal is seen in how the norm reads now, and as the cause where the judgment fell. It meets 4 by point 1: the assistant sees the norm, so it is told the cause. A meets all ten too; for 5 and 10 it also tells that an open fact changed, which B doesn't.
+**Organisations.** An office is an entity of the registry, and none is hidden. `officesAsHeld` already tells any call the latest act on an office, by whom and when. So how it is read is nobody's secret, and there is nothing to ask. Only one sentence of `officesReadFor` changes: it says that it "is told to nobody".
 
-**A third option?** None is better. Telling one bare mark, "look again", breaks "naming its causes" (`cyhzyr`). Telling `flagged` only where a reader sees every statement of the event (the notice's first text) makes the answer turn on whether a hidden one exists. Pinning each reader's own reading needs a pin for each set of projects at every look, and still loses what came back.
+It answers for time as well as for the others, since only the name of a change differs. `movesSeen` of item 839 has the same answers and stays as it is.
 
-## 6. Recommendation
+## 4. What bears on whether a norm applies, who tells it, and what must be kept
 
-**Take B.** It tells everything that the canon and Bob's rulings ask, to exactly those it concerns, from memory that the record must keep anyway. A costs three more substrate contracts for one line that nobody asked for. B doesn't close the way: A is B plus the norms' owners.
-
-**Is it Bob's?** Who may be told of a move is a reading of `8vc2p7` and `e2accy`, and is technical: decide it (items 208, 243). Dropping the line about a rule that changed without upsetting the judgment changes what a member will see, and he was never asked about it: 717 and 763 (a) settle only when a judgment *falls*. That one is his. The rest needn't wait for it.
-
-> **On `e2accy`: when a rule changes but the judgment still stands, should the page say that it changed?**
-> Your rulings say when a judgment must be looked at again because its rule changed. Some changes don't go that far. A member judged that an office kept a rule; later it turns out that the rule never bound that office. The judgment still stands, since the office did keep it.
-> **(a) Show how the rule reads now, and nothing more.** The page says beside the judgment "this rule doesn't bind the office". *Cost:* a member who read it last month isn't told that this is new.
-> **(b) Also mark that it changed since somebody last looked.** *Cost:* more work in three of the parts beneath, since each must say who may be told of each change; and one more mark that asks for nothing to be done.
-> **Recommended: (a).** The fact is on the page either way, and every change that upsets a judgment is still marked and put before a member. (b) can be added later.
-
-Until he answers, build (a), and say so in the question ("Do you agree, Bob?", his go-ahead of 24 December for when he is away; from the memory notes).
-
-**What changes, and who must act.**
-
-| Package | Item | Change |
+| Change | Told by | Can it be judged later? |
 |---|---|---|
-| `substrate/time` | new, beside `CascadeReach` | who may be told of a move; a table; `setOff` keeps it |
-| `slice/determinations` | `Stirred` | loses `norm_reads_otherwise`; its comment: told by the call's own sight, never sets `withheld` |
-| | `Standing`, head rule "what is withheld" | a cause is told to whoever sees its finding or norm |
-| `edge/words` | `determinations` | one sentence goes. It must act, since the codes are checked by type |
-| `slice/success-records` | `SuccessShown.stirred` | no type changes; its `flagged` has the same faults for an event or a question (`src/successes.ts`, by reading), and asks the same two items |
-| `slice/plans`, `slice/counsel-packets` | `Standing` | nothing: the type is the same |
+| a version declared that is another of the same instrument | `norms`, `declared` | yes, by the new norm |
+| an amendment, repeal, override or incorporation, recorded or withdrawn | `norms`, with `on` (from success-records) | yes: a withdrawn row stays |
+| that a version was known in force through a day at or after the act | `norms`, `known_through` | yes, the same |
+| an adoption, imposition or benchmark, recorded or withdrawn | `norm-binding`, with `body` | yes, the same |
+| the day of an event by which any of these begins or ends | the record's feed, `date_moved` | **only if kept** |
+| the office came to be read as another | `officesReadFor`, one entry each | yes, it is open |
+| the document an adoption or imposition cites was expunged | `norm-binding`, as `withdrawn`, from `sm-22-l` | yes, but for an event (below) |
+| the same of a relation, override or known-through record; or of what a norm's period, copy or basis rests on | **nobody.** `sm-22-k` says "no reader's answer moves": true of the expunging, but the deletion before it moved them | has to be told: `withdrawn` of the fact, `expunged` of the norm |
+| a norm superseded or released, a portion held, a force of its words | `norms` | bears on nothing here |
+| a document released or limited | the record, `intake/capture` | not a change of the rule. A change that rested on it is told from then on to whoever sees it. One others rest on can't be limited (`normsResting`, `bindingResting`) |
 
-The contract stands at 89,918 bytes on `six-success-records`, near the size at which it must be cut and Bob sees the cut (528, 818). B should shorten it; A would lengthen it.
+**A document that is gone.** The record still tells to whom a deleted or expunged one was limited (`wholeRestriction`), and the passage keeps its id. `seenOrGone` of `substrate/time` judges by that today, for the calendar and the case checks. So norms and norm-binding need keep nothing for passages. What a **purge** took is seen by nobody, as in 839.
 
-**Closes:** `nn1h913mj`, whole. Not `nscep1k0p` (the mark for held cases: `dt-1`'s, with no reader), nor `n21zcw8gs`. The gap under `92rbqw` and the flag's unnamed causes (`flagged` says "something it cites has changed", where `cyhzyr` wants the cause named) are to be raised when the Matter page is drawn.
+**What must be kept, in the change's own transaction:**
+- `norms`, `norm-binding`: one column on the feed's row, for a fact that names an event: the ids of the attestations by which that event was seen. Without it the commonest case is lost: an adoption by a dated event, where the one document states both and is expunged. Then nobody sees the event any more. The row that tells of the expunging copies it from the one that told of the recording.
+- `norms`: a consumer run that tells, once, of what an expunging ends, as `tellGone` of `sm-22-l` does (`marks` of `whenExpunged`).
+- `substrate/time`: one row for each cascade's source and instant. For a day, the kinds of reader for whom it moved: which limited documents each is let in by, and which not; "everybody" in most cases. `movedSince` (`src/moved.ts`) works that out already and throws it away. For a participant, the attestation. No day and no word is kept. A cascade set off before the table was there is `withheld`; none is installed (637 (6)). `cascade` doesn't answer its instant, so time reads it from the record's feed, as `slice/question-keeping` does.
 
-**To look at again once `slice/success-records` with `dt-1` is on `main`:**
-- `NormPin` there keeps the day, the forces and the bindings: which of `then` and the event's pin does anything still need? `DeterminationSeen` and the norms' count do; `markOf` reads the event itself.
-- Whether "changed more than once" still counts a hidden day that moved and came back.
-- Neither branch changes `src/stirred.ts`, `readsAsItIs` or `substrate/time`, so B lies beside them. `sm-22-g2` leaves both files as on `main`; its `normTold` is what point 2 shows.
-- Whether the flag and the new table travel together in a copy put back (unchecked), and who sees a move once a paper is released or limited later: by who could see it then, as I propose, or by things as in 839 (2).
+## 5. How determinations goes through the changes
 
-## 7. Where this departs from the notice
+It has most of it: `MOVED` keeps each feed's positions by the thing they are about, and every look keeps a mark of how far that went (`moves.ts`). No feed is walked from the look on.
 
-- It says the order of an event's statements must be exported (`datedInOrder`). It needn't be: `substrate/time` already works out for whom a day moved.
-- It says `dt-1` meets the same question. It doesn't: its mark is the whole record's and is shown to nobody.
-- Two leaks of the same kind that it doesn't name, by reading: `finding_reopened` sets `withheld` where only something hidden moved under a question; and `flagged` tells Bo of an act on evidence of a question that Bo may not see, against item 839.
+1. **From the mark of the last look.** The newest entry of each feed is read once for the whole list. Where a determination's mark is as new, and nothing is left over for it (6), it asks nothing more. That is the usual case, and cheaper than `main`, which reads every norm anew each time.
+2. **By what was pinned.** Else it looks up, in `MOVED` alone, what the look pinned: the norm and its portion, what overrides it, each norm that leads to it, each law and event. Whatever joined or left that chain since is itself a change on one of these. No owner is asked. A version declared since has to be looked for besides.
+3. **By the call's own sight.** Only on a hit is the chain read, with the call's context: `forceOf`, `ownOf` and `boundBy` take one (they use the whole record's today). A law reached by an incorporation that Bo doesn't see is thus never spoken of to him, though he sees the law.
+4. **Nothing is filtered by what the whole record knows.** `boundThroughout` and `isIdle` leave out a change that turned nothing. Used here, a hidden adoption that bound all along would keep an open withdrawal from Bo: the notice's 5. They stay for `standing` alone.
+5. **The owner is asked once for each feed,** with all the positions of the determination, and `changed` is set by norm.
+6. **What a look leaves.** At a look, the changes that bear by the whole record's sight and that the member could not be told of are kept by name (feed, thing, position). They stay told to whoever may hear them, until one of these looks. The same goes for the flag's events, by name, as in `slice/project-journal`; the flag is cleared once none is left. One that nobody can hear of (asked again with the whole record's context) holds nothing back.
+
+**Cost, by reading, not measured.** Nothing new: 5 small reads for a list. Something new, elsewhere: some 5 to 15 look-ups by key for each determination. A hit: for each norm that was hit the reads that `standing` makes today, then one question. A list holds up to 200. The 2.7 s of the tried mend came of walking all events' moves; that can't recur.
+
+**A look older than what the owners kept.** There is none for norms and norm-binding: their feeds and rows are never cut. In a copy put back a mark counts by its instant, as now. For time, see above.
+
+**`DeterminationSeen`** has to hold the positions of these changes. Else a look could settle one that came after the page was read. So Bo's look may be refused once with "read it again" for a hidden change, as today (`343836`).
+
+## 6. The cases
+
+| Case | Told |
+|---|---|
+| An open statement moves the day | all, `event_moved` |
+| The governing hidden paper gives way; Bo reads the 3rd throughout | Ann; Bo nothing |
+| The day moved and came back before a look | those for whom it moved. The norms fell as well, so all who see the norm read "undetermined", with that cause |
+| "Complied"; the open adoption is withdrawn: Bob's example | all, `changed` beside the norm |
+| A hidden adoption is recorded, or withdrawn | Ann; Bo nothing, and `withheld` as before |
+| An open adoption withdrawn, then or long before a hidden one recorded | all, for good, until a look |
+| An open law changes that leads to the norm by a hidden incorporation | Ann; Bo nothing |
+| Bo looks after a hidden and an open change | the open one is settled for all; the hidden one stays told to Ann |
+| The document an adoption cites is expunged | whoever saw it, once the owner's consumer ran, some time after the deletion |
+| That document is purged | nobody. The norm reads so, unmarked |
+| The hidden paper is released later | the old change is told then, to all, where no look settled it |
+| The office is read as another, and back | all who see the office |
+| A second known-through record beside a first; an override of a rule long over | told, though it turned nothing. The mark says "something changed", no more |
+| Two rules, one changed | the mark stands beside that one alone |
+| A member who joins DUES later, or looks first later | by what they may see at the reading, against the last recorded look |
+
+**The notice's ten.** 1, 2: Bo's day never moved, so `withheld`. 3: Bo doesn't see the adoption. 4: the assistant sees the norm, so it is told the cause. 5: the withdrawal is open and nothing hidden filters it; it stays told. 6: Bo read the 5th by open testimony and then the 3rd, so told; the adoption too. 7: each participant's correction has its own row, no event is walked, and old pins aren't read for this. 8, 9: Bo's own day before and after decides, whatever governed. 10: the open withdrawal is told by itself. By reasoning; none was run.
+
+## 7. The bytes (limit 100,000)
+
+| Contract | Before, with every open branch joined | Gains | After |
+|---|---|---|---|
+| `substrate/time` | 90,209 | 1,986 | 92,195 |
+| `substrate/norm-binding` | 41,171 (`sm-22-l`) | 412 | 41,583 |
+| `substrate/organisations` | 97,373 (`sm-22-j` with success-records) | 80 | 97,453 |
+| `slice/determinations` | 89,918; 90,866 with `sm-22-v` | 758 | 90,676; some 91,600 with `-v`, joined by hand, since both rewrite `Stirred` and `NormShown` |
+| `substrate/norms` | 98,396 (`sm-22-k` with success-records) | 546 | 98,942: fits |
+| the same with `keptTexts` of `sm-22-s` and `-v` | **100,346: over the limit before this unit** | 546 | 100,892: doesn't fit |
+
+**Norms, made to fit with no word lost.** Its head imports 44 names one by one from five files, each as `x as xImpl`. `intake/text` and others write `import * as reads from "./src/reading.ts"` and `= reads.x`. Doing so in norms saves 1,412: **99,480**, 520 under the limit. Nothing that anybody reads as a promise changes. If more is wanted, eight comments can be told shorter, by 442 in all, to 99,038: `NamedDetail` (171), `startNorms` (74), `DetailValidators` (61), `normsChangedAfter` (53), `keptTexts` (46), `NormHeld` (23), `takeUpInNorms` (12), `normDocuments` (2). I wrote these out; whoever builds should hold them against the old text. No cut has to go to Bob now. But norms has no room for the unit after this one.
+
+`sm-22-s` or `-v` meets the limit first, if they join after `sm-22-k` and success-records. Whichever comes last should make the change of the imports.
+
+## 8. Order, and one unit or two
+
+**Two.**
+
+| Unit | Packages | Waits for |
+|---|---|---|
+| 1 | `substrate/time`: the type, its item, its table | nothing: no open branch changes its contract. Can begin now |
+| 2 | `norms`, `norm-binding`, `organisations` (one sentence), `slice/determinations`, `slice/success-records` (its `flagged` asks the same two items); apart: `edge/words` | unit 1; success-records with `dt-1` (`on`, `body`, `moves.ts`, `forces.ts`); `sm-22-k` (norms' consumer); `sm-22-l` (norm-binding's, stands on success-records); `sm-22-g2` and `sm-22-v`, whose text of `Stirred` this one takes the place of; `sm-22-j` for the sentence alone |
+
+As one unit it would be six packages. In the first unit the item has no user until the second. `slice/question-reading` becomes a dependency of determinations; success-records has it already. `app/plane` needs nothing: norms' consumer is registered by K already.
+
+`edge/words`: `norm_reads_otherwise` becomes "Something about whether a rule it names applies changed." for `stirred`, which stands for the whole; beside the norm the page says "Something about whether this rule applies changed."
+
+**Closes** `nn1h913mj` whole and `njyba7fef`. Not `nscep1k0p` nor `n21zcw8gs`. To raise when the Matter page is drawn: a flag older than 30 days (`92rbqw`), and that `flagged` doesn't name the thing.
+
+## 9. To be decided
+
+1. **Beside the norm.** `fgqh1e` wants the mark beside the norm; the code among `stirred` alone can't say which. Hence `NormShown.changed`, with the code kept.
+2. **Whose look settles.** Item 891, reading (3), says the mark stands "until somebody looks again, whoever that is". Arch's later decision says a look settles only what that member was shown. I followed Arch. The reading in 891 has to be changed with it, and `fgqh1e`'s "until somebody looks again" read as somebody who was shown it.
+3. **Organisations' item** is not needed, against what was assumed.
+4. **Norms tells of an expunging,** against `sm-22-k`'s note that nobody is told. It bears on whether a determination fell, too: an override that went so counts as one change more, as an adoption does since `sm-22-l`.
+
+All four look technical, or a reading of what Bob said. None seems to need a new question to him; the second changes a reading that he was shown.

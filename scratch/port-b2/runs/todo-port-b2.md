@@ -9,3 +9,9 @@
 - 17:06 Arch: build cache = PR 894 (on its way); n9451g4j7 is mended on sm-22-j, nothing to do; last kept texts: small-kept.json, claude/sm-b2-kept, starts once V (claude/sm-22-v) is on main.
 - nn1h913mj: design page sent to Arch 17:15 (p19/nn1h913mj-design.md), option B. Waits for its answer and success-records with dt-1.
 - Arch 17:11: B yes; question on e2accy raised in the viewer; same unit: a look settles only what was shown (as slice/project-journal), both leaks of section 7, slice/success-records src/successes.ts; page goes to docs/engineering/slices/port/owed/ with the unit; name each reading in the PR. Build after success-records with dt-1; if Bob hasn't answered, option 1. If he answers otherwise on 'complied but not binding', e2accy needs a fold by Arch. Script: small-y.json, claude/sm-b2-y; question q6xzbczsy.
+- 17:22 Bob answered q6xzbczsy: option 2 (mark the change too). A worker brings the design up to date (p19/nn1h913mj-design.md, p19/design/differs.md): send Arch differs.md. small-y.json must be rewritten after that; waits for K, success-records.
+- 17:28 Arch: nep78n9wa (FOIA), ahead of small-n: small-foia, claude/sm-b2-foia on claude/sm-b2-p, started 17:32. 899 = F, 900 = P landing.
+- 900 (P): auto-merge OFF; a worker simplifies the rule ('mob' beside round digits is found); then: read diff, push, PATCH body.md (p19/small-p/flb2-p/body.md), auto-merge, merged.sh 900 nwjgwyrq1,nbcp6gg6e. 899 (F) on its way, merged.sh runs, closes n3nxbtj6b; then tell Arch, mention nrsw9aafg.
+- small-n (ntwvbw1v6) started 17:40
+- 899 merged. 900: Arch agrees that "mob." always counts.
+- LAST on the list (Arch 17:29): nrsw9aafg (slice/projects): amounts and connections by feeds that exist; events' days and relations: only if the contract promises the same day, else the notice says so and closes for them. No script yet; model it on mk-f.py.
