@@ -1,6 +1,6 @@
 # claude/six-filings: slice/filings, written whole from its contract (parts 1 to 5), and started by app/plane
-Nothing waits but the merge order: it lands after claude/w14-action-dates (merged in here at c53f7726e, with w14-action, w14-litigation-holds,
-w13-case-preparation, w13-case-checks). origin/main is merged in at a412b5b11.
+Nothing waits but the merge order: it lands after claude/w14-action-dates (merged in here at d307038fd, with w14-action, w14-litigation-holds,
+w13-case-preparation, w13-case-checks). origin/main is merged in at abfbb7ef9.
 
 DONE
 1. The spine: 21 tables, two types of bundle, sight (Eyes), one spelling, positions, expunging, the feed, the rebuild; words of an
@@ -18,11 +18,14 @@ DONE
      start, and after recordSentFor. The checker should read these two, since a stale read would be a fault.
    - The tests' stand-ins for slice/network and slice/standing-acts are gone: they run over the real ones (tools/world-drafts gives
      public-read and the network), and tools/workers-test is as main has it. test/workers/family.ts starts the real case-preparation.
-   - Two cases of test/texts ran past the platform's 30 seconds for one storage operation on this loaded machine; the acts of
+   - One case of test/texts (what refuses an approval) failed twice on this loaded machine, past the platform's 30 seconds for one
+     storage operation. I took a CPU profile of that run, twice, to find why (kept nowhere in the repository); hence `State.once`. The acts of
      test/workers/saying.ts are parted now by a timer of 0, as tools/workers-test's README says.
+   - tests' world of slice/projects: one line, since main (887) and claude/w13-case-preparation met in what slice/network is started with.
 edge/words: 13 acts, the item, two facts, language_unread; four existing sentences mended that said otherwise than the canon.
 
-CHECKS: @@CHECKS@@
+CHECKS: `pnpm check packages/slice/filings packages/app/plane packages/edge/words packages/slice/restore` passes whole at 033221721 (190 tasks);
+what came after is documents.
 Biome ended by itself on the changed folders. The key lists agree with the canon.
 
 CONTRACT CHANGES: `FilingsStart` takes `analysis` and `obligations` (user app/plane: done here). `PointedOut.by` of a proposal has
