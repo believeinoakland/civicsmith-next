@@ -1,3 +1,13 @@
+# Newest (26 December, 08:00 UTC, the lander's first pass). What follows below is older.
+WAITS TO LAND: claude/w12-project-stances is not on main and has no pull request open. No code changed; HEAD is still 5842abd9d, pushed.
+- 5842abd9d was read against the contract: nothing found.
+- Main (f47c44fc8) merges without a conflict, tried without writing.
+- pr.md is up to date but for the lines marked "LANDER:". Resolve or remove each.
+- Also in the way, by files: pull request 850 (claude/w10-docket-family) changes app/plane compose.ts, own.ts, package.json and tsconfig.json, nine files of edge/words, slice/question-keeping/contract.ts, slice/question-reading/CLAUDE.md. If it is still open then, wait for it; else merge it in with main.
+- `canon package-keys --check` names packages/slice/question-reading (came with the branches beneath). Look again after the merge; write it if it is still named.
+- n2j59wvms (bringStances brings questions set aside) belongs to slice/project-stances' unit.
+- After main: `pnpm install`, `pnpm check packages/edge/words packages/app/plane`, key lists, `canon merged --dry-run`, `canon notices --below`.
+
 # Newest (26 December, after the second blind check). For whoever lands it. What follows below is older.
 - The second blind check's four findings (V1 to V4) are mended in the commit after 146c19e0c: a look keeps what each event was of (`Settled` in src/acts.ts), `lookSeen` in src/flags.ts judges it, `clearSpent` clears the flag on a report whose question was purged, two comments. Two new cases in test/workers/flags.cases.ts.
 - Contract: comments of `journalWords` and `ProjectJournalConsumer`. The rest below on landing still holds; `pnpm check packages/slice/project-journal` was run whole on that commit.

@@ -1,26 +1,32 @@
-# left.md: claude/six-escalation, after writer 2 of 3 (part 2, the stages: whole)
+# left.md: claude/six-escalation, after writer 3 of 3 (every part written; one join waits)
 
-**Branch:** ab85650a9, pushed. Holds origin/main (848) and w14-action-keeping at 2779d651d. The dates were not merged: at 06:52 UTC claude/w14-action-dates was unfinished, with conflict markers committed in app/plane/src/own.ts and edge/words/test/unmet-types.ts (take care when you merge it; it moved since, 3e079ed94).
-**Built** (packages/slice/escalation): read CLAUDE.md, "How it is built", first. Bound: all but part 3's six.
-- src/attached.ts `attachedTo` (actions seen, with letters and dates), `waitingOf`, `unansweredBy`; src/edges.ts `CONDITIONS`, `edgesOf`; src/attaching.ts; src/offices.ts; src/judging.ts; src/stages.ts `stagesOf`; src/days.ts; src/breach.ts. `Seen` has `shown`, its line as the call sees it; `Stands` has `enteredAs`, the place of the act that entered the stage.
+**Branch:** f9121bbee, pushed. Merged in: origin/main at 848 (part 1), claude/w14-action-keeping 2779d651d, claude/w14-action 087cb55e3, claude/w14-action-dates 41a9f7828, claude/w14-litigation-holds 5b7ea5d33 (with a piece of claude/w10-docket-family). Not the main of today (855).
+**The package is whole:** nothing declared; the stand-in for `courseOf` is gone; every case runs over the real packages of actions (test/workers/family.ts starts them).
 
-**Part 3** (still declared: ESCALATION_ITEMS, readEscalation, escalationsOf, escalationActs, escalationTimeline, escalationsExpungedUnderHold):
-- readEscalation is `escalationSeen` then `whole`. escalationsOf: `breachSeen`, `escalationRows`, `seenIn`, `listed`.
-- Items: an open escalation's `edges` where `proposed`; the facts asked are those of `by` that no `declined[].of` names; none for `political_accountability` from `legal_tools`. `edgesOf` gives `facts` with the action of each, for "in that one too" (its project by `actionOf`). A day for each fact is `Fact.day` inside edges.ts: put it into `EdgeRead` where you need it for one fact alone. `whoseIs` gives the first two an item goes to. Register the producer in src/start.ts; the tests' world binds `own.items([])` today.
-- What is public and on the timeline: `EFFECTS`; attached: `mayGoOut`, same project. Feed: ACT joined with EXPUNGED where `hold <> 'none'`, position = ACT.n, which is never given twice.
-- `edge/words`: facts `state`, `stage`, `lacks` (each a code of this package), `field` (value `reason`, `purpose`, `responses`), `size`, `bound`, `consequences` (code of slice/determinations).
+**Left: the start in app/plane.** It takes `dates`, and slice/action-dates isn't started there yet: it takes slice/litigation-holds, whose start takes slice/case-preparation (claude/w13-case-preparation) and slice/case-checks. Once claude/w14-action-dates brings its own start:
+1. src/compose.ts, right after the start of slice/action-dates:
+   ```ts
+   const escalations = kept(
+     startEscalation({
+       ...holds(ESCALATION_PACKAGE),
+       ...common,
+       record: recordOf(ESCALATION_PACKAGE, ESCALATION_TYPES),
+       items: itemsOf(ESCALATION_PACKAGE, ESCALATION_ITEMS),
+       stances, actions, dates, organisations, entities, time,
+       determinations: determining,
+       profiles: jurisdiction,
+     }),
+   );
+   ```
+   See that `common` gives contribute, joined, owners, counselMatter, demandKinds, jurisdiction, whole, clock and randomness.
+2. `for (const register of escalationReaders(escalations, { dates, time })) kept(register());` (src/escalating.ts) with the other slots, before anything reads; and `escalations` in what `holdFeeds` is given (src/holds.ts has the feed).
+3. src/own.ts: ESCALATION_PACKAGE in PACKAGES after the dates, ESCALATION_READINGS in READINGS; no rebuild, nothing in RESTING.
+4. `pnpm check packages/app/plane` (not run: test/names.test.ts fails until this and the two beneath are started).
 
-**The stand-in for `courseOf`** of slice/action-dates: test/stand-in.ts, test/workers/stand-in/action-dates.ts, `datesOf` in test/workers/world.ts, `dated`/`restated` in test/workers/actions.ts, esbuild in devDependencies, "stand-in/*.ts" in test/workers/tsconfig.json, `import * as dates` in src/courses.ts. Once the real code is in: start slice/action-dates in world.ts, state dates by `stateClock` (and let time pass) in place of `dated`, make stages.test.ts and attaching.test.ts name their cases file alone, make courses.ts's import an ordinary one, and take the rest away.
-Until then a case that attaches an action, or has one rest on a determination and asks `beforeEscalating`, must run over the stand-in (`suiteOverStandIn("<name>")`).
-Cases still to write: OpeningFacts.actions (sent, passed, one the call can't see told by nothing; possible now over the stand-in). Part 3's: an escalation ended by a cure, read by a member who can't see the curing determination, after the end; a reader let in by a published case alone (words `source`; a letter that tells of a source is left out and `withheld`; attaching an action read so is refused by the member's place; none of a counsel matter's).
-A case costs 6 to 20 s here under load: put much in one, and `await breathe()` between acts, since the platform ends 30 s that never yield. stages.cases.ts took 160 s and attaching.cases.ts 63 s with the load at 30: divide the test files by turbo.json if the whole package passes five minutes.
-**Run and passed:** all five test files, type check of the package and its tests, biome. `pnpm check` is the last writer's.
+**Before landing:** merge main and claude/w11-reevaluation. The latter conflicts in compose.ts, own.ts (keep both sides; `signing` goes to startReevaluation) and edge/words/tsconfig.json; tools/world-stances/src/reevaluating.ts then has to give `signing` too (start slice/docket-signing as slice/reevaluation's own test world does), or every world over it stops compiling. No branch had that at 07:40 UTC: whoever lands claude/w12-project-stances meets it first. Until then the type check of slice/reevaluation's tests fails on this branch, and `pnpm check` with it: not this unit's.
+It lands after claude/w14-action-dates and claude/six-determinations.
 
-**Contract:** no item changed; four more bound. No new dependency but esbuild for the stand-in.
-**Page:** docs/engineering/slices/port/owed/six-escalation.md: Met, Owed by others, Decided (each with its tradeoff), Must act. Keep it up; "Owed by others", first line, goes with the stand-in.
-**Notices met by part 1:** ncp3tfywf ncvmgtagf nda0r8wpa ngbd0v77z nkqygqs1w nsmqwa96x n71yx1faq ne97yxsmq npaewvjgj njp6e954h n1rrf0z3y. **By part 2:** n8hfsx3v3 n962bj657 nw465shyz. For part 3: n6gg5r8h0 nc47n2mad. `canon merged --dry-run` lists slice/determinations `NormShown` as changed with this package as its user: that comes with claude/six-determinations.
-**Raised by part 2:** nrwqxkb0h, a flaw of substrate/organisations: `SeededOffice` doesn't promise how `rule.entry` is written (`counterparties/<role>/<body>`), by which src/offices.ts finds what the profile says. For whoever next changes that contract.
-**Canon:** the folds of "For the canon" are in, but for `pwvwan`, which is retired with this code (the lander or the architecture role).
-**Decisions of part 1 that part 3 needs:** acts go through `actOn`; an act's number is never given twice; a decline to escalate belongs to the determination declined. The rest is on the page.
+**Run and passed:** slice/escalation whole (25, 103 s, by `pnpm check`; since then src/outward.ts and told.cases.ts changed, and test/told.test.ts alone was run), edge/words whole (42); type checks of these and app/plane; biome on the three. slice/restore's test has nothing to change: this package rebuilds no table, as with slice/determinations.
+**For the lander:** close n8hfsx3v3 n6gg5r8h0 ne97yxsmq npaewvjgj n71yx1faq ncp3tfywf ncvmgtagf nda0r8wpa ngbd0v77z nkqygqs1w nsmqwa96x n962bj657 nc47n2mad njp6e954h nw465shyz, and n1rrf0z3y if open. `pwvwan` is retired with this code (architecture role). Must act: none.
+**Raised:** n3kma7qzs (slice/action-dates `outwardActs`: `movedAfter` can ask itself without end once a held case, a determination on its finding and an action on that stand together; must be mended before action-dates and case-preparation meet on main); nrwqxkb0h (substrate/organisations, by part 2).
 **Questions for Bob:** none.
-**To tell the coordinator:** writer 1 opened src files of slice/determinations and slice/action-keeping's test world. Writer 2 looked at a few lines of the source of substrate/calendar, substrate/organisations (the form of `rule.entry`), found/jurisdictions, action-keeping (its test world's helpers too) and of action-dates' stand-in; what is used goes by contracts, but for the form that nrwqxkb0h names.
