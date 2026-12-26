@@ -5,7 +5,7 @@ import { limitToProjects } from "@civicsmith/intake-withholding";
 import type { RunId } from "@civicsmith/kernel-ops";
 import { bindPackage, declareTable, openStore, parseStoreName, run, sql, transact } from "@civicsmith/kernel-store";
 import { markCitable } from "@civicsmith/slice-content";
-import { LOOK_DEPTH_MAX, recordLead } from "@civicsmith/slice-looks";
+import { LOOK_DEPTH_MAX, recordLead, registerKeptReader } from "@civicsmith/slice-looks";
 import { createEntity, resolve } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
@@ -289,6 +289,51 @@ export const Cases = casesObject({
       ],
     );
     assert.ok(!(await w.history(step, "cy")).some((one) => one.did === "expunged"));
+  },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  "a reference to a text kept inside the team is told to members alone, and so is that it was found later": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [paid, open] = [await w.read("A paid standard."), await w.read("The minutes.")];
+    assert.ok(registerKeptReader(w.looks, () => (document) => document === paid).ok);
+    const { step } = await asked(w);
+    const other = await w.plan("Read the minutes", { start: true });
+    const named = (document: string) =>
+      ({ kind: "reference", reference: "the side letter", document: id(document) }) as const;
+    const kept = (document: string) => ({ ...named(document), reference: null, membersOnly: true });
+    const read = async (who: "ann" | "run") =>
+      Promise.all(
+        [step, other].map(async (one) => {
+          const [first] = await w.looked(one, who);
+          const { foundLater } = await w.shown(one, who);
+          return [first?.subject, first?.logged?.subject, first?.later?.subject, foundLater !== null];
+        }),
+      );
+    await w.look(step, { subject: named(paid) });
+    await w.look(other, { subject: named(open) });
+    // Until the log has them nothing tells whether either is kept.
+    assert.deepEqual(await read("run"), [
+      [kept(paid), undefined, undefined, false],
+      [kept(open), undefined, undefined, false],
+    ]);
+    assert.deepEqual((await w.looked(step))[0]?.subject, named(paid));
+    await w.settle();
+    w.clock.advance(MINUTE);
+    const later = await w.plan("Ask at the counter", { start: true });
+    for (const document of [paid, open])
+      await w.look(later, { subject: named(document), state: "present", result: { kind: "record", id: document } });
+    await w.settle();
+    assert.deepEqual(await read("run"), [
+      [kept(paid), kept(paid), undefined, false],
+      [named(open), named(open), named(open), true],
+    ]);
+    assert.deepEqual(
+      await read("ann"),
+      [paid, open].map((document) => [named(document), named(document), named(document), true]),
+    );
   },
 
   // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays

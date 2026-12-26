@@ -24,14 +24,6 @@ It read the branch at 0f3aaf8db whole, found four faults, and all are mended: a 
 
 A document that is expunged leaves its id alone in a norm's passages, and `keptTexts` keeps it whole. Every place that a read here asks about is of the document's own reading, a table's own extent or a passage that `substrate/datasets` holds, never of the norm's, so each has one; and a note asks of the document alone.
 
-## Owed by others
-
-- `substrate/analysis` `readCalculation`, with every read that gives rows of a table it computed over: a flaw notice, raised here. What it needs is here: `membersOnly` of `tableWhole`.
-- `substrate/money` `FactStanding`: the same words of a money fact (`readFact`, `moneyOf`); a flaw notice.
-- `slice/sweeps` `sweepPassedOver`: the words of a later state are kept as the member behind the sweep was told them, and shown to the assistant; a flaw notice.
-- `slice/follow-readings` `compareVersions`, `portalEntries`, and `slice/registers` `readRow`, `searchRegisters`, `rowsBetween`: rows and links of public files, from which nothing stops a member declaring a kept standard; two flaw notices.
-- `substrate/entities` `resolutionsFor`: the notice that `fl22-s` raised (`nmsnp2n9k`).
-
 ## Must act
 
 - `intake/interpretation` `cellsIn`, `contentOf`, `statedReadings`, `openReadingProposals`, `proposeReading`, `compareCaptures`, `ChangeShown`, `documentsNaming` -> none: a member, signed in or away, and the scheduler are answered as before; `ui/document` and `edge/words` ask as a member, `slice/follow-readings` and `slice/operations` take the verdict and the kinds of change alone, and `not_a_session` has its words.

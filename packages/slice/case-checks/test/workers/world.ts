@@ -167,6 +167,7 @@ export const registersOf = starter("slice-registers", (w) => {
       fetching: fetchingOf(w),
       provenance: provenanceOf(w),
       looks: looksOf(w),
+      text: textKeepingOf(w),
       acts: {} as never,
       following: {} as never,
       position,

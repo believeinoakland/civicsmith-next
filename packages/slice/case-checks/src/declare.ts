@@ -21,6 +21,7 @@ export const CASE_CHECKS_PACKAGE: PackageDeclaration<ProjectScope> = Object.free
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze(
     [
+      "intake-gathering",
       "intake-review",
       "kernel-ops",
       "kernel-store",

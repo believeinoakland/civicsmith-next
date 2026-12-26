@@ -86,7 +86,7 @@ Everything is read under the caller's sight; nothing worked out is kept.
 ## 3. One spelling
 
 - **A breach:** the first id of its line. **A norm's portion:** the parsed path; the whole norm and a portion are two. One key function for F3, attaching and the exit.
-- **An office:** the live entity at each comparison, kept as given. **A profile's office:** `seededOffice(...).rule.entry`, never a name; one not seeded is `undetermined`.
+- **An office:** the live entity at each comparison, kept as given. **A profile's office:** `seededOffice(...).rule`, its entry and its profile both, since another place's office may have the same role and body, and never a name; one not seeded is `undetermined`.
 - *Elected* comes from the profile alone. *Oversight* comes from a line `oversees` held on the day, to the office that acted and not to its body; else the profile. A read cut short is `undetermined`, never "no line".
 - **A day:** the team's; whether a date passed is action's word. **An act's id** says its package.
 

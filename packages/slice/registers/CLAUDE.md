@@ -59,7 +59,7 @@ A mark holds by every key and set of columns that the register's rows ever had (
 
 A line of a kept file is a row only while something is said of it (`say`): the cells of a row whose removal was begun are read by nobody, though its last files still have to give way. Whoever takes cells away calls `loseTexts`, then `dropTexts` for those that stand nowhere any more.
 
-**What is kept inside the team** (`src/kept.ts`, `5cajqx`): every read that gives cells, or a file's own words, asks `keptFrom` of `intake/text` for its call, and a read added asks it too. What a search or a comparison left out is said of the files gone through, never of a row found.
+**What is kept inside the team** (`src/kept.ts`, `5cajqx`): every read that gives cells, or a file's own words, asks `keptFrom` of `intake/text` for its call, and a read added asks it too. A file is asked for by the document it came as and by those that keep its rows. What a search or a comparison left out is said of the files gone through, never of a row found.
 
 ## Dependencies
 
