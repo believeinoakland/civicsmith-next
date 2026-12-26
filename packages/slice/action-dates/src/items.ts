@@ -33,13 +33,20 @@ import { isSession, placeAfter, positionAt, type State } from "./state.ts";
 import { DEED, REMINDER } from "./tables.ts";
 import { teller } from "./teller.ts";
 import { accept, must, refuse } from "./values.ts";
+import { howWorkedOut } from "./worked-out.ts";
 
 const base = { owner: PACKAGE_NAME, machineWork: false } as const;
 // The ids are never given to another kind: what members did with items is kept under them.
-const PASSED: ItemKind<C.DatePassedCode> = must(
-  declareItemKind<C.DatePassedCode>({
+const PASSED: ItemKind<C.DatePassedCode | C.DateWorkedOutCode> = must(
+  declareItemKind<C.DatePassedCode | C.DateWorkedOutCode>({
     ...{ ...base, name: "action_date_passed", id: "action-date-1", aboutBody: true },
-    says: ["no_reply_by", "ours_not_done", "date_passed"],
+    says: [
+      ...(["no_reply_by", "ours_not_done", "date_passed"] as const),
+      ...(["counted_by_law", "counted_by_law_confirmed", "counted_by_law_unconfirmed"] as const),
+      ...(["before_event", "before_event_confirmed", "before_event_unconfirmed"] as const),
+      ...(["stated_by_law", "stated_by_report", "stated_by_contract", "own_commitment"] as const),
+      ...(["own_window", "stated_by_them"] as const),
+    ],
     class: "noticed",
     setAside: false,
   }),
@@ -123,10 +130,10 @@ const passedDates = (state: State): ItemProducerSpec => ({
       const date = clockById(state, by);
       const action = date === null || eyes.sight(date.action) !== "sees" ? null : eyes.action(date.action);
       if (date === null || action === null || !goesOn(eyes, date.action)) return null;
-      const { days, stands } = readingOf(eyes, date);
+      const { due, days, stands } = readingOf(eyes, date);
       const last = toldOf(state, date.clock);
-      // One moved later has passed again only once that is told too.
-      if (stands !== "overdue" || days === null || last?.day !== days.last) return null;
+      // One moved later has passed again only once that is told too. One moved earlier has been told already.
+      if (stands !== "overdue" || days === null || last === null || last.day < days.last) return null;
       if ((await teller(eyes, date)) !== null) return null;
       const on: ItemRef = { kind: "action", id: date.action };
       const says = { code: PASSED_AS[date.owedBy], values: { day: days.last } } as const;
@@ -134,7 +141,7 @@ const passedDates = (state: State): ItemProducerSpec => ({
       const owners = action.project === null ? null : ([{ to: "owners", project: action.project }] as const);
       return {
         kind: PASSED,
-        key: `${date.clock} ${days.last}`,
+        key: `${date.clock} ${last.day}`,
         subject: { ...on, title: action.name.words },
         instances: [named(eyes, date)],
         case: inCase(action.project),
@@ -147,7 +154,7 @@ const passedDates = (state: State): ItemProducerSpec => ({
               ? []
               : [{ kind: "document", id: date.document }]),
           ],
-          derivation: { shown: true, how: says },
+          derivation: { shown: true, how: howWorkedOut(date.basis, due) },
         },
         door: null,
         options: [

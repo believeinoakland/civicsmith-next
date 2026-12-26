@@ -1,7 +1,7 @@
 // The dates an action runs under: what is judged of one, how each stands, whose eyes see what, and a member's reminder.
 import assert from "node:assert/strict";
 import { type ActionPage, actionOf, changeWithReason } from "@civicsmith/slice-action";
-import { declareObligation } from "@civicsmith/substrate-obligations";
+import { declareObligation, withdrawObligation } from "@civicsmith/substrate-obligations";
 import { holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, id, MINE, TIPS } from "@civicsmith/world";
@@ -34,6 +34,9 @@ import {
   ZONE,
 } from "./world.ts";
 
+const localDate = (at: number, timeZone: string) => ({
+  value: new Intl.DateTimeFormat("en-CA", { timeZone, dateStyle: "short" }).format(at),
+});
 const ALL = { project: null, action: null, owedBy: null, stands: null, after: null, limit: 50 };
 
 export const Cases = casesObject({
@@ -97,6 +100,14 @@ export const Cases = casesObject({
       "day_malformed",
     );
     assert.equal(await w.refused("cy", settleClock, { ...met, clock: wide }), "clock_unknown");
+    // It is met on a day of the place it is due in, where the next one may have begun.
+    await w.pass(DAY / 4);
+    const zone = "Pacific/Kiritimati";
+    const { value } = localDate(w.clock.now(), zone);
+    assert.notEqual(value, localDate(w.clock.now(), ZONE).value);
+    const east = await stated(w, action, { basis: { basis: "window", date: { value, precision: "day", zone } } });
+    const there = await w.done("ann", settleClock, { clock: east.clock, as: { met: value }, why: null });
+    assert.equal(there.clock.stands, "met");
   },
 
   // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
@@ -118,12 +129,13 @@ export const Cases = casesObject({
     assert.ok(held !== undefined && unheld !== undefined);
     const proposed = async () => (await w.done("ann", clocksProposed, { action })).dates;
 
-    await sent(w, action, "2026-12-14");
+    const unsent = await sent(w, action, "2026-12-14");
     const [wanting] = await proposed();
     assert.deepEqual(
       [wanting?.states.says, (wanting?.due as never as { why: object }).why],
       ["answer to a records application", { code: "event_unresolved", fills: { event: "received" } }],
     );
+    await takenBack(w, unsent.entry);
     const { entry } = await sent(w, action, "2026-12-14", { receipt: receivedOn("2026-12-15") });
     const [rule] = await proposed();
     assert.ok(rule !== undefined && rule.proposed !== wanting?.proposed && "due" in rule.due);
@@ -159,6 +171,36 @@ export const Cases = casesObject({
     assert.equal((await w.done("ann", stateClock, state_(held))).clock.lawSets, true);
   },
 
+  // canon:qd7rb1 — Computed dates are derived, never stored, and no deadline is invented
+  // canon:6yqh7m — Receipt is recorded as a fact where the law counts from it
+  "a rule counts from the letter it is about, and from no other": async (state, env) => {
+    const w = world(state, env, { jurisdiction: "oakland-alameda" });
+    // Requests go under the federal law here too, which alone has an appeal with a time of its own.
+    const place = w.jurisdiction() as { view: { readonly action_kinds?: unknown } };
+    const kinds = (
+      place.view.action_kinds as readonly { readonly kind: string; readonly laws?: readonly string[] }[]
+    ).map((one) => (one.kind === "records_request" ? { ...one, laws: ["Freedom of Information Act"] } : one));
+    place.view = { ...place.view, action_kinds: kinds };
+    const office = await entity(w, "office", "Harbour Master", "ann");
+    const counted = async (action: string) =>
+      (await w.done("ann", clocksProposed, { action })).dates.flatMap(({ states, due }) => {
+        const { rule, anchor } = states.basis as { rule: string; anchor: { at: unknown } | null };
+        return "due" in due ? [[rule, anchor?.at]] : [];
+      });
+    const action = await opened(w, office);
+    const [first, second] = [day("2026-11-02"), day("2026-12-01")];
+    await sent(w, action, first.value, { stage: "request", receipt: receivedOn(first.value) });
+    const answers = ["records_response", "immediate_disclosure", "foia_response"].map((rule) => [rule, first]);
+    assert.deepEqual(await counted(action), answers);
+    const asksAgain = { stage: "reconsideration", receipt: receivedOn(second.value) } as const;
+    await sent(w, action, second.value, asksAgain);
+    assert.deepEqual(await counted(action), [...answers, ["foia_appeal_response", second]]);
+    // What counts from an act of the body's is on no letter, whenever that was received.
+    const demand = await opened(w, office, { kind: "brown_act_demand" });
+    await sent(w, demand, second.value, { receipt: receivedOn(second.value) });
+    assert.deepEqual(await counted(demand), [["brown_act_cure", second]]);
+  },
+
   // canon:xenz0n — One date gives one reminder
   // canon:8ynaf1 — A deadline in a jurisdiction's profile is a generic obligation, and a records request's clock is one occurrence of the addressed office's obligation
   "an adopted duty tells of its date to whoever may see the duty": async (state, env) => {
@@ -191,6 +233,9 @@ export const Cases = casesObject({
       (await w.done(who, clocks, { ...ALL, action })).items.map((one) => one.toldBy?.obligation ?? null);
     assert.deepEqual(await told("ann"), [duty.obligation, null]);
     assert.deepEqual(await told("dee"), [null, null]);
+    // One withdrawn tells nobody, so the date is told here again.
+    await w.done("ann", withdrawObligation, { obligation: duty.obligation, reason: "It was adopted by mistake." });
+    assert.deepEqual(await told("ann"), [null, null]);
   },
 
   // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four

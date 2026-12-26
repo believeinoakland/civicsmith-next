@@ -189,7 +189,7 @@ export const PARSE = {
       follows: orNull(holding({ action: text, entry: orNull(text) })),
       forStep: orNull(text),
     }),
-    countedFrom: orNull(either(holding({ at: isWhen }), holding({ event: text }))),
+    countedFrom: orNull(either(holding({ starts: text, at: isWhen }), holding({ starts: text, event: text }))),
   }),
   askAboutAction: parser<ArgsOf<typeof C.askAboutAction>>({ action: text, about: oneOf(...ABOUT) }),
   proposeForAction: (input: unknown): Outcome<Proposed<C.ActionProposal>, "arguments_malformed"> => {

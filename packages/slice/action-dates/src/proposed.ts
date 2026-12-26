@@ -16,6 +16,11 @@ type Start = { readonly at: When } | { readonly event: EventId };
 type RuleBasis = Extract<C.ClockBasis, { readonly rule: string }>;
 type Proposed = C.ClockProposed["states"]["basis"];
 
+const listOf = (view: Readonly<Record<string, unknown>>, name: string): readonly Readonly<Record<string, unknown>>[] =>
+  Array.isArray(view[name]) ? view[name].filter(isObject) : [];
+/** What a rule of a profile says of itself, as far as it is asked here. */
+type Rule = Readonly<Record<string, unknown>>;
+
 /** Which of a letter's moments starts a rule's time, by the profile's word for it. A start that isn't one of these is on
  *  no letter, and the member names it. */
 // canon:6yqh7m — Receipt is recorded as a fact where the law counts from it
@@ -24,15 +29,36 @@ const STARTS: Readonly<Record<string, (sent: EntryShown) => AsJson<When> | null>
   served: (sent) => (sent.receipt?.how === "served" ? sent.receipt.at : null),
   filed: (sent) => sent.at,
 };
-/** The start that an action's letters hold: that of the first one sent, of those that stand, which has it. */
-export const startIn =
-  (entries: readonly EntryShown[]) =>
-  (starts: string): Start | null => {
-    for (const one of entries) {
-      const at = one.is === "sent" && one.stands ? (STARTS[starts]?.(one) ?? null) : null;
-      if (at !== null) return { at: at as When };
-    }
-    return null;
+/** What the team asked by an action, as its duty to answer starts by it (`requestsSent` of `slice/action-keeping`): the
+ *  first thing sent that stands, and each that is a request; and what asks for an earlier answer to be looked at again,
+ *  which is an appeal where a law has one. */
+const isAsking = (one: EntryShown, at: number): boolean =>
+  (at === 0 || one.stage === "request") && one.stage !== "reconsideration";
+const isAppeal = (one: EntryShown): boolean => one.stage === "reconsideration";
+/** Which of the letters sent a rule of a kind of action is about, or `null` where that can't be told, or it is about no
+ *  letter of the team's: what the team owes counts from what came to it. Of the rules on records requests a law names the
+ *  one on the first answer, and cites the one on the decision of an appeal as it cites that stage. */
+// canon:qd7rb1 — Computed dates are derived, never stored, and no deadline is invented
+function lettersOf(view: Rule, rule: Rule, isRecords: boolean): typeof isAsking | null {
+  if (!isRecords) return rule.owed_by === "body" ? isAsking : null;
+  const laws = listOf(view, "records_laws");
+  if (laws.some((law) => law.response === rule.rule)) return isAsking;
+  const decides = laws
+    .flatMap((law) => listOf(law, "stages"))
+    .some(({ stage, citation }) => stage === "appeal_decision" && citation === rule.citation);
+  return decides ? isAppeal : null;
+}
+/** Answers the starts of a rule's time, each `null` that nobody recorded. */
+export type StartsOf = (view: Rule, rule: Rule) => readonly (Start | null)[];
+/** The starts that an action's letters hold: of each that a rule is about and that stands. */
+export const startsIn =
+  (entries: readonly EntryShown[], isRecords: boolean): StartsOf =>
+  (view, rule) => {
+    const at = STARTS[String(rule.starts)];
+    const about = at === undefined ? null : lettersOf(view, rule, isRecords);
+    const sent = about === null ? [] : entries.filter((one) => one.is === "sent" && one.stands).filter(about);
+    const starts = sent.map((one) => at?.(one) ?? null).map((when) => (when === null ? null : { at: when as When }));
+    return starts.length === 0 ? [null] : starts;
   };
 
 /** A date of a rule, office and start, named by nothing else, so that the same one is proposed under one name. */
@@ -40,39 +66,38 @@ const nameOf = ({ rule, office, anchor }: Pick<RuleBasis, "rule" | "office"> & {
   `rule.${sha256(canonicalJson(asJson({ rule, office, anchor })))}`;
 
 const OWED: Readonly<Record<string, C.OwedBy>> = { body: "them", group: "us" };
-/** Each date that the active profiles' rules give for a kind of action to an addressee, counted from the start that
- *  `from` answers for the profile's word, undetermined where it answers none. */
+/** Each date that the active profiles' rules give for a kind of action to an addressee, counted from each start that
+ *  `from` answers for the rule, undetermined where that is `null`; two that are one in all are one. */
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
 // canon:8mwfn6 — State a deadline with its legal basis
 export function ruleDates(
   eyes: Eyes,
   kind: string,
   to: Pick<Extract<Addressee, { readonly is: "office" }>, "is" | "office"> | { readonly is: string },
-  from: (starts: string) => Start | null,
+  from: StartsOf,
 ): readonly C.ClockProposed[] {
   const { view } = eyes.state.given.profiles();
-  const rules: readonly unknown[] = Array.isArray(view.deadlines) ? view.deadlines : [];
   const venue = kindNow(eyes.state.given.actions, kind)?.venue ?? null;
-  return rules.flatMap((one) => {
-    if (!isObject(one) || one.applies_to !== kind) return [];
+  const dates = listOf(view, "deadlines").flatMap((one) => {
+    if (one.applies_to !== kind) return [];
     const [rule, starts] = [String(one.rule), String(one.starts)];
     const owedBy = OWED[String(one.owed_by)] ?? "undetermined";
     // What the team owes is counted where it files, by that venue's hours; what a body owes, by its own calendar.
     const office = owedBy === "us" && venue !== null ? { venue: kind } : "office" in to ? to.office : null;
-    const start = from(starts);
-    const basis = { basis: "rule", rule, anchor: start, office } as Omit<RuleBasis, "anchor"> & {
-      anchor: Start | null;
-    };
-    const due: DueDate = start === null ? startWanted(starts) : dueOf(eyes.state, eyes.ctx, basis as RuleBasis);
     const says = typeof one.label === "string" ? one.label : rule.replaceAll("_", " ");
-    return [
-      {
+    return from(view, one).map((start) => {
+      const basis = { basis: "rule", rule, anchor: start, office } as Omit<RuleBasis, "anchor"> & {
+        anchor: Start | null;
+      };
+      const due: DueDate = start === null ? startWanted(starts) : dueOf(eyes.state, eyes.ctx, basis as RuleBasis);
+      return {
         proposed: nameOf(basis),
         states: { says, basis: basis as Proposed, owedBy },
         due: due as AsJson<DueDate>,
-      },
-    ];
+      };
+    });
   });
+  return [...new Map(dates.map((one) => [one.proposed, one])).values()];
 }
 
 /** Whether a member stated a rule's date already, whatever became of it, but for one whose letter was taken back. */
@@ -87,7 +112,8 @@ export function datesProposed(eyes: Eyes, id: string): readonly C.ClockProposed[
   const action = eyes.action(id);
   if (action === null) return null;
   const dates = clocksOf(eyes.state, id);
-  return ruleDates(eyes, action.kind, action.to, startIn(eyes.entries(id))).filter(
+  const isRecords = kindNow(eyes.state.given.actions, action.kind)?.own === "records_request";
+  return ruleDates(eyes, action.kind, action.to, startsIn(eyes.entries(id), isRecords)).filter(
     (one) => !isStated(eyes, dates, one),
   );
 }

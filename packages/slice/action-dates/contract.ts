@@ -293,9 +293,11 @@ export type ActionDatesStart = {
 };
 
 /** What this package registers with the scheduler: `action-dates`. It notes once that a pending date passed, waking
- *  at the earliest that will, and decides nothing: whether a date is overdue is worked out at each read. It takes a
- *  bounded batch a firing, writes what it found before it moves its position, doubles nothing on a second run, and
- *  wants no wake with nothing to do. It makes no request to an outside host and asks no AI. */
+ *  at the earliest that will; and it looks again, once a day at most and ever more seldom once nothing is to be told,
+ *  while what an open date is counted by may move it with nobody told. It notes too what a case's record of actions
+ *  takes from the profile, once that has changed. It decides nothing: whether a date is overdue is worked out at each
+ *  read. It takes a bounded batch a firing, writes what it found before it moves its position, doubles nothing on a
+ *  second run, and wants no wake with nothing to do. It makes no request to an outside host and asks no AI. */
 // canon:89dx9s — The machine's own writes are three mechanical marks that decide nothing
 // canon:m9b3rh — An overdue date notifies once, a nearing date changes display only, and nothing repeats unless asked
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -537,8 +539,10 @@ export type ClockProposed = {
 };
 
 /** Takes an action, and answers the dates the active profiles' rules give for its kind that nobody has stated or
- *  waived, counted from what its correspondence holds. One whose start is not recorded is undetermined, and says which
- *  start it wants. It needs no AI and writes nothing. */
+ *  waived, counted from what its correspondence holds: of each request the team sent, or, where the rule is on the
+ *  decision of an appeal, of each that asked to have an answer reconsidered. One whose start is not recorded is
+ *  undetermined, and says which start it wants; so is one that counts from what no letter of the team's tells, as what
+ *  was served on the team, or of which can't be told what it is about. It needs no AI and writes nothing. */
 // canon:x7ct7b — A clock entry computed from a profile is a proposal kept apart, and a member states every entry
 // canon:8ynaf1 — A deadline in a jurisdiction's profile is a generic obligation, and a records request's clock is one occurrence of the addressed office's obligation
 // canon:8mwfn6 — State a deadline with its legal basis
@@ -757,18 +761,22 @@ export const courseOf: (
 
 // ---- before starting one ----
 
-/** Takes what an action states, and the day or the event the law's time counts from, or `null` where the member
- *  names none, and answers what starting it would do, before anything is written, as `judgeStated` of `slice/action`
- *  judges it: every code it would be refused with, not the first alone; its kind; each date a profile's rule would
- *  propose, counted from there, which for a claim of a breach with no determination shows how long the law leaves,
- *  beside the quick way to one; how each thing it rests on stands; what everything prepared from it would disclose;
- *  and the open actions with the same office. */
+/** Takes what an action states, and a day or an event with what it is the start of (`starts`), by the profile's word
+ *  for what a rule counts from, as the `due` of a date that wants one names it, or `null` where the member names none;
+ *  and answers what starting it would do, before anything is written, as `judgeStated` of `slice/action` judges it:
+ *  every code it would be refused with, not the first alone; its kind; each date a profile's rule would propose,
+ *  counted from there where the rule counts from that start and else undetermined, which for a claim of a breach with
+ *  no determination shows how long the law leaves, beside the quick way to one; how each thing it rests on stands;
+ *  what everything prepared from it would disclose; and the open actions with the same office. */
 // canon:c1m51v — Where the law's window is short, the refusal shows the window and a quick route to a determination
 // canon:tz8j21 — Bias is factored out of the action options, and a hunch is never shown as an option's support
 export const beforeStarting: Op<
   {
     readonly states: ActionAsked;
-    readonly countedFrom: { readonly at: When } | { readonly event: string } | null;
+    readonly countedFrom:
+      | { readonly starts: string; readonly at: When }
+      | { readonly starts: string; readonly event: string }
+      | null;
   },
   {
     readonly refusedFor: readonly StatedRefused[];
@@ -958,6 +966,27 @@ export const datesExpungedUnderHold: (
  *  fallen on. */
 export type DatePassedCode = "no_reply_by" | "ours_not_done" | "date_passed";
 
+/** How the item of a date that passed says the date was worked out, by its basis. Counted by a rule of the law, with
+ *  `from`, the day or days it was counted from, and `citation`, the rule's; or before an event, with `from`, the day of
+ *  that: each where business days were counted says whether a member confirmed the calendar. Else as somebody stated it:
+ *  the law itself, a report, a contract, the body's own commitment, the team's own window, or the other side. These
+ *  come with no value. */
+// canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
+// canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
+export type DateWorkedOutCode =
+  | "counted_by_law"
+  | "counted_by_law_confirmed"
+  | "counted_by_law_unconfirmed"
+  | "before_event"
+  | "before_event_confirmed"
+  | "before_event_unconfirmed"
+  | "stated_by_law"
+  | "stated_by_report"
+  | "stated_by_contract"
+  | "own_commitment"
+  | "own_window"
+  | "stated_by_them";
+
 /** What an item about a reminder says: that it is the one the member asked for. It comes with no value. */
 export type ActionReminderCode = "reminder";
 
@@ -989,7 +1018,7 @@ export type MemberLeftCode = "dates_of_one_who_left";
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
 // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
 export const ACTION_DATES_ITEMS: readonly [
-  ItemKind<DatePassedCode>,
+  ItemKind<DatePassedCode | DateWorkedOutCode>,
   ItemKind<ActionReminderCode>,
   ItemKind<MemberLeftCode>,
 ] = ACTION_DATES_ITEMSImpl;
@@ -1012,8 +1041,10 @@ export const recordSentFor: (
 /** Takes the handle, an open transaction, an action, a day, a member and the day they asked to be reminded of what falls
  *  due then, and keeps that reminder on the action's entry due that day, not yet settled, the first stated where several
  *  are, as `remindMe` would; and returns the entry. A reminder they have there, or answered there with none, stands
- *  instead, and the entry is returned all the same. It returns `null`, and keeps nothing, where no such entry stands or
- *  that member may not see the action. It is for `slice/plans`, which then drops its own. */
+ *  instead, and the entry is returned all the same. It returns `null`, and keeps nothing, where no such entry stands, or
+ *  the member has not joined the action's project, or, of an action of none, is not active: of anybody else nothing
+ *  tells whether they may see it, and the reminder stays where it was asked for. It is for `slice/plans`, which drops
+ *  its own once an entry is returned. */
 // canon:xenz0n — One date gives one reminder
 // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
 export const takeReminder: (

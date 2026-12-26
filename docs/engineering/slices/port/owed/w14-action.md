@@ -11,7 +11,6 @@
 
 ## Owed by others
 
-- `substrate/calendar`, contract: nothing answers at once which stages a flow has; `readProgression` is an op, which has to be waited for. `changeAction` reads it before its transaction. `changeIn`, which waits for nothing and judges all that the op would, can't judge a change of `seeks`. *Recommended:* an item `progressionOf(calendar, key)` that answers the current definition at once, or refuses `progression_unknown`; both acts then ask it in the transaction.
 - `found/jurisdictions`: a profile ties a kind of action to an office by the name of the kind's venue alone, so `actionKinds` puts a kind first for an office of that name. *Recommended:* the role in the kind's entry. Until then only the order suffers.
 
 ## Contract changed

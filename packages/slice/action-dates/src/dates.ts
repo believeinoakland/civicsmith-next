@@ -4,7 +4,7 @@ import { arm } from "@civicsmith/kernel-scheduler";
 import { ACTION_TEXT_MAX, sightOf } from "@civicsmith/slice-action";
 import { gate } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
-import { isDay } from "./days.ts";
+import { dayIn, isDay } from "./days.ts";
 import { PAGE_MAX } from "./declare.ts";
 import { Eyes } from "./eyes.ts";
 import { clockById, clocksOf, datedActions, type HeldClock } from "./held.ts";
@@ -57,7 +57,10 @@ export async function settleClockRun(state: State, ctx: CallContext, { clock, as
     const wrong = why === null ? null : wordsRefused("why", why, ACTION_TEXT_MAX.long);
     if (wrong !== null) return wrong;
     const day = "met" in as ? as.met : null;
-    if (day !== null && (!isDay(day) || day > state.today())) return refuse("day_malformed", inField("met_on"));
+    // It is a day of the place the date is due in, or the team's own where no day is told.
+    const { days } = readingOf(new Eyes(state, ctx), date);
+    const today = days === null ? state.today() : dayIn(state.instant(), days.zone);
+    if (day !== null && (!isDay(day) || day > today)) return refuse("day_malformed", inField("met_on"));
     settleIn(state, tx, ctx, date, to, day, why);
     if (to !== "open") endReminders(tx, date.clock);
     return accept(date.clock);
