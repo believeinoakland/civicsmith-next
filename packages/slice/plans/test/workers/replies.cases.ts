@@ -266,6 +266,29 @@ export const Cases = casesObject({
       assert.deepEqual(await acted(), []);
     },
 
+  // canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
+  "a reply marks as opened a phase that waited on a stage of an escalation, and one that waited on a duty's first occurrence":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await deeds.breach(w);
+      const { plan } = await opens(w, { about: [breachOf(one)] });
+      const [{ matter } = { matter: "" }] = plan.about;
+      const obligation = await deeds.duty(w, one.office, "2027-01-02", "2027-01-10");
+      await lays(w, plan.plan, [
+        phase("pressed", { starts: { on: "matter", matter, reaches: "documentation" } }),
+        phase("no_answer", { starts: { on: "occurrence", obligation, occurrence: null, state: "overdue" } }),
+      ]);
+      const action = await deeds.started(w, one);
+      await deeds.open(w, one.determination);
+      const first = await replied(w, action);
+      const pressed = ["phase_opened", "pressed", first];
+      assert.deepEqual(await marks(w, plan.plan), [pressed]);
+      w.clock.advance(25 * DAY);
+      await w.settle();
+      const second = await replied(w, action);
+      assert.deepEqual(await marks(w, plan.plan), [pressed, ["phase_opened", "no_answer", second]]);
+    },
+
   // canon:xenz0n — One date gives one reminder
   "a reminder moves to the action's clock once its date stands there, by a date stated or as one that moved comes to be the same":
     async (state, env) => {

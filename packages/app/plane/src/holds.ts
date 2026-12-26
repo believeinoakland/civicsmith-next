@@ -45,12 +45,18 @@ import { stepsExpungedUnderHold } from "@civicsmith/slice-steps";
 import { successesExpungedUnderHold } from "@civicsmith/slice-success-records";
 import { understandingExpungedUnderHold } from "@civicsmith/slice-understanding";
 import { notesExpungedUnderHold } from "@civicsmith/slice-watches";
+import { analysisExpungedUnderHold } from "@civicsmith/substrate-analysis";
 import { calendarExpungedUnderHold } from "@civicsmith/substrate-calendar";
 import { contractsExpungedUnderHold } from "@civicsmith/substrate-contracts";
+import { datasetsExpungedUnderHold } from "@civicsmith/substrate-datasets";
 import { judgmentsExpungedUnderHold } from "@civicsmith/substrate-judgments";
+import { moneySumsExpungedUnderHold } from "@civicsmith/substrate-money-sums";
+import { bindingsExpungedUnderHold } from "@civicsmith/substrate-norm-binding";
 import { normsExpungedUnderHold } from "@civicsmith/substrate-norms";
+import { obligationsExpungedUnderHold } from "@civicsmith/substrate-obligations";
 import { linesExpungedUnderHold } from "@civicsmith/substrate-organisations";
 import { peopleExpungedUnderHold } from "@civicsmith/substrate-people";
+import { tiesExpungedUnderHold } from "@civicsmith/substrate-ties";
 
 // ---- the cases ----
 
@@ -165,6 +171,12 @@ export type HoldFeedsGiven = {
   readonly norms: First<typeof normsExpungedUnderHold>;
   readonly organisations: First<typeof linesExpungedUnderHold>;
   readonly people: First<typeof peopleExpungedUnderHold>;
+  readonly ties: First<typeof tiesExpungedUnderHold>;
+  readonly bindings: First<typeof bindingsExpungedUnderHold>;
+  readonly obligations: First<typeof obligationsExpungedUnderHold>;
+  readonly moneySums: First<typeof moneySumsExpungedUnderHold>;
+  readonly datasets: First<typeof datasetsExpungedUnderHold>;
+  readonly analysis: First<typeof analysisExpungedUnderHold>;
   readonly contents: First<typeof observationsExpungedUnderHold>;
   readonly citing: First<typeof questionsExpungedUnderHold>;
   readonly publication: Publication;
@@ -219,6 +231,12 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "substrate/norms": source(normsExpungedUnderHold, given.norms),
   "substrate/organisations": source(linesExpungedUnderHold, given.organisations),
   "substrate/people": source(peopleExpungedUnderHold, given.people),
+  "substrate/ties": source(tiesExpungedUnderHold, given.ties),
+  "substrate/norm-binding": source(bindingsExpungedUnderHold, given.bindings),
+  "substrate/obligations": source(obligationsExpungedUnderHold, given.obligations),
+  "substrate/money-sums": source(moneySumsExpungedUnderHold, given.moneySums),
+  "substrate/datasets": source(datasetsExpungedUnderHold, given.datasets),
+  "substrate/analysis": source(analysisExpungedUnderHold, given.analysis),
   "slice/content": source(observationsExpungedUnderHold, given.contents, ({ observation }) => observation),
   "slice/citing": source(questionsExpungedUnderHold, given.citing, ({ question }) => question),
   "slice/publication": publishedSource(given.publication),

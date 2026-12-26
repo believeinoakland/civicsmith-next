@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { type Id, instantAt } from "@civicsmith/kernel-grammar";
 import * as store from "@civicsmith/kernel-store";
-import { type HeldCases, readDetermination, reevaluate } from "@civicsmith/slice-determinations";
+import { type FindingAsked, type HeldCases, readDetermination, reevaluate } from "@civicsmith/slice-determinations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import { DAY, MINE, project, TIPS, type Who, type World } from "@civicsmith/world";
@@ -40,10 +40,10 @@ const reads = async (w: World, places: { n: number }, stands: HeldCases["stands"
   await w.settle();
 };
 /** A member looks at a breach again, and every outcome stands. */
-const lookedAt = async (w: World, determination: string) => {
+const lookedAt = async (w: World, determination: string, findings: readonly FindingAsked[] | null = null) => {
   await breathe();
   const { seen } = (await w.done("ann", readDetermination, { determination })).determination;
-  await w.done("ann", reevaluate, { determination, seen, findings: null, reason: wrote("It still stands.") });
+  await w.done("ann", reevaluate, { determination, seen, findings, reason: wrote("It still stands.") });
 };
 const isHeldAgain = (w: World) => {
   preparedOf(w).held = { ...preparedOf(w).held, stands: () => ({ is: "held" }) };
@@ -80,17 +80,24 @@ export const Cases = casesObject({
         ...[ctx, null].flatMap((asks) => sees(asks, MINE, [at.escalation])),
       ];
       assert.deepEqual(await mayTell(), [true, false, false, false, false]);
-      // What it rested on between two looks at the breach can't be told, which is no move; about one look it can.
-      await lookedAt(w, one.determination);
-      assert.equal(isMoved(), false);
+      // Looks at the breach that left it resting on what is held move nothing; one that didn't, between two, does.
       for (const _ of ["once", "again"]) await lookedAt(w, one.determination);
-      assert.deepEqual([told(), movedAfter(TIPS, after)], [[], null]);
+      assert.deepEqual([told(), isMoved()], [[], false]);
+      await lookedAt(w, one.determination, [await publishedIn(w, TIPS)]);
+      await lookedAt(w, one.determination, [heldIn(one)]);
+      assert.deepEqual([told(), isMoved(), isMoved()], [[], true, false]);
+      // It reads public as soon as its case is, before that is told of the breach, and moves once for both.
+      const { held } = preparedOf(w);
+      preparedOf(w).held = { ...held, stands: () => ({ is: "published", as }) as never };
+      assert.deepEqual([told().length, isMoved()], [2, true]);
       await cameOut(w, places);
+      assert.equal(isMoved(), false);
       const two = [
         ["escalation", "2026-12-22"],
         ["escalation", "2026-12-22"],
       ];
-      assert.deepEqual([told(), isMoved(), isMoved()], [two, true, false]);
+      assert.deepEqual([told(), isMoved()], [two, false]);
+      assert.equal(movedAfter(TIPS, null)?.expunged, false);
       assert.deepEqual(await mayTell(), [true, false, true, false, false]);
       assert.ok(read(ctx, TIPS)?.every(({ action }) => action === at.escalation));
       assert.ok(words().every((what) => what.includes("Harbour Master")));

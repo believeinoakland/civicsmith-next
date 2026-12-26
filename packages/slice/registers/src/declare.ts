@@ -159,7 +159,7 @@ const between = (what: string) =>
 export const searchRegisters: typeof C.searchRegisters = look(
   "search_registers",
   PARSE.searchRegisters,
-  "Finds rows held of the public registers by the names, numbers, amounts, days, places and kinds of entry in them.",
+  "Finds rows held of the public registers by the names, numbers, amounts, days, places and kinds of entry in them. Where membersOnly is given, rows were left out, whether or not they meet what was asked, since only members may read them.",
   shapes.record("Which rows, and in which order.", {
     registers: shapes.orNull(shapes.list("The registers' ids, or null for all that are held.", shapes.text("An id."))),
     filter: shapes.record("What must hold of a row, each field null where nothing is asked by it.", {
@@ -193,13 +193,13 @@ export const searchRegisters: typeof C.searchRegisters = look(
 export const readRow: typeof C.readRow = look(
   "read_row",
   PARSE.readRow,
-  "Reads one row of a public register with its versions, in the order of the files they stand in.",
+  "Reads one row of a public register with its versions, in the order of the files they stand in. A version with membersOnly has no cells, since only members may read them.",
   shapes.record("Which row.", { row: shapes.text("The row's id."), after: position, limit: howMany }),
 );
 export const rowsBetween: typeof C.rowsBetween = look(
   "rows_between",
   PARSE.rowsBetween,
-  "Sets two files of the same register data side by side, and lists the rows that differ between them.",
+  "Sets two files of the same register data side by side, and lists the rows that differ between them. Where membersOnly is given, rows were left out, whether or not they differ, since only members may read them.",
   shapes.record("Which files and which rows.", {
     first: shapes.text("The first file's id."),
     second: shapes.text("The second file's id."),

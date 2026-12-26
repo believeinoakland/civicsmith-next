@@ -386,7 +386,7 @@ const dividedFrom: Shape<DividedFrom> = object<DividedFrom>({
 const officePart: Shape<OfficePart> = object({ says: text, legs: list(count) });
 const againstOffice: Shape<AgainstOffice> = object<AgainstOffice>({
   office: text,
-  criteria: officePart,
+  criteria: (value, at) => (value === "none_cited" ? null : officePart(value, at)),
   condition: officePart,
   cause: (value, at) => (value === "not_established" ? null : officePart(value, at)),
   effect: orNull(officePart),

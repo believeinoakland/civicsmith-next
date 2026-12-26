@@ -52,6 +52,7 @@ export const NORM_BINDING_PACKAGE: PackageDeclaration<MeaningScope> = Object.fre
     named("@civicsmith/kernel-store"),
     named("@civicsmith/kernel-ops"),
     named("@civicsmith/kernel-record"),
+    named("@civicsmith/kernel-scheduler"),
     named("@civicsmith/kernel-work"),
     named("@civicsmith/substrate-entities"),
     named("@civicsmith/substrate-time"),

@@ -15,7 +15,7 @@ import {
 import type * as C from "../contract.ts";
 import { actOn, type DoorRefused } from "./acting.ts";
 import type { ArgsOf } from "./declare.ts";
-import { doneNow } from "./done.ts";
+import { doneFor } from "./done.ts";
 import { infractionOf, liveOf } from "./matters.ts";
 import { optionShown, serving } from "./option-shown.ts";
 import { optionOf, optionsAfter } from "./options.ts";
@@ -28,7 +28,7 @@ import { accept, dispositionTold, naming, PLAN_MAX, refuse, telling, textOf } fr
 /** Whether anybody has begun to document a matter: an account of it is drafted, or an option that takes that offer up
  *  for it is started or done. */
 const documenting = (door: Door, matter: MatterHeld): boolean =>
-  doneNow(door, matter).done.some(({ did }) => did === "drafted") ||
+  doneFor(door, matter).done.some(({ did }) => did === "drafted") ||
   door.rows.options.some(
     (option) =>
       option.states.takesUp === "document" &&

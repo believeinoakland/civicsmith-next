@@ -2,7 +2,7 @@
 // again, set aside and restored; what a member who sees less is told and keeps; and what the plan points out of itself.
 import assert from "node:assert/strict";
 import { declareNorm } from "@civicsmith/substrate-norms";
-import { declareObligation, matchOccurrence, occurrencesOf } from "@civicsmith/substrate-obligations";
+import { matchOccurrence, occurrencesOf } from "@civicsmith/substrate-obligations";
 import { holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, DUES, TIPS, type Who, type World } from "@civicsmith/world";
@@ -62,36 +62,6 @@ async function chosen(w: World, plan: string, serves: readonly string[], states:
   await decides(w, plan, [made.option], "chosen");
   return made.option;
 }
-/** A duty of an office, set running on a day and due on another. */
-async function duty(
-  w: World,
-  obligor: string,
-  set: string,
-  due: string,
-  trigger: unknown = { kind: "date", date: on(set) },
-): Promise<string> {
-  const none = { obligee: null, actingFor: null, commitsTo: null, enforcer: null, matter: null, delegation: null };
-  const { obligation } = await w.done("ann", declareObligation, {
-    clause: "By the tenth.",
-    fields: {
-      ...{
-        ...none,
-        reviews: null,
-        focus: null,
-        exceptions: [],
-        observers: [],
-        reported: [],
-        modality: "duty",
-        obligor,
-      },
-      performance: { act: "answer us", moneyFacts: [], reaches: [] },
-      source: { kind: "dependency", why: "The council meets after it." },
-      ...{ trigger, due: { basis: "window", date: on(due) } },
-    },
-  } as never);
-  return obligation;
-}
-
 /** The plan's own action, started from an option already chosen. */
 async function startedBy(w: World, plan: string, id: string, { office, determination }: deeds.Breach) {
   const says = { rests: [{ on: { determination }, as: "rests_on" }], claimsBreach: true, replyOwed: true } as const;
@@ -184,7 +154,7 @@ export const Cases = casesObject({
       const one = await deeds.breach(w);
       const { plan } = await opens(w, { about: [breachOf(one)] });
       const [{ matter } = { matter: "" }] = plan.about;
-      const obligation = await duty(w, one.office, "2027-01-02", "2027-01-10");
+      const obligation = await deeds.duty(w, one.office, "2027-01-02", "2027-01-10");
       const window = { obligation, asOf: "2027-01-02T20:00:00Z", from: null, to: null };
       const occurrence = (await w.done("ann", occurrencesOf, window)).occurrences[0]?.key ?? assert.fail("none");
       const to = { is: "office", office: one.office } as const;
@@ -331,7 +301,7 @@ export const Cases = casesObject({
       const { plan } = await opens(w, { about: [breachOf(one)] });
       const [{ matter } = { matter: "" }] = plan.about;
       const [stays, open] = [await chosen(w, plan.plan, [matter]), await writes(w, plan.plan, option([matter]))];
-      const obligation = await duty(w, one.office, "2027-01-02", "2027-01-10");
+      const obligation = await deeds.duty(w, one.office, "2027-01-02", "2027-01-10");
       const refusal = async (phases: readonly unknown[], again: string | null = null) => {
         const args = await laying(w, plan.plan, phases as readonly PhaseAsked[], again);
         const answer = await w.ask("ann", layOutScenario, args);
@@ -360,7 +330,10 @@ export const Cases = casesObject({
       const key = `OCC-${"0".repeat(32)}`;
       assert.deepEqual(await refusal([{ ...ask, starts: owed(obligation, key) }]), ["occurrence_unknown", "ask", key]);
       // Of a duty whose source can't be read it can't be said that it is none of its own.
-      const unread = await duty(w, one.office, "2027-01-02", "2027-01-10", { kind: "source", source: "never_filled" });
+      const unread = await deeds.duty(w, one.office, "2027-01-02", "2027-01-10", {
+        kind: "source",
+        source: "never_filled",
+      });
       assert.deepEqual(await refusal([{ ...ask, starts: owed(unread, key) }]), ["occurrence_unread", "ask", key]);
       assert.deepEqual(await refusal([{ ...ask, options: [open.option] }]), ["phase_option_not_chosen", "ask"]);
       assert.deepEqual(await refusal([ask], "SCEN-2026-zzzzzzzzzzzzzzzz"), ["scenario_unknown"]);

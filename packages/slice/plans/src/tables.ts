@@ -180,7 +180,7 @@ export const MARK = table("mark", ["plan", "reply", "marks", "which"], (t) => [
   sql`CREATE TABLE ${t} (plan TEXT NOT NULL, reply TEXT NOT NULL, marks TEXT NOT NULL, which TEXT NOT NULL, act TEXT NOT NULL UNIQUE, turned_on TEXT NOT NULL, routes TEXT, settled TEXT, PRIMARY KEY (plan, reply, marks, which))`,
 ]);
 /** What an option's dates and matters, and a phase's start, were when last compared, as the whole record has them: a
- *  digest, one for each date and each matter (`Parts` of `compared.ts`), never a day. An option or a phase of a plan not
+ *  digest under the secret, one for each date and each matter (`Parts` of `compared.ts`), never a day. An option or a phase of a plan not
  *  closed that has no row is work for the consumer, which writes it and marks nothing. */
 export const BASELINE = table(
   "baseline",
@@ -215,7 +215,7 @@ export const REMINDER = table(
 );
 
 /** How far each feed was read, and the secret under which a reading of a plan and the positions of its pages are
- *  sealed. It belongs to no plan. */
+ *  sealed and what is compared is digested. It belongs to no plan. */
 export const KEPT = table(
   "kept",
   ["name"],

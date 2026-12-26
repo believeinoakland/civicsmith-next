@@ -14,6 +14,22 @@ const ID_MAX = 200;
 /** How deep a value from outside may nest before it is refused as malformed. */
 const DEPTH_MAX = 16;
 
+/** A document cited whole. */
+// canon:twyb3n — A citation that names no part means the whole document; an extent is never empty
+export const whole = (document: string): CitedPassage =>
+  ({ document, extent: { kind: "document", ref: "the whole document" } }) as unknown as CitedPassage;
+
+/** The value with each passage in one of the documents, wherever in it that stands, naming the document whole. */
+export function placeless<T>(value: T, documents: { readonly has: (document: string) => boolean }): T {
+  const cut = (one: unknown): unknown => {
+    if (Array.isArray(one)) return one.map(cut);
+    if (!isObject(one)) return one;
+    if (typeof one.document === "string" && "extent" in one && documents.has(one.document)) return whole(one.document);
+    return Object.fromEntries(Object.entries(one).map(([key, part]) => [key, cut(part)]));
+  };
+  return cut(value) as T;
+}
+
 type Loose = { readonly [key: string]: unknown };
 export const isObject = (value: unknown): value is Loose =>
   typeof value === "object" && value !== null && !Array.isArray(value);

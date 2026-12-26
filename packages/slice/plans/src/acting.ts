@@ -59,6 +59,8 @@ export function actWithin<R, K extends string>(
   ctx: CallContext,
   asked: Asked & { readonly write: (working: Working) => Outcome<R, K, OffendingItems> },
 ): Outcome<R, K | DoorRefused, OffendingItems> {
+  // There before what is written is compared, in a copy put back too.
+  state.secret(tx);
   const now = judged(state, ctx, asked);
   if (!now.ok) return now;
   const { door, stillSo } = now.value;
@@ -87,8 +89,6 @@ export async function actOn<R, K extends string, P = null>(
   if (!first.ok) return first;
   const prepared = asked.prepare === undefined ? null : await asked.prepare(first.value.door);
   if (prepared !== null && !prepared.ok) return prepared;
-  // Drawn before the transaction, since drawing it is one.
-  state.secret();
   const done = state.transact(ctx, (tx) =>
     actWithin<R, K>(tx, state, ctx, {
       ...asked,

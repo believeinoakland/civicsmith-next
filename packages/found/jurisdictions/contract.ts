@@ -8,6 +8,7 @@ import {
   contactCutter as contactCutterImpl,
   contactFinder as contactFinderImpl,
   hasLeftOut as hasLeftOutImpl,
+  headingLabel as headingLabelImpl,
   PHONE_LEFT_OUT as PHONE_LEFT_OUT_IMPL,
 } from "./src/contacts.ts";
 import { get as getImpl, list as listImpl } from "./src/held.ts";
@@ -74,6 +75,10 @@ export type ViewId = string & { readonly __brand: "ViewId" };
  * list that is told, in `office_closures`: for each group of levels (`bodies`) its closure list (`closures`), with the
  * law's `citation`. Such a last day moves past those days and past the ones of the deadline's own `closures`. A level in
  * none of them has its closed days held nowhere, so a last day for it isn't certain: it may be a later one.
+ *
+ * A venue that is one of the profile's own offices says which in `office`, `{role, body}`, as its entry in
+ * `counterparties` does. One that names none is no office that the profile lists, whatever its `name` is like. In a view
+ * it holds one value, as the venue's hours do, with the profiles that gave it.
  *
  * A venue that a profile can't know has, in place of `name` and `how`, `undetermined`, the reason in words, with its
  * `citation`. A deadline whose count may start later than the receipt it is counted from has `start_delay`,
@@ -218,6 +223,8 @@ export type ProfileFaultCode =
   | "hours_invalid"
   /** A venue's cutoff, outages or receipt rule are malformed. */
   | "channel_invalid"
+  /** A venue's office is not given as the role and body of a counterparty of this profile. */
+  | "office_unknown"
   /** A weekend is malformed or leaves no day open. */
   | "weekend_invalid"
   /** The day a week begins on is malformed or no weekday. */
@@ -295,7 +302,7 @@ export type ConflictCode =
   /** An office's oversight mark, hours, zone, identifiers, parent organization or body-variant key. */
   | "counterparties"
   /** A kind's records laws, where profiles name some that bind no body in common; its tier, venue, template, advisory note, evidence standard, shape, whether it follows a procedure (`null` for
-   *  a profile that does not say it follows none), or a venue's fact or channel. */
+   *  a profile that does not say it follows none), or a venue's office, fact or channel. */
   | "action_kinds"
   /** A field of a deadline. */
   | "deadlines"
@@ -951,6 +958,16 @@ export type ContactCutter = {
  *  same text under the same view alike. Never throws. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const contactCutter: (view: View) => ContactCutter = contactCutterImpl;
+
+/** Takes the heading of a table's column, and returns what is put right before a cell of that column so that
+ *  `contactFinder` and `contactCutter` read the heading as the words beside it: "– Home: " for "Home", so that they find
+ *  a number in "– Home: 612 345 678" which they don't find in "612 345 678". A heading alone over a column is a label,
+ *  so it is written with a colon; and it begins no line, so "Number" or "No." alone, which may be over any numbers, says
+ *  nothing of a telephone. Its figures are left out ("Phone 2"), since they would be read as the number's, and words run
+ *  together are parted ("cell_phone", "homePhone"). Empty for a heading with no letter. What is found in the cell alone
+ *  is found whatever its heading says, so a caller asks of both. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+export const headingLabel: (heading: string) => string = headingLabelImpl;
 
 /** Whether something was left out of a text: `PHONE_LEFT_OUT` or `ADDRESS_LEFT_OUT` stands in it. */
 export const hasLeftOut: (text: string) => boolean = hasLeftOutImpl;

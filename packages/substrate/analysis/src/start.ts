@@ -24,6 +24,7 @@ import {
   trialRun,
 } from "./calculations.ts";
 import * as D from "./declare.ts";
+import { analysisExpunged } from "./expunged.ts";
 import { CALCULATION_TYPE, findDeclaration } from "./find.ts";
 import { calculationRow } from "./inputs.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -71,8 +72,10 @@ export function startAnalysis(
     find: findDeclaration(state),
   });
   if (!registered.ok) return refuse("registration_refused", { kernel: "dimension", kernelCode: registered.code });
-  const added = registerConsumer(state.scheduler, stalenessConsumer(state));
-  if (!added.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: added.code });
+  for (const consumer of [analysisExpunged(state), stalenessConsumer(state)]) {
+    const added = registerConsumer(state.scheduler, consumer);
+    if (!added.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: added.code });
+  }
   const provide = <A, T extends JsonValue, C extends string, N extends "look" | "authored" | "propose">(
     op: Op<A, T, C, N>,
     run: Run,

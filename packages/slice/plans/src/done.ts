@@ -1,22 +1,20 @@
 // What was done about a matter, and where it stands by that (the contract's rule "what was done about a matter"): the one
 // place that says so, for the page, an offer, a phase that waits on a matter and an option about to be started.
 import { compareInstants, type Instant } from "@civicsmith/kernel-grammar";
-import { call } from "@civicsmith/kernel-ops";
 import { entriesOf } from "@civicsmith/slice-action";
 import type { DeterminationHeld } from "@civicsmith/slice-determinations";
 import {
   type EscalationId,
   type EscalationListed,
   type EscalationState,
-  escalationHistory,
   escalationsOf,
 } from "@civicsmith/slice-escalation";
 import { textsOfAction } from "@civicsmith/slice-filings";
 import type * as C from "../contract.ts";
-import type { Done, DoneAbout, DoneFor, EscalationMove, FirstReached, StandsOf } from "./answers.ts";
-import type { MatterHeld, Named } from "./rows.ts";
-import type { Door, Eyes } from "./sight.ts";
-import { type AboutHeld, everyItem, PLANS_PAGE_MAX } from "./values.ts";
+import type { Done, DoneFor, EscalationMove, FirstReached, StandsOf } from "./answers.ts";
+import type { Named } from "./rows.ts";
+import type { Eyes } from "./sight.ts";
+import type { AboutHeld } from "./values.ts";
 
 type OfNorm = Extract<AboutHeld, { readonly norm: string }>;
 const normKey = ({ norm, portion }: Pick<OfNorm, "norm" | "portion">): string => JSON.stringify([norm, portion]);
@@ -57,21 +55,9 @@ function pursued(eyes: Eyes, { determination, at }: EscalationListed) {
 const picked = <T extends { readonly state: EscalationState }>(all: readonly T[]): T | null =>
   all.find(({ state }) => state === "open" || state === "suspended") ?? all[0] ?? null;
 
-const PURSUED = { suspend: "suspended", resume: "open", stop: "stopped", reopen: "open" } as const;
-/** Every stage an escalation came to and every state, in order, or `null` where its history can't be read. */
-async function movesOf({ state, ctx }: Eyes, escalation: EscalationId): Promise<readonly EscalationMove[] | null> {
-  const acts = await everyItem((after) =>
-    call(state.given.ops, ctx, escalationHistory, { escalation, after, limit: PLANS_PAGE_MAX }),
-  );
-  if (acts === null) return null;
-  return acts.toReversed().flatMap(({ did, stages, at }) => {
-    const moved = (...to: readonly EscalationMove["is"][]) => to.map((is) => ({ escalation, is, at }));
-    if (did === "opened") return moved("open", "documentation");
-    if (did === "advanced" && stages !== null) return moved(stages.to);
-    if (did === "ended") return moved("ended");
-    return Object.hasOwn(PURSUED, did) ? moved(PURSUED[did as keyof typeof PURSUED]) : [];
-  });
-}
+/** Every stage and every state an escalation came to, in order. */
+const movesOf = ({ escalation, reached }: EscalationListed): readonly EscalationMove[] =>
+  reached.map(({ is, at }) => ({ escalation, is, at }));
 /** The escalations that pursue a matter's norm, the newest first, with the matter's own by the rule's choice. */
 function escalationsFor(eyes: Eyes, about: AboutHeld) {
   if ("question" in about) return { all: [], escalation: null, alone: false, untold: false };
@@ -85,13 +71,6 @@ function escalationsFor(eyes: Eyes, about: AboutHeld) {
   if (its === null) return { all, escalation: null, alone: false, untold: false };
   const { norms, whole, ...escalation } = its;
   return { all, escalation, alone: whole && norms.size === 1, untold: false };
-}
-/** Every move of each escalation that pursued a matter, in the order made, or `null` where they can't be read. */
-export async function movesFor(eyes: Eyes, about: AboutHeld): Promise<DoneAbout["moves"]> {
-  const { all } = escalationsFor(eyes, about);
-  const moves = await Promise.all(all.map((one) => movesOf(eyes, one.escalation)));
-  const read = moves.filter((of) => of !== null);
-  return read.length < moves.length ? null : read.flat().toSorted((one, other) => compareInstants(one.at, other.at));
 }
 
 // ---- what was sent, approved and cured ----
@@ -138,27 +117,22 @@ function underAction(eyes: Eyes, action: string): readonly Done[] | null {
   ];
 }
 
-/** What was done about a matter, but for the moves of its escalation, which alone must be waited for: so an act asks it
- *  inside its transaction. */
-export const doneNow = (door: Pick<Door, "rows" | "eyes">, matter: MatterHeld): Omit<DoneAbout, "moves"> =>
-  door.eyes.once(`done now ${matter.matter}`, () => {
+/** What was done about a matter, answered at once, so that an act asks it inside its transaction too. */
+export const doneFor: DoneFor = (door, matter) =>
+  door.eyes.once(`done ${matter.matter}`, () => {
     const { rows, eyes } = door;
     const under = rows.options
       .filter(({ started, states }) => started !== null && states.serves.includes(matter.matter))
       .map((option) => underAction(eyes, rows.actionOf(option) ?? ""));
-    const { escalation, alone, untold } = escalationsFor(eyes, matter.about);
+    const { all, escalation, alone, untold } = escalationsFor(eyes, matter.about);
     return {
       done: [...under.flatMap((done) => done ?? []), ...curesOf(eyes, matter.about)],
       escalation,
       alone,
+      moves: all.flatMap(movesOf).toSorted((one, other) => compareInstants(one.at, other.at)),
       untold: { action: under.includes(null), escalation: untold },
     };
   });
-export const doneFor: DoneFor = (door, matter) =>
-  door.eyes.once(`done ${matter.matter}`, async () => ({
-    ...doneNow(door, matter),
-    moves: await movesFor(door.eyes, matter.about),
-  }));
 
 // ---- the word ----
 
@@ -191,7 +165,7 @@ const STATES: ReadonlySet<string> = new Set<EscalationState>(["open", "suspended
 /** It goes through all that happened in order, and asks of each moment what `standsOf` asks of now: which escalation was
  *  the matter's then, and where it stood by that. */
 export const firstReached: FirstReached = ({ done, moves, untold }, reaches) => {
-  if (moves === null || untold.escalation || (untold.action && reaches === "acting")) return "undetermined";
+  if (untold.escalation || (untold.action && reaches === "acting")) return "undetermined";
   const happened: readonly Happened[] = [
     ...done.flatMap((one) => (one.at === null ? [] : [{ at: one.at, done: one }])),
     ...moves.map((move) => ({ at: move.at, move })),

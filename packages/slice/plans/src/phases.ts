@@ -4,10 +4,10 @@
 // What has to be waited for is asked first (`waitFor`), so that an act judges a phase again inside its transaction.
 import { compareInstants, type Instant } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
-import { type Occurrence, occurrenceAt, occurrencesOf, transitionsOf } from "@civicsmith/substrate-obligations";
+import { type Occurrence, occurrenceAt, occurrencesFor, transitionsOf } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
-import type { DoneAbout, PhaseStood, PhasesOf } from "./answers.ts";
-import { doneNow, firstReached, movesFor } from "./done.ts";
+import type { PhaseStood, PhasesOf } from "./answers.ts";
+import { doneFor, firstReached } from "./done.ts";
 import { daysOfDue } from "./option-dates.ts";
 import type { ActHeld, JudgmentHeld, LayoutHeld, Named, PhaseHeld, PlanRows, ScenarioHeld, WordsAt } from "./rows.ts";
 import type { Door, Eyes } from "./sight.ts";
@@ -66,7 +66,6 @@ type DutyRead = {
   readonly unseen: boolean;
 };
 export type Waited = {
-  readonly moves: ReadonlyMap<string, DoneAbout["moves"]>;
   readonly duties: ReadonlyMap<string, DutyRead>;
 };
 /** A start to be told, with the day since which it is laid out so. */
@@ -100,7 +99,7 @@ async function readNamed({ state, ctx }: Eyes, obligation: string, occurrence: s
  *  One set running by what gives no day may be the first of them, unless nothing is owed for it. */
 async function readFrom({ state, ctx }: Eyes, obligation: string, from: string, asOf: string): Promise<DutyRead> {
   const untilYearAfter = (day: string) =>
-    call(state.given.ops, ctx, occurrencesOf, { obligation, asOf, from, to: daysAfter(day, 366) });
+    occurrencesFor(state.given.obligations, ctx, { obligation, asOf, from, to: daysAfter(day, 366) });
   const ahead = await untilYearAfter(state.today() ?? from);
   // What recurs is read for some years back from the last day alone, so a day long past is asked for by itself.
   const near = ahead.ok && ahead.value.from <= from ? ahead : await untilYearAfter(from);
@@ -117,30 +116,22 @@ async function readFrom({ state, ctx }: Eyes, obligation: string, from: string, 
 const dutyKey = ({ obligation, occurrence }: Start<"occurrence">, from: string | null): string =>
   JSON.stringify([obligation, occurrence, occurrence === null ? from : null]);
 
-/** Asks what has to be waited for to tell some starts: the moves of the escalations of a matter, and what is recorded of
- *  a duty. What a door may not see at all isn't asked for. */
+/** Asks what has to be waited for to tell some starts: what is recorded of a duty. One that a door may not see at all
+ *  isn't asked for. */
 export async function waitFor({ rows, eyes }: Door, wanted: readonly Wanted[]): Promise<Waited> {
-  const moves = new Map<string, DoneAbout["moves"]>();
   const duties = new Map<string, DutyRead>();
   const asOf = eyes.state.asOf();
   const each = wanted.map(async ({ starts, from }) => {
-    if (starts.on === "matter") {
-      const matter = rows.matter(starts.matter);
-      if (matter !== null && !moves.has(starts.matter) && eyes.seesMatter(matter)) {
-        moves.set(starts.matter, null);
-        moves.set(starts.matter, await movesFor(eyes, matter.about));
-      }
-    } else if (starts.on === "occurrence") {
-      const { obligation, occurrence } = starts;
-      const key = dutyKey(starts, from);
-      if (duties.has(key) || !seesDuty(rows, eyes, obligation)) return;
-      duties.set(key, { occurrences: [], whole: false, unseen: false });
-      if (occurrence !== null) duties.set(key, await readNamed(eyes, obligation, occurrence, asOf));
-      else if (from !== null) duties.set(key, await readFrom(eyes, obligation, from, asOf));
-    }
+    if (starts.on !== "occurrence") return;
+    const { obligation, occurrence } = starts;
+    const key = dutyKey(starts, from);
+    if (duties.has(key) || !seesDuty(rows, eyes, obligation)) return;
+    duties.set(key, { occurrences: [], whole: false, unseen: false });
+    if (occurrence !== null) duties.set(key, await readNamed(eyes, obligation, occurrence, asOf));
+    else if (from !== null) duties.set(key, await readFrom(eyes, obligation, from, asOf));
   });
   await Promise.all(each);
-  return { moves, duties };
+  return { duties };
 }
 /** Whether a start waits on a duty, or an occurrence of one, or a matter, that the door may not see: of starts laid out
  *  at any time, each asked once. */
@@ -256,10 +247,10 @@ const STARTS: { readonly [K in C.PhaseStart["on"]]: (asking: Asking, starts: Sta
     following(asking, phase, (other) => overBy(asking, phase) ?? judgedAt(asking.door, other)),
   judged: (asking, { phase, met }) =>
     following(asking, phase, (other) => (other.judged?.met === met ? judgedAt(asking.door, other) : null)),
-  matter: ({ door, waited }, { matter: id, reaches }) => {
+  matter: ({ door }, { matter: id, reaches }) => {
     const matter = door.rows.matter(id);
     if (matter === null || !door.eyes.seesMatter(matter)) return UNSEEN;
-    const about = { ...doneNow(door, matter), moves: waited.moves.get(id) ?? null };
+    const about = doneFor(door, matter);
     const reached = firstReached(about, reaches);
     const by: readonly Named[] = [{ kind: "matter", id }];
     if (reached === "undetermined") return { at: reached, by, untold: about.untold.action || about.untold.escalation };

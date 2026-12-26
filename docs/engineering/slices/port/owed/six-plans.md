@@ -20,15 +20,13 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - `slice/plans`: of `np8r8egk5`, where a plan stood as it closed: each word is kept with what it turned on, and reads `undetermined` to who may not see that, but for a cure.
 - `app/plane`: `startPlans`, `registerPlanReader`, `registerMarkable` for `plan`, `plansExpungedUnderHold`, `mattersOutside` under `MATTER`, `plansResting`, the texts a search finds, the readings and the rebuild; `ShortReader` in `src/planning.ts`. With it `n4tscx3jk` is met whole here.
 - `edge/words`: the acts, items, refusals, facts and codes of `slice/plans`; `ui/find`: a plan can be marked.
+- `slice/plans`: `nv3rc4ezc` of `slice/escalation`: when an escalation came to a stage or a state is read of `reached`, at once and in every call; and `n6xnwyvs1`: `readFrom` calls `occurrencesFor`. So a phase that waits on either is marked as opened after a reply.
+- `slice/plans`: `n4nvaf0kp`: a closed plan's copy is told by `linksSeen`.
 - `slice/plans`, of "Every package that raises items": the values that come with each code are below, under "Decided".
 
 ## Owed by others
 
-- `slice/escalation`, `escalationActs`: its `movedAfter` answers no `expunged`, which `OutwardActSource` of `slice/action-dates` asks since that is on `main` (933), so `src/outward.ts` doesn't compile. `claude/six-escalation` mends it as it takes `main` in. Until then this branch fails its type-check there, and on nothing else.
-
-- `slice/escalation`, `escalationHistory` (its notice is raised, `nv3rc4ezc`): when an escalation came to a stage or a state is told by this op alone, which admits a member's session and the assistant. So the whole record's own reading, by which a phase that waits on a stage is compared after a reply, can't learn it, and nor can a call made for a member who is away: `firstReached` of `src/done.ts` answers `undetermined` there, and such a phase is never marked as opened. *Wanted:* `EscalationListed` tells it, answered at once: `reached`, each stage and state it came to with when, in order; `movesOf` of `src/done.ts` then reads that. (`89dx9s`, `g9q390`)
-
-- `substrate/obligations`, `occurrencesOf`, `transitionsOf`: they admit a member's session and the assistant alone, so the whole record's own reading can't learn which occurrences a duty has. A phase that waits on the first of them (`occurrence: null`) reads `undetermined` there, and is never marked as opened. *Recommended:* a function that answers `Occurrences` for a call of any class; `readFrom` of `src/phases.ts` then calls it. Its notice is raised (`nkx9tt3h6`), and it is needed before part 5's promise holds for such phases. (`89dx9s`, `3w3fb6`)
+- `substrate/obligations`, `transitionsOf`: it admits a member's session and the assistant alone. So where a duty written again no longer gives the very occurrence that a phase names, `readNamed` of `src/phases.ts` reads what was recorded of it for a member, and for the whole record's own reading it stays `undetermined`: such a phase, if the occurrence came to that state since the last reply, is shown as started and never marked as opened. *Wanted:* the same for a call of any class, as `occurrencesFor` is for `occurrencesOf`.
 
 ## Owes
 
@@ -73,6 +71,7 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - `slice/plans` marks as opened, at the next reply, a phase that a member's own judgment or decision started since it was laid out: the contract compares with how it stood when written or last compared.
 
 - What is compared is kept apart for each date and each matter of an option, so a mark turns on those that changed alone, and a member who can't see another of them is given it all the same.
+- What is compared is a digest under the secret of the team's copy, since a day in it may be read of an event whose source is expunged later (`qx9bnd`, item 925). It leaves in no copy. The other digests kept or given are of ids, days of the plan's own and what is under the same secret, and none of words.
 - A change in how well a matter is borne out, where nothing else of it changed, came of a finding. So the mark is given only to who sees all that the determination rests on, as that word itself is told. *Tradeoff:* it is kept from who misses only a passage.
 - While a phase's start can't be told, what was last known of it stays, so nothing is marked as opened twice for a moment in which it couldn't be read. One that couldn't be told when it was laid out is marked once its start holds.
 - The next routes are marked on every plan the reply reaches, by the guide for the action's kind and what the member recorded that the reply decided. Where nothing was recorded of that, or the profiles disagree on the guide, there are none.

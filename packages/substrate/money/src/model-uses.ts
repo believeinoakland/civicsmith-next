@@ -46,12 +46,12 @@ export type Lists = {
 export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => ({
   read_money_fact: {
     purpose:
-      "Read one money fact: its figure as printed, its kind, phase, basis, period, parties and source, how settled its source says it is, and which other facts state the same figure or may state the same payment.",
+      "Read one money fact: its figure as printed, its kind, phase, basis, period, parties and source, how settled its source says it is, and which other facts state the same figure or may state the same payment. Where membersOnly is given, the source's own words are left out, since only members may read them: they are not missing from the source.",
     args: oneFact,
   },
   money_of: {
     purpose:
-      "List the money facts of a party, a fund or a thing they concern, oldest period first. It never answers a total.",
+      "List the money facts of a party, a fund or a thing they concern, oldest period first. It never answers a total. Where membersOnly is given on one, the source's own words are left out, since only members may read them.",
     args: record("Whose facts.", {
       entity: text("The entity's id."),
       period: orNull(period("The period they fall in; null for every one.")),
@@ -68,7 +68,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   money_fact_labels: {
     purpose:
-      "Name money facts in short, by their ids: each figure as printed, its currency, kind, phase, standing, sides and period.",
+      "Name money facts in short, by their ids: each figure as printed, its currency, kind, phase, standing, sides and period. Where membersOnly is given, the figure is its digits and a side's words are left out, since only members may read them.",
     args: record("The facts.", {
       ids: list("Ids of any kind; one that names no fact is answered null.", fact, { most: 500 }),
     }),
@@ -109,7 +109,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   open_money_proposals: {
     purpose:
-      "List the proposals of money facts and their inclusion in trails that no member has decided yet. None of them is held as fact.",
+      "List the proposals of money facts and their inclusion in trails that no member has decided yet. None of them is held as fact. Where membersOnly is given, the source's own words are left out, since only members may read them.",
     args: openProposalsShape,
   },
   propose_to_money: {

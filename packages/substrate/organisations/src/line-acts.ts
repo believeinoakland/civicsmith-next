@@ -32,14 +32,14 @@ import {
   lineView,
   readBasis,
   refusalOf,
-  sourceDigest,
+  removedFrom,
   withdrawalOf,
 } from "./lines.ts";
 import { aboutField, accept, refuse } from "./outcome.ts";
 import { seesEvent } from "./removed.ts";
 import { isObject, json, markFits, memberReason, pageLimit, text } from "./shapes.ts";
 import { type OrgState, runIn } from "./state.ts";
-import { LINE, LINE_GIVEN, LINE_REMOVED } from "./tables.ts";
+import { LINE, LINE_GIVEN } from "./tables.ts";
 import { type HeldValidity, validityGiven } from "./validity.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -236,7 +236,7 @@ export async function importSourceLinesRun(
     // nothing more from it; that one was removed is told as the reads tell it.
     // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
     // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
-    const removed = state.rows(sql`SELECT * FROM ${LINE_REMOVED} WHERE source = ${sourceDigest(keyOf(row))}`);
+    const removed = removedFrom(state, keyOf(row));
     if (removed.length > 0) {
       const isSeen = removed.every((one) =>
         seenByRemoved(state, one).events.every((event) => seesEvent(state, ctx, event)),

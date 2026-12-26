@@ -9,6 +9,7 @@ import {
   type OccurrenceRead,
   type Occurrences,
   occurrenceAt,
+  occurrencesFor,
   occurrencesOf,
   reviseObligation,
   startedBy,
@@ -105,6 +106,9 @@ export const Cases = casesObject({
       assert.deepEqual(await reads(), expected, "and once its changes of state are recorded");
       const [first] = (await listed(w, id)).occurrences;
       value(await read(w, id, first?.key ?? "", w.ctx.scheduler));
+      // The window too is answered a call of any class, as the op answers a member.
+      const ask = { obligation: id, asOf: AS_OF, from: "2026-01-01", to: "2026-03-31" };
+      assert.deepEqual(value(await occurrencesFor(w.obligations, w.ctx.scheduler, ask)), await listed(w, id));
       const other = { kind: "event", eventKind: "vote", entity: clerk };
       await wrote(w, reviseObligation, { obligation: id, changes: { trigger: other }, reason: "It runs from a vote." });
       refusedWith(await read(w, id, first?.key ?? ""), "occurrence_unknown");

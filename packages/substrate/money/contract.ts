@@ -32,9 +32,25 @@
 // are one figure. What a source leaves open tells nothing apart: a debt part, a class or a side that isn't stated, a
 // side held only as written, a basis that is undetermined, and a period that isn't placed, unless its fiscal label
 // can't name the other's. So a fact is never alike to an adjustment. Every state of a figure is alike to every other.
+//
+// Rule: what is kept inside the team. The words that a fact was read from are its source's own: its figure as printed
+// (`asRead`), each side as written with the identifier given for it, what was bought, and the words that say how settled
+// it is. Where they stand in a text kept inside the team (`registerKeptReader`), by the fact's passage or that of the
+// fact beneath it, or, of a table's row, where the table's words are kept by any place it was declared from
+// (`membersOnly` of `AdoptedBinding`), no read here gives them to a caller that is no member, signed in or away, nor the
+// scheduler's own call, and no search finds a fact by them for one; `membersOnly` says so. What the fact states by them
+// is the record's own, and told to whoever sees it: the amount by its digits, the axes, the period with its fiscal year,
+// the entities named, and where it was read. Digits given as text in place of a print follow `~` where the source calls
+// the figure approximate; that one is rounded in print is said by its `precision` in a `MoneyFact` alone. Which facts may
+// state one payment is told to such a caller without them too: a side held only in words or an identifier kept from it
+// counts as one that its source leaves open. And so is how surely a side is who it is said to be: where anything of the
+// fact's document, or its words, are kept from the call, its grade is the strongest mention's that isn't kept, and
+// undetermined where there is none, whether or not a kept one names the entity.
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 
 import type { Figure, FigureStanding } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
+import type { Extent } from "@civicsmith/found-passages";
 import type {
   DimensionHold,
   EndGrades,
@@ -63,8 +79,15 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { LimitAsked, RestingReader, StandsOutside } from "@civicsmith/kernel-passages";
+import type { ExpungedDocument, LimitAsked, RestingReader, StandsOutside } from "@civicsmith/kernel-passages";
 import type { RecordHold } from "@civicsmith/kernel-record";
+import type {
+  ConsumerName,
+  ConsumerNameMalformed,
+  ConsumerNameTaken,
+  RegistryClosed,
+  SchedulerHold,
+} from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
@@ -72,6 +95,7 @@ import type {
   OwnerReadings,
   PackageDeclaration,
   PackageStore,
+  Transaction,
 } from "@civicsmith/kernel-store";
 import type {
   Acceptance,
@@ -128,6 +152,10 @@ import {
   withdrawFact as withdrawFactImpl,
   writeFactsFromTable as writeFactsFromTableImpl,
 } from "./src/declare.ts";
+import {
+  expungeTableFacts as expungeTableFactsImpl,
+  registerMoneyExpunged as registerMoneyExpungedImpl,
+} from "./src/expunged.ts";
 import { factsChangedAfter as factsChangedAfterImpl } from "./src/feed.ts";
 import { statesOf as statesOfImpl } from "./src/figures.ts";
 import { MONEY_FIND_FIELDS as MONEY_FIND_FIELDSImpl, MONEY_LOOK_MAX as MONEY_LOOK_MAXImpl } from "./src/find.ts";
@@ -139,6 +167,7 @@ import {
   moneyLane as moneyLaneImpl,
   registerBindingResolver as registerBindingResolverImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
+  registerKeptReader as registerKeptReaderImpl,
   registerLineReader as registerLineReaderImpl,
 } from "./src/handle.ts";
 import { MONEY_READINGS as MONEY_READINGSImpl } from "./src/readings.ts";
@@ -248,10 +277,41 @@ export const startMoney: (
   { readonly kernel?: string; readonly kernelCode?: string }
 > = startMoneyImpl;
 
+/** Takes the handle and money's scheduler hold, and registers the consumer `money-expunged` (`whenExpunged`), or
+ *  refuses. A fact that follows an expunged document's sight stays, seen by nobody, without its figure, period, parties
+ *  and words, and what else cites it without the passage. Called at startup. */
+// canon:2fvj3r — Expunging
+export const registerMoneyExpunged: (
+  money: Money,
+  scheduler: SchedulerHold,
+) => Outcome<ConsumerName, ConsumerNameMalformed | ConsumerNameTaken | RegistryClosed> = registerMoneyExpungedImpl;
+
+/** Takes the handle, the caller's open transaction, a table and a binding, and lets go of the facts written through it:
+ *  with `null`, as the table's document is marked, it moves `moneyMoved`; else it takes out what they say, leaving a
+ *  tombstone. For `substrate/datasets`, which knows the document. */
+// canon:2fvj3r — Expunging
+export const expungeTableFacts: (
+  money: Money,
+  tx: Transaction,
+  of: { readonly table: TableKey; readonly binding: BindingKey },
+  expunged: ExpungedDocument | null,
+) => void = expungeTableFactsImpl;
+
 // ---- the slots money declares ----
 
 /** A slot was filled after money served its first call, or filled twice; registration is closed. */
 export type SlotClosed = "slot_closed";
+
+/** Tells what of a document is kept from a call, as `keptFrom` of `intake/text` has it, which the composition root binds
+ *  with its handle: `null` for a document none of whose words are, else a test of a place in it. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export type KeptReader = (ctx: CallContext) => (document: string) => ((place: Extent) => boolean) | null;
+
+/** Takes the handle and the reader of what is kept inside the team, and registers it; there is one. Filled once at
+ *  startup. Until it is, the words of every source are kept from everybody but a member, signed in or away, and the
+ *  scheduler's own call (rule: what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const registerKeptReader: (money: Money, kept: KeptReader) => Outcome<true, SlotClosed> = registerKeptReaderImpl;
 
 /** Whether a line is held, standing, and visible to the call's sight: organisations' judgment, which money holds no
  *  table of. `false` for an id that names no line. */
@@ -278,8 +338,8 @@ export type PositionReader = (
  *  opaque here. */
 export type TableKey = Sha256Hex;
 
-/** A binding's key as `substrate/datasets` holds it: the fingerprint of its table and the roles adopted together, its
- *  only identity. Held opaque here. */
+/** A binding's key as `substrate/datasets` holds it: a digest, under a secret of the team's, of its table and the roles
+ *  adopted together, its only identity. Held opaque here. */
 export type BindingKey = Sha256Hex;
 
 /** A binding of a table's columns to money's fields that a member adopted: the binding's key, the table's key, the
@@ -291,13 +351,17 @@ export type BindingKey = Sha256Hex;
  *  see it; absent, nobody has said, or the source says it row by row. It is read afresh and never copied, so a
  *  correction there holds here at once. `dated` is the date that a member said the table's source was made or given out
  *  on, which counts only where the document states none itself, and orders the states of a figure (`FigureState`);
- *  without `passage` it does nothing, since it is documents that are ordered. */
+ *  without `passage` it does nothing, since it is documents that are ordered. `membersOnly` says that the table's words
+ *  are kept from the call, by any place it was declared from, which need not be the passage (rule: what is kept inside
+ *  the team); a binding with no passage has them kept so too, since nothing tells where they stand. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type AdoptedBinding = {
   readonly binding: BindingKey;
   readonly table: TableKey;
   readonly passage?: CitedPassage;
   readonly standing?: FactStanding;
   readonly dated?: AsJson<DateTime>;
+  readonly membersOnly?: true;
   readonly adoptedBy: Actor;
   readonly at: Instant;
 };
@@ -500,7 +564,9 @@ export type FactSource =
 export type ReadingMethod = "typed" | "reader" | "ocr" | "table_binding";
 
 /** A fact's grade in two parts, kept apart: the reading (the capture scale), and the parties (how each side resolved,
- *  with the weaker beside them; `null` where neither side names an entity). */
+ *  with the weaker beside them; `null` where neither side names an entity). A caller from whom something of the fact's
+ *  document is kept is told a side by the mentions that aren't (rule: what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:qqjv86 — A money fact's grade has two parts: the reading and the parties
 export type MoneyGrade = { readonly reading: Grade; readonly parties: EndGrades | null };
 
@@ -517,15 +583,26 @@ export type FigureAttestation = { readonly by: Actor; readonly at: Instant };
  *  What members said of the fact (`stateStanding`) holds first, the latest before the earlier; then what it was
  *  recorded with, or its row says; then what its table's binding says (`AdoptedBinding`). A call that may not see the
  *  document of a standing's passage is answered by the next that it may see, else `not_read`, and nothing tells that
- *  there was another. */
+ *  there was another.
+ *
+ *  The words and the passage are `null`, and `membersOnly` says so, where they are kept from the call (rule: what is kept
+ *  inside the team), as words in the row are where the table was read from such a place. The standing is told all the
+ *  same. */
 // canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export type FactStanding =
   | {
       readonly standing: Exclude<FigureStanding, "undetermined">;
       readonly words: string;
       readonly passage: HeldPassage | null;
+    }
+  | {
+      readonly standing: Exclude<FigureStanding, "undetermined">;
+      readonly words: null;
+      readonly passage: null;
+      readonly membersOnly: true;
     }
   | { readonly standing: "undetermined"; readonly why: "not_stated" | "not_read" | "row_says_other" };
 
@@ -541,7 +618,9 @@ export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly re
  *  how settled its source says the figure is; its debt part; its payer and payee; a balance's class; what it buys; what
  *  it concerns (events, entities, lines); its source and method; its grade; its attestations; the inquiry it was
  *  recorded while asking, shown only to who may see it (`null` otherwise); who recorded it and when; and its
- *  withdrawal, or `null`. It is never a total, and no field marks it as the team's own. */
+ *  withdrawal, or `null`. It is never a total, and no field marks it as the team's own. `membersOnly` says that the words
+ *  it was read from are left out, being kept from the call (rule: what is kept inside the team). */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:m6baa1 — Money fact
 // canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
 // canon:s1c80z — Every amount names its kind, phase or stage, basis, currency and period
@@ -577,6 +656,7 @@ export type MoneyFact = {
   readonly by: Actor;
   readonly at: Instant;
   readonly withdrawn: Withdrawal | null;
+  readonly membersOnly?: true;
 };
 
 /** A fact as read, with the signed adjustments of it answered beside it, never netted into it; the figure it states,
@@ -992,17 +1072,19 @@ export const factsFromPassage: Op<
 > = factsFromPassageImpl;
 
 /** One side of a fact as a short name says it: the entity it names, or else the fund or the account it names; the
- *  words the source wrote where it names none of them, or its identifier where the source wrote only that; or not
- *  stated. */
+ *  words the source wrote where it names none of them, or its identifier where the source wrote only that, `null` where
+ *  these are kept from the call; or not stated. */
 // canon:6cneqw — A party the source does not state reads "not stated in this source"
 export type SideLabel =
   | { readonly stated: true; readonly entity: EntityId }
-  | { readonly stated: true; readonly asWritten: string }
+  | { readonly stated: true; readonly asWritten: string | null }
   | { readonly stated: false };
 
 /** What a short name of a fact is made of, as data: its figure as the source printed it, its currency, its kind, phase
  *  and stage, how settled its source says it is, each side, its period, which says where it is undetermined, and
- *  whether the fact was withdrawn. The words are the interface's. */
+ *  whether the fact was withdrawn. The words are the interface's. Where what the source printed is kept from the call the
+ *  figure is its digits, after `~` where it is approximate, and `membersOnly` says so. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 // canon:zmnmcn — Every amount keeps the figure as the source printed it
 // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
@@ -1017,6 +1099,7 @@ export type FactLabel = {
   readonly payee: SideLabel;
   readonly period: AccountingPeriod;
   readonly withdrawn: boolean;
+  readonly membersOnly?: true;
 };
 
 /** Takes up to 500 ids of any kind, more being malformed, and answers for each, in the order given, what a short name of
@@ -1031,11 +1114,16 @@ export const factLabelsOf: Op<
   "look"
 > = factLabelsOfImpl;
 
-/** Takes the handle, the call's context and a fact's id from outside, and answers the fact, or refuses. */
+/** Takes the handle, the call's context and a fact's id from outside, and answers the fact, or refuses. A package that
+ *  works something out by the fact that must be the same whoever asks, as a digest, asks for the words it was read from
+ *  with `all`: they are then given though they are kept from the call, `membersOnly` still says so, and that package
+ *  gives them to no caller. Its grade is told as to the call all the same. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const factOf: (
   money: Money,
   ctx: CallContext,
   id: unknown,
+  words?: "all",
 ) => Outcome<MoneyFact, ArgumentsMalformed | FactUnknown> = factOfImpl;
 
 /** Takes the handle and a function that gives the scheduler's own context, and returns the reader by which is told what
@@ -1167,13 +1255,15 @@ export const sayWhetherSame: Op<
  *  it can't be told. `place` sets them in one row, for `found/calc`'s `statesCounted`: every state of a higher place is
  *  later than every one of a lower, in as many places as that allows, so two of one place may still be told apart. One
  *  that is told neither earlier nor later than any other, as where its source states no date or its document isn't
- *  known, stands out of order, with `null`. */
+ *  known, stands out of order, with `null`. `membersOnly` says that its figure is without the text it was read from, as
+ *  the fact is (`MoneyFact`). */
 export type FigureState = {
   readonly fact: MoneyFactId;
   readonly figure: AsJson<Figure>;
   readonly standing: FactStanding;
   readonly place: number | null;
   readonly laterThan: readonly MoneyFactId[];
+  readonly membersOnly?: true;
 };
 
 /** The figure that a fact states, as the call sees it (rule: when two facts are one figure): its standing states, the
@@ -1198,7 +1288,8 @@ export type StatesHeld = {
  *  else that both state to tell them apart: the words for a side that neither of them names, but for case, spacing and
  *  punctuation; and what they concern, as the call sees it, events, entities and lines each by themselves. So may two
  *  that an act said to be one and a later one leaves open, whatever tells them apart so and wherever they come from.
- *  Two from tables whose bindings name no document come from two, unless the table is one. */
+ *  Two from tables whose bindings name no document come from two, unless the table is one. For a call that a fact's words
+ *  are kept from, none of them tells it apart from another (rule: what is kept inside the team). */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:m3nb22 — A count is a disclosure
 export type StatesAnswered = {
@@ -1210,10 +1301,14 @@ export type StatesAnswered = {
 /** Takes the handle, the call's context and facts' ids, and answers the figure each states and which of them may be one
  *  payment, called without waiting. It is the one holder of whether two facts are one figure or two, and of the order
  *  of a figure's states; which of them counts is for whoever uses them to have chosen (`found/calc`'s `statesCounted`).
- *  Read by `substrate/money-sums`, `substrate/analysis` and `slice/contradiction`. */
+ *  Read by `substrate/money-sums`, `substrate/analysis` and `slice/contradiction`. A package that asks whether what it
+ *  worked out still stands, which must be the same whoever asks, gives `all`: `unsaid` then goes by the words kept from
+ *  the call too, and that package tells it to no caller. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:5hqfdw — Whether two figures count as one is judged only when they are used, at the resolution asked for
-export const statesOf: (money: Money, ctx: CallContext, facts: readonly Id<string>[]) => StatesAnswered = statesOfImpl;
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const statesOf: (money: Money, ctx: CallContext, facts: readonly Id<string>[], words?: "all") => StatesAnswered =
+  statesOfImpl;
 
 // ---- for the package that takes facts together ----
 
@@ -1250,10 +1345,10 @@ export const setsIncluding: (
 ) => readonly { readonly set: MoneySetId; readonly facts: readonly MoneyFactId[] }[] = setsIncludingImpl;
 
 /** Takes the handle and a function that gives the scheduler's own context, by which a body's names are read, and answers
- *  a text that is another once anything here has moved that a pattern over facts may turn on: a fact recorded or
- *  withdrawn, an act on a fact in a set, what was said of facts that may be one figure, or a fiscal year by which a held
- *  fact's period is placed. It says nothing else, and two texts have no order. Read before a run and kept with it, it
- *  tells afterward whether another run is due; what moves during one brings on the next. */
+ *  a text that is another once anything here has moved that a pattern over facts may turn on: a fact recorded, withdrawn
+ *  or gone with an expunged document, an act on a fact in a set, what was said of facts that may be one figure, or a
+ *  fiscal year by which a held fact's period is placed. It says nothing else, and two texts have no order. Read before a
+ *  run and kept with it, it tells afterward whether another is due; what moves during one brings on the next. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export const moneyMoved: (money: Money, whole: () => CallContext) => string = moneyMovedImpl;
 
@@ -1282,7 +1377,9 @@ export const MONEY_LOOK_MAX: 2000 = MONEY_LOOK_MAXImpl;
  *  and `line`s it concerns, as far as the call sees them; the `grade` of its reading; and when it was `recorded`.
  *
  *  Only standing facts are answered, each as the call's sight allows, and never a set, a check or a detector's result.
- *  Their texts are the parties and what was bought, as written, the figure as printed and the fiscal label. The days
+ *  Their texts are the parties and what was bought, as written, the figure as printed and the fiscal label; of a fact read
+ *  from a text kept from the call the label alone, and the part `members_only` shows it, with `~` before the digits of an
+ *  approximate amount. The days
  *  asked are set against the accounting period, which is undetermined where the fact's is; an amount's date is its
  *  event's, and is not searched here. A fact resting on another, or on a table, is answered as resting on the passage
  *  beneath it, and a search by document finds it. "Find in this" names only the facts read at a passage themselves,
@@ -1494,7 +1591,9 @@ export const fundTypeOf: Op<
 
 /** What the assistant proposes in money, labeled as its own until a member keeps it: a fact read from a passage, or a
  *  fact's inclusion in a trail (never an attribution) with the reason proposed for it; the member who takes it up gives
- *  their own. Never a sweep over every budget book. */
+ *  their own. Never a sweep over every budget book. A proposed figure is given as printed. Where that is kept from a
+ *  call that lists proposals, it is told its currency and digits, after `~` where it is approximate, or an empty text
+ *  where it doesn't read, and `membersOnly` says so. */
 // canon:frem8t — A money trail is declared by a member, each inclusion and exclusion with a reason
 // canon:j63jg6 — Who does what in money: the member, the system and the assistant
 // canon:g27nkw — The machine may propose trail inclusions, labeled
@@ -1509,6 +1608,7 @@ export type MoneyProposal =
         readonly period: AccountingPeriod;
         readonly standing: FactStanding;
         readonly passage: HeldPassage;
+        readonly membersOnly?: true;
       };
     }
   | { readonly inclusion: { readonly set: MoneySetId; readonly fact: MoneyFactId; readonly reason: string } };

@@ -9,7 +9,7 @@ import type { QuestionState } from "@civicsmith/slice-inquiry";
 import { barOf, stanceOf } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import type { DoneAbout, GroundOf, LiveOf } from "./answers.ts";
-import { doneFor, doneNow, standsOf } from "./done.ts";
+import { doneFor, standsOf } from "./done.ts";
 import type { MatterHeld } from "./rows.ts";
 import type { Door, Eyes, Withheld } from "./sight.ts";
 import { type AboutHeld, accept, everyItem, naming, PLANS_PAGE_MAX, refuse } from "./values.ts";
@@ -106,10 +106,10 @@ const STAGES_ON: ReadonlySet<string> = new Set<Stage>([
   "political_accountability",
 ]);
 /** The steps after which the chance to fix is offered again: what was sent but for that chance itself, and each stage
- *  its escalation was moved to. Of moves that can't be read nothing is said. */
+ *  its escalation was moved to. */
 function lastStep({ done, moves }: DoneAbout) {
   const sent = done.flatMap(({ did, at }) => (did === "sent_else" && at !== null ? [at] : []));
-  const moved = (moves ?? []).flatMap(({ is, at }) => (STAGES_ON.has(is) ? [at] : []));
+  const moved = moves.flatMap(({ is, at }) => (STAGES_ON.has(is) ? [at] : []));
   return [...sent, ...moved].toSorted(compareInstants).at(-1) ?? null;
 }
 // canon:ppqfx5 — For a possible infraction, the first option the plan offers is to describe and document it
@@ -130,7 +130,7 @@ export function offersOf(infraction: boolean, about: DoneAbout): readonly C.Stan
 
 /** Which offers stand for a matter that the door sees, answered at once. */
 export const offeredNow = (door: Door, matter: MatterHeld): readonly C.StandingOffer["offer"][] =>
-  offersOf(infractionOf(door, matter), { ...doneNow(door, matter), moves: null }).map(({ offer }) => offer);
+  offersOf(infractionOf(door, matter), doneFor(door, matter)).map(({ offer }) => offer);
 
 // ---- how it is read ----
 
@@ -183,11 +183,8 @@ async function aboutShown(door: Door, matter: MatterHeld, withheld: Withheld): P
 // canon:h9ewz1 — Each matter records what the team wants of it, in its own words, and shows a plain state
 export async function matterShown(door: Door, matter: MatterHeld, withheld: Withheld): Promise<C.MatterShown> {
   const { rows, eyes } = door;
-  const [about, ground, done] = await Promise.all([
-    aboutShown(door, matter, withheld),
-    groundOf(door, matter),
-    doneFor(door, matter),
-  ]);
+  const [about, ground] = await Promise.all([aboutShown(door, matter, withheld), groundOf(door, matter)]);
+  const done = doneFor(door, matter);
   if (done.untold.action || done.untold.escalation) withheld.note();
   const { escalation } = done;
   const added = rows.act(matter.act);

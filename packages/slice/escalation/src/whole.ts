@@ -39,6 +39,7 @@ export function listed(state: State, one: Seen): C.EscalationListed {
     breach: breachOf(state, determination),
     stage: stands.stage,
     state: stands.state,
+    reached: stands.reached,
     ended: stands.ended?.ending ?? null,
     judgedAnew:
       stands.ended?.ending === "no_breach" ? judgedBy(shownTo(state, reader.ctx, [lastOf(line)]).at(0)) : null,

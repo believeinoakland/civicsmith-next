@@ -829,6 +829,7 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
       money,
       jurisdiction,
       cover: () => null,
+      randomness,
       clock,
     }),
   );

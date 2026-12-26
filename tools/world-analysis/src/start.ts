@@ -92,6 +92,7 @@ export function startAnalysisFamily(given: AnalysisFamilyGiven): AnalysisFamily 
     startDatasets({
       ...given.holds(DATASETS.of),
       record: given.recordOf(DATASETS.of, DATASETS.bundles),
+      money,
       time,
       obligations,
       jurisdiction,
@@ -100,6 +101,7 @@ export function startAnalysisFamily(given: AnalysisFamilyGiven): AnalysisFamily 
       captures,
       // No text of these worlds is kept inside the team.
       keptFrom: () => () => null,
+      randomness: { fill: (bytes) => void bytes.set(bytes.map(() => Math.floor(Math.random() * 256))) },
       clock,
     }),
   );
@@ -120,6 +122,7 @@ export function startAnalysisFamily(given: AnalysisFamilyGiven): AnalysisFamily 
       position,
       fence,
       captures,
+      keptFrom: () => () => null,
       sheets,
       clock,
     }),

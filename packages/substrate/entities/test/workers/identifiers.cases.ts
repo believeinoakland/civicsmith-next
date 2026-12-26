@@ -106,6 +106,18 @@ export const Cases = casesObject({
           basis: null,
         }),
       );
+      refusedWith(
+        await act(w, addIdentifier, {
+          entity: first,
+          space: "project",
+          value: "C12345",
+          valid: period("2022-01-01", null),
+          basis: whole("DOC-2026-0001"),
+        }),
+        "identifier_held",
+        [second],
+        "given again to its first holder, from another document",
+      );
     },
 
   // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL

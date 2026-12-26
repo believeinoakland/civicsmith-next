@@ -88,6 +88,12 @@ export const Cases = casesObject({
     await w.done("bo", takeUpEscalation, { escalation: first.escalation });
     const last = await changed(w, await changed(w, first, "suspend"), "resume");
     assert.equal(last.with, "bo");
+    // canon:e7erc9 — The plan never moves an escalation
+    assert.deepEqual(
+      last.reached.map(({ is }) => is),
+      ["open", "documentation", "suspended", "open"],
+    );
+    assert.ok(last.reached.every(({ at }) => at === last.at));
     const mine = await w.done("ann", escalations, { ...all, limit: 1 });
     assert.deepEqual([mine.items[0]?.escalation, mine.next !== null], [first.escalation, true]);
     const rest = await w.done("ann", escalations, { ...all, limit: 1, after: mine.next });

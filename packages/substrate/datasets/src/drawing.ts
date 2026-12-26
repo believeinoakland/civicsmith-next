@@ -56,6 +56,10 @@ export function drawRow(state: DatasetsState, ctx: CallContext, key: string): Ro
 /** The name a row of a declared table has as a thing drawn. */
 export const rowName = (table: string, row: number): string => `${table}:${row}`;
 
+/** The name of what a visit to a draw was made to, from how the visit holds it: a declared table's row by its number. */
+export const visitedOf = (draw: Row, item: unknown): string =>
+  /^\d+$/.test(text(item)) ? rowName(text(draw.frame), Number(item)) : text(item);
+
 /** One thing drawn: its name, and the number of the row it names, for one of a declared table (`null` otherwise). */
 export type Drawn = { readonly item: string; readonly row: number | null };
 
@@ -74,12 +78,12 @@ export const sampleOf = (state: DatasetsState, row: Row): readonly string[] =>
 // canon:1ptkjv — Where visits to one item disagree, both are kept and shown in tension, and neither is picked
 export function standingsOf(
   state: DatasetsState,
-  draw: string,
+  draw: Row,
   sample: readonly string[],
 ): readonly { readonly item: string; readonly standing: DrawStanding }[] {
   const found = new Map<string, Set<string>>();
-  for (const visit of state.rows(sql`SELECT item, finding FROM ${VISIT} WHERE draw = ${draw}`)) {
-    const item = text(visit.item);
+  for (const visit of state.rows(sql`SELECT item, finding FROM ${VISIT} WHERE draw = ${text(draw.key)}`)) {
+    const item = visitedOf(draw, visit.item);
     found.set(item, (found.get(item) ?? new Set()).add(text(visit.finding)));
   }
   return sample.map((item) => {
@@ -93,9 +97,9 @@ export function standingsOf(
 /** The grade of what rests on a draw's visits to the items that `counts` says count: testimony's, naming who made the
  *  first of them recorded, since a grade names one member and every visit names its own; `null` where there is none. */
 // canon:pygct7 — A visit is a member's own firsthand testimony about one drawn item, and is never changed or removed
-export function accountOf(state: DatasetsState, draw: string, counts: (item: string) => boolean): Grade | null {
+export function accountOf(state: DatasetsState, draw: Row, counts: (item: string) => boolean): Grade | null {
   const first = state
-    .rows(sql`SELECT item, author FROM ${VISIT} WHERE draw = ${draw} ORDER BY seq`)
-    .find((visit) => counts(text(visit.item)));
+    .rows(sql`SELECT item, author FROM ${VISIT} WHERE draw = ${text(draw.key)} ORDER BY seq`)
+    .find((visit) => counts(visitedOf(draw, visit.item)));
   return first === undefined ? null : { scale: "testimony", letter: "D", author: text(first.author) as Actor };
 }

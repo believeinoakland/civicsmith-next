@@ -79,6 +79,10 @@ test("each cite of a case holds what the document states of it and nothing furth
     [{ to: "calculation", calculation: "CALC-2026-0002-from-photo" as never }, ["Pier One", "USD 750,125", "USD 12"]],
     [{ to: "calculation", calculation: workbook().calculation }, ["paid for dredging", "$9,300,000"]],
     [{ to: "finding", finding: "lease" }, ["The office of the port clerk", "The agenda left it out"]],
+    [
+      { to: "finding", finding: "dredging" },
+      ["The office of dredging", fixed["office.criteria_none_cited"], fixed["office.cause_not_established"]],
+    ],
     [{ to: "leg", finding: "lease", leg: 12 }, ["Pier Code 12", "The Port of Oakland", "no body here adopted it"]],
     [
       { to: "determination", item: 0 },
