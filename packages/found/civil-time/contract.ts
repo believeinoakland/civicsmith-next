@@ -270,6 +270,8 @@ export type ReasonCode =
   /** Whether a rule's practice calendar is the usual practice of the office asked isn't known: the office's level isn't,
    *  or the rule doesn't say whose practice it is. */
   | "practice_unstated"
+  /** The profiles disagree on the practice held beside a rule, so it is withheld (`at`). */
+  | "practice_withheld"
   /** A venue's receipt rule is not one that is counted (`rule`). */
   | "rule_receipt"
   /** A rule's computation is not one that is counted (`rule`). */
@@ -340,8 +342,15 @@ export type NoteCode =
   /** The rule's text changes while the time runs (`from`), and which text governs is open, so both readings are kept. */
   | "rule_amended_open"
   /** The venue's cutoff or receipt rule moves the day of receipt (`from`, `to`), and whether it holds for the office
-   *  isn't known, since the office's level isn't, so both readings are kept. */
+   *  isn't known, since the office's level isn't or the venue doesn't say whom it is for, so both readings are kept. */
   | "receipt_rule_open"
+  /** The office's own cutoff or receipt rule moves the day of receipt (`from`, `to`), and the law the time is counted by
+   *  doesn't say that it may, so both readings are kept. */
+  | "receipt_rule_own"
+  /** The law counts business days and doesn't say whose, and the rule's list and the office's own closed days give
+   *  different days, so both are kept (`from`, `to`: the earliest day and the latest). Where the office's own closed days
+   *  aren't known, the earliest leaves out weekends alone. */
+  | "business_days_open"
   /** The rule's time may start later than the receipt it is counted from, by a day at the latest (`to`), where a
    *  condition holds (`when`), so it is counted from both. */
   | "start_may_be_later"
@@ -464,8 +473,8 @@ export interface ExtensionTrace {
 /**
  * A rule's full trace: the head, the closure list, every day passed over and rolled, each told once, the notes and the
  * calendar. `anchorDay` is the day counted from, or the first and the last where more than one may be it. `cutoff` and
- * `receipt` say how the venue moved the day of receipt; beside the note `receipt_rule_open` they are one of the two
- * readings, the later, and the note's `from` is the earlier. `calendar` tells of every entry read, those of the list that
+ * `receipt` say how the venue moved the day of receipt; beside the note `receipt_rule_open` or `receipt_rule_own` they
+ * are one of the two readings, the later, and the note's `from` is the earlier. `calendar` tells of every entry read, those of the list that
  * the venue's receipt rule names too where the day of receipt was looked up in it. `startDelay` is the profile's
  * `start_delay`: from the day received (`from`) to the last day the time may start (`to`).
  */
@@ -502,9 +511,11 @@ export type Due = DateTime | { readonly candidates: readonly DateTime[] };
 /**
  * A practice calendar answered beside a rule, never as it: its list, basis and status, and its own due, or why it is
  * undetermined, or the refusal its count met. A rule's own practice is counted for an office of a level it is for (its
- * `bodies`, or the rule's own where they are one level). For an office of another level it is left out, and where the
- * office's level or whose practice it is isn't known, it is undetermined (`practice_unstated`). One that the caller
- * names is always counted.
+ * `bodies`, or the rule's own where they are one level), and where the level isn't known, if it is for every body that the
+ * kind's records laws bind. For an office of another level it is left out; where whether it is the office's isn't known,
+ * it is undetermined (`practice_unstated`), and so is each one held where the profiles disagree (`practice_withheld`).
+ * One that the caller names is always counted. A practice is counted from the day on which the office itself counts a
+ * request as received, by its venue's cutoff and receipt rule.
  */
 export type Observed =
   | {
@@ -543,8 +554,8 @@ export type TimeRule = { readonly [field: string]: JsonValue | undefined };
  *
  * `level` is the level of the office that the rule's kind of action went to, or `unknown`, which is always said and
  * never left out. The kind's venue may move the day of receipt, by its cutoff and its receipt rule, only for an office
- * of a level that the venue is for (its `bodies`), or where it doesn't say whom it is for, and on the closure list that
- * its receipt rule names; for any other, the count is from the day given. That the rule itself binds an office of that
+ * of a level that the venue is for (its `bodies`), and on the closure list that its receipt rule names; for any other,
+ * the count is from the day given, and where it doesn't say whom it is for, from both. That the rule itself binds an office of that
  * level (the rule's own `bodies`) is the caller's to see to before asking. A rule of no kind of action, as a stage's or
  * a practice's, reads no venue: `unknown` is right.
  */
@@ -917,9 +928,10 @@ export const validAt: (
  * any extension, and any practice calendar answered beside it; undetermined with why wherever a fact it needs is
  * missing, withheld, disputed or uncounted.
  *
- * The due date is uncertain, between its earliest and its latest day, where the office's level is `unknown` and the
- * venue's cutoff or receipt rule, which may not hold for it, would move the due date; and where the law lets the time
- * start later than the receipt it is counted from (the rule's `start_delay`). The trace says which, and why.
+ * The due date is uncertain, between its earliest and its latest day, where the venue's cutoff or receipt rule would move
+ * it and may not hold for the office, or is the office's own and not the law's (its `set_by`); where the law lets the
+ * time start later than the receipt it is counted from (the rule's `start_delay`); and where it counts business days
+ * without saying whose (the rule's `business_days`). The trace says which, and why.
  */
 // canon:88e4xr — The engine takes a view of the jurisdiction and answers in local days, periods and validity
 // canon:z3v9ry — Rules count the law's way

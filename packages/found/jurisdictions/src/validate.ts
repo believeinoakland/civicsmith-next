@@ -82,6 +82,7 @@ import {
   pointerNameMax,
   policyHeaderFields,
   receiptRules,
+  receiptSetters,
   recordsHelpCitations,
   reviewKinds,
   reviewOutcomes,
@@ -226,7 +227,8 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         ca = `${path}.cutoff`;
       if (!isObj(c)) err(ca, "channel_invalid");
       else {
-        fields(ca, c, ["time", "citation", "status", "confirm_by", "basis"]);
+        fields(ca, c, ["time", "set_by", "citation", "status", "confirm_by", "basis"]);
+        if (!oneOf(receiptSetters, c.set_by)) err(`${ca}.set_by`, "channel_invalid");
         if (minutes(c.time) === null) err(`${ca}.time`, "channel_invalid");
         if (!isStr(c.citation)) err(`${ca}.citation`, "channel_invalid");
         statusBasis(ca, c, true);
@@ -254,7 +256,8 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         ra = `${path}.receipt`;
       if (!isObj(r)) err(ra, "channel_invalid");
       else {
-        fields(ra, r, ["rule", "closures", "citation", "status", "confirm_by", "basis"]);
+        fields(ra, r, ["rule", "closures", "set_by", "citation", "status", "confirm_by", "basis"]);
+        if (!oneOf(receiptSetters, r.set_by)) err(`${ra}.set_by`, "channel_invalid");
         if (!oneOf(receiptRules, r.rule)) err(`${ra}.rule`, "channel_invalid");
         if (!closureLists.has(r.closures)) err(`${ra}.closures`, "closures_unknown");
         if (!isStr(r.citation)) err(`${ra}.citation`, "channel_invalid");
@@ -1332,8 +1335,10 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
         const ma = `${at}.amended`;
         if (!isObj(m)) err(ma, "value_invalid");
         else {
-          fields(ma, m, ["from", "amount", "count", "extension", "citation", "status", "basis"]);
+          fields(ma, m, ["from", "amount", "count", "business_days", "extension", "citation", "status", "basis"]);
           if (!isDate(m.from)) err(`${ma}.from`, "value_invalid");
+          if (own(m, "business_days") && (m.business_days !== "unstated" || m.count !== "business"))
+            err(`${ma}.business_days`, "value_invalid");
           if (own(m, "amount") && !isPosInt(m.amount)) err(`${ma}.amount`, "value_invalid");
           if (own(m, "count")) {
             if (!oneOf(dayCounts, m.count)) err(`${ma}.count`, "count_unknown");

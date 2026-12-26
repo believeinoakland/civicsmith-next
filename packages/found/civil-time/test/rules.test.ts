@@ -265,7 +265,11 @@ test("the anchor counts from its local day in the governing zone; after a channe
   // 2026-10-06T05:00Z is 22:00 on 10-05 in the jurisdiction's zone.
   assert.equal(ev(v, "records_response", "2026-10-06T05:00:00Z").due.value, "2026-10-15");
   const sun = ev(v, "records_response", day("2026-10-04", LA));
-  assert.equal(sun.due.value, "2026-10-15");
+  assert.deepEqual(
+    sun.due.candidates.map((c: any) => c.value),
+    ["2026-10-14", "2026-10-15"],
+    "the City's receipt rule is its own, and the law counts from receipt",
+  );
   assert.equal(sun.trace.receipt.to, "2026-10-05");
   const t = port();
   assert.equal(ev(t, "records_answer", minute("2026-03-12T16:29", HFX)).due.value, "2026-03-19");
@@ -274,6 +278,13 @@ test("the anchor counts from its local day in the governing zone; after a channe
   assert.deepEqual([late.trace.cutoff.from, late.trace.cutoff.to], ["2026-03-12", "2026-03-13"]);
   assert.equal(ev(t, "records_answer", day("2026-03-15", HFX)).due.value, "2026-03-23");
   assert.equal(ev(t, "records_answer", day("2026-03-17", HFX)).due.value, "2026-03-24");
+  const unsaid = port();
+  delete unsaid.view.action_kinds.find((k: any) => k.kind === "records_request").venue.bodies;
+  assert.deepEqual(
+    ev(unsaid, "records_answer", day("2026-03-17", HFX)).due.candidates.map((c: any) => c.value),
+    ["2026-03-23", "2026-03-24"],
+    "a venue that doesn't say whom it is for leaves both days",
+  );
   assert.equal(
     val(run(t, custom({ units: "days", amount: 1, count: "calendar" }), minute("2026-03-14T23:00", HFX))),
     "2026-03-15",

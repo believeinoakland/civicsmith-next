@@ -1475,7 +1475,9 @@ export const oaklandAlameda: Profile = {
         receipt: {
           rule: "next_business_day",
           closures: "city",
-          citation: "Oakland City Attorney, Public Records Act staff guide § 5 (2025-04-29)",
+          set_by: "body",
+          citation:
+            "Oakland City Attorney, Public Records Act staff guide § 5 (2025-04-29). The guide could not be read again for whose closed days it means, so the City's own are taken.",
           status: "researched",
           basis:
             "2026-12-23 https://www.oaklandca.gov/files/assets/city/v/1/city-attorney/documents/staff-guide-to-processing-public-records-requests_final.pdf",
@@ -1667,10 +1669,11 @@ export const oaklandAlameda: Profile = {
         when: "unusual circumstances (Gov. Code § 7922.535(c)(1)–(6)), by written notice to the requester",
         citation: "Cal. Gov. Code § 7922.535(b)",
       },
-      // The section read doesn't say which days are business days, so the later text is counted on the same closures.
+      // The section read doesn't say which days are business days: the days the courts keep, or the body's own.
       amended: {
         from: "2027-01-01",
         count: "business",
+        business_days: "unstated",
         extension: {
           days: 14,
           count: "business",

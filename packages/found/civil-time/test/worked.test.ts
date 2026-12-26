@@ -171,14 +171,18 @@ test("FOIA from Wed 2026-11-04, Veterans Day and Thanksgiving not counted, is Fr
 });
 
 // Fri 2026-09-25 closes the courts and not the City, whose own closed days alone its receipt rule goes by.
-// Sat 2026-08-01 is a day that the City's receipt rule moves, to Mon 08-03, and that Monday is one that it doesn't.
+// Sat 2026-08-01 is a day that the City's receipt rule moves, to Mon 08-03, and that Monday is one that it doesn't. That
+// rule is the City's own, and the law counts from receipt. From 2027 the law counts business days and doesn't say whose:
+// Fri 2027-02-12 closes the courts and not the City, and no list of the County's is held.
 const asked: [string, string, string, string[], string[]][] = [
-  ["city", "records_response", "2026-08-01", ["2026-08-13"], []],
+  ["city", "records_response", "2026-08-01", ["2026-08-11", "2026-08-13"], ["receipt_rule_own"]],
   ["city", "records_response", "2026-08-03", ["2026-08-13"], []],
   ["city", "records_response", "2026-09-25", ["2026-10-05"], []],
   ["county", "records_response", "2026-08-01", ["2026-08-11"], []],
   ["county", "records_response", "2026-08-03", ["2026-08-13"], []],
   ["county", "records_response", "2026-09-25", ["2026-10-05"], []],
+  ["city", "records_response", "2027-02-01", ["2027-02-16", "2027-02-17"], ["business_days_open"]],
+  ["county", "records_response", "2027-02-01", ["2027-02-16", "2027-02-17"], ["business_days_open"]],
   ["state", "records_response", "2026-08-01", ["2026-08-11"], []],
   ["state", "records_response", "2026-08-03", ["2026-08-13"], []],
   ["unknown", "records_response", "2026-08-01", ["2026-08-11", "2026-08-13"], ["receipt_rule_open"]],
@@ -215,6 +219,33 @@ test("the practice held beside the records rule is the City's, so the County has
     assert.deepEqual(
       (r.observed ?? []).map((o: any) => [o.closures, o.due, o.why.code]),
       practices,
+    );
+  }
+  const practice = (rule: string, received: string, level: string) =>
+    run(ruleOf(first(), rule), day(received, Z), { level }).observed.map((o: any) => [o.closures, candidates(o.due)]);
+  assert.deepEqual(practice("records_response", "2026-08-01", "city"), [["city", ["2026-08-13"]]]);
+  assert.deepEqual(
+    practice("foia_appeal_response", "2026-08-03", "unknown"),
+    practice("foia_appeal_response", "2026-08-03", "federal"),
+    "the kind's law binds federal bodies alone, so the office is one",
+  );
+});
+
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+test("a practice that the profiles disagree on is undetermined for each office it may be of, and none is told for another", () => {
+  const j: any = first();
+  const { observed, ...rule } = cpra();
+  const values = [observed, { ...observed, bodies: ["city", "county"] }].map((value) => ({ profile: "p", value }));
+  j.conflicts = [{ code: "x", at: "deadlines[records_response/records_request].observed", values }];
+  for (const [level, told] of [
+    ["city", [["city", "practice_withheld"]]],
+    ["state", undefined],
+  ]) {
+    const r: any = evaluateRule({ rule, anchor: day("2026-09-15", Z), jurisdiction: j, level } as any);
+    assert.deepEqual(candidates(r.due), ["2026-09-28"]);
+    assert.deepEqual(
+      r.observed?.map((o: any) => [o.closures, o.why.code]),
+      told,
     );
   }
 });

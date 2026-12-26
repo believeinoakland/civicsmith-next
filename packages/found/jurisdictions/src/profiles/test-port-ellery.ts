@@ -914,13 +914,14 @@ export const portEllery: Profile = {
         how: "email",
         bodies: ["city"],
         basis: "TEST",
-        cutoff: { time: "16:30", citation: "Test Stat. § 1.105", status: "ruled", basis: "TEST" },
+        cutoff: { time: "16:30", set_by: "law", citation: "Test Stat. § 1.105", status: "ruled", basis: "TEST" },
         outages: [
           { from: "2026-03-02T09:00:00-04:00", to: "2026-03-02T13:30:00-04:00", status: "researched", basis: "TEST" },
         ],
         receipt: {
           rule: "next_business_day",
           closures: "town",
+          set_by: "law",
           citation: "P.E.B.L. § 4(2)",
           status: "researched",
           basis: "TEST",

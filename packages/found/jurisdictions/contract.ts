@@ -51,10 +51,15 @@ export type ViewId = string & { readonly __brand: "ViewId" };
  *
  * On whose closed days a request waits is said by the venue's `receipt`: its `closures` names the closure list by which
  * the next business day is told, for its rule and for what comes after the venue's `cutoff` alike, whatever list the
- * deadline is counted on; a venue with a `cutoff` always has a `receipt`. Whose practice a deadline's `observed` is, is
- * said by its `bodies`, levels among the deadline's own, always where the deadline is for more than one; one that says
- * nothing is the practice of the deadline's single level. It is no other body's practice, and where the level of the body
- * isn't known, or the deadline doesn't say whom it is for either, whether it is that body's isn't known.
+ * deadline is counted on; a venue with a `cutoff` always has a `receipt`. Each of the two says who sets it, in `set_by`:
+ * `law`, or the `body` by a rule of its own, which doesn't settle from which day the law counts. A deadline's `amended`
+ * text that counts business days without saying whose has `business_days: "unstated"`: its `closures` are then one
+ * reading, and the body's own closed days another.
+ *
+ * Whose practice a deadline's `observed` is, is said by its `bodies`, levels among the deadline's own, always where the
+ * deadline is for more than one; one that says nothing is the practice of the deadline's single level. It is no other
+ * body's practice, and where the level of the body isn't known, it holds as a venue does; where the deadline doesn't say
+ * whom it is for either, whose it is isn't known.
  *
  * A venue that a profile can't know has, in place of `name` and `how`, `undetermined`, the reason in words, with its
  * `citation`. A deadline whose count may start later than the receipt it is counted from has `start_delay`,
