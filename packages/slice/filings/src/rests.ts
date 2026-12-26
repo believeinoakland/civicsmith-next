@@ -2,7 +2,7 @@
 // what is so; and is shown to a call, or told as withheld, by what that call sees.
 import { type Id, type JsonValue, parseId } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
-import { type ActionHeld, actionOf } from "@civicsmith/slice-action";
+import { type ActionHeld, actionOf, entryOf } from "@civicsmith/slice-action";
 import {
   type DeterminationHeld,
   type DeterminationId,
@@ -49,6 +49,17 @@ export const findingsUnder = (eyes: Eyes, cites: readonly CiteHeld[]): readonly 
     return determinationWhole(eyes.state, one.determination)?.rests ?? [];
   });
 
+/** Whether a call may see what a sentence cites. A finding the team published is everybody's, whoever may see the
+ *  question behind it. */
+export function citeSeen(eyes: Eyes, { on, thing }: { readonly on: CiteHeld; readonly thing: Id<string> }): boolean {
+  if ("determination" in on) return eyes.sees(on.determination);
+  if ("finding" in on)
+    return findingStands(eyes.state.given.determinations, on.finding).rests.from === "published" || eyes.sees(thing);
+  const seen = entryOf(eyes.state.given.actions, eyes.ctx, on.entry).ok;
+  if (!seen) eyes.withheld = true;
+  return seen && !eyes.tells(on.entry);
+}
+
 /** An account of one of the team's questions, by its version's name, `null` where it isn't held any more. */
 export function accountOf(state: State, question: Id<string>, version: string) {
   const { reading, whole } = state.given;
@@ -62,12 +73,14 @@ export function accountOf(state: State, question: Id<string>, version: string) {
     after = page.value.next;
   }
 }
-/** The version of a question that an edition published it at, `null` where the edition's text isn't shown whole. */
-export function versionPublished(state: State, { at, finding }: Extract<RestsOnHeld, { from: "published" }>) {
+/** The document of an edition the team published, `null` where its text isn't shown whole. */
+export function documentPublished(state: State, at: Extract<RestsOnHeld, { from: "published" }>["at"]) {
   const held = publishedEdition(state.given.publication, at);
-  if (!held.ok || held.value.document.shown !== "whole") return null;
-  return held.value.document.document.chain.find((one) => one.inquiry === finding)?.version ?? null;
+  return held.ok && held.value.document.shown === "whole" ? held.value.document.document : null;
 }
+/** The version of a question that an edition published it at. */
+export const versionPublished = (state: State, { at, finding }: Extract<RestsOnHeld, { from: "published" }>) =>
+  documentPublished(state, at)?.chain.find((one) => one.inquiry === finding)?.version ?? null;
 /** What a finding of the team's own claims: a published one as its edition does, a held one as its case will. */
 export function claimOf(state: State, of: Exclude<RestsOnHeld, { from: "accepted" }>): string | null {
   if (of.from === "held") return accountOf(state, of.finding, of.version)?.claim ?? null;
@@ -103,6 +116,12 @@ export async function importedEditionOf(eyes: Eyes, of: ImportedFindingRef): Pro
   }
 }
 type CaseListed = { readonly imported: ImportedRef["imported"]; readonly case: string };
+/** The document of the edition that one of another team's findings is of, `null` where it can't be read. */
+export async function documentImported(eyes: Eyes, of: ImportedFindingRef) {
+  const at = await importedEditionOf(eyes, of);
+  const read = at === null ? null : await importedDocument(eyes.state.given.importing, eyes.ctx, at);
+  return read?.ok === true ? read.value.document : null;
+}
 /** What each of these findings of another team claims, by `importedKey`; none for one that can't be read. An edition
  *  never changes, so what was read holds in the transaction that writes. */
 export async function claimsImported(
@@ -111,9 +130,7 @@ export async function claimsImported(
 ): Promise<ReadonlyMap<string, string>> {
   const claims = new Map<string, string>();
   for (const finding of findings) {
-    const at = await importedEditionOf(eyes, finding);
-    const read = at === null ? null : await importedDocument(eyes.state.given.importing, eyes.ctx, at);
-    const chain = read?.ok === true ? read.value.document.chain : [];
+    const chain = (await documentImported(eyes, finding))?.chain ?? [];
     const claim = chain.find((one) => String(one.inquiry) === String(finding.finding))?.claim;
     if (claim !== undefined) claims.set(importedKey(finding), claim);
   }

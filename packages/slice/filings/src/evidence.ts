@@ -1,0 +1,273 @@
+// What each thing that a sentence cites holds, as a call may see it, and the one check of sentences against it. The
+// check is `slice/case-judging`'s, by which a case's account is held to its evidence, and there is no second one.
+import { passageText } from "@civicsmith/intake-text";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { type EntryShown, entryOf } from "@civicsmith/slice-action";
+import { type CaseDocument, caseEvidence, type Evidence } from "@civicsmith/slice-case-document";
+import { checkSentences, type SentenceFault } from "@civicsmith/slice-case-judging";
+import { findingStands, type RestsOnHeld } from "@civicsmith/slice-determinations";
+import { questionOf } from "@civicsmith/slice-inquiry";
+import { teamIdentityOf } from "@civicsmith/slice-public-read";
+import { entityOf } from "@civicsmith/substrate-entities";
+import { normOf } from "@civicsmith/substrate-norms";
+import { dateGiven, eventOf } from "@civicsmith/substrate-time";
+import type * as C from "../contract.ts";
+import { addressed, dayOf, wordsOfPiece } from "./blanks.ts";
+import type { MarkHeld } from "./held.ts";
+import { accountOfDetermination } from "./points.ts";
+import {
+  accountOf,
+  citeSeen,
+  claimsImported,
+  determinationWhole,
+  documentImported,
+  documentPublished,
+} from "./rests.ts";
+import { Eyes } from "./sight.ts";
+import { primaryOf } from "./splitting.ts";
+import type { State } from "./state.ts";
+
+const evidence = (texts: readonly (string | null | undefined)[], more: Partial<Evidence> = {}): Evidence => ({
+  ...{ texts: texts.filter((one) => typeof one === "string"), claim: null, role: null },
+  ...more,
+});
+/** A claim that is adopted, so that a sentence that denies it says other than the record holds. */
+const claiming = (question: string | null, claim: string | null, role: Evidence["role"] = null): Evidence =>
+  evidence([question, claim], { claim: claim === null ? null : { text: claim, adopted: true }, role });
+
+/** What a finding of a case document holds, with each of its legs, as that document states them. */
+function inDocument(document: CaseDocument | null, finding: string): readonly Evidence[] {
+  const held = document?.chain.find((one) => String(one.inquiry) === finding);
+  if (document === null || held === undefined) return [];
+  const { of } = caseEvidence(document);
+  const { key, legs } = held;
+  return [of({ to: "finding", finding: key }), ...legs.map((_, leg) => of({ to: "leg", finding: key, leg }))].flatMap(
+    (one) => one ?? [],
+  );
+}
+
+/** What a cite holds: nothing where it stands no more. */
+class Reading {
+  private readonly eyes: Eyes;
+  private readonly state: State;
+  constructor(eyes: Eyes) {
+    this.eyes = eyes;
+    this.state = eyes.state;
+  }
+  private labelOf(entity: Id<string> | null): string | null {
+    const held = entity === null ? null : entityOf(this.state.given.entities, this.eyes.ctx, entity);
+    return held?.ok === true ? held.value.label : null;
+  }
+
+  async finding(rests: RestsOnHeld): Promise<readonly Evidence[]> {
+    if (rests.from === "published") return inDocument(documentPublished(this.state, rests.at), rests.finding);
+    if (rests.from === "accepted")
+      return inDocument(await documentImported(this.eyes, rests.finding), String(rests.finding.finding));
+    return this.heldFinding(rests);
+  }
+  /** A finding of a prepared case, at the version its check pinned. */
+  private async heldFinding({ finding, version }: Extract<RestsOnHeld, { from: "held" }>) {
+    const account = accountOf(this.state, finding, version);
+    if (account === null || !this.eyes.sees(finding)) return [];
+    const legs: Evidence[] = [];
+    // A hunch is no evidence.
+    for (const { target, role } of account.legs.filter((one) => !one.hunch)) {
+      const held = await this.leg(target);
+      if (held !== null) legs.push({ ...held, role });
+    }
+    return [claiming(this.question(finding)?.words ?? null, account.claim), ...legs];
+  }
+  private question(id: Id<string>) {
+    const held = questionOf(this.state.given.inquiries, this.eyes.ctx, id);
+    return held.ok ? held.value : null;
+  }
+  /** What a leg of such a finding holds. Of a calculation, or an occurrence of a duty, no words are at hand here: what
+   *  the claim says of it is. */
+  private async leg(target: NonNullable<ReturnType<typeof accountOf>>["legs"][number]["target"]) {
+    const { eyes, state } = this;
+    if (target.kind === "content") {
+      if (!eyes.sees(target.document)) return null;
+      return evidence([wordsOfPiece(state, target, eyes.ctx)]);
+    }
+    if (target.kind === "inquiry") {
+      if (!eyes.sees(target.inquiry)) return null;
+      const held = this.question(target.inquiry);
+      return held === null ? null : claiming(held.words, held.conclusion?.claim ?? null);
+    }
+    if (target.kind === "published_case") {
+      const at = { case: target.case, edition: target.edition } as Parameters<typeof documentPublished>[1];
+      return inDocument(documentPublished(state, at), target.finding)[0] ?? null;
+    }
+    if (target.kind === "imported_finding") {
+      if (!eyes.sees(target.imported)) return null;
+      return inDocument(await documentImported(eyes, target as never), target.finding)[0] ?? null;
+    }
+    if (target.kind === "standard") {
+      if (!eyes.sees(target.norm)) return null;
+      const held = normOf(state.given.norms, eyes.ctx, target.norm);
+      return held.ok ? evidence([held.value.citation, target.portion]) : null;
+    }
+    if (target.kind === "derived_connection")
+      return evidence([this.labelOf(target.from), this.labelOf(target.to), target.asOf]);
+    return null;
+  }
+
+  /** What a determination says of its act: its points, as an account gives them, who took part and when, and what it
+   *  found by each norm. */
+  async determination(id: string): Promise<readonly Evidence[]> {
+    const { eyes, state } = this;
+    const { entities, time } = state.given;
+    const beneath = (determinationWhole(state, id)?.rests ?? []).flatMap((one) =>
+      one.from === "accepted" ? [one.finding] : [],
+    );
+    const account = await accountOfDetermination(eyes, id, await claimsImported(eyes, beneath));
+    if (account === null) return [];
+    const { act, norms, cause } = account.held;
+    const event = act.event === null ? null : eventOf(time, eyes.ctx, act.event);
+    const office = entityOf(entities, eyes.ctx, act.office);
+    return [
+      evidence(
+        [
+          ...account.points.map((one) => one.says),
+          event?.ok === true ? dayOf(dateGiven(event.value)) : null,
+          ...(office.ok ? [office.value.label, ...office.value.aliases] : []),
+          ...act.actors.map(({ entity }) => this.labelOf(String(entity) as Id<string>)),
+          cause?.says.words,
+        ],
+        // One that reads undetermined found neither, so a sentence that says either departs from it.
+        { determined: norms.map(({ outcome }) => (outcome === "undetermined" ? "unclear" : outcome)) },
+      ),
+    ];
+  }
+
+  /** An entry of the team's correspondence: when it was, what was noted of it, and the words of the document it is. */
+  entry(entry: EntryShown): readonly Evidence[] {
+    const { note, receipt, saidBy, decided, fee } = entry;
+    const other = saidBy !== null && typeof saidBy === "object" && "other" in saidBy ? [saidBy.other] : [];
+    if (other.includes(null)) this.eyes.withheld = true;
+    return [
+      evidence([
+        ...[entry.at, receipt?.at].map((at) => dayOf(typeof at === "string" ? { value: at } : (at ?? null))),
+        ...[entry.by, note?.words, receipt?.means, receipt?.on, decided?.officeSays, decided?.exemptions],
+        ...(fee === null ? [] : [`${fee.amount} ${fee.currency}`, fee.basis]),
+        ...other.map((one) => this.labelOf(one)),
+        ...[entry.held, receipt?.held].flatMap((held) => this.holding(held ?? null)),
+      ]),
+    ];
+  }
+  private holding(held: EntryShown["held"]): readonly (string | null)[] {
+    if (held === null) return [];
+    if ("account" in held) return [held.account.words];
+    if (held.document === null || !this.eyes.sees(held.document)) {
+      this.eyes.withheld = true;
+      return [];
+    }
+    const { texts } = this.state.given;
+    const read = passageText(texts, this.eyes.ctx, held.document, { kind: "document", ref: "document" });
+    return read.ok ? read.value.parts.map((one) => one.text) : [];
+  }
+}
+
+type Cited = MarkHeld["cites"][number];
+/** What one cite holds for a call; `null` for one that stands no more, which bears out nothing. `whole` is whether the
+ *  call may see all of what it holds. */
+type Holds = { readonly parts: readonly Evidence[] | null; readonly whole: boolean };
+async function holdsOf(eyes: Eyes, { on: cite, thing }: Cited): Promise<Holds> {
+  const { state, ctx } = eyes;
+  const { actions, determinations } = state.given;
+  // Eyes of its own, since what is withheld beneath one cite says nothing of another.
+  const own = eyes.action === null ? Eyes.onTemplates(state, ctx) : Eyes.on(state, ctx, eyes.action.action);
+  if (own === null || !citeSeen(own, { on: cite, thing })) return { parts: [], whole: false };
+  const reading = new Reading(own);
+  const read = async (): Promise<readonly Evidence[] | null> => {
+    if ("finding" in cite) {
+      const { rests, because } = findingStands(determinations, cite.finding);
+      return because.length > 0 ? null : reading.finding(rests);
+    }
+    if ("determination" in cite) {
+      if (determinationWhole(state, cite.determination)?.standing.is !== "live") return null;
+      return reading.determination(cite.determination);
+    }
+    const entry = entryOf(actions, ctx, cite.entry);
+    return entry.ok && entry.value.stands && !entry.value.expunged ? reading.entry(entry.value) : null;
+  };
+  const parts = await read();
+  return { parts, whole: !own.withheld };
+}
+
+/** The names any sentence may use, whatever it cites: the team's, those of whom the action speaks to, its partners' and
+ *  the official's, as far as the call may see them. */
+function namesFor(eyes: Eyes): readonly string[] {
+  const { state, ctx, action } = eyes;
+  const { entities, publicRead } = state.given;
+  const { team } = teamIdentityOf(publicRead);
+  const named = typeof team === "string" ? [] : [team.slug, ...(team.displayName === null ? [] : [team.displayName])];
+  if (action === null) return named;
+  const { to, partners } = action;
+  const press = to.is === "press" ? (to.name?.words ?? null) : null;
+  const official = to.is === "office" && to.heldBy !== null ? [to.heldBy] : [];
+  const others = [...partners.map((one) => one.of), ...official].flatMap((one) => {
+    const held = entityOf(entities, ctx, one);
+    return held.ok ? [held.value.label, ...held.value.aliases] : [];
+  });
+  return [...named, ...addressed(eyes), ...(press === null ? [] : [press]), ...others];
+}
+
+export type SentenceAsked = {
+  readonly words: string;
+  readonly as: C.StatedAs;
+  readonly cites: readonly Cited[];
+};
+/** What the check finds of a sentence, as far as the call may see what it cites; `whole`, whether that is all of it, and
+ *  else the check can't be made for this call. */
+export type SentenceChecked = { readonly faults: readonly C.FaultShown[]; readonly whole: boolean };
+
+const keyOf = ({ on }: Cited): string => JSON.stringify(on);
+/** What stands in for a determination that stands no more where a sentence says that an act complied, or did not: the
+ *  record then holds neither. */
+const NEITHER = evidence([], { determined: ["unclear"] });
+
+/** The one check of sentences against what they cite: a text's and a member's own words go through it alike. It waits, so
+ *  whoever writes on it asks `citesStand` in the transaction. */
+// canon:33kt9c — Every filing and communication gets the sentence-by-sentence check a case's account gets
+// canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
+// canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
+export async function checked(
+  eyes: Eyes,
+  sentences: readonly SentenceAsked[],
+  language: string,
+): Promise<readonly SentenceChecked[]> {
+  const cites = new Map(sentences.flatMap((one) => one.cites.map((cite) => [keyOf(cite), cite] as const)));
+  const holds = new Map(
+    await Promise.all([...cites].map(async ([key, cite]) => [key, await holdsOf(eyes, cite)] as const)),
+  );
+  // Every part of a thing cited is cited by a place of its own, by which the check asks for it.
+  const parts: (Evidence | null)[] = [];
+  const placed = (part: Evidence | null) => ({ to: "action", item: parts.push(part) - 1 }) as const;
+  const stated = (one: SentenceAsked, fallen: (cite: Cited) => Evidence | null) => ({
+    text: one.words,
+    as: one.as === "own_doing" ? ("own_reason" as const) : one.as,
+    cites: one.cites.flatMap((cite) => {
+      const held = holds.get(keyOf(cite))?.parts ?? null;
+      return held === null || held.length === 0 ? [placed(fallen(cite))] : held.map(placed);
+    }),
+  });
+  const asked = sentences.map((one) => stated(one, () => null));
+  const again = sentences.map((one) => stated(one, (cite) => ("determination" in cite.on ? NEITHER : null)));
+  const against = {
+    of: (cite: { readonly to: string }) => ("item" in cite ? (parts[Number(cite.item)] ?? null) : null),
+    names: namesFor(eyes),
+  };
+  const faults = checkSentences(asked, against);
+  const departs = checkSentences(again, against).filter((one) => one.code === "sentence_contradicted");
+  return sentences.map((one, at) => {
+    const mine = [...faults, ...departs].filter(({ sentence }) => sentence === at).map(told);
+    const found = [...new Map(mine.map((each) => [JSON.stringify(each), each] as const)).values()];
+    const unread = found.length === 0 && one.as === "fact" && primaryOf(language) !== "en";
+    return {
+      faults: unread ? [{ code: "language_unread", said: null }] : found,
+      whole: one.cites.every((cite) => holds.get(keyOf(cite))?.whole === true),
+    };
+  });
+}
+const told = ({ code, said }: SentenceFault): C.FaultShown => ({ code, said });

@@ -14,7 +14,7 @@ import { findingStands } from "@civicsmith/slice-determinations";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import type { BasisMoved, BasisNow, BasisSeen, MayPrepare, RestsUpon } from "./given.ts";
-import { actionWhole, determinationWhole, restsOf } from "./rests.ts";
+import { actionWhole, citeSeen, determinationWhole, restsOf } from "./rests.ts";
 import type { Eyes } from "./sight.ts";
 import type { State } from "./state.ts";
 import { asJson, must } from "./values.ts";
@@ -89,12 +89,11 @@ function ofAction(state: State, action: ActionHeld): readonly Rested[] {
 function ofCite(state: State, { on, thing }: RestsUpon["cites"][number]): Rested {
   const { actions, determinations, whole } = state.given;
   const name = `cite:${Object.values(on)[0]}`;
+  const seen = (eyes: Eyes) => citeSeen(eyes, { on, thing });
   if ("entry" in on) {
     const held = entryOf(actions, whole(), on.entry);
-    const stands = held.ok ? [held.value.stands, held.value.expunged] : null;
-    return { name, stands, seen: (eyes) => entryOf(actions, eyes.ctx, on.entry).ok };
+    return { name, stands: held.ok ? [held.value.stands, held.value.expunged] : null, seen };
   }
-  const seen = (eyes: Eyes) => eyes.sees(thing);
   if ("determination" in on) return { name, stands: judged(state, on.determination), seen };
   const { rests, because } = findingStands(determinations, on.finding);
   return { name, stands: { from: rests.from, because }, seen };
@@ -133,6 +132,9 @@ export const basisMoved: BasisMoved = (eyes, of, basis) => {
   return told.length > 0;
 };
 
+/** Whether an action has ended. */
+export const actionOver = ({ state }: ActionHeld): boolean => state === "resolved" || state === "abandoned";
+
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
 // canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
 // canon:w37m75 — At tier 3 counsel drafts and files, and tier 3 filing templates are excluded from evidence packages
@@ -141,7 +143,7 @@ export const mayPrepare: MayPrepare = (eyes, purpose) => {
   if (seen === null) throw new TypeError("filings: a text is prepared for an action");
   const action = actionWhole(state, seen.action);
   const refused: C.TextPrepareRefused[] = [];
-  if (action.state === "resolved" || action.state === "abandoned") refused.push("action_over");
+  if (actionOver(action)) refused.push("action_over");
   // A kind that no profile gives any more may have a venue, and is taken to.
   const goesToVenue = kindNow(state.given.actions, action.kind)?.venue !== null;
   if (action.tier.governs === "undetermined" && action.claimsBreach && goesToVenue) refused.push("risk_unstated");

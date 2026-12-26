@@ -322,6 +322,17 @@ export const blanksGiven: BlanksGiven = (eyes, claims) => {
   return filledBy(state, filling, "not_recorded");
 };
 
+/** Whom the action of the eyes speaks to and where it goes, as far as the call may see: what any sentence may name. */
+export function addressed(eyes: Eyes): readonly string[] {
+  if (eyes.action === null) return [];
+  const before = eyes.withheld;
+  const filling = new Filling(eyes, actionWhole(eyes.state, eyes.action.action), new Map(), false);
+  const parts = [filling.role(), filling.body(), filling.venue()];
+  // A name not told withholds nothing of the sentence.
+  eyes.withheld = before;
+  return parts.flatMap((part) => (isWhy(part) ? [] : [part.value]));
+}
+
 /** A blank as it is told, without what is kept beside it. */
 export const blankTold = (one: BlankGiven): C.BlankFilled =>
   one.value === null ? one : { name: one.name, value: one.value, from: one.from };

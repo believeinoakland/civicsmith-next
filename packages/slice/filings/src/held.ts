@@ -201,7 +201,7 @@ export type CiteHeld =
 /** Why a sentence was pointed out, by a list, by the record, or by a proposal. */
 export type ReasonHeld = {
   readonly for: C.PointedOut["for"];
-  readonly by: C.PointedOut["by"];
+  readonly by: "list" | "record" | { readonly proposal: WorkProposalId };
   /** `null` once it is expunged, by the version's act or with its proposal. */
   readonly phrase: string | null;
 };
@@ -395,7 +395,7 @@ export type ProposalKept = {
   readonly machine: boolean;
   readonly by: Actor;
   readonly at: Instant;
-  /** What it proposes as it was sent, `null` once expunged. */
+  /** What it proposes, each sentence by its key, so that its words are the text's alone; `null` once expunged. */
   readonly says: C.FilingsProposal | null;
 };
 const proposalRead = (row: Row): ProposalKept =>
@@ -415,3 +415,10 @@ export function proposalHeld(state: State, proposal: string): ProposalKept | nul
   );
   return row === undefined ? null : proposalRead(row);
 }
+/** The proposals made after one, `null` for all, the first first; those that answer a request, `null` for any. */
+export const proposalsAfter = (state: State, after: string | null, request: string | null): readonly ProposalKept[] =>
+  state
+    .rows(
+      sql`SELECT p.*, s.says FROM ${PROPOSAL} p LEFT JOIN ${PROPOSED} s ON s.proposal = p.proposal WHERE (${after} IS NULL OR p.write_order > (SELECT write_order FROM ${PROPOSAL} WHERE proposal = ${after})) AND (${request} IS NULL OR p.request = ${request}) ORDER BY p.write_order`,
+    )
+    .map(proposalRead);

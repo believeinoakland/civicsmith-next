@@ -138,6 +138,16 @@ function figureIn(value: Extract<ConsequenceShown["extent"], { state: "computed"
   return "low" in figure ? ends(figure.low, figure.high) : `${figure.sign === "-" ? "-" : ""}${figure.value}`;
 }
 
+/** A determination that the call may see, with its points, as far as it may see them. */
+export async function accountOfDetermination(eyes: Eyes, id: string, claims: ReadonlyMap<string, string>) {
+  const held = await determinationShown(eyes.state.given.determinations, eyes.ctx, id);
+  if (!held.ok) return null;
+  if (held.value.withheld) eyes.withheld = true;
+  const account = new Account(eyes, held.value, claims);
+  const points = [...account.acts(), ...account.norms(), ...account.findings()];
+  points.push(...(await account.consequences()), ...account.uncertain());
+  return { held: held.value, points };
+}
 /** The points of an account of what an action rests on, as far as the call may see. */
 // canon:ppqfx5 — For a possible infraction, the first option the plan offers is to describe and document it
 // canon:d349za — Documenting an infraction: an account for an audience, drafted or assembled, sent to invite a response
@@ -146,12 +156,7 @@ async function pointsOf(eyes: Eyes, claims: ReadonlyMap<string, string>): Promis
   const points: Point[] = [];
   for (const on of action === null ? [] : restsOf(actionWhole(state, action.action))) {
     if ("determination" in on && eyes.sees(on.determination)) {
-      const held = await determinationShown(state.given.determinations, ctx, on.determination);
-      if (!held.ok) continue;
-      if (held.value.withheld) eyes.withheld = true;
-      const account = new Account(eyes, held.value, claims);
-      points.push(...account.acts(), ...account.norms(), ...account.findings());
-      points.push(...(await account.consequences()), ...account.uncertain());
+      points.push(...((await accountOfDetermination(eyes, on.determination, claims))?.points ?? []));
     }
     if ("question" in on && eyes.sees(on.question)) {
       const held = questionOf(state.given.inquiries, ctx, on.question);

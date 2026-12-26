@@ -176,10 +176,10 @@ export async function readTemplateRun(state: State, ctx: CallContext, args: Args
 
 // ---- acts ----
 
-const LONG = () => ({ most: ACTION_TEXT_MAX.long, in: "characters" }) as const;
+export const LONG = () => ({ most: ACTION_TEXT_MAX.long, in: "characters" }) as const;
 const NAME = () => ({ most: ACTION_TEXT_MAX.name, in: "characters" }) as const;
 /** A member's wording as it is kept, or why it is refused. */
-function wordingOf(value: Wording, field: string, bound: Parameters<typeof wordsOf>[2]) {
+export function wordingOf(value: Wording, field: string, bound: Parameters<typeof wordsOf>[2]) {
   const words = wordsOf(value.words, field, bound);
   return words.ok ? accept({ words: words.value, drafted: value.drafted }) : words;
 }

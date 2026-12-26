@@ -17,15 +17,37 @@ import {
   type LookNature,
   type ModelUse,
   type Op,
+  type ProposeNature,
   type Rung,
   shapes,
 } from "@civicsmith/kernel-ops";
 import { type BundleType, declareBundleType } from "@civicsmith/kernel-record";
 import { type MeaningScope, type PackageDeclaration, parsePackageName } from "@civicsmith/kernel-store";
+import {
+  declareWorkKind,
+  openProposalsShape,
+  parseOpenProposalsAsked,
+  parseProposed,
+  proposedShape,
+} from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { TEMPLATE_MOVES, type TemplateState } from "./stands.ts";
 import { TABLES } from "./tables.ts";
-import { among, either, fields, flag, ground, listOf, must, number, orNull, parser, text, wording } from "./values.ts";
+import {
+  among,
+  either,
+  fields,
+  flag,
+  ground,
+  listOf,
+  must,
+  number,
+  orNull,
+  parser,
+  refuse,
+  text,
+  wording,
+} from "./values.ts";
 
 const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("slice-filings");
@@ -144,6 +166,18 @@ export const look = <A, T extends JsonValue, K extends string>(
   return must(declareOp<A, "one", T, K, LookNature>(spec), `the op ${name}`);
 };
 
+/** An op that proposes, admitted to a member's session and to the assistant: what it takes is held apart. */
+// canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
+const propose = <A, T extends JsonValue, K extends string>(
+  name: string,
+  parse: Parser<A>,
+  model: ModelUse,
+): Op<A, T, K, ProposeNature> => {
+  const parses = parse as unknown as (input: unknown) => Outcome<A, K>;
+  const spec = { ...base, name, classes: ["interface", "assistant"], nature: "propose", parse: parses, model } as const;
+  return must(declareOp<A, "one", T, K, ProposeNature>(spec), `the op ${name}`);
+};
+
 /** The profiles a template is written for: some, each one that is held. */
 const profilesNamed = (value: unknown): boolean =>
   Array.isArray(value) && value.length > 0 && value.every((one) => profileId(one) !== null);
@@ -157,6 +191,32 @@ export const textPurpose = either(
   fields({ for: among("action", "chance_to_fix") }),
   fields({ for: among("account"), audience: among(...AUDIENCES) }),
 );
+/** What a sentence cites, a finding as `judgeFinding` takes it. */
+const citeAsked = either(
+  fields({
+    finding: either(
+      fields({ from: among("published"), case: text, edition: number, finding: text }),
+      fields({ from: among("held"), preparation: text, finding: text }),
+      fields({ from: among("accepted"), imported: text, edition: number, finding: text }),
+    ),
+  }),
+  fields({ determination: text }),
+  fields({ entry: text }),
+  fields({ withheld: number }),
+);
+const ofSentence = { sentence: text, as: among("fact", "opinion", "question", "own_doing"), cites: listOf(citeAsked) };
+/** What a member says of a sentence of a text (`SentenceMark`). */
+export const sentenceMark = fields({
+  ...ofSentence,
+  resolved: orNull(either(fields({ stands: wording }), fields({ claimsBreach: (value) => value === true }))),
+});
+const POINTED = ["asserts_breach", "states_position", "asks_own_benefit", "names_staff"] as const;
+const proposal = fields({
+  ...{ text, version: number },
+  sentences: (value) =>
+    listOf(fields({ sentence: text, for: among(...POINTED), why: text }))(value) && (value as unknown[]).length > 0,
+});
+
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
   writeTemplate: parser<ArgsOf<typeof C.writeTemplate>>({
@@ -180,6 +240,15 @@ export const PARSE = {
   }),
   readTemplate: parser<ArgsOf<typeof C.readTemplate>>({ template: text }),
   beforePreparing: parser<ArgsOf<typeof C.beforePreparing>>({ action: text, purpose: textPurpose }),
+  checkOwnWords: parser<ArgsOf<typeof C.checkOwnWords>>({
+    ...{ project: text, words: text, marks: listOf(fields(ofSentence)), language: text },
+  }),
+  askForFilings: parser<ArgsOf<typeof C.askForFilings>>({ text, version: number }),
+  proposeForFilings: (input: unknown): Outcome<ArgsOf<typeof C.proposeForFilings>, "arguments_malformed"> => {
+    const proposed = parseProposed<C.FilingsProposal>(input);
+    return !proposed.ok || proposal(proposed.value.proposal) ? proposed : refuse("arguments_malformed");
+  },
+  openFilingsProposals: parseOpenProposalsAsked,
   expungeFromFilings: parser<ArgsOf<typeof C.expungeFromFilings>>({
     what: listOf(either(fields({ act: text }), fields({ proposal: text }))),
     ground,
@@ -226,6 +295,44 @@ export const beforePreparing: typeof C.beforePreparing = look("before_preparing"
     ]),
   }),
 });
+
+/** It answers nobody but the member whose words they are, so no model is told of it. */
+export const checkOwnWords: typeof C.checkOwnWords = look("check_own_words", PARSE.checkOwnWords, null);
+
+export const proposeForFilings: typeof C.proposeForFilings = propose("propose_for_filings", PARSE.proposeForFilings, {
+  purpose:
+    "Proposes sentences of a text prepared to be sent that a member should look at again, since each reads as " +
+    "asserting a breach, stating a policy position, asking something for the team, or naming staff.",
+  args: proposedShape(
+    shapes.record("The sentences proposed.", {
+      text: said("The text's id."),
+      version: shapes.whole("The version of it that was read.", { least: 1 }),
+      sentences: shapes.list(
+        "Each sentence, once for each way it reads.",
+        shapes.record("One sentence.", {
+          sentence: said("Its words, exactly as the text has them."),
+          for: shapes.word("What it reads as.", POINTED),
+          why: said("Why it reads so, in a sentence."),
+        }),
+        { least: 1 },
+      ),
+    }),
+  ),
+});
+export const openFilingsProposals: typeof C.openFilingsProposals = look(
+  "open_filings_proposals",
+  PARSE.openFilingsProposals,
+  {
+    purpose: "Lists the sentences proposed to be looked at again that no member has resolved.",
+    args: openProposalsShape,
+  },
+);
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const FILINGS_WORK: typeof C.FILINGS_WORK = must(
+  declareWorkKind<C.FilingsAsk, C.FilingsProposal>("sentences_to_point_out", proposeForFilings, false),
+  "the kind of work",
+);
+export const askForFilings: typeof C.askForFilings = act("ask_for_filings", PARSE.askForFilings, "reversible");
 
 export const expungeFromFilings: typeof C.expungeFromFilings = act(
   "expunge_from_filings",

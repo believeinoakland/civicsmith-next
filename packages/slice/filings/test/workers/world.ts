@@ -40,7 +40,7 @@ import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { aboveOf, determinationsOf, importingOf, stancesOf, stepsOf, successesOf } from "@civicsmith/world-actions";
-import { FILINGS_PACKAGE, FILINGS_TYPES, startFilings } from "../../contract.ts";
+import { FILINGS_PACKAGE, FILINGS_TYPES, FILINGS_WORK, startFilings } from "../../contract.ts";
 import type { DatesGiven } from "./dates.ts";
 
 const keepingOf = starter("slice-action-keeping", (w) => {
@@ -101,7 +101,7 @@ export const filingsOf = starter("slice-filings", (w) => {
       store: own.store,
       ops: own.ops,
       record: own.record(FILINGS_TYPES),
-      work: unwritten,
+      work: own.work([FILINGS_WORK]),
       items: unwritten,
       actions: actionsOf(w),
       dates: givenOf(w) as never,

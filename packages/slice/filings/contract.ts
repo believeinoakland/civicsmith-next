@@ -231,12 +231,17 @@ import type { Time } from "@civicsmith/substrate-time";
 import { briefingOf as briefingOfImpl } from "./src/blanks.ts";
 import { FILINGS_TEAM_TEXTS as FILINGS_TEAM_TEXTS_IMPL } from "./src/bundle.ts";
 import {
+  askForFilings as askForFilingsImpl,
   beforePreparing as beforePreparingImpl,
+  checkOwnWords as checkOwnWordsImpl,
   expungeFromFilings as expungeFromFilingsImpl,
   FILINGS_MAX as FILINGS_MAX_IMPL,
   FILINGS_PACKAGE as FILINGS_PACKAGE_IMPL,
   FILINGS_PAGE_MAX as FILINGS_PAGE_MAX_IMPL,
   FILINGS_TYPES as FILINGS_TYPES_IMPL,
+  FILINGS_WORK as FILINGS_WORK_IMPL,
+  openFilingsProposals as openFilingsProposalsImpl,
+  proposeForFilings as proposeForFilingsImpl,
   readTemplate as readTemplateImpl,
   retireTemplate as retireTemplateImpl,
   reviewTemplate as reviewTemplateImpl,
@@ -252,6 +257,7 @@ import {
   filingsExpungedUnderHold as filingsExpungedUnderHoldImpl,
   stakeCopies as stakeCopiesImpl,
 } from "./src/expunge.ts";
+import { ownWordsChecker as ownWordsCheckerImpl } from "./src/own-words.ts";
 import {
   FILINGS_READINGS as FILINGS_READINGS_IMPL,
   filingsRebuild as filingsRebuildImpl,
@@ -761,8 +767,8 @@ export type SentenceUnknown = "sentence_unknown";
 /** Why a sentence is pointed out: it reads as asserting a breach; as stating a policy position; as asking something for
  *  the team or its members; or it names staff below the official responsible. A sentence reads so by a phrase of the
  *  lists held for the text's language, which a profile may extend, or, for a name, by one the record holds among those
- *  who acted; or because somebody who looked the text through proposed it, labeled the assistant's work where it is.
- *  Whoever pointed it out, the member resolves it. */
+ *  who acted; or because somebody who looked the text through proposed it, labeled the assistant's work where it is
+ *  (`machine`). Whoever pointed it out, the member resolves it. */
 // canon:fbybmj — Sentences that read as assertions are pointed out before approval, from a list of phrasings for each language
 // canon:n32n8k — In testimony prepared as the team's act, a sentence stating a policy position is pointed out for removal
 // canon:xnx12s — A notice or demand asks only for what the rule requires, the remedy and the legal routes, and the system drafts nothing for the team's benefit
@@ -770,7 +776,7 @@ export type SentenceUnknown = "sentence_unknown";
 export type PointedOut = {
   readonly for: "asserts_breach" | "states_position" | "asks_own_benefit" | "names_staff";
   readonly phrase: string;
-  readonly by: "list" | "record" | { readonly proposal: WorkProposalId };
+  readonly by: "list" | "record" | { readonly proposal: WorkProposalId; readonly machine: boolean };
 };
 /** What the check finds in a sentence, and the words it is of. */
 export type FaultShown = { readonly code: SentenceFault["code"] | "language_unread"; readonly said: string | null };
@@ -1223,7 +1229,7 @@ export declare const holdNotice: Op<
  *  no log, item, count or refusal. */
 // canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
 // canon:tanrdb — Civicsmith must not be weaponized by those with a policy agenda; it only assesses whether positions are supported
-export declare const checkOwnWords: Op<
+export const checkOwnWords: Op<
   {
     readonly project: string;
     readonly words: string;
@@ -1248,11 +1254,11 @@ export declare const checkOwnWords: Op<
   | EntryUnknown
   | TooMany,
   "look"
->;
+> = checkOwnWordsImpl;
 /** Takes the handle, and returns what checks a member's own words before `slice/project-journal` keeps them
  *  (`registerOwnWordsChecker`): `checkOwnWords`, with its refusals. */
 // canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
-export declare const ownWordsChecker: (filings: Filings) => OwnWordsChecker;
+export const ownWordsChecker: (filings: Filings) => OwnWordsChecker = ownWordsCheckerImpl;
 
 // ---- what is proposed ----
 
@@ -1274,38 +1280,38 @@ export type FilingsProposal = {
 export type FilingsAsk = { readonly text: string; readonly version: number };
 /** The kind of work by which a member has a text looked through. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const FILINGS_WORK: WorkKind<FilingsAsk, FilingsProposal>;
+export const FILINGS_WORK: WorkKind<FilingsAsk, FilingsProposal> = FILINGS_WORK_IMPL;
 /** Takes what to look at, of a text that can still be revised, and asks for it: the request goes to the member, who may
  *  do it or hand it to the assistant by starting a run. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const askForFilings: Op<
+export const askForFilings: Op<
   FilingsAsk,
   { readonly request: string },
   ActRefused | TextUnknown | TextSent | ActionOver | ForeignCode,
   "authored"
->;
+> = askForFilingsImpl;
 /** Takes a proposal on a text that can still be revised, and holds it apart, labeled the machine's where the assistant
  *  sent it. It shows on each version of the text that has the sentence, until a member resolves it there, and is never
  *  set aside (rule: how a sentence stands). Admitted to a member's session and to the assistant. */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
-export declare const proposeForFilings: Op<
+export const proposeForFilings: Op<
   Proposed<FilingsProposal>,
   ProposalHeld,
   ArgumentsMalformed | TextUnknown | TextSent | ActionOver | SentenceUnknown | TextMalformed | TooMany,
   "propose"
->;
+> = proposeForFilingsImpl;
 /** Answers the proposals open, of the texts the call may see: those of which the latest version has a sentence that no
  *  member has resolved for that reason, while the text can still be revised. One leaves as its sentences are resolved
  *  or rewritten, the text is sent or its action ends, and is back where that is undone. */
 // canon:3c03sk — Proposal
-export declare const openFilingsProposals: Op<
+export const openFilingsProposals: Op<
   OpenProposalsAsked,
   readonly OpenProposal<FilingsProposal>[],
   ArgumentsMalformed,
   "look"
->;
+> = openFilingsProposalsImpl;
 
 // ---- removing what may not be held ----
 

@@ -6607,6 +6607,9 @@ importers:
       '@civicsmith/slice-action-dates':
         specifier: workspace:*
         version: link:../action-dates
+      '@civicsmith/slice-case-document':
+        specifier: workspace:*
+        version: link:../case-document
       '@civicsmith/slice-case-facts':
         specifier: workspace:*
         version: link:../case-facts
@@ -6725,9 +6728,6 @@ importers:
       '@civicsmith/slice-case-checks':
         specifier: workspace:*
         version: link:../case-checks
-      '@civicsmith/slice-case-document':
-        specifier: workspace:*
-        version: link:../case-document
       '@civicsmith/slice-case-preparation':
         specifier: workspace:*
         version: link:../case-preparation

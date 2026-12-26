@@ -1,0 +1,102 @@
+// What a sentence of a test cites: a finding of a prepared case, as it is held or published, and a letter of an action.
+// And a text whose marks are judged as an act that prepares or revises one judges them.
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { ActionId, EntryId } from "@civicsmith/slice-action";
+import type { EntryKept } from "@civicsmith/slice-action-keeping";
+import type { FindingAsked } from "@civicsmith/slice-determinations";
+import { at, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
+import { published } from "@civicsmith/world/editions";
+import { bring } from "@civicsmith/world/intake-capture";
+import { concluded } from "@civicsmith/world/slice-inquiry";
+import { preparedOf } from "@civicsmith/world-actions";
+import type { SentenceMark, SentenceShown, TextId } from "../../contract.ts";
+import { versionsHeld } from "../../src/held.ts";
+import { type Marked, marksJudged, sentencesShown } from "../../src/sentences.ts";
+import { Eyes, textSeen } from "../../src/sight.ts";
+import { type BlankKept, keepVersion, makeText } from "../../src/write.ts";
+import { stateOf, writing } from "./kept.ts";
+import { words, wrote } from "./world.ts";
+
+const PREPARATION = id("PREP-2026-aaaaaaaaaaaaaaaa");
+/** A finding that a project's case holds, checked and not published: the lease was approved without a vote. */
+export async function findingOf(w: World, project: Id<string> = TIPS) {
+  const paper = await bring(w, "The board approved the lease on March 3, 2026, for $4,200.");
+  const said = "Was the lease put to a vote?";
+  const its = await concluded(w, said, "The lease was approved without a vote", paper.document);
+  const { question, claim } = its;
+  const finding = {
+    ...{ preparation: PREPARATION, as: { case: id("CASE-2026-aaaaaaaaaaaaaaaa"), edition: 1 }, finding: id(question) },
+    ...{ version: "first", role: "finding", checkedAt: at(START) },
+  };
+  preparedOf(w).held = {
+    findings: () => ({ held: [finding as never], untold: false }),
+    stands: () => ({ is: "held" }),
+    movedAfter: (_project, after) => ({ moved: [], next: after }),
+  };
+  const asked: FindingAsked = { from: "held", preparation: PREPARATION, finding: question };
+  const publish = async (): Promise<FindingAsked> => {
+    const edition = await published(w, { project, question, papers: [paper], claim });
+    return { from: "published", ...edition, finding: question };
+  };
+  return { question, document: paper.document, asked, publish };
+}
+/** Has a member record a letter of an action, or a reply, and answers its entry. */
+export async function letter(w: World, action: ActionId, on: string, given: object = {}): Promise<EntryId> {
+  const entry = {
+    ...{ is: "sent", at: { value: on, precision: "day", zone: "America/Halifax" }, by: "by hand", held: null },
+    ...{ note: null, stage: null, answers: null, spokenBy: null, receipt: null, saidBy: null, came: null },
+    ...{ decided: null, fee: null, pressure: null, ...given },
+  } as unknown as EntryKept;
+  const done = value(await wrote(w, action, { write: "entry", entry }));
+  if (done.entry === null) throw new TypeError("no entry was made");
+  return done.entry;
+}
+
+type Says = {
+  readonly marks?: readonly SentenceMark[];
+  readonly fills?: readonly BlankKept[];
+  readonly language?: string;
+  /** The text of which this is the next version. */
+  readonly of?: TextId;
+};
+/** Judges a member's marks on words for an action, as they would be kept. */
+export async function judged(w: World, action: ActionId, stated: string, says: Says = {}, who: Who = "ann") {
+  const state = stateOf(w);
+  const eyes = Eyes.on(state, await w.as(who), action);
+  if (eyes === null) throw new TypeError("an action not seen");
+  const fills = says.fills ?? [];
+  const of: Marked = {
+    ...{ text: says.of ?? null, stated, language: says.language ?? "en", project: eyes.action?.project ?? null },
+    fills: new Map(fills.map((one) => [one.name, one.value] as const)),
+    before: says.of === undefined ? null : (versionsHeld(state, says.of).at(-1) ?? null),
+  };
+  return marksJudged(eyes, says.marks ?? [], of);
+}
+/** Keeps a version of a text with its marks as they are judged, and answers its text. */
+export async function stating(w: World, action: ActionId, stated: string, says: Says = {}, who: Who = "ann") {
+  const { marks } = value(await judged(w, action, stated, says, who));
+  const { fills = [], language = "en" } = says;
+  return writing(w, who, (state, tx, ctx) => {
+    const project = Eyes.on(state, ctx, action)?.action?.project ?? null;
+    const text = says.of ?? makeText(state, tx, ctx, { action, project, purpose: { for: "action" } });
+    keepVersion(state, tx, ctx, text, {
+      ...{ words: words(stated), language, namesBallot: false, answerBy: null, template: null },
+      ...{ starterBorn: false, basis: "{}", fills, marks },
+    });
+    return text;
+  });
+}
+/** The sentences of a text's latest version as a member reads them, and whether anything was withheld. */
+export async function readBy(w: World, text: TextId, who: Who = "ann") {
+  const state = stateOf(w);
+  const eyes = textSeen(state, await w.as(who), text)?.eyes;
+  const latest = versionsHeld(state, text).at(-1);
+  if (eyes === undefined || latest === undefined) throw new TypeError("a text not seen");
+  const sentences = await sentencesShown(eyes, latest);
+  return { sentences, withheld: eyes.withheld };
+}
+export const mark = (sentence: string, more: Partial<SentenceMark> = {}): SentenceMark => ({
+  ...{ sentence, as: "fact", cites: [], resolved: null },
+  ...more,
+});
+export const codes = (one: SentenceShown | undefined) => one?.faults?.map(({ code }) => code) ?? null;
