@@ -487,6 +487,11 @@ test("telephone numbers and street addresses are found in a text as they are wri
     "024 0481 012",
     "024-0481-012-00",
     "024-0481-012 1234 Broadway",
+    // Digits that could begin a number, which the text says are a parcel's.
+    "parcel no. 555-0100-123",
+    "Assessor’s Parcel Number: 225-0110-045-01",
+    "APN #555-0481-012 1234 Broadway",
+    "APNs 024-0481-012, 225-0110-045; 225-0110-12, and 225-0110-046 & 225-0110-047",
     "0.5105550100",
   ])
     assert.deepEqual(found(other), [], other);
@@ -497,6 +502,9 @@ test("telephone numbers and street addresses are found in a text as they are wri
   // Seven digits or ten with something joined that makes no parcel's number of them.
   for (const run of [
     "555-0100.12",
+    "555-0100-12",
+    "555-0100-123",
+    "555.0100.123.01",
     "555-0100-0107",
     "024-0481.012",
     "024-0481-0107",
@@ -510,6 +518,15 @@ test("telephone numbers and street addresses are found in a text as they are wri
     "12.15105550100",
   ])
     assert.deepEqual(found(`Pat Lee, ${run}`), [["phone", run]], run);
+  // A parcel's word that isn't right before the digits, or whose list has ended, says nothing of them.
+  for (const [text, phone] of [
+    ["the owner of the parcel. 555-0100-12", "555-0100-12"],
+    ["Parcel\n555-0100-12", "555-0100-12"],
+    ["APN 225-0110-045, Pat Lee, 555-0100-12", "555-0100-12"],
+    ["APN 225-0110-045, 555-0100", "555-0100"],
+    ["APN 225-0110-510 555-0101", "555-0101"],
+  ] as const)
+    assert.deepEqual(found(text), [["phone", phone]], text);
   // Whole numbers that a dash or a point joins.
   for (const [joined, ...each] of [
     ["555-0100-555-0101", "555-0100", "555-0101"],
@@ -525,7 +542,11 @@ test("telephone numbers and street addresses are found in a text as they are wri
       joined,
     );
   const { language: _, language_words: __, ...wordless } = get(TEST);
-  assert.equal(contactFinder(viewOf(wordless)).readsStreets, false);
+  const without = contactFinder(viewOf(wordless));
+  assert.equal(without.readsStreets, false);
+  // With no language nothing names a parcel's number.
+  assert.deepEqual(without.in("APN 225-0110-045"), [{ is: "phone", from: 4, to: 16 }]);
+  assert.deepEqual(without.in("APN 024-0481-012"), []);
 });
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
