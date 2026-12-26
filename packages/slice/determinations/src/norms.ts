@@ -139,13 +139,18 @@ function answered(...[state, ctx, { norm, portion }, act, day]: Parameters<NormT
 const MAY_BE_KEPT = "standard";
 const isSeen = (state: State, ctx: CallContext, thing: string): boolean =>
   thingsSeen(state.given.stances, ctx, [thing as Id<string>])[0] === "seen";
+/** Whether a norm is of that kind. */
+export function mayBeKept({ given: { norms, whole } }: State, norm: NormId): boolean {
+  const read = normOf(norms, whole(), norm);
+  return read.ok && read.value.kind === MAY_BE_KEPT;
+}
 /** The documents of a norm's text that are kept from a call for its class, though it may see each: those that a member
  *  of the same sight is told of. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function textKept(state: State, ctx: CallContext, norm: string): readonly string[] {
   const { norms, whole } = state.given;
-  const [read, held] = [normOf(norms, whole(), norm as NormId), normDocuments(norms, whole(), norm as NormId)];
-  if (!read.ok || !held.ok || read.value.kind !== MAY_BE_KEPT) return [];
+  const held = normDocuments(norms, whole(), norm as NormId);
+  if (!held.ok || !mayBeKept(state, norm as NormId)) return [];
   const told = normDocuments(norms, ctx, norm as NormId);
   return told.ok ? held.value.filter((one) => !told.value.includes(one) && isSeen(state, ctx, one)) : [];
 }
