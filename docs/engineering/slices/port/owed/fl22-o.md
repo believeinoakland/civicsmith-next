@@ -11,6 +11,7 @@ Two flaws of finished packages, on which [`fl22-b`](fl22-b.md) waited, with thei
   - *A norm's force* changes by a temporal relation, an override or a known-through record alone, on the norm or a version of its instrument, and on the whole or the portion named. So citations, amendments of another portion, and what the norm itself amends count as none.
   - *An incorporation* counts as a change of whom the norm binds, for a breach alone, and not where something unmoved bound the office all the while: that may be another incorporation, however far, if each step stood unmoved (`boundThroughout`).
   - *The mark* of a determination changes no more where an adoption, a benchmark or an incorporation was only added, by which nothing reads otherwise.
+- `slice/determinations`: the row of `OWED.md` that begins "As it lands with `claude/dt-1`" (`fl21-1`), by `officesReadFor` in place of the line it names.
 
 ## Must act
 
