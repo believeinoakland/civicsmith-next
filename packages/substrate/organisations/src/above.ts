@@ -1,7 +1,7 @@
 // What the packages above read here in the middle of their own work, where no op can be waited for: an entity's lines, the
-// people lines lead from, the sector that governs, the mark that tells a scheduled run whether there is more to read, and
+// people lines lead from, the sector that governs, the marks by which a package above knows that lines have changed, and
 // what a line is seen by.
-import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
+import { type Id, type Outcome, parseId, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { ENTITY_ID, type EntityId, type Page } from "@civicsmith/substrate-entities";
@@ -67,6 +67,28 @@ export const sectorsFor = (
 ): readonly SectorHeld[] => [...sectorsSeen(OrgState.of(organisations).serve(), ctx, entity)];
 
 export const linesMark = (organisations: Organisations): string => linesMarkOf(OrgState.of(organisations));
+
+/** The kinds of line that put the body they lead from under another. */
+const ABOVE = ["part_of", "acts_for"] as const satisfies readonly LineKind[];
+
+/** A digest of every line of those kinds that led from the body, each with whether it was withdrawn, and of every line
+ *  from it since expunged, of which no kind is kept. No mark comes again: an expunging takes a line and its withdrawal
+ *  away but adds to what is kept of those expunged, which only grows, and between two of them the lines and the
+ *  withdrawals only grow. */
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export function linesAboveMark(organisations: Organisations, body: Id<string>): string {
+  const state = OrgState.of(organisations).serve();
+  const [partOf, actsFor] = ABOVE;
+  const lines = state
+    .rows(
+      sql`SELECT id, id IN (SELECT line FROM ${LINE_WITHDRAWAL}) AS withdrawn FROM ${LINE} WHERE from_entity = ${body} AND kind IN (${partOf}, ${actsFor}) ORDER BY id`,
+    )
+    .map((row) => [text(row.id), Number(row.withdrawn) === 1]);
+  const removed = state
+    .rows(sql`SELECT line FROM ${LINE_REMOVED} WHERE entity = ${body} ORDER BY line`)
+    .map((row) => text(row.line));
+  return sha256(JSON.stringify([body, lines, removed]));
+}
 
 /** What a line is seen by, held or since expunged, or `null` for no line and for a declared tie. */
 export function lineSeenBy(organisations: Organisations, line: Id<string>): LineSeenBy | null {

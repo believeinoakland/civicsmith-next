@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { DAY } from "@civicsmith/clock";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import { type DetermineAuthorityArgs, determineAuthority } from "@civicsmith/kernel-provenance";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { drawCaseId } from "@civicsmith/slice-publication";
 import type { HeldLeg } from "@civicsmith/slice-question-keeping";
@@ -10,11 +11,12 @@ import { createEntity, testify } from "@civicsmith/substrate-entities";
 import { recordFact, withdrawFact } from "@civicsmith/substrate-money";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { declareObligation, occurrencesOf, reviseObligation } from "@civicsmith/substrate-obligations";
+import { recordLine, withdrawLine } from "@civicsmith/substrate-organisations";
 import { assertConnection, connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
 import { holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { nextEntry, paperOf, placeEntry, publishCase, soundCase } from "@civicsmith/world-published/publishers";
-import { chainOf, flagOf, readQuestion, strengthOf } from "../../contract.ts";
+import { chainOf, flagOf, originsMark, readQuestion, strengthOf } from "../../contract.ts";
 import { nowOf, raisedOn, weightOf } from "../../src/now.ts";
 import { State } from "../../src/state.ts";
 import { actor, at, bytesOf, DUES, MINE, TIPS, value } from "./callers.ts";
@@ -66,12 +68,12 @@ const begin = async (state: DurableObjectState, env: Parameters<typeof world>[1]
 };
 type Begun = Awaited<ReturnType<typeof begin>>;
 
-async function rule(t: Begun): Promise<Id<"STD">> {
+async function rule(t: Begun, issuer: JsonValue = { name: "City of Oakland" }): Promise<Id<"STD">> {
   const document = await t.read("Every lease is posted within ten days.\n", "https://port.example.org/rule");
   const norm = await t.done("ann", declareNorm, {
     citation: "Oakland Municipal Code 1.01",
     kind: "ordinance",
-    issuer: { name: "City of Oakland" },
+    issuer,
     held: { state: "text", text: [{ document, extent: para(0) }] },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
     period: { start: { stated: false }, end: { stated: false } },
@@ -427,4 +429,90 @@ export const Cases = casesObject({
     const page = await t.done("bo", readQuestion, { question: parent.id });
     assert.deepEqual([page.state, page.dividedInto], ["divided", parts]);
   },
+
+  // canon:sbcvxz — The system says whether the grounds of a basis share an origin upstream
+  "the mark of what a version's legs share moves as they come to share an origin and once more as that is undone, and can't be told over an occurrence they are compared by":
+    async (state, env) => {
+      const t = await begin(state, env);
+      const paper = async (text: string, name: string) => {
+        const document = await t.fetched(text, `https://${name}.example.org/minutes`);
+        const issued = (outcome: DetermineAuthorityArgs["outcome"]) =>
+          t.done("ann", determineAuthority, { capture: sha256(bytesOf(text)), document, outcome });
+        await issued({ status: "undetermined", otherOrigins: [] });
+        return { document, issued };
+      };
+      const port = await paper("The Board approved the lease.\n", "port");
+      const city = await paper("The lease was approved.\n", "city");
+      const beneath = await t.asked("Was it approved?");
+      const above = await t.asked("Is the lease good?");
+      await t.cited(beneath.id, t.cites({ document: city.document, place: null }));
+      await t.account(beneath.id, "Then", "It was approved.");
+      const one = await t.cited(above.id, t.cites({ document: port.document, place: null }));
+      const two = await t.cited(above.id, t.cites({ kind: "inquiry", inquiry: beneath.id }));
+      await t.group(above.id, { One: [one], Two: [two] });
+      await t.account(above.id, "First", "It is good.");
+      const stands = new Map<Id<string>, string>([[beneath.id, "Then"]]);
+      const mark = (version = "First") => originsMark(t.w.reading, { question: above.id, version, stands });
+      const marks = [mark()];
+      const moved = () => {
+        const isNew = !marks.includes(mark());
+        marks.push(mark());
+        return isNew;
+      };
+      assert.notEqual(marks[0], null);
+      // The question beneath leans on the same paper now, but not in the version it is read at.
+      await t.cited(beneath.id, t.cites({ document: port.document, place: null }));
+      assert.ok(!moved());
+      const issuer = { status: "determined", issuer: "Port of Oakland" } as const;
+      await port.issued(issuer);
+      assert.ok(moved());
+      await city.issued(issuer);
+      assert.ok(moved());
+      await city.issued(issuer);
+      assert.ok(!moved(), "the same said again is no change");
+      // Nothing is shared any more, as before, and the mark is another all the same.
+      await city.issued({ status: "undetermined", otherOrigins: [] });
+      assert.ok(moved());
+
+      const clerk = await t.entity("office", "The Port Clerk");
+      const trigger = { kind: "date", date: day("2026-12-20") };
+      const { obligation } = await t.done(
+        "ann",
+        declareObligation,
+        duty(await rule(t), clerk, trigger, { basis: "window", date: day("2027-01-05") }) as never,
+      );
+      const due = await occurrenceOf(t, obligation);
+      const aside = await t.asked("Was the notice late?");
+      await t.cited(aside.id, t.cites(due));
+      const rests = t.cites({ kind: "inquiry", inquiry: aside.id });
+      await t.cited(above.id, { ...rests, role: "cuts_against" } as typeof rests);
+      await t.account(above.id, "Second", "It is good.");
+      assert.notEqual(mark("Second"), null, "no set of reasons is compared by what cuts against them");
+      const three = await t.cited(above.id, rests);
+      await t.group(above.id, { One: [one], Two: [two, three] });
+      await t.account(above.id, "Third", "It is good.");
+      await t.cited(above.id, t.cites(due));
+      await t.account(above.id, "Fourth", "It is good.");
+      assert.deepEqual([mark("Third"), mark("Fourth"), mark("Fifth")], [null, null, null]);
+      assert.ok(!moved());
+
+      const [body, town] = [await t.entity("institution", "Port"), await t.entity("institution", "City")];
+      const bound = await t.asked("Was it posted?");
+      await t.cited(bound.id, t.cites({ kind: "standard", norm: await rule(t, { entity: body }), portion: null }));
+      await t.account(bound.id, "Only", "It was.");
+      const ofLaw = () => originsMark(t.w.reading, { question: bound.id, version: "Only", stands });
+      const before = ofLaw();
+      const { line } = await t.done("ann", recordLine, {
+        kind: "part_of",
+        from: body,
+        to: town,
+        role: null,
+        capacity: null,
+        title: null,
+        valid: { valid: {} },
+        basis: { testimony: { author: "ann", statement: "It is a department." } },
+      });
+      await t.done("ann", withdrawLine, { line, reason: "Misread." });
+      assert.ok(before !== null && ofLaw() !== before, "a line come and gone since is told of");
+    },
 });

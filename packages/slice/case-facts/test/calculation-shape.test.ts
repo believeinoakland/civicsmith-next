@@ -61,6 +61,64 @@ test("a field that is missing, of another type or of the wrong form is refused a
   for (const [place, path, change] of changes) assert.equal(malformedAt(place, change), `calculations[7].${path}`);
 });
 
+// canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
+// canon:pmnrez — An older case document is read in the form it was signed in
+test("a calculation carries what was chosen of its figures and those behind its result, and one signed before says nothing of them", () => {
+  const election = { unit: "named", start: "2024-01-01", end: "2024-11-05" };
+  const chosen = {
+    resolution: { by: "accepted", over: election },
+    combining: "sum",
+    states: { by: "standing", standing: "final" },
+    named: ["MNY-2026-0004"],
+  };
+  const [one] = JSON.parse(JSON.stringify(everyCalculation())) as Facts[];
+  const [{ name }] = one.inputs;
+  const figures = [
+    {
+      input: name,
+      count: 3,
+      standings: { final: 2, undetermined: 1 },
+      span: { from: "2024-01-01", to: "2024-09-30" },
+      unplaced: 1,
+      listed: [
+        { of: { fact: "MNY-2026-0004" }, period: one.period, standing: "final" },
+        { of: { row: 7 }, period: { written: "Q3 2024" }, standing: "undetermined" },
+      ],
+      leftOut: {
+        count: 1,
+        listed: [
+          {
+            of: { row: 9 },
+            period: { start: "2024-10-01", end: "2024-12-31" },
+            standing: "final",
+            why: "period_crosses_edge",
+          },
+        ],
+      },
+      chosen: null,
+    },
+    {
+      input: "early count",
+      count: 0,
+      standings: {},
+      span: null,
+      unplaced: 0,
+      listed: [],
+      leftOut: { count: 1, listed: [{ of: null, period: null, standing: "preliminary", why: "other_standing" }] },
+      chosen,
+    },
+  ];
+  const carried = { ...one, terms: { ...one.terms, figures: chosen }, figures };
+  const at = (facts: Facts) => calculationMalformedAt(facts, "");
+  assert.deepEqual([at(carried), at(one)], [null, null]);
+  // What isn't carried isn't told of by its rows, an input is told of once, and nobody was asked of a workbook.
+  const hidden = { ...one.inputs[0], figure: null, sha256: null, carried: { notCarried: "a".repeat(64) } };
+  assert.equal(at({ ...carried, inputs: [hidden, ...one.inputs.slice(1)] }), "figures[0].listed");
+  assert.equal(at({ ...carried, figures: [figures[1], figures[1]] }), "figures[1].input");
+  const book = everyCalculation().find(({ workbook }) => workbook !== null);
+  assert.equal(at({ ...book, terms: { ...book?.terms, figures: chosen } }), "terms.figures");
+});
+
 test("a figure is one the engine reads that states nothing else", () => {
   const figure = { value: "93.5", sign: "+", precision: "exact" };
   assert.ok(isFigure(figure));

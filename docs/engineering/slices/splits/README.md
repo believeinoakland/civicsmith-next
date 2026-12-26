@@ -16,7 +16,7 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. What has been bui
 | [action](action.md) | 132 | `action-keeping` 69 (72 bound), `action` 56 (59 bound), `litigation-holds` 45 (47 bound), `action-dates` 61 (64 bound), measured on the contracts |
 | [case-preparation](case-preparation.md) | 116 | `case-evidence` 74 (75 bound), `case-checks` 89 (90 bound, two checkers), `case-preparation` 50 (51 bound), measured on the contracts, with what `case-signing` added |
 | [following](following.md) | 124 | `follow-readings` 80 (81 bound, two checkers), `following` 62 (64 bound), `watches` 41 (43 bound), and `found/row-changes` 7, measured on the contracts |
-| [determinations](determinations.md) | 83 | `determinations` 87 (90 bound, two checkers), `success-records` 29 (30 bound), measured on the contracts |
+| [determinations](determinations.md) | 83 | `determinations` 87 (90 bound, two checkers), `success-records` 29 (31 bound), measured on the contracts, with the rule on figures (714) |
 | [docket](docket.md) | divided | `docket` 88 (89 bound, two checkers), `docket-inbox` 41 (43 bound), `docket-signing` 88 (90 bound, two checkers), measured on the contracts. All written anew |
 
 **Never built, and under 100 KB, so not divided for their size today:** `case-signing` 51 (53 bound), one package, measured on its contract (653). `filings`, `escalation`, `plans` and `assistant` are measured as their contracts are written, and cut then if they pass 90.
