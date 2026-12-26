@@ -31,8 +31,9 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { RestingReader } from "@civicsmith/kernel-passages";
+import type { despiteHold, RestingReader } from "@civicsmith/kernel-passages";
 import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
+import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
@@ -67,6 +68,10 @@ import {
   setPeriod as setPeriodImpl,
   withdrawSubcontract as withdrawSubcontractImpl,
 } from "./src/declare.ts";
+import {
+  contractsExpungedUnderHold as contractsExpungedUnderHoldImpl,
+  contractsFollowExpunged as contractsFollowExpungedImpl,
+} from "./src/expunged.ts";
 import {
   CONTRACTS_FIND_FIELDS as CONTRACTS_FIND_FIELDSImpl,
   CONTRACTS_LOOK_MAX as CONTRACTS_LOOK_MAXImpl,
@@ -129,6 +134,28 @@ export const startContracts: (
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch,
   { readonly kernel?: string; readonly kernelCode?: string }
 > = startContractsImpl;
+
+/** Takes the handle and contracts' hold on the scheduler, and registers what takes out of each contract, once a document
+ *  is expunged, what was read from it, which nobody is shown by then: the passages of its text, of its clauses, of what
+ *  they require and of a subcontract's join, and each date that such a clause states. Called once, at startup. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const contractsFollowExpunged: (
+  contracts: Contracts,
+  scheduler: SchedulerHold,
+) => Outcome<true, RegistrationRefused, { readonly kernel?: string; readonly kernelCode?: string }> =
+  contractsFollowExpungedImpl;
+
+/** A position in what `contractsExpungedUnderHold` tells. */
+export type ContractsUnderHold = Branded<number, "ContractsUnderHold">;
+
+/** What so went though a hold stood, for the package that keeps the holds, one for each contract's bundle: `despiteHold`
+ *  of `kernel/passages`. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const contractsExpungedUnderHold: (
+  contracts: Contracts,
+  after: ContractsUnderHold | null,
+  limit: number,
+) => ReturnType<typeof despiteHold<ContractsUnderHold>> = contractsExpungedUnderHoldImpl;
 
 // ---- passages as held ----
 

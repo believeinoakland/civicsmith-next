@@ -55,6 +55,7 @@ export const PROJECTS_PACKAGE: PackageDeclaration<ProjectScope> = Object.freeze(
       .concat(["slice-steps", "slice-understanding", "slice-aspirations", "slice-case-drafts", "slice-publication"])
       .concat(["slice-public-read", "slice-operations", "slice-standing-acts"])
       .concat(["substrate-entities", "substrate-calendar", "substrate-money", "substrate-money-sums"])
+      .concat(["substrate-ties"])
       .concat(["intake-capture"])
       .map(nameOf),
   ),

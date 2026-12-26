@@ -153,6 +153,7 @@ import type { Entities, EntityId, EntityUnknown, RelationKind } from "@civicsmit
 import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
 import type { Summable } from "@civicsmith/substrate-money-sums";
 import type { ProjectConcernsReader } from "@civicsmith/substrate-organisations";
+import type { Ties } from "@civicsmith/substrate-ties";
 import {
   caseReadiness as caseReadinessImpl,
   closeProject as closeProjectImpl,
@@ -281,6 +282,7 @@ export type ProjectsStart = {
   readonly entities: Entities;
   readonly calendar: Calendar;
   readonly money: Money;
+  readonly ties: Ties;
   readonly contribute: ContributeReader;
   readonly owners: ProjectReader;
   readonly activeMember: ActiveMemberReader;
@@ -318,21 +320,31 @@ export type RegistrationRefused = "registration_refused";
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:aqe6nw — What a consumer costs a team
 export type ProjectsConsumer =
-  /** Reads what moved on steps, on what questions wait for, on watched sources and in the stages of flows
-   *  (`stepsChangedAfter`, `questionsChangedAfter`, `newsAfter`, `stagesChangedAfter`), and keeps for each project only
-   *  when its work went quiet, which news is still to be told, and that its gaps are to be worked out again. What
-   *  stands is worked out again at each reading, never taken from here. Once a day it clears a flag on a project's work
-   *  under which a purge left nothing that anybody could look at. */
+  /** Reads what moved on steps, on what questions wait for, on watched sources, in the stages of flows, in amounts, in
+   *  what documents name and in the connections derived from that (`stepsChangedAfter`, `questionsChangedAfter`,
+   *  `newsAfter`, `stagesChangedAfter`, `factsChangedAfter`, `resolutionsChangedAfter`, `derivationsMade`), the last
+   *  three at most 500 changes a firing, and keeps for each project only when its work went quiet, which news is still to
+   *  be told, and that its gaps are to be worked out again. What stands is worked out again at each reading, never taken
+   *  from here. Once a day it clears a flag on a project's work under which a purge left nothing that anybody could look
+   *  at. */
   // canon:p9sry9 — When the work goes quiet, the system shows once where the evidence stands against the condition
   // canon:8gg67j — A watched investigation's sources are monitored, and it is told once for each look that finds something new
   | "project-moves"
-  /** Works out each project's gaps again when its objective, its condition, a question that this reads or a stage of an
-   *  instance that it reads moved, by what is placed there, taken out or discharged, or by its flow declared anew; and
-   *  once a day besides. By that alone it meets whatever else a gap follows from: a day gone by; how an item placed
-   *  stands (its day, its status, its letter, that the record holds it no more); the letters that evidence earns, where
-   *  no act on its question moved them; an answer that no such record exists (`NoneExistsReader`); whether the norm that
-   *  a flow is stated by is in force; the local calendar; an amount; a relation. In all of that, what the four readers
-   *  below answer may be a day behind. It keeps the gaps for the order of work (`openGapReader`), with the documents
+  /** Works out each project's gaps again when its objective, its condition or a question that this reads moved; when a
+   *  stage of an instance that it reads did, by what is placed there, taken out or discharged, or by its flow declared
+   *  anew; when a money fact that an amount it asks for may count was recorded or withdrawn; and when a document came to
+   *  name otherwise an entity through which its evidence earns a letter on connection, or connections were derived
+   *  through one. Of very many changes at once it does so once they are all read.
+   *
+   *  And once a day besides. By that alone it meets whatever else a gap follows from: a day gone by; how an item placed
+   *  stands (its day, its status, its letter, an event merged, that the record holds it no more); what else moves the
+   *  letters that evidence earns, with no act on its question; an answer that no such record exists (`NoneExistsReader`);
+   *  whether the norm that a flow is stated by is in force; the local calendar; a relation declared or withdrawn; what
+   *  members say of facts that may be one figure; and the fiscal year, the team's or a body's, by which the period of a
+   *  fact is placed. In that alone what the four readers below answer may be a day behind, and each says that it answers
+   *  from what was last read or found. What a member is told of progress is never behind.
+   *
+   *  It keeps the gaps for the order of work (`openGapReader`), with the documents
    *  they were read from (`restingReader`), and as dated measurements (`measurements`); and whom a relation leads its
    *  amounts to (`concernsReader`). No answer about progress is taken from what it keeps. */
   // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
@@ -1357,7 +1369,8 @@ export const factsReader: (projects: Projects) => ProjectFactsReader = factsRead
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 export const openGapReader: (projects: Projects) => OpenGapReader = openGapReaderImpl;
 /** Takes the handle, and returns the measurements of the pursuit record (`registerPursuitSource` of
- *  `slice/aspirations`): each time a project's progress came to stand otherwise, dated, with no figure, of the projects
+ *  `slice/aspirations`): each time `project-gaps` found that a project's progress had come to stand otherwise, dated
+ *  by when it found it, so that a change undone between two of its readings is in none; with no figure, of the projects
  *  asked, before the instant asked, none of one instant parted from another, for whoever the gate lets read that
  *  project and see everything both readings were worked out from. To any other it is left out whole, unsaid, since its
  *  date alone would tell that something they may not see had moved. */

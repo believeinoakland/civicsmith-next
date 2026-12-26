@@ -24,7 +24,6 @@ import type {
   VersionKey,
 } from "../contract.ts";
 import { edgesTo } from "./edges.ts";
-import { cutsOf, expungedOf } from "./expunge.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { feedKey, hidePosition, readPosition } from "./positions.ts";
@@ -43,6 +42,7 @@ import {
   type WriterReader,
 } from "./rows.ts";
 import { ADDRESSINGS, ANNOTATIONS, DELETIONS, FEED, RELEASES, RESTRICTIONS } from "./tables.ts";
+import { cutsOf, expungedOf } from "./tombstones.ts";
 import { liveOf, readReach, readReaches, writerReader } from "./write.ts";
 
 /** The most rows one page of a read answers. */
