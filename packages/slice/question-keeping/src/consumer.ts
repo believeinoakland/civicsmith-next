@@ -7,12 +7,12 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Row, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import { type Move, movesAfter } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
+import { type Thing, thingNames } from "./acts.ts";
 import { INQUIRY_ID, ITSELF, PRODUCED_BY } from "./declare.ts";
 import { tell } from "./effects.ts";
 import { CASCADES, cascadesOf, type Feed, isOwn, placeOf, setOffMove, tellSetOff } from "./flag.ts";
 import { keep, runIn, type State } from "./state.ts";
-import { ACT, LEG, LEG_NAMES } from "./tables.ts";
-import { namedBy } from "./targets.ts";
+import { ACT, ACT_ON, LEG, LEG_NAMES } from "./tables.ts";
 import { accept, must } from "./values.ts";
 
 /** How many moves and rows one firing takes, beside the cascades of one page of each feed. */
@@ -111,7 +111,11 @@ function moves(state: State, ctx: CallContext): boolean {
 
 const PASS = "purges marked";
 /** The day's turn over everything that names something: when it began, and how far it has come, `null` once it is done. */
-type Pass = { readonly began: number; readonly at: { readonly in: "legs" | "acts"; readonly after: number } | null };
+type Pass = {
+  readonly began: number;
+  readonly at: { readonly in: "legs" | "acts" | "things"; readonly after: number } | null;
+};
+const THEN = { legs: { in: "acts", after: 0 }, acts: { in: "things", after: 0 }, things: null } as const;
 const passOf = (state: State): Pass | null => {
   const kept = state.kept(PASS);
   return kept === null ? null : (JSON.parse(kept) as Pass);
@@ -121,7 +125,7 @@ function passOwed(state: State, now: number): number | null {
   const pass = passOf(state);
   if (pass !== null && pass.at !== null) return now;
   const names = state.rows(
-    sql`SELECT 1 WHERE EXISTS (SELECT 1 FROM ${LEG}) OR EXISTS (SELECT 1 FROM ${ACT} WHERE stood IS NOT NULL)`,
+    sql`SELECT 1 WHERE EXISTS (SELECT 1 FROM ${LEG}) OR EXISTS (SELECT 1 FROM ${ACT} WHERE stood IS NOT NULL) OR EXISTS (SELECT 1 FROM ${ACT_ON} WHERE stood = 1)`,
   );
   if (names.length === 0) return null;
   return pass === null ? now : pass.began + DAY;
@@ -133,10 +137,11 @@ function markPurged(state: State, now: number): boolean {
   const owed = passOwed(state, now);
   if (owed === null || owed > now) return false;
   const pass = passOf(state);
-  const { began, at } = pass?.at ? { began: pass.began, at: pass.at } : { began: now, at: { in: "legs", after: 0 } };
+  const began = pass?.at ? pass.began : now;
+  const at: NonNullable<Pass["at"]> = pass?.at ?? { in: "legs", after: 0 };
   const cleared = new Map<string, boolean>();
   const isPurged = (row: Row): boolean =>
-    namedBy(JSON.parse(String(row.target)) as C.HeldLeg["target"]).some((id) => {
+    thingNames(JSON.parse(String(row.target)) as Thing).some((id) => {
       const known = cleared.get(id) ?? purgedBundle(state.given.record, id);
       cleared.set(id, known);
       return known;
@@ -147,10 +152,14 @@ function markPurged(state: State, now: number): boolean {
         ? state.rows(
             sql`SELECT n, target, limited FROM ${LEG} WHERE n > ${at.after} AND stood = 1 ORDER BY n LIMIT ${ROWS}`,
           )
-        : state.rows(
-            sql`SELECT place AS n, target, json_extract(stood, '$.limited') AS limited FROM ${ACT} WHERE place > ${at.after} AND stood IS NOT NULL ORDER BY place LIMIT ${ROWS}`,
-          );
-    // A leg's row holds the word in JSON, and a line of the history gives it out of its JSON.
+        : at.in === "things"
+          ? state.rows(
+              sql`SELECT n, target, limited FROM ${ACT_ON} WHERE n > ${at.after} AND stood = 1 ORDER BY n LIMIT ${ROWS}`,
+            )
+          : state.rows(
+              sql`SELECT place AS n, target, json_extract(stood, '$.limited') AS limited FROM ${ACT} WHERE place > ${at.after} AND stood IS NOT NULL ORDER BY place LIMIT ${ROWS}`,
+            );
+    // The row of a leg or a thing holds the word in JSON, and a line of the history gives it out of its JSON.
     const purged = JSON.stringify("purged");
     for (const row of rows) {
       const { n = null } = row;
@@ -159,16 +168,13 @@ function markPurged(state: State, now: number): boolean {
         tx,
         at.in === "legs"
           ? sql`UPDATE ${LEG} SET limited = ${purged} WHERE n = ${n}`
-          : sql`UPDATE ${ACT} SET stood = json_set(stood, '$.limited', 'purged') WHERE place = ${n}`,
+          : at.in === "things"
+            ? sql`UPDATE ${ACT_ON} SET limited = ${purged} WHERE n = ${n}`
+            : sql`UPDATE ${ACT} SET stood = json_set(stood, '$.limited', 'purged') WHERE place = ${n}`,
       );
     }
     const last = rows.at(-1);
-    const on =
-      rows.length === ROWS && last !== undefined
-        ? { in: at.in, after: Number(last.n) }
-        : at.in === "legs"
-          ? { in: "acts", after: 0 }
-          : null;
+    const on = rows.length === ROWS && last !== undefined ? { in: at.in, after: Number(last.n) } : THEN[at.in];
     keep(tx, PASS, JSON.stringify({ began, at: on }));
   });
   return true;

@@ -485,10 +485,16 @@
       "path": "packages/slice/filings/test"
     },
     {
+      "path": "packages/slice/counsel-packets/test"
+    },
+    {
       "path": "packages/slice/escalation/test"
     },
     {
       "path": "packages/slice/plans/test"
+    },
+    {
+      "path": "packages/slice/plan-replies/test"
     },
     {
       "path": "packages/app/plane/test"

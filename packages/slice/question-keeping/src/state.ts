@@ -50,7 +50,7 @@ import {
   VERSION,
   WAIT,
 } from "./tables.ts";
-import { legKeyOf } from "./targets.ts";
+import { legKeyOf, targetSeen } from "./targets.ts";
 import { must, orNull, parsed } from "./values.ts";
 
 /** The record's own words for this package's kinds of edge, and the operation by which it writes with no member. */
@@ -472,24 +472,31 @@ export function shaped(state: State, ctx: CallContext, view: BundleView): C.Held
     waits: waitsOf(state, ctx, question),
     published: publishedOf(state, question, held.reopened),
   };
-  return { ...whole, seen: stampOf(state, whole) };
+  return { ...whole, seen: stampOf(state, ctx, whole) };
 }
 
 /** The stamp of how a question stands. It leaves out how what a leg names stood, which a purge's daily mark changes
- *  with no act, and whatever `HeldQuestion` says is no part of it. It is made under a key, so that it tells whoever
- *  holds it nothing. */
+ *  with no act, and whatever `HeldQuestion` says is no part of it. Of the legs and subjects that the call may not see it
+ *  has only that a leg is withheld, as the question's page has: otherwise an act on one would show in it. It is made
+ *  under a key, so that it tells whoever holds it nothing. */
 // canon:343836 — A write over a stale base is never silently applied
-function stampOf(state: State, question: Omit<C.HeldQuestion, "seen">): C.Seen {
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+function stampOf(state: State, ctx: CallContext, question: Omit<C.HeldQuestion, "seen">): C.Seen {
   const key = stampKey(state);
   if (key === null) throw new Error("question-keeping: no key to make a stamp under");
   const { words, state: stands, limitedTo: limited, live, about, versions, conclusion, published } = question;
-  const bare = ({ legs, grounds }: C.HeldBasis) => ({ legs: legs.map(({ stood: _, ...leg }) => leg), grounds });
+  const legs = live.legs.filter(({ target, stood }) => targetSeen(state, ctx, target, stood) === "seen");
+  const sets = new Set(legs.map(({ ground }) => ground));
   const parts = {
     words,
     state: stands,
     limited,
-    live: bare(live),
-    about: about.map(({ subject }) => subject),
+    live: {
+      legs: legs.map(({ stood: _, ...leg }) => leg),
+      grounds: live.grounds.filter(({ label }) => sets.has(label)),
+      withheld: legs.length < live.legs.length,
+    },
+    about: about.flatMap(({ subject, seen }) => (seen ? [subject] : [])),
     versions: versions.map(({ name, digest, state: at, hidden, moved }) => ({ name, digest, at, hidden, moved })),
     conclusion,
     published,
