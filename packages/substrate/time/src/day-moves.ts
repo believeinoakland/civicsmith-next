@@ -21,9 +21,9 @@ export type Rested = {
 
 /** The documents an attestation rests on, by number, none for one that every member sees; `null` where nobody sees it. */
 type RestsOn = readonly number[] | null;
-type Given = { readonly by: number; readonly day: number | null };
+export type Given = { readonly by: number; readonly day: number | null };
 type PutOffFrom = { readonly days: readonly Given[]; readonly after: readonly number[] };
-type Side = {
+export type Side = {
   readonly days: readonly Given[];
   readonly statuses: readonly ({ readonly by: number; readonly leaves: Leaves } & PutOffFrom)[];
   readonly attested: readonly number[];
@@ -153,6 +153,13 @@ export function basisOf(
 /** Whether a reader sees an attestation, by its number. */
 type Sees = (by: number) => boolean;
 
+/** What an event rescheduled gives as its date for whoever reads that day as its when, and that day or none as the one it
+ *  was put off from. */
+export function givenFrom({ same }: Basis, from: number | null, when: number): number | null {
+  if (from === UNKNOWN) return UNKNOWN;
+  return same.some(([one, other]) => one === from && other === when) ? null : when;
+}
+
 /** What one reader reads an event's date as, by the attestations they see: its when, and what it gives (`dateGiven`). */
 function readBy(basis: Basis, side: Side, sees: Sees): { readonly when: number | null; readonly given: number | null } {
   const seen = <T extends { readonly by: number }>(items: readonly T[]) => items.find(({ by }) => sees(by));
@@ -163,9 +170,7 @@ function readBy(basis: Basis, side: Side, sees: Sees): { readonly when: number |
   const lastOf = (after: readonly number[]) => seen(after.flatMap((one) => basis.earlier[one] ?? []));
   let { days } = last;
   for (let one = lastOf(last.after); one !== undefined && one.days !== null; one = lastOf(one.after)) days = one.days;
-  const from = seen(days)?.day ?? null;
-  if (from === UNKNOWN) return { when, given: UNKNOWN };
-  return { when, given: basis.same.some(([one, other]) => one === from && other === when) ? null : when };
+  return { when, given: givenFrom(basis, seen(days)?.day ?? null, when) };
 }
 
 /** Whether an event's date moved: `when`, a day read as its when is now another or none; `given`, what it gives to what is
