@@ -20,3 +20,14 @@ For `claude/w10-docket-family`:
 - `edge/words`: the sentence of `text_malformed` in the three says that a reason may not begin with a web address.
 - `slice/contradiction`, on `main` since this branch began: a side says one thing more (`standing`). `slice/docket-signing` takes nothing of it, and only its type check meets it.
 - `slice/docket-signing` has no key list until its entry is folded; then `canon package-keys packages/slice/docket-signing`.
+
+## For the canon
+
+- `docs/canon-index/population/rulings/fold-529-w10-docket-2-pieces-WAITS.json`, lines 31 and 56, and the entry `txae3x`, folded from `fold-529-w10-docket-1-inbox.json`: their `document` is a paper that is now the package's own contract, `packages/slice/<piece>/contract.ts`.
+- `a74mwp` is cited by `slice/docket-signing` and says "Not yet done" of the published record: it is reworded with `fold-734-court-orders-code-WAITS.json`.
+
+## Must act
+
+- `slice/docket` * -> none: `app/plane`, `edge/words` and `ui/published` are its only users with code beside the other two pieces, and `claude/w10-docket-family` brings them into step in the same pull request, by "Owed by others" of [`w10-docket-contracts.md`](w10-docket-contracts.md).
+- `slice/docket-inbox` * -> none: the same three, in the same pull request.
+- `slice/docket-signing` * -> none: a new contract; `app/plane` and `edge/words` take it in the same pull request.
