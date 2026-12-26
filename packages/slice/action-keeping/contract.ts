@@ -121,7 +121,6 @@ import {
   entriesOf as entriesOfImpl,
   entryOf as entryOfImpl,
   expungeHeldWords as expungeHeldWordsImpl,
-  forOffice as forOfficeImpl,
   kindForOffice as kindForOfficeImpl,
   kindNow as kindNowImpl,
   linkedTo as linkedToImpl,
@@ -131,6 +130,7 @@ import {
   repliesMarked as repliesMarkedImpl,
   responseOf as responseOfImpl,
   responsesAfter as responsesAfterImpl,
+  ruleForOffice as ruleForOfficeImpl,
   sightOf as sightOfImpl,
   toldOfAction as toldOfActionImpl,
   writeAction as writeActionImpl,
@@ -394,41 +394,48 @@ export type OwnActionKind = "records_request" | "request_for_comment" | "other";
  *  federal one. */
 export type OfficeLevel = "state" | "county" | "city" | "district";
 
-/** Why it can't be told whether something that a profile states of a kind is for an office's body. `office_level_unknown`: no
- *  active profile says of what level that body is, or they say more than one, and the thing isn't for every body that
- *  the kind's records laws bind. `bodies_untold`: whose body the thing is for isn't told, as where the profiles
- *  disagree on it. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-export type ForOfficeUntold = "office_level_unknown" | "bodies_untold";
+/** Whom an action of a kind speaks to, as far as is known: the office it is addressed to, and the action it follows, as
+ *  a petition to a court follows the request it enforces; each `null` for none. */
+export type SpokenTo = { readonly office: EntityId | null; readonly follows: string | null };
 
-/** Takes the hold, a kind's key, an office, or `null` where none is spoken to, and the levels of the bodies that
- *  something the active profiles state of that kind is for, as they state them (`bodies` of a venue or a deadline,
- *  `levels` of a law's `binds`; anything but a list is read as none stated); and returns whether it is for that office's
- *  body, or why that can't be told. An office whose level isn't known has what is for every body that the kind's records
- *  laws bind, since it is one of them. What states no bodies, on a kind that names no records law, is for every office.
- *  It is the one judge of it, for the packages above too. */
+/** Why it can't be told whether something that a profile states of a kind is for the body it is judged by
+ *  (`kindForOffice`). `office_level_unknown`: neither the registry nor the profiles say of what level that body is, and
+ *  the thing isn't for every body that the kind's records laws bind. `request_unknown`: whose records were asked for
+ *  isn't known. `bodies_untold`: whose body the thing is for isn't told, as where the profiles disagree on it. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type ForOfficeUntold = "office_level_unknown" | "request_unknown" | "bodies_untold";
+
+/** Takes the hold, the call's context, a kind's key, whom an action of it speaks to, and a rule of the active profiles
+ *  for that kind, by its key; and returns whether the rule is for the body that the kind is judged by, as
+ *  `kindForOffice` has it, or why that can't be told. One that says no bodies, on a kind that no records law governs, is
+ *  for every office. */
 // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 // canon:8ghvb1 — Undetermined is a first-class answer
-export const forOffice: (
+export const ruleForOffice: (
   held: HeldActions,
+  ctx: CallContext,
   kind: string,
-  office: EntityId | null,
-  bodies: unknown,
-) => "theirs" | "not_theirs" | ForOfficeUntold = forOfficeImpl;
+  to: SpokenTo,
+  rule: string,
+) => "theirs" | "not_theirs" | ForOfficeUntold = ruleForOfficeImpl;
 
-/** Where an action of a kind goes, for an office: the venue's name; or, of a venue that the profile can't know, why, in
- *  its words, with its citation; or why it can't be told whether the kind's venue is that office's (`untold`), when it
- *  is not named. */
+/** Where an action of a kind goes: the venue's name; or, of a venue that the profile can't know, why, in its words, with
+ *  its citation; or why it can't be told whether the kind's venue is the one (`untold`). It is then named only for a
+ *  kind that takes a records request to a court or the like, since that is no office's own: with the levels of the
+ *  bodies whose records it is for, or `null` where that isn't told. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type VenueForOffice =
   | { readonly name: string }
   | { readonly undetermined: string; readonly citation: string | null }
-  | { readonly untold: ForOfficeUntold };
+  | {
+      readonly untold: ForOfficeUntold;
+      readonly named: { readonly name: string; readonly bodies: readonly (OfficeLevel | "federal")[] | null } | null;
+    };
 
 /** A records law that a kind goes under, as the profile states it: its name, level and citation; whom it binds, in
- *  words, or `null`; and `null` where it binds the office's body, else why that can't be told (`untold`), when it is
- *  not offered as one that does. */
+ *  words, or `null`; and `null` where it binds the body that the kind is judged by, else why that can't be told
+ *  (`untold`), when it is not offered as one that does. */
 // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
 export type LawForOffice = {
   readonly name: string;
@@ -438,17 +445,28 @@ export type LawForOffice = {
   readonly untold: ForOfficeUntold | null;
 };
 
-/** Takes the hold, a kind's key and an office, or `null` where none is spoken to, and returns what the active profiles
- *  say of that kind for that office: the level of its body, `null` where it isn't known; its venue, `null` where they
- *  give none or it is another body's; and the records laws it goes under, those that don't bind the office's body left
- *  out. None is given where the profiles name none, or name some that bind no body in common. `null` for a kind that
- *  neither they nor the product have. */
+/** Takes the hold, the call's context, a kind's key and whom an action of it speaks to, and returns what the active
+ *  profiles say of that kind there, judged by one body: that of the office addressed; but where a records law governs a
+ *  kind that is no records request itself, as a petition to a court, the body whose records were asked for, which is
+ *  that of the office that the request it follows is addressed to, as far as the call sees it. Nothing then says that a
+ *  law binds the court.
+ *
+ *  It gives the level of that body, `null` where it isn't known; the kind's venue, `null` where they give none or it is
+ *  for other bodies; and the records laws it goes under, those that don't bind that body left out. No law is given
+ *  where the profiles name none, or name some that bind no body in common. A body whose level isn't known has what is
+ *  for every body that the kind's records laws bind, since it is one of them. `null` for a kind that neither the
+ *  profiles nor the product have.
+ *
+ *  An office's level is that of the entry it was made from (`seededOffice`), or of the one whose role and body, or whose
+ *  body, it is named by. A role's title alone, such as "City Council", tells no level: it may be another place's. */
 // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+// canon:vrby7r — Reconsideration is a stage on the request; mediation, an ethics complaint and a court petition are new linked actions
 // canon:3c0nw4 — An action's kinds, venues, templates, offices, deadlines, holidays and legal stages come from a jurisdiction profile
 export const kindForOffice: (
   held: HeldActions,
+  ctx: CallContext,
   kind: string,
-  office: EntityId | null,
+  to: SpokenTo,
 ) => {
   readonly level: OfficeLevel | null;
   readonly venue: VenueForOffice | null;
@@ -1345,11 +1363,12 @@ export const ownActsReader: (held: HeldActions) => OwnActsReader = ownActsReader
 export const actionTimeline: (held: HeldActions) => TimelineSource = actionTimelineImpl;
 
 /** Takes the handle, and returns the source obligations asks (`registerTriggerSource`, under `requests_sent`): what
- *  the team asked of an obligation's obligor by an action of a kind its rule applies to, a records request where none
- *  is stated, on the day it was received or served as recorded, and with no day while no receipt is recorded, never
- *  the day it was sent in its place. What was asked is the first thing sent under the action that stands, and each
- *  whose stage is `request`: a reminder, or a later request to waive the fee or to reconsider, starts no such duty.
- *  Asked for one item it answers that one, whatever its day. */
+ *  the team asked of an obligation's obligor by an action of a kind its rule applies to, any that goes by the rules of
+ *  a records request (`kindNow`) where no rule is stated, on the day it was received or served as recorded, and with no
+ *  day while no receipt is recorded, never the day it was sent in its place. What was asked is the first thing sent
+ *  under the action that stands, and each whose stage is `request`: a reminder, or a later request to waive the fee or
+ *  to reconsider, starts no such duty. A duty due by the rule on the decision of an appeal is started by each that asks
+ *  to reconsider, and by nothing else. Asked for one item it answers that one, whatever its day. */
 // canon:yref5t — A body's duty to respond is triggered by the team's own request
 // canon:8ynaf1 — A deadline in a jurisdiction's profile is a generic obligation, and a records request's clock is one occurrence of the addressed office's obligation
 // canon:687gyk — "Received" is defined once: the counterparty's receipt of the team's request
