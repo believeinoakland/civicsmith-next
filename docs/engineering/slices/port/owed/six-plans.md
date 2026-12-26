@@ -24,7 +24,7 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 
 ## Owed by others
 
-- `slice/action-dates`, `outwardActs`: `movedAfter` answers no `expunged`, which `SlotMoved` of `slice/case-checks` asks since, so `src/dates.ts` of `app/plane` doesn't compile. Both are of `claude/w14-action-dates`. Until that is mended there, this branch's `app/plane` fails its type-check on that one line, and on nothing else.
+- `slice/escalation`, `escalationActs`: its `movedAfter` answers no `expunged`, which `OutwardActSource` of `slice/action-dates` asks since that is on `main` (933), so `src/outward.ts` doesn't compile. `claude/six-escalation` mends it as it takes `main` in. Until then this branch fails its type-check there, and on nothing else.
 
 - `slice/escalation`, `escalationHistory` (its notice is raised, `nv3rc4ezc`): when an escalation came to a stage or a state is told by this op alone, which admits a member's session and the assistant. So the whole record's own reading, by which a phase that waits on a stage is compared after a reply, can't learn it, and nor can a call made for a member who is away: `firstReached` of `src/done.ts` answers `undetermined` there, and such a phase is never marked as opened. *Wanted:* `EscalationListed` tells it, answered at once: `reached`, each stage and state it came to with when, in order; `movesOf` of `src/done.ts` then reads that. (`89dx9s`, `g9q390`)
 

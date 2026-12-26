@@ -285,8 +285,8 @@ export const READ_AS: Readonly<
     refusal: ["ActMovedOn", "AddressClosed", "ProjectUnknown"],
   },
   "slice/plans": {
-    plans: ["MatterShown", "PlanListed", "ScenarioShown"],
-    "action-keeping": ["OptionTo"],
+    plans: ["MatterShown", "PlanListed"],
+    "action-keeping": ["OptionTo", "PutByAct"],
   },
   // What the ops of `slice/project-journal` and `slice/projects` refuse with, by the types the three share.
   "slice/project-stances": {
