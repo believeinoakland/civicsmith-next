@@ -1,6 +1,6 @@
 # Splitting `slice/determinations`
 
-*On paper, 25 December 2026, with its contracts written: [`slice-determinations.ts`](contracts/slice-determinations.ts) and [`slice-success-records.ts`](contracts/slice-success-records.ts). Measured on them. No second reader has read it.*
+*25 December 2026, with its contracts written, which are the two packages' now: [`slice-determinations.ts`](../../../../packages/slice/determinations/contract.ts) and [`slice-success-records.ts`](../../../../packages/slice/success-records/contract.ts). Measured on them. No second reader has read it.*
 
 **In short.** Two packages, since what the design and the rulings ask would bring the one contract to some 104 KB bound to its code.
 - `slice/determinations`, **90 KB** bound: the judgment, how it stands, the comparison before it, the harm of a breach, its cures.

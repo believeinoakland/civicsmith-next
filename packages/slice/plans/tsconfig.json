@@ -89,6 +89,12 @@
     },
     {
       "path": "../watches"
+    },
+    {
+      "path": "../action-dates"
+    },
+    {
+      "path": "../litigation-holds"
     }
   ]
 }

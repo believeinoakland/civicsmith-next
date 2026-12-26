@@ -4,8 +4,9 @@
 // read from the record each time: a stage whose condition is met is proposed, with how long it has been, and nothing
 // but a member's act moves it.
 //
-// Nothing here is sent, counted down or prepared: sendings, replies and dates are `slice/action`'s, and what is written
-// for them `slice/filings`'. Nothing holds a significance, a priority or a score. It lives in the meaning scope.
+// Nothing here is sent, counted down or prepared: sendings and replies are `slice/action`'s, dates
+// `slice/action-dates`', and what is written for them `slice/filings`'. Nothing holds a significance, a priority or a
+// score. It lives in the meaning scope.
 //
 // An escalation is of its determination's project, and is seen by those who may see that project's thinking: to any
 // other call it answers exactly as one that does not exist, and no list, count or refusal turns on it. An attached
@@ -56,21 +57,18 @@ import type {
   ActionId,
   Actions,
   ActionUnknown,
-  ClockId,
-  ClockShown,
   DemandKindUnlisted,
   EntryId,
   EntryUnknown,
   NothingThere,
-  OutwardActSource,
   OverrideShown,
   PositionMalformed,
   RegistrationRefused,
-  RemovedUnderHoldSource,
   SlotFilled,
   TextMalformed,
   Wording,
 } from "@civicsmith/slice-action";
+import type { ActionDates, ClockId, ClockShown, OutwardActSource } from "@civicsmith/slice-action-dates";
 import type {
   AllAddressed,
   BreachStands,
@@ -83,6 +81,7 @@ import type {
   NotABreach,
 } from "@civicsmith/slice-determinations";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
+import type { RemovedUnderHoldSource } from "@civicsmith/slice-litigation-holds";
 import type { DemandKindReader, OpenedReader } from "@civicsmith/slice-project-stances";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type { NormId } from "@civicsmith/substrate-norms";
@@ -153,6 +152,7 @@ export type EscalationStart = {
   readonly record: RecordHold;
   readonly items: ItemHold;
   readonly actions: Actions;
+  readonly dates: ActionDates;
   readonly determinations: Determinations;
   readonly organisations: Organisations;
   readonly profiles: JurisdictionReader;
@@ -749,7 +749,7 @@ export declare const escalationsOf: (
   determination: Id<string>,
 ) => readonly EscalationListed[];
 
-/** Takes the handle, and returns the source `slice/action` asks for a case's record of actions
+/** Takes the handle, and returns the source `slice/action-dates` asks for a case's record of actions
  *  (`registerOutwardActSource`, under `escalation`): each opening, move, attachment, end and reopening of the
  *  project's escalations, and each stop, with its day and never its reason. Evaluations, declines and suspensions are
  *  in none of it, nor is anything of a counsel matter, or the attaching of an action that is confidential or of
@@ -767,8 +767,8 @@ export declare const escalationActs: (escalations: Escalations) => OutwardActSou
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
 export declare const escalationTimeline: (escalations: Escalations) => TimelineSource;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns this package's own
- *  expungings that went on under a hold, for `slice/action` (`registerRemovedUnderHold`). Internal: it applies no
- *  sight. */
+ *  expungings that went on under a hold, for `slice/litigation-holds` (`registerRemovedUnderHold`). Internal: it
+ *  applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export declare const escalationsExpungedUnderHold: (
   escalations: Escalations,
