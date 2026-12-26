@@ -1023,8 +1023,9 @@ export type ObligationPosition = Branded<number, "ObligationPosition">;
 
 /** What was done to an obligation, and when: it was revised or withdrawn, or a change of an occurrence's state was
  *  recorded, `occurrence` being that occurrence's key and else `null`. One that nobody is answered any more, since a
- *  document it rests on was expunged, is told once as withdrawn; and an occurrence as a change recorded, where one
- *  recorded before went so. */
+ *  document it rests on was expunged, is told once as withdrawn, but where it rests on that by a table's money fact alone,
+ *  whose document only `substrate/datasets` knows; and an occurrence as a change recorded, where one recorded before went
+ *  so. */
 export type ObligationChanged = {
   readonly position: ObligationPosition;
   readonly obligation: ObligationId;
