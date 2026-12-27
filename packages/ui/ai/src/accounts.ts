@@ -100,9 +100,16 @@ export const onOff = (on: boolean): View =>
 /** Whether it can be presented to its provider at all, without which there is nothing to say of how that answers. */
 export const presents = ({ connection }: AiAccount): boolean => connection === "held" || connection === "not_needed";
 /** Whether anything keeps an account from doing its work as it should: it can't be presented to its provider, it was
- *  stopped, or its provider doesn't answer as it should. */
-export const isTroubled = (account: AiAccount): boolean =>
-  !presents(account) || account.stopped !== null || account.health.state !== "answering";
+ *  stopped, its provider doesn't answer as it should, or its plan's warning has changed since it was accepted. */
+export const isTroubled = (account: AiAccount, known: Known): boolean => {
+  const warns = planOf(known, account.plan)?.trainsOnContent ?? null;
+  return (
+    !presents(account) ||
+    account.stopped !== null ||
+    account.health.state !== "answering" ||
+    (warns !== null && warns.version !== account.warningAccepted?.version)
+  );
+};
 /** How its provider stands for it now. */
 const healthOf = ({ health }: AiAccount): View =>
   tag(codeWord("ai-accounts", health.state), health.state === "answering" ? {} : { as: "attention" });

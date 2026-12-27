@@ -31,7 +31,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { type AnyAccount, isWhole } from "./accounts.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, connectAt, done, isUnderWay, told, whoseOf } from "./parts.ts";
+import { AT, connectAt, done, told, whoseOf } from "./parts.ts";
 
 /** What the keyholder says came, by what it is of. */
 type Brought =
@@ -239,7 +239,7 @@ function testOf(view: Back, id: string): View {
     const test = tests.find((one) => String(one.test) === id);
     if (test === undefined) return none;
     return together(
-      isUnderWay(test) ? told("clock", said("screen.ai-connected.test-goes-on")) : null,
+      test.state === "running" ? told("clock", said("screen.ai-connected.test-goes-on")) : null,
       testAt(view, id),
     );
   });

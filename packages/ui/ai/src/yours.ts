@@ -320,7 +320,18 @@ const opened = ({ canAdd, order }: MyAi, known: Known): View | null =>
         ),
       );
 
-/** The reader's own accounts, whole, with those of others on their list; and adding one. */
+/** An account of others' as it stands on the reader's list: what it is, and nothing that is set on it. */
+const lineOf = ({ account, owner, name, plan, ais, on }: AccountLine): AccountLine => ({
+  account,
+  owner,
+  name,
+  plan,
+  ais,
+  on,
+});
+
+/** The reader's own accounts, whole, with those of others on their list; and adding one. One of others' is a line here,
+ *  also for a reader who sets it for its owner, since switching it off or removing it would do so for everybody. */
 // canon:62q7rj — Your AI
 // canon:g9d4dd — A member's own subscription serves only that member
 function ownAccounts(view: Yours, mine: MyAi, me: string): View {
@@ -329,7 +340,10 @@ function ownAccounts(view: Yours, mine: MyAi, me: string): View {
   const accounts = accountsKnown(view, mine);
   const listed: OwnersList = {
     order: mine.order,
-    accounts: mine.order.accounts.flatMap((id) => accounts.get(String(id)) ?? []),
+    accounts: mine.order.accounts.flatMap((id) => {
+      const one = accounts.get(String(id));
+      return one === undefined ? [] : [isMine(one, me) ? one : lineOf(one)];
+    }),
     removed: mine.removed,
   };
   const hasOwn = listed.accounts.some((one) => isMine(one, me));

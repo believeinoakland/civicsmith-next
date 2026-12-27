@@ -54,7 +54,8 @@ export function allowedPart(
   const all = [...new Set([...open, ...(allowed ?? [])])].sort((one, other) =>
     aiNamed(known, one).localeCompare(aiNamed(known, other), known.language),
   );
-  const name = `allowed-${fields.mark("allowed", allowed)}`;
+  const held = allowed ?? all;
+  const name = `allowed-${fields.mark("allowed", held)}`;
   const isTeams = of.kind === "team";
   const now = said(
     allowed !== null
@@ -80,7 +81,7 @@ export function allowedPart(
         label: isTeams ? "screen.ai.allowed-label" : "screen.ai.project-allowed-label",
         takes: { any: all.map((value) => ({ value, words: withProvider(known, value) })) },
         choices: "plain",
-        held: allowed ?? all,
+        held,
       }),
       layout(
         "acts",

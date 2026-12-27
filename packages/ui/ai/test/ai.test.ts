@@ -126,6 +126,7 @@ test("how an account stands is said with what to do about it", () => {
     { connection: "awaited" },
     { connection: "refused" },
     { stopped: { since: AT, charged: null } },
+    { plan: "south-free", ais: ["south-1"], warningAccepted: { version: "1", by: "ana", at: AT } },
   ]) {
     const { says } = team(true, teamsAi([account(over)]));
     assert.ok(says("screen.ai-providers.troubled") && !says("screen.ai-providers.all-answer"), JSON.stringify(over));
@@ -463,6 +464,8 @@ test("what came back is finished by whoever began it: a key by the account that 
   assert.deepEqual(cameBack("signIn=s-1&given=true").acts, [OPS.finishSignIn.name]);
   const ofOne = { administrator: true, readings: { tests: yes([ofTest({ test: "t-1" })]) } };
   assert.ok(cameBack("test=t-1&given=true", ofOne).says("screen.ai-connected.test-goes-on"));
+  const stopping = { ...ofOne, readings: { tests: yes([ofTest({ test: "t-1", state: "stopping" })]) } };
+  assert.ok(!cameBack("test=t-1&given=true", stopping).says("screen.ai-connected.test-goes-on"));
   // Anybody may have written the address.
   assert.ok(!cameBack("test=t-9&given=true", ofOne).says("screen.ai-connected.test-goes-on"));
   assert.ok(cameBack(null).says("screen.ai-connected.nothing-came"));
@@ -549,6 +552,13 @@ test("a member sees what serves them, by part, or why nothing does, and sets wha
     assert.ok(acts.includes(name), name);
   assert.ok(says("screen.your-ai.served-by") && says("ai-use.limit_reached"));
   assert.ok(says("screen.ai.no-money"));
+  // The team's account on an administrator's own list is taken off it there, and switched or removed on the team's page.
+  const listed = myAi(
+    { accounts: [], order: { owner: ME, accounts: ["AIACCT-1"] } },
+    { administrator: true, readings: { team: yes(teamsAi([account()])) } },
+  );
+  assert.ok(listed.says("screen.ai.take-off"));
+  assert.ok(!listed.acts.includes(OPS.switchAccount.name) && !listed.acts.includes(OPS.removeAccount.name));
   // One told of the provider already is asked nothing more of it.
   const told = myAi({ told: [{ provider: "north", host: "north" }] });
   assert.ok(!told.acts.includes(OPS.agreeToRecipient.name));
