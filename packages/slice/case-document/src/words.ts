@@ -347,6 +347,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "determination.effect": "What came of it: {says}",
   "determination.effect_not_stated": "What came of it is not stated.",
   "force.not_in_force": "It was not in force on the date of the act: {because}",
+  // `ui/published` says each of these again, letter for letter, by the words `screen.published.*` of `edge/words`: with one
+  // changed here, change it there.
   "rule.named": "{title} ({norm}), cited as {cited_as}",
   "rule.named_portion": "{title} ({norm}), cited as {cited_as}, the portion {portion}",
   "rule.words": "Its words: {words}",

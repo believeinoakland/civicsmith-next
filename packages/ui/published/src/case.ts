@@ -46,9 +46,9 @@ import { AT, docketAddress, editionAddress, entryAddress, fileAt, specificationA
 import { casesOf, toCases } from "./cases.ts";
 import { checkButton, fileSection, filesOf, type HeldFile, type SignatureCheck, signatureSection } from "./checking.ts";
 import { materialOf } from "./cites.ts";
-import { evidenceOf, type Gone } from "./evidence.ts";
+import { evidenceOf } from "./evidence.ts";
 import { type Facts, factsOf } from "./facts.ts";
-import { beneathOf, dividedElsewhere, findingOf, type PublishedOf } from "./findings.ts";
+import { type AgainstOf, beneathOf, dividedElsewhere, findingOf, type PublishedOf } from "./findings.ts";
 import { OPS } from "./ops.ts";
 import {
   asked,
@@ -68,6 +68,7 @@ import {
   type Turned,
   toBuildOn,
 } from "./parts.ts";
+import { actsOf, againstIn, correctionsOf, type Shown as RuleShown, restingOn, type Stated } from "./rules.ts";
 import { type Floor, reaches } from "./strength.ts";
 
 /** The case, and beside it what published editions say of each question it asks of (`askedOf`), then the weekly seals
@@ -85,6 +86,7 @@ type Memory = {
   readonly signature: SignatureCheck | null;
   readonly held: HeldFile | null;
   readonly turned: Turned;
+  readonly rule: RuleShown | null;
 };
 type Shown = ScreenView<Reads, Memory>;
 
@@ -146,7 +148,7 @@ function namedIn(facts: Facts, material: string): View {
 /** What stands in the place of each document destroyed alone in the edition: that it was, on what ground, and the entry
  *  that says why. */
 // canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
-function goneFrom({ edition: { standing }, documentsTaken }: CasePage): Gone {
+function goneFrom({ edition: { standing }, documentsTaken }: CasePage): ReadonlyMap<number, View> {
   const gone = new Map<number, View>();
   for (const { at, deleted } of documentsTaken) {
     const stamp = standing.stamps.find((one) => one.is === "document_deleted" && one.entry === deleted.entry);
@@ -185,7 +187,12 @@ const stampOf = (caseId: string, stamp: Stamp, facts: Facts): View =>
 const standingOf = (page: CasePage, facts: Facts): readonly View[] => {
   const later = laterNote(page.laterMissing);
   const build = toBuildOn(page.edition, page);
-  return [...(later === null ? [] : [later]), ...stampsOf(page, facts), ...(build === null ? [] : [paragraph(build)])];
+  return [
+    ...(later === null ? [] : [later]),
+    ...stampsOf(page, facts),
+    ...(build === null ? [] : [paragraph(build)]),
+    ...correctionsOf(facts, page.listsCorrected),
+  ];
 };
 const stampsOf = ({ edition: { case: id, edition, standing } }: CasePage, facts: Facts): readonly View[] => [
   ...(standing.newest !== null && standing.newest !== edition
@@ -255,10 +262,18 @@ const docketOf = ({ edition, docketEntries, laterMissing }: CasePage): View =>
   });
 
 /** The findings that reach what the reader asks for, or all of them. */
-const findingsOf = (view: Shown, page: CasePage, facts: Facts, publishedOf: PublishedOf): ViewPart => {
+const findingsOf = (
+  view: Shown,
+  page: CasePage,
+  facts: Facts,
+  publishedOf: PublishedOf,
+  againstOf: AgainstOf,
+): ViewPart => {
   const { floor, printing } = view.memory;
   return page.findings.flatMap((opening, at) =>
-    floor !== null && !reaches(opening, floor) ? [] : [findingOf(page, facts, opening, at, publishedOf, printing)],
+    floor !== null && !reaches(opening, floor)
+      ? []
+      : [findingOf(page, facts, opening, at, publishedOf, againstOf, printing)],
   );
 };
 
@@ -379,6 +394,23 @@ const signedText = ({ edition: { document } }: CasePage): View =>
       .flatMap((text, at) => (text.trim() === "" ? [] : [{ key: String(at), text }])),
   });
 
+/** What the acts of the edition are drawn from. */
+function statedIn({ memory, remember }: Shown, page: CasePage, facts: Facts): Stated {
+  const { printing, floor, rule } = memory;
+  const gone = new Set(page.documentsTaken.flatMap(({ at }) => facts.materials[at]?.sha256 ?? []));
+  const bring: Stated["toRule"] = (at) => remember({ rule: { ...at, times: (rule?.times ?? 0) + 1 } });
+  return {
+    facts,
+    corrected: page.listsCorrected,
+    gone,
+    published: true,
+    printing,
+    shown: rule,
+    // While only findings of a strength are shown no act is, so nothing leads to one.
+    toRule: floor !== null ? null : printing ? "named" : bring,
+  };
+}
+
 /** Everything the case states, in the order a reader can stop early in. */
 function contentsOf(view: Shown, { given: page, each: others }: Read, facts: Facts): View {
   const { printing, floor } = view.memory;
@@ -387,12 +419,15 @@ function contentsOf(view: Shown, { given: page, each: others }: Read, facts: Fac
     const at = asked.indexOf(question);
     return at < 0 ? null : ((others[at] ?? null) as Reading<FindingPage> | null);
   };
-  const findings = findingsOf(view, page, facts, publishedOf);
+  const stated = statedIn(view, page, facts);
+  const againstOf: AgainstOf = (finding) => againstIn(stated, page.againstOffice, finding);
+  const findings = findingsOf(view, page, facts, publishedOf, againstOf);
   if (floor !== null) return together(findings);
   const seals = others.at(-1) as Reading<SealsPage> | undefined;
   return together(
     findings,
-    beneathOf(facts, printing, publishedOf),
+    beneathOf(facts, printing, againstOf, publishedOf),
+    actsOf(stated),
     docketOf(page),
     peopleOf(facts),
     accountOf(facts),
@@ -401,7 +436,7 @@ function contentsOf(view: Shown, { given: page, each: others }: Read, facts: Fac
     leftOutOf(facts),
     contradictionsOf(facts),
     lensOf(facts, printing),
-    section("screen.published.evidence", evidenceOf(facts, printing, goneFrom(page)), {
+    section("screen.published.evidence", evidenceOf(facts, printing, goneFrom(page), restingOn(facts)), {
       means: "screen.published.evidence-means",
     }),
     restOf(facts, printing),
@@ -496,7 +531,7 @@ const screenOf = (id: "published" | "published-edition", at: readonly string[]):
     return page.is === "read" ? called(factsOf(page.value.given.edition).title) : null;
   },
   path: ({ address }) => (address.subject === null ? [] : [toCases]),
-  memory: { floor: null, printing: false, signature: null, held: null, turned: [] },
+  memory: { floor: null, printing: false, signature: null, held: null, turned: [], rule: null },
   asks: (address, { held, turned }) =>
     address.subject === null
       ? { cases: look(OPS.listCases, { project: null, after: pageAt(turned), limit: PAGE }) }
