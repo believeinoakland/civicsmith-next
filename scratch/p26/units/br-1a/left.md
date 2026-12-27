@@ -17,3 +17,10 @@ For br-4 (published form, checker):
 Found in found/jurisdictions (br-1b's):
 - `ruleListFor`: where only ONE list has the words but the citation given is of another place's law, it finds that list, so one city's exceptions and calendar judge another city's rule with the same text. A citation given that isn't the list's should be `none`, or at least the comment should say what happens.
 - two lists for two parts of one rule (rule-lists.md, "Which part was missed") have the same words and citation; `ruleListFor` gives one list only. Not needed for a right outcome.
+
+## At the end
+- Added after the contract commit: `daysIn`; `Statement.actShownBy` and `Statement.datedBy` in the paper (for 3b).
+- `accusingWords` reads the kind `accusing_words` when br-1b has merged; `edge/words` test lists `RuleListFound` of found/jurisdictions as unmet, so br-1b needn't.
+- br-1b: `port-ellery-contracts-over-50000` fails `readList` ("£" isn't read by the place's words). Whichever merges second is red until it is mended.
+- main's type check of slice/filings is red (family.ts lacks `time`); mended on br-3a, sm-26-b, sm-b6-import.
+- Only its writer has read: every commit of claude/br-1a after 683939d7c.

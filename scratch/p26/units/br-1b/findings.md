@@ -1,0 +1,9 @@
+# Findings on 6a685cd53, 140197a8f, 364e1cbd7 (written before body.md and left.md were read)
+1. FLAW, silent denial. Words exact, citation without a number of the list's own ("Cal. Gov. Code § 54954.2" for the list's "§ 54954.2(a)(1)"; "the Brown Act") -> `none`, the same as "no list published". The team isn't told why. The same where several lists have the words. Mend: a citation may stop at the section; any other mismatch is told (`other_citation`, with the lists).
+2. FLAW, another city's text. "Marlow Code § 4-21" holds the digits 21, so it finds P.E.B.L. § 21; so does "§ 21A". Mend: a section's number is compared whole.
+3. FLAW, a PDF's joined letters ("oﬃcer") make another wording. phrases.ts of rule-questions folds them; this doesn't. Mend.
+4. `other_wording` only for a citation written exactly as the list's. Mend: also where the code is named alike and the section is the same.
+5. FLAW, plain accusations missed: "is not following its own policy", "has not been following the law", "hasn't been complying", "has not been in compliance", "the rule was ignored", "is broken every year", "the rules are not being followed", "not in accordance with the charter", "not consistent with state law", and a rule named by section ("did not follow § 2.20.080", "contrary to § 21", "broke Section 5").
+6. Harmless ones stopped: "failed to appear", "failure to appear", "failed to agree on a date", "could not keep order", "red light violations".
+7. Two versions: an older copy reads a newer list as `not_known`, a copy with the newer reads the older as `corrected` with each change. As the contract says; the caller can see that the version named is above its own. No change.
+8. Correction chain, digests, validate, union of profiles, samples of the two lists: right as far as read. readList over every shipped list stands in rule-questions' tests.

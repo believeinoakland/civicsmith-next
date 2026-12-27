@@ -12,7 +12,9 @@ The federal act's reading, of 26 December, stands. Who may ask under the first t
 
 `found/jurisdictions` joined labels that differ by "; ", from which a difference can't be told for certain. A kind of action in a view now has its `labels` apart too, each different one, and `slice/action-keeping` goes by those. `label` stays as it was.
 
-Checked: `pnpm check` of `slice/action-keeping`, `slice/action`, `ui/home`, `edge/words` and `found/jurisdictions` passes, with `main` merged in. New in the tests: the label and the law's basis as a profile gives them, no label where two profiles differ, the label where both give it alike whatever signs it has, and that the help shows a law's reading.
+**`slice/filings`' tests.** #1013 and `slice/filings` met on `main` and its type check failed there: the tests' world starts `slice/action-dates` without the `time` it now asks for. It is given here, in one line.
+
+Checked: `pnpm check` of `slice/action-keeping`, `slice/action`, `ui/home`, `edge/words`, `found/jurisdictions` and `slice/filings` passes, with `main` merged in. New in the tests: the label and the law's basis as a profile gives them, no label where two profiles differ, the label where both give it alike whatever signs it has, and that the help shows a law's reading.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
