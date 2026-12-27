@@ -3,7 +3,7 @@
 *Built on 27 December 2026 as job 5 of [`civicsmith-states-breach.md`](../port/owed/civicsmith-states-breach.md). The contract stood at 99,995 bytes, 5 under the limit (item 528). Measured on the two contracts as they are.*
 
 **In short**
-- **Two packages:** `slice/case-check-forms` (54106 bytes): the one table of the checks, with what each wants, what voids it and what tells of that, and the words in which what they find is told. Above it `slice/case-checks` (48319 bytes): composing a case, judging it, what moved, what an owner acknowledges, and the two slots.
+- **Two packages:** `slice/case-check-forms` (54190 bytes): the one table of the checks, with what each wants, what voids it and what tells of that, and the words in which what they find is told. Above it `slice/case-checks` (48430 bytes): composing a case, judging it, what moved, what an owner acknowledges, and the two slots.
 - **Nothing changes but where a name is imported from.** No table, act, feed, slot or secret moves; nothing is named otherwise to a member. A refusal that tells one of these codes still names `slice-case-checks` as whose it is, and the words stand under the same keys.
 - **The name** goes by `kernel/record-forms` and `substrate/obligation-forms`, which were parted for the same reason. Unlike there, the package above doesn't pass the items on: each has one name to be imported by.
 

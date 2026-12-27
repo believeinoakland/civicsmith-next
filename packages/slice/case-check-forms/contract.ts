@@ -9,6 +9,7 @@
 //
 // Rule: what may be told. A fault, a want or a notice that would tell of a person, a source or a tie is told to owners
 // alone, and none says who a source or an unnamed member is, why a timestamp may not be shown, or that a member has left.
+// `slice/case-checks`, which alone finds them, keeps to it.
 
 import type { ReceivedLetter } from "@civicsmith/intake-capture";
 import type { AsData, HoldRelease } from "@civicsmith/intake-file-safety";
@@ -180,7 +181,7 @@ export type Wanted =
   /** The case can't show all that would confirm the capture of a document a relied-on finding rests on, `lacking`
    *  saying what it can't, and no owner has said why it relies on it all the same; and when that was last asked for
    *  again for this draft, `null` for never: before it can be acknowledged it is asked for, but as `acknowledgeForCase`
-   *  says. */
+   *  of `slice/case-checks` says. */
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
   // canon:0pr841 — Publish a document whose co-attestation failed, by an acknowledgment
   | {

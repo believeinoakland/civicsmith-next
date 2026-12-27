@@ -4,9 +4,9 @@
 // Every check before a signature stands in one table (`CHECKED` of `slice/case-check-forms`), and one function here runs
 // it (`judgeCase`), so an owner is told beforehand what refuses a preparation and what signing asks again. What a check
 // finds is told in the words of that package. Of a document, a source, a credit or an hour it states what
-// `slice/case-evidence` answers. A case prepared and held is kept by
-// `slice/case-preparation`, which asks this package whether it still stands. What the published record would refuse is
-// `slice/publication`'s to say, and is asked here before the first step of signing.
+// `slice/case-evidence` answers. A case prepared and held is kept by `slice/case-preparation`, which asks this package
+// whether it still stands. What the published record would refuse is `slice/publication`'s to say, and is asked here
+// before the first step of signing.
 //
 // The form of a case is `slice/case-document`'s, and the checks anybody can run on it `slice/case-judging`'s; the words
 // of a draft are `slice/case-drafts`', and the copy its readers are given `slice/review-copies`'. It lives in a project's
@@ -263,10 +263,10 @@ export type CaseChecksStart = {
  *  no consumer.
  *
  *  The composer composes by `composeCase` and judges by `judgeCase`, all of it. It gives each thing wanted as the check
- *  it would fail (`WANTED_AS`, `UNREAD_AS` of `slice/case-check-forms`), and each fault and want with who may be told it (`told`). A member who has
- *  not said how they would be named is credited to the team in a copy, which names nobody, and the case is said to lack
- *  it. What a copy rested on it answers for by itself (`stands`, `sees`, `mayShow` of `DraftComposer`), waiting for
- *  nothing: what it can't tell may not be shown.
+ *  it would fail (`WANTED_AS`, `UNREAD_AS` of `slice/case-check-forms`), and each fault and want with who may be told it
+ *  (`told`). A member who has not said how they would be named is credited to the team in a copy, which names nobody,
+ *  and the case is said to lack it. What a copy rested on it answers for by itself (`stands`, `sees`, `mayShow` of
+ *  `DraftComposer`), waiting for nothing: what it can't tell may not be shown.
  *
  *  What a published case would have to disclose is told by a key that is the same each time, the code with the ids of
  *  the finding, the leg and the thing; and as `null`, never as nothing, where any part of it can't be told. */
@@ -329,14 +329,14 @@ export const acknowledgeForCase: Op<
 
 // ---- composing it ----
 
-// What a case rests on (`CasePins`) keeps for each cause what will tell that it moved (`MoveTold`): a feed's position,
-// read before anything is composed, so that nothing slips between; the act by which a thing came to stand so; or how it
-// stood.
+// What a case rests on (`CasePins`) keeps for each cause what will tell that it moved (`MoveTold` of
+// `slice/case-check-forms`): a feed's position, read before anything is composed, so that nothing slips between; the act
+// by which a thing came to stand so; or how it stood.
 
-/** What a case rests on, as it was composed: of each cause in `CHECKED`, the feed's position, the act or how the thing
- *  stood; every id it reaches; each side its findings hold; and who prepared it. It is given with the case and kept by
- *  `slice/case-preparation`, which reads nothing in it; what the case rests on of its evidence stands beside it
- *  (`EvidencePins` of `slice/case-evidence`). It holds no words, no name and no source. */
+/** What a case rests on, as it was composed: of each cause in `CHECKED` of `slice/case-check-forms`, the feed's
+ *  position, the act or how the thing stood; every id it reaches; each side its findings hold; and who prepared it. It
+ *  is given with the case and kept by `slice/case-preparation`, which reads nothing in it; what the case rests on of
+ *  its evidence stands beside it (`EvidencePins` of `slice/case-evidence`). It holds no words, no name and no source. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export type CasePins = Branded<JsonValue, "CasePins">;
 
@@ -432,10 +432,10 @@ export type CaseJudged = {
 };
 
 /** Takes the handle, the context of the member who prepares or prepared a case, in their session, and the case,
- *  composed just now or kept, and runs every check of `CHECKED` and of the document over it, answering all of it and
- *  not the first fault. One composed is judged over what it was composed from; one kept is read anew, by the findings
- *  and versions it pins, whatever its draft says by now but for the basis of each person it names, and each check as of
- *  now or as of when it was prepared, as the table has it.
+ *  composed just now or kept, and runs every check of `CHECKED` (`slice/case-check-forms`) and of the document over
+ *  it, answering all of it and not the first fault. One composed is judged over what it was composed from; one kept is
+ *  read anew, by the findings and versions it pins, whatever its draft says by now but for the basis of each person it
+ *  names, and each check as of now or as of when it was prepared, as the table has it.
  *
  *  It asks the published record what it would refuse (`foreseeEdition` of `slice/publication`) and gives each as
  *  `not_publishable`; but for a new case that it has no id yet. That takes a text; a deletion waits for none:
@@ -472,7 +472,7 @@ export type CaseMoved = {
  *  at once, asking no caller and waiting for nothing, what moved since. Of the evidence it asks `evidenceStill` of
  *  `slice/case-evidence`, with no context, beside the feeds: what that tells of a source is `source_lapsed`; of a
  *  copy, or of what is covered or left out, `copy_lapsed`; of the rest the cause of the same name. It asks
- *  `foreseeEdition` for the preparer, by `FORESEEN_VOIDS`.
+ *  `foreseeEdition` for the preparer, by `FORESEEN_VOIDS` of `slice/case-check-forms`.
  *
  *  An entry of a feed that names something the case states is a cause, without comparing whether it reads the same
  *  again. Four don't say so much:

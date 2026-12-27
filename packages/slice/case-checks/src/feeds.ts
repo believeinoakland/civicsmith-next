@@ -62,10 +62,9 @@ export const FEEDS = {
   documents_gone: ({ given }: State, _: Id<string>, after: never) => {
     const { gone, next } = documentsGone(given.withholding, after, PAGE);
     // The position's type is another package's own, which this one doesn't name.
-    return {
-      entries: gone as readonly { readonly position: Kept; readonly document: Id<"INFO"> }[],
-      next: next as Kept,
-    };
+    const entries: readonly { readonly position: Kept; readonly document: Id<"INFO"> }[] = gone;
+    const on: Kept = next;
+    return { entries, next: on };
   },
   observations: ({ given }: State, _: Id<string>, after: never) => {
     const { changes, next } = observationsChangedAfter(given.contents, after, PAGE);
