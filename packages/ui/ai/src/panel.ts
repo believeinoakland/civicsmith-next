@@ -301,6 +301,7 @@ function draw(view: PanelView): View {
   const beside = standsBeside(address);
   const speaking = speakingOf(view);
   const listed = listedOf(readings);
+  memory.keeper?.lists(listed);
   const all = turnsOf(memory.held, listed);
   const here = all.filter(({ shown }) => isOver(shown.over, beside.over));
   const elsewhere = all.filter((turn) => !here.includes(turn) && isTold(turn, view.now()));

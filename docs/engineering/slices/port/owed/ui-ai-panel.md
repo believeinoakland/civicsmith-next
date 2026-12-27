@@ -13,6 +13,7 @@
 ## Owed by others
 
 - `slice/assistant` `answerRunWait`: taking, for a later move, another account of whoever pays the run already (`vm0wjs`). Until then the panel offers the member's own accounts alone for "Wait first, then switch".
+- `slice/norm-answers` `readNormAnswers`: the first and the last day of the act by which it worked out the outcome, and the zone they are days of. Until then the panel shows an act held as an instant in UTC with its time, and claims no day.
 - `slice/assistant` `RunQuoted.uses`: naming no use that no tool serves in this copy.
 
 ## Owes
@@ -29,7 +30,8 @@
 
 ## Must act
 
-- `ui/shell` `ScreenDesk`, `DeviceKept` -> none: `tell`, `isBefore` and `kept` are new, for a screen that watches something as it goes on and keeps what was said on its member's device.
+- `ui/shell` `ScreenDesk` -> none: `tell`, `isBefore` and `kept` are new, for a screen that watches something as it goes on and keeps what was said on its member's device.
+- `ui/shell` `DeviceKept` -> none: `keep` takes what makes the new value of what stands under the key, in one transaction, and answers what stands there then, in place of a value and whether it was kept; `heard` is new, and tells of what another tab wrote. `ui/ai` alone uses it, and is in step here.
 - `ui/shell` `Panel` -> none: `uses` is new and may be left out, and `serves` may be asked by `each`.
 - `ui/shell` `each`, `startInterface` -> none: their comments say so.
 - `ui/shell` `message` -> none: new, for what a member said in a conversation.

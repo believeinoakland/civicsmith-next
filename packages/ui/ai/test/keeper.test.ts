@@ -195,9 +195,15 @@ function world() {
     const forgottenAt = state.state === "ended" && waits.length > 0 && !isHeldBack ? AT : null;
     return { ...one, run: id, over, opened, own: { ...one.own, asked: what, forgottenAt } };
   };
-  const answers: Readonly<Record<string, (args: { readonly run: string; readonly open?: boolean }) => unknown>> = {
-    runs: ({ open }) => ({
-      items: [...works].filter(([, { state }]) => !open || state.state !== "ended").map((one) => shownOf(...one)),
+  const answers: Readonly<
+    Record<string, (args: { readonly run: string; readonly open?: boolean; readonly limit?: number }) => unknown>
+  > = {
+    // The newest last.
+    runs: ({ open, limit = works.size }) => ({
+      items: [...works]
+        .filter(([, { state }]) => !open || state.state !== "ended")
+        .slice(-limit)
+        .map((one) => shownOf(...one)),
       next: null,
     }),
     read_run: ({ run: id }) => shownOf(id, works.get(id) as Work),
@@ -223,6 +229,8 @@ function world() {
       hasBegun: false,
       go: null,
     };
+    /** Whether this tab, apart from the others, can read the device. */
+    const sight = { readable: true };
     const me = {};
     const tells = (): void => {
       for (const [who, hears] of hearing) if (who !== me) hears();
@@ -258,7 +266,7 @@ function world() {
       kept: isShared
         ? null
         : {
-            all: async () => (is.readable ? structuredClone([...device.values()]) : null),
+            all: async () => (is.readable && sight.readable ? structuredClone([...device.values()]) : null),
             keep: async (key: string, made: (stood: unknown) => unknown) => {
               if (!is.writable) return null;
               const stood = structuredClone(device.get(key) ?? null);
@@ -283,6 +291,7 @@ function world() {
     return {
       keeper,
       slow,
+      sight,
       turn: async () => {
         turn();
         await settle();
@@ -299,7 +308,7 @@ function world() {
                 ? read({ given: is.reached ? answers.runs?.({ run: "" }) : { items: [], next: null }, each: [] })
                 : { is: "waiting" },
           }),
-          memory: { ...panel.memory, held },
+          memory: { ...panel.memory, keeper, held },
           remember: () => {},
           offers: () => true,
           go: () => {},
@@ -382,6 +391,12 @@ test("an answer goes through every state of the table, with one tab and with two
   const theirs = shared.tab(true);
   await theirs.turn();
   assert.deepEqual([theirs.sees(), shared.told, shared.device.size], [["Said m1", "not-kept-shared"], [], 0]);
+  // There a reading that came to nothing says so too, though its question goes on.
+  const none = world();
+  none.begins("RUN-1", BETWEEN, [one("m1", null, "n1")]);
+  const apart = none.tab(true);
+  await apart.turn();
+  assert.deepEqual(apart.sees(), ["answer-none", "not-kept-shared"]);
 
   // A device that couldn't be read at first, and then takes one more, shows the older ones too.
   const unread = world();
@@ -395,6 +410,22 @@ test("an answer goes through every state of the table, with one tab and with two
   unread.begins("RUN-2", ENDED, [one("m2")]);
   await blind.keeper.follow("RUN-2");
   assert.deepEqual(blind.sees(), ["Said m1", "Said m2", "kept-until"]);
+
+  // Another tab takes the answer while this one can't read the device: what it read before doesn't show that it is gone.
+  const lost = world();
+  const mine = lost.begins("RUN-1", WORKING);
+  const [taking, unseeing] = [lost.tab(), lost.tab()];
+  await unseeing.turn();
+  unseeing.sight.readable = false;
+  Object.assign(mine, { state: ENDED, waits: [one("m1")] });
+  await taking.turn();
+  lost.clock.now += MINUTE;
+  await unseeing.turn();
+  assert.deepEqual(unseeing.sees(), ["answer-device-unread"]);
+  // It is read again at the next turn, however soon that is.
+  unseeing.sight.readable = true;
+  await unseeing.turn();
+  assert.deepEqual(unseeing.sees(), ["Said m1", "kept-until"]);
 
   // A standing question between its readings: each is taken in turn, one that came to nothing too.
   const standing = world();
@@ -460,6 +491,17 @@ test("an answer goes through every state of the table, with one tab and with two
   Object.assign(covered, { over: { kind: "project", item: "PROJ-1" }, asked: null });
   await heldBack.tab().turn();
   assert.deepEqual(heldBack.told, ["m1", "m2"]);
+  // Work older than all that is looked through is looked at once the panel lists it.
+  const older = world();
+  older.begins("RUN-0", ENDED, [one("m1")]);
+  for (let nth = 1; nth <= 50; nth += 1) older.begins(`RUN-${nth}`, ENDED).asked = null;
+  const lists = older.tab();
+  await lists.turn();
+  assert.deepEqual(older.told, []);
+  lists.sees();
+  older.clock.now += MINUTE;
+  await lists.turn();
+  assert.deepEqual(older.told, ["m1"]);
 
   // Its days are over: it goes from every tab.
   plain.is.reached = true;

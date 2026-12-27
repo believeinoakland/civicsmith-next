@@ -37,13 +37,14 @@ export type Followed = {
 };
 
 /** What the keeper has of the conversation: what the device keeps, as it was last read there and never otherwise, `null`
- *  until that is known; when that was; and what is followed, by its run. */
+ *  until that is known; when that reading began, `null` once a later one failed, since another tab may have kept more by
+ *  now; and what is followed, by its run. */
 export type Held = {
   readonly kept: readonly Kept[] | null;
-  readonly readAt: number;
+  readonly readAt: number | null;
   readonly followed: Readonly<Record<string, Followed>>;
 };
-export const HELD_NOTHING: Held = { kept: null, readAt: 0, followed: {} };
+export const HELD_NOTHING: Held = { kept: null, readAt: null, followed: {} };
 
 /** What the reader is about to ask, with what it would take; how many of the oldest turns this page left out, as the
  *  program counts them (`RunQuoted.leavesOut` of `slice/assistant`); and the piece of work that waits for them to accept
@@ -118,6 +119,8 @@ export class Keeper {
   /** Ends hearing of what the browser's other tabs keep. */
   readonly #hearsNoMore: () => void;
   #ended = false;
+  /** What the panel lists over the thing it stands beside. */
+  #listed: readonly Shown[] = [];
   /** How often the device was read, and which of those readings is held. */
   #reads = 0;
   #newest = 0;
@@ -144,6 +147,10 @@ export class Keeper {
     const came = await this.#desk.ask(look(OPS.quoteRun, asked));
     // One asked for since, or put away, is not overtaken by an answer that comes late.
     if (this.#quoting === waiting && !this.#ended) this.#desk.remember({ quote: { ...waiting, came } });
+  }
+  /** Takes what the panel lists, which may be older than all that is looked through here: it is looked at with the rest. */
+  lists(listed: readonly Shown[]): void {
+    this.#listed = listed;
   }
   putAway(): void {
     this.#quoting = null;
@@ -181,7 +188,7 @@ export class Keeper {
 
   async #turn(): Promise<void> {
     // Again now and then, though each tab hears of the others: one that slept may have missed it.
-    if (this.#held.kept === null || this.#isDue("kept", SELDOM)) await this.#readKept();
+    if (this.#held.readAt === null || this.#isDue("kept", SELDOM)) await this.#readKept();
     // What has been kept for long enough goes though the panel is never opened again.
     if (this.#held.kept !== null && this.#isDue("tidy", DAY)) await this.#tidy();
     // Nothing else is asked for a panel nobody has open: what was asked goes on without it.
@@ -214,10 +221,12 @@ export class Keeper {
       await this.#desk.tell(OPS.attendRun, { run });
   }
 
-  /** The reader's own work that goes on, however old, or that has an answer no device has taken over. */
+  /** The reader's own work that goes on, however old, or that may have an answer no device has taken over: the
+   *  newest, and what the panel lists. */
   async #findWork(): Promise<void> {
     const [newest, ...going] = await Promise.all([this.#runs(false, null), this.#goingOn()]);
-    const all = [...(newest?.items ?? []), ...going.flat()];
+    // What the panel lists was read longest ago, so the others are taken before it.
+    const all = [...this.#listed, ...(newest?.items ?? []), ...going.flat()];
     const mine = [...new Map(all.map((shown) => [shown.run, shown])).values()].filter(({ own }) => own !== null);
     // What a hold covers doesn't tell whether an answer waits, so it is asked about once, where this device has none.
     const found = mine.filter(
@@ -267,15 +276,16 @@ export class Keeper {
     const was = this.#held.followed[run];
     // What was known stands while the program can't be reached.
     if (was === undefined || (came.is === "unreached" && was.progress.is === "read")) return;
-    this.#change(run, { progress: came });
-    if (came.is !== "read") return;
-    const { state } = came.value;
+    if (came.is !== "read") return this.#change(run, { progress: came });
+    const { state, mark } = came.value;
     const moved = was.progress.is !== "read" || was.progress.value.state.state !== state.state;
-    if (moved || came.value.mark !== null) await this.#readAnew(run);
+    // Another tab of this browser may have taken its answer over, so the device is read again before it is told that
+    // nothing waits: what it kept before then proves nothing.
+    if (mark === null && (moved || isEnded(came.value))) await this.#readKept();
+    this.#change(run, { progress: came });
+    if (moved || mark !== null) await this.#readAnew(run);
     // It is there whatever the work came to, and the next answer is given only once this one was taken.
-    if (came.value.mark !== null) await this.#take(run, came.value);
-    // Another tab of this browser may have taken it over meanwhile, which is heard of too.
-    else if (moved || isEnded(came.value)) await this.#readKept();
+    if (mark !== null) await this.#take(run, came.value);
   }
 
   /** Takes an answer over onto the reader's device, and has the team's copy delete its own once it stands there and was
@@ -313,23 +323,27 @@ export class Keeper {
   }
 
   /** Reads what the device keeps, which is what is shown of it; answers whether it could be read. What was read before
-   *  stands while it can't. */
+   *  stands while it can't, and proves no more that something isn't there. */
   async #readKept(): Promise<boolean> {
-    this.#last.set("kept", this.#desk.now());
+    const readAt = this.#desk.now();
+    this.#last.set("kept", readAt);
     if (this.#desk.kept === null) {
-      this.#hold({ kept: [], readAt: this.#desk.now() });
+      this.#hold({ kept: [], readAt });
       return true;
     }
     this.#reads += 1;
     const read = this.#reads;
     const all = await this.#desk.kept.all();
-    if (all === null) return false;
+    if (all === null) {
+      if (read > this.#newest && this.#held.readAt !== null) this.#hold({ readAt: null });
+      return false;
+    }
     // Of two readings at once the one begun last is the newer, in whatever order they come.
     if (read < this.#newest) return true;
     this.#newest = read;
     // What an earlier release kept in another form is left where it is, and not shown.
     const kept = (all as unknown as readonly Kept[]).filter((one) => one?.form === 1);
-    this.#hold({ kept, readAt: this.#desk.now() });
+    this.#hold({ kept, readAt });
     return true;
   }
 

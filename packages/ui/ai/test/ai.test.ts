@@ -1122,6 +1122,19 @@ test("the interview gives back all that was asked and answered, a question whose
   const same = [...kept, turn(4, [{ ...said("In May."), run: "RUN-3" }], null)];
   const { before: both } = saidBefore(turnsOf({ ...held, kept: same as unknown as typeof held.kept }, []), over);
   assert.equal(both.at(-1)?.words, "In May.");
+  // And so it was where another device took the question, which leaves no mark here: that it brought none isn't known.
+  const R3 = kept[2] as (typeof kept)[number];
+  const untold = { state: ENDED, looks: 1, pages: 1, proposals: 0, understood: null, result: null, news: null };
+  const progress = yes({ ...untold, mark: null, searches: [] });
+  const partly = {
+    kept: [...kept.slice(0, 2), turn(4, [{ ...said("In May."), run: "RUN-3" }], null)],
+    readAt: Date.parse(AT),
+    followed: { "RUN-3": { shown: R3.shown, asked: R3.asked, progress, notKept: null } },
+  };
+  assert.deepEqual(
+    turnsOf(partly as unknown as typeof held, []).map(({ isAgain }) => isAgain),
+    [false, false, false, false],
+  );
   // One that was told to its end is not gone on with.
   const whole = [...kept, turn(4, [said("The clerk.")], null)];
   assert.deepEqual(

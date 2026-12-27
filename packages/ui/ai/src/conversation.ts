@@ -80,7 +80,7 @@ export type Turn = {
   readonly mark: string | null;
   /** What was read of how far it is; `null` for what this device keeps. */
   readonly progress: Followed["progress"] | null;
-  /** Whether it is known what this device keeps. */
+  /** Whether it is known what this device keeps of it, or that it keeps nothing. */
   readonly isDeviceRead: boolean;
   /** Until when this device keeps it, in milliseconds; or why it doesn't. */
   readonly kept: number | null;
@@ -132,14 +132,14 @@ export const ofListed = (shown: Shown, isDeviceRead: boolean): Turn =>
 
 /** Which of the answers of one piece of work is the newer: one this device has no room for, then those it keeps, the last
  *  taken over first, then the work itself as it goes on. */
-const answeredAt = ({ kept, came }: Turn): number =>
-  kept ?? (came?.result == null ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY);
+const answeredAt = ({ kept, mark }: Turn): number =>
+  kept ?? (mark === null ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY);
 
 /** All of the reader's turns, the newest first: those their device keeps, those under way, and those of whose words
  *  neither this device nor the team's copy has any more. */
 export function turnsOf({ kept, readAt, followed }: Held, listed: readonly Shown[]): readonly Turn[] {
   const mine = kept ?? [];
-  const isDeviceRead = kept !== null;
+  const isDeviceRead = kept !== null && readAt !== null;
   const isKept = (run: string): boolean => mine.some(({ shown }) => shown.run === run);
   const marks = new Set<string | null>(mine.map(({ mark }) => mark));
   const isHeld = ({ progress }: Followed): boolean => progress.is === "read" && marks.has(progress.value.mark);
@@ -228,7 +228,7 @@ function wordsAsked(asked: AskedOf): string {
   return asked !== null && "words" in asked && asked.words !== null ? asked.words : "";
 }
 /** Whether what is asked in the interview ends in what was answered in a turn here already, whose work then brought no
- *  question: the interview goes on from there, and what was answered was said once. */
+ *  question, which only the mark it ended with shows, since one that another device took leaves none here: the interview goes on from there, and what was answered was said once. */
 // canon:7z23py — Transcripts are internal notes, never in the record
 export function isAskedAgain(asked: AskedOf, turns: readonly Turn[]): boolean {
   const last = asked?.is === "interview" ? asked.before.at(-1) : undefined;
@@ -236,6 +236,7 @@ export function isAskedAgain(asked: AskedOf, turns: readonly Turn[]): boolean {
   const before = turns.find(({ shown }) => String(shown.run) === last.run);
   return (
     before?.asked?.is === "interview" &&
+    before.mark !== null &&
     wordsAsked(before.asked) === last.words &&
     before.came?.result?.is !== "interview"
   );
@@ -342,7 +343,11 @@ export function turnShown(turn: Turn, at: Speaking): View {
     stands === null || stands.state === "ended" ? null : underWay(turn, stands, at),
     stands?.state === "ended" ? endShown(stands.end) : null,
     stands?.state === "ended" && stands.end.why === "refused" ? endedRefused(stands.end, at.ways) : null,
-    came?.result == null ? (goesOn(turn) ? null : answerMissing(turn)) : resultShown(came.result, turn, at),
+    came?.result == null
+      ? goesOn(turn) && turn.mark === null
+        ? null
+        : answerMissing(turn)
+      : resultShown(came.result, turn, at),
     statedShown(turn, at.stated, at.known),
     madeShown(shown, at),
     came === null ? null : lookedShown(turn, at),

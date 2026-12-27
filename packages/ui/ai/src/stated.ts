@@ -78,8 +78,9 @@ const partsOf = ({
 /** Asks for each determination that the answers of these turns name, in the order of `determinationsIn`, and for what
  *  Civicsmith states of each of its rules. That is `readNormAnswers`' alone: what a determination itself holds as an
  *  outcome is what a member once found, and is shown nowhere here. Past the most that is shown of an answer, counted by
- *  those the reader may see, only the project that holds one is asked for. The asks are made anew at each drawing, and
- *  what is asked of each answer is made in their order. */
+ *  those the reader may see, only the project that holds one is asked for; it is asked for with each, and last, since
+ *  what one answer shows whole may be past the most of another. The asks are made anew at each drawing, and what is asked
+ *  of each answer is made in their order. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 export function statedOf(turns: readonly Turn[]): readonly Ask<Stated>[] {
   const seen = new Set<string>();
@@ -92,9 +93,11 @@ export function statedOf(turns: readonly Turn[]): readonly Ask<Stated>[] {
           .slice(0, MOST)
           .includes(determination),
       );
-      if (isWhole) return partsOf(read).map(([, ask]) => ask);
       const { project } = read;
-      return [taken(look(OPS.projectStanding, { project }), (one): Part => ({ is: "project", project: one }))];
+      return [
+        ...(isWhole ? partsOf(read).map(([, ask]) => ask) : []),
+        taken(look(OPS.projectStanding, { project }), (one): Part => ({ is: "project", project: one })),
+      ];
     });
   return determinationsIn(turns).map(askOf);
 }
@@ -146,16 +149,18 @@ function moreShown(rest: readonly Reading<Stated>[], known: Known): View | null 
   );
 }
 
+/** The names that a zone table gives to UTC. */
+const UTC = /^(Etc\/)?(UTC|UCT|GMT|Universal|Zulu|Greenwich)$/i;
 /** The day of an act, or the month or year where no more is known; `null` for one over a span of days, or on a day nobody
  *  knows. A time is of the day in the zone that it is held in, that of the place where it was. One held in UTC tells no
- *  place, and by which day the law counts it isn't told, so it stands with its time. */
+ *  place, and by which day the law counts it isn't told, so it stands with its time. A season is over a span of days. */
 // canon:exh7c2 — Every world date-time is held with its precision and its zone
 function dayOf({ when, putOff }: Event): View | null {
   if (when === null || putOff) return null;
   const { value, zone } = when;
-  if (/^\d{4}(-\d{2}){0,2}$/.test(value)) return day(value);
+  if (/^\d{4}(-(0\d|1[0-2])(-\d{2})?)?$/.test(value)) return day(value);
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(value)) return null;
-  return zone === "UTC" ? moment(`${value.length === 16 ? `${value}:00` : value}Z`) : day(value.slice(0, 10));
+  return UTC.test(zone) ? moment(`${value.length === 16 ? `${value}:00` : value}Z`) : day(value.slice(0, 10));
 }
 
 function determinationShown(id: string, { given, each: read }: Stated, language: string): View {
