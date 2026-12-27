@@ -6,6 +6,19 @@ import * as C from "../contract.ts";
 import { cat, served } from "./support/files.ts";
 import { open, paragraphOf, read, textsOf } from "./support/texts.ts";
 import { statedOf } from "./support/unread.ts";
+import {
+  activeIn,
+  base64,
+  lines,
+  mixed,
+  OBJECT,
+  PDF,
+  packed,
+  png,
+  prose,
+  untold,
+  uuencoded,
+} from "./support/within.ts";
 import { enc } from "./support/zip.ts";
 
 const { window_bytes, unit_chars, piece_units } = readBounds.reading;
@@ -385,4 +398,357 @@ test("a byte left over at the end of UTF-16 is a character replaced, in a file o
 test("a long line with bytes that cannot be read keeps its places", async () => {
   const part = cat("é word ".repeat(30_000), [0xe2, 0x82], " ", [0xf0, 0x9f, 0x98], "😀 ", [0xff], " ");
   await sameInPieces(cat(part, part, part, part, part, part, "end"), "text", [{ units: 1 }, { units: 3 }]);
+});
+
+// ---- files within a text ----
+
+// canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("an object within an office document written as one XML file is told, and any schema's file by its first bytes", async () => {
+  const bytes = (name: string, held: string): string => `<${name}>${lines(held)}</${name}>`;
+  const cases: [string, string, readonly string[]][] = [
+    ["an object of OpenDocument's", bytes("office:binary-data", OBJECT), ["embedded-file ¶2 (office:binary-data)"]],
+    ["one of no kind known", bytes("office:binary-data", untold(90)), ["embedded-file ¶2 (office:binary-data)"]],
+    [
+      "a picture of a page",
+      bytes("office:binary-data", png(1240, 1754, 6000)),
+      ["embedded-file ¶2 (office:binary-data)"],
+    ],
+    ["a small picture", bytes("office:binary-data", png(90, 90, 600)), []],
+    [
+      "a document within, and a chart, whose words are here",
+      '<draw:object><office:document office:mimetype="application/vnd.oasis.opendocument.spreadsheet"/></draw:object>' +
+        '<draw:object><office:document office:mimetype="application/vnd.oasis.opendocument.chart"/></draw:object>',
+      ["object ¶2 (office:document)"],
+    ],
+    [
+      "OpenDocument's macros",
+      '<ooo:module ooo:name="M"><ooo:source-code>Sub</ooo:source-code></ooo:module>',
+      ["macros ¶2 (ooo:module)"],
+    ],
+    [
+      "Word's macros and objects",
+      `<w:binData w:name="editdata.mso">${base64(`ActiveMime${"\0".repeat(90)}`)}</w:binData><w:binData w:name="oledata.mso">${OBJECT}</w:binData>`,
+      ["macros ¶2 (w:binData)", "embedded-file ¶2 (w:binData)"],
+    ],
+    ["Word's control", `<w:ocx w:data="DATA:application/x-oleobject;BASE64,${OBJECT}"/>`, ["embedded-file ¶2 (w:ocx)"]],
+    [
+      "a package written flat",
+      `<pkg:part pkg:name="/word/vbaProject.bin"><pkg:binaryData>${OBJECT}</pkg:binaryData></pkg:part>` +
+        `<pkg:part pkg:name="/word/embeddings/a.bin"><pkg:binaryData>${OBJECT}</pkg:binaryData></pkg:part>`,
+      ["macros ¶2 (pkg:binaryData)", "embedded-file ¶2 (pkg:binaryData)"],
+    ],
+    ["digits by sixteen", `<a>${Buffer.from(PDF, "base64").toString("hex")}</a>`, ["embedded-file ¶2 (a)"]],
+    [
+      "a drawing's file and its program",
+      `<image href="data:application/pdf;base64,${PDF}"/><script>1</script>`,
+      ["embedded-file ¶2 (image)", "script-event ¶2 (script)"],
+    ],
+    ["a drawing that acts when it is opened", '<svg onload="go()"/>', ["script-event ¶2 (svg)"]],
+    ["one that acts at a key", '<g onkeydown="go()" only="1"/>', ["script-event ¶2 (g)"]],
+    ["another schema's attribute", '<g only="1" once="2"/>', []],
+    ["a page's script under another name", "<h:script>go()</h:script>", ["script-event ¶2 (h:script)"]],
+    [
+      "a macro bound to an event",
+      '<script:event-listener script:event-name="dom:load" xlink:href="vnd.sun.star.script:S.M.Main"/>',
+      ["script-event ¶2 (script:event-listener)"],
+    ],
+    [
+      "OpenDocument's own script",
+      '<office:script script:language="JavaScript">go()</office:script>',
+      ["script-event ¶2 (office:script)"],
+    ],
+    [
+      "the holder of macros that every program writes",
+      '<office:script script:language="ooo:Basic">\n<ooo:libraries xmlns:ooo="o"/></office:script>',
+      [],
+    ],
+    ["a signature", `<ds:SignatureValue>${untold(256)}</ds:SignatureValue>`, []],
+    ["what nothing tells", bytes("Data", untold(17_000)), ["unread ¶2 (Data)"]],
+  ];
+  const root = '<office:document office:mimetype="application/vnd.oasis.opendocument.text">';
+  for (const [what, held, want] of cases)
+    assert.deepEqual(await activeIn(`<?xml version="1.0"?>${root}\n${held}</office:document>`, "xml"), want, what);
+});
+
+test("a file in a plain text, a Markdown file, a calendar or a JSON file is told", async () => {
+  const partOf = (length: number, type = "application/x-y; name=s.enc"): string =>
+    `Content-Type: ${type}\nContent-Transfer-Encoding: base64\n\n${lines(untold(length))}\n`;
+  const cases: [string, C.DocumentFormat, readonly string[]][] = [
+    [
+      `# Minutes\n\n[file](data:application/pdf;base64,${PDF})\n\n![](data:image/png;base64,${png(9, 9, 90)})`,
+      "text",
+      ["embedded-file ¶2"],
+    ],
+    [`Some words\n\n${lines(PDF)}\n`, "text", ["embedded-file ¶2"]],
+    [uuencoded(packed(900)), "text", ["embedded-file ¶1"]],
+    [`${uuencoded(packed(900)).replace(/^/gm, "> ")}`, "text", ["embedded-file ¶1"]],
+    [JSON.stringify({ letter: `See:\n${uuencoded(packed(900))}` }), "json", ["embedded-file ¶1 (letter)"]],
+    [`=ybegin line=128 size=900 name=a.pdf\n${"abc=".repeat(32)}\n=yend size=900\n`, "text", ["embedded-file ¶1"]],
+    [
+      `(This file must be converted with BinHex 4.0)\n\n:${lines("$f*TEQKPH#jdCA0".repeat(30), 64)}:\n`,
+      "text",
+      ["embedded-file ¶1"],
+    ],
+    [`-----BEGIN PGP MESSAGE-----\n\n${lines(untold(300), 64)}\n`, "text", ["embedded-file ¶1"]],
+    // The words of a text in an encoding of one country, in base64 with no address and in hexadecimal digits.
+    [
+      JSON.stringify({ name: "s.txt", content: base64(Buffer.from(`§ 12 é ${prose(900)}`, "latin1")) }),
+      "json",
+      ["embedded-file ¶1 (content)"],
+    ],
+    // Digits as databases write them.
+    [`INSERT (0x${Buffer.from(packed(900)).toString("hex")});`, "text", ["embedded-file ¶1"]],
+    [`One\n\n\\x${Buffer.from(packed(900)).toString("hex")}`, "text", ["embedded-file ¶2"]],
+    // Bytes as lists of numbers, as Node, a browser and other programs write them.
+    [JSON.stringify(Buffer.from(packed(900))), "json", ["embedded-file ¶1 (data)"]],
+    [JSON.stringify({ file: new Uint8Array(packed(900)) }), "json", ["embedded-file ¶1 (file)"]],
+    [Buffer.from(packed(900)).toString("hex").replace(/../g, "$& "), "text", ["embedded-file ¶1"]],
+    [JSON.stringify([...mixed(7000)]), "json", ["unread ¶1"]],
+    [JSON.stringify(Array.from({ length: 9000 }, (_, i) => (i * 37) % 1000)), "json", []],
+    // A head of a letter's part anywhere in a text, quoted, in a string, or as names and values.
+    ...[
+      `Hello:\n\n${partOf(3000)}`,
+      `One\n\nTwo\n${partOf(160).replace(/^/gm, "> ")}`,
+      `${"Words that go on.\n\n".repeat(9)}--B\n${partOf(3000)}`,
+    ].map((text): [string, C.DocumentFormat, readonly string[]] => [
+      text,
+      "text",
+      [`embedded-file ¶${text.trim().split("\n\n").length}`],
+    ]),
+    [JSON.stringify({ raw: partOf(3000) }), "json", ["embedded-file ¶1 (raw)"]],
+    [
+      JSON.stringify({ headers: [{ name: "Content-Transfer-Encoding", value: "base64" }], data: untold(160) }),
+      "json",
+      ["embedded-file ¶1 (data)"],
+    ],
+    [partOf(3000, "application/pkcs7-signature"), "text", []],
+    // What is only written about.
+    ["Write `Content-Transfer-Encoding: base64` first.\n\nThen the digits: `JVBERi0xLjcK`.", "text", []],
+    ["begin 644 name\nThe data follow it. M and so on\nend\n", "text", []],
+    ["It opens with\n\n-----BEGIN PGP MESSAGE-----\n\nand the data follow.", "text", []],
+    ["# Parts\n\n```\n--B\nContent-Type: application/json\n\n{}\n```\n", "text", []],
+    [
+      `-----BEGIN PGP PUBLIC KEY BLOCK-----\n\n${lines(untold(9000), 64)}\n-----END PGP PUBLIC KEY BLOCK-----`,
+      "text",
+      [],
+    ],
+    [
+      `BEGIN:VCALENDAR\nATTACH;ENCODING=BASE64:${PDF.slice(0, 12)}\n ${lines(PDF.slice(12), 74).replaceAll("\n", "\n ")}\n`,
+      "text",
+      ["embedded-file ¶3"],
+    ],
+    [`{"a": 1, "content": "${PDF.replaceAll("/", "\\/")}"}`, "json", ["embedded-file ¶1 (content)"]],
+    [JSON.stringify({ content: lines(PDF) }), "json", ["embedded-file ¶1 (content)"]],
+    [`{"text": "${base64("A standard says so. ".repeat(60))}"}`, "json", ["embedded-file ¶1 (text)"]],
+    [
+      `{"token": "${base64('{"alg":"RS256","typ":"JWT","kid":"a key of some length"}')}", "of": "data: 5, 6"}`,
+      "json",
+      [],
+    ],
+  ];
+  // Two that follow each other are two; a list of sums is no file, however long.
+  const whole = PDF.slice(0, PDF.length - (PDF.length % 4) - 4);
+  cases.push(
+    [`One\n\n${png(9, 9, 99)}\n${whole}\n${whole}\n`, "text", ["embedded-file ¶2", "embedded-file ¶2"]],
+    [`${"0123456789abcdef".repeat(4)}\n`.repeat(500), "text", []],
+    [`${"ACGT".repeat(20)}\n`.repeat(500), "text", []],
+  );
+  for (const [text, format, want] of cases) assert.deepEqual(await activeIn(text, format), want, text.slice(0, 60));
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a file is told however a program wrote its characters, and one in pieces or printed is said to be unread", async () => {
+  // A ZIP, whose bytes give each digit of base64, the two that programs write by number among the first.
+  const zip = Buffer.concat([Buffer.from("PK\u0003\u0004\u0014\0\b\b\b\0"), mixed(3000)]);
+  const digits = base64(zip);
+  const as = (plus: string, slash: string, end = ""): string =>
+    lines(digits, end === "" ? digits.length : 76)
+      .replaceAll("+", plus)
+      .replaceAll("/", slash)
+      .replaceAll("\n", end);
+  for (const [plus, slash, end] of [
+    ["\\u002B", "/"],
+    ["\\\\u002B", "\\\\\\/"],
+    ["+", "\\u002f"],
+    ["+", "\\/", "\\r\\n"],
+    ["+", "/", "\\\\r\\\\n"],
+    ["+", "/", "\\u000d\\u000a"],
+    ["%2B", "%2F"],
+    ["%252B", "%252F"],
+  ] as const)
+    assert.deepEqual(await activeIn(`{"f":"${as(plus, slash, end)}"}`, "json"), ["embedded-file ¶1 (f)"], plus + slash);
+  for (const [plus, slash, end] of [
+    ["&#x2B;", "/"],
+    ["&#43;", "&#x2F;"],
+    ["&amp;#43;", "&#47;"],
+    ["+", "/", "&#x0D;&#x0A;"],
+  ] as const)
+    for (const format of ["html", "xml"] as const)
+      assert.deepEqual(await activeIn(`<f>${as(plus, slash, end)}</f>`, format), ["embedded-file ¶1 (f)"], plus);
+
+  const pieces = lines(digits).split("\n");
+  const inPieces: [string, C.DocumentFormat, string][] = [
+    [JSON.stringify({ f: pieces }), "json", "¶1 (f)"],
+    [`x = (b'${pieces.join("'\n     b'")}')`, "text", "¶1"],
+    [pieces.map((piece) => `s = s & "${piece}"`).join("\n"), "text", "¶1"],
+    [`<table>${pieces.map((p, i) => `<tr><td>${i}<td>${p}`).join("")}</table>`, "html", "¶1 (td)"],
+    [`One\n\n${pieces.join("\n\n")}`, "text", "¶2"],
+    [`n,d\n${pieces.map((p, i) => `${i},${p}`).join("\n")}`, "delimited", "csv!2:2"],
+    [`u = "data:application/zip;base64,${pieces.join('", "')}"`, "text", "¶1"],
+  ];
+  for (const [text, format, at] of inPieces) assert.deepEqual(await activeIn(text, format), [`unread ${at}`], text);
+
+  // As programs print bytes.
+  const hex = (n: number, width: number, base = 16): string => n.toString(base).padStart(width, "0");
+  const printed = (line: (row: Buffer, at: number) => string): string =>
+    Array.from({ length: Math.ceil(zip.length / 16) }, (_, i) => line(zip.subarray(i * 16, i * 16 + 16), i * 16)).join(
+      "\n",
+    );
+  const string = Array.from(zip, (b) =>
+    b === 10 ? "\\n" : b < 32 || b > 126 || b === 92 ? `\\x${hex(b, 2)}` : String.fromCharCode(b),
+  );
+  for (const text of [
+    `${string.join("").replaceAll("'", "\\'").repeat(3)}`,
+    printed((row, at) => `${hex(at, 8)}: ${row.toString("hex").replace(/.{4}/g, "$& ")} ................`),
+    printed((row, at) => `${hex(at, 8)}  ${row.toString("hex").replace(/../g, "$& ")} |................|`),
+    printed(
+      (row, at) => `${hex(at, 7, 8)} ${Array.from({ length: 8 }, (_, i) => hex(row[2 * i] ?? 0, 6, 8)).join(" ")}`,
+    ),
+    `<~${'87cURD]i,"Ebo80'.repeat(100)}~>`,
+  ])
+    assert.match((await activeIn(`One\n\n${text}`, "text")).join(), /^unread ¶2(?:,unread ¶2)*$/, text.slice(0, 80));
+  const patch = "diff --git a/a.pdf b/a.pdf\nGIT binary patch\nliteral 3010\nzcmV+&?EB}\n";
+  assert.deepEqual(await activeIn(patch, "text"), ["embedded-file ¶2"]);
+  assert.deepEqual(await activeIn(patch.replace("literal", "delta"), "text"), ["unread ¶2"]);
+
+  // What begins with many remarks costs no more than its length.
+  const remarks = `<?xml version="1.0"?>${"<!-- a -->".repeat(300)}<r>${prose(900)}</r>`;
+  assert.deepEqual(await activeIn(JSON.stringify({ f: base64(remarks) }), "json"), ["embedded-file ¶1 (f)"]);
+});
+
+test("a list of amounts or of sums is no file, whatever its length", async () => {
+  const some = (low: number, high: number): string =>
+    JSON.stringify(Array.from(mixed(8000), (b, i) => low + ((b * 256 + i) % (high - low + 1))));
+  for (const [low, high] of [
+    [55, 120],
+    [0, 100],
+    [-5, 35],
+    [25, 33],
+    [97, 122],
+  ] as const) {
+    assert.deepEqual(await activeIn(some(low, high), "json"), [], `${low} to ${high}`);
+    assert.deepEqual(await activeIn(`<p>One</p><b data-x="${some(low, high)}">`, "html"), []);
+  }
+  const words = JSON.stringify([...Buffer.from(`§ é ${prose(900)}`, "latin1")]);
+  assert.deepEqual(await activeIn(words, "json"), ["embedded-file ¶1"]);
+  const sums = Array.from({ length: 400 }, (_, i) => Buffer.from(mixed(32 * 400)).subarray(i * 32, i * 32 + 32));
+  assert.deepEqual(await activeIn(sums.map((sum, i) => `${sum.toString("hex")}  file${i}`).join("\n"), "text"), []);
+  // Hours, each in ten minutes, are no places in a file.
+  const hours = Array.from(
+    { length: 900 },
+    (_, i) => `${`${Math.floor(i / 6)}`.padStart(2, "0")}${i % 6}0 ${"12 ".repeat(9)}`,
+  );
+  assert.deepEqual(await activeIn(hours.join("\n"), "text"), []);
+});
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a picture whose bytes stand in a text is said to be unread where it stands, however small", async () => {
+  const strip = png(1700, 480, 60_000);
+  const at = { kind: "doc-para", ref: "¶2", para: 1 } as const;
+  for (const [text, format, more] of [
+    [`<?xml version="1.0"?><svg>\n<image href="data:image/png;base64,${strip}"/></svg>`, "xml", { at }],
+    [`<?xml version="1.0"?><o>\n<office:binary-data>${lines(strip)}</office:binary-data></o>`, "xml", { at }],
+    [
+      `# Logos\n\n![](data:image/png;base64,${png(9, 9, 90)}) ![](data:image/gif;base64,R0lGODlhCQAJAAAA)`,
+      "text",
+      { at, count: 2 },
+    ],
+    [`# Seen\n\n![](data:image/gif;base64,R0lGODlhAQABAAAA)`, "text", null],
+  ] as const) {
+    const structure = await (await open(text, format)).structure();
+    assert.ok(structure.ok);
+    assert.deepEqual(
+      [structure.active, structure.unread],
+      [[], more === null ? [] : [statedOf("picture-unread", more)]],
+      text.slice(0, 60),
+    );
+  }
+});
+
+// canon:hwqetm — A file's kind is decided from its structure, whatever its size and name
+test("a mailbox's attachments are told, and Apple's letters' and those of a letter whose head is gone", async () => {
+  const head = "From: a@a.example\nSubject: Hi\nMIME-Version: 1.0\nContent-Type: multipart/mixed; boundary=B\n\n";
+  const body = "--B\nContent-Type: text/plain\n\nThe words\n";
+  const part = (said: string, held: string): string => `--B\n${said}\n\n${held}\n`;
+  const coded = (type: string, held: string): string =>
+    part(`Content-Type: ${type}\nContent-Transfer-Encoding: base64`, lines(held));
+  const cases: [string, readonly string[]][] = [
+    [body, []],
+    [body + coded('application/pdf;\n name="a.pdf"', PDF), ["embedded-file ¶4"]],
+    // What is told by its head is told once, however long it is.
+    [body + coded("application/octet-stream", untold(200_000)), ["embedded-file ¶4"]],
+    [body + coded("text/plain; charset=utf-8", base64("Words nobody can read here")), ["embedded-file ¶4"]],
+    [body + coded("image/png", png(80, 20, 600)), []],
+    // The name of its encoding may stand in marks, after a remark, or be one that nobody knows.
+    ...['"base64"', "(of its own) base64", "x-own"].map((way): [string, readonly string[]] => [
+      body + part(`Content-Type: text/plain\nContent-Transfer-Encoding: ${way}`, untold(160)),
+      ["embedded-file ¶4"],
+    ]),
+    [body + part("Content-Type: text/plain\nContent-Transfer-Encoding: 8bit", "Words"), []],
+    // A page in a letter is written quoted, and its lines end in the middle of an address.
+    [
+      body +
+        part(
+          "Content-Type: text/html\nContent-Transfer-Encoding: quoted-printable",
+          lines(`<img src=3D"data:image/png;base64,${png(1240, 1754, 30_000).replaceAll("=", "=3D")}">`, 74).replaceAll(
+            "\n",
+            "=\n",
+          ),
+        ),
+      ["embedded-file ¶4"],
+    ],
+    [body + coded("application/pkcs7-signature; name=smime.p7s", untold(300)), []],
+    [
+      body +
+        part("Content-Disposition: attachment; filename=a.txt", "one\n\ntwo") +
+        coded("application/zip", "UEsDBA=="),
+      ["embedded-file ¶4", "embedded-file ¶6"],
+    ],
+  ];
+  for (const [parts, want] of cases)
+    for (const [opening, before] of [
+      ["From a@a.example Mon Jan  5 10:00:00 2026\n", 1],
+      ["312\n", 1],
+      ["", 0],
+    ] as const) {
+      const text = before === 0 ? parts : opening + head + parts;
+      const at = want.map((w) => w.replace(/\d+/, (n) => `${Number(n) - 1 + before}`));
+      const got = await activeIn(text, "text");
+      assert.deepEqual(got, at, `${opening}${parts.slice(0, 200)}`);
+    }
+  // The marks that most programs write between parts begin with dashes themselves, and words may stand before them.
+  const sent = body + coded('application/pdf; name="a.pdf"', PDF);
+  for (const mark of ["----=_NextPart_000_0000_01D9", "------------0604030201"])
+    assert.deepEqual(await activeIn(sent.replaceAll("--B", `--${mark}`), "text"), ["embedded-file ¶3"], mark);
+  for (const said of ["This is a message in MIME format.", "This is a MIME-encapsulated message"])
+    assert.deepEqual(await activeIn(`${said}\n\n${sent}`, "text"), ["embedded-file ¶4"], said);
+});
+
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+test("of a text of very many files, one a line, so many are told and then that there may be more", async () => {
+  const [told, more] = [200_000, 10];
+  const doc = await open("data:image/gif;base64,R0lGODlhCQAJAAAA\n".repeat(told + more), "text");
+  let pictures = 0;
+  const active: C.ActivePart[] = [];
+  for (let cursor: C.StructureCursor | null = null; ; ) {
+    const piece: C.StructurePiece | C.DocumentRefusal = await doc.structurePiece(cursor);
+    assert.ok(piece.ok);
+    for (const one of piece.lists.unread) pictures += ("count" in one ? one.count : null) ?? 1;
+    active.push(...piece.lists.active);
+    if (piece.end !== null) break;
+    cursor = piece.next;
+  }
+  assert.equal(pictures, told);
+  assert.deepEqual(active, [{ kind: "unread", part: `¶${told + 1}`, code: "part-undecodable" }]);
 });

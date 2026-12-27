@@ -342,6 +342,7 @@ export function activeOf(
       active.push({ kind: "macros", part, macros });
     } else if (seen !== undefined) {
       if (seen.events) active.push({ kind: "script-event", part });
+      if (seen.files) active.push({ kind: "embedded-file", part });
       for (const link of seen.external) active.push({ kind: "external", link });
     } else if (why !== undefined) active.push({ kind: "unread", part, code: codeOf(why) });
     else if (!part.startsWith(LIKENESSES)) {
