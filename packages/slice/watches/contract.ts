@@ -172,7 +172,7 @@ export type WatchesStart = {
 export type WatchesConsumer = "watched-meetings";
 
 /** Takes what is given; fills `registerReliers` of `slice/following`; registers with operations when a body's meetings
- *  come (`registerMeetingClock`); with withholding what it does as a document is expunged, for which the root names
+ *  come (`registerMeetingClock`) and who relies on a watch (`registerWatchReliers`); with withholding what it does as a document is expunged, for which the root names
  *  this package among `WithholdingStart.forgetters`: whose meetings the document is about, the marks on it and the
  *  flags with their notes go; its consumer and the producers of `WATCHES_ITEMS`; provides every op below; and returns
  *  the handle, or refuses. Called once by the composition root, at startup, after `startFollowing`, whose handle it

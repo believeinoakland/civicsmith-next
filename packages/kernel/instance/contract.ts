@@ -81,6 +81,7 @@ import {
   nameWantedPlace as nameWantedPlaceImpl,
   placesToTurnTo as placesToTurnToImpl,
   proceedingKinds as proceedingKindsImpl,
+  recordsHelp as recordsHelpImpl,
   responseStatuses as responseStatusesImpl,
   setCourtNotice as setCourtNoticeImpl,
   setTeamLanguages as setTeamLanguagesImpl,
@@ -556,6 +557,76 @@ export const responseStatuses: Op<
   never,
   "look"
 > = responseStatusesImpl;
+
+// ---- what the places' public records law asks of an office ----
+
+/** A fact of the places chosen, as those that give it say it: what it says and what that rests on, for each place that
+ *  gives it so; where they differ (`differs`), what each says, in the order chosen, and none is chosen; or `null` where
+ *  no place gives it, which is shown as not said, never as what is usual. A place that doesn't give a fact differs with
+ *  nobody on it: `bases` says whose word it is. */
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+// canon:g518jn — A fact the profile does not supply is answered undetermined, never by a default
+export type PlacesFact<T> =
+  | { readonly differs: false; readonly says: T; readonly bases: readonly PlaceBasis[] }
+  | { readonly differs: true; readonly places: readonly PlaceSays<T>[] }
+  | null;
+
+/** What the public records law of the places chosen asks of an office that is asked for records, and what a member may
+ *  use there, for a page that explains it. Words are the profile's own, and each `citation` the law as it cites it.
+ *
+ *  - `law`: the law's name.
+ *  - `answer`: within how many days the office answers. `extension`: how many days more it may take. Neither tells which
+ *    days count or from when: `deadlineRules` lists the rule, and a date is counted by `found/civil-time` alone.
+ *  - `reasons`: the reasons for which it may take longer.
+ *  - `change`: the day (`YYYY-MM-DD`) from which `answer` and `extension` read otherwise, the days each then gives, and
+ *    which days count. It has a basis of its own, and no citation.
+ *  - `portal`: the place's own page for requests, by its name and address.
+ *  - `faster`: a request that the place answers faster: what it is called, under which ordinance, and within what time.
+ *  - The rest say each where the law stands by which the office must help a person word a request (`assist`), release the
+ *    rest of a record that is partly exempt (`segregate`), refuse in writing (`refuseInWriting`), give electronic records
+ *    electronically (`electronic`), charge no more than a copy costs (`cost`), an electronic one too (`costElectronic`),
+ *    and let a person look at a record and photograph it (`inspectAndPhotograph`); and by which it may not go by what the
+ *    records are wanted for (`purpose`). */
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+// canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
+export type RecordsHelp = {
+  readonly law: PlacesFact<string>;
+  readonly answer: PlacesFact<{ readonly days: number; readonly citation: string }>;
+  readonly extension: PlacesFact<{ readonly days: number; readonly citation: string }>;
+  readonly reasons: PlacesFact<readonly { readonly reason: string; readonly citation: string }[]>;
+  readonly change: PlacesFact<{
+    readonly from: string;
+    readonly answerDays: number;
+    readonly extensionDays: number;
+    readonly count: DayCount;
+  }>;
+  readonly portal: PlacesFact<{ readonly name: string; readonly url: string }>;
+  readonly faster: PlacesFact<{
+    readonly request: string;
+    readonly ordinance: string;
+    readonly window: string;
+    readonly citation: string;
+  }>;
+  readonly assist: PlacesFact<string>;
+  readonly segregate: PlacesFact<string>;
+  readonly refuseInWriting: PlacesFact<string>;
+  readonly electronic: PlacesFact<string>;
+  readonly cost: PlacesFact<string>;
+  readonly costElectronic: PlacesFact<string>;
+  readonly inspectAndPhotograph: PlacesFact<string>;
+  readonly purpose: PlacesFact<string>;
+};
+
+/** Takes nothing, and answers the names of the places chosen that this release holds, and what their public records law
+ *  asks of an office, `null` where none of them says anything of it: so a team that chose no place is told from one
+ *  whose places say nothing. That somebody looked is kept nowhere. Admitted to a member's session. */
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+export const recordsHelp: Op<
+  Record<never, never>,
+  { readonly places: readonly string[]; readonly help: RecordsHelp | null },
+  never,
+  "look"
+> = recordsHelpImpl;
 
 // ---- the team's languages ----
 
