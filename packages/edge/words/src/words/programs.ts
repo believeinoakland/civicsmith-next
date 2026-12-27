@@ -283,9 +283,10 @@ export const CHECKER = {
   "check.extract_differs": "Rows from a register, or the file they come from, are not stated as they must be.",
   "check.standard_text_carried": "The case carries the text of a standard that must be paid for.",
   "check.standard_passage_unrelied": "The case quotes a standard where nothing rests on it.",
-  "check.benchmark_called_violation": "The case says that a rule was broken when the rule does not bind.",
+  "check.benchmark_called_violation":
+    "The case says that a rule was broken, and nothing in it shows that the rule binds.",
   "check.office_finding_unsupported":
-    "A finding about an office does not show enough for what it says, or gives as its duty a rule that doesn't bind it.",
+    "A finding about an office does not show enough for what it says, or gives as its duty a rule held only as a benchmark for it.",
   "check.calculation_incomplete": "A calculation can't be followed from the case alone.",
   "check.custody_incomplete": "It isn't said how a document reached the team.",
   "check.withheld_source_unexplained": "A source is not named, and the case doesn't say so.",

@@ -67,8 +67,8 @@ export const BINDING_NOW = {
   benchmark: "a member of the team set this down as a benchmark for it",
   kindDefault: "nothing in the team's record puts this in force for it",
 } as const;
-export const BINDING_UNTOLD: Readonly<Record<BindingUndetermined, string>> = {
-  not_recorded: "nothing in the team's record says whether it does",
+/** Why it is undetermined whether something binds a body; that nothing recorded says so stands in the basis itself. */
+export const BINDING_UNTOLD: Readonly<Record<Exclude<BindingUndetermined, "not_recorded">, string>> = {
   date_undetermined: "a date that would settle it isn't known",
   adoption_undetermined: "whether it was adopted isn't settled",
   in_force_undetermined: "whether this was in force isn't settled",

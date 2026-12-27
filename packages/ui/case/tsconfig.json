@@ -50,6 +50,9 @@
       "path": "../../slice/bias"
     },
     {
+      "path": "../../slice/case-check-forms"
+    },
+    {
       "path": "../../slice/case-checks"
     },
     {

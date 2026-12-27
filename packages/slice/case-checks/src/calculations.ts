@@ -1,10 +1,12 @@
 // The calculations a case rests on, as it states each: everything a stranger needs to make it again, but for an input
 // that would publish what the case does not. Each is made again here, from what the case states and by the same
 // functions a stranger uses, so that what it says of that is what they find.
+
 import { type Evaluation, evaluate, type Figure, type TableInput } from "@civicsmith/found-calc";
 import { ADDRESS_LEFT_OUT, PHONE_LEFT_OUT } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
+import type { Wanted } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import {
   type CalculationInput,
@@ -30,13 +32,12 @@ import {
   readWorkbook,
   standingMark,
 } from "@civicsmith/substrate-analysis";
-import type * as C from "../contract.ts";
 import { citeKey, type Making } from "./making.ts";
 import { asJson } from "./values.ts";
 
 type Calculation = Id<"CALC">;
 type Held = CalculationForCase["calculation"];
-type Unstated = Extract<C.Wanted, { readonly want: "calculation_stated" }>["why"];
+type Unstated = Extract<Wanted, { readonly want: "calculation_stated" }>["why"];
 type Over = TableInput | Figure;
 
 /** Every calculation of the case, or `null` where one can't be stated. */

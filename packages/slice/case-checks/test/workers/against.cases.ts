@@ -1,7 +1,9 @@
 // A finding against an office, as the member who concluded it answered; and what a sentence's search would tell of a text
 // that isn't known to be free.
+
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
+import type { CaseNotice } from "@civicsmith/slice-case-check-forms";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import { type OfficeFinder, registerOfficeFinder } from "@civicsmith/slice-citing";
 import { carryLook, type LookGiven } from "@civicsmith/slice-looks";
@@ -43,7 +45,7 @@ import {
 import { checksOf, world } from "./world.ts";
 
 const MINUTES = "Item 7. The Board let the pier go unseen.\n\nNobody inspected it.";
-type Notice = C.CaseNotice["notice"];
+type Notice = CaseNotice["notice"];
 
 /** Gives a project's answer on a finding anew, and answers its stance. */
 async function answered(w: World, question: string, againstOffice: object) {
@@ -63,7 +65,7 @@ const office = async (w: World, label: string) =>
 async function findingOn(w: World) {
   const port = await office(w, "Port Office");
   const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
-  // A policy that has ended bound the office that issued it, and is a benchmark for every other.
+  // A policy that has ended bound the office that issued it; whether it binds any other is not recorded.
   const { document: code } = await capture(w, "https://port.example.gov/code", CODE);
   const day = (on: string) => ({
     ...{ stated: true, date: { value: on, precision: "day", zone: "America/Halifax" } },
@@ -129,8 +131,8 @@ export const Cases = casesObject({
       const measured = (of: C.CaseComposed) =>
         of.evidence.facts.chain?.[0]?.legs
           .flatMap((leg) => ("standard" in leg ? [leg.standard.binding] : []))
-          .map(({ body, answer }) => [body, answer]);
-      assert.deepEqual(measured(first), [["Port Office", "undetermined"]], "the question is about nobody");
+          .map(({ body, answer, because }) => [body, answer, because.includes("may have been on the day")]);
+      assert.deepEqual(measured(first), [["Port Office", "undetermined", true]], "the question is about nobody");
       assert.ok(!faults.some(({ check }) => check === "office_finding_unsupported" || check === "finding_moved"));
 
       const stance = await answered(w, question, {
@@ -160,8 +162,8 @@ export const Cases = casesObject({
       assert.deepEqual(C.whatMoved(checksOf(w), was, null).findings, [question]);
       const corrected = await made();
       assert.equal(corrected.evidence.facts.chain?.[0]?.againstOffice?.office, "Harbor Office");
-      // What stands under the id it had bears on it still: by the new one alone the policy would be a benchmark.
-      assert.deepEqual(measured(corrected), [["Harbor Office", "undetermined"]]);
+      // What stands under the id it had bears on it still: by the new one alone nothing would be recorded of the policy.
+      assert.deepEqual(measured(corrected), [["Harbor Office", "undetermined", true]]);
       assert.deepEqual(
         (await judged(w, corrected)).concerns.map(({ entity }) => entity),
         [right],

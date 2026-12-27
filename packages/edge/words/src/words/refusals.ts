@@ -34,6 +34,7 @@ import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as AiUse from "@civicsmith/slice-ai-use";
 import type * as Aspirations from "@civicsmith/slice-aspirations";
 import type * as Bias from "@civicsmith/slice-bias";
+import type * as BreachEffects from "@civicsmith/slice-breach-effects";
 import type * as CaseChecks from "@civicsmith/slice-case-checks";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
 import type * as CaseEvidence from "@civicsmith/slice-case-evidence";
@@ -156,6 +157,7 @@ type OfOps =
   | RefusedBy<typeof Contradiction>
   | RefusedBy<typeof ContradictionActs>
   | RefusedBy<typeof Packets>
+  | RefusedBy<typeof BreachEffects>
   | RefusedBy<typeof Determinations>
   | RefusedBy<typeof Escalation>
   | RefusedBy<typeof SuccessRecords>
@@ -1302,8 +1304,8 @@ export const REFUSALS = {
     "Name one that applied, on a version that cites it. If there is none, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office.",
   ],
   office_duty_benchmark: [
-    "By what the record holds, this doesn't bind the office, so it can't be what the office had to do.",
-    "Take it out, and name a rule or a duty that applied. If there is none, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office. Or, if this does bind the office, first record what makes it so, such as that the office adopted it, and conclude again.",
+    "This can't be what the office had to do: by what the record holds it is somebody else's duty, a member declared it only a benchmark for the office, or it is no rule or duty at all, such as a calculation.",
+    "Take it out, and name a rule or a duty that applied. If there is none, conclude only what happened, as a fact against nobody, and say that this isn't a finding against an office. A benchmark doesn't settle whether a rule binds the office: if this one does, first record what makes it so, such as that the office adopted it, and conclude again.",
   ],
   falsifier_malformed: ["What would prove this wrong must fit on one line.", "Shorten it to one line."],
   falsifier_unaccounted: [
@@ -1701,8 +1703,8 @@ export const REFUSALS = {
     "Settle with the rule whether it binds the office, or find the outcome unclear.",
   ],
   norm_not_binding: [
-    "This rule doesn't bind the office: the office can fall short of it, and can't break it.",
-    "Choose a rule that binds the office, or find another outcome.",
+    "A member declared this rule a benchmark for the office, and nothing recorded says that it binds it: the office can be compared with it, and can't be found to break it.",
+    "If it does bind the office, first record what makes it so. Or choose a rule that binds it, or find another outcome.",
   ],
   norm_not_in_force: [
     "This rule was not in force on the day of the act.",
@@ -4033,12 +4035,15 @@ export const OWNERS_REFUSALS = {
     nothing_there: ["There is nothing at that place that you can see.", "Reload the page to see what is there."],
     text_malformed: REASON_TEXT_MALFORMED,
   },
-  determinations: {
+  "breach-effects": {
     day_malformed: [
       "That is not a day in the calendar, the last day comes before the first, or it lies ahead.",
       "Check both days. One that isn't known may be left open.",
     ],
     fact_withdrawn: ["This figure was withdrawn.", "Choose another figure, or say yourself how much it was."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
+  determinations: {
     not_a_contradiction: [
       "This question wasn't opened from a contradiction, or you can't see both its sides.",
       "Name what is required and what was done yourself.",
@@ -4261,6 +4266,7 @@ export const OWNERS_REFUSALS = {
   content: OwnRefusals<typeof Content>;
   contracts: OwnRefusals<typeof Contracts>;
   "contradiction-acts": OwnRefusals<typeof ContradictionActs>;
+  "breach-effects": OwnRefusals<typeof BreachEffects>;
   determinations: OwnRefusals<typeof Determinations>;
   escalation: OwnRefusals<typeof Escalation>;
   "success-records": OwnRefusals<typeof SuccessRecords>;

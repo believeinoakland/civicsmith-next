@@ -2,8 +2,10 @@
 // every feed's position first; what the case reaches; whether a source is withheld, with each document (`materialOf`);
 // then the parts, those a cite may name before the sentences that cite them; and last, in the turn that answers, what
 // may be shown of each source again.
+
 import type { Id, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { GRADING_VERSION } from "@civicsmith/slice-basis";
+import type { Wanted } from "@civicsmith/slice-case-check-forms";
 import {
   CASE_FORMAT,
   CASE_LIMITS,
@@ -45,7 +47,7 @@ type Facts = C.CaseComposed["evidence"]["facts"];
 /** How often a case is composed again because a source's consent, or a document, moved while it was being composed. */
 const ATTEMPTS = 3;
 /** The wants that leave the text whole: the case could be stated, but not published. */
-const STATED_STILL: ReadonlySet<C.Wanted["want"]> = new Set(["credit_asked", "own_matter_stated"]);
+const STATED_STILL: ReadonlySet<Wanted["want"]> = new Set(["credit_asked", "own_matter_stated"]);
 
 /** What a case composed was made of, which judging it goes by: all that was read and gathered; the findings with their
  *  strength; the document with an empty part for each that could not be stated (`undrawn`), of which nothing is judged;

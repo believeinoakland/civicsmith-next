@@ -25,6 +25,7 @@ import {
 import {
   adopts,
   begun,
+  compares,
   day,
   determined,
   entity,
@@ -110,7 +111,7 @@ export const Cases = casesObject({
       read.norms.map((one) => [one.norm, one.outcome, one.binds?.answer, one.questions.length, one.disagrees]),
       [
         [its.norm, "noncompliant", "binds", 0, true],
-        [other.norm, "unclear", "benchmark", 1, false],
+        [other.norm, "unclear", "undetermined", 1, false],
       ],
     );
     assert.equal(read.norms[0]?.rows[0]?.note?.words, "Item 4.");
@@ -134,6 +135,7 @@ export const Cases = casesObject({
     const [row] = first.rows;
     assert.ok(row !== undefined);
     const benchmark = await norm(w, "LP 202");
+    await compares(w, benchmark, breach.act.office);
     const ended = await norm(w, "LP 99", ["2000-01-01", "2010-12-31"]);
     const person = await entity(w, "person", "Ada Quill");
     const undated = await event(w, null);
@@ -228,7 +230,7 @@ export const Cases = casesObject({
       (await w.done(who, openComparisons, { request: null, after: null, limit: 9 })).map(({ proposal }) =>
         proposal.norms.map(({ rows }) => rows[0]?.reading),
       );
-    assert.deepEqual(await compared("ann"), [["below_benchmark", "below_benchmark"]]);
+    assert.deepEqual(await compared("ann"), [["diverges", "diverges"]]);
     assert.deepEqual(await compared(assistant), []);
 
     await adopts(w, its, office);
@@ -287,7 +289,7 @@ export const Cases = casesObject({
       reason: "The code says so.",
     });
     const known = await determined(w, { ...of, norms: [{ ...code, outcome: "compliant" }] });
-    assert.deepEqual(await read("ann", known), [[[null, "in_force", "benchmark", 1]], false]);
+    assert.deepEqual(await read("ann", known), [[[null, "in_force", "undetermined", 1]], false]);
     const [[[, force]], withheld] = (await read(assistant, known)) as [[[null, string | null]], boolean];
     assert.deepEqual([force, withheld], [null, true]);
 
@@ -365,7 +367,7 @@ export const Cases = casesObject({
     const open = await norm(w, "LP 401");
     const plain = await determined(w, { ...of, norms: [{ ...open, outcome: "compliant" }] });
     const before = await held(w, plain, "bo");
-    assert.deepEqual([before.norms[0]?.binds?.answer, before.withheld], ["benchmark", false]);
+    assert.deepEqual([before.norms[0]?.binds?.answer, before.withheld], ["undetermined", false]);
     const resolution = await norm(w, "Resolution 9", undefined, office, DUES);
     const { id: adopted } = await w.done("ann", recordAdoption, {
       norm: open.norm,
@@ -390,9 +392,9 @@ export const Cases = casesObject({
     const onDay = await determined(w, onThat);
     const bound = async (who: Who) => (await held(w, onDay, who)).norms[0]?.binds?.answer;
     const was = await held(w, onDay, "bo");
-    assert.deepEqual([await bound("ann"), await bound("bo"), was.withheld], ["binds", "benchmark", false]);
+    assert.deepEqual([await bound("ann"), await bound("bo"), was.withheld], ["binds", "undetermined", false]);
     await signed.govern("said");
-    assert.equal(await bound("ann"), "benchmark");
+    assert.equal(await bound("ann"), "undetermined");
     assert.deepEqual(await held(w, onDay, "bo"), was);
     // The day moved for whoever read the paper, and never for him.
     const stirred = async (who: Who) => (await seenBy(w, onDay, who)).stirred;
@@ -418,6 +420,7 @@ export const Cases = casesObject({
     // Whom it binds is one answer of the whole and of a portion that is held no more.
     const { document } = await bring(w, "The harbour code, in its second part.");
     const parted = await norm(w, "Harbour Code 3", undefined, null, null, "standard", [document]);
+    await compares(w, parted, office);
     const second = { passage: { document, extent: paragraph(0) }, requires: [] };
     await w.done("ann", holdPortion, { norm: parted.norm, path: "3 (b)", ...second });
     const rows = [{ requires: await passage(w, document, 0), did: null, reading: "diverges" as const, note: null }];
@@ -494,7 +497,7 @@ export const Cases = casesObject({
     const reason = says("It is as we found it.");
     const stale = { determination: id, seen, findings: null, reason };
     assert.equal(await w.refused("ann", reevaluate, stale), "determination_moved");
-    assert.equal(codeOf(await looked(w, id)), "norm_not_binding");
+    assert.equal(codeOf(await looked(w, id)), "norm_binding_undetermined");
     await adopts(w, its, office);
     await placed(w, act, day("2024-06-04"));
     const before = await seenBy(w, id, "bo");
