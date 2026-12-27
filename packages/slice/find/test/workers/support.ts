@@ -147,7 +147,7 @@ import {
   startContent,
 } from "@civicsmith/slice-content";
 import { LOOKS_PACKAGE, looksRebuild, startLooks } from "@civicsmith/slice-looks";
-import { ENTITIES_PACKAGE, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
+import { ENTITIES_PACKAGE, type EntityId, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import { linksTo, registerTextReader, startTies, THEME_PLACEMENT_WORK, TIES_PACKAGE } from "@civicsmith/substrate-ties";
 import { startTime, TIME_PACKAGE, TIME_WORK_KIND, timeRebuild } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
@@ -730,14 +730,15 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     }),
   );
   options.before?.(dimensions);
-  /** What the packages above answer: what each project's selection names; what is watched, by whom, and
-   *  flagged; and of what is flagged, whose note is expunged. */
+  /** What other packages answer: what each project's selection names; what is watched, by whom, and flagged; of what
+   *  is flagged, whose note is expunged; and the offices read as one. */
   const above_ = {
     focus: new Map<string, readonly string[] | null>(),
     watched: new Map<string, string>(),
     flagged: new Set<string>(),
     noteExpunged: new Set<string>(),
     marksDown: false,
+    alike: [] as readonly string[],
   };
   const scopesRead = ["corpus", "meaning", "project"] as const;
   const start: FindStart = {
@@ -760,6 +761,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     scheduler: schedulerOf(FIND_PACKAGE),
     jurisdiction,
     view: () => view,
+    readAlike: (entity) => (above_.alike.includes(entity) ? above_.alike.map((one) => one as EntityId) : [entity]),
     clock,
     randomness,
   };
@@ -1167,6 +1169,7 @@ export type Toll = {
   readonly grade?: string | null;
   readonly text?: string;
   readonly about?: readonly string[];
+  readonly payer?: string;
   readonly day?: string | null;
   readonly type?: "toll" | "waiver";
   /** The callers who see it, where not every one does. */
@@ -1175,6 +1178,7 @@ export type Toll = {
 export const TOLL_FIELDS: readonly FindField[] = [
   findField("amount", "number"),
   findField("grade", "grade"),
+  findField("payer", "id"),
   findField("day", "date"),
   findField("kind", "closed", { values: ["toll", "waiver"] }),
 ];
@@ -1196,6 +1200,7 @@ function tollsOf() {
           ? null
           : numberHeld(toll.amount);
     if (name === "grade") return { holds: "grade", letter: toll.grade ?? null };
+    if (name === "payer") return keysHeld(toll.payer);
     if (name === "kind") return keysHeld(toll.type ?? "toll");
     return toll.day === undefined
       ? null

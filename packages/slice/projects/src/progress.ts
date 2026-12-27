@@ -3,11 +3,8 @@
 // this too, with sight of everything, for the order of work.
 import { canonicalJson, type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { RemovedNote } from "@civicsmith/kernel-passages";
-import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import type { FrozenStrength } from "@civicsmith/slice-basis";
 import { PROJECTS_PAGE_MAX, readingOf } from "@civicsmith/slice-project-stances";
-import { strengthOf } from "@civicsmith/slice-question-reading";
 import { adoptedInto } from "@civicsmith/slice-understanding";
 import type * as C from "../contract.ts";
 import { type NeedHeld, namedByGap, namedByNeed } from "./acts.ts";
@@ -49,14 +46,6 @@ async function restsOn(state: State, ctx: CallContext, project: Id<string>, ques
   });
   return [question, ...beneath];
 }
-/** What the reader is told went of what a question's letters are read through, asked only where a file ever gave way. */
-// canon:tnxf4b — The removal of cited material is never silent
-async function evidenceGone(eyes: Eyes, question: Id<string>, version: string | null): Promise<readonly RemovedNote[]> {
-  const { state, ctx } = eyes;
-  if (bundlesGaveWay(state.given.record, ctx).size === 0) return [];
-  const read = await state.ask(ctx, strengthOf, { question, version, asPublished: false });
-  return read.ok ? read.value.removed.filter(({ document }) => eyes.tells([document])) : [];
-}
 /** What a condition is read for: to be told whole to one call; to be kept, by which a later reader is judged, so that all
  *  it rests on is read too; or for how it stands and what it lacks alone. The first alone has notes of what went, which
  *  are told to one call and cost readings of their own. */
@@ -88,7 +77,7 @@ async function evidenceRead(eyes: Eyes, need: EvidenceNeed, as: ReadAs): Promise
     strength,
     shortOn,
     withheld: reading.ok && reading.value.withheld,
-    removed: as !== "told" || !reading.ok ? [] : await evidenceGone(eyes, question, reading.value.version),
+    removed: as === "told" && reading.ok ? reading.value.removed : [],
   };
   const gap = (): C.Gap => ({
     gap: keyOf({ lacks: "evidence", question, capture, connection }),

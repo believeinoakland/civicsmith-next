@@ -73,6 +73,7 @@ type Resting = Pick<
   | "calculations"
   | "derived"
   | "offices"
+  | "measured"
   | "norms"
   | "sets"
   | "rows"
@@ -113,6 +114,7 @@ export class Making {
     calculations: [],
     derived: [],
     offices: [],
+    measured: [],
     norms: [],
     sets: [],
     rows: [],

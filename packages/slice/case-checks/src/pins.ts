@@ -56,8 +56,8 @@ export type Grounds = {
   readonly mark: Sha256Hex;
 };
 export type Pins = {
-  /** 2 since each finding has its `offices`, and `concerned` stands. */
-  readonly form: 2;
+  /** 2 since each finding has its `offices`, and `concerned` stands; 3 since `measured` and `officeAct` do. */
+  readonly form: 3;
   /** The form of the text and the checks it was judged by: another program's case is void. */
   readonly format: string;
   readonly checks: string;
@@ -100,10 +100,14 @@ export type Pins = {
     readonly target: Extract<LegTarget, { readonly kind: "derived_connection" | "occurrence" }>;
     readonly mark: Sha256Hex | null;
   }[];
-  /** Each body or office it names from the record, and each that a standard it states was issued by, adopted by or
-   *  imposed on, with the one read in its place (`readAs` of `making.ts`): itself, but for an office that an
-   *  administrator corrected. */
+  /** Each body or office it names from the record, with the one read in its place (`readAs` of `making.ts`): itself, but
+   *  for an office that an administrator corrected. */
   readonly offices: readonly { readonly named: string; readonly read: string }[];
+  /** Each body measured against a standard it states, as it is read, with those on whose account that may bind it
+   *  (`bodiesBound`). */
+  readonly measured: readonly { readonly body: string; readonly by: readonly string[] }[];
+  /** The place of the last act on any office by then (`lastOfficeAct`). */
+  readonly officeAct: number;
   /** Every office whose act a determination of the case is of, on a finding of it or not, as it is read; `null` where
    *  that couldn't be told, when whom the case concerns isn't either. */
   readonly concerned: readonly string[] | null;
@@ -159,5 +163,5 @@ export const pinned = (pins: Pins): C.CasePins => asJson(pins) as C.CasePins;
 /** What a case keeps, read back; `null` for a form this program doesn't write. */
 export function pinsOf(kept: C.CasePins): Pins | null {
   const value: unknown = kept;
-  return isObject(value) && value.form === 2 ? (value as unknown as Pins) : null;
+  return isObject(value) && value.form === 3 ? (value as unknown as Pins) : null;
 }

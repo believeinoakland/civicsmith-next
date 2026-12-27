@@ -2,6 +2,7 @@
 // commitments under contracts read through the slot.
 import assert from "node:assert/strict";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
+import type { EntityId } from "@civicsmith/substrate-entities";
 import { declareNorm, type Norm, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -10,6 +11,7 @@ import {
   binds,
   bindsAt,
   bindsWithout,
+  bodiesBound,
   declareBenchmark,
   recordAdoption,
   recordImposition,
@@ -24,6 +26,8 @@ import {
   declaration,
   entity,
   event,
+  expunged,
+  givesWay,
   norm,
   on,
   PROJECT_A,
@@ -641,5 +645,77 @@ export const Cases = casesObject({
     for (const left of [[own.id, imposed.id], [vote, law.id], [near.id]]) assert.notEqual(without(...left), "binds");
     await wrote(w, withdrawBinding, { fact: elsewhere.id, reason });
     assert.deepEqual(turns(board, other), [on(asked), ...boards]);
+
+    const [away, astray] = [await entity(w), await entity(w)];
+    await wrote(w, declareBenchmark, { norm: asked.id, body: away, reason });
+    await wrote(w, declareBenchmark, { norm: near.id, body: astray, reason });
+    const { bylaw } = await chain(w);
+    await takesIn(w, bylaw, far);
+    const named = value(bodiesBound(w.bindings, w.ctx.ann, asked.id));
+    const issuer = "entity" in bylaw.issuer ? bylaw.issuer.entity : null;
+    const each = new Map(named.map(({ body, binds }) => [body, binds]));
+    const all = new Map<unknown, boolean>([
+      [board, true],
+      [issuer, true],
+      [away, false],
+    ]);
+    assert.deepEqual(each, all, "a benchmark counts of the norm itself");
   },
+
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  // canon:tnxf4b — The removal of cited material is never silent
+  "what was recorded for an office counts for the one it was corrected to, and for it no more once that is taken back":
+    async (s) => {
+      const w = await world(s);
+      const [former, office] = [await entity(w), await entity(w)];
+      const [doc, letter, removing] = [captured(w), captured(w), captured(w)];
+      await expunged(w, removing, { ground: "confidential" });
+      const of = (over: object, held = doc) =>
+        norm(w, { ...over, period: period(doc, "2010-01-01", "2030-12-31") }, held);
+      const standard = (citation: string) => of({ kind: "standard", citation, detail: {} });
+      const issued = await of({ issuer: { entity: former } });
+      const law = await of({ kind: "statute", citation: "Harbour Act s. 4", issuer: { entity: former } }, letter);
+      const [adopted, imposed, compared] = [await standard("MHS 1"), await standard("MHS 2"), await standard("MHS 3")];
+      const [cites, reason] = [whole(letter), "It says so."];
+      const adopting = { act: { norm: law.id }, cites, from: { date: "2025-01-01" }, detail: null, reason };
+      const own = await wrote(w, recordAdoption, { norm: adopted.id, body: null, ...adopting });
+      const by = { norm: law.id, path: null };
+      const its = await wrote(w, recordImposition, { norm: imposed.id, body: former, by, cites, reason });
+      await wrote(w, declareBenchmark, { norm: compared.id, body: former, reason });
+      const answers = (body: string) =>
+        [issued, adopted, imposed, compared].map((one) => bound(w, one, body, "2026-06-01").answer);
+      const [counted, nothing] = [
+        ["binds", "binds", "binds", "benchmark"],
+        ["undetermined", "undetermined", "undetermined", "undetermined"],
+      ];
+      assert.deepEqual([answers(former), answers(office)], [counted, nothing]);
+      const again = { norm: compared.id, body: office, ...adopting };
+      refusedWith(await act(w, recordAdoption, again), "adopting_act_refused");
+
+      w.corrected.set(former, office);
+      assert.deepEqual([answers(former), answers(office)], [counted, counted]);
+      const ask = { norm: adopted.id, body: office, date: "2026-06-01" };
+      for (const left of [own.id, former])
+        assert.equal(value(bindsWithout(w.bindings, w.ctx.ann, ask, new Set([left]))).answer, "undetermined");
+      const byIssue = { ...ask, norm: issued.id };
+      assert.equal(value(bindsWithout(w.bindings, w.ctx.ann, byIssue, new Set([former]))).answer, "undetermined");
+      const turns = value(bindingTurnsOn(w.bindings, w.ctx.ann, imposed.id, (body) => body === office));
+      assert.deepEqual(turns[0]?.facts, [its.id]);
+      const adoptions = (body: EntityId) =>
+        value(adoptionsOf(w.bindings, w.ctx.ann, adopted.id, body)).map(({ adoption }) => adoption.body);
+      assert.deepEqual(
+        [adoptions(office), adoptions(await entity(w))],
+        [[former], []],
+        "it names whom it was made for",
+      );
+      // The act's issuer is the office now, so an adoption may name it.
+      assert.equal((await wrote(w, recordAdoption, again)).body, former);
+
+      await givesWay(w, letter, removing);
+      const gone = value(binds(w.bindings, w.ctx.ann, ask));
+      assert.deepEqual([gone.answer, gone.removed.map(({ document }) => document)], ["undetermined", [letter]]);
+      w.corrected.delete(former);
+      assert.equal(bound(w, issued, office, "2026-06-01").answer, "undetermined");
+      assert.deepEqual(value(binds(w.bindings, w.ctx.ann, ask)).removed, []);
+    },
 });

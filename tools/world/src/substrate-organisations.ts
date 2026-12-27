@@ -3,6 +3,7 @@ import {
   lineReader,
   ORGANISATIONS_PACKAGE,
   ORGANISATIONS_WORK_KINDS,
+  officeReadAs,
   registerHypothesisTest,
   startOrganisations,
 } from "@civicsmith/substrate-organisations";
@@ -10,7 +11,7 @@ import { dimensionOf } from "./kernel-dimension.ts";
 import { entitiesOf } from "./substrate-entities.ts";
 import { moneyOf } from "./substrate-money.ts";
 import { timeOf } from "./substrate-time.ts";
-import { starter, value } from "./world.ts";
+import { readAsOf, starter, value } from "./world.ts";
 
 export const organisationsOf = starter("substrate-organisations", (w) => {
   const own = w.holds(ORGANISATIONS_PACKAGE);
@@ -33,5 +34,6 @@ export const organisationsOf = starter("substrate-organisations", (w) => {
   );
   value(registerLineReader(moneyOf(w), lineReader(organisations)));
   value(registerHypothesisTest(organisations, () => false));
+  readAsOf(w).office = (body) => officeReadAs(organisations, body);
   return organisations;
 });

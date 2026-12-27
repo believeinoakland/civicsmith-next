@@ -30,6 +30,7 @@ export const packetsOf = starter("slice-counsel-packets", (w) => {
       ...{ publication: publicationOf(w), contents: contentsOf(w), norms: normsOf(w), time: timeOf(w) },
       ...{ calendar: calendarOf(w), profiles: w.jurisdiction, contribute: w.authority.contribute },
       ...{ counselMatter: w.authority.counselMatter, demandKinds: w.demandKinds, whole: w.whole },
+      jurisdiction: () => w.jurisdiction(),
       ...{ clock: w.clock, randomness: w.randomness },
     }),
   );

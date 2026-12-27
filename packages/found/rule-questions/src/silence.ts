@@ -1,11 +1,24 @@
 // Whether a record is silent on the act (rule: silence), and what its keeper wrote.
-import type { AbsenceFrom, Day, DayTest, Laid, NotReadCode, ReadBy, RecordLooked, Shown } from "../contract.ts";
+import type {
+  AbsenceFrom,
+  Day,
+  DayTest,
+  DocumentLaid,
+  Laid,
+  NotReadCode,
+  ReadBy,
+  ReadThrough,
+  RecordLooked,
+  Settling,
+  Shown,
+} from "../contract.ts";
 import { nextDay, possible } from "./days.ts";
-import { CARRYING, countDenies, DAY_BARE, type Own } from "./known.ts";
+import { CARRYING, countDenies, DAY_BARE, mayTell, type Own } from "./known.ts";
 import { documentCode, type Read, unknownIn } from "./passages.ts";
 import { folded, type Hit, hits, othersAlike, termStands } from "./phrases.ts";
 import type { Reader } from "./reader.ts";
 
+type Lost = { readonly day: Day | null; readonly sure: boolean };
 type Gave = {
   readonly by: string;
   readonly why: NotReadCode;
@@ -13,8 +26,10 @@ type Gave = {
   /** The sentences that couldn't be read. */
   readonly sentences: readonly string[];
 };
-/** What the looks and the keeper's writings come to: the ways they show a no; why each other gives none; and `undone`,
- *  that an item found, not accounted for, says that the thing was undone or lost. */
+/** What the looks and the keeper's writings come to: the ways they show a no; why each other gives none; `undone`, that
+ *  an item found, not accounted for, says that the thing was undone or lost; `lost`, each other that does, with its day,
+ *  `null` in a record that is one file, one accounted for by the list's own words (`sure`), and one not, by words that
+ *  say so of anything (`mayTell`); and `named`, the documents of the items not accounted for. */
 export type Silence = {
   readonly silent: readonly Shown[];
   readonly kept: readonly Shown[];
@@ -22,6 +37,10 @@ export type Silence = {
   readonly why: ReadonlySet<NotReadCode>;
   readonly missing: readonly Day[];
   readonly undone: boolean;
+  readonly lost: readonly Lost[];
+  readonly named: ReadonlySet<string>;
+  /** Why a paper held in a look can't be told to say nothing: not every page of it was read, or a machine alone read it. */
+  readonly unread: ReadonlySet<NotReadCode>;
 };
 
 type Asked = {
@@ -110,6 +129,7 @@ function itemOf(text: string, terms: readonly string[], laid: readonly string[],
   let unaccounted = 0;
   const sentences: string[] = [];
   let undone = false;
+  let mayBe = false;
   const matters = text.split(ITEMS);
   const ofAct = matters.filter((m) => hits(m, { terms, laid }).length > 0);
   // Another matter that takes the act's own item up again, by its number or as a reconsideration, speaks of it.
@@ -130,6 +150,7 @@ function itemOf(text: string, terms: readonly string[], laid: readonly string[],
     if (said.length === 0 && ofShown.length === 0) continue;
     names++;
     if (hits(matter, { undid }).length > 0) undone = true;
+    else if (mayTell(matter, a.lost).undid) mayBe = true;
     const unknown = unknownIn(matter, "undone", own, a.reader, did);
     let [lostAt, movedAt] = [-1, -1];
     const parts = a.reader.sentences(matter, own).map((s, k) => {
@@ -159,7 +180,7 @@ function itemOf(text: string, terms: readonly string[], laid: readonly string[],
     else if (/(?<!\p{L})items?\s+\p{N}/iu.test(matter.replace(/^\s*items?\s+\p{N}+/iu, ""))) unaccounted++;
   }
   const accounted = names > 0 && unaccounted === 0 && !done;
-  return { accounted, undone: !accounted && undone, sentences: accounted ? [] : sentences };
+  return { accounted, undone, mayBe, sentences: accounted ? [] : sentences };
 }
 
 const WEEKDAY = String.raw`(?:mon|tues|wednes|thurs|fri|satur|sun)day`;
@@ -236,31 +257,42 @@ export function silenceOf(a: Asked): Silence {
   }
 
   const silent: Shown[] = [];
+  const oneFile = absence.listed === null;
+  // A paper laid that couldn't be read whole may name the act, whatever another of the same day says (rule: silence).
+  const notWhole = (of: DocumentLaid, through: ReadThrough, as: Settling): readonly NotReadCode[] => {
+    const code = documentCode(of, as);
+    if (code?.aside) return [];
+    if (through === "unchecked" || code?.why === "text_unchecked") return ["text_unchecked", "record_incomplete"];
+    return through === "part" ? ["record_incomplete"] : [];
+  };
+  const looked = a.looks.flatMap((x) => x.held);
+  const unread = new Set(looked.flatMap((h) => notWhole(h.of, h.through, absence.each)));
   if (a.looks.length === 0 || first === null || last === null) {
     const off = !until.ok ? until.why : !from.ok && a.since === null ? from.why : null;
     if (off) for (const l of a.looks) gave.push({ by: l.looked, why: off, aside: false, sentences: [] });
     if (off && a.looks.length > 0) why.add(off);
-    return { silent, kept, gave, why, missing: [], undone: false };
+    return { silent, kept, gave, why, missing: [], undone: false, lost: [], named: new Set(), unread };
   }
 
   // The days of the record are those that any look lists, and an item that any look found is every look's.
-  const oneFile = absence.listed === null;
   const listing = absence.listed ?? absence.each;
   const within = (d: Day) => d >= first && d <= last;
   const listed = new Map<Day, number>();
   const stretches: { from: Day; to: Day }[] = [];
   const files = new Set<string>();
   const lists = new Set<NotReadCode>();
+  const untold = new Set(unread);
   for (const l of a.looks.flatMap((x) => x.listed)) {
     const code = documentCode(l.of, listing);
-    if (code) {
-      lists.add(code.why);
-      continue;
-    }
+    for (const c of notWhole(l.of, l.through, listing)) untold.add(c);
+    if (code) lists.add(code.why);
+    if (code?.aside) continue;
     // A day on which one list has two meetings needs the minutes of two.
     const own = new Map<Day, number>();
     for (const d of l.days) if (within(d.day)) own.set(d.day, (own.get(d.day) ?? 0) + 1);
     for (const [day, count] of own) listed.set(day, Math.max(count, listed.get(day) ?? 0));
+    // One that isn't shown to be such a list covers no day; a sitting that it tells of may have been one all the same.
+    if (code) continue;
     if (l.through !== "whole" || l.days.some((d) => d.read.text === "machine")) {
       if (l.through !== "part") lists.add("text_unchecked");
       continue;
@@ -276,7 +308,8 @@ export function silenceOf(a: Asked): Silence {
   }
   const covered = reach(stretches, first, last);
 
-  let named: "named_unread" | null = null;
+  const named = new Set<string>();
+  const lost: Lost[] = [];
   let undone = false;
   const unchecked = new Set<NotReadCode>();
   // The list's own phrases are looked for in every item, whatever a look says of them (rule: silence).
@@ -287,21 +320,23 @@ export function silenceOf(a: Asked): Silence {
     ...a.looks.flatMap((x) => x.terms.filter((t) => asked.has(t.term)).map((t) => t.read.words)),
   ];
   const sentences = new Set<string>();
-  for (const h of a.looks.flatMap((x) => x.held)) {
+  for (const h of looked) {
     const code = documentCode(h.of, absence.each);
     if (code?.aside || !(oneFile || within(h.day))) continue;
     const laid = a.undid.filter((r) => r.laid.of.document === h.of.document).map((r) => r.laid.shows.words);
     for (const item of h.named) {
       const read = itemOf(item.words, terms, laid, a, oneFile ? null : h.day);
-      if (read.undone) undone = true;
+      if (read.undone && !read.accounted) undone = true;
+      else if (read.undone || (read.mayBe && !read.accounted))
+        lost.push({ day: oneFile ? null : h.day, sure: read.undone });
       if (item.text === "machine") unchecked.add("text_unchecked");
-      if (!read.accounted || item.text === "machine") named = "named_unread";
+      if (!read.accounted || item.text === "machine") named.add(h.of.document);
       for (const x of read.sentences) sentences.add(x);
     }
   }
 
   for (const l of a.looks) {
-    const codes = new Set<NotReadCode>();
+    const codes = new Set(untold);
     if (!covered) {
       codes.add("record_incomplete");
       for (const c of lists) codes.add(c);
@@ -338,7 +373,7 @@ export function silenceOf(a: Asked): Silence {
           for (const c of unchecked) codes.add(c);
         }
     }
-    if (named) for (const c of [...unchecked, named]) codes.add(c);
+    if (named.size > 0) for (const c of [...unchecked, "named_unread" as const]) codes.add(c);
     if (codes.size === 0) {
       const held = oneFile ? files.size : listed.size;
       silent.push({
@@ -353,5 +388,5 @@ export function silenceOf(a: Asked): Silence {
     for (const c of codes) why.add(c);
     gave.push({ by: l.looked, why: [...codes][0] as NotReadCode, aside: false, sentences: [...sentences] });
   }
-  return { silent, kept, gave, why, missing: [...missing].sort(), undone };
+  return { silent, kept, gave, why, missing: [...missing].sort(), undone, lost, named, unread };
 }

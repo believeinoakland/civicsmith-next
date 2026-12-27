@@ -270,6 +270,8 @@ export type World = {
   readonly passages: { holds: boolean | null; inUse: boolean };
   /** Norms' own hold on ops: another package's, for standards. */
   readonly normsOps: PackageOps;
+  /** The office read in the place of each that was corrected. */
+  readonly corrected: Map<string, EntityId>;
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
 };
@@ -389,6 +391,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   );
   value(registerHypothesisTest(time, () => false));
   const normsOps = value(bindOpsPackage(ops, NORMS_PACKAGE));
+  const corrected: World["corrected"] = new Map();
   const { norms, bindings } = startNormsFamily({
     storeOf: (of) => value(bindPackage(store, of)),
     opsOf: (of) => (of === NORMS_PACKAGE ? normsOps : value(bindOpsPackage(ops, of))),
@@ -399,6 +402,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     entities,
     time,
     jurisdiction: () => current,
+    readAs: (body) => corrected.get(body) ?? body,
     clock,
   });
   const standardsOps = value(bindOpsPackage(ops, STANDARDS_PACKAGE));
@@ -440,6 +444,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ctx,
     passages,
     normsOps,
+    corrected,
     setJurisdiction(j) {
       current = j;
     },
