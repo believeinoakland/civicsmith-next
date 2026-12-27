@@ -50,3 +50,11 @@
 - boxes-construct DONE 36c37b4de; pictures-read STARTED (office-drawings.ts) -> read3.md; notice raised on found/redaction redactFile, closed by 1085 too
 - assistant-join DONE: sm-b8-plans 986167730, sm-b8-replies 347977f77, sm-b8-assistant 7feb300b0 over main 4f28fe84f (join.md). J1 STARTED on NEW branch sm-b8-aide (from main: the assistant without the plan tools; that one lands first; sm-b8-assistant keeps the plan parts for plan-replies' lander) -> p19/b8-aide
 - force second reader DONE 74c5a2dfb (+142: ForceRests.apart); force-read3 STARTED -> read3.md; then ready + land6.sh 1089 nqj22ch0p (after 1085)
+- pictures-read DONE 7a87c1e32: 1085 READY, land6.sh runs (nh1ktdvhv,n2tx4f6wq,ncmextbkq); same worker tries VML, ActiveX, OLE shapes; a leak found then goes into a follow-up PR (branch sm-b8-shapes)
+- 1085 waits behind the main chain's 1088 (after6.sh)
+- 1088's ci has FAILED, so it isn't ready: 1085 lands by land6.sh now
+- key 6gwj7y substrate/analysis-proposals folded; main chain is Port #29's. J5 STARTED on sm-b8-analysis (from main) -> p19/b8-analysis: contract + move; the tool in app/plane waits for the assistant
+- force-read3 DONE 16c7222ad: mechanism replaced by two lines (ForceRests.to; table in read3.md), +269; force-read4 STARTED: code against the table only -> read4.md; then land 1089 nqj22ch0p
+- 1094 opened by a worker; unsubscribed
+- 1085 MERGED (3 notices closed)
+- 1095 (handover) lands. 1094 sent back: an unmatched VML shape must not stand apart; then ready + land6.sh 1094 (no ids). Arch told of 1085

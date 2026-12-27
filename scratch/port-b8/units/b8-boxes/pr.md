@@ -38,19 +38,23 @@ The rule is a browser's own, state by state. It stands once in `found/formats` (
 `found/redaction` listed the ways an office file may name another form of a picture (inside its blip, beside it in a frame, another branch), and what was on no list stayed. The rule is turned round (`src/office-drawings.ts`):
 
 - What is listed is what holds things that are all shown, one beside another: a text, a table, a slide, a sheet, by the formats' own names. The outermost thing in one of these is one drawing, whatever it is.
-- All pictures that a drawing names go black with a marked one: by any attribute that holds a relationship's number or a part's path, in any letters, and through any part it leads to (a chart, a diagram and its rendering, a control, an OpenDocument object). So do the older drawings of a slide or sheet, equal bytes elsewhere, and the forms of those forms.
+- All pictures that a drawing names go black with a marked one: by any attribute that holds a relationship's number or a part's path, in any letters, and through any part it leads to (a chart, a diagram and its rendering, a control, an OpenDocument object), or by an OpenDocument style that fills it. So do the older drawings of a slide or sheet, equal bytes elsewhere, and the forms of those forms.
 - A picture that nothing shown names is left out. So is a thumbnail or bound data known only by its relationship's type, one in an object's own folder, and the package an older drawing keeps in `gfxdata`.
-- The copy is refused where another form is no picture (a chart or formula beside its own preview), is written in the markup, or can't be made black.
+- The copy is refused where another form is no picture (a chart or formula beside its own preview), is written in the markup, or can't be made black; and where nothing is found to name the marked picture while the file has a relationship that leads to no part it holds.
 - Words removed from a drawing take along the picture that stands for them in another branch or in the same frame.
 
 What follows from it:
 
 - **A group is one drawing.** Marking one of two photos grouped on a slide, or in one text box, blackens both. The copy says so (`drawings`). Pictures in drawings of their own stay.
+- **All shapes of one VML part are one drawing.** Such a part is a slide's or sheet's older drawing: Excel's header logos, the pictures that fill its comments, the older picture of an object or control. They go black together, and with them what else that slide or sheet itself names: every picture of a slide that has such a part with a picture in it. Pull request 1094 sets these shapes apart by their numbers; until it lands, a control marked by its picture in such a part is copied with the control still in it.
 - An OpenDocument chart whose preview picture is marked refuses the copy, since the chart would be drawn again.
 - A file with a picture written into its markup as base 64 is refused, whatever is marked: it has no place and nobody was told of it.
+- A drawing that carries a program's own data in letters for bytes (the tags of a slide's add-in) refuses too when its picture is marked, since what that holds can't be judged.
 - `unread` now also tells of pictures outside the folder that the reader lists, such as a theme's.
 
-800 random DOCX, PPTX, XLSX, ODT, ODP and ODS files, with one to four other forms of the marked picture nested and named in random ways, left no form in any copy and lost no separate picture. Of 200 of them, `main` left a form in 168 of its 186 copies. Nine ordinary files with five pictures keep the other four, or three where two are grouped.
+Read again blind, the rule held for what it lists and failed at its edges; mended: printer settings and a chart's workbook counted as pictures, so a marked logo in a header blackened every header's and footer's pictures, and a picture in or beside a chart refused; a line of underscores counted as a picture in base 64; Excel's `IMAGE()` pictures were left out; a default name space used for two things made a whole document one drawing; a style's fill and a relationship number given twice left a form.
+
+800 random DOCX, PPTX, XLSX, ODT, ODP and ODS files, with one to four other forms of the marked picture nested and named in random ways, left no form in any copy and lost no separate picture, and so did 800 more after that reading, with fills by a style added. Of 200 of them, `main` left a form in 168 of its 186 copies. Nine ordinary files with five pictures keep the other four, or three where two are grouped.
 
 ## What was decided
 
