@@ -41,9 +41,10 @@ const ADVERBS = R`(?:(?:[a-z]+ly|even|ever|once|yet|also|again|still|always|in\s
 const DENIED = R`(?:(?:did|does|do|has|have|had|was|were|is|are|will|would|could|can)(?:n['’]t|\s+not|\s+never)(?:\s+(?:been|being))?|never|cannot|can['’]t|won['’]t)`;
 const WAS = R`(?:was|were|has\s+been|have\s+been|had\s+been|being|got)`;
 
+const PAST = R`[a-z]*[^\s.,;:!?e]ed\s`;
 /** A word of a plain subject: none that joins another thought, no pronoun and no verb. One in "-ed" is a verb but right
  *  behind an article or its like ("the amended lease"). */
-const SUBJECT = R`(?!(?:that|which|who|whom|whose|when|while|where|because|after|before|as|if|but|so|since|though|although|than|then|yet|he|she|it|they|we|you|i|not|never|is|are|was|were|be|been|has|have|had|did|does|do|will|would|can|could|may|might|must|shall|should|knew|knows?|sa(?:id|ys?)|thought|thinks?|felt|saw|sees?|made|makes?|took|takes?|gave|gives?|got|held|holds?|sent|sends?|paid|pays?|went|goes|came|comes?|met|meets?|left|meant|means?|kept|keeps?|told|tells?|found|finds?|shows?|proves?|began|broke|wrote|understood|ran|won|lost|put|let)\s)(?:(?<=\b(?:the|an?|its|their|his|her|our|this|that)\s+)|(?![a-z]*[^\s.,;:!?e]ed\s))[^\s.,;:!?()\[\]"“”„«»]+\s+`;
+const SUBJECT = R`(?!(?:that|which|who|whom|whose|when|while|where|because|after|before|as|if|but|so|since|though|although|than|then|yet|he|she|it|they|we|you|i|not|never|is|are|was|were|be|been|has|have|had|did|does|do|will|would|can|could|may|might|must|shall|should|knew|knows?|sa(?:id|ys?)|thought|thinks?|felt|saw|sees?|made|makes?|took|takes?|gave|gives?|got|held|holds?|sent|sends?|paid|pays?|went|goes|came|comes?|met|meets?|left|meant|means?|kept|keeps?|told|tells?|found|finds?|shows?|proves?|began|broke|wrote|understood|ran|won|lost|put|let)\s)(?:(?!${PAST})|(?=${PAST})(?<=\b(?:the|an?|its|their|his|her|our|this|that)\s+))(?<=\s)[^\s.,;:!?()\[\]"“”„«»]+\s+`;
 /** Not where one of these words opens the clause, with nothing before the words sought but a plain subject, what helps
  *  their verb, and another verb joined to it by "or". */
 export const notBehind = (opens: string): string =>
