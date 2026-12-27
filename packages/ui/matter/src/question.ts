@@ -5,6 +5,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import {
   called,
   day,
+  type FactShown,
   fold,
   layout,
   list,
@@ -13,6 +14,7 @@ import {
   paragraph,
   row,
   said,
+  sideBySide,
   strong,
   subsection,
   thing,
@@ -89,12 +91,10 @@ function valueRead(value: Shown["value"]): View {
   if ("day" in value) return dateShown(value.day);
   return "words" in value ? written(value.words) : said({ key: "screen.matter.votes-read", values: value.votes });
 }
-/** One way that the documents show it: which answer, what was read, and what that is held against. */
-function wayShown({ reads, value, day: on, against, by }: Shown): View {
+/** One way that the documents show it: which answer; what was read; and under it the day, and what that is held against. */
+function wayShown({ reads, value, day: on, against, by }: Shown): FactShown {
   const isDay = value !== null && "day" in value;
-  return line(
-    reads === "day_only" ? null : strong(said(`screen.matter.reads-${reads}`)),
-    naming("screen.matter.read-there", valueRead(value)),
+  const under = [
     on === null || isDay ? null : naming("screen.matter.on-day", dateShown(on)),
     against === null
       ? null
@@ -113,15 +113,18 @@ function wayShown({ reads, value, day: on, against, by }: Shown): View {
           said({ key: "screen.matter.looked-held", values: { days: by.held } }),
         )
       : null,
-  );
+  ].filter((one) => one !== null);
+  return {
+    name: `screen.matter.reads-${reads}`,
+    value: naming("screen.matter.read-there", valueRead(value)),
+    ...(under.length > 0 && { says: line(...under) }),
+  };
 }
 
-/** Each way in a box of its own, two of them beside each other: neither is the first. */
+/** The ways beside each other, each as wide as the next, four in one box at most: none is the first. */
 // canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
-function sideBySide(ways: readonly Shown[]): readonly View[] {
-  const boxes = ways.map((way) => layout("box", paragraph(wayShown(way))));
-  return boxes.length === 2 ? [layout("columns", ...boxes)] : boxes;
-}
+const waysShown = (ways: readonly Shown[]): readonly View[] =>
+  ways.flatMap((_, at) => (at % 4 === 0 ? [sideBySide(ways.slice(at, at + 4).map(wayShown))] : []));
 
 // ---- what was laid ----
 
@@ -364,8 +367,9 @@ function lawSays({ rule: { list: by }, question }: Of): readonly View[] {
   );
 }
 
-/** One question whole. That nothing was laid is said only where nothing at all is withheld of the rule. One that isn't known stands open; each other folds, and so does every question of a rule whose
- *  answers are withheld, so that nothing tells which of them is concerned. */
+/** One question whole. One that isn't known stands open; each other folds, and so does every question of a rule whose
+ *  answers are withheld, so that nothing tells which of them is concerned. That nothing was laid is said only where
+ *  nothing at all is withheld of the rule. */
 // canon:cyhzyr — Matter
 // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
 export function questionShown(of: Of): View {
@@ -383,7 +387,7 @@ export function questionShown(of: Of): View {
     reading === null && asked === null ? null : paragraph(line(reading === null ? null : strong(reading), asked)),
     ...(read === null || read.reads !== "not_known" ? [] : whyNotKnown(of, read).map((one) => paragraph(one))),
     ...lawSays(of),
-    ...sideBySide(read?.shown ?? []),
+    ...waysShown(read?.shown ?? []),
     read === null || read.missing.length === 0
       ? null
       : paragraph(naming("screen.matter.missing-days", daysSaid(read.missing))),

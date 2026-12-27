@@ -69,7 +69,10 @@ export function outcomeOf({ standing }: Pick<Judged, "standing">, one: Rule): Vi
 /** Each rule with its own outcome as it reads now, and never one for all. */
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 export const outcomesInLine = ({ judged, things }: Known): View =>
-  joined(judged.norms.map((one) => together(outcomeOf(judged, one), called(" – "), ruleOf(things, one))));
+  joined(
+    judged.norms.map((one) => together(outcomeOf(judged, one), called(" – "), ruleOf(things, one))),
+    "; ",
+  );
 
 /** Who set the act beside these rules and when; and that nobody chose an outcome. */
 // canon:cyhzyr — Matter
@@ -126,10 +129,12 @@ export function howItStands({ judged: { standing, stirred } }: Known): View | nu
 export function theActShown(view: Pick<MatterView, "liking">, { judged: { act, norms }, things }: Known): View {
   const { office, event, actors, shownBy: pieces, removed } = act;
   const read = event === null ? null : things.read("event", String(event));
-  // An attestation that the reader may not see is no entry here, so nothing is said where anything is withheld.
+  // An attestation that the reader may not see is no entry here, so nothing is said where anything of a rule is withheld,
+  // or every rule is.
   const isUndated =
     read?.is === "read" &&
     !read.value.attestations.some(({ by }) => "datedFact" in by) &&
+    norms.length > 0 &&
     !norms.some(({ withheld }) => withheld);
   return section(
     "screen.matter.the-act",

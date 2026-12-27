@@ -4,15 +4,16 @@
 import { act, field, form, layout, press, row, said, section, subsection, type View } from "@civicsmith/ui-shell";
 import { choosingPiece } from "./choosing.ts";
 import type { Picked } from "./making-seen.ts";
-import { type Judged, type Known, type MatterView, openedAs, showsOf, wording } from "./matter-seen.ts";
+import { alsoKnown, type Judged, type Known, type MatterView, showsOf, wording } from "./matter-seen.ts";
 import { OPS } from "./ops.ts";
 import { courtBefore, wordsOf } from "./parts.ts";
 import { isWithheld } from "./rule-seen.ts";
 import { shownBy } from "./things.ts";
 
-/** Whether anything calls for a cause, as the reader is told it. */
+/** Whether anything calls for a cause, as the reader is told it: none does where the statement that says so can't be
+ *  read, since no outcome is given then. */
 export const callsForCause = ({ norms }: Pick<Judged, "norms">): boolean =>
-  norms.some((one) => one.reads === "not_followed" && !isWithheld(one));
+  norms.some((one) => one.reads === "not_followed" && one.says !== null && !isWithheld(one));
 
 /** The cause in the member's words with what shows it, or that none is established. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
@@ -63,7 +64,7 @@ function statingCause(view: MatterView, { determination, cause }: Judged): View 
   const { causing } = view.memory;
   const court = courtBefore(view.readings.court, "state_cause");
   const done = ({ written: { determination: now } }: Answered): void =>
-    view.remember({ causing: null, opened: openedAs(now) });
+    view.remember({ causing: null, opened: alsoKnown(view, now) });
   const takingBack =
     cause === null
       ? null

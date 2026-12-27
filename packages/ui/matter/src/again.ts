@@ -5,7 +5,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import { act, field, fold, form, layout, type Phrase, press, said, together, type View } from "@civicsmith/ui-shell";
 import { findingsTicked, findingsToChoose } from "./making-rests.ts";
 import { type Making, NOTHING_YET, type Rested, restedKey, WHOLE } from "./making-seen.ts";
-import { type Judged, type Known, type MatterView, openedAs, wording } from "./matter-seen.ts";
+import { alsoKnown, type Judged, type Known, type MatterView, wording } from "./matter-seen.ts";
 import { OPS } from "./ops.ts";
 import { asText, choosingAtOnce, courtBefore, line, type Said, small, space, wordsOf } from "./parts.ts";
 import { groundOf, grounds } from "./removing.ts";
@@ -138,7 +138,7 @@ export function lookingAgain(view: MatterView, { judged }: Known): View | null {
             if (reason === null) return { missing: "screen.matter.again-why-needed" };
             return { determination: String(determination), seen: asText(seen), findings, reason };
           },
-          then: ({ written: { determination: now } }) => view.remember({ others: null, opened: openedAs(now) }),
+          then: ({ written: { determination: now } }) => view.remember({ others: null, opened: alsoKnown(view, now) }),
         }),
       ),
     ),

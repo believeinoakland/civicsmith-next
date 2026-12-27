@@ -2,7 +2,7 @@
 // with, what it had to do, what was done, Civicsmith's statement, why, and what came of it.
 
 import { layout, paragraph, said, section, strong, subsection, type View, type ViewPart } from "@civicsmith/ui-shell";
-import { causeSaid } from "./cause.ts";
+import { callsForCause, causeSaid } from "./cause.ts";
 import type { Judged, Known } from "./matter-seen.ts";
 import { small } from "./parts.ts";
 import { didShown, stated } from "./rule.ts";
@@ -54,9 +54,7 @@ export function publishedForm(known: Known, effect: ViewPart): View | null {
         );
       }),
       // canon:nh6ewp — The published form of an obligation-against-act finding
-      judged.norms.some(({ reads }) => reads === "not_followed")
-        ? subsection("screen.matter.cause", causeSaid(known))
-        : null,
+      callsForCause(judged) ? subsection("screen.matter.cause", causeSaid(known)) : null,
       subsection("screen.matter.effect", effect),
       small(said("screen.matter.published-form-says")),
     ),

@@ -24,16 +24,16 @@ import * as organisations from "@civicsmith/substrate-organisations";
 import * as time from "@civicsmith/substrate-time";
 import { misnamed } from "@civicsmith/ui-shell";
 import { inItsPlace } from "../src/again.ts";
-import { emptyRow, NOTHING_YET } from "../src/making-seen.ts";
+import { emptyRow, type Making, NOTHING_YET, namedByRules } from "../src/making-seen.ts";
 import { matter } from "../src/matter.ts";
-import { namedByJudged } from "../src/matter-seen.ts";
+import { alsoKnown, keepingOpened, type Memory, namedByJudged } from "../src/matter-seen.ts";
 import { OPS } from "../src/ops.ts";
 import { drawn, foldedUnder, whole } from "./drawn.ts";
 import { AT, determination, laid, NO, NO_HARM, none, norm, OWN, question, SAYS, shows, yes } from "./given.ts";
 
 const HARM = yes({ given: NO_HARM, each: [] });
 /** Matter on a determination as it stands with this changed. */
-const matterOn = (change: object = {}, own: object = OWN, memory: object = {}) =>
+const matterOn = (change: object = {}, own: object = OWN, memory: object = {}, harm = HARM, more: object = {}) =>
   drawn(matter, {
     subject: "DETR-1",
     memory,
@@ -41,7 +41,8 @@ const matterOn = (change: object = {}, own: object = OWN, memory: object = {}) =
       own: yes(own),
       court: yes({ tell: false, told: [] }),
       judged: whole({ determination: determination(change) }, namedByJudged([])),
-      harm: HARM,
+      harm,
+      ...more,
     },
   });
 const times = (text: string, words: string): number => text.split(words).length - 1;
@@ -133,6 +134,46 @@ test("of a rule whose answers are withheld the page tells no outcome, no reading
   const less = matterOn({ norms: [norm("followed", { withheld: true, answers: [question("yes", { laid: [] })] })] });
   assert.equal(times(less.text, "screen.matter.more-withheld"), 1);
   assert.ok(less.text.includes(SAYS) && !less.says("screen.matter.nothing-laid"));
+  // Harm recorded under the withheld rule would tell that it wasn't followed: beside another rule nothing differs by it.
+  const beside = (parts: readonly object[]) =>
+    matterOn(
+      { norms: [norm("not_followed"), none("withheld", { norm: "STD-2", withheld: true })], withheld: true },
+      OWN,
+      {},
+      yes({
+        given: { ...NO_HARM, parts, addressed: parts.length === 0 ? "none_recorded" : "not_addressed" },
+        each: [],
+      }),
+    );
+  assert.ok(beside([]).says("screen.matter.effect"));
+  assert.equal(beside([{ norm: "STD-2", portion: "7.2" }]).text, beside([]).text);
+});
+
+// canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
+test("a rule that came to read otherwise while the page stood open says so, and not after the member's own act", async () => {
+  let memory: Partial<Memory> = {};
+  const asked: string[] = [];
+  const isRead = (norms: readonly object[]) => ({ determination: determination({ norms }) });
+  keepingOpened({
+    window: { location: { pathname: "/app/matter/DETR-1" } },
+    remember: (some: Partial<Memory>) => {
+      memory = { ...memory, ...some };
+    },
+    ask: async (ask: { readonly request: { readonly op: string } }) => {
+      asked.push(ask.request.op);
+      return yes(isRead([norm("undetermined")]));
+    },
+  } as never);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(asked, ["read_determination"]);
+  const isTold = (reads: string, known: object) =>
+    matterOn({ norms: [norm(reads)] }, OWN, known).says("screen.matter.changed-while-open");
+  assert.deepEqual([isTold("undetermined", memory), isTold("followed", memory)], [false, true]);
+  const now = { opened: alsoKnown({ memory: memory as Memory }, isRead([norm("followed")]).determination as never) };
+  assert.deepEqual(
+    ["undetermined", "followed", "not_followed"].map((reads) => isTold(reads, now)),
+    [false, false, true],
+  );
 });
 
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
@@ -195,6 +236,30 @@ test("while a finding fell each rule reads undetermined, and the statement stand
   assert.ok(acts.includes("reevaluate_determination"));
 });
 
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+// canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+test("the form says how a rule reads by what was laid already, but not in the place of one whose finding fell, and that one overridden that day can't be named", () => {
+  const shown = { is: "text", text: "the lease" };
+  const rule = { key: "r0", norm: "STD-1", shown, texts: [], portion: "7.2", rows: [], found: [] };
+  const made = {
+    ...NOTHING_YET,
+    project: "PROJ-1",
+    office: { id: "ENT-1", shown },
+    event: { id: "EVT-1", shown },
+    rules: [rule],
+  } as unknown as Making;
+  const formOn = (standing: object, answers: object) =>
+    matterOn({ standing }, OWN, { making: { ...made, inPlaceOf: "DETR-1" } }, HARM, {
+      parts: whole([{ id: "STD-1" }], namedByRules(made, "PROJ-1"), answers),
+    });
+  const [live, fallen] = [{ is: "live" }, { is: "undetermined", because: ["check_void"] }];
+  assert.deepEqual(worded(formOn(live, norm("followed")).text), ["not_followed", "followed"].sort());
+  assert.deepEqual(worded(formOn(fallen, norm("followed")).text), ["undetermined"]);
+  assert.ok(!formOn(live, norm("followed")).says("screen.matter.overridden-then"));
+  const over = { answer: "overridden", reason: { overriddenBy: { norm: "STD-2", path: "1" } }, version: null };
+  assert.ok(formOn(live, norm("followed", { inForce: over })).says("screen.matter.overridden-then"));
+});
+
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 test("a declared benchmark reads undetermined and compared only, with its difference in the statement alone", () => {
   const { says, text } = matterOn({
@@ -216,6 +281,7 @@ test("why it happened is asked and told only while a rule wasn't followed, and w
   for (const part of ["criteria", "condition", "cause-not-established", "effect", "say-cause"])
     assert.ok(says(`screen.matter.${part}`), part);
   assert.ok(says(codeWord("breach-effects", "none_recorded")) && !acts.includes("expunge_from_determinations"));
+  assert.ok(!matterOn({ norms: [norm("not_followed", { says: null })] }).says("screen.matter.why-it-happened"));
   const later = matterOn({ norms: [norm("followed")], causesSaid: ["act-1"] });
   assert.ok(!later.says("screen.matter.why-it-happened") && !later.says("screen.matter.published-form"));
   assert.ok(later.says("screen.matter.cause-said-before") && later.acts.includes("expunge_from_determinations"));

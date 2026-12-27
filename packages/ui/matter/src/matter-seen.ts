@@ -43,7 +43,8 @@ export type Memory = {
   readonly causing: (Seeking & { readonly by: readonly Picked[] }) | null;
   /** The lists that the member asked to see whole. */
   readonly whole: Whole;
-  /** How each rule read as the page was opened, by its key, `null` while that isn't known. */
+  /** How each rule read as the page was opened, and after each act of the member's own, by its key; `null` while that
+   *  isn't known. */
   readonly opened: Opened | null;
   /** Whether a determination looked at again is to rest on other findings, `null` until the member says. */
   readonly others: boolean | null;
@@ -151,7 +152,7 @@ const partOf = <Name extends OfPursued["of"]>(
   );
 
 export type Known = { readonly judged: Judged; readonly things: Things };
-export type Opened = Readonly<Record<string, string>>;
+export type Opened = Readonly<Record<string, readonly string[]>>;
 /** The determination this screen is about, by its own id or by its escalation's, with what it names. */
 export const judgedOn = (view: MatterView): Reading<Known> =>
   within(
@@ -181,20 +182,25 @@ export const wording = ({ typed }: Given, name: string): { readonly words: strin
 
 // ---- what changed while the page stood open ----
 
-/** How each rule of a determination reads to whoever reads it, by the rule's key: one that is withheld reads one way,
- *  whatever moved of it. */
+/** How a rule reads to whoever reads it: one that is withheld reads one way, whatever moved of it. */
+const readNow = (one: Judged["norms"][number]): string =>
+  isWithheld(one) ? "withheld" : (one.reads ?? ("none" in one.shows ? one.shows.none : "none"));
+/** How each rule of a determination reads, by the rule's key. */
 export const openedAs = ({ norms }: Pick<Judged, "norms">): Opened =>
-  Object.fromEntries(
-    norms.map((one) => [
-      ruleKey(one),
-      isWithheld(one) ? "withheld" : (one.reads ?? ("none" in one.shows ? one.shows.none : "none")),
-    ]),
-  );
-/** Whether a rule reads otherwise than as the page was opened. */
-export const hasMoved = ({ memory: { opened } }: MatterView, rule: Judged["norms"][number]): boolean => {
-  const before = opened?.[ruleKey(rule)];
-  return before !== undefined && before !== openedAs({ norms: [rule] })[ruleKey(rule)];
-};
+  Object.fromEntries(norms.map((one) => [ruleKey(one), [readNow(one)]]));
+/** What is kept once an act of the member's own changed how rules read. How they read before it stays too, since the page
+ *  shows that until it is read again, and neither is then a change that came while they were reading. */
+export const alsoKnown = (
+  { memory: { opened } }: Pick<MatterView, "memory">,
+  { norms }: Pick<Judged, "norms">,
+): Opened | null =>
+  opened && {
+    ...opened,
+    ...Object.fromEntries(norms.map((one) => [ruleKey(one), [...(opened[ruleKey(one)] ?? []), readNow(one)]])),
+  };
+/** Whether a rule reads otherwise than as the page was opened, and by no act of the member's own. */
+export const hasMoved = ({ memory: { opened } }: Pick<MatterView, "memory">, rule: Judged["norms"][number]): boolean =>
+  opened?.[ruleKey(rule)]?.includes(readNow(rule)) === false;
 /** Keeps how each rule reads as the screen opens, by the id its address names. */
 export function keepingOpened({ window, ask, remember }: ScreenDesk<Memory>): () => void {
   let isHere = true;

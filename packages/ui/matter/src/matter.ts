@@ -7,6 +7,7 @@ import {
   heading,
   layout,
   type Phrase,
+  paragraph,
   refusal,
   row,
   type Screen,
@@ -45,12 +46,14 @@ import {
   isProject,
   isQuestion,
   projectName,
+  sentences,
   small,
   space,
   valueIn,
 } from "./parts.ts";
-import { publishedForm } from "./published-form.ts";
+import { againstBy, publishedForm } from "./published-form.ts";
 import { ruleShown } from "./rule.ts";
+import { ruleKey } from "./rule-seen.ts";
 import { actNamed, before, howItStands, outcomesInLine, restsShown, theActShown, whoSet } from "./standing.ts";
 
 // ---- an act being set beside its rules ----
@@ -123,12 +126,26 @@ function made(view: MatterView): View {
 // ---- a determination that stands ----
 
 /** What is said of what came of it where the published form stands: that no harm is recorded, which is no zero, or
- *  whether all of it was put right. */
+ *  whether all of it was put right. That a part is recorded under a rule tells that the rule wasn't followed. So where
+ *  anything is withheld, that is said whatever stands under another rule, and of the parts only that the rules in the form
+ *  have none. */
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
-const effectOf = (view: MatterView): View =>
-  state(harmOn(view), ({ harm: { addressed, parts } }) =>
-    said(codeWord("breach-effects", parts.length === 0 ? "none_recorded" : addressed)),
-  );
+// canon:m3nb22 — A count is a disclosure
+const effectOf = (view: MatterView, { judged }: Known): View =>
+  state(harmOn(view), ({ harm: { addressed, parts } }) => {
+    const against = judged.norms.filter((one) => againstBy(judged, one) !== null).map(ruleKey);
+    const own = !judged.withheld
+      ? parts
+      : parts.filter(({ norm, portion }) => norm !== null && against.includes(ruleKey({ norm, portion })));
+    return sentences(
+      own.length === 0
+        ? said(codeWord("breach-effects", "none_recorded"))
+        : judged.withheld
+          ? null
+          : said(codeWord("breach-effects", addressed)),
+      judged.withheld ? said("screen.projects.some-withheld") : null,
+    );
+  });
 
 function shown(view: MatterView, known: Known): View {
   const { judged } = known;
@@ -140,7 +157,7 @@ function shown(view: MatterView, known: Known): View {
     return layout(
       "stack",
       heading("screen.matter.purpose", "screen.matter.replace-title", said("screen.matter.replace-says")),
-      layout("box", strong(actNamed(known)), outcomesInLine(known)),
+      layout("box", strong(actNamed(known)), paragraph(outcomesInLine(known))),
       makingForm(view, making, project),
     );
   // canon:ey2qg5 — An act the member may not perform is absent, never grayed, and no act is drawn before the member is known
@@ -161,7 +178,7 @@ function shown(view: MatterView, known: Known): View {
     theActShown(view, known),
     restsShown(known),
     whyItHappened(view, known, mayAct),
-    publishedForm(known, effectOf(view)),
+    publishedForm(known, effectOf(view, known)),
     before(known),
     takesPart ? removingWords(view, known) : null,
   );

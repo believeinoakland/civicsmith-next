@@ -13001,8 +13001,8 @@ export const SCREEN_WORDS = {
   "screen.matter.findings-now-needed": { en: "Say which findings it rests on now." },
   "screen.matter.same-findings": { en: "The same ones, as they stand today" },
   "screen.matter.other-findings": { en: "Others, which I choose" },
-  "screen.matter.again-why": { en: "Why it still rests on them" },
-  "screen.matter.again-why-needed": { en: "Write why it still rests on them." },
+  "screen.matter.again-why": { en: "Why it rests on them" },
+  "screen.matter.again-why-needed": { en: "Write why it rests on them." },
   "screen.matter.which-words": { en: "Which words" },
   "screen.matter.removing-says": {
     en: "For words your team may not hold. Who wrote them and when stays, and so does every outcome.",
@@ -13142,7 +13142,10 @@ export const SCREEN_WORDS = {
   "screen.matter.not-in-force-then": {
     en: "The record shows that this rule wasn't in force on the day of the act, so it can't be set beside it.",
   },
-  "screen.matter.not-then-needed": { en: "Leave out the rule that wasn't in force on the day of the act." },
+  "screen.matter.overridden-then": {
+    en: "The record shows that another rule took the place of this one on the day of the act, so it can't be set beside it.",
+  },
+  "screen.matter.not-then-needed": { en: "Leave out the rule that didn't apply on the day of the act." },
   "screen.matter.found-passages": { en: "Passages found for the rule's questions" },
   "screen.matter.found-says": { en: "Passages found for a question count for nothing yet." },
   ...OUTSIDE_SCREEN_WORDS,

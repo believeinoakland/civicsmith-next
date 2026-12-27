@@ -16,6 +16,7 @@ import {
   link,
   type Missing,
   type Phrase,
+  paragraph,
   press,
   type Reading,
   row,
@@ -43,10 +44,21 @@ import {
   type RuleMade,
   WHOLE,
 } from "./making-seen.ts";
-import type { MatterView } from "./matter-seen.ts";
-import { wording } from "./matter-seen.ts";
+import { judgedOn, type MatterView, wording } from "./matter-seen.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
-import { AT, asked, asText, choicesOf, choosingAtOnce, courtBefore, line, matterAt, small, valueIn } from "./parts.ts";
+import {
+  AT,
+  asked,
+  asText,
+  choicesOf,
+  choosingAtOnce,
+  courtBefore,
+  line,
+  matterAt,
+  small,
+  space,
+  valueIn,
+} from "./parts.ts";
 import { isWithheld } from "./rule-seen.ts";
 import { outcomeWord } from "./standing.ts";
 import { partKey, thingsOf, whenIt } from "./things.ts";
@@ -219,22 +231,33 @@ const answersOf = (view: MatterView, making: Making, rule: RuleMade): Reading<No
 };
 const shownNow = (view: MatterView, making: Making, rule: RuleMade): Now | null =>
   valueIn(answersOf(view, making, rule) ?? undefined);
-const wasNotInForce = (now: Now | null): boolean => now?.inForce?.answer === "not_in_force";
+/** Why the program refuses a rule for this act, as the record shows it: it wasn't in force that day, or another overrode
+ *  the part that is meant. */
+const notThen = (now: Now | null): Phrase | null =>
+  now?.inForce?.answer === "not_in_force"
+    ? "screen.matter.not-in-force-then"
+    : now?.inForce?.answer === "overridden"
+      ? "screen.matter.overridden-then"
+      : null;
 
 /** What is known of a rule and the act before anything is recorded: whether there is a list for it, or why not; how it
- *  reads, where something was laid for the same act already; that it wasn't in force that day, when it can't be named; and
- *  what a comparison found for its questions. */
+ *  reads, where something was laid for the same act already; that it didn't apply that day, when it can't be named; and what
+ *  a comparison found for its questions. In the place of one whose finding fell nothing says how it reads: while that is
+ *  so, what the documents show stands on the page alone, in its own layer. */
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
-function knownAlready(reading: Reading<Now> | null, { found }: RuleMade): View | null {
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+function knownAlready(view: MatterView, reading: Reading<Now> | null, { found }: RuleMade): View | null {
   if (reading === null) return null;
+  const hasFallen = valueIn(judgedOn(view))?.judged.standing.is === "undetermined";
   return state(reading, (now) => {
     const { shows, list: by, reads, answers } = now;
     const none = "none" in shows ? shows.none : null;
+    const why = notThen(now);
     const isLaid = answers.some(({ laid }) => laid.length > 0);
     return layout(
       "stack",
-      wasNotInForce(now) ? layout("note", said("screen.matter.not-in-force-then")) : null,
+      why === null ? null : layout("note", said(why)),
       by !== null
         ? small(said({ key: "screen.matter.has-list", values: { title: by.title } }))
         : none === null || none === "withheld"
@@ -242,9 +265,9 @@ function knownAlready(reading: Reading<Now> | null, { found }: RuleMade): View |
           : small(said(codeWord("norm-answers", none))),
       isWithheld(now)
         ? gap("withheld")
-        : !isLaid || reads === null
+        : !isLaid || reads === null || hasFallen
           ? null
-          : line(said("screen.matter.reads-now"), outcomeWord(reads)),
+          : paragraph(said("screen.matter.reads-now"), space, outcomeWord(reads)),
       ...answers.flatMap(({ question, asks }) => {
         const its = found.filter((one) => one.question === question);
         return its.length === 0
@@ -288,7 +311,7 @@ function oneRule(view: MatterView, making: Making, remake: Remake, rule: RuleMad
             choose: (portion) => change({ portion }),
             ...(paths.length > 4 && { menu: true as const }),
           }),
-      knownAlready(known, rule),
+      knownAlready(view, known, rule),
       ...rule.rows.map((one) =>
         oneRow(view, making, remake, rule, one, (to) =>
           change({ rows: rule.rows.map((other) => (other.key === one.key ? { ...other, ...to } : other)) }),
@@ -456,7 +479,7 @@ const bare = ({ document, address }: Picked) => ({ document, address });
 function ruleGiven(view: MatterView, making: Making, rule: RuleMade, from: Given): Asked["norms"][number] | Missing {
   const { norm, portion, rows } = rule;
   if (portion === null && hasParts(view, making, norm)) return missing("screen.matter.part-needed");
-  if (wasNotInForce(shownNow(view, making, rule))) return missing("screen.matter.not-then-needed");
+  if (notThen(shownNow(view, making, rule)) !== null) return missing("screen.matter.not-then-needed");
   const all = rows.map((one): Asked["norms"][number]["rows"][number] | Missing => {
     if (one.requires === null) return missing("screen.matter.asks-needed");
     if (
