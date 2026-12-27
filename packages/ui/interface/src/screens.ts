@@ -5,6 +5,7 @@ import { ask, explore, find, findIn, registers } from "@civicsmith/ui-find";
 import { home, queue } from "@civicsmith/ui-home";
 import { add, archive, file, held, inbox, leads, source, watched } from "@civicsmith/ui-intake";
 import { dashboard, objective, project, projects, themes } from "@civicsmith/ui-projects";
+import { question } from "@civicsmith/ui-question";
 import {
   account,
   bias,
@@ -58,6 +59,8 @@ export const SCREENS: readonly AnyScreen[] = [
   ask,
   explore,
   registers,
+  // `ui/question`
+  question,
   // `ui/projects`
   projects,
   project,

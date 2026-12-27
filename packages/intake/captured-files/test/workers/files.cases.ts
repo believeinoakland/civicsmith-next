@@ -10,6 +10,7 @@ import {
   type FileNaming,
   nameFile,
   namingOf,
+  partsNamed,
   rawFiles,
   registerFileUse,
   startCapturedFiles,
@@ -467,6 +468,13 @@ export const Cases = casesObject({
       { document: doc(1), as: "waiting_copy" },
       { document: doc(2), as: "entry" },
     ]);
+    w.name(capture, { as: "document", document: doc(3), name: null, mediaType: null, fetched: false });
+    const pair = [{ document: doc(3), source: doc(2) }];
+    assert.deepEqual(
+      [[doc(3)], [doc(2)], [doc(1)]].map((asked) => partsNamed(w.hold, asked)),
+      [pair, pair, []],
+    );
+    w.letGo({ document: doc(3), as: "document" });
     w.letGo({ document: doc(1), as: "waiting_copy", copy: "one" });
     w.letGo({ document: doc(2), as: "entry" }, [capture]);
     await w.settle();
