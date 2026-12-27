@@ -987,15 +987,15 @@ export const registerKeptTexts: (text: TextKeeping, kept: KeptTexts) => void = s
  *  With `above` a document is judged by itself and what it came out of alone. A `file` may be asked of by its digest,
  *  whether or not a document is held with it: it is judged so, by those that have it and what it came out of.
  *
- *  All this holds once any of them is expunged, for a text declared before that or after, and in a team's copy put back.
- *  What the one that went was tied to is kept until no document of its line is held and no text declared from one, or a
- *  day more (`tiesKept`): by ids; and by a digest that a secret of this copy keys, its own file, unless a page or an
- *  archive that is held tells of that, and those it named. It is kept of every document expunged, since a text may be
- *  declared from its line later. It travels sealed, with its key, for administrators alone: whoever opens that part can
- *  read which removed documents were copies of which or came out of which, those removed as confidential and those that
- *  never had to do with a standard among them, and test whether a file at hand was one or stood in one. No answer,
- *  search, screen, log or refusal tells anybody of it, or whether a digest matches, an administrator included; but whoever
- *  brings in such a file again finds its text kept, and so may tell. Without the key all is kept.
+ *  All this holds once any of them is expunged, for a text declared before that or after, and in a team's copy put
+ *  back. What the one that went was tied to is kept until no document of its line is held and no text declared from
+ *  one, or a day more (`tiesKept`): by ids; and by a digest that a secret of this copy keys, its own file and those it
+ *  named. It is kept of every document expunged, since a text may be declared from it or from its line later. It
+ *  travels sealed, with its key, for administrators alone: whoever opens that part can read which removed documents
+ *  were copies of which or came out of which, those removed as confidential and those that never had to do with a
+ *  standard among them, and test whether a file at hand was one or stood in one. No answer, search, screen, log or
+ *  refusal tells anybody of it, or whether a digest matches, an administrator included; but whoever brings in such a
+ *  file again finds its text kept, and so may tell. Without the key all is kept.
  *
  *  What can't be known: that another file has the same text, which came from no document held, as a second download
  *  with a watermark of its own. It is read like any other until the text is declared from it too.

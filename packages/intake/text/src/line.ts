@@ -92,7 +92,7 @@ export class Line {
     }
   }
   /** What was written down of these as one of a tie was expunged. */
-  leftOf(asked: readonly string[]): readonly Tie[] {
+  private leftOf(asked: readonly string[]): readonly Tie[] {
     if (this.seal === undefined) this.seal = sealHeld(this.state);
     const { seal } = this;
     if (seal === null) return [];
@@ -314,8 +314,8 @@ export function leaveLine(w: Writing): void {
     ).values(),
   );
   const ties: Tie[] = held.filter((tie) => tie.document === document || !isDocument(tie.document));
-  if (own !== undefined && isFileNeeded(state, document, held))
-    ties.push({ document, source: fileOf(own), way: "same_bytes" });
+  // Needed for every one: a text may be declared later of the very document that went, whatever tells of its file now.
+  if (own !== undefined) ties.push({ document, source: fileOf(own), way: "same_bytes" });
   for (const sha of filesIn(capturing, document))
     if (!told.has(sha)) ties.push({ document: fileOf(sha), source: document, way: "part" });
   const lost = new Map<string, readonly Tie[]>();
@@ -336,25 +336,6 @@ export function leaveLine(w: Writing): void {
   if (seal !== null) for (const mark of marksDone(state, seal, [document], document)) dropMark(w.run.bind(w), mark);
 }
 
-/** Whether the same file, come in again, has to be known for that of a document that goes. It hasn't where nothing is
- *  declared from the document and it stood only in pages and archives that are held and name the file themselves, which
- *  then tell of it as they did, and write its mark down as they go. */
-// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
-function isFileNeeded(state: State, document: string, held: readonly Tie[]): boolean {
-  const naming = new Set(held.flatMap((tie) => (tie.document === document && tie.way === "part" ? [tie.source] : [])));
-  return (
-    held.some((tie) => tie.document !== document || !naming.has(tie.source)) ||
-    keptIn(state)(document) ||
-    new Line(state).leftOf([document]).length > 0
-  );
-}
-/** Tells whether a text is declared from a document as kept; of any, until something tells which are. */
-const keptIn = (state: State): ((document: string) => boolean) => {
-  if (state.kept === null) return () => true;
-  const read = state.kept();
-  return (document) => (read?.(document) ?? null) !== null;
-};
-
 // ---- when it goes ----
 
 const dropMark = (run: (statement: Statement) => unknown, mark: string): void => {
@@ -366,7 +347,8 @@ const dropMark = (run: (statement: Statement) => unknown, mark: string): void =>
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 function marksDone(state: State, seal: Seal, from: Iterable<string>, going: string | null): readonly string[] {
   const line = new Line(state);
-  const isKept = keptIn(state);
+  const read = state.kept === null ? null : state.kept();
+  const isKept = (one: string): boolean => state.kept === null || (read?.(one) ?? null) !== null;
   line.read(from);
   const [looked, done] = [new Set<string>(), new Set<string>()];
   for (const document of from) {
