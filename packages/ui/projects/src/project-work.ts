@@ -216,7 +216,7 @@ export function recordNamed(
 
 type Selected = Answer<"selection">["items"][number]["selected"];
 /** Where in the list a thing stands, and how an act names it again. */
-const keyOf = (one: Selected): string =>
+export const keyOf = (one: Selected): string =>
   "piece" in one ? `${one.piece.document}-${one.piece.address}` : String(one.record);
 
 function selectedRows(

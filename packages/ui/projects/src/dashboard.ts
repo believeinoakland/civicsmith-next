@@ -155,7 +155,7 @@ type Told = Answer<"timeline">["whatTheyDid"][number];
 const TOLD = 6;
 /** A day, a month or a year by itself, which is all that the line has room for; and a time of a day. */
 const PLAIN = /^\d{4}(-\d{2}){0,2}$/;
-const TIMED = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+const TIMED = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/;
 /** The day of a happening, or the month or the year where no more is known; `null` for one over a span of days, or on a
  *  day nobody knows. A time is of the day in the zone it is read in; one the record itself kept, in UTC, of the day in
  *  the team's zone, or in UTC while the team has stated none, as the shell shows an instant. */
@@ -163,7 +163,7 @@ function dayOf({ value, zone }: NonNullable<Told["when"]>, teams: string | null)
   if (PLAIN.test(value)) return value;
   if (!TIMED.test(value)) return null;
   if (zone !== "UTC" || teams === null) return value.slice(0, 10);
-  const at = new Date(value.endsWith("Z") ? value : `${value}Z`);
+  const at = new Date(/(Z|[+-]\d{2}:\d{2})$/.test(value) ? value : `${value}Z`);
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: teams,
     year: "numeric",

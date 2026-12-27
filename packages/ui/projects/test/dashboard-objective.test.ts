@@ -104,6 +104,7 @@ test("a happening with a time stands in the story, and one over several days doe
     return at({ story, zone: yes({ zone: "America/Los_Angeles" }) }).says("screen.project-dashboard.story");
   };
   assert.ok(told("2026-10-04T16:12") && !told("2026-10-04/2026-10-09"));
+  assert.ok(told("2026-10-04T16:12:00+02:00") && !told("2026-10-04T16:12:00Z/2026-10-05"));
 });
 
 // canon:rv0aqz — What reads at a glance on a dashboard

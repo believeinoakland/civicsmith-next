@@ -41,7 +41,7 @@ import {
   wordsOf,
 } from "./parts.ts";
 import { from, isIn, type ProjectView, projectOf, questionKnown } from "./project-seen.ts";
-import { recordNamed } from "./project-work.ts";
+import { keyOf, recordNamed } from "./project-work.ts";
 
 // ---- status reports ----
 
@@ -435,16 +435,18 @@ function tying(view: ProjectView, { claim, stands }: Claim): View {
     [steps, steps.is === "read" && steps.value.next !== null],
     [selection, view.memory.selectedOn.length > 0 || (selection.is === "read" && selection.value.given.next !== null)],
   );
+  // By what it is and not by its place, since the list may change under a choice already made.
+  const valueOf = (one: (typeof chosen)[number]["selected"]): string => `found ${keyOf(one)}`;
   const choices = [
     ...work.map(({ step }) => ({ value: `step ${step}`, words: recordNamed(view, each, String(step)) })),
-    ...chosen.flatMap(({ selected, gone }, at) => {
+    ...chosen.flatMap(({ selected, gone }) => {
       const isPiece = "piece" in selected;
       const named = recordNamed(view, each, String(isPiece ? selected.piece.document : selected.record));
       return gone
         ? []
         : [
             {
-              value: `found ${at}`,
+              value: valueOf(selected),
               words: sentences(
                 said("screen.project.claim-found"),
                 named,
@@ -473,10 +475,14 @@ function tying(view: ProjectView, { claim, stands }: Claim): View {
             key: claim,
             reason: "none",
             args: (given) => {
-              const [kind, id = ""] = (given.chosen(name) ?? "").split(" ");
-              if (kind === "") return { missing: "screen.project.claim-tie-needed" };
-              if (kind === "step") return { project, claim, tie: { step: id } };
-              return { project, claim, tie: { found: kind === NONE ? null : (chosen[Number(id)]?.selected ?? null) } };
+              const value = given.chosen(name);
+              if (value === NONE) return { project, claim, tie: { found: null } };
+              const step = work.find((one) => value === `step ${one.step}`)?.step;
+              if (step !== undefined) return { project, claim, tie: { step } };
+              const found = chosen.find(({ selected, gone }) => !gone && value === valueOf(selected))?.selected;
+              return found === undefined
+                ? { missing: "screen.project.claim-tie-needed" }
+                : { project, claim, tie: { found } };
             },
           }),
         ),

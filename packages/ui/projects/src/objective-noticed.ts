@@ -226,6 +226,7 @@ export function proposals(view: ObjectiveView): View | null {
   const { memory, readings, remember } = view;
   const { gaps } = readings;
   const adopted = gaps.is === "read" ? gaps.value.given.adopted : null;
+  const isTold = readings.noticed.is === "read" && readings.noticed.value.given.items.length > 0;
   return section(
     "screen.objective.proposals",
     together(
@@ -266,6 +267,8 @@ export function proposals(view: ObjectiveView): View | null {
           )
         : state(asked(readings.decided), ({ given: { items, next } }) =>
             together(
+              // Told once: above what waits, or here where nothing does.
+              isTold || items.length === 0 ? null : courtBeforeAny(readings.court, OPS.decideNoticed.name),
               items.length === 0
                 ? layout("small", said("screen.objective.decided-none"))
                 : layout("sheet", ...items.map((one) => findingRow(view, one, labelsIn(asked(readings.decided))))),

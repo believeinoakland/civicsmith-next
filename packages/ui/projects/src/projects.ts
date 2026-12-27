@@ -346,6 +346,7 @@ function listedRow({ me, readings }: ProjectsView, one: Listed, { told, work, wh
     ),
     says: together(
       work === undefined ? null : state(work, ({ stage }) => stageBars(stage)),
+      who?.is === "refused" || who?.is === "unreached" ? state(who, () => null) : null,
       isOpen ? null : askingToJoin(project, readings.court),
     ),
     ...(isOpen && { end: withdrawing(project) }),

@@ -305,9 +305,10 @@ type Closed = Extract<StageRead["life"], { readonly is: "closed" }>;
 
 /** Going on with a closing that left something undone: one that broke off, or a deactivation by itself, keeps no gaps and
  *  leaves the watches of the project's work standing. The same closing given once more keeps the one and ends the
- *  others. */
+ *  others. The words and the project that took its place are kept already, and are not given again: whoever finishes it may
+ *  not be in that one. */
 // canon:c8ww8a — Only owners deactivate and reactivate a project
-function finishing(view: ProjectView, { as, why, supersededBy, left }: Closed): View | null {
+function finishing(view: ProjectView, { as, left }: Closed): View | null {
   const { work } = view.readings;
   const isWatched = work.is === "read" && work.value.watched !== null;
   if (left !== null && !isWatched) return null;
@@ -322,7 +323,7 @@ function finishing(view: ProjectView, { as, why, supersededBy, left }: Closed): 
             label: "screen.project.close-finish",
             tone: "quiet",
             reason: "none",
-            args: () => ({ project, as, why: why?.words ?? null, supersededBy }),
+            args: () => ({ project, as, why: null, supersededBy: null }),
           }),
         )
       : null,
