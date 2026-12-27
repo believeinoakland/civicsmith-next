@@ -162,7 +162,8 @@ export class Text {
 }
 
 /** A part's markup, held as numbers: a tag of a few bytes would weigh a hundred or more as an object, and a small file
- *  may unpack to millions. `asides` are comments and processing instructions, the declaration it begins with apart. */
+ *  may unpack to millions. `asides` are comments and processing instructions, the declaration it begins with apart; in a
+ *  web page also its document type, whatever else `<!` opens, and the end tags of nothing that is open. */
 export class Markup {
   readonly source: string;
   readonly tags: Ints;
@@ -380,14 +381,18 @@ export function scan(s: string, dialect: Dialect = "xml", room: Room = new Room(
     if (s[lt + 1] === "!") {
       // A document type may declare entities of its own, whose words would stand in no text.
       if (!html) return null;
+      aside(lt, at);
       continue;
     }
     if (s[lt + 1] === "/") {
-      const name = s.slice(lt + 2, gt).trim();
+      const name = html ? (/^[^\s/>]*/.exec(s.slice(lt + 2, gt))?.[0] ?? "") : s.slice(lt + 2, gt).trim();
       let e = open;
       if (html) {
         const local = name.toLowerCase();
-        if (!standing.get(local)) continue;
+        if (!standing.get(local)) {
+          aside(lt, at);
+          continue;
+        }
         while (e >= 0 && localIn(e) !== local) {
           end(e, lt, lt);
           count(localIn(e), -1);
