@@ -22,4 +22,9 @@ It mends `nzxggwxxq` (`kernel/provenance`, `Redacted`), and carries item 925 (`q
 `nhdgkdkcr` (`5871np`, the key of marks travels) asks nothing here: provenance keeps no such key.
 
 **How it was read and checked.** One blind reading, by whoever then mended it. Two things had to be mended: a refused `expungeDocument` had already taken the digests out, so a caller who went on and committed lost them, against its contract; and a digest taken out of a receipt read as lawfully gone once any copy of the same document gave way. Both have a line in `source-digest.cases.ts`. Smaller: once a letter's file is covered, a receipt tells the day that file went, and not that of the last copy; and no address is ever made of a container's digest. By a throwaway run through `intake/withholding`, of a file in an archive in an archive and its redacted copy, no table of any package keeps the digest of what was expunged, but where an archive still held has that very file in it.
-@@CHECKS@@
+
+`pnpm check` passed for `kernel/provenance`, `intake/capture`, `intake/withholding`, `intake/attestations`, `slice/registers` and `edge/words`; so did the cases of `app/plane`'s program, the one that puts a copy back among them.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_018BhcegAvAg2q1kWY5tmMPT

@@ -13,11 +13,19 @@ Two flaw notices, `nd7x99v6j` (`kernel/instance`) and `n24xd5k4h` (`slice/operat
 5. *`stopAct` still refuses nobody for this*, as `stopFollow` doesn't: the member as whom a watch fetches must always be able to end it.
 6. *`act_paused` doesn't carry it.* The notice offered that to spare a read. The item is `slice/standing-acts`', which knows no plans; the queue reads the watch, as it does a follow.
 
+7. *A duty told by its citation alone is no difference between places.* Two places each ask it by a law of their own, so each law stands under its place's name and nothing is called undetermined; the days are, where the places differ on them.
+8. *The two exceptions on cost are told:* a fee that a law sets for a copy, and an electronic copy for which something must be compiled, extracted or programmed. Without them a member would take a lawful bill for an unlawful one.
+9. *A watch that is relied on is shown without "Stop", which then stands nowhere on the screens*, as for a follow (`mwn6jz`). Tradeoff: a member who would stop it all the same takes its link off the plan first, or sets its last day.
+
 **The like of each.** `placesToTurnTo`, `proceedingKinds` and `responseStatuses` answer their blocks already. A follow and a link say `reliedOn` already; a named request and a sweep can be linked to no plan, and a policy's watch can't be stopped.
 
-**Must act** (`docs/engineering/slices/port/owed/sm-b5-small3.md`): `ui/home` draws `recordsHelp` on the help page, and reads `reliedOn` before it offers "Stop" in the queue; `ui/intake` keeps the same rule on its list and page of watches. Until they do, those screens show what they showed before.
+**What members see.** On "How a records request works", after the laws, the times and the steps: "What the office must do" (what it may add to its time and for which reasons, the change from 1 January 2027, and eight duties, each with where the law states it and how current that is), the faster request, and the page that takes requests, with its link. "What this page can't tell you" keeps only what no place gives. In the queue, a paused watch has "Stop it", which first reads whether other work relies on it; one that is relied on says so in place of the act. The list and the page of watched addresses say the same. Where the page differs from its drawing stands in `docs/engineering/slices/port/ui-drawings.md`.
 
-**Checked:** `pnpm check` of `kernel/instance`, `slice/operations`, `slice/watches`, `ui/home`, `ui/intake`, `ui/document` and `edge/words` passes. One case more for each flaw. What two contracts promise has changed, and no blind reader has seen it.
+**Read blind** (a reader that had not written it), and mended: the words on what a copy may cost; the words on places that differ in their law alone; and a list of watches no longer looks up answers for a watch that no plan is linked to. Nothing of a hidden plan is told by `reliedOn`, its order or its count.
+
+**Must act:** none is left; the screens change here.
+
+**Checked:** @@CHECKED@@
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

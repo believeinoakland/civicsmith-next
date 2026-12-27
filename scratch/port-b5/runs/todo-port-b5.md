@@ -73,3 +73,10 @@
 - NEXT free: 997 reading + screens
 - the eight notices closed; n23eqvrck closed. Flaws nec51mt2e (ui/feed: a second voter named nowhere) and ngfq61qks (ui/projects: "Stand down as owner" takes the person out of the project instead of a vote after which they stay) found by the drawing: offered to Arch to take, as one unit
 - 997: reading+screens agent STARTED -> read997.md
+- 1000 opened (digest): wait for its agent's report, read the diff, merged.sh 1000 nzxggwxxq,nhdgkdkcr. 998 = Port #25's filings (open), 999 ui/case
+- 1000 diff read, merged.sh runs. NEXT: nedtcxjvg (kernel/passages; what was read from an expunged document) = the big one of 5; then nb711pwe9+n30sb1md6; nq2tprmth; n5d9tr7mw+n0tw934wq; votes screens; nnnrew9xp last
+- nedtcxjvg: DESIGN worker started, worktree sm-b5-gone (off sm-b5-digest) -> p19/b5-gone/design.md. 1000 has page b5-digest.md (6ed0b0c02), raises none
+- 1000 MERGED, Arch told
+- nedtcxjvg design DONE (p19/b5-gone/design.md, no question): U1 STARTED on claude/sm-b5-gone; U2+U3 side by side after slices+lastnotes on main; U4 last; ONE PR. Leak seenWhenHeld raised as a flaw on substrate/people linesRemovedOf (id by canon notices), U3 mends
+- 1002 DRAFT (pdftime nv0f7djw4) opened; wait for report, then one reading of the diff
+- pdftime DONE 1063b83f5; agent reads blind + mends + ntjtxs6x5 -> read1002.md; then diff look, land (closes nv0f7djw4, ntjtxs6x5)

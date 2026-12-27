@@ -2,24 +2,24 @@ Mends the flaw notice `nv0f7djw4` (`found/formats-pdf`).
 
 ## What a member is now told
 
-A PDF made to keep the reader at work, by naming the same large parts of itself again and again, is answered in seconds, and the answer says what it didn't come to: the note `over-bound` with `limit.pdf.work_bytes`, the active part `unread` (so the file is graded high), and the page's own markers or `links-unread` for what is missing. An ordinary file reads as before.
+A PDF made to keep the reader at work, by naming the same large parts of itself again and again, is answered at a bound, and the answer says what it didn't come to: the note `over-bound` with `limit.pdf.work_bytes`, the active part `unread` (so the file is graded high), and the page's own markers or `links-unread` for what is missing. An ordinary file reads as before.
 
 | The file, reading its first range | Its size | Was | Is now |
 |---|---|---|---|
-| The flaw's: a page names two objects of 4 MB in turn, 20 times | 8 KB | 19.6 s | 2.8 s |
-| Nine such objects in turn, 40 times | 37 KB | 169 s | 4.8 s |
-| Two fonts, each with a map of every code, taken in turn 300 times | 1 KB | 12.5 s | 2.6 s |
-| A form that opens into 66 MB, and so isn't held, painted 60 times | 68 KB | 11.8 s | 0.5 s |
-| 60 pages that name one content stream of 8 MB (`readPdf`) | 22 KB | 48.4 s | 4.4 s |
+| The flaw's: a page names two objects of 4 MB in turn, 20 times | 8 KB | 19.6 s | 2.7 s |
+| Nine such objects in turn, 40 times | 37 KB | 169 s | 4.6 s |
+| Two fonts, each with a map of every code, taken in turn 300 times | 1 KB | 12.5 s | 2.7 s |
+| A form that opens into 66 MB, and so isn't held, painted 60 times | 68 KB | 11.8 s | 0.8 s |
+| 60 pages that name one content stream of 8 MB (`readPdf`) | 22 KB | 48.4 s | 22.7 s |
 
 Processor time, one run each. Before, each grew with the number of namings; now the last figure stands however many there are.
 
-**Ordinary files:** the 1,388 real PDFs compared for 982, each read whole, by ranges as the steps read them, and by the facts of its first three pages: every answer is the same as `main`'s, byte for byte. The one that needs most comes to 19% of the bound, the next to 7%.
+**Ordinary files:** the 1,388 real PDFs compared for 982, each read whole, by ranges as the steps read them, and by the facts of its first three pages: every answer is the same as `main`'s, byte for byte. The one that needs most comes to 19% of the bound, the next to under 7%.
 
 ## How
 
 - **What is parsed is kept by what it weighs** (`src/kept.ts`). Small objects are kept as they were last asked for. Those from more than 8 KB have a room of their own, where one that is still asked for isn't let go for another: a file that names more of them in turn than fit finds those that are there, where the old order threw out each just before it was named again. Fonts are kept the same way, their widths counted too, which they weren't.
-- **Each part of a reading has a bound on its work**: 32 MB and 128 times the file's length, counted in bytes parsed, with what is inflated, gone through as content, or followed as a reference counted at what it costs beside that. The parts are what the pages show, what they link to, the files of the whole, and the boxes and what the document says of itself. So links that cost too much don't cost the page its text.
+- **Each part of a reading has a bound on its work.** For what is parsed it is 32 MB and 128 times the file's length, a reference followed, a stream begun and a code of a font counted at what each costs beside a byte parsed. For what streams hold it is what the largest page there may be (64 MB) costs to inflate and go through three times, and the same 128 times the length: such a page is read as before, from however small a file, and that is why the last file above still takes 23 s. The parts are what the pages show, what they link to, the files of the whole, and the boxes and what the document says of itself. So links that cost too much don't cost the page its text.
 - **A range ends before the page that would pass the bound**, as it does for too many pictures or links, and the next begins afresh with that page. So by ranges a page is lost only where it passes the bound alone. `readPdf`, which has no next range, marks the pages it didn't come to.
 - `resolve` throws to no other package: the bound lies on a view of the document that the reading makes for itself (`PdfDoc.within`), so another use of the same document meanwhile has none.
 
@@ -31,7 +31,7 @@ By weight as measured in memory: 4 MB of small objects, 16 MB of large ones, and
 
 ## Decided
 
-- The bound is a new row, `limit.pdf.work_bytes`, since the note `over-bound` names the figure that was passed. It grows with the length because what an ordinary file needs does.
+- The bound is a new row, `limit.pdf.work_bytes`, since the note `over-bound` names the figure that was passed; the note gives the one that held, for parsing or for streams. It grows with the length because what an ordinary file needs does.
 - The files at hand pass the bound rather than being read whole where the objects named are too heavy to be held together: two of 4 MB weigh 38 MB, a third of a Worker's memory.
 - `found/redaction` reads its copy again to prove what is gone. A reading that ended at the bound proves nothing, so such a copy is refused (`copy_differs`), and where places are looked for, every page of such a file is said to be unread.
 
