@@ -7,6 +7,15 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/jurisdictions"
+    },
+    {
+      "path": "../../found/rule-questions"
+    },
+    {
       "path": "../../intake/file-safety"
     },
     {
@@ -22,6 +31,12 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/passages"
+    },
+    {
+      "path": "../../kernel/provenance"
+    },
+    {
       "path": "../../kernel/record"
     },
     {
@@ -29,6 +44,18 @@
     },
     {
       "path": "../../kernel/work"
+    },
+    {
+      "path": "../../substrate/calendar"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/time"
     },
     {
       "path": "../action"
@@ -47,6 +74,9 @@
     },
     {
       "path": "../determinations"
+    },
+    {
+      "path": "../filing-templates"
     },
     {
       "path": "../filings"
@@ -70,22 +100,13 @@
       "path": "../public-read"
     },
     {
+      "path": "../publication"
+    },
+    {
       "path": "../question-reading"
     },
     {
       "path": "../review-copies"
-    },
-    {
-      "path": "../../substrate/calendar"
-    },
-    {
-      "path": "../../substrate/entities"
-    },
-    {
-      "path": "../../substrate/norms"
-    },
-    {
-      "path": "../../substrate/time"
     }
   ]
 }

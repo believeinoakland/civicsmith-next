@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type * as rq from "../contract.ts";
-import { daysIn, sameSum, standsIn, sumsIn } from "../contract.ts";
+import { daysIn, mayBeDay, sameSum, standsIn, sumsIn } from "../contract.ts";
 import {
   answer,
   asking,
@@ -126,6 +126,12 @@ test("only what counts as evidence answers, and what gives no reading isn't pass
     assert.equal(reads(amount(), { laid: [one] }), alone);
     assert.equal(reads(amount(), { laid: [good, one] }), beside);
   }
+  // One laid as of a kind that counts for less, without the words of that kind, isn't of it, and isn't outranked as such.
+  const less = kind("memo", "the memorandum", { holds: ["memorandum"] });
+  const ranked = amount({}, { settledBy: [...of(0).settledBy, less] });
+  const memo = (marks: rq.WordsRead[]) => laid("other", "memo", "Total price: $40,000", { doc: { marks } });
+  assert.equal(reads(ranked, { laid: [good, memo([])] }), "not_that_document");
+  assert.equal(reads(ranked, { laid: [good, memo([read("A memorandum")])] }), "yes");
   const body = amount({}, { settledBy: [kind("contract", "the contract", { fromBody: true })] });
   assert.equal(reads(body, { laid: [good] }), "not_from_body");
   assert.equal(reads(body, { laid: [sum("$72,000", { doc: { had: "from_body" } })] }), "yes");
@@ -261,6 +267,16 @@ test("a thing done, voted, undone", () => {
     reads(vote(), { laid: [early], looks: [look({ items: { "2026-02-24": "24-118 adopted, then motion failed" } })] }),
     "named_unread",
   );
+  // So does one that says no more than that, in the list's words or others, of no earlier day than the yes.
+  const beside = (list: rq.RuleList, laid: rq.Laid, day: string, words: string) =>
+    reads(list, { laid: [laid], looks: [look({ items: { [day]: `24-118 ${words}` } })] });
+  for (const words of [": motion failed", ": not approved", "was rescinded"]) {
+    assert.equal(beside(vote(), early, "2026-02-24", words), "named_unread", words);
+    assert.equal(beside(last, early, "2026-02-24", words), "named_unread", words);
+    assert.equal(beside(last, passed, "2026-01-13", words), "yes", words);
+  }
+  assert.equal(beside(vote(), passed, "2026-01-13", ": motion failed"), "named_unread", "each is tried");
+  assert.equal(beside(vote(), passed, "2026-01-13", "was tabled"), "yes");
 });
 
 test("a vote by its counts", () => {
@@ -302,6 +318,7 @@ test("which name a document gives itself", () => {
 
 test("a record is silent only where it is whole and every item on the act is accounted for", () => {
   const by = (...looks: rq.RecordLooked[]) => reads(vote(), { looks });
+  const { absence: absence_ } = of(1).takes as { absence: rq.AbsenceFrom };
   const whole = look();
   assert.equal(by(whole), "no");
   assert.equal(by(look({ items: { "2026-02-24": "24-118: continued to 10 March" } })), "no");
@@ -325,6 +342,21 @@ test("a record is silent only where it is whole and every item on the act is acc
     [look({ items: { "2026-02-24": "24-118: approved, after it was continued to this day" } }), "named_unread"],
   ];
   for (const [l, why] of cases) assert.equal(by(l), why);
+  {
+    // A paper that wasn't read whole may name the act, though another of its day, or another look, says nothing of it.
+    const beside = (through: rq.ReadThrough) => ({ ...whole.held[1], of: doc("minutes", { document: "b" }), through });
+    const more = (through: rq.ReadThrough) => ({ ...whole, held: [...whole.held, beside(through)] }) as rq.RecordLooked;
+    assert.equal(by(more("whole")), "no");
+    assert.equal(by(more("part")), "record_incomplete");
+    assert.equal(by(more("unchecked")), "text_unchecked,record_incomplete");
+    assert.equal(by(whole, { ...more("part"), looked: "other" }), "record_incomplete");
+    const yes = { laid: [passed], looks: [more("part")] };
+    assert.equal(reads(vote(), yes), "record_incomplete", "it may tell that it was undone");
+    assert.equal(reads(vote(), { ...yes, looks: [more("whole")] }), "yes");
+    const calendar = { ...whole.listed[0], through: "part" as const, days: [] };
+    const lists = { ...whole, listed: [...whole.listed, calendar] } as rq.RecordLooked;
+    assert.equal(by(lists), "record_incomplete", "a list may hold a day that the other doesn't");
+  }
   // An item can be a whole page: what is said of another matter on it accounts for nothing.
   const page = (words: string) => by(look({ items: { "2026-02-24": words } }));
   assert.equal(
@@ -358,6 +390,17 @@ test("a record is silent only where it is whole and every item on the act is acc
   assert.equal(by(whole, look({ id: "2", items: { "2026-02-24": "Acme Paving: item 5" } })), "named_unread");
   const more = { days: [{ day: "2026-02-17", read: read("17 February") }] };
   assert.equal(by(whole, { ...look({ id: "2", listed: more }) }), "record_incomplete");
+  // A list without the words that show it to be one covers nothing, and its days count; one that isn't the body's is none.
+  const shown = { ...absence_, listed: { ...absence_.listed, holds: ["Agreement"] } } as rq.AbsenceFrom;
+  const beside = (over: Partial<rq.DocumentLaid>, own = false) =>
+    reads(vote({ absence: { ...shown, listed: { ...shown.listed, fromBody: own } } }), {
+      looks: [
+        { ...whole, listed: whole.listed.map((one) => ({ ...one, of: { ...one.of, had: "from_body" as const } })) },
+        look({ id: "2", listed: { ...more, of: doc("calendar", over) } }),
+      ],
+    });
+  assert.equal(beside({ marks: [] }), "record_incomplete");
+  assert.equal(beside({}, true), "no");
   // Two calendars, joined.
   const year_ = (begins: string, reaches: string) => ({
     ...(whole.listed[0] as rq.RecordLooked["listed"][number]),
@@ -387,9 +430,8 @@ test("a record is silent only where it is whole and every item on the act is acc
     ],
     ["no", "record_incomplete", "record_incomplete", "record_incomplete"],
   );
-  const { absence } = of(1).takes as Extract<rq.Takes, { kind: "vote" }>;
   assert.equal(
-    reads(vote({ absence: { ...absence, yearly: false } }), { looks: [{ ...whole, listed: [named("2026")] }] }),
+    reads(vote({ absence: { ...absence_, yearly: false } }), { looks: [{ ...whole, listed: [named("2026")] }] }),
     "record_incomplete",
   );
   // An act whose day is not sure is looked for to its last.
@@ -607,6 +649,18 @@ test("what the keeper of the record wrote, and what outranks what", () => {
     reads(vote(), { keeper: [none, { ...letter("We are looking.", "2026-04-02"), laid: "k2" }] }),
     "says_nothing",
   );
+  // What the record holds may say otherwise than its keeper, or than a passage that shows the thing on another day.
+  const approving = look({ items: { "2026-02-24": "24-118: approved" } });
+  const part = { ...look(), held: look().held.map((h) => ({ ...h, through: "part" as const })) };
+  const lateOnce = { laid: [minutes("late", "10 March 2026: approved", "2026-03-10")] };
+  for (const [looked, why] of [
+    [approving, "named_unread"],
+    [part, "record_incomplete"],
+    [look({ without: ["2026-02-24"] }), "no"],
+  ] as const) {
+    assert.equal(reads(vote(), { keeper: [none], looks: [looked] }), why);
+    assert.equal(reads(vote({ once: true }), { ...lateOnce, looks: [looked] }), why);
+  }
   const minutesKind = of(1).settledBy[0] as rq.SettlingInTurn;
   const order = (...kinds: rq.SettlingInTurn[]) => vote({}, { settledBy: kinds });
   const [before, later] = [kind("resolution", "the resolution"), kind("report", "the report", { alone: true })];
@@ -740,6 +794,10 @@ test("what can't be read is never told as what isn't there", () => {
     daysIn("Meetings: 2 March, 16 March 2026", place).map((d) => d.day),
     [null, "2026-03-16"],
   );
+  // A day that lacks its year or its date may be one of that month alone.
+  const may = (day: string) => ["10 March", "March 2026", "10"].filter((one) => mayBeDay(one, day, place));
+  assert.deepEqual(may("2026-03-10"), ["10 March", "March 2026", "10"]);
+  assert.deepEqual(may("2026-02-10"), ["10"]);
   // One that takes its month from the next is a day that can't be told, and a room's or an item's number is none.
   for (const words of ["3, 10 and 24", "3-24", "The 3rd and the 24th of", "Meetings: 3, 24"])
     assert.deepEqual(

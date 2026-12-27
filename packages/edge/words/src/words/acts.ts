@@ -747,6 +747,22 @@ export const ACTS = {
     "Say whether this was put right",
     "Your statement and what shows it are added to those before it. None is changed.",
   ],
+  lay: [
+    "Bring this to the question",
+    "You say only that it is about this act and what kind of document it is. What it says is read from its own words.",
+  ],
+  leave_out: [
+    "Leave this out of the question",
+    "It counts no more here. It stays readable, with your reason, and a published case shows that it was left out.",
+  ],
+  say_of_sums: [
+    "Say what this other sum of money is",
+    "The document names other sums than the one brought to the question. What you say of them is shown as your own word, in a published case too.",
+  ],
+  ask_for_missing: [
+    "Ask about what is missing",
+    "It opens a question in the project, or ties one that is open to this. What it finds is brought here like anything else.",
+  ],
   link_cure: [
     "Record what cured this breach",
     "It links the breach to a later act that kept the rule. It says nothing of the harm done.",
@@ -1364,6 +1380,18 @@ export const ACTS = {
     "Point out these sentences",
     "They wait for a member, who decides what becomes of each. Nothing in the letter changes.",
   ],
+  assemble_packet: [
+    "Prepare this packet",
+    "It is kept for a lawyer to review, and leaves only when somebody takes a copy of it out. Every earlier version stays as it was.",
+  ],
+  ask_for_theories: [
+    "Ask for theories a lawyer might weigh",
+    "A member, or the assistant in a run you start, suggests them. None goes into a packet until a member puts it there.",
+  ],
+  propose_theory: [
+    "Suggest this theory",
+    "It waits for a member, who decides whether it goes into a packet. It is for a lawyer to weigh, and no claim.",
+  ],
 } satisfies Readonly<Record<string, ActPair>>;
 
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
@@ -1752,5 +1780,10 @@ export const WARNED_ACTS = {
   expunge_from_filings: [
     "Remove these words for good",
     "They are destroyed, with every approved file that holds them. That a letter was written, approved or sent, by whom and when, stays. A document that was sent is removed by itself. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+  ],
+  set_theory_aside: ["Set this theory aside", "It is kept, and never goes into a packet. This can never be undone."],
+  expunge_from_packets: [
+    "Remove these words for good",
+    "All that a member wrote in a version you chose is destroyed: why it was made, the lawyer's name, statements, theories and the briefing, with what was proposed where a theory was taken from a proposal. Of a proposed theory you chose, all it says is destroyed, with why it was set aside; an open one can't go into a packet any more. That there was a packet or a proposal, by whom and when, stays. A copy already taken out is out of reach. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
 } satisfies Readonly<Record<string, ActPair>>;
