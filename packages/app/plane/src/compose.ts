@@ -498,7 +498,7 @@ import {
   startRegisterImports,
 } from "@civicsmith/slice-register-imports";
 import { REGISTER_LIST_PACKAGE, REGISTERS_BUNDLES, startRegisterList } from "@civicsmith/slice-register-list";
-import { REGISTERS_PACKAGE, registersResting, rowPlaces, startRegisters } from "@civicsmith/slice-registers";
+import { filesRead, REGISTERS_PACKAGE, registersResting, rowPlaces, startRegisters } from "@civicsmith/slice-registers";
 import { RENDITIONS_PACKAGE, startRenditions } from "@civicsmith/slice-renditions";
 import {
   RESTORE_ITEMS,
@@ -2537,7 +2537,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerCited(contents, citedReader(reading)));
   const rowsAt = rowPlaces(registers);
   kept(registerRowPlaces(contents, rowsAt));
-  kept(registerRegisterFiles(text, rowsAt.holds));
+  kept(registerRegisterFiles(text, rowsAt.holds, filesRead(registers)));
   registerKeptTexts(text, () => keptTexts(norms));
   registerKeptReader(entities, (ctx) => keptFrom(text, ctx));
   kept(registerInterestSource(readings, interestSource(bringingIn)));

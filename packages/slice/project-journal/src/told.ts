@@ -137,7 +137,7 @@ export const projectsTimeline: typeof C.projectsTimeline = (journal) => {
     const about = aboutOf(state, ctx, new Set<string>(over));
     const zone = state.zone();
     const items: TimelineItem[] = [];
-    const add = (id: string, kind: string, day: string, concerns: readonly Id<string>[]) => {
+    const add = (id: string, kind: C.ProjectsLaneKind, day: string, concerns: readonly Id<string>[]) => {
       if ((from !== null && day < from) || (to !== null && day > to)) return;
       const when = { value: day, precision: "day", zone } as const;
       const things = [...new Set(concerns)];

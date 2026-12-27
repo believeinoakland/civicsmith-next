@@ -3742,6 +3742,12 @@ export const OWNERS_REFUSALS = {
     ],
     level_unknown: ["That is not a level at which laws are made.", "Choose one of those offered."],
   },
+  projects: {
+    person_unacknowledged: [
+      "What this writes names a person who holds no public role.",
+      "Say that you mean to name them, or leave them out.",
+    ],
+  },
   "project-journal": {
     person_unacknowledged: [
       "These words name a person who holds no public role.",
@@ -3959,6 +3965,10 @@ export const OWNERS_REFUSALS = {
     nothing_to_reopen: ["This question is already open.", "There is nothing more to do."],
   },
   aspirations: {
+    person_unacknowledged: [
+      "What this writes names a person who holds no public role.",
+      "Say that you mean to name them, or leave them out.",
+    ],
     nothing_there: [
       "Some of these words are not held any more, or are not something you can see.",
       "Reload the page to see what is still there.",
@@ -4122,6 +4132,7 @@ export const OWNERS_REFUSALS = {
   action: OwnRefusals<typeof Action>;
   "action-dates": OwnRefusals<typeof ActionDates>;
   "project-journal": OwnRefusals<typeof ProjectJournal>;
+  projects: OwnRefusals<typeof Projects>;
   analysis: OwnRefusals<typeof Analysis>;
   authority: OwnRefusals<typeof Authority>;
   calendar: OwnRefusals<typeof Calendar>;

@@ -2,6 +2,7 @@
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Question } from "@civicsmith/slice-inquiry";
+import type { StrengthShown } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { eyesOf } from "./gate.ts";
 import { lookAgainAt } from "./look-again.ts";
@@ -10,7 +11,7 @@ import { Reader } from "./reader.ts";
 import { entryShown, listed, listedWith } from "./shown.ts";
 import type { Stance } from "./stance-table.ts";
 import { State } from "./state.ts";
-import { readingUnder } from "./strength.ts";
+import { axesUnder, readingUnder } from "./strength.ts";
 import { accept, refuse } from "./values.ts";
 
 type Of = { readonly n: number; readonly stance: Stance; readonly question: Question };
@@ -120,6 +121,7 @@ export async function readStanceRun(
     {
       readonly stance: C.StanceListed;
       readonly reading: C.ProjectReading;
+      readonly axes: StrengthShown["axes"] | null;
       readonly lookAgain: C.LookAgain;
       readonly record: C.ProjectsPage<C.StanceEntry>;
     },
@@ -128,7 +130,7 @@ export async function readStanceRun(
 > {
   const opened = stanceOpened(state, ctx, args.project, args.question);
   if (!opened.ok) return opened;
-  const { reader, stance } = opened.value;
+  const { reader, stance, question } = opened.value;
   const { project } = reader.eyes;
   const place = placeRead(state, project, args.after);
   if (!place.ok) return place;
@@ -144,6 +146,7 @@ export async function readStanceRun(
   const { items, next } = pageAfter(state, project, entries.toReversed(), "falling", args);
   return accept({
     ...(await stanceWhole(opened.value)),
+    axes: await axesUnder(reader, question.id, stance),
     record: {
       items: items.map(({ entry }) => entry),
       next,

@@ -344,6 +344,20 @@ export const Cases = casesObject({
       assert.deepEqual([placed.byHandle, placed.note], ["bo", "after all"]);
       const read = value(await act(w, readTheme, { theme: theme.id, limit: 10 }));
       assert.deepEqual([read.members.length, read.hunches.length], [1, 0]);
+      // canon:s58h2s — Themes
+      const { placements, truncated } = read.takenOut;
+      assert.deepEqual(
+        placements
+          .map(({ placement: { standing, byHandle, target: at }, ...one }) => [
+            ...[standing, byHandle, at, one.ended, one.endedByHandle, one.reason],
+          ])
+          .sort((one, other) => String(one[0]).localeCompare(String(other[0]))),
+        [
+          ["hunch", w.ctx.assistant.caller, hunch, "rejected", "bo", "not water"],
+          ["member", "ann", target, "withdrawn", "ann", "fails the test"],
+        ],
+      );
+      assert.equal(truncated, false);
     },
 
   "themes are listed newest first, narrowed by words in the name or the test, page by page": async (state) => {
@@ -382,6 +396,19 @@ export const Cases = casesObject({
     assert.deepEqual([bo.members.length, bo.truncated], [3, false]);
     const ann = value(await act(w, readTheme, { theme: theme.id, limit: 3 }));
     assert.deepEqual([ann.members.length, ann.truncated], [3, true]);
+    for (const target of [onPage(seen, 0), onPage(seen, 1), onPage(hidden)])
+      value(await act(w, withdrawFromTheme, { theme: theme.id, target, reason: "fails the test" }));
+    const out = async (ctx: typeof w.ctx.ann, limit: number) => {
+      const { truncated, takenOut } = value(await act(w, readTheme, { theme: theme.id, limit }, ctx));
+      return [takenOut.placements.length, takenOut.truncated, truncated];
+    };
+    assert.deepEqual(
+      [await out(w.ctx.bo, 2), await out(w.ctx.ann, 2)],
+      [
+        [2, false, false],
+        [2, true, false],
+      ],
+    );
     refusedWith(await act(w, readTheme, { theme: "THEME-2026-9999", limit: 3 }), "theme_unknown");
     refusedWith(await act(w, readTheme, { theme: theme.id, limit: 0 }), "arguments_malformed");
   },
