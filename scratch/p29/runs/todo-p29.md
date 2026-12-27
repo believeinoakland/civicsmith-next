@@ -8,3 +8,6 @@
 - 13:20 ARCH: Port B repairs slice/action-dates and slice/filings (n9j6hn2zq, nj55g00nr) in its own PR after 1096. Told Arch 8c is open: it takes that repair in before it lands; 9b begins after it is on main.
 - 13:21 7b READ BLIND, no fault in code; its mend 99137090a read by me. Waits for 1088.
 - 13:21 STARTED: br-6b2, PAPER only (6b-2 brought up to date and divided into parts), on claude/br-3b3's head.
+- 13:28 br-10a (10a) WRITTEN (0077930ad, unread); blind reader STARTED; its canon entry asked of Arch. Departs from the paper: 'Undetermined' keeps the kit's mark.
+- 13:29 1088 MERGED. 7b = 1099, all read; merge26.sh runs with its notices.
+- 13:30 br-6b2 PAPER WRITTEN (§14 of case-held-answers.md): parts A, B (at once), C1 (A+B), D (B+3b-4), C2 (C1), E lands all. STARTED: A on claude/br-6b2. NEXT places: blind reader of §14,1 and 2 (before C1 and D), B on claude/br-6b2-b. br-6b2's notices: §14,4.
