@@ -67,3 +67,7 @@
 - 09:34 1061 = the handoff, read by me, merges. br-7a0 is built and pushed (75bf55be5), its worker not ended. br-6a's blind reader STARTED, who opens its PR.
 - 09:36 1061 MERGED: the handoff is on main.
 - 09:41 br-7a0 WRITTEN (980fbee60; fa38cf08b, 5fa756351, 75bf55be5 unread; closes n38v5nvnb): its blind reader at the next place; lands after 6a (both change case-checks, ui/case).
+- 09:44 1056 HELD: ruleOf twice in one world makes 'in force' undetermined; its reader mends it on claude/br-3b2, then it merges.
+- 09:54 1056 mended (cc395118f read by me), merge26.sh runs. br-7a1a WRITTEN with 7a-1b (27728abbc): blind reader STARTED, opens its PR; closes nj1f83zzg; meets 1060 (norm-answers' fixtures). br-7a0's reader next.
+- 09:58 1064 = br-6a; 6bd41b6db, 15834b099 being read by br-7a0's blind reader (STARTED), then merge26.sh 1064 nagny0pt8; then br-7a0 takes main and opens its PR.
+- 09:59 1064 READ, no fault; merges after 1056, closes nagny0pt8.
