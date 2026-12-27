@@ -5,7 +5,6 @@
 // Rule: slots. Each document of a thing laid has its place in it: `of` for a passage and the keeper's writing;
 // `listed:<n>` and `held:<n>` for a look, and `term:<key>` for the piece that gives a term. The parts of a slot are
 // `shows`, `day`, `inFavor`, `against`, `present`, `dated` and `mark:<n>`, and of a term `term`.
-import { localDay } from "@civicsmith/found-civil-time";
 import { type Passage, passageWithin } from "@civicsmith/found-passages";
 import {
   type DocumentLaid,
@@ -27,7 +26,7 @@ import { type Asks, placesIn, searchedIn, wordsIn } from "./found.ts";
 import type { ListHeld } from "./list.ts";
 import { idOf, type State } from "./state.ts";
 import { LAID_DOCUMENT, LAID_PIECE } from "./tables.ts";
-import { orNullText } from "./values.ts";
+import { dayOfInstant, orNullText } from "./values.ts";
 
 type Read = WordsRead<Id<string>>;
 /** A document in a slot, and the pieces given with it, by part. */
@@ -136,8 +135,7 @@ function oneDay({ place }: ListHeld, words: string | undefined): string | null {
 /** The day on which a copy was had, in the zone of the list's place. */
 function hadOn(state: State, { zone }: ListHeld, document: string): string | null {
   const [facts = null] = documentFacts(state.given.capturing, [idOf(document)]);
-  const day = facts === null ? null : localDay(facts.entered, zone);
-  return typeof day === "string" ? day : null;
+  return facts === null ? null : dayOfInstant(facts.entered, zone);
 }
 type System = {
   readonly hosts?: readonly string[];

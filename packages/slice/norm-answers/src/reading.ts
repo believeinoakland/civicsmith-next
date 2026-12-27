@@ -1,6 +1,5 @@
 // An act and a norm as a call reads them: what the evidence shows, worked out for the project, less whatever would tell the
 // call of a document that it may not see.
-import { localDay } from "@civicsmith/found-civil-time";
 import { type AnswerGiven, readLaid, sayings } from "@civicsmith/found-rule-questions";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
@@ -16,7 +15,7 @@ import type { LaidRow, LeftOutRow, Rows } from "./standing.ts";
 import { idOf, type State } from "./state.ts";
 import { ACT, ASKED, HAD, LEFT_OUT_PIECE, WORDS } from "./tables.ts";
 import { normTold } from "./then.ts";
-import { accept, orNullText, readAs } from "./values.ts";
+import { accept, dayOfInstant, orNullText, readAs } from "./values.ts";
 
 // ---- acts and words ----
 
@@ -123,7 +122,6 @@ function questionShown(state: State, eyes: Eyes, working: WorkedOut, key: string
   const isOut = new Set(outRows.map(({ laid }) => laid));
   const read = working.worked?.reads.find((one) => one.question === key) ?? null;
   const last = removedRows.filter(({ document }) => told.has(document) && isGone(state, document)).at(-1)?.at;
-  const day = last === undefined ? null : localDay(last, working.list.zone);
   const shown: C.QuestionShown = {
     question: key,
     asks,
@@ -154,7 +152,7 @@ function questionShown(state: State, eyes: Eyes, working: WorkedOut, key: string
         };
       }),
     unread: (part?.unread ?? []).filter((one) => told.has(one)).map(idOf),
-    removed: typeof day === "string" ? day : null,
+    removed: last === undefined ? null : dayOfInstant(last, working.list.zone),
     withheld: !tellsAll(told, all),
   };
   return { shown, withheld: shown.withheld };

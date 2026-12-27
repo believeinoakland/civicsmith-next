@@ -1,4 +1,5 @@
 // Makers of the shared result shapes, and readers of values from outside. Pure.
+import { localDay } from "@civicsmith/found-civil-time";
 import { type Accepted, canonicalJson, type JsonValue, type Outcome, type Refused } from "@civicsmith/kernel-grammar";
 import type { OffendingItems, RefusalFact } from "@civicsmith/kernel-ops";
 
@@ -101,6 +102,13 @@ export const lays: Check = either(
 
 export const limitOf = (value: number, most: number): number =>
   Number.isSafeInteger(value) && value >= 1 ? Math.min(value, most) : 1;
+
+/** The day of an instant in a zone, `null` where the zone gives none. A fraction of a second, which a stamp has and a civil
+ *  date doesn't take, is dropped. */
+export function dayOfInstant(instant: string, zone: string): string | null {
+  const day = localDay(`${instant.slice(0, 19)}Z`, zone);
+  return typeof day === "string" ? day : null;
+}
 
 // ---- values kept in a column ----
 

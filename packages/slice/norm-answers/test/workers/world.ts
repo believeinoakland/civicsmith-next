@@ -57,8 +57,12 @@ export const answersOf = starter("slice-norm-answers", (w) => {
   );
 });
 
+/** The package's own store, for what a package above asks within its transaction. */
+export const storeOf = starter("the store of slice-norm-answers", (w) => w.holds(NORM_ANSWERS_PACKAGE).store);
+
 export function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}) {
   const w = begin(state, env, given);
   answersOf(w);
+  storeOf(w);
   return w;
 }
