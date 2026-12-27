@@ -227,6 +227,21 @@ export function keepSending(
   const { text: outgoing, version, entry, document } = of;
   add(tx, SENDING, { outgoing, version, act: act.act, entry, document });
 }
+/** Keeps the fingerprint of a version that was sent plain again, once a partner gave it: words of it had gone before its
+ *  sending was recorded, and what tells a letter that the team sent may stay as it is. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export function knowAgain(
+  state: State,
+  tx: Transaction,
+  of: { readonly text: C.TextId; readonly version: number },
+  fingerprint: string,
+): void {
+  runIn(
+    tx,
+    sql`UPDATE ${APPROVAL} SET fingerprint = ${fingerprint} WHERE outgoing = ${of.text} AND version = ${of.version}`,
+  );
+  state.moved();
+}
 /** Keeps a partner's signature. */
 export function keepSignature(
   state: State,

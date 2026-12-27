@@ -116,13 +116,24 @@ export async function opened(
   w: World,
   office: string,
   says: Partial<ActionSays> = {},
-  { project = TIPS as Id<string> | null, who = "ann" as Who, kind = "records_request" } = {},
+  {
+    project = TIPS as Id<string> | null,
+    who = "ann" as Who,
+    kind = "records_request",
+    follows = null as ActionId | null,
+  } = {},
 ): Promise<ActionId> {
   const ctx = await w.as(who);
   const made = acting(w, ctx, (tx) => ({
     ok: true as const,
     value: openAction(keepingOf(w).writing, tx, ctx, {
-      ...{ project, kind: kind as never, follows: null, step: null, from: null },
+      ...{
+        project,
+        kind: kind as never,
+        follows: follows === null ? null : { action: follows, entry: null },
+        step: null,
+        from: null,
+      },
       says: {
         ...{ name: words("The lease of the pier"), to: { is: "office", office: id(office) as never } },
         ...{ asks: null, copied: [], partners: [], contact: null, press: null, confidential: false, stake: null },

@@ -14,7 +14,7 @@ import { findingsUnder } from "./rests.ts";
 import type { Eyes } from "./sight.ts";
 import type { State } from "./state.ts";
 import { asJson } from "./values.ts";
-import { goesToVenue } from "./venue.ts";
+import { standardOf, venueSeen } from "./venue.ts";
 
 /** A text's version, by which all that is made of it is asked for. */
 export type VersionOf = { readonly text: TextHeld; readonly version: VersionHeld };
@@ -52,7 +52,7 @@ function answerBy(eyes: Eyes, of: VersionOf): readonly C.FaceLine[] {
 // canon:a99j6g — A tier 2 filing carries its advisory note recommending legal review before filing
 function advice(eyes: Eyes, action: ActionHeld): readonly C.FaceLine[] {
   const { state } = eyes;
-  if (action.tier.governs !== "file_with_caution" || !goesToVenue(state, action.action)) return [];
+  if (action.tier.governs !== "file_with_caution" || !venueSeen(eyes)) return [];
   return [{ line: "advice", says: kindIn(state.given.profiles().view, action.kind)?.advisory ?? null }];
 }
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
@@ -72,7 +72,7 @@ export function printedWith(eyes: Eyes, of: VersionOf) {
   if (action === null) throw new TypeError("filings: a text is printed for an action");
   const { press } = action;
   const cites: readonly CiteHeld[] = citesUnder(eyes, of).map(({ on }) => on);
-  const { exhibits, standard } = exhibitsSeen(eyes, action.kind, piecesUnder(eyes, cites));
+  const { exhibits, standard } = exhibitsSeen(eyes, standardOf(eyes), piecesUnder(eyes, cites));
   const contestable = exhibits.filter((one) => one.atVenue === "contestable").map(({ piece }) => piece);
   const lines: readonly C.FaceLine[] = [
     ...stake(eyes, action),

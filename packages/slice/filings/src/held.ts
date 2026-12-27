@@ -38,7 +38,7 @@ import {
   TEMPLATE_VERSION,
   WORDS,
 } from "./tables.ts";
-import { filled, jsonOf, jsonOrNull, type Print, partsFilled, textOf } from "./values.ts";
+import { filled, jsonOf, jsonOrNull, keyedFingerprint, type Print, partsFilled, textOf } from "./values.ts";
 
 // ---- acts and their words ----
 
@@ -373,6 +373,8 @@ export type ApprovalHeld = {
   readonly at: Instant;
   /** `null`, as the stamp's digest is, once words it is of went before the version was sent. */
   readonly fingerprint: Sha256Hex | null;
+  /** The same as it is kept: then under a secret (`isFingerprint`). */
+  readonly kept: string | null;
   readonly print: Print;
   readonly stamp: Omit<C.Approval["stamp"], "matterStake">;
   /** When the project's stake in the stamp was declared, `null` where it declares none; its words are a slot. */
@@ -381,6 +383,15 @@ export type ApprovalHeld = {
   readonly takenBack: C.FilingsActId | null;
   readonly state: ApprovalState;
 };
+const plainOf = (kept: unknown): Sha256Hex | null =>
+  textOf(kept)?.includes(".") === false ? (textOf(kept) as Sha256Hex) : null;
+/** Whether a fingerprint is the one that is kept, plain or under a secret; `false` too where that secret isn't here. */
+export function isFingerprint(state: State, kept: string | null, fingerprint: string): boolean {
+  const [key = "", keyed] = (kept ?? "").split(".");
+  if (keyed === undefined) return kept === fingerprint;
+  const secret = secretOf(state, { key });
+  return secret !== null && keyedFingerprint(fingerprint, key, secret) === kept;
+}
 /** The approvals of a text, of every version, the first given first. */
 export function approvalsHeld(state: State, text: string): readonly ApprovalHeld[] {
   const rows = state.rows(
@@ -389,7 +400,11 @@ export function approvalsHeld(state: State, text: string): readonly ApprovalHeld
   const read = rows.map((row) => ({
     ...{ approval: row.act as unknown as C.FilingsActId, version: Number(row.version) },
     ...{ by: row.by_actor as unknown as Actor, at: row.at as unknown as Instant },
-    ...{ fingerprint: textOf(row.fingerprint) as Sha256Hex | null, stamp: jsonOf<ApprovalHeld["stamp"]>(row.stamp) },
+    ...{
+      fingerprint: plainOf(row.fingerprint),
+      kept: textOf(row.fingerprint),
+      stamp: jsonOf<ApprovalHeld["stamp"]>(row.stamp),
+    },
     ...{ print: jsonOf<Print>(row.print), stakeSince: textOf(row.stake_since) as Instant | null },
     ...{ basis: String(row.basis), takenBack: textOf(row.taken_back) as C.FilingsActId | null },
   }));
@@ -472,7 +487,9 @@ export type SignatureHeld = {
   readonly text: C.TextId;
   readonly act: C.FilingsActId;
   readonly of: EntityId;
+  /** As an approval's is, and as it is kept. */
   readonly fingerprint: Sha256Hex | null;
+  readonly kept: string | null;
   /** `null` for one held by a member's account, a slot of its act. */
   readonly document: InformationId | null;
   readonly by: Actor;
@@ -490,7 +507,8 @@ export const signaturesHeld = (state: State, text: string): readonly SignatureHe
             act: row.act,
             text: row.outgoing,
             of: row.signed_by,
-            fingerprint: textOf(row.fingerprint),
+            fingerprint: plainOf(row.fingerprint),
+            kept: textOf(row.fingerprint),
             document: textOf(row.document),
           },
           ...{ by: row.by_actor, at: row.at },

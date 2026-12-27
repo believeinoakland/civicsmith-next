@@ -74,7 +74,7 @@ import {
   SIGNATURE,
   WORDS,
 } from "./tables.ts";
-import { accept, jsonOf, keyedPrint, limitOf, must, refuse, sentenceKey, wordsOf } from "./values.ts";
+import { accept, jsonOf, keyedFingerprint, keyedPrint, limitOf, must, refuse, sentenceKey, wordsOf } from "./values.ts";
 
 // ---- one removal ----
 
@@ -270,8 +270,8 @@ function forgetSentences(state: State, tx: Transaction, of: VersionHeld, why: Om
 }
 /** Takes out every plain digest of what went from a text, but of the version that was sent, whose fingerprint proves
  *  which letter that was: of a version whose words went, the fingerprint of its approvals and of the partners'
- *  signatures to it, and by what its words are told in a copy, which a digest under a secret then does, since a sending
- *  may still be recorded; and of any approved file that went, whole or in part, the stamp's digest of it. */
+ *  signatures to it, and by what its words are told in a copy, each of which a digest under a secret takes the place of,
+ *  since a sending may still be recorded; and of any approved file that went, whole or in part, the stamp's digest of it. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 function forgetDigests(state: State, tx: Transaction, text: Id<string>, why: Omit<Why, "reason">): void {
   const sent = versionSent(state, text);
@@ -280,7 +280,7 @@ function forgetDigests(state: State, tx: Transaction, text: Id<string>, why: Omi
       one.version === sent || standsWhole(state, one, fillsKept(state, one)) ? [] : [one.version],
     ),
   );
-  for (const { approval, version, print, stamp } of approvalsHeld(state, text)) {
+  for (const { approval, version, print, stamp, fingerprint, kept } of approvalsHeld(state, text)) {
     if (version === sent) continue;
     const file = said(state, approval, "file")?.words ?? null;
     if (stamp.sha256 !== null && (file === null || !("words" in jsonOf<FileRest>(file))))
@@ -289,14 +289,17 @@ function forgetDigests(state: State, tx: Transaction, text: Id<string>, why: Omi
         sql`UPDATE ${APPROVAL} SET stamp = ${JSON.stringify({ ...stamp, sha256: null })} WHERE act = ${approval}`,
       );
     if (!gone.has(version)) continue;
-    const kept = JSON.stringify(print.key === undefined ? keyedPrint(print, ...markKey(state, tx)) : print);
-    runIn(tx, sql`UPDATE ${APPROVAL} SET fingerprint = NULL, print = ${kept} WHERE act = ${approval}`);
+    const key = markKey(state, tx);
+    const known = JSON.stringify(print.key === undefined ? keyedPrint(print, ...key) : print);
+    const under = fingerprint === null ? kept : keyedFingerprint(fingerprint, ...key);
+    runIn(tx, sql`UPDATE ${APPROVAL} SET fingerprint = ${under}, print = ${known} WHERE act = ${approval}`);
   }
   const left = new Set(approvalsHeld(state, text).map((one) => one.fingerprint));
   for (const { act, of, fingerprint, document } of signaturesHeld(state, text)) {
     if (fingerprint === null || left.has(fingerprint)) continue;
+    const under = keyedFingerprint(fingerprint, ...markKey(state, tx));
     take(tx, SIGNATURE, { act, outgoing: text }, why);
-    add(tx, SIGNATURE, { act, outgoing: text, signed_by: of, fingerprint: null, document });
+    add(tx, SIGNATURE, { act, outgoing: text, signed_by: of, fingerprint: under, document });
   }
 }
 /** Where the entry of a sending was taken back after words of its version went, nothing was sent, so the digests that
@@ -304,7 +307,7 @@ function forgetDigests(state: State, tx: Transaction, text: Id<string>, why: Omi
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export async function forgetUnsent(state: State, ctx: CallContext): Promise<void> {
   const removed = state.rows(
-    sql`SELECT r.removed_from, r.ground, r.by_actor FROM ${REMOVAL} r WHERE EXISTS (SELECT 1 FROM ${APPROVAL} p WHERE p.outgoing = r.removed_from AND p.fingerprint IS NOT NULL) ORDER BY r.write_order`,
+    sql`SELECT r.removed_from, r.ground, r.by_actor FROM ${REMOVAL} r WHERE EXISTS (SELECT 1 FROM ${APPROVAL} p WHERE p.outgoing = r.removed_from AND p.fingerprint NOT LIKE '%.%') ORDER BY r.write_order`,
   );
   const last = new Map(removed.map((row) => [String(row.removed_from) as Id<string>, row] as const));
   const isLeft = (text: Id<string>) => {

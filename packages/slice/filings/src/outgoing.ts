@@ -28,6 +28,7 @@ import {
   fileHeld,
   fillSlot,
   fillsHeld,
+  isFingerprint,
   partsLeft,
   passagesIn,
   type SignatureHeld,
@@ -51,7 +52,7 @@ import { Eyes, type TextSeen, textSeen } from "./sight.ts";
 import { digestsTold, fingerprintsTold, sentNow, versionSent } from "./standing.ts";
 import { orderAfter, positionAt, State } from "./state.ts";
 import { accept, asJson, blanksIn, holdsPrinted, jsonOf, limitOf, refuse, sentenceKey, wordsOf } from "./values.ts";
-import { goesToVenue } from "./venue.ts";
+import { venueSeen } from "./venue.ts";
 
 /** What a version rests on. */
 export const upon = (eyes: Eyes, of: VersionOf): RestsUpon => ({
@@ -81,7 +82,7 @@ export function listedAt(eyes: Eyes, { text, version }: VersionOf): C.TextListed
   const sent = sentNow(state, text.text);
   return {
     ...{ text: text.text, action: text.action, project: text.project, purpose: text.purpose },
-    is: action !== null && goesToVenue(state, action.action) ? "filing" : "communication",
+    is: venueSeen(eyes) ? "filing" : "communication",
     ...{ version: version.version, by: version.by, at: version.at },
     approvedBy: [...new Set<Actor>(standing.map((one) => one.by))],
     sent: sent === null ? null : { version: sent.version, entry: sent.entry },
@@ -265,7 +266,7 @@ export function signatoryShown(eyes: Eyes, one: SignatureHeld): C.Signatory {
   const { act, of, document, by, at } = one;
   const { state } = eyes;
   const fingerprint =
-    one.fingerprint !== null && fingerprintsTold(state, one.text).has(one.fingerprint) ? one.fingerprint : null;
+    [...fingerprintsTold(state, one.text)].find((told) => isFingerprint(state, one.kept, told)) ?? null;
   const account = document === null ? eyes.written(act, "account") : null;
   const held =
     account === null ? { document: document !== null && eyes.sees(document) ? document : null } : { account };

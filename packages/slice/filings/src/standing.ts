@@ -1,5 +1,6 @@
 // Whether a text is sent, whether it can still be revised (the contract's head, "how a text stands"), and what of a
 // version's digests may be told.
+import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import { entryOf } from "@civicsmith/slice-action";
 import { actionOver } from "./basis.ts";
 import {
@@ -32,7 +33,7 @@ export const versionSent = (state: State, text: string): number | null => sentNo
 export const digestsTold = (state: State, version: VersionHeld): boolean =>
   versionSent(state, version.text) === version.version || standsWhole(state, version, fillsHeld(state, version));
 /** The fingerprints of the versions of a text that were approved, which may be told. */
-export function fingerprintsTold(state: State, text: string): ReadonlySet<string> {
+export function fingerprintsTold(state: State, text: string): ReadonlySet<Sha256Hex> {
   const told = new Set(versionsHeld(state, text).flatMap((one) => (digestsTold(state, one) ? [one.version] : [])));
   return new Set(
     approvalsHeld(state, text).flatMap((one) =>

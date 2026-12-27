@@ -92,9 +92,15 @@
 // what was only known by the document, as a day, and a norm's citation. A search finds a passage in its document alone.
 //
 // It goes from the document that holds a letter as it was sent too (`removePassage` of `intake/withholding`), also where
-// its sending is recorded later, and is asked for again each day that a hold on that document, or a file out of reach, stops
-// it. Words out of another letter of the team's are of the document that letter had them from. Where it can't be told
-// which those are, the blank is `undetermined`. A passage read from a letter whose file gave way since goes here alike.
+// its sending is recorded later, and is asked for again each day that a hold on that document, or a file out of reach,
+// stops it. It goes wherever it stands there, also where a page's head or number breaks it, and all else that was read
+// of that document stays, words that a machine read being labeled. Its text is waited for a week at most. Where it can't
+// be read then, or is over a thousand pages or so, or only a machine read the letter in it and otherwise than it was, as
+// in a poor scan, the document has the letter's own words alone from then on, as they are left here.
+//
+// Words out of another letter of the team's are of the document that letter had them from. Where it can't be told which
+// those are, the blank is `undetermined`; one filled before that letter was recorded as sent then goes with whichever of
+// those documents is expunged first. A passage read from a letter whose file gave way since goes here alike.
 //
 // Rule: the label. A version carries the label that it needs competent review before filing where it is a starter one,
 // or where it or an earlier version of its template was made, at whatever remove, from a starter one, reviewed or not,
@@ -111,7 +117,7 @@
 // file. Expunged words read `null`, and never as none given. What went on stays: the versions, who approved and when,
 // the stamp, that it was sent, and the digests of the version that is sent, by which `compareCopy` tells it. Of any other
 // each digest of what went reads `null`, and what is kept in its place only this copy can read, by a secret that leaves
-// with a team's copy alone: so a sending recorded later is still compared. Another package's words stand in an approved file alone, whose stamp needs
+// with a team's copy alone: so once a sending is recorded a copy is still compared, and a partner's signature taken. Another package's words stand in an approved file alone, whose stamp needs
 // them, and a project's stake in that stamp; as they are expunged where they are held, they go here too.
 //
 // Rule: one spelling. Words are kept in Unicode's composed form with `\n` at line ends, and a fingerprint is of exactly
@@ -678,7 +684,7 @@ export type TextNotice =
   | { readonly notice: "written_elsewhere"; readonly profiles: readonly string[] };
 /** One exhibit a text or a packet rests on: the piece; its capture grade; whether another party's copy bears it out, as
  *  its document is co-attested (`gradeOf` of `intake/capture`); and how it stands to what the venue asks: accepted,
- *  short of it, or one the other side could contest; `undetermined` where the profile states nothing. No action is
+ *  short of it, or one the other side could contest; `undetermined` where no standard is shown. No action is
  *  refused for it. A text's are the pieces that the findings and determinations it cites, and those its action rests
  *  on, name themselves, each once, while its document is held; of another team's finding none, since what that rests on
  *  is theirs to show. */
@@ -689,7 +695,7 @@ export type Exhibit = {
   readonly borneOut: boolean | "undetermined";
   readonly atVenue: "accepted" | "short" | "contestable" | "undetermined";
 };
-/** The standard of evidence a kind's venue sets, in the profile's words, with the letters it accepts. */
+/** The standard of evidence that the venue of an action sets, in the profile's words, with the letters it accepts. */
 export type VenueStandard = { readonly says: string; readonly accepts: readonly GradeLetter[] };
 /** That a passage of a document was removed here, once the document was; and when, `null` where it is kept from
  *  everybody and not removed yet, as while a hold stops that. */
@@ -1035,7 +1041,8 @@ export type Signatory = {
   readonly at: Instant;
 };
 /** A text as it is listed: its id, action and project; whether it goes to a venue, as a filing does, or is any other
- *  communication, by whether an action of its kind to whom it speaks has one, known or not; what it is for; its latest version, by whom and when;
+ *  communication, by whether an action of its kind to whom it speaks has one, known or not, as far as the call sees what it follows;
+ *  what it is for; its latest version, by whom and when;
  *  who has an approval of that version standing; and, while it is sent (rule: how a text stands), which version went
  *  and the entry that records it, else `null`. */
 // canon:extqfz — Filing
@@ -1235,8 +1242,8 @@ export const compareCopy: Op<
 > = compareCopyImpl;
 /** The organization is no partner of the text's action. */
 export type NotAPartner = "not_a_partner";
-/** The fingerprint is that of no version a member here approved, or of one whose fingerprint is told no more: the two
- *  teams approved different words. */
+/** The fingerprint is that of no version a member here approved, or of one not sent of which words went, whose
+ *  fingerprint is told no more: the two teams approved different words. */
 export type FingerprintDiffers = "fingerprint_differs";
 /** Takes a text some member approved, a partner, the fingerprint of what the partner approved in its own copy and how
  *  that is held, and records its signature. It is that organization's own act, recorded here; no team approves for
@@ -1484,15 +1491,17 @@ export const textsResting: (filings: Filings) => RestingReader = textsRestingImp
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export const sentLetters: (filings: Filings) => SentLetterReader = sentLettersImpl;
 
-/** Takes the handle, the call's context, a kind of action or `null`, and pieces, and returns each as an exhibit beside
- *  the standard of that kind's venue, `null` where there is none; and whether any was left out because it is withheld
- *  from the call. A text and a packet show their exhibits by this alone. */
+/** Takes the handle, the call's context, an action or `null`, and pieces, and returns each as an exhibit beside the
+ *  standard of the venue that the action goes to, `null` where it goes to none, where the profile states none, or where it
+ *  can't be told that the venue whose standard is stated is the one; and whether any was left out because it is withheld
+ *  from the call, or the standard, as where an action it may not see tells the venue. A text and a packet show their
+ *  exhibits by this alone. */
 // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
 // canon:q23br9 — The venue sets the standard of evidence, and no action is refused for its evidence grade
 export const exhibitsFor: (
   filings: Filings,
   ctx: CallContext,
-  kind: ActionKind | null,
+  action: ActionId | null,
   pieces: readonly PieceNamed[],
 ) => {
   readonly exhibits: readonly Exhibit[];

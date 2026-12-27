@@ -54,6 +54,7 @@ function entryRead(eyes: Eyes, held: HeldEntry, standing: readonly Letter[]): Om
   const pressure = held.takenBack === null ? held.pressure : null;
   const by = heldAs(eyes, says.held);
   const document = says.is === "sent" && by !== null && "document" in by ? by.document : null;
+  const gone = document === null ? null : eyes.state.given.passagesRemoved(eyes.ctx, document);
   return {
     entry: held.entry,
     action: eyes.held.action,
@@ -103,7 +104,8 @@ function entryRead(eyes: Eyes, held: HeldEntry, standing: readonly Letter[]): Om
         : { by: held.takenBack.by, at: held.takenBack.at, why: wrote(held.takenBack.value.why) as C.Written },
     expunged: held.expunged,
     // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-    passageRemoved: document === null ? null : eyes.state.given.passagesRemoved(eyes.ctx, document),
+    // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+    passageRemoved: gone === null || held.takenBack === null ? gone : { ...gone, came: null },
     recordedBy: held.by,
     recordedAt: held.at,
   };

@@ -726,7 +726,7 @@ export type EntryIs = "sent" | "received" | "no_response";
  *  `withheld` says that something of it is kept from the call: a claim or what arose from it is then left out, and
  *  words or a thing read `null`. `passageRemoved` says, of a sending held by a document out of which a passage was taken
  *  for good, that being of another document since expunged, on which days one was, by UTC, and the digest of the file as
- *  it was sent, by which that is told again; else `null`, as where the call may not see the document, which keeps its
+ *  it was sent, by which that is told again, `null` once the entry was taken back, since nothing was sent; else `null`, as where the call may not see the document, which keeps its
  *  id. */
 // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
@@ -774,7 +774,7 @@ export type EntryShown = {
   readonly stands: boolean;
   readonly takenBack: { readonly by: Actor; readonly at: Instant; readonly why: Written } | null;
   readonly expunged: boolean;
-  readonly passageRemoved: { readonly came: Sha256Hex; readonly removedOn: readonly string[] } | null;
+  readonly passageRemoved: { readonly came: Sha256Hex | null; readonly removedOn: readonly string[] } | null;
   readonly withheld: boolean;
   readonly recordedBy: Actor;
   readonly recordedAt: Instant;

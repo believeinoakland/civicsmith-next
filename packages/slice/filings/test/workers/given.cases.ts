@@ -27,7 +27,7 @@ import { blanksGiven } from "../../src/blanks.ts";
 import type { RestsUpon } from "../../src/given.ts";
 import { Eyes } from "../../src/sight.ts";
 import { stateOf } from "./kept.ts";
-import { OWN, prepare } from "./saying.ts";
+import { OWN, prepare, readAs } from "./saying.ts";
 import { actionsOf, filingsOf, givenOf, opened, words, world, wrote } from "./world.ts";
 
 const ACCOUNT: TextPurpose = { for: "account", audience: "the_office" };
@@ -146,6 +146,42 @@ export const Cases = casesObject({
     const { venue, venue_how } = read(blanks);
     assert.deepEqual([venue, venue_how, refusedFor], ["(undetermined)", "(undetermined)", ["risk_unstated"]]);
   },
+  // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "no standard is shown but that of the venue a letter goes to, and nothing of a request the call can't see is told by either":
+    async (state, env) => {
+      const w = world(state, env, { jurisdiction: "oakland-alameda" });
+      const { created } = await w.done("ann", seedOffices, {});
+      const officeOf = (role: string) =>
+        created.find(({ rule }) => rule.entry.startsWith(`counterparties/${role}/`))?.office ??
+        assert.fail(`no ${role}`);
+      const standard = async (action: ActionId, who: Who = "ann") => {
+        const seen = exhibitsFor(filingsOf(w), await w.as(who), action, []);
+        return [seen.standard !== null, seen.withheld];
+      };
+      const court = await entity(w, "office", "Alameda County Superior Court");
+      const told: unknown[] = [];
+      for (const role of ["City Auditor", "State Controller"]) {
+        const request = await opened(w, officeOf(role), {}, { project: DUES, who: "cy" });
+        told.push(await standard(request, "cy"));
+        const petition = await opened(
+          w,
+          court,
+          {},
+          { kind: "records_petition", follows: request, project: null, who: "cy" },
+        );
+        const { text } = await prepare(w, petition, "Please order every lease sent.", { who: "cy" });
+        for (const who of ["cy", "bo"] as const) {
+          const { is, withheld } = await readAs(w, text, who);
+          told.push([is, withheld, await standard(petition, who)]);
+        }
+      }
+      const hidden = ["filing", true, [false, true]];
+      assert.deepEqual(told, [
+        ...[[true, false], ["filing", false, [true, false]], hidden],
+        ...[[false, false], ["communication", false, [false, false]], hidden],
+      ]);
+    },
 
   // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
   "nothing is filled that some reader of the text may not see, and who can't see it is told that something is withheld":
@@ -232,9 +268,10 @@ export const Cases = casesObject({
     const ctx = await w.as("ann");
     const cited = value(await cite(contentsOf(w), await w.as("bo"), id(observation), null));
     const account = { document: cited.document, address: cited.address } as never;
-    const against = (kind: string | null, pieces = [piece, piece, contested, account]) =>
-      exhibitsFor(filings, ctx, kind as never, pieces);
-    const court = against("commitment_claim");
+    const office = await entity(w, "office", "Harbour Master");
+    const against = (action: ActionId | null, pieces = [piece, piece, contested, account]) =>
+      exhibitsFor(filings, ctx, action, pieces);
+    const court = against(await opened(w, office, {}, { kind: "commitment_claim" }));
     assert.deepEqual(
       court.exhibits.map((one) => [one.grade?.letter ?? null, one.borneOut, one.atVenue]),
       [
@@ -244,7 +281,7 @@ export const Cases = casesObject({
       ],
     );
     assert.deepEqual(court.standard?.accepts, ["A", "B"]);
-    const unstated = against("records_request");
+    const unstated = against(await opened(w, office));
     assert.deepEqual(
       [unstated.standard, unstated.exhibits.map((one) => one.atVenue)],
       [null, ["undetermined", "undetermined", "undetermined"]],

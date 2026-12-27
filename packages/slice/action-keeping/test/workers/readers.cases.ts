@@ -123,6 +123,8 @@ export const Cases = casesObject({
     assert.deepEqual([rests([TIPS]), rests([DUES])], [[], [action]]);
 
     value(await wrote(w, action, { write: "take_back", entry: sent, why: words("It never went.") }));
+    // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+    assert.deepEqual(value(entryOf(held, ann, sent)).passageRemoved, { ...gone, came: null });
     assert.deepEqual(
       [ownActsReader(held)(things), from()],
       [

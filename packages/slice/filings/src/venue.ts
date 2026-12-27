@@ -9,7 +9,9 @@ import {
   kindNow,
   type VenueForOffice,
 } from "@civicsmith/slice-action";
+import { statesStandard } from "./profile.ts";
 import { actionWhole } from "./rests.ts";
+import type { Eyes } from "./sight.ts";
 import type { State } from "./state.ts";
 
 type Spoken = Pick<ActionHeld, "kind" | "to" | "follows">;
@@ -44,4 +46,33 @@ export function venueToldBy(state: State, action: ActionHeld): readonly ActionId
     next = held.ok && !isRequest ? held.value.follows : null;
   }
   return before;
+}
+/** Whether an action's venue is told by one that the call may not see. It is said so whatever that would tell, or the
+ *  difference would say something of whom the other speaks to. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+const isHidden = (state: State, ctx: CallContext, action: ActionHeld): boolean =>
+  venueToldBy(state, action).some((one) => !actionOf(state.given.actions, ctx, one).ok);
+/** Whether what goes out for the action of the eyes goes to a venue, as the call is told it: by what it sees itself, as
+ *  one that may, where that turns on an action it may not see. */
+export function venueSeen(eyes: Eyes): boolean {
+  const { state, ctx, action } = eyes;
+  if (action === null) return false;
+  if (!isHidden(state, ctx, actionWhole(state, action.action))) return goesToVenue(state, action.action);
+  eyes.withheld = true;
+  return venueOf(state, ctx, action) !== null;
+}
+/** The kind by whose venue exhibits are judged, for an action that speaks to that one: `null` for any other, since no
+ *  other venue's standard is stated, and where it can't be told whether it is the one. */
+// canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function standardOf(eyes: Eyes): string | null {
+  const { state, ctx, action } = eyes;
+  if (action === null || !statesStandard(state.given.profiles().view, action.kind)) return null;
+  const whole = actionWhole(state, action.action);
+  if (isHidden(state, ctx, whole)) {
+    eyes.withheld = true;
+    return null;
+  }
+  const venue = venueOf(state, state.given.whole(), whole) ?? null;
+  return venue === null || "untold" in venue ? null : action.kind;
 }

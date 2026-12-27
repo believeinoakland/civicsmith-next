@@ -116,9 +116,9 @@ export const FILL = table(
 );
 /** Each passage of documents in a blank of a version, in its order (`place`), by the document whose words it is, which is
  *  the one that another letter of the team's had them from where they came out of that: of several (`source`) for a
- *  value that a member changed, or for words that two documents have. `length` and `digest`, of its letters, digits and
- *  marks alone, tell it in the document of a letter that was sent, under a secret (`MARK_KEY`), once its words are gone
- *  here; they are 0 and empty for one of which only the document is known. */
+ *  value that a member changed, for words that two documents have, or where it can't be told which has them. `length` and `digest`, of its letters, digits and
+ *  marks alone, stretch by stretch, tell it in the document of a letter that was sent, under a secret (`MARK_KEY`), once
+ *  its words are gone here; they are 0 and empty for one that has none of those. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export const PASSAGE = table(
@@ -161,8 +161,8 @@ export const COVERED = table(
 /** An approval, named by its act: the stamp but for the project's stake, which is a slot, with the instant it was
  *  declared; by what the words approved are known in a copy once a passage of them is removed (`Print`); how all the
  *  text rests on stood; and the act that took it back. The approved file is a slot. Of a version that isn't sent, the
- *  fingerprint of its words and the stamp's digest of its file go with the words, and the print is then kept under a
- *  secret (`MARK_KEY`). */
+ *  stamp's digest of its file goes with the words, and the fingerprint of those and the print are then kept under a
+ *  secret (`MARK_KEY`), since it may be sent yet. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export const APPROVAL = table(
   "approval",
@@ -184,8 +184,8 @@ export const SENDING = table(
   ],
   { key: ["act"], bundleColumn: "outgoing" },
 );
-/** A partner's signature: held by a document, or by an account, which is a slot of its act. Its fingerprint goes with that
- *  of the approvals it signed. */
+/** A partner's signature: held by a document, or by an account, which is a slot of its act. Its fingerprint is
+ *  kept as that of the approvals it signed. */
 export const SIGNATURE = table(
   "signature",
   (t) => [
@@ -273,12 +273,13 @@ export const EXPUNGED = declareExpungedTables();
 // ---- what never leaves ----
 
 /** What is still to be taken out of the document of a letter that was sent, by the document whose words it is, and when
- *  that is next tried; `waited` once it was put off because the text of the letter was still to be read. A copy put back
- *  works it out anew (`followEmptied`). */
+ *  that is next tried; how often it was put off because the text of the letter was still to be read (`waited`); and
+ *  whether it was `asked` for with nothing kept yet of what came of that. A copy put back works it out anew
+ *  (`followCopy`). */
 export const LEAVING = table(
   "leaving",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, again_at TEXT NOT NULL, waited INTEGER NOT NULL, PRIMARY KEY (document, source))`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, source TEXT NOT NULL, again_at TEXT NOT NULL, waited INTEGER NOT NULL, asked INTEGER NOT NULL, PRIMARY KEY (document, source))`,
   ],
   { mode: "mutable", key: ["document", "source"], bundleColumn: "document", exportClass: "never" },
 );
@@ -298,8 +299,8 @@ export const PROPOSED = table(
   (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, outgoing TEXT NOT NULL, says TEXT NOT NULL)`],
   { mode: "mutable", key: ["proposal"], bundleColumn: "outgoing", exportClass: "never" },
 );
-/** The secret that `TextSeen` and a page's positions are made under, the last position of the feed, and that the letters
- *  emptied before were followed. */
+/** The secret that `TextSeen` and a page's positions are made under, the last position of the feed, and that
+ *  what was still to go from letters sent was worked out. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   ...{ mode: "mutable", key: ["name"], exportClass: "never" },
 });

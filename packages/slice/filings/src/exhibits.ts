@@ -14,6 +14,7 @@ import { accountOf, actionWhole, determinationWhole, restsOf, versionPublished }
 import { Eyes } from "./sight.ts";
 import { State } from "./state.ts";
 import { asJson } from "./values.ts";
+import { standardOf } from "./venue.ts";
 
 const pieceKey = ({ document, address }: PieceNamed): string => canonicalJson(asJson([document, address]));
 
@@ -45,7 +46,7 @@ function atVenue(asks: EvidenceStated | null, { grade, borneOut }: ReturnType<ty
 const asksOf = (view: View, kind: string | null): EvidenceStated | null =>
   kind === null ? null : (kindIn(view, kind)?.evidence ?? null);
 
-/** Each piece once, in the order given, as the eyes see it; one the call may not see is left out, and is withheld. */
+/** Each piece once, in the order given, as the eyes see it, beside what the venue of a kind asks (`standardOf`); one the call may not see is left out, and is withheld. */
 export function exhibitsSeen(eyes: Eyes, kind: string | null, pieces: readonly PieceNamed[]) {
   const asks = asksOf(eyes.state.given.profiles().view, kind);
   const once = new Map(pieces.map((piece) => [pieceKey(piece), piece] as const));
@@ -58,14 +59,15 @@ export function exhibitsSeen(eyes: Eyes, kind: string | null, pieces: readonly P
     asks === null ? null : { says: asks.standard, accepts: [...new Set(asks.accepts.map((one) => one.grade))] };
   return { exhibits, standard };
 }
-export const exhibitsFor: typeof C.exhibitsFor = (handle, ctx, kind, pieces) => {
+export const exhibitsFor: typeof C.exhibitsFor = (handle, ctx, action, pieces) => {
   const eyes = Eyes.onTemplates(State.of(handle), ctx);
-  const seen = exhibitsSeen(eyes, kind, pieces);
+  const spoken = action === null ? null : Eyes.on(eyes.state, ctx, action);
+  const seen = exhibitsSeen(eyes, spoken === null ? null : standardOf(spoken), pieces);
   // An id that nobody can say anything of is of something purged, or never named anything.
   const unknown = pieces.some(
     ({ document }) => eyes.went(document) === "untold" && !purgedBundle(eyes.state.given.record, document),
   );
-  return { ...seen, withheld: eyes.withheld || unknown };
+  return { ...seen, withheld: eyes.withheld || spoken?.withheld === true || unknown };
 };
 
 /** The pieces an account of one of the team's questions rests on. A hunch is no evidence, so what one names is none. */

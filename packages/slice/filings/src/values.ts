@@ -142,6 +142,10 @@ export type Print = { readonly digest: string; readonly length: number; readonly
 export const keyedPrint = ({ digest, length }: Print, key: string, secret: string): Print => ({
   ...{ digest: underSecret(digest, secret), length, key },
 });
+/** A fingerprint as it is kept once the words it is of went unsent: by the name of the secret it is under. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const keyedFingerprint = (fingerprint: string, key: string, secret: string): string =>
+  `${key}.${underSecret(fingerprint, secret)}`;
 const underSecret = (digest: string, secret: string): string => sha256(`${secret}\n${digest}`);
 export const printOf = (words: string): Print => {
   const all = bareOf(words);

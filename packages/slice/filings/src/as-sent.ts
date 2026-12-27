@@ -5,9 +5,11 @@
 // How a passage stands in the document of a letter sent:
 //   stands        its document is expunged                      -> leaving (`leave`)
 //   stands        the sending is recorded after that            -> leaving, in the same commit
-//   leaving       the act went through                          -> taken, for good, and named again with each later one
-//   leaving       a hold stops it, or no file can be reached    -> leaving, a day later
-//   leaving       the text of the letter is still to be read    -> leaving, a day later, once
+//   leaving       the act is about to be asked for              -> asked
+//   asked         the act went through                          -> taken, for good, and named again with each later one
+//   asked         a hold stops it, or no file can be reached    -> leaving, a day later
+//   asked         the run was stopped before either was kept    -> asked, and asked for by itself first: it may be gone
+//   leaving       the text of the letter is still to be read    -> leaving, a day later, for a week at most
 //   leaving       the document is held no more, or the sending
 //                 was taken back, so that nothing was sent      -> dropped; a sending recorded anew begins it again
 import { INFORMATION_ID, type InformationId } from "@civicsmith/intake-capture";
@@ -17,13 +19,12 @@ import { type Id, instantAt, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeExpunging } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { entryOf } from "@civicsmith/slice-action";
 import type * as C from "../contract.ts";
-import { type Bared, type Blank, bared, bareWords, cutOut, located, type Place, passageMark } from "./cutting.ts";
+import { type Bared, type Blank, bared, bareWords, cutOut, located, type Place } from "./cutting.ts";
 import { derive } from "./derive.ts";
 import {
-  documentsIn,
   fillsKept,
   type PassageHeld,
   passagesHeld,
@@ -36,7 +37,7 @@ import {
 } from "./held.ts";
 import type { Eyes } from "./sight.ts";
 import { add, keep, runIn, State } from "./state.ts";
-import { EMPTIED, LEAVING, PASSAGE, SENDING, TAKEN } from "./tables.ts";
+import { LEAVING, PASSAGE, SENDING, TAKEN } from "./tables.ts";
 import { accept, jsonOf, must, partsFilled } from "./values.ts";
 import { keepPassages, type PassageKept } from "./write.ts";
 
@@ -81,25 +82,54 @@ export const passageElsewhere = (eyes: Eyes, text: string): readonly Information
 
 // ---- the text of one ----
 
-const WHOLE = { kind: "document", ref: "document" } as const;
-/** The words of a document as they are its own, and the days its notes give; without the head that a copy has in the
- *  place of the file that was sent, which ends with that file's digest. `null` where they can't be told, and `waiting`
- *  where they are still to be read. */
+type Read = {
+  readonly text: Bared;
+  /** The days that the notes of a copy give. */
+  readonly days: readonly string[];
+  /** Whether a machine read any of it. */
+  readonly machine: boolean;
+};
+type Parts = readonly { readonly text: string; readonly machineRead: boolean }[];
+/** What was read of a document, its pages one after another where one answer can't carry it whole. */
+function partsRead(state: State, document: Id<string>): Parts | "waiting" | null {
+  const { texts, whole } = state.given;
+  const all = passageText(texts, whole(), document, { kind: "document", ref: "document" });
+  if (all.ok) return all.value.parts;
+  if (all.code === "text_waiting" || all.code === "document_not_in_use") return "waiting";
+  if (all.code !== "passage_over") return null;
+  const parts: Parts[number][] = [];
+  for (let page = 0; ; page += 1) {
+    const one = passageText(texts, whole(), document, { kind: "pdf-page", ref: `page ${page + 1}`, page });
+    if (one.ok) parts.push(...one.value.parts);
+    else return one.code === "place_outside" && page > 0 ? parts : null;
+  }
+}
+/** The words of a document, those a machine read in it labeled in their place, or left out where only its `own` are
+ *  asked for; without the head that a copy has in the place of the file that was sent, which ends with that file's
+ *  digest. `null` where they can't be told, and `waiting` where they are still to be read. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 function textOfDocument(
   state: State,
   document: Id<string>,
-): { readonly text: Bared; readonly days: readonly string[] } | "waiting" | null {
-  const { texts, whole, withholding } = state.given;
-  const read = passageText(texts, whole(), document, WHOLE);
-  if (!read.ok) return read.code === "text_waiting" || read.code === "document_not_in_use" ? "waiting" : null;
-  const words = read.value.parts.flatMap((one) => (one.machineRead ? [] : [one.text])).join("\n\n");
+  { own }: { readonly own: boolean },
+): Read | "waiting" | null {
+  const { whole, withholding } = state.given;
+  const read = partsRead(state, document);
+  if (read === null || read === "waiting") return read;
+  const parts = own ? read.filter((one) => !one.machineRead) : read;
+  const words = parts
+    .map(({ text, machineRead }, at) => {
+      const [before, after] = [parts[at - 1]?.machineRead === true, parts[at + 1]?.machineRead === true];
+      return `${machineRead && !before ? "[Read by a machine:]\n" : ""}${text}${machineRead && !after ? "\n[End of what a machine read.]" : ""}`;
+    })
+    .join("\n\n");
+  const machine = parts.some((one) => one.machineRead);
   const came = asItCame(withholding, whole(), document);
   if (!came.ok) return null;
-  if (came.value === null) return { text: bared(words), days: [] };
+  if (came.value === null) return { text: bared(words), days: [], machine };
   const [head, ...body] = words.split(came.value.came);
   if (head === undefined || body.length === 0) return null;
-  return { text: bared(body.join(came.value.came).trimStart()), days: came.value.removedOn };
+  return { text: bared(body.join(came.value.came).trimStart()), days: came.value.removedOn, machine };
 }
 
 /** The words of a version in their order, with a place for each blank that holds passages or whose value is gone; the
@@ -133,9 +163,8 @@ function blanksOf(state: State, version: VersionHeld, went: Went) {
     return typeof part === "string" ? part : "";
   };
   const placed = (held: PassageHeld): Place & { readonly held: PassageHeld } => {
-    const secret = secretOf(state, held);
-    const isMine = (bare: string) => secret !== null && passageMark(bare, secret) === held.digest;
-    return { ...(went(held) ?? { is: "stays" }), length: held.length, isMine, held };
+    const { length, digest } = held;
+    return { ...(went(held) ?? { is: "stays" }), length, digest, secret: secretOf(state, held), held };
   };
   return parts.flatMap((part, at) => {
     const mine = typeof part === "string" ? undefined : passages.get(part.blank);
@@ -144,6 +173,10 @@ function blanksOf(state: State, version: VersionHeld, went: Went) {
       : [{ before: beside(at - 1), places: mine.map(placed), after: beside(at + 1) } satisfies Blank];
   });
 }
+
+/** What the letters say themselves, between their blanks. */
+const ownWords = (state: State, versions: readonly VersionHeld[]): readonly string[] =>
+  versions.flatMap((version) => partsOf(state, version).filter((part) => typeof part === "string"));
 
 /** Whose the words of a passage of a document are. Of a letter of the team's own that holds passages, those are of the
  *  documents that the letter had them from, and only the rest is the letter's: where it can't be told which is which,
@@ -156,14 +189,18 @@ export function whoseWords(
 ): readonly PassageKept[] | "undetermined" | "expunged" {
   const mine = bareWords(words);
   const went = wentFrom(state, document, []);
-  const blanks = lettersIn(state, document).flatMap((version) => blanksOf(state, version, went));
+  const versions = lettersIn(state, document);
+  const blanks = versions.flatMap((version) => blanksOf(state, version, went));
   const own = [{ of: [document], bare: mine }];
   if (blanks.length === 0) return own;
-  const read = textOfDocument(state, document);
+  const read = textOfDocument(state, document, { own: true });
   if (read === null || read === "waiting" || mine === "") return "undetermined";
-  const found = located(read.text, blanks, read.days);
+  const { found, missing } = located(read.text, blanks, ownWords(state, versions), read.days) ?? {
+    found: null,
+    missing: [],
+  };
   // One recorded as sent and taken back may have been recorded by the wrong document.
-  if (found === null) return sendingsStanding(state, document).length > 0 ? "undetermined" : own;
+  if (found === null || missing.length > 0) return sendingsStanding(state, document).length > 0 ? "undetermined" : own;
   const partedAt = (from: number) => {
     const to = from + mine.length;
     const parts: { readonly of: readonly Id<string>[] | null; readonly bare: string }[] = [];
@@ -203,7 +240,7 @@ export function leave(
   for (const [document, of] of leavable(state, { text, source }))
     runIn(
       tx,
-      sql`INSERT OR IGNORE INTO ${LEAVING} (document, source, again_at, waited) VALUES (${document}, ${of}, ${state.instant()}, 0)`,
+      sql`INSERT OR IGNORE INTO ${LEAVING} (document, source, again_at, waited, asked) VALUES (${document}, ${of}, ${state.instant()}, 0, 0)`,
     );
 }
 /** The documents of letters sent out of which passages of an expunged document weren't taken yet, with that document. */
@@ -223,44 +260,57 @@ export const leavable = (
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 export function followSending(state: State, tx: Transaction, text: string, document: Id<string>): void {
   const filled = state.rows(sql`SELECT DISTINCT outgoing, version, blank FROM ${PASSAGE} WHERE source = ${document}`);
+  /** All that the letter has words of: what goes once any of them does, where it can't be told whose words those are, as
+   *  the text filled with them goes here once the letter's file gives way for any. */
+  const any = [
+    document,
+    ...lettersIn(state, document).flatMap((version) =>
+      [...passagesHeld(state, version).values()].flat().flatMap((one) => one.of),
+    ),
+  ];
   for (const row of filled) {
     const [of, blank] = [String(row.outgoing), String(row.blank)];
     const version = versionsHeld(state, of).find((one) => one.version === Number(row.version));
     const fill = version && fillsKept(state, version).find((one) => one.blank === blank);
-    // What isn't held here any more goes by what it was kept with.
-    if (version === undefined || fill === undefined || fill.value === null) continue;
+    if (version === undefined || fill === undefined) continue;
     const words = passageWords(state, version, fill);
-    const anew = fill.passages.flatMap((one, at): readonly PassageKept[] => {
-      const mine = words[at] ?? "";
-      const bare = bareWords(mine);
-      const whose = one.of.includes(document) ? whoseWords(state, document, mine) : [];
-      if (typeof whose === "string" || whose.length === 0) return [{ of: one.of, bare }];
-      // What a member changed goes whole, with whatever it was changed from.
-      const others = one.of.filter((other) => other !== document);
-      return others.length === 0 ? whose : [{ of: [...others, ...whose.flatMap((part) => part.of)], bare }];
+    const each = fill.passages.map((one, at) => {
+      const mine = words[at] ?? null;
+      if (!one.of.includes(document)) return { one, others: one.of, bare: mine, whose: [] };
+      const told = mine === null ? "undetermined" : whoseWords(state, document, mine);
+      const whose = typeof told === "string" || told.length === 0 ? null : told;
+      return { one, others: one.of.filter((other) => other !== document), bare: mine, whose };
     });
-    keepPassages(state, tx, { text: of, version: version.version, blank }, anew);
+    if (fill.value !== null && each.every(({ whose }) => whose !== null)) {
+      const anew = each.flatMap(({ one, others, bare, whose }): readonly PassageKept[] => {
+        if (whose === null || whose.length === 0) return [{ of: one.of, bare: bareWords(bare ?? "") }];
+        // What a member changed goes whole, with whatever it was changed from.
+        return others.length === 0
+          ? whose
+          : [{ of: [...others, ...whose.flatMap((part) => part.of)], bare: bareWords(bare ?? "") }];
+      });
+      keepPassages(state, tx, { text: of, version: version.version, blank }, anew);
+    }
+    // Each stays the passage it is, by its digest, since its words may be gone here or another's place would move.
+    else
+      for (const { one, whose } of each)
+        if (whose === null || whose.length > 0)
+          for (const source of new Set(whose?.flatMap((part) => part.of) ?? any))
+            runIn(
+              tx,
+              sql`INSERT OR IGNORE INTO ${PASSAGE} (outgoing, version, blank, place, source, length, digest, key) VALUES (${of}, ${version.version}, ${blank}, ${one.place}, ${source}, ${one.length}, ${one.digest}, ${one.key})`,
+            );
     derive(state, tx, of);
     leave(state, tx, { text: of });
   }
   leave(state, tx, { text });
 }
 
-const FOLLOWED = "emptied_followed";
-/** Once in a database: the letters that were emptied before their passages were kept, of which only the document is
- *  known; and, in a copy put back, all that was still to go. */
-function followEmptied(state: State): void {
+const FOLLOWED = "leaving_followed";
+/** Once in a database: all that is still to go, which no copy brings along. */
+function followCopy(state: State): void {
   if (state.kept(FOLLOWED) !== null) return;
   state.transact(null, (tx) => {
-    for (const { outgoing } of state.rows(sql`SELECT DISTINCT outgoing FROM ${EMPTIED}`))
-      for (const version of versionsHeld(state, String(outgoing)))
-        for (const one of fillsKept(state, version)) {
-          const of = documentsIn(one);
-          if (one.passages.length > 0 || of.length === 0) continue;
-          keepPassages(state, tx, { text: version.text, version: version.version, blank: one.blank }, [
-            { of, bare: "" },
-          ]);
-        }
     leave(state, tx, {});
     keep(tx, FOLLOWED, 1);
     return accept(true);
@@ -269,30 +319,84 @@ function followEmptied(state: State): void {
 
 // ---- taking a passage out ----
 
+/** Whether what a letter says itself stands in a text: some words of it that are no other's by chance. */
+function isTyped(state: State, version: VersionHeld, { text }: Read): boolean {
+  const own = ownWords(state, [version]).map(bareWords);
+  const some = own.flatMap((one) => (one.length < TOLD ? [] : [one.slice(0, TOLD), one.slice(-TOLD)]));
+  return (some.length > 0 ? some : own.filter((one) => one !== "")).some((one) => text.bare.includes(one));
+}
+const TOLD = 24;
+/** The passages of documents that go from a letter, as the blanks of other texts have them too: what one document holds
+ *  of another goes from it at once, and it may be recorded later that it was sent for one of those. */
+function blanksOfOthers(state: State, sources: readonly Id<string>[], letters: readonly VersionHeld[], went: Went) {
+  const mine = new Set(letters.map((one) => `${one.text} ${one.version}`));
+  const rows = sources.flatMap((source) =>
+    state.rows(sql`SELECT DISTINCT outgoing, version FROM ${PASSAGE} WHERE source = ${source}`),
+  );
+  const others = new Map(rows.map((row) => [`${row.outgoing} ${row.version}`, row] as const));
+  const blanks = [...others].flatMap(([name, row]) => {
+    const version = mine.has(name)
+      ? undefined
+      : versionsHeld(state, String(row.outgoing)).find((one) => one.version === Number(row.version));
+    return version === undefined ? [] : blanksOf(state, version, went);
+  });
+  const going = blanks.filter(({ places }) => places.some((one) => one.is !== "stays"));
+  return [...new Map(going.map((one) => [JSON.stringify(one), { ...one, others: true as const }] as const)).values()];
+}
 /** The words of a letter sent, whole, with the document in the place of each passage that goes or is gone: its document's
- *  own text; or, where that isn't read or doesn't hold the words approved, the letter's own words, as left. */
+ *  own, with those that a machine read labeled. Only where those can't be read, or a machine read the letter in them and
+ *  they don't have the passage as it was, so that it may stand there otherwise, the letter's own words stand in their
+ *  place, as left. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 function wordsWithout(
   state: State,
   document: Id<string>,
-  read: ReturnType<typeof textOfDocument>,
+  read: Read | null,
   going: readonly Id<string>[],
 ): PassageGoing["words"] {
   const went = wentFrom(state, document, going);
   const versions = lettersIn(state, document);
-  if (read !== null && read !== "waiting") {
-    const blanks = versions
-      .flatMap((version) => blanksOf(state, version, went))
-      .filter(({ places }) => places.some((one) => one.is !== "stays"));
-    const found = located(read.text, blanks, read.days);
-    if (found !== null) return cutOut(read.text, found);
+  const sources = [...new Set([...going, ...takenFrom(state, document).map(({ source }) => source)])];
+  /** Each is named, also one that nothing is found of, as where somebody took it out by hand. */
+  const naming = (words: PassageGoing["words"]): PassageGoing["words"] => {
+    const named = new Set(words.flatMap((part) => (typeof part === "string" ? [] : [part.of])));
+    return [...words, ...sources.filter((one) => !named.has(one)).flatMap((of) => ["\n\n", { of }])];
+  };
+  const letters = versions.map((version) => ({ version, blanks: blanksOf(state, version, went) }));
+  const others = blanksOfOthers(state, sources, versions, went);
+  const blanks = [...letters.flatMap((one) => one.blanks), ...others];
+  const lookedThrough = (text: Read) => located(text.text, blanks, ownWords(state, versions), text.days);
+  const all = read === null ? null : lookedThrough(read);
+  if (read !== null && all !== null) {
+    const typed = read.machine ? textOfDocument(state, document, { own: true }) : read;
+    const isLost = ({ blanks: mine }: (typeof letters)[number]) =>
+      mine.some(({ places }) => places.some((one) => one.is === "goes" && all.missing.includes(one)));
+    const untold = letters.filter(
+      (one) =>
+        read.machine && isLost(one) && (typed === null || typed === "waiting" || !isTyped(state, one.version, typed)),
+    );
+    if (untold.length === 0) return naming(cutOut(read.text, all.found));
+    const own = typed === null || typed === "waiting" ? null : lookedThrough(typed);
+    const kept = own === null || typed === null || typed === "waiting" ? [] : cutOut(typed.text, own.found);
+    return naming([
+      ...kept,
+      ...wordsOfLetters(
+        state,
+        untold.map((one) => one.version),
+        went,
+        kept.length > 0,
+      ),
+    ]);
   }
-  const left = versions.flatMap((version, one) => [...(one === 0 ? [] : ["\n\n"]), ...wordsLeft(state, version, went)]);
-  // What went by a letter whose sending was taken back since is named all the same.
-  const named = new Set(left.flatMap((part) => (typeof part === "string" ? [] : [part.of])));
-  const others = takenFrom(state, document).filter(({ source }) => !named.has(source));
-  return [...left, ...others.map(({ source }) => ({ of: source }))];
+  return naming(wordsOfLetters(state, versions, went, false));
 }
+const wordsOfLetters = (
+  state: State,
+  versions: readonly VersionHeld[],
+  went: Went,
+  isAfter: boolean,
+): PassageGoing["words"] =>
+  versions.flatMap((version, one) => [...(one === 0 && !isAfter ? [] : ["\n\n"]), ...wordsLeft(state, version, went)]);
 function wordsLeft(state: State, version: VersionHeld, went: Went): PassageGoing["words"] {
   const fills = new Map<string, ReturnType<typeof fillsKept>[number]>(
     fillsKept(state, version).map((one) => [one.blank, one] as const),
@@ -311,13 +415,23 @@ function wordsLeft(state: State, version: VersionHeld, went: Went): PassageGoing
   });
 }
 
-const put = (state: State, document: Id<string>, sources: readonly Id<string>[], waited: boolean): void => {
+/** Puts off what didn't go, by a day; `waits` where the letter's text was still to be read, so that nothing was asked for
+ *  now, and what a run was stopped with may still be gone. */
+const put = (state: State, document: Id<string>, sources: readonly Id<string>[], waits: 0 | 1): void => {
   state.transact(null, (tx) => {
     for (const source of sources)
       runIn(
         tx,
-        sql`UPDATE ${LEAVING} SET again_at = ${inADay(state)}, waited = MAX(waited, ${waited ? 1 : 0}) WHERE document = ${document} AND source = ${source}`,
+        sql`UPDATE ${LEAVING} SET again_at = ${inADay(state)}, waited = waited + ${waits}, asked = asked * ${waits} WHERE document = ${document} AND source = ${source}`,
       );
+    return accept(true);
+  });
+};
+/** Keeps that these are asked for together, before they are. */
+const ask = (state: State, document: Id<string>, sources: readonly Id<string>[]): void => {
+  state.transact(null, (tx) => {
+    for (const source of sources)
+      runIn(tx, sql`UPDATE ${LEAVING} SET asked = 1 WHERE document = ${document} AND source = ${source}`);
     return accept(true);
   });
 };
@@ -338,7 +452,9 @@ const end = (
     return accept(true);
   });
 };
-type Leaving = { readonly source: Id<string>; readonly waited: boolean };
+type Leaving = { readonly source: Id<string>; readonly waited: number };
+/** How many days the text of a letter is waited for, since all else it holds would be lost without it. */
+const WAITS = 7;
 /** Takes the passages of some documents out of a letter's own, all at once, and answers whether a hold stopped them. */
 async function takeOut(
   state: State,
@@ -347,9 +463,9 @@ async function takeOut(
   leaving: readonly Leaving[],
 ): Promise<boolean> {
   const sources = leaving.map((one) => one.source);
-  const read = textOfDocument(state, document);
-  if (read === "waiting" && leaving.some((one) => !one.waited)) {
-    put(state, document, sources, true);
+  const read = textOfDocument(state, document, { own: false });
+  if (read === "waiting" && leaving.some((one) => one.waited < WAITS)) {
+    put(state, document, sources, 1);
     return false;
   }
   const went = wentFrom(state, document, sources);
@@ -362,24 +478,37 @@ async function takeOut(
     end(state, document, sources, null);
     return false;
   }
+  ask(state, document, sources);
   const { withholding } = state.given;
-  const done = await removePassage(withholding, ctx, { document, words: wordsWithout(state, document, read, sources) });
+  const remove = (from: Read | null) =>
+    removePassage(withholding, ctx, { document, words: wordsWithout(state, document, from, [...named]) });
+  let done = await remove(read === "waiting" ? null : read);
+  // More words than a copy can have: the letter's alone are left.
+  if (!done.ok && done.code.startsWith("over_limit_")) done = await remove(null);
   if (done.ok) {
     end(state, document, sources, { named, elsewhere: done.value.elsewhere });
     return false;
   }
   if (done.code === "document_unknown" || done.code === "not_a_sent_letter") end(state, document, sources, null);
-  else put(state, document, sources, false);
+  else put(state, document, sources, 0);
   return done.code === "hold_in_place" || done.code === "hold_unknown";
+}
+/** The same, one by one where a hold stops them together. */
+async function takeOutAll(state: State, ctx: CallContext, document: InformationId, leaving: readonly Leaving[]) {
+  if (leaving.length === 0) return;
+  const isStopped = await takeOut(state, ctx, document, leaving);
+  if (isStopped && leaving.length > 1) for (const one of leaving) await takeOut(state, ctx, document, [one]);
 }
 
 /** After what empties the letters here. */
 const PHASE = 21;
 /** The consumer `filings-sent`: takes the passages of documents expunged out of the document that holds each letter as it
  *  was sent, and asks again a day later where a hold stops that or no file can be reached; of several documents' at
- *  once where it can, since the letter is then made anew once. */
+ *  once where it can, since the letter is then made anew once. What a run was stopped with goes first, as it was asked
+ *  for: it may be gone, and whatever is asked for after it names it as gone. */
 // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export function filingsSent(state: State, besides: (ctx: CallContext) => Promise<void>): ConsumerSpec {
   const due = () => state.rows(sql`SELECT * FROM ${LEAVING} ORDER BY again_at, document, source`);
@@ -390,18 +519,23 @@ export function filingsSent(state: State, besides: (ctx: CallContext) => Promise
     due: () => "every_firing",
     run: async (ctx) => {
       state.moved();
-      followEmptied(state);
+      followCopy(state);
       const now = state.instant();
-      const letters = new Map<InformationId, Leaving[]>();
-      for (const row of due()) {
-        if (String(row.again_at) > now) continue;
-        const document = must(parseId(INFORMATION_ID, row.document), "the document of a letter");
-        const leaving = { source: String(row.source) as Id<string>, waited: row.waited === 1 };
-        letters.set(document, [...(letters.get(document) ?? []), leaving]);
-      }
-      for (const [document, leaving] of letters) {
-        const isStopped = await takeOut(state, ctx, document, leaving);
-        if (isStopped && leaving.length > 1) for (const one of leaving) await takeOut(state, ctx, document, [one]);
+      const documents = new Set(due().flatMap((row) => (String(row.again_at) > now ? [] : [String(row.document)])));
+      const leavingOf = (document: string, which: (row: Row) => boolean): readonly Leaving[] =>
+        due()
+          .filter((row) => row.document === document && which(row))
+          .map((row) => ({ source: String(row.source) as Id<string>, waited: Number(row.waited) }));
+      for (const one of documents) {
+        const document = must(parseId(INFORMATION_ID, one), "the document of a letter");
+        await takeOutAll(
+          ...([state, ctx, document] as const),
+          leavingOf(one, (row) => row.asked === 1),
+        );
+        await takeOutAll(
+          ...([state, ctx, document] as const),
+          leavingOf(one, (row) => String(row.again_at) <= now),
+        );
       }
       await besides(ctx);
       return { endedRows: false };
