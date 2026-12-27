@@ -264,4 +264,35 @@ export const Cases = casesObject({
         [false, false, [last.adoption.id, "withdrawn"]],
       );
     },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "whether a norm binds a body says what went of whether the norm, one that leads to it and the law that imposes it were in force, to whoever sees the letter":
+    async (s) => {
+      const w = await world(s);
+      const board = await entity(w);
+      const [letter, other, confidence] = [captured(w), captured(w), captured(w)];
+      await expunged(w, confidence, { ground: "confidential" });
+      const from = { start: on("2010-01-01", whole(other)) };
+      const ended = { ...from, end: on("2025-06-30", whole(letter)) };
+      const stays = { ...from, end: on("2030-12-31", whole(other)) };
+      const own = await norm(w, { citation: "Rule 1", issuer: { entity: board }, period: ended }, other);
+      const [imposed, law] = [
+        await norm(w, { citation: "Rule 2", period: stays }, other),
+        await norm(w, { kind: "statute", citation: "Port Act s. 2", period: ended }, other),
+      ];
+      const by = { norm: law.id, path: null };
+      const imposition = { norm: imposed.id, body: board, by, cites: page(other, 7), reason: "It says so." };
+      await wrote(w, recordImposition, imposition);
+      const removed = (ctx = w.ctx.ann) =>
+        [own, imposed].map(({ id }) =>
+          value(binds(w.bindings, ctx, { norm: id, body: board, date: "2026-06-01" })).removed.map(
+            (one) => one.document,
+          ),
+        );
+      assert.deepEqual(removed(), [[], []]);
+      w.clock.advance(1000);
+      await givesWay(w, letter, confidence);
+      const both = [[letter], [letter]];
+      assert.deepEqual([removed(), removed(w.ctx.bo)], [both, both], "it is of a law, and names nobody");
+    },
 });

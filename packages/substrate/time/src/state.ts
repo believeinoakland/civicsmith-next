@@ -177,6 +177,14 @@ export class TimeState {
     return instantAt(this.#clock.now(), "millisecond");
   }
 
+  /** When something read now of documents is held as made: the present, or just after the present file of one took
+   *  its place where the clock hasn't moved since, so that it is never taken for read in the one before. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  readAt(...documents: readonly (string | null)[]): Instant {
+    const since = documents.flatMap((one) => (one === null ? [] : (this.fileSince(one) ?? [])));
+    return instantAt(Math.max(this.#clock.now(), ...since.map((at) => Date.parse(at) + 1)), "millisecond");
+  }
+
   /** The present as milliseconds since the epoch. */
   nowMs(): number {
     return this.#clock.now();

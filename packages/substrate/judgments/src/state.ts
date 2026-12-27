@@ -3,7 +3,7 @@
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type KeepsNotes, passageStands } from "@civicsmith/kernel-passages";
-import { type RecordHold, readBundle, type VersionKey } from "@civicsmith/kernel-record";
+import { originalsOf, type RecordHold, readBundle, type VersionKey } from "@civicsmith/kernel-record";
 import { type Row, read, run, type Statement, type Transaction, transact } from "@civicsmith/kernel-store";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { LayerHold } from "@civicsmith/substrate-norms";
@@ -36,6 +36,14 @@ export class JudgmentsState {
   // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
   now(): Instant {
     return instantAt(this.given.clock.now(), "millisecond");
+  }
+
+  /** When something read now of a document, if of any, is held as made: the present, or just after the present file of that took
+   *  its place where the clock hasn't moved since, so that it is never taken for read in the one before. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  readAt(document: string | null): Instant {
+    const since = document === null ? [] : originalsOf(this.#recordHeld(), document as Id<string>).gone;
+    return instantAt(Math.max(this.given.clock.now(), ...since.map(({ at }) => Date.parse(at) + 1)), "millisecond");
   }
 
   /** The rows a read statement answers; a refusal of judgments' own statement is a defect. */

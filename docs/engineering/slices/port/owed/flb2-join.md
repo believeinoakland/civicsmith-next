@@ -15,19 +15,9 @@ What [`flb2-k.md`](flb2-k.md), [`flb2-p1.md`](flb2-p1.md), [`flb2-p1w.md`](flb2-
 
 Each drops a note that it is given, so that what is built on the older answer says nothing (`tnxf4b`). None shows before `app/plane` calls `registerSentLetters`.
 
-- `substrate/norm-binding`: `binds` reads whether the norm, those that incorporate it and the laws that impose it were in force, and leaves out what went of that (`versionOn` of `src/binding.ts`).
 - `substrate/analysis`: a threshold's in-force answer, and the standing of the figures counted.
 - `substrate/calendar`: `InForce` has no room for what went of a rule's in-force answer (`basisUndetermined` of `src/progressions.ts`).
-- `substrate/judgments`: `StandingAnswer` says nothing where a later decision that ended this one went, so it reads as standing again.
-- `substrate/money-sums`: what went of the standing and the states of the figures that a sum, a check or a comparison of two readings goes by.
-- `substrate/obligations`: what went of a sector or a line by which it is judged who may owe a duty.
-- `substrate/calendar`, `substrate/obligations`: what went from the event whose day a due date is counted from (`Event.removed`).
-
-- `substrate/time`, `substrate/judgments`, `substrate/calendar`, `substrate/contracts`: what is read in the copy in the very millisecond of the giving way still counts as of the old file, as `substrate/norms` had it until this join; each writes the present where it should ask when the copy took its place (`readAt`, as `substrate/ties` has it).
-
-## Owed by others
-
-- `intake/text` with `intake/withholding`: another document that holds the bytes of a letter's old file is kept inside the team by its tie to the letter (`tiesOf` of `intake/capture`), which ends as the letter's file gives way; nothing writes the tie down then, as `leaveLine` does where a document is expunged. Seen by reading, not tried: whether a kept standard's text can so come to be shown in that other document is to be checked.
+- `substrate/calendar`: what went from the event whose day a due date is counted from (`Event.removed`).
 
 ## Must act
 

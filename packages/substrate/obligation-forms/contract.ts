@@ -22,7 +22,7 @@ import type { ClauseRef, Period as ContractPeriod } from "@civicsmith/substrate-
 import type { AsJson, CitedPassage, DocumentId, EntityId } from "@civicsmith/substrate-entities";
 import type { MoneyFactId } from "@civicsmith/substrate-money";
 import type { InForceAnswer, NormId } from "@civicsmith/substrate-norms";
-import type { EventId, EventKind } from "@civicsmith/substrate-time";
+import type { Event, EventId, EventKind } from "@civicsmith/substrate-time";
 import {
   amountNamed as amountNamedImpl,
   namedIn as namedInImpl,
@@ -376,8 +376,11 @@ export type Derivation = {
 /** One occurrence as of the instant asked, shaped as a milestone of the open contracting standard: its key; its
  *  trigger; its due date; its state, with the reason when undetermined; the date it was met (`null` unless met or met
  *  late); the governing match as known then, or `null`; the measured evidence read; its derivation; and its recorded
- *  transitions, in the order recorded. "Overdue" reaches members as "Noticed" with its derivation, never a violation;
+ *  transitions, in the order recorded. `triggerRemoved` is what the call is told went from the event that set it running
+ *  (`Event.removed` of `substrate/time`), whose day may be an older one now: empty where nothing did, and for any other
+ *  trigger. No recorded change has it. "Overdue" reaches members as "Noticed" with its derivation, never a violation;
  *  those words are the interface's. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:q8wtsn — Occurrence
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 // canon:vvsgb4 — An occurrence is dated from an event's own date, never from when the team captured a document
@@ -385,6 +388,7 @@ export type Derivation = {
 export type Occurrence = {
   readonly key: OccurrenceKey;
   readonly trigger: OccurrenceTrigger;
+  readonly triggerRemoved: Event["removed"];
   readonly due: DueRead;
   readonly state: OccurrenceState;
   readonly reason: UndeterminedReason | null;

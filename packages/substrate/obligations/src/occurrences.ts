@@ -124,12 +124,14 @@ function eventsByWindow(
 }
 
 /** What an event's occurrence rests on beside its date: the attestation that governs its when; its status with the
- *  attestation stating it; and whether it was put off with no new day known. Each is as the call reads the event. */
+ *  attestation stating it; whether it was put off with no new day known; and what the call is told went from it. Each is
+ *  as the call reads the event. */
 export type EventRests = {
   readonly governing: AttestationId | null;
   readonly status: EventStatus | null;
   readonly statusBy: AttestationId | null;
   readonly putOff: boolean;
+  readonly removed: Event["removed"];
 };
 
 /** The when an event is placed at: none where it holds none, or time says that it gives none, being put off with no new
@@ -153,6 +155,7 @@ export const eventRests = (event: Event): EventRests => ({
   status: event.status,
   statusBy: event.statusBy,
   putOff: event.putOff,
+  removed: event.removed,
 });
 
 /** A recurrence expanded over the window's days. */
@@ -662,6 +665,7 @@ export function deriveOccurrence(
     occurrence: {
       key,
       trigger,
+      triggerRemoved: resting?.removed ?? [],
       due: due as unknown as DueRead,
       state: state_.state,
       reason: state_.state === "undetermined" ? state_.reason : null,

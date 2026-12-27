@@ -7,6 +7,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { cascadesSetOff } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  acceptTimeProposal,
   addParticipant,
   attest,
   attestationSeen,
@@ -245,4 +246,52 @@ export const Cases = casesObject({
       const removed = [{ went: "passage", document: letter, on: "2026-12-21" }];
       assert.deepEqual([read(), read(w.ctx.bo)], [[null, removed, removed], hidden]);
     },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "what is read in the copy in the very millisecond in which it took the file's place is of the copy": async (s) => {
+    const w = await world(s);
+    const [letter, council] = [document(w), await entity(w, "body", "Harbor Council")];
+    const old = await datedFact(w, letter, "2026-11-05");
+    await givesWay(w, letter, { ground: "confidential" });
+    // The clock goes on once the file has given way: back to when it did.
+    w.clock.advance(-1000);
+    const read = await datedFact(w, letter, "2026-11-05");
+    const own = { kind: "vote", status: "scheduled", concerns: [council], within: null, where: null };
+    const held = await wrote(w, holdEvent, {
+      ...own,
+      attestation: { datedFact: read.id, passage: onPage(letter, 7) },
+    });
+    const propose = async (value_: string) => {
+      const proposal = { datedFact: { passage: onPage(letter, 9), kind: "meeting", value: value_ } };
+      return value(await act(w, proposeToTime, { request: null, proposal }, w.ctx.assistant)).proposal;
+    };
+    const [open, taken] = [await propose("2026-11-07"), await propose("2026-11-08")];
+    const content = { datedFact: { passage: onPage(letter, 8), kind: "meeting", value: "2026-11-09" } };
+    await wrote(w, acceptTimeProposal, { proposal: taken, taken: { uptake: "edited", content } });
+    const reads = async () => [
+      value(await act(w, datedFactsFor, { document: letter })).map(({ id, value: on }) => [id === old.id, on.value]),
+      eventListed(w.time, w.ctx.ann, held.id)?.when?.value,
+      value(await act(w, openTimeProposals, { request: null, after: null, limit: 9 })).items.map(({ id }) => id),
+      [...s.storage.sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%substrate_time__proposal'")].flatMap(
+        ({ name }) => [
+          ...s.storage.sql.exec(
+            `SELECT uptake ->> '$.content' IS NOT NULL AS kept FROM "${name}" WHERE uptake IS NOT NULL`,
+          ),
+        ],
+      ),
+    ];
+    const own_ = [
+      [
+        [false, "2026-11-05"],
+        [false, "2026-11-09"],
+      ],
+      "2026-11-05",
+      [open],
+      [{ kept: 1 }],
+    ];
+    assert.deepEqual(await reads(), own_);
+    w.clock.advance(DAY);
+    await fireOnce(w);
+    assert.deepEqual(await reads(), own_, "it stays once what was read in the file goes");
+  },
 });

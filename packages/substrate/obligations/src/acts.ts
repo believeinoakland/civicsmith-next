@@ -3,6 +3,7 @@
 // is held at one site, in obligations' own transaction, and marks the transitions' consumer due.
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { allocateId, append, sql, type Transaction } from "@civicsmith/kernel-store";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
@@ -107,7 +108,7 @@ export async function judgeForWrite(
   if (!judged.ok) return judged;
   const address = addressGiven(judged.value.fields, from);
   if (address !== null) return address;
-  const { fields, gaveWay } = judged.value;
+  const { fields, gaveWay, removed } = judged.value;
   const { focus } = fields;
   // Naming a project is an act on it, which custody's sight of it does not give; a focus that stands is not named anew.
   if (focus !== null && focus !== (before?.fields.focus ?? null) && !state.joined(ctx, focus))
@@ -125,7 +126,7 @@ export async function judgeForWrite(
   const standing = new Set(cited.map(passageKey));
   const kept = (before?.passagesUndetermined ?? []).filter((one) => standing.has(passageKey(one.passage)));
   const texts = await contractTexts(state, ctx, fields);
-  return accept({ fields, gaveWay, texts, passagesUndetermined: [...kept, ...asked.value] });
+  return accept({ fields, gaveWay, removed, texts, passagesUndetermined: [...kept, ...asked.value] });
 }
 
 /** The documents of the passages that a version cites, or that were cited with it, and those behind it. */
@@ -181,7 +182,10 @@ export async function declareRun(
   state: ObligationsState,
   ctx: CallContext,
   given: unknown,
-): Answer<{ readonly obligation: ObligationId; readonly version: 1 }, FieldCode | CitationCode | "not_a_member"> {
+): Answer<
+  { readonly obligation: ObligationId; readonly version: 1; readonly removed: readonly RemovedNote[] },
+  FieldCode | CitationCode | "not_a_member"
+> {
   const args = parseDeclare(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
@@ -191,7 +195,8 @@ export async function declareRun(
   if (!judged.ok) return judged;
   if (judged.value.gaveWay()) return declareRun(state, ctx, given);
   const held = inTransaction(state, ctx, (tx) => holdObligation(state, tx, ctx, judged.value, clause, null));
-  return held.ok ? accept({ obligation: held.value, version: 1 as const }) : held;
+  if (!held.ok) return held;
+  return accept({ obligation: held.value, version: 1 as const, removed: judged.value.removed });
 }
 
 /** Takes an obligation, the fields that change and a reason, and holds its next version, every earlier kept. A focus
@@ -204,7 +209,7 @@ export async function reviseRun(
   ctx: CallContext,
   given: unknown,
 ): Answer<
-  { readonly obligation: ObligationId; readonly version: number },
+  { readonly obligation: ObligationId; readonly version: number; readonly removed: readonly RemovedNote[] },
   FieldCode | CitationCode | "not_a_member" | "obligation_unknown" | "obligation_withdrawn"
 > {
   const args = parseRevise(given);
@@ -258,7 +263,7 @@ export async function reviseRun(
     markDue(tx);
     return accept(true);
   });
-  return written.ok ? accept({ obligation: id, version: next }) : written;
+  return written.ok ? accept({ obligation: id, version: next, removed: judged.value.removed }) : written;
 }
 
 /** Takes an obligation and a reason, and withdraws it: it stays, shown withdrawn with who, when and why. */

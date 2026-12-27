@@ -46,7 +46,8 @@ function partiesOf(state: ContractsState, ctx: CallContext, contract: EntityId):
   if (reader === null) return { parties: "unread", refused: null };
   const read = reader(ctx, contract);
   if (!read.ok) return { parties: "unread", refused: read.code };
-  return read.value ? { parties: "recorded" } : { parties: "none_recorded" };
+  const { recorded, removed } = read.value;
+  return recorded ? { parties: "recorded" } : { parties: "none_recorded", removed };
 }
 
 /** The contract's record, with whether any party is recorded; or, where it has none, that, with what the call is told

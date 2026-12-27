@@ -130,7 +130,7 @@ export async function joinSubcontractRun(
         if (!used.ok) return used;
         runIn(
           tx,
-          sql`INSERT INTO ${SUBCONTRACT} (subcontract, contract, cites, author, made_at) VALUES (${subcontract}, ${contract}, ${JSON.stringify(cites)}, ${ctx.caller}, ${state.now()})`,
+          sql`INSERT INTO ${SUBCONTRACT} (subcontract, contract, cites, author, made_at) VALUES (${subcontract}, ${contract}, ${JSON.stringify(cites)}, ${ctx.caller}, ${state.readAt(cites.document)})`,
         );
         return accept({ subcontract, contract });
       },

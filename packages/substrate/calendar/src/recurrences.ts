@@ -128,7 +128,7 @@ export async function holdRecurrenceRun(
     const id = must(allocateId(tx, RECURRENCE_ID, state.year(), null), "a recurrence's id");
     runIn(
       tx,
-      sql`INSERT INTO ${RECURRENCE} (seq, id, body, rule, start, zone, origin, document, unchecked, author, made_at) VALUES (${seq}, ${id}, ${body}, ${rule}, ${start}, ${zone}, ${canonicalJson(origin as unknown as JsonValue)}, ${"observed" in origin ? origin.observed.document : null}, ${heldBound(judged.value.bounds[0] ?? null)}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${RECURRENCE} (seq, id, body, rule, start, zone, origin, document, unchecked, author, made_at) VALUES (${seq}, ${id}, ${body}, ${rule}, ${start}, ${zone}, ${canonicalJson(origin as unknown as JsonValue)}, ${"observed" in origin ? origin.observed.document : null}, ${heldBound(judged.value.bounds[0] ?? null)}, ${ctx.caller}, ${state.readAt(...("observed" in origin ? [origin.observed.document] : []))})`,
     );
     const [row] = runIn(tx, sql`SELECT * FROM ${RECURRENCE} WHERE id = ${id}`);
     return accept(recurrenceOf(row ?? {}));

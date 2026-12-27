@@ -6,19 +6,21 @@
 import { expandRecurrence, localDay } from "@civicsmith/found-civil-time";
 import type { Id, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { clauseAt } from "@civicsmith/substrate-contracts";
-import { entityOf, type Page } from "@civicsmith/substrate-entities";
+import { entityOf, type Page, type Removed } from "@civicsmith/substrate-entities";
 import { factOf } from "@civicsmith/substrate-money";
 import { type BindingRead, binds } from "@civicsmith/substrate-norm-binding";
 import { type Norm, type NormKind, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { amountNamed, namedIn, readFields, statedDayStands } from "@civicsmith/substrate-obligation-forms";
-import { type Line, linesOf, sectorsOf } from "@civicsmith/substrate-organisations";
+import { type Line, linesOf, sectorRemovedFor, sectorsOf } from "@civicsmith/substrate-organisations";
 import type { DueBasis, Matter, ObligationFields, ObligationSource, ProposedSource } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
+import { oneEach } from "./removed.ts";
 import { canonical, idText, isObject, LIST_MAX, stringsIn } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
-import { fault, field, type ObligorFault, tells, timeFault } from "./told.ts";
+import { fault, field, type ObligorFault, tells, timeFault, wentFrom } from "./told.ts";
 
 /** The codes judging an obligation's fields answers. */
 export type FieldCode =
@@ -204,26 +206,39 @@ export function judgeProposed(
   return held ?? fields;
 }
 
+/** Takes what the call is told went of what is judged, so that who may owe isn't said from an older act or line unsaid. */
+// canon:tnxf4b — The removal of cited material is never silent
+type Told = (removed: readonly RemovedNote[]) => void;
+
 /** Whether an entity is a public body or office for the call: an office; an organisation whose latest sector act the
  *  call sees is government; a body with no sector held, the registry's own kind for a public body. */
 // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
-async function isPublic(state: ObligationsState, ctx: CallContext, entity: string): Promise<boolean> {
+async function isPublic(state: ObligationsState, ctx: CallContext, entity: string, told: Told): Promise<boolean> {
   const found = entityOf(state.entities, ctx, entity);
   if (!found.ok) return false;
   if (found.value.kind === "office") return true;
   if (!ORGANISATION_KINDS.has(found.value.kind)) return false;
   const sectors = await call(state.ops, ctx, sectorsOf, { entity });
+  told(sectorRemovedFor(state.organisations, ctx, found.value.id));
   const latest = sectors.ok ? sectors.value[0] : undefined;
   if (latest === undefined) return found.value.kind === "body";
   return latest.sector === "government";
 }
 
-/** Whether a standing "acts for" or "contracts with" line, either way, ties the organisation to the public body. */
+/** Whether a standing "acts for" or "contracts with" line, either way, ties the organisation to the public body; what went
+ *  of its lines is told where none does. */
 // canon:kvrsbe — An obligor that is not a government body names the public body it acts for and the office that enforces the duty
-async function tiedTo(state: ObligationsState, ctx: CallContext, organisation: string, body: string): Promise<boolean> {
+async function tiedTo(
+  state: ObligationsState,
+  ctx: CallContext,
+  organisation: string,
+  body: string,
+  told: Told,
+): Promise<boolean> {
   let after: string | null = null;
+  let removed: readonly RemovedNote[] = [];
   for (let page = 0; page < 20; page++) {
-    const lines: Outcome<Page<Line>, string, object> = await call(state.ops, ctx, linesOf, {
+    const lines: Outcome<Page<Line> & Removed, string, object> = await call(state.ops, ctx, linesOf, {
       entity: organisation,
       kinds: ["acts_for", "contracts_with"],
       direction: "both" as const,
@@ -236,9 +251,11 @@ async function tiedTo(state: ObligationsState, ctx: CallContext, organisation: s
       const from = "entity" in line.from ? line.from.entity : null;
       if (line.withdrawn === null && (from === body || line.to.entity === body)) return true;
     }
-    if (lines.value.next === null) return false;
+    if (after === null) removed = lines.value.removed;
+    if (lines.value.next === null) break;
     after = lines.value.next;
   }
+  told(removed);
   return false;
 }
 
@@ -266,7 +283,10 @@ export function obligorBinding(
 /** Whether the obligor may owe the obligation: an office or a public body; a person only where the source is a held
  *  law or order `substrate/norm-binding` does not answer as not binding them; an organisation outside government only
  *  where it names the public body it acts for, a line or the source's issuer ties it to that body, its own policy is
- *  not the source, and an enforcer is named. A refusal says which of these it is, by what the call may see alone. */
+ *  not the source, and an enforcer is named. A refusal says which of these it is, by what the call may see alone; and
+ *  what the call is told went of the sectors, the lines and the binding that this was judged by, as an obligation that
+ *  may be owed does (`removed`). */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -277,8 +297,13 @@ async function judgeObligor(
   state: ObligationsState,
   ctx: CallContext,
   fields: ObligationFields,
-): Promise<Refused<"obligor_refused" | "enforcer_missing", OffendingItems> | null> {
-  const no = (why: ObligorFault) => refuse("obligor_refused", tells(fault(why)));
+): Promise<
+  Outcome<{ readonly removed: readonly RemovedNote[] }, "obligor_refused" | "enforcer_missing", OffendingItems>
+> {
+  const gone: RemovedNote[] = [];
+  const told: Told = (removed) => void gone.push(...removed);
+  const no = (why: ObligorFault) => refuse("obligor_refused", tells(fault(why), ...wentFrom(oneEach(gone))));
+  const yes = () => accept({ removed: oneEach(gone) });
   const obligor = entityOf(state.entities, ctx, fields.obligor);
   if (!obligor.ok) return refuse("obligor_refused");
   const norm = sourceNorm(state, ctx, fields.source);
@@ -291,17 +316,20 @@ async function judgeObligor(
     const today = localDay(now, state.zone());
     const binding = obligorBinding(state, ctx, fields, typeof today === "string" ? today : now.slice(0, 10));
     if (binding === null) return refuse("obligor_refused");
-    return binding.answer === "benchmark" ? no("person_not_bound") : null;
+    told(binding.removed);
+    return binding.answer === "benchmark" ? no("person_not_bound") : yes();
   }
-  if (await isPublic(state, ctx, fields.obligor)) return null;
+  if (await isPublic(state, ctx, fields.obligor, told)) return yes();
   if (!ORGANISATION_KINDS.has(obligor.value.kind)) return no("not_office_or_body");
   if (norm !== null && typeof norm === "object" && POLICY_KINDS.has(norm.kind) && issuer === fields.obligor)
     return no("own_policy");
   const body = fields.actingFor;
   if (body === null) return no("acting_for_unnamed");
-  if (!(await isPublic(state, ctx, body))) return no("acting_for_not_public");
-  if (issuer !== body && !(await tiedTo(state, ctx, fields.obligor, body))) return no("no_tie_seen");
-  return fields.enforcer === null ? refuse("enforcer_missing") : null;
+  if (!(await isPublic(state, ctx, body, told))) return no("acting_for_not_public");
+  if (issuer !== body && !(await tiedTo(state, ctx, fields.obligor, body, told))) return no("no_tie_seen");
+  if (fields.enforcer !== null) return yes();
+  const facts = wentFrom(oneEach(gone));
+  return refuse("enforcer_missing", facts.length === 0 ? {} : { facts });
 }
 
 /** The jurisdiction's response vocabulary's codes. */
@@ -330,9 +358,14 @@ export function judgeMatter(
   return reader(ctx, at.proceeding) ? null : "matter_unknown";
 }
 
-/** An obligation's fields judged, and what tells, as they are written, whether a file that a passage of them was judged in
- *  gave way since (`filesOf`). */
-export type FieldsJudged = { readonly fields: ObligationFields; readonly gaveWay: () => boolean };
+/** An obligation's fields judged; what tells, as they are written, whether a file that a passage of them was judged in
+ *  gave way since (`filesOf`); and what the call is told went of what the obligor was judged by, which is answered and
+ *  never kept. */
+export type FieldsJudged = {
+  readonly fields: ObligationFields;
+  readonly gaveWay: () => boolean;
+  readonly removed: readonly RemovedNote[];
+};
 
 /** Judges an obligation's fields from outside, as a declaration or a revision holds them: no hypothesis and no amount
  *  anywhere in them; their shape; what they rest on, as the call may see it; the obligor; the trigger; the due date's
@@ -360,7 +393,7 @@ export async function judgeFields(
   for (const fact of fields.performance.moneyFacts)
     if (!factOf(state.money, ctx, fact).ok) return refuse("fact_unknown");
   const obligor = await judgeObligor(state, ctx, fields);
-  if (obligor !== null) return obligor;
+  if (!obligor.ok) return obligor;
   if (fields.trigger.kind === "recurrence") {
     const t = fields.trigger;
     const day = t.start.value.slice(0, 10);
@@ -387,5 +420,5 @@ export async function judgeFields(
     const matter = judgeMatter(state, ctx, fields.matter);
     if (matter !== null) return refuse(matter);
   }
-  return accept({ fields, gaveWay });
+  return accept({ fields, gaveWay, removed: obligor.value.removed });
 }

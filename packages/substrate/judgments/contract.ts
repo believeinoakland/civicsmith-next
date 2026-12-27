@@ -594,7 +594,11 @@ export type TreatmentRead = { readonly treatment: Relation; readonly effective: 
 /** "Does this decision still stand on this date?": the decision and the portion asked (`null` for the whole), the
  *  date, the answer with its reason, every treatment read, and, for the whole, the portions a modification effective
  *  on or before the date changed, which do not stand. A treatment withdrawn, or whose later judgment or passage the
- *  viewer may not read, is not read, so two viewers may be answered differently. */
+ *  viewer may not read, is not read, so two viewers may be answered differently. `removed` is that of the decision
+ *  (`Norm` of `substrate/norms`): something read of it, a treatment a later judgment gave it among this, was in a letter
+ *  a passage of which was removed since, and the day. The answer is then what is left, and nobody who is told may take
+ *  it for the whole. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:b8a7g7 — Whether a decision still stands on a date is answered standing, not standing or undetermined, never by default
 // canon:qzdqd7 — Whether a decision still stands depends on the viewer
 export type StandingAnswer = {
@@ -604,6 +608,7 @@ export type StandingAnswer = {
   readonly answer: StandingReason;
   readonly treatments: readonly TreatmentRead[];
   readonly changed: readonly PortionPath[];
+  readonly removed: readonly RemovedNote[];
 };
 
 /** Takes the handle, the call's context, a judgment, a portion's path (or `null`) and a calendar date, and answers

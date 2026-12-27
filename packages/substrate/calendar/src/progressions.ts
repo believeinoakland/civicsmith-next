@@ -306,7 +306,8 @@ export async function declareProgressionRun(
   )
     return accept({ definition: current, wrote: false });
   const version = current === null ? 1 : current.version + 1;
-  const at = state.now();
+  const cites = basis !== null && "statement" in basis ? basis.cites : null;
+  const at = state.readAt(...(cites !== null && "document" in cites ? [cites.document] : []));
   const written = inTransaction(state, ctx, (tx) => {
     must(
       append(tx, DEFINITION, {
@@ -791,7 +792,7 @@ export async function dischargeStageRun(
   const reason = memberReason(args.value.reason);
   if (reason === null) return refuse("text_malformed");
   const stage = args.value.stage;
-  const at = state.now();
+  const at = state.readAt(id);
   const done = inTransaction(state, ctx, (tx) => {
     runIn(
       tx,

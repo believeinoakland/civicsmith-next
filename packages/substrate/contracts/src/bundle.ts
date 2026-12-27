@@ -194,10 +194,24 @@ export function reviseRecord(
   return made;
 }
 
-/** Records who held a new version and when, as the record stamped the write. */
-export function dateVersion(tx: Transaction, contract: EntityId, version: number, made: Promoted, ctx: CallContext) {
-  must(append(tx, VERSION, { entity: contract, version, author: ctx.caller, made_at: made.at }), "a version's row");
+/** Records who held a new version and when: as the record stamped the write, but never before the present file of a
+ *  document that the version was read in took its place (`readAt`). */
+export function dateVersion(
+  state: ContractsState,
+  tx: Transaction,
+  ctx: CallContext,
+  { contract, version, made, readIn }: DatedVersion,
+) {
+  const read = state.readAt(...readIn);
+  const at = Date.parse(read) > Date.parse(made.at) ? read : made.at;
+  must(append(tx, VERSION, { entity: contract, version, author: ctx.caller, made_at: at }), "a version's row");
 }
+type DatedVersion = {
+  readonly contract: EntityId;
+  readonly version: number;
+  readonly made: Promoted;
+  readonly readIn: readonly string[];
+};
 
 // A file read whole, whatever it names: a revision carries it forward, and each read leaves out what the call may not
 // see of what it names before it answers.

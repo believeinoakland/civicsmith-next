@@ -35,7 +35,7 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { registerPassageReader } from "@civicsmith/kernel-passages";
+import { registerPassageReader, registerWentReader } from "@civicsmith/kernel-passages";
 import {
   type BundleType,
   bindRecordPackage,
@@ -303,6 +303,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   );
   value(registerUseReader(record, () => ({ use: "released" })));
   const meanwhile: World["meanwhile"] = { run: null };
+  // Of a person or an organisation only Ann is told what went, as who alone could see each document that was removed.
+  value(registerWentReader(record, (who) => who.caller === actor("ann")));
   value(
     registerPassageReader(record, async () => {
       const { run } = meanwhile;

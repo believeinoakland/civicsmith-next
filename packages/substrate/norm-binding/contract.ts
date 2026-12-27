@@ -427,7 +427,10 @@ export type Binding =
  *  an adoption or an imposition of the norm, or, where it doesn't bind by a ground of its own, of one that leads to
  *  it, was read in a letter a passage of which was removed since, and the day. It is told till a later adoption or
  *  imposition of that same norm for the body, which the call may see, stands. Since it is asked of a body, what went
- *  as confidential is told only to whoever could see the document that was removed too. It is empty for anybody else,
+ *  as confidential is told only to whoever could see the document that was removed too. And that something which bore
+ *  on whether the norm, one that leads to it or a law that imposes one of them was in force went so, as
+ *  `InForceAnswer` of `substrate/norms` tells it: to whoever may see the letter, since it is of a law. Each letter is
+ *  named once, with the last day. It is empty for anybody else,
  *  and wherever nothing went; what is answered as the premise of something else is handed on with it. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground

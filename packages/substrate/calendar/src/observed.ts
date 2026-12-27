@@ -128,13 +128,14 @@ function anchorOf(
   const cites = "statement" in def.basis && "norm" in def.basis.cites ? def.basis.cites : null;
   const unsettled = passed && cites !== null && basisUndetermined(state, ctx, def.basis, due);
   const governing = event.attestations.find((one) => one.governs)?.id ?? null;
+  const documents = restsOf(state, ctx, event);
   return {
     item: event.id,
     when: plain(event.when),
     governing,
     limited: governing === null ? null : limitedTo(state.time, governing),
-    documents: restsOf(state, ctx, event),
-    read: state.now(),
+    documents,
+    read: state.readAt(...documents),
     due,
     passed,
     ...(unsettled ? { norm: cites.norm } : {}),
@@ -256,8 +257,10 @@ function withoutDays(
     const anchors = observed.anchors.map((one) => {
       if (!goes(one)) return one;
       const event = eventListed(state.time, ctx, one.item);
-      if (event !== null && event.when !== null && one.when !== null && sameWhen(event.when, one.when))
-        return { ...one, documents: restsOf(state, ctx, event), read: state.now() };
+      if (event !== null && event.when !== null && one.when !== null && sameWhen(event.when, one.when)) {
+        const documents = restsOf(state, ctx, event);
+        return { ...one, documents, read: state.readAt(...documents) };
+      }
       emptied.push(one.item);
       counted ||= cameDue(before, one);
       return { ...one, when: null, due: null, documents: [], gone: numbered(one) };

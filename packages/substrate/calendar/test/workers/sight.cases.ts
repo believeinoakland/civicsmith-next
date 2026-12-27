@@ -385,15 +385,14 @@ export const Cases = casesObject({
       w.holds.add(other);
       w.clock.advance(1000);
       await givesWay(w, letter, confidence);
-      w.clock.advance(1000);
       const withheld = { withheld: true };
       const told = [[letter, dayNow()]];
       // The progression is found by what is left of it, and the recurrence isn't, since nothing of it is.
       const hidden = [[withheld, told], withheld, [0, told], 2, excusing];
       assert.deepEqual(await read(), hidden);
 
-      // The meeting, which the letter alone attested, is read again in the copy, on another day now. What is of no
-      // document waits, and only that.
+      // The meeting, which the letter alone attested, is read again in the copy, on another day now, in the very
+      // millisecond in which the copy took the file's place. What is of no document waits, and only that.
       refusedWith(await act(w, attest, { event: item, attestation: await stated("2026-11-05") }), "event_unknown");
       const again = await wrote(w, holdEvent, { ...meeting, attestation: await stated("2026-11-05") });
       await wrote(w, placeInStage, { ...at, stage: "meeting", item: again.id, reason: "The copy says so." });
@@ -411,7 +410,6 @@ export const Cases = casesObject({
         asked += 1;
         w.clock.advance(1000);
         await givesWay(w, letter, confidence);
-        w.clock.advance(1000);
         w.meanwhile.run = async () => void (asked += 1);
       };
       const revised = { ...basis, statement: "The rules in the copy." };

@@ -1,7 +1,7 @@
 // Whether facts may be summed, and reconciling two readings.
 import assert from "node:assert/strict";
 import { setTeamFiscalYear } from "@civicsmith/kernel-instance";
-import { readFact, withdrawFact } from "@civicsmith/substrate-money";
+import { readFact, stateStanding, withdrawFact } from "@civicsmith/substrate-money";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { contractChecks, reconcile, type Suggested, type SumChosen, summable } from "../../contract.ts";
 import {
@@ -10,7 +10,9 @@ import {
   document,
   entity,
   event,
+  expunged,
   fact,
+  givesWay,
   HARBOR,
   issued,
   looked,
@@ -35,6 +37,7 @@ const yes = (counted: readonly string[], transfersBetweenFunds: readonly string[
   summable: true,
   counted,
   transfersBetweenFunds,
+  removed: [],
 });
 const unplaced = (periodUndetermined: readonly string[]) => ({
   chosen: NATURAL,
@@ -42,6 +45,7 @@ const unplaced = (periodUndetermined: readonly string[]) => ({
   summable: "undetermined",
   periodUndetermined,
   waitsOn: [],
+  removed: [],
 });
 const no = (differs: Differs, overlapping: readonly string[] = [], suggested: Suggested | null = null) => ({
   chosen: NATURAL,
@@ -50,6 +54,7 @@ const no = (differs: Differs, overlapping: readonly string[] = [], suggested: Su
   differs,
   overlapping,
   suggested,
+  removed: [],
 });
 /** Two readings that are two figures, since they come from one document. */
 const TWO = { figure: "two" } as const;
@@ -162,11 +167,13 @@ export const Cases = casesObject({
     );
     assert.deepEqual(await looked(w, reconcile, { a: one, b: two }), {
       related: TWO,
+      removed: [],
       consistent: "undetermined",
       periodUndetermined: [one, two],
     });
     assert.deepEqual(await looked(w, reconcile, { a: placed, b: one }), {
       related: TWO,
+      removed: [],
       consistent: "undetermined",
       periodUndetermined: [one],
     });
@@ -176,7 +183,7 @@ export const Cases = casesObject({
       await looked(w, summable, { facts: [placed, one], chosen: null }),
       no([{ axis: "period", values: ["2026-03-01", "FY2026 (2026-01-01/2026-12-31)"] }], [placed, one]),
     );
-    assert.deepEqual(await looked(w, reconcile, { a: one, b: two }), { related: TWO, consistent: true });
+    assert.deepEqual(await looked(w, reconcile, { a: one, b: two }), { related: TWO, removed: [], consistent: true });
   },
 
   // canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
@@ -222,11 +229,16 @@ export const Cases = casesObject({
       const doc = document(w);
       const about = await fact(w, doc, { figure: "about $2 million" });
       const exact = await fact(w, doc, { figure: "$2,097,431" });
-      assert.deepEqual(await looked(w, reconcile, { a: about, b: exact }), { related: TWO, consistent: true });
+      assert.deepEqual(await looked(w, reconcile, { a: about, b: exact }), {
+        related: TWO,
+        removed: [],
+        consistent: true,
+      });
       const rounded = await fact(w, doc, { figure: "$2.1 million", basis: "accrual", period: day("2026-04-01") });
       const other = await fact(w, doc, { figure: "$2,500,000" });
       assert.deepEqual(await looked(w, reconcile, { a: rounded, b: other }), {
         related: TWO,
+        removed: [],
         consistent: false,
         differs: [
           { dimension: "basis", a: "accrual", b: "cash" },
@@ -249,6 +261,7 @@ export const Cases = casesObject({
     const two = await fact(w, doc, { figure: "$2,000,001" });
     assert.deepEqual(await looked(w, reconcile, { a: one, b: two }), {
       related: TWO,
+      removed: [],
       consistent: false,
       differs: [{ dimension: "amount", a: "$2,000,000", b: "$2,000,001" }],
     });
@@ -256,17 +269,20 @@ export const Cases = casesObject({
     const high = await fact(w, doc, { figure: "$2.5 million" });
     assert.deepEqual(await looked(w, reconcile, { a: low, b: high }), {
       related: TWO,
+      removed: [],
       consistent: false,
       differs: [{ dimension: "amount", a: "$2.1 million", b: "$2.5 million" }],
     });
     const about = await fact(w, doc, { figure: "about $3 million" });
     assert.deepEqual(await looked(w, reconcile, { a: low, b: about }), {
       related: TWO,
+      removed: [],
       consistent: false,
       differs: [{ dimension: "rounding", a: "$2.1 million", b: "about $3 million" }],
     });
     assert.deepEqual(await looked(w, reconcile, { a: one, b: high }), {
       related: TWO,
+      removed: [],
       consistent: false,
       differs: [{ dimension: "rounding", a: "$2,000,000", b: "$2.5 million" }],
     });
@@ -281,16 +297,19 @@ export const Cases = casesObject({
         looked(w, reconcile, { a: await fact(w, doc, { figure: a }), b: await fact(w, doc, { figure: b }) });
       assert.deepEqual(await reconciled("about $2 million", "$4 million"), {
         related: TWO,
+        removed: [],
         consistent: false,
         differs: [{ dimension: "rounding", a: "about $2 million", b: "$4 million" }],
       });
       assert.deepEqual(await reconciled("$1-2 million", "$5 million"), {
         related: TWO,
+        removed: [],
         consistent: false,
         differs: [{ dimension: "rounding", a: "$1-2 million", b: "$5 million" }],
       });
       assert.deepEqual(await reconciled("about $2 million", "about $4 million"), {
         related: TWO,
+        removed: [],
         consistent: false,
         differs: [{ dimension: "amount", a: "about $2 million", b: "about $4 million" }],
       });
@@ -308,15 +327,21 @@ export const Cases = casesObject({
       const five = await fact(w, doc, { figure: "$5" });
       assert.deepEqual(await looked(w, reconcile, { a: about, b: five }), {
         related: TWO,
+        removed: [],
         consistent: false,
         differs: [{ dimension: "rounding", a: "about $2 million", b: "$5" }],
       });
       const near = await fact(w, doc, { figure: "$2,400,000" });
-      assert.deepEqual(await looked(w, reconcile, { a: about, b: near }), { related: TWO, consistent: true });
+      assert.deepEqual(await looked(w, reconcile, { a: about, b: near }), {
+        related: TWO,
+        removed: [],
+        consistent: true,
+      });
       const adopted = await fact(w, doc, { phase: "adopted", stage: null, kind: "expenditure", payee: party(vendor) });
       const euro = await fact(w, doc, { figure: "€1,000.00", stage: "encumbered" });
       assert.deepEqual(await looked(w, reconcile, { a: adopted, b: euro }), {
         related: TWO,
+        removed: [],
         consistent: false,
         differs: [
           { dimension: "kind", a: "expenditure", b: "payment" },
@@ -339,15 +364,16 @@ export const Cases = casesObject({
         await looked(w, reconcile, { a: bay, b: sea }, w.ctx.assistant),
         await looked(w, reconcile, { a: more, b: sea }, w.ctx.assistant),
       ];
-      assert.deepEqual(whole, { related: TWO, consistent: false, differs: [parties] });
+      assert.deepEqual(whole, { related: TWO, removed: [], consistent: false, differs: [parties] });
       assert.deepEqual(told, {
         related: TWO,
+        removed: [],
         consistent: "undetermined",
         periodUndetermined: [],
         membersOnly: true,
       });
       const differs = [{ dimension: "amount", a: "12.00", b: "10.00" }];
-      assert.deepEqual(apart, { related: TWO, consistent: false, differs, membersOnly: true });
+      assert.deepEqual(apart, { related: TWO, removed: [], consistent: false, differs, membersOnly: true });
       const paidBy = (entity: string) =>
         fact(w, text, { payer: { stated: true, entity }, payee: { stated: true, asWritten: "Bay Co." } });
       const city = await entity(w, "institution", "Harbor");
@@ -471,6 +497,7 @@ export const Cases = casesObject({
         counted: [committed],
         leftOut: [],
         shareRemoved: [],
+        removed: [],
         undetermined: "sum_mixed_period",
         waitsOn: [],
         suggested: whole,
@@ -500,14 +527,20 @@ export const Cases = casesObject({
         { dimension: "standing", a: "preliminary", b: "final" },
       ];
       const read = (one = a, other = b) => looked(w, reconcile, { a: one, b: other });
-      assert.deepEqual(await read(), { related: { figure: "undetermined" }, consistent: false, differs });
+      assert.deepEqual(await read(), { related: { figure: "undetermined" }, removed: [], consistent: false, differs });
       await said(w, true, [a, b]);
-      assert.deepEqual(await read(), { related: { figure: "one", earlier: a }, consistent: false, differs });
+      assert.deepEqual(await read(), {
+        related: { figure: "one", earlier: a },
+        removed: [],
+        consistent: false,
+        differs,
+      });
       // Two equal readings are consistent, whatever their standings; a document with no date stands in no order.
       const same = await fact(w, document(w), { figure: "$1,010" });
       await said(w, true, [b, same]);
       assert.deepEqual(await read(b, same), {
         related: { figure: "one", earlier: "undetermined" },
+        removed: [],
         consistent: true,
       });
       await said(w, false, [a, b]);
@@ -523,4 +556,31 @@ export const Cases = casesObject({
     refusedWith(await act(w, summable, { facts: [seen, unseen], chosen: null }, w.ctx.bo), "fact_unknown");
     refusedWith(await act(w, reconcile, { a: seen, b: unseen }, w.ctx.bo), "fact_unknown");
   },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "where what a letter's old file said of a figure's standing went, a sum, a comparison and a check over it say so, to whoever sees the letter":
+    async (s) => {
+      const w = await world(s);
+      const [report, letter, confidence] = [document(w), document(w, true), document(w)];
+      await expunged(w, confidence, { ground: "confidential" });
+      const standing = (is: string, doc: string) => ({ standing: is, words: is, passage: onPage(doc, 2) });
+      const contract = await entity(w, "contract", "Paving contract");
+      const own = await fact(w, report, { standing: standing("preliminary", report), concerns: [contract] });
+      const beside = await fact(w, report, { figure: "$700" });
+      await wrote(w, stateStanding, { fact: own, standing: standing("final", letter) });
+      const NONE = [[], [], []];
+      const read = async (ctx = w.ctx.ann) => {
+        const sum = await looked(w, summable, { facts: [own], chosen: null }, ctx);
+        const pair = await looked(w, reconcile, { a: own, b: beside }, ctx);
+        const checks = await looked(w, contractChecks, { contract, chosen: null }, ctx);
+        const paid = checks.find(({ check }) => check === "committed_against_paid");
+        return [sum, pair, paid ?? assert.fail("it is checked")].map(({ removed }) =>
+          removed.map((one) => one.document),
+        );
+      };
+      assert.deepEqual([await read(), await read(w.ctx.bo)], [NONE, NONE]);
+      w.clock.advance(1000);
+      await givesWay(w, letter, confidence);
+      assert.deepEqual([await read(), await read(w.ctx.bo)], [[[letter], [letter], [letter]], NONE]);
+    },
 });

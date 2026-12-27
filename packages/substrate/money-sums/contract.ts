@@ -352,6 +352,11 @@ export type SumAxis = "kind" | "phase" | "stage" | "basis" | "currency" | "perio
  *    then named. A balance isn't added up over time, so none is suggested for one. Where every fact is left out, it is
  *    no, with nothing named.
  *
+ *  `removed` tells what the call is told went, with a passage of a letter removed since, of how settled a source says
+ *  these figures are, or of what was said of which facts state one figure, and the day (`standingRemoved` of
+ *  `MoneyFact` and `removed` of `StatesHeld`, in `substrate/money`): which facts count was then told by what is left, and nobody
+ *  who is told may take the answer for the whole. It is empty for anybody else, and where nothing went.
+ *
  *  Axes and periods are those of the facts that count and of every state of a figure that waits; what one state of a
  *  figure leaves undetermined beside another that states it refuses nothing. Withdrawn facts are never counted. It
  *  answers no total: a total is a calculation. */
@@ -361,7 +366,12 @@ export type SumAxis = "kind" | "phase" | "stage" | "basis" | "currency" | "perio
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:nszpfm — A member says over which period and in which way figures are combined, and the system may only suggest one
 // canon:8ghvb1 — Undetermined is a first-class answer
-export type Summable = { readonly chosen: SumChosen; readonly leftOut: readonly LeftOut[] } & (
+// canon:tnxf4b — The removal of cited material is never silent
+export type Summable = {
+  readonly chosen: SumChosen;
+  readonly leftOut: readonly LeftOut[];
+  readonly removed: readonly RemovedNote[];
+} & (
   | {
       readonly summable: true;
       readonly counted: readonly MoneyFactId[];
@@ -423,7 +433,9 @@ export type ReadingsRelated =
  *  Where a side, the payer or the payee, is held only in words kept from the call (`membersOnly` of money's
  *  `MoneyFact`), whether it differs can't be told, and `membersOnly` says so. The other side is compared all the same:
  *  where it differs, `parties` names it, with `undetermined` in place of the side left open. Where nothing differs, the
- *  answer is undetermined. A figure whose print is kept is shown by its digits, after `~` where it is approximate. */
+ *  answer is undetermined. A figure whose print is kept is shown by its digits, after `~` where it is approximate.
+ *  `removed` is told of the two as `Summable` tells it of what is summed. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:9yxrmk — Reconciling, of two readings
 // canon:hbjsae — Differing readings are reconciled by naming the dimension that differs, and no event is created to join them
@@ -431,7 +443,11 @@ export type ReadingsRelated =
 // canon:vg7kd8 — Amounts at different precision are not a contradiction
 // canon:n8e337 — Two readings that disagree are answered with why
 // canon:8ghvb1 — Undetermined is a first-class answer
-export type Reconciled = { readonly related: ReadingsRelated; readonly membersOnly?: true } & (
+export type Reconciled = {
+  readonly related: ReadingsRelated;
+  readonly membersOnly?: true;
+  readonly removed: readonly RemovedNote[];
+} & (
   | { readonly consistent: true }
   | { readonly consistent: "undetermined"; readonly periodUndetermined: readonly MoneyFactId[] }
   | {
@@ -585,7 +601,8 @@ export type AmountCheckUndetermined =
  *  them), all that its sums wait for, and, where a side's facts could be added over a longer period, the shortest that
  *  holds both sides' facts whole, or where none does, the shortest that serves every such side. `shareSourceGone` is
  *  there only where the share it is measured against reads `sourceGone` (`CheckParameter`), beside `no_threshold_stated`;
- *  and `shareRemoved` is what that share's `removed` tells, empty where the check reads no share. */
+ *  and `shareRemoved` is what that share's `removed` tells, empty where the check reads no share. `removed` is told of
+ *  the facts of both sides as `Summable` tells it; no detector's result has it, since that is kept. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
@@ -597,6 +614,7 @@ export type AmountCheck = {
   readonly leftOut: readonly LeftOut[];
   readonly shareSourceGone?: true;
   readonly shareRemoved: readonly RemovedNote[];
+  readonly removed: readonly RemovedNote[];
 } & (
   | { readonly noticed: Noticed }
   | { readonly noticed: null }

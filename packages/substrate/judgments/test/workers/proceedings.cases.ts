@@ -530,6 +530,9 @@ export const Cases = casesObject({
       const later = new Date(w.clock.now()).toISOString().slice(0, 10);
       const gone = [...untold.slice(0, 4), [[letter, later]]];
       assert.deepEqual([facet(), facet(w.ctx.bo), kept()], [gone, untold, ["MC-2026-114", "", ""]]);
+      // Read in the copy in the very millisecond in which it took the file's place, it is of the copy.
+      await wrote(w, correctProceeding, facetArgs(held, forum, read));
+      assert.deepEqual(facet(), shown);
       assert.deepEqual(
         judgmentsExpungedUnderHold(w.judgments, null, 10).expunged.map(({ over, ground, by, hold }) => [
           ...[over, ground, by, hold],

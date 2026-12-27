@@ -488,11 +488,17 @@ export const subcontractKind: (contracts: Contracts) => RelationshipKindName = s
 // ---- reads ----
 
 /** Whether a contract's parties are recorded, as the read answers it: some party is recorded; no party is recorded,
- *  which is said and never an error; or unread, while no party reader is registered or it refused (with its code). */
+ *  which is said and never an error; or unread, while no party reader is registered or it refused (with its code). Where
+ *  none is recorded, `removed` tells that something said in a letter of who is tied to the contract went, a passage of
+ *  the letter having been removed, and the day (`removedNotes` of `kernel/passages`), so that nobody who is told takes
+ *  the contract for one that never had a party. It is of parties, so of what went as confidential only whoever could
+ *  see the document removed is told. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export type PartiesRecorded =
   | { readonly parties: "recorded" }
-  | { readonly parties: "none_recorded" }
+  | { readonly parties: "none_recorded"; readonly removed: readonly RemovedNote[] }
   | { readonly parties: "unread"; readonly refused: ForeignCode | null };
 
 /** A contract as read: its record, and whether any party is recorded; and what the call is told went from the joins of a
@@ -594,8 +600,12 @@ export const CONTRACTS_FIND_FIELDS: readonly FindField[] = CONTRACTS_FIND_FIELDS
 export type PartyReaderClosed = "party_reader_closed";
 
 /** Whether any party of a contract is recorded, as the owner of the "contracts with" lines and the signing events
- *  reads it with the call's sight: true, false, or that owner's refusal. */
-export type PartyReader = (ctx: CallContext, contract: EntityId) => Outcome<boolean, ForeignCode>;
+ *  reads it with the call's sight, with what the call is told went of these, as `PartiesRecorded` has it; or that
+ *  owner's refusal. */
+export type PartyReader = (
+  ctx: CallContext,
+  contract: EntityId,
+) => Outcome<{ readonly recorded: boolean; readonly removed: readonly RemovedNote[] }, ForeignCode>;
 
 /** Takes the handle and the party reader, and registers it; there is one. Filled once at startup by the composition
  *  root with `substrate/organisations`' `partyReader` (its "contracts with" lines and signing participants); closed
@@ -681,7 +691,10 @@ export type MoneySide = { readonly facts: readonly Id<string>[]; readonly leftOu
 
 /** What was committed on a contract (the encumbered actual facts concerning its award and its change orders) and
  *  what was paid on it (the paid actual facts concerning it and those a member counted toward it), with what was
- *  chosen for both. */
+ *  chosen for both. `removed` tells what the call is told went, with a passage of a letter removed since, of how settled
+ *  a source says these figures are, or of which facts were said to state one figure, and the day (`removedNotes` of
+ *  `kernel/passages`): the sums then count by what is left. It is empty for anybody else, and where nothing went. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:g2kmmr — What was committed on a contract is the encumbered actual money facts concerning its award, and its change orders
 // canon:ff7mcn — What was paid on a contract is the paid actual money facts concerning it, and those a member counted toward it
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
@@ -689,6 +702,7 @@ export type ContractMoney = {
   readonly chosen: MoneyChosen;
   readonly committed: MoneySide;
   readonly paid: MoneySide;
+  readonly removed: readonly RemovedNote[];
 };
 
 /** One row of a debt instrument's debt-service schedule: the date due, the principal and the interest due then (each
@@ -710,12 +724,13 @@ export type DebtServiceRow = {
  *  them, each money fact of kind debt the call may see that no known date places in one, with why: it concerns no dated
  *  event the call may see (`no_dated_event`), or the event that dates it is put off and its new day not known
  *  (`event_put_off`), or canceled (`event_canceled`; `substrate/time`'s `dateGiven`). Its amount is still owed, and is
- *  in no row's sum. */
+ *  in no row's sum. `removed` is as in `ContractMoney`. */
 // canon:1h6fmx — A debt-service schedule is money facts read over its debt instrument
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:h8fhyy — Resolution, way of combining and standing are chosen for each calculation, and show with its result
 export type DebtService = {
   readonly chosen: MoneyChosen;
+  readonly removed: readonly RemovedNote[];
   readonly rows: readonly DebtServiceRow[];
   readonly undated: readonly {
     readonly fact: Id<string>;

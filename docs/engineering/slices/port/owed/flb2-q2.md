@@ -15,7 +15,7 @@ Stands on [`flb2-k.md`](flb2-k.md), beside `flb2-q1`, and lands with them.
 ## Owed by others
 
 - `substrate/entities`, `substrate/money`, `substrate/ties`, `substrate/organisations`, `substrate/people` (`flb2-q1`): that they answer nothing old from the commit on, and `expungeTableFacts` with a file. A duty or a calculation that rests on the old file by a money fact alone, and money's `AdoptedBinding.standingRemoved`, which `substrate/datasets` gives already, rest on it.
-- `substrate/norms`, `substrate/time`: the same of a norm's text, an in-force answer and an event read in the old file. Where the in-force answer comes to carry a note, `binds` of `substrate/norm-binding` takes it as a premise and hands it on.
+- `substrate/norms`, `substrate/time`: the same of a norm's text, an in-force answer and an event read in the old file.
 - `ui/subjects`, `ui/document`: Standard, Duty, an office's duties, a table, the amount checks and the letter's own page say what these notes tell, by the sentence that `edge/words` holds since `flb2-p1`.
 
 ## Decided
