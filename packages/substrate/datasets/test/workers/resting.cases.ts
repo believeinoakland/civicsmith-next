@@ -779,12 +779,13 @@ export const Cases = casesObject({
       return [tables.sort(), read.removed.map(({ document }) => document as string).sort()];
     };
     assert.deepEqual(await told(w.ctx.ann), [[letter.key, hidden.key, stays.key].sort(), []]);
+    w.fakes.unawareOf.add(crossing.document);
     later(w, 1);
     for (const [i, { document }] of [letter, hidden, crossing].entries())
       await givesWay(w, document, follows, `a copy ${i}`);
     const gone = [
       [[], [letter.document, hidden.document, crossing.document].sort()],
-      [[], [letter.document, crossing.document].sort()],
+      [[], [letter.document]],
     ];
     assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], gone);
     later(w, 1);

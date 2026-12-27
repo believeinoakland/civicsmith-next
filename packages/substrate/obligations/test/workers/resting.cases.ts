@@ -31,11 +31,13 @@ import {
   occurrenceAt,
   occurrencesOf,
   openObligationsProposals,
+  powersOf,
   proposeToObligations,
   readObligation,
   reviseObligation,
   setAgainst,
   transitionsOf,
+  usesOfPower,
   withdrawObligation,
 } from "../../contract.ts";
 import {
@@ -932,4 +934,36 @@ export const Cases = casesObject({
       const [again] = (await looked(w, occurrencesOf, paid)).occurrences;
       assert.deepEqual([again?.state, again?.matchRemoved], ["met", []], "matched again, it says nothing of the first");
     },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used
+  "a power says that an act by which it was used went with a letter's old file": async (s) => {
+    const w = await world(s);
+    const [letter, follows] = [captured(w), captured(w)];
+    await expunged(w, follows, { ground: "unlawful_to_hold" });
+    const later = () => w.clock.set(w.clock.now() + 1000);
+    const office = await entity(w);
+    const act = { act: "waive a fee", moneyFacts: [], reaches: [] };
+    const power = await declared(w, fields(office, await norm(w), { modality: "power", performance: act }));
+    const waiver = await eventIn(w, letter, "waiver");
+    await wrote(w, linkUse, { obligation: power, event: waiver, linked: true, reason: "It cites the section." });
+    const told = async () => {
+      const all = { from: null, to: null, after: null, limit: 10 };
+      const uses = await looked(w, usesOfPower, { obligation: power, ...all });
+      const read = await looked(w, readObligation, { obligation: power, at: "2026-06-01" });
+      const { powers } = await looked(w, powersOf, { office, at: "2026-06-01" });
+      return [
+        [uses.items.length, uses.removed.map(({ document }) => document as string)],
+        ...[read, powers[0]].map((one) => [one?.uses, one?.usesRemoved.map(({ document }) => document as string)]),
+      ];
+    };
+    const alike = (n: number, went: readonly string[]) => [n, n, n].map((uses) => [uses, went]);
+    assert.deepEqual(await told(), alike(1, []));
+    later();
+    await givesWay(w, letter, follows);
+    assert.deepEqual(await told(), alike(0, [letter]));
+    later();
+    await firePass(w);
+    assert.deepEqual(await told(), alike(0, [letter]), "told alike once it is removed");
+  },
 });

@@ -464,7 +464,7 @@ export type Withdrawal = { readonly by: Actor; readonly at: Instant; readonly re
  *  held uses the call may see. Of what was read in a letter a passage of which was removed since, whoever may see the
  *  letter is told that it went, and the day (`removedNotes` of `kernel/passages`): by `passagesRemoved`, a place that a
  *  version cites, which it names whole then, or the clause it was adopted from; by `proposedBy.whyRemoved`, why it was
- *  proposed; and by the binding's own `removed`. Each is empty for anybody else, and wherever nothing went. */
+ *  proposed; by `usesRemoved`, an event linked to a power as its use; and by the binding's own `removed`. Each is empty for anybody else, and wherever nothing went. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:kv68j0 — Obligation
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -485,6 +485,7 @@ export type Obligation = {
   readonly inForce: InForceRead;
   readonly obligorBinding: NormBinding | null;
   readonly uses: number | null;
+  readonly usesRemoved: readonly RemovedNote[];
 };
 
 // ---- codes ----

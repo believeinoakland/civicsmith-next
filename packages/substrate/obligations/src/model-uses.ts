@@ -42,7 +42,7 @@ export type Lists = { readonly modalities: readonly string[]; readonly places: r
 export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => ({
   read_obligation: {
     purpose:
-      "Read an obligation or a power as it stood on a date: who owes what to whom, on what authority and by when. `passagesRemoved` and `whyRemoved`, and `removed` of whether it binds a person, name a letter from which something of it was removed, and the day: say so.",
+      "Read an obligation or a power as it stood on a date: who owes what to whom, on what authority and by when. `passagesRemoved`, `whyRemoved` and `usesRemoved`, and `removed` of whether it binds a person, name a letter from which something of it was removed, and the day: say so.",
     args: record("The obligation and the date.", { obligation, at: day("The date it is read on") }),
   },
   obligations_of: {
