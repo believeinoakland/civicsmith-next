@@ -40,6 +40,7 @@ export const Cases = casesObject({
       progress: "cannot_be_computed",
       gaps: { items: [], next: null, withheld: false, sourceWithheld: false },
       adopted: { findings: [], more: false },
+      removed: [],
     });
     await purchase(w);
     const board = await entity(w, "body", "The harbor board");
