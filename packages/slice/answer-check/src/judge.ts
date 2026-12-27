@@ -4,7 +4,7 @@
 import type { AccusingFinder, AnswerSentence, SentenceRests, SentenceWithheld } from "../contract.ts";
 import { spelledIn } from "./addresses.ts";
 import { borne, type How } from "./borne.ts";
-import { presumedIn } from "./clauses.ts";
+import { presumedIn, rulesAsked } from "./clauses.ts";
 import { type Numbered, numbersIn } from "./figures.ts";
 import { asWritten, blank, blanked, formed, NAMED, plainly, QUOTED, sentencesOf, wordsOf } from "./form.ts";
 import { listsFor, type WordLists } from "./lists/index.ts";
@@ -12,6 +12,7 @@ import { rewritten, takenOutright, unquoted } from "./quotes.ts";
 import { type Ground, joined, NO_GROUND, type Readings, type Rested } from "./readings.ts";
 import type { Sources } from "./sources.ts";
 import { standsIn } from "./standing.ts";
+import { type Taken, taskIn } from "./tasks.ts";
 
 /** As what words are judged. `says` is what the sentence is said to do; `text`, words for a member to keep as theirs,
  *  each of whose sentences is judged by what all of them rest on; `proposed`, words kept or proposed, whose rests
@@ -204,12 +205,16 @@ function failsBy(sentence: Sentence, asking: Asking, quoting: boolean): Sentence
     if (why !== null) return why;
   }
 
-  const rules = allOf(lists.rule, open);
+  const rules = allOf(lists.rule, rulesAsked(open, lists, asks, NAMED));
   if ((as === "rule" || rules.length > 0) && !putBack(rules)) {
     if (as === "joins" || !stands(sources, { rule: rules.length > 0 || as !== "rule" })) return "rule_not_read";
   }
 
   if (as === "not_held") return null;
+  if ((free || as === "text") && !quoting) {
+    const task = taskIn(sentence.whole, lists);
+    if (task !== null && taskStands(task, lists, asking)) return null;
+  }
   // "The cause of the delay is not established" names what has no cause yet, and says nothing else of it.
   let rest = sentence.whole;
   for (const m of low.length === text.length ? low.matchAll(lists.causeOpen) : []) {
@@ -277,6 +282,30 @@ function presumedStands(sentence: string, lists: WordLists, asking: Asking, asks
     flat.every((text) => tiesOnly(text, lists, asking, asks)) &&
     passing.every((forms) => forms.some((text) => stands(text))) &&
     done.every((text) => stands(text, isOpen(text) ? { names: true } : { anybody: true }))
+  );
+}
+
+/** Whether all that an instruction takes for so was read, or is what the member said. */
+function taskStands({ things, told, done, loose }: Taken, lists: WordLists, asking: Asking): boolean {
+  const { as, rested, readings, sources } = asking;
+  const ground = as === "text" ? rested.ground : readings.ground;
+  const how: How = { beside: lists.beside, cause: null, rule: false, names: false, asAsked: false };
+  const stands = (text: string, more: Partial<How> = {}): boolean =>
+    borne(text, sources, lists, { ...how, ...more }) ||
+    borne(text, [readings.said], lists, { ...how, ...more, asAsked: true });
+  const isRead = (word: string): boolean => ground.words.has(word) || readings.asked.words.has(word);
+  /** A name alone, as it was read. */
+  const isName = (thing: string): boolean =>
+    thing.split(" ").every((word) => /^\p{Lu}/u.test(word)) &&
+    wordsOf(thing).every(({ word }) => each(word, isRead)) &&
+    [...ground.texts, ...readings.asked.texts].some((text) => standsIn(thing.toLowerCase(), formed(text)) !== null);
+  // The answer's own documents and their order are nothing of the world.
+  const isPointed = (thing: string): boolean => wordsOf(plainly(thing)).every(({ word }) => lists.pointing.has(word));
+  return (
+    things.every((thing) => isPointed(thing) || isName(thing) || stands(thing, { names: true })) &&
+    told.every((forms) => forms.some((text) => stands(text))) &&
+    done.every((text) => stands(text, { anybody: true })) &&
+    loose.every((word) => each(word, (part) => lists.tying.has(part) || lists.known(part) || isRead(part)))
   );
 }
 

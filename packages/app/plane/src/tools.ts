@@ -428,6 +428,7 @@ type Proposal = readonly [
   more?: {
     readonly made?: ProposesOf["made"];
     readonly ofProject?: OfProject;
+    readonly quotes?: readonly string[];
     /** The parts it is offered to, where not to all that have its use: those given what names a thing it takes; or
      *  none, for one that is offered with the work alone that it receives. */
     readonly parts?: readonly AiPart[];
@@ -443,7 +444,10 @@ const PROPOSALS: readonly Proposal[] = [
     "propose_passage",
     null,
     // A passage that a member had marked is no proposal of a run's.
-    { made: (answer) => (at(answer, "madeBy") === "assistant" ? thingOf(textAt(answer, "address")) : null) },
+    {
+      made: (answer) => (at(answer, "madeBy") === "assistant" ? thingOf(textAt(answer, "address")) : null),
+      quotes: ["quote"],
+    },
   ],
   [proposeForTheme, "propose_connection", null],
   [suggestHeldCapture, "propose_connection", null, { made: (answer) => thingOf(textAt(answer, "suggestion")) }],
@@ -456,7 +460,7 @@ const PROPOSALS: readonly Proposal[] = [
     { parts: [], ofProject: madeFor("proposes", "for", "project") },
   ],
   [proposeStatements, "propose_reading", listed(openStatementProposals), { parts: [], ofProject: forProject }],
-  [proposeToMoney, "propose_reading", listed(openMoneyProposals), { parts: [] }],
+  [proposeToMoney, "propose_reading", listed(openMoneyProposals), { parts: [], quotes: ["words"] }],
   [
     proposeToNorms,
     "propose_reading",
@@ -471,7 +475,7 @@ const PROPOSALS: readonly Proposal[] = [
     proposeToObligations,
     "propose_reading",
     listed(openObligationsProposals),
-    { parts: [], ofProject: madeFor("fields", "focus") },
+    { parts: [], ofProject: madeFor("fields", "focus"), quotes: ["clause"] },
   ],
   [proposeToOrganisations, "propose_reading", listed(openOrganisationsProposals), { parts: [] }],
   [proposeToTime, "propose_reading", listed(openTimeProposals), { parts: [] }],
@@ -574,12 +578,12 @@ export function toolsGiven(known: Known, now: () => Instant): readonly ToolGiven
     { op: readWebPage as unknown as Of<"web">["op"], parts: null, use: "web", reads: null, proposes: null },
     { op: requestCapture as unknown as Of<"capture">["op"], parts: null, use: "capture", reads: null, proposes: null },
     ...PROPOSALS.map(
-      ([op, use, open, { made = held, ofProject = null, parts = null } = {}]): ToolGiven => ({
+      ([op, use, open, { made = held, ofProject = null, quotes = [], parts = null } = {}]): ToolGiven => ({
         op: op as Proposing["op"],
         parts,
         use,
         reads: plainly(ofRecord),
-        proposes: { ofProject, made, names: (sent) => ofRecord(sent), open },
+        proposes: { ofProject, made, quotes, names: (sent) => ofRecord(sent), open },
       }),
     ),
   ];

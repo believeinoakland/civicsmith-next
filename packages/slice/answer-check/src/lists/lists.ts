@@ -138,6 +138,39 @@ export type Less = (
   },
 ) => readonly string[];
 
+/** The words of a sentence that only says what is to be done to find something out. */
+export type Tasks = {
+  /** Each act that such a sentence may begin with, and the words that lead from it to what it is done with: one of each
+   *  set may follow, once. */
+  readonly acts: ReadonlyMap<string, readonly ReadonlySet<string>[]>;
+  /** Of those the ones that a noun is written like. */
+  readonly nouns: ReadonlySet<string>;
+  /** What may stand before the first act: "please". */
+  readonly opening: RegExp;
+  /** Words that go with an act right after it: "find out". */
+  readonly particles: ReadonlySet<string>;
+  /** The word before another act, for which the first is done: "read the minutes to see". */
+  readonly toInfinitive: ReadonlySet<string>;
+  readonly offices: ReadonlySet<string>;
+  /** Kinds of paper and information that may be sought with no word that they are there. */
+  readonly papers: ReadonlySet<string>;
+  /** Words before a thing by which it isn't said to be there: "any". */
+  readonly open: ReadonlySet<string>;
+  /** Words beside such a thing that tell nothing of it. */
+  readonly plain: ReadonlySet<string>;
+  /** Whoever speaks or is spoken to, or was named before, alone. */
+  readonly asker: ReadonlySet<string>;
+  /** Acts after which whoever is asked stands, and then the question: "ask the clerk who signed it". */
+  readonly answering: ReadonlySet<string>;
+  /** What says only that there was something: "tell us what happened". */
+  readonly happened: ReadonlySet<string>;
+  /** That a thing says something, which tells nothing: "check what the lease says about rent". */
+  readonly saying: ReadonlySet<string>;
+  readonly about: ReadonlySet<string>;
+  /** Before a date: when something is to be done, whatever stands before it. */
+  readonly dueBy: ReadonlySet<string>;
+};
+
 /** What stands about a sentence and may make nothing of it. */
 export type Around = {
   /** Whether the sentence after another speaks of what that one says: "this was a lie", "but the check bounced". */
@@ -154,6 +187,7 @@ export type WordLists = {
   /** How a sentence is put together, by which two are told to say the same. */
   readonly grammar: Grammar;
   readonly less: Less;
+  readonly tasks: Tasks;
   readonly around: Around;
   /** The same as a sentence says, put otherwise, none where nothing of it can be. */
   readonly alike: (text: string) => readonly string[];
@@ -250,6 +284,8 @@ export type WordLists = {
   /** A place that no look is of by itself, as one site. */
   readonly elsewhere: RegExp;
   readonly rule: RegExp;
+  /** Of those the ones by which it may be asked whether there is such a rule. */
+  readonly ruleAsked: RegExp;
   /** Where a question begins that asks, and is not put behind a statement ("..., right?"). */
   readonly asks: RegExp;
   /** A question that takes what it asks about for so, in words that say it otherwise than it was: "how could". */
