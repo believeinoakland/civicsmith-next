@@ -7293,7 +7293,7 @@ export const SCREEN_WORDS = {
   "screen.project.uninvite-means": { en: "They can no longer join until an owner invites them again." },
   "screen.project.votes-words": { en: "Reasons given with a vote that still waits" },
   "screen.project.votes-words-says": {
-    en: "Of a vote to remove an owner, every owner sees the first reason given, the one concerned too. Any other reason nobody is shown while the vote is open. If a reason may not be held, remove those about that member here. The votes still count.",
+    en: "Of a vote to remove an owner, every owner sees the reason of the first vote that still counts, the one concerned too. Any other reason is shown to nobody while the vote is open, unless the votes before it fall away. If a reason may not be held, remove those about that member here. The votes still count.",
   },
   "screen.project.watch": { en: "Watch its sources" },
   "screen.project.watch-needs-condition": {

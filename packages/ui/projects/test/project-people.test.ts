@@ -272,6 +272,15 @@ test("a closing that both keep is told once in the project's history", () => {
   assert.ok(keys.includes(codeWord("projects", "abandoned")) && !keys.includes(codeWord("authority", "abandoned")));
 });
 
+// canon:nf5aww — Ownership changes are recorded with the deciders and a reason
+test("the history names an owner who voted for their own removal among those who decided it, and none where one left", () => {
+  const told = (kind: string) => {
+    const change = { kind, member: "dev", deciders: ["dev"], at: AT, reason: null, words: null };
+    return shown({ history: yes([change]) }).says("screen.project.decided-by");
+  };
+  assert.deepEqual([told("owner_removed"), told("owner_left")], [true, false]);
+});
+
 // ---- what members told it ----
 
 // canon:4395sy — A claim in the narrative becomes something to find, shown until then as the member recalls it
