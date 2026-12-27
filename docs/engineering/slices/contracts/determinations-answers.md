@@ -19,7 +19,9 @@ Each with what it costs. Where the canon settles it, the entry is named; where n
 11. **A benchmark somebody declared.** A declaration settles nothing about whether the rule binds (`jkdhqp`). So the outcome is undetermined, with the difference beside it (`compares`), and not "it asked nothing", unless the rule asked nothing of the act either way: another team may hold the adoption that this one lacks (`mc3h9x`, `fn3v54`). Only a record that shows the rule doesn't reach the office gives "it asked nothing".
 12. **A lesser document alone.** A staff report says $48,000, and nobody holds the signed contract, which says $72,000. The question isn't answered unless the list says that such a report does alone (`alone`). *Cost:* more questions wait for the better document.
 
-**Two teams, the same outcome.** The table at the head of `found/rule-questions` says for each kind what could make two teams differ and what prevents it. Two ways stay open: a document that one lacks and that undoes another's; and what only a member says, that a document is about this act or about another. Both are visible in the published case.
+**Two teams, the same outcome.** The table at the head of `found/rule-questions` says for each kind what could make two teams differ and what prevents it. Two ways stay open: a document that one lacks and that undoes another's; and what only a member says: that a document is about this act or about another; of which kind it is, where the list asks for no words that such a one holds; and, of a document on several acts, which passage is on this one. All are visible in the published case.
+
+**What the first twelve lists showed** (`rule-lists.md`). 13. A page captured, or a record of the last publication, shows that a thing was there by a day and not since when. The list says so of the kind (`gives`), and a late capture then leaves the question not known; it never shows that something came late. 14. Where the law can be read in more ways than one, or asks what this form can't ask, the question is `open`: the outcome that turns on it is `undetermined`, never `no_measure`.
 
 ## 2. `slice/determinations`: what goes, what stays
 
@@ -233,8 +235,9 @@ export type DocumentAsLaid = {
  *  that give a vote's counts, `null` where the list asks for none; a `look` through a record, with the documents that
  *  list its days, the document held for each, and the pieces of the act's own documents that give its terms; or what
  *  the record's `keeper` wrote. For a look the copy itself finds each item in which a term stands (`termStands`),
- *  the days listed, how far each document was read and the last day its list reaches; and for a passage, every other
- *  place in a document of one act alone (`standsIn`). The member names documents and pieces, and is told what was found. */
+ *  the days listed, how far each document was read and from which day to which its list reaches; and for a passage,
+ *  every other place in a document of one act alone (`standsIn`), and how far it was read. A record that is one file is
+ *  named in `listed` and in `held` both. The member names documents and pieces, and is told what was found. */
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export type LaidAsked =
   | {
@@ -647,7 +650,7 @@ export type BindingUndetermined =
 
 Take these as they stand. A package that needs another name asks here first.
 
-**From `found/rule-questions`:** `RuleList`, `readList`, `OutcomeKind` (`followed`, `not_followed`, `asked_nothing`, `undetermined`, `no_measure`), `Stated`, `Worked`, `Asked`, `AnswerGiven`, `RuleStands`, `ReadBy`, `QuestionRead`, `Saying`, `standsIn`, `termStands`, `workOut`, `sayings`, `setBeside`, `accusingWords`. **From `found/jurisdictions`:** `RuleListHeld`, `ruleListFor`, `ruleList`, `ruleListsOf`, `ruleListKnown`. **From `slice/determinations`:** `beginDetermination`, `lay`, `leaveOut`, `readBeforeLaying`, `askForMissing`, `stateCause`, `NormShown`, `QuestionShown`, `Shows`, `NotStated`, `OutcomeHad`, `Statement`, `StatementMark`, `statementOf`, `statementStands`, `BreachStands`, `determinationsSeen`, `determinationsHeld`, `WordsAccuse`.
+**From `found/rule-questions`:** `RuleList`, `readList`, `OutcomeKind` (`followed`, `not_followed`, `asked_nothing`, `undetermined`, `no_measure`), `Stated`, `Worked`, `Asked`, `AnswerGiven`, `RuleStands`, `ReadBy`, `QuestionRead`, `ReadThrough`, `Saying`, `standsIn`, `termStands`, `workOut`, `sayings`, `setBeside`, `accusingWords`. **From `found/jurisdictions`:** `RuleListHeld`, `ruleListFor`, `ruleList`, `ruleListsOf`, `ruleListKnown`. **From `slice/determinations`:** `beginDetermination`, `lay`, `leaveOut`, `readBeforeLaying`, `askForMissing`, `stateCause`, `NormShown`, `QuestionShown`, `Shows`, `NotStated`, `OutcomeHad`, `Statement`, `StatementMark`, `statementOf`, `statementStands`, `BreachStands`, `determinationsSeen`, `determinationsHeld`, `WordsAccuse`.
 
 **The published form,** which `slice/case-facts` holds and all below take from there:
 
@@ -774,4 +777,16 @@ By the design's eleven jobs, divided where one would change more than five packa
 
 **Settled in the canon since,** and followed here: "no measure" only where nothing else that matters is missing (`0bwqpp`); a norm shown not in force that day is refused as it is named, and stays, reading `asked_nothing`, where that is shown only later (`k1g17w`); a declaration doesn't settle whether a norm binds (`jkdhqp`, `fn3v54`). The entry of `found/rule-questions` is `v0b54y`.
 
-**What this form can't ask,** and a later form may: a limit that several contracts reach together; a rule with more than sixteen questions; an order within one day; which of two documents is wrong, but by the kind of document that corrects it; a rule that turns on how many times something was done, which is a calculation (`rq3rct`). A rule with a part that a document could answer and this form can't ask gets no list: "no measure" would be untrue of it.
+**What this form can't ask,** and what a list does about each. A question that is `open`, `because` of the `form`, stands where the words ask it: so a rule can have a list for the rest, and an outcome that turns on it is `undetermined`. `readList` can't see that a writer asked something else in its place; the second reader does (`rk77wf`).
+
+| Not asked | Lists | What happens |
+|---|---|---|
+| An hour of a day | 1, 2, 8, 10 | Days are compared whole. Two on one day read `same_day`, not known, by `before` and `after`, which a limit in hours is written with. Cases near the limit are lost, none is wrong |
+| A duty that comes back, no gap over 60 days | 4 | `open`; or each stretch is an act of its own |
+| An amount against another amount, and a sum | 11 | `open`: whether the Council voted for as much as was signed. That it voted is asked beside it, so no vote still reads so |
+| A limit that several contracts reach together; how many times something was done, which is a calculation (`rq3rct`) | none | `open` |
+| Which part of a rule was missed | 8, 9, 10 | One list, one outcome; the sentences and `restsOn` say which question was a no |
+| Which of two documents is wrong | all | Only by the kind of document that corrects it; else both are tried |
+| A rule with more than sixteen questions | none | No list (`field_invalid`) |
+
+**What it takes in for those lists:** two ways to count a day, both tried (`either`); a record that is one file (`AbsenceFrom.listed` is `null`); a kind of document that shows only by then; a reading of the law that is unsettled (`open`). An order that suspends the rule is asked like any exception: `done` by the signed order, its absence by the record of orders, the law that lets it be made standing as another law of the list; it reads not known where that record isn't held.
