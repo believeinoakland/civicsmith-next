@@ -20,7 +20,7 @@ import type { Line } from "../contract.ts";
 import { CAPACITIES, LINE_KINDS, LINE_ROLES, LINE_TYPE } from "./declare.ts";
 import { lineView } from "./lines.ts";
 import { text } from "./shapes.ts";
-import type { OrgState } from "./state.ts";
+import type { OrgState, Standing } from "./state.ts";
 import { LINE } from "./tables.ts";
 import { inOrder } from "./validity.ts";
 
@@ -98,8 +98,8 @@ function candidate(line: Line): FindRecord {
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function standing(state: OrgState, ctx: CallContext, row: Row): Line | null {
-  const line = lineView(state, ctx, row, "no ties");
+function standing(state: OrgState, ctx: CallContext, row: Row, stands: Standing): Line | null {
+  const line = lineView(state, ctx, row, "no ties", stands);
   return line === null || line.withdrawn !== null ? null : line;
 }
 
@@ -112,8 +112,10 @@ function records(state: OrgState, ctx: CallContext): FindSource {
       const rows = state.rows(
         sql`SELECT * FROM ${LINE} WHERE (made_at, id) > (${at}, ${id}) ORDER BY made_at, id LIMIT ${ROWS}`,
       );
+      // A look may pause between two of these and go on later.
+      const stands = state.standing();
       for (const row of rows) {
-        const line = standing(state, ctx, row);
+        const line = standing(state, ctx, row, stands);
         if (line !== null) yield candidate(line);
       }
       const last = rows.at(-1);
@@ -126,8 +128,9 @@ function records(state: OrgState, ctx: CallContext): FindSource {
 /** The standing lines citing a document the call may see, with who recorded each. */
 function* recordedIn(state: OrgState, ctx: CallContext, document: string): Iterable<RecordedAt> {
   if (!state.sees(ctx, document)) return;
+  const stands = state.standing();
   for (const row of state.rows(sql`SELECT * FROM ${LINE} WHERE document = ${document} ORDER BY made_at, id`)) {
-    const line = standing(state, ctx, row);
+    const line = standing(state, ctx, row, stands);
     if (line !== null && "passage" in line.basis)
       yield {
         record: line.id as string as Id<string>,

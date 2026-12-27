@@ -13,20 +13,25 @@ import { digestOf, isLike, isNearlyAll, runsIn, type Sample, sampleOf } from "./
 import { fileOf, type Key, keyOf, lettersAt, type Marks, marksOf, meet, namedTexts, tieOf } from "./marks.ts";
 import { heldText, holdsKept, kindOf, textKept, textKnown } from "./norms.ts";
 import { canonical, json, text, within } from "./shapes.ts";
-import { NO_SIGHT, NormsState } from "./state.ts";
+import { madeAt, NO_SIGHT, NormsState } from "./state.ts";
 import { NORM, PLACE_UNDETERMINED } from "./tables.ts";
 
 /** A passage as it keeps its document: at its place, or the document whole where that place isn't known. */
 type Kept = CitedPassage | { readonly whole: string };
 
-/** Of a document since expunged a passage's text holds the id alone (`src/expunged.ts`), and no place in it. */
-const isPlaced = (one: CitedPassage): boolean => (one as Partial<CitedPassage>).extent !== undefined;
+/** Whether a passage of a norm's text says where in its document it lies: not of a document since expunged, of which the
+ *  id alone is left (`src/expunged.ts`), nor of one whose file gave way since, in whose copy the words may stand elsewhere. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+const placedIn =
+  (state: NormsState, norm: Row) =>
+  (one: CitedPassage): boolean =>
+    state.stands(one, madeAt(norm));
 
 /** The norm that corrects one, or `null`; one whose declaration was purged isn't taken for a correction. */
 // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
 function correctionOf(state: NormsState, norm: Row): Row | null {
   const [next] = state.rows(
-    sql`SELECT id, kind, held_state, held, detail, corrects FROM ${NORM} WHERE supersedes = ${text(norm.id)}`,
+    sql`SELECT id, kind, held_state, held, detail, corrects, declared_at FROM ${NORM} WHERE supersedes = ${text(norm.id)}`,
   );
   if (next === undefined || Number(next.corrects) !== 1 || !bundleHeld(state.record, text(next.id) as Id<string>))
     return null;
@@ -41,6 +46,7 @@ function passagesOf(state: NormsState, norm: Row): readonly Kept[] {
       ? []
       : json<C.PlaceUndetermined>(row.passages).map(({ document, extent }) => canonical({ document, extent })),
   );
+  const isPlaced = placedIn(state, norm);
   return (heldText(norm) ?? []).map((one) =>
     isPlaced(one) && !unplaced.has(canonical(one)) ? one : { whole: one.document },
   );
@@ -57,14 +63,14 @@ const touch = (one: Kept, other: Kept): boolean =>
 
 /** What a norm whose text is kept keeps. One that is corrected keeps nothing, since the correction and every other norm
  *  answer for what they keep themselves; but where nobody knows whether the correction's text is to be kept, what it
- *  still names stays, and so does all of it once a passage of the correction's was expunged, which then tells no longer
- *  all that it names. A correction of a norm that only came after this one says nothing of this one. */
+ *  still names stays, and so does all of it once a passage of the correction's was expunged, or read in a file that gave
+ *  way, which then tells no longer all that it names. A correction of a norm that only came after this one says nothing of this one. */
 // canon:aj7pvs — A correction opens the place that was named by mistake, and a later edition or copy opens nothing
 // canon:d369t4 — A declaration is never edited; a correction is a new norm that supersedes it, both naming the link
 function passagesKept(state: NormsState, norm: Row): readonly Kept[] {
   const passages = passagesOf(state, norm);
   const correction = correctionOf(state, norm);
-  if (correction === null || !(heldText(correction) ?? []).every(isPlaced)) return passages;
+  if (correction === null || !(heldText(correction) ?? []).every(placedIn(state, correction))) return passages;
   const named = textKept(state, correction) === null ? passagesOf(state, correction) : [];
   return passages.filter((one) => named.some((other) => touch(one, other)));
 }
@@ -74,7 +80,7 @@ export const keptTexts: typeof C.keptTexts = (norms) => {
   const state = NormsState.of(norms).serve();
   const kinds = [...state.kinds].flatMap(([kind, { registration }]) => (registration.textKeptInTeam ? [kind] : []));
   const rows = state.rows(
-    sql`SELECT id, kind, held_state, held, detail FROM ${NORM} WHERE kind IN (SELECT value FROM json_each(${JSON.stringify(kinds)})) AND held_state = 'text'`,
+    sql`SELECT id, kind, held_state, held, detail, declared_at FROM ${NORM} WHERE kind IN (SELECT value FROM json_each(${JSON.stringify(kinds)})) AND held_state = 'text'`,
   );
   const places = new Map<string, Extent[] | "whole">();
   for (const row of rows) {
@@ -100,9 +106,9 @@ function* after(
   norm: Row,
 ): Generator<{ readonly id: string; readonly text: readonly CitedPassage[] }> {
   for (let id: unknown = norm.id; ; ) {
-    const [next] = state.rows(sql`SELECT id, held FROM ${NORM} WHERE supersedes = ${text(id)}`);
+    const [next] = state.rows(sql`SELECT id, held, declared_at FROM ${NORM} WHERE supersedes = ${text(id)}`);
     if (next === undefined) return;
-    yield { id: text(next.id), text: (heldText(next) ?? []).filter(isPlaced) };
+    yield { id: text(next.id), text: (heldText(next) ?? []).filter(placedIn(state, next)) };
     id = next.id;
   }
 }
@@ -128,7 +134,7 @@ const toldOfGone = (ctx: CallContext): boolean => ctx.class === "scheduler";
 /** The documents that norms' texts lie in, each with the norms that name it and what tells their texts again. */
 function sourcesOf(state: NormsState, ctx: CallContext, key: Key) {
   const rows = state.rows(
-    sql`SELECT id, kind, citation, issuer, held_state, held, detail FROM ${NORM} WHERE held_state = 'text' ORDER BY coalesce(place, write_order)`,
+    sql`SELECT id, kind, citation, issuer, held_state, held, detail, declared_at FROM ${NORM} WHERE held_state = 'text' ORDER BY coalesce(place, write_order)`,
   );
   const isWhole = toldOfGone(ctx);
   const isTold = (id: string) => state.sees(ctx, id) || (isWhole && !state.sees(NO_SIGHT, id));
@@ -146,6 +152,7 @@ function sourcesOf(state: NormsState, ctx: CallContext, key: Key) {
     const later = kept === true ? [] : [...after(state, row)].filter((one) => state.sees(ctx, one.id));
     const passages = heldText(row) ?? [];
     const cited = canonical([row.kind, row.citation, row.issuer]);
+    const isPlaced = placedIn(state, row);
     const own = passages.filter((one) => !isPlaced(one) || !later.some((next) => within(one, next.text)));
     for (const document of new Set(passages.map((one) => one.document))) {
       if (!isTold(document)) continue;
@@ -264,11 +271,11 @@ class Reading {
   told(asked: readonly string[]): ReadonlyMap<string, readonly C.TextIn[]> {
     const [state, sources] = [this.#state, this.#sources];
     const isWhole = toldOfGone(this.#ctx);
-    // Where a norm's document is gone and nothing kept of its text can be read, any document may hold that, until another
-    // entry of the same text says that it is free, or names a document whole by which it is known again.
+    // Where a norm's document is gone, or the file that it was read in, and nothing kept of its text can be read, any
+    // document may hold that, until another entry of the same text says that it is free, or names a document whole by which it is known again.
     // canon:8ghvb1 — Undetermined is a first-class answer
-    const isUntold = (isGone: boolean, { kept, named }: Source["held"][number]) =>
-      isGone && kept !== false && named.length === 0;
+    const isUntold = (isGone: boolean, { kept, named, places }: Source["held"][number]) =>
+      (isGone || (isWhole && places === null)) && kept !== false && named.length === 0;
     const unread = new Set(
       sources.flatMap(({ held, isGone }) => held.flatMap((norm) => (isUntold(isGone, norm) ? [norm.cited] : []))),
     );

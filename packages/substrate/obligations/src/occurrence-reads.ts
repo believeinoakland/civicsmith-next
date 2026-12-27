@@ -10,6 +10,7 @@ import { fieldsOf, matterKey, periodOf, seenHeld } from "./held.ts";
 import { triggersBy } from "./how-far.ts";
 import { dayOf, deriveAll, type EventsRead, instantOf, triggersOf, windowStart } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
+import { occurrencesRemoved } from "./removed.ts";
 import { idText, isObject, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { EVENTS_UNREAD, OBLIGATION } from "./tables.ts";
@@ -58,6 +59,7 @@ export async function occurrencesRun(
     occurrences: derived.occurrences.filter((one) => !undated(one)),
     undated: derived.occurrences.filter(undated),
     unread: [...derived.unread, ...consumerUnread(state, text(held.row.id), derived.occurrences)],
+    removed: occurrencesRemoved(state, ctx, held),
   });
 }
 
@@ -184,7 +186,13 @@ async function readArising(
         matter,
         modality: fields.modality,
         obligor: fields.obligor,
-        occurrences: derived.occurrences.map((o) => ({ key: o.key, trigger: o.trigger, due: o.due, state: o.state })),
+        occurrences: derived.occurrences.map((o) => ({
+          key: o.key,
+          trigger: o.trigger,
+          triggerRemoved: o.triggerRemoved,
+          due: o.due,
+          state: o.state,
+        })),
         unread: derived.unread,
       });
     }

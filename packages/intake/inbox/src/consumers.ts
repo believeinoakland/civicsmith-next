@@ -57,7 +57,7 @@ function followGone(state: InboxState): boolean {
         markRemoved(tx, item, { ground, by, at });
         sayChanged(tx, item);
       }
-      if (remains !== null && remains.waits !== null)
+      for (const capture of remains?.waits ?? [])
         writeRemoval(state, tx, {
           was: { document },
           ground,
@@ -65,7 +65,7 @@ function followGone(state: InboxState): boolean {
           at,
           hold: "none",
           reason: null,
-          capture: remains.waits,
+          capture,
         });
       setPlace(tx, "gone", position);
     });

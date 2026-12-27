@@ -53,7 +53,7 @@ function toldOf(state: State, ctx: CallContext, document: Document): readonly To
   }));
 }
 /** Whether a call could see a document that was removed, by the projects it was limited to. */
-function sawRemoved({ sight }: CallContext, limitedTo: readonly Document[] | null): boolean {
+export function sawRemoved({ sight }: CallContext, limitedTo: readonly Document[] | null): boolean {
   if (limitedTo === null || sight.projects === "all") return true;
   const { projects, keptAway = [] } = sight;
   return keptAway.length === 0 && limitedTo.some((one) => projects.includes(one));
@@ -73,9 +73,10 @@ function addressed(tell: HolderTold, limitedTo: readonly Document[] | null): Add
 function itemsOf(state: State, ctx: CallContext, document: Document): readonly Item[] {
   if (!isSeen(state, ctx, document)) return [];
   const [seen] = documentsSeen(state.given.captureHold, ctx, [document]);
-  if (!seen || seen.capture === null) return [];
-  const { name, limitedTo } = seen;
-  const holder = holdersOf(state.given.capturing, seen.capture).find((one) => one.document === document);
+  if (!seen) return [];
+  const { name, limitedTo, capture } = seen;
+  if (capture === null) return [];
+  const holder = holdersOf(state.given.capturing, capture).find((one) => one.document === document);
   if (holder === undefined) throw new TypeError("withholding: a document doesn't hold its own bytes");
   const [only, ...more] = limitedTo ?? [];
   const keyed = new Map(toldOf(state, ctx, document).map((one) => [`${document} ${one.ground} ${one.on}`, one]));

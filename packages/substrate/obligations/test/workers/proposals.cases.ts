@@ -56,7 +56,12 @@ export const Cases = casesObject({
         await act(w, acceptObligationsProposal, { proposal: first, taken: { uptake: "as_proposed" } }),
       ).written.obligation;
       const read = await looked(w, readObligation, { obligation: asProposed, at: "2026-03-01" });
-      assert.deepEqual(read.proposedBy, { by: "ai-1", machine: true, why: "the charter says the clerk shall" });
+      assert.deepEqual(read.proposedBy, {
+        by: "ai-1",
+        machine: true,
+        why: "the charter says the clerk shall",
+        whyRemoved: [],
+      });
       assert.equal(read.adoption.by, "ann");
       assert.equal(read.adoption.clause, "Charter § 4: the clerk keeps the minutes");
       const edited = value(
@@ -380,8 +385,8 @@ export const Cases = casesObject({
       const { obligation } = value(await act(w, acceptObligationsProposal, { proposal: held, taken })).written;
       const why = async (ctx = w.ctx.ann) =>
         (await looked(w, readObligation, { obligation, at: "2026-03-01" }, ctx)).proposedBy;
-      assert.deepEqual(await why(), { by: "ai-1", machine: true, why: "the charter says so" });
-      assert.deepEqual(await why(w.ctx.bo), { by: "ai-1", machine: true, why: null });
+      assert.deepEqual(await why(), { by: "ai-1", machine: true, why: "the charter says so", whyRemoved: [] });
+      assert.deepEqual(await why(w.ctx.bo), { by: "ai-1", machine: true, why: null, whyRemoved: [] });
       const open = await send(captured(w));
       refusedWith(
         await act(

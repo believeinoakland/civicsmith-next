@@ -64,8 +64,9 @@ function relationshipsAt(
   const rows: readonly Row[] = state.rows(
     sql`SELECT * FROM ${LINE} WHERE (from_entity = ${node} OR to_entity = ${node}) ORDER BY id`,
   );
+  const standing = state.standing();
   for (const row of rows) {
-    const line = lineView(state, ctx, row, "no ties");
+    const line = lineView(state, ctx, row, "no ties", standing);
     if (line === null || line.withdrawn !== null || !("entity" in line.from)) continue;
     const kind = kindOfLine(names, line);
     if (!kinds.has(kind)) continue;

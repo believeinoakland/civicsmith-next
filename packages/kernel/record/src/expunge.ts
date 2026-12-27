@@ -1,6 +1,6 @@
 // Expunging a bundle's history: a member's act that removes versions, and the texts only they held, through the store,
 // in the caller's transaction, each removal leaving its tombstone.
-import type { Id, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type Outcome, readDocument, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type Actor,
@@ -31,19 +31,23 @@ import type {
 } from "../contract.ts";
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
+import { COMPUTED_FIELDS } from "./own-checks.ts";
+import { onlyRemoves } from "./removal.ts";
 import {
   bundleRow,
+  DOCUMENT,
   deletedType,
   namesBundle,
   query,
   type Reach,
   restrictionOf,
+  textOf,
   type VersionRow,
   versionRows,
   visible,
 } from "./rows.ts";
 import { ADDRESSINGS, ANNOTATIONS, TEXTS, VERSIONS } from "./tables.ts";
-import { wholeExpungingIn } from "./tombstones.ts";
+import { followedIn, wholeExpungingIn } from "./tombstones.ts";
 import { readReaches, writeReach, writerReader } from "./write.ts";
 
 const digestsOf = (versions: readonly VersionRow[], held: HeldFile["held"]): Set<Sha256Hex> =>
@@ -59,13 +63,13 @@ type Act = { readonly ground: ExpungeGround; readonly by: Actor };
 export const ownAct = (ctx: CallContext, ground: ExpungeGround): Act | null =>
   ctx.class === "interface" ? { ground, by: ctx.caller } : null;
 
-/** The act an expunging is by: the call's own; or, of one that follows a document's, the one that expunged that document,
- *  so that no machine names a member. */
+/** The act an expunging is by: the call's own; or, of one that follows a document's, the one that expunged that document
+ *  or that its file gave way by, so that no machine names a member. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 function actOf(hold: Hold, ctx: CallContext, asked: HistoryExpunging): Act | null {
   if (!("follows" in asked)) return ownAct(ctx, asked.ground);
   return ctx.class === "interface" || ctx.class === "scheduler"
-    ? wholeExpungingIn(readReaches(hold), asked.follows)
+    ? followedIn(readReaches(hold), asked.follows, asked.until)
     : null;
 }
 
@@ -102,6 +106,31 @@ export function expungeableUnseen(
   return accept(act);
 }
 
+const COMPUTED = new RegExp(`^(?:${COMPUTED_FIELDS.join("|")}):.*$`, "gmu");
+/** A bundle's document without the fields that the record computes at every write. A line of its body that begins like
+ *  one is the writer's, and stays. */
+function withoutComputed(document: string): string {
+  const { body } = readDocument(document);
+  return document.slice(0, document.length - body.length).replace(COMPUTED, "") + body;
+}
+
+/** Whether a version goes with a file that gave way at that instant: one written by then does, and a later one where a
+ *  file of it says anything that the live version doesn't: a large one, whose words the record can't read, unless it is
+ *  the same. Of a deleted bundle every one goes. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+function goesWith(reach: Reach, one: VersionRow, until: Instant, live: VersionRow | undefined): boolean {
+  if (live === undefined || Date.parse(one.at) <= Date.parse(until)) return true;
+  return one.files.some((file) => {
+    const now = live.files.find(({ path }) => path === file.path);
+    if (now?.sha256 === file.sha256) return false;
+    if (file.held !== "inline" || now?.held !== "inline") return true;
+    const [said, left] = [textOf(reach, one.bundle, file.sha256), textOf(reach, one.bundle, now.sha256)];
+    if (said === null || left === null) return true;
+    if (file.path !== DOCUMENT) return !onlyRemoves(said, left);
+    return !onlyRemoves(withoutComputed(said), withoutComputed(left));
+  });
+}
+
 /** One removal: a table of the record's and the key of the rows to go. */
 type Removal = readonly [TableDeclaration, Row];
 
@@ -135,12 +164,14 @@ export function expungeHistory(
   if (!admitted.ok) return admitted;
   const live = bundleRow(reach, bundle);
   const held = versionRows(reach, bundle, writerReader(hold.kernel));
-  const asked =
-    "follows" in expunging
-      ? held
-          .filter((one) => one.version !== live?.version && namesBundle(reach, bundle, one.files, expunging.follows))
-          .map(({ version }) => version)
-      : expunging.versions;
+  const following = ({ follows, until }: { readonly follows: Id<string>; readonly until?: Instant }) => {
+    const now = held.find(({ version }) => version === live?.version);
+    return held
+      .filter((one) => one !== now && namesBundle(reach, bundle, one.files, follows))
+      .filter((one) => until === undefined || goesWith(reach, one, until, now))
+      .map(({ version }) => version);
+  };
+  const asked = "follows" in expunging ? following(expunging) : expunging.versions;
   if (asked !== "every") {
     const unknown = asked.find((version) => !held.some((one) => one.version === version));
     if (unknown !== undefined) return refuse("version_unknown", { version: unknown });

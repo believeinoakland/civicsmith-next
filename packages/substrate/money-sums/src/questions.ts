@@ -4,19 +4,21 @@ import { addDecimals, compareDecimals, type Figure, figureReading, relate } from
 import { bounds } from "@civicsmith/found-civil-time";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import {
   type AccountingPeriod,
   factOf,
   type MoneyFact,
   type MoneyFactId,
   type Party,
+  type StatesAnswered,
   statesOf,
 } from "@civicsmith/substrate-money";
 import type { ReadingsRelated, ReconcileDimension, Reconciled, SumChosen, Summable } from "../contract.ts";
 import { readChosen } from "./chosen.ts";
 import { parseReconcile, parseSummable } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
-import { Reading } from "./reading.ts";
+import { oneEach, Reading } from "./reading.ts";
 import { idText, LIST_MAX } from "./shapes.ts";
 import type { SumsState } from "./state.ts";
 import { periodShown, summableOf, take } from "./sums.ts";
@@ -81,7 +83,7 @@ export async function summableRun(
   const reading = new Reading(state, ctx, facts);
   const asked = facts.map(({ id }) => id);
   const known = choiceKnown(chosen.value, [{ reading, asked }]);
-  return known.ok ? accept(summableOf(state, ctx, take(state, reading, asked, chosen.value))) : known;
+  return known.ok ? accept(summableOf(state, ctx, take(state, reading, asked, chosen.value), reading.removed)) : known;
 }
 
 // ---- reconciling ----
@@ -152,12 +154,12 @@ function spanOf({ period }: AccountingPeriod): string {
   return covers === null || "refused" in covers ? "" : `${covers.earliest}/${covers.latest}`;
 }
 
-/** How two facts stand as states of a figure, as money tells it. A withdrawn one is no state, and stands in no order. */
+/** How two facts stand as states of a figure, as money tells it of them. A withdrawn one is no state, and stands in no
+ *  order. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:8ghvb1 — Undetermined is a first-class answer
-function relatedOf(state: SumsState, ctx: CallContext, a: MoneyFact, b: MoneyFact): ReadingsRelated {
+function relatedOf(a: MoneyFact, b: MoneyFact, { held, unsaid }: StatesAnswered): ReadingsRelated {
   if (a.id === b.id) return { figure: "one", earlier: "undetermined" };
-  const { held, unsaid } = statesOf(state.money, ctx, [a.id, b.id]);
   const [one, other] = [held[0] ?? null, held[1] ?? null];
   const stateOf = (id: MoneyFactId) => [one, other].flatMap((of) => of?.states ?? []).find(({ fact }) => fact === id);
   const isOne = [one?.states.some(({ fact }) => fact === b.id), other?.states.some(({ fact }) => fact === a.id)];
@@ -187,12 +189,12 @@ function relatedOf(state: SumsState, ctx: CallContext, a: MoneyFact, b: MoneyFac
 // canon:vg7kd8 — Amounts at different precision are not a contradiction
 // canon:n8e337 — Two readings that disagree are answered with why
 // canon:8ghvb1 — Undetermined is a first-class answer
-function reconciled(a: MoneyFact, b: MoneyFact, related: ReadingsRelated): Reconciled {
+function reconciled(a: MoneyFact, b: MoneyFact, related: ReadingsRelated, removed: readonly RemovedNote[]): Reconciled {
   const differs: { dimension: ReconcileDimension; a: string; b: string }[] = [];
   const periodUndetermined = [...new Set([a, b].flatMap(({ id, period }) => (period.period === null ? [id] : [])))];
   const untold = (["payer", "payee"] as const).filter((side) => isSideUntold(a, side) || isSideUntold(b, side));
   const isUntold = untold.length > 0;
-  const left = isUntold ? { membersOnly: true as const } : {};
+  const left = { removed, ...(isUntold ? { membersOnly: true as const } : {}) };
   for (const [dimension, by, shown] of DIMENSIONS)
     if (!(dimension === "period" && periodUndetermined.length > 0) && by(a) !== by(b))
       differs.push({ dimension, a: shown(a), b: shown(b) });
@@ -221,7 +223,7 @@ function reconciled(a: MoneyFact, b: MoneyFact, related: ReadingsRelated): Recon
   if (differs.length > 0) return { related, consistent: false, differs, ...left };
   return periodUndetermined.length > 0 || isUntold
     ? { related, consistent: "undetermined", periodUndetermined, ...left }
-    : { related, consistent: true };
+    : { related, consistent: true, removed };
 }
 
 /** Two facts set side by side. */
@@ -237,5 +239,11 @@ export async function reconcileRun(
   if (!a.ok) return a;
   const b = named(state, ctx, args.value.b);
   if (!b.ok) return b;
-  return accept(reconciled(a.value, b.value, relatedOf(state, ctx, a.value, b.value)));
+  const states = statesOf(state.money, ctx, [...new Set([a.value.id, b.value.id])]);
+  // canon:tnxf4b — The removal of cited material is never silent
+  const removed = oneEach([
+    ...[a, b].flatMap(({ value }) => value.standingRemoved),
+    ...states.held.flatMap((held) => held?.removed ?? []),
+  ]);
+  return accept(reconciled(a.value, b.value, relatedOf(a.value, b.value, states), removed));
 }

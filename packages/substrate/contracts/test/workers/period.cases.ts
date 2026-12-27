@@ -183,7 +183,7 @@ export const Cases = casesObject({
       const asBo = (await read(w.ctx.bo)).period;
       assert.deepEqual(asBo, {
         start: { stated: true, value: start.value, cites: ref(1, "1") },
-        end: { stated: "withheld" },
+        end: { stated: "withheld", removed: [] },
         longestExtension: { stated: false },
         term: { valid: { from: start.value, to: null }, basis: [ref(1, "1")] },
         extended: { valid: { from: start.value, to: null }, basis: [ref(1, "1")] },
@@ -278,7 +278,7 @@ export const Cases = casesObject({
         value(periodOf(w.contracts, ctx, made)),
         value(await act(w, readContract, { contract: made }, ctx)).period,
       );
-    assert.deepEqual(value(periodOf(w.contracts, w.ctx.bo, made)).end, { stated: "withheld" });
+    assert.deepEqual(value(periodOf(w.contracts, w.ctx.bo, made)).end, { stated: "withheld", removed: [] });
     refusedWith(periodOf(w.contracts, w.ctx.ann, 7), "not_a_contract");
     refusedWith(periodOf(w.contracts, w.ctx.ann, await entity(w, "office", "Clerk")), "not_a_contract");
     refusedWith(periodOf(w.contracts, w.ctx.ann, await entity(w, "contract", "Unrecorded")), "record_absent");

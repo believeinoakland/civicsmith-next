@@ -31,12 +31,13 @@ export function personFactsListed(
   if (after !== null && !parseId(PERSON_FACT_ID, after).ok) return refuse("position_malformed");
   const seen: PersonFact[] = [];
   let cursor = after ?? "";
+  const stands = state.standing();
   for (;;) {
     const rows = state.rows(
       sql`SELECT * FROM ${PERSON_FACT} WHERE id > ${cursor} AND withdrawn_at IS NULL ORDER BY id LIMIT ${BATCH}`,
     );
     for (const row of rows) {
-      const one = factView(state, ctx, row);
+      const one = factView(state, ctx, row, stands);
       if (one !== null) seen.push(one);
       if (seen.length > limit) break;
     }

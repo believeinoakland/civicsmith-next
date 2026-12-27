@@ -393,6 +393,7 @@ export const parseSetSector = parser<Args<typeof C.setSector>>({ entity: "text",
 export const setSector: typeof C.setSector = authoredOp("set_sector", parseSetSector, OBSERVATION);
 export const parseSectorsOf = parser<Args<typeof C.sectorsOf>>({ entity: "text" });
 export const sectorsOf: typeof C.sectorsOf = lookOp("sectors_of", parseSectorsOf);
+export const sectorRemoved: typeof C.sectorRemoved = lookOp("sector_removed", parseSectorsOf);
 
 /** Reads arguments that hold nothing: whatever is given, nothing is read from it. */
 export const parseNothing = (_input: unknown): Outcome<Record<never, never>, never> => ({ ok: true, value: {} });

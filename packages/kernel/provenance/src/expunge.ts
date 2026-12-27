@@ -20,6 +20,7 @@ import type {
   ExpungingUnauthored,
   Provenance,
 } from "../contract.ts";
+import { isHolding } from "./holding.ts";
 import { documentProject, Kernel, runIn, seenBy, visible } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { couldSee, keepRemovals } from "./removals.ts";
@@ -60,7 +61,7 @@ export function expungeDocument(
   if (!seesRows(kernel, own, ctx, document)) return refuse("document_unheld");
   // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
   if (documentProject(kernel, ctx, document) !== null) return refuse("document_live");
-  const { captures, parts } = digestsNamed(own, document);
+  const { captures, parts } = digestsHeld(kernel, own, document);
   const first = firstHomed(own, document);
   const seenBefore = couldSee(kernel, own, ctx, document, ground);
   for (const table of OF_A_DOCUMENT) {
@@ -75,7 +76,7 @@ export function expungeDocument(
   // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
   runIn(own, sql`DELETE FROM ${REMOVALS_TOLD} WHERE document = ${document}`);
   const named = [...new Set([...captures, ...parts])];
-  const still = stillNamed(own, named);
+  const still = stillHeld(kernel, own, named);
   const bytes = named.filter((digest) => !still.has(digest)).sort();
   const cutFrom = documentsCut(kernel, own, ctx, document, first);
   const removals = keepRemovals(kernel, own, captures, ground, seenBefore);
@@ -106,30 +107,34 @@ function seesRows(kernel: Kernel, own: Transaction, ctx: CallContext, document: 
   );
 }
 
-// The digests of the captures homed at the document, and of the parts any of its lists states.
-function digestsNamed(
+// The digests of the captures that the document holds, and of the parts any of its lists of them states. What gave way in
+// it before went then, and this removal is none of that.
+function digestsHeld(
+  kernel: Kernel,
   own: Transaction,
   document: Id<string>,
 ): { readonly captures: readonly Sha256Hex[]; readonly parts: readonly Sha256Hex[] } {
   return {
-    captures: runIn(own, sql`SELECT capture FROM ${REGISTER} WHERE document = ${document}`).map(
-      (row) => text(row, "capture") as Sha256Hex,
-    ),
-    parts: runIn(own, sql`SELECT * FROM ${PARTS} WHERE document = ${document}`).flatMap((row) =>
-      listingOf(row).parts.map((part) => part.sha256),
-    ),
+    captures: runIn(own, sql`SELECT document, capture FROM ${REGISTER} WHERE document = ${document}`)
+      .filter((row) => isHolding(kernel, row))
+      .map((row) => text(row, "capture") as Sha256Hex),
+    parts: runIn(own, sql`SELECT * FROM ${PARTS} WHERE document = ${document}`)
+      .filter((row) => isHolding(kernel, row))
+      .flatMap((row) => listingOf(row).parts.map((part) => part.sha256)),
   };
 }
 
-// Those of the digests a row left still names, as a capture or as a part: two wholes may share a part. One statement
+// Those of the digests that a home left holds yet, as a capture or as a part: two wholes may share a part. One statement
 // over them all, so the lists of parts are read through once whatever number the document named.
-function stillNamed(own: Transaction, digests: readonly Sha256Hex[]): ReadonlySet<string> {
+function stillHeld(kernel: Kernel, own: Transaction, digests: readonly Sha256Hex[]): ReadonlySet<string> {
   const asked = JSON.stringify(digests);
   return new Set(
     runIn(
       own,
-      sql`SELECT capture AS digest FROM ${REGISTER} WHERE capture IN (SELECT value FROM json_each(${asked})) UNION SELECT json_extract(j.value, '$.sha256') AS digest FROM ${PARTS} AS p, json_each(p.parts) AS j WHERE json_extract(j.value, '$.sha256') IN (SELECT value FROM json_each(${asked}))`,
-    ).map((row) => text(row, "digest")),
+      sql`SELECT capture AS digest, document, capture FROM ${REGISTER} WHERE capture IN (SELECT value FROM json_each(${asked})) UNION SELECT json_extract(j.value, '$.sha256') AS digest, p.document, p.capture FROM ${PARTS} AS p, json_each(p.parts) AS j WHERE json_extract(j.value, '$.sha256') IN (SELECT value FROM json_each(${asked}))`,
+    )
+      .filter((row) => isHolding(kernel, row))
+      .map((row) => text(row, "digest")),
   );
 }
 

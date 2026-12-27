@@ -24,7 +24,7 @@ import { CLAIM_KINDS, IDENTITY_CLAIM_TYPE, PERSON_FACT_KINDS, PERSON_FACT_TYPE }
 import { claimOf, claimSeen } from "./identity.ts";
 import { factView } from "./people.ts";
 import { text } from "./shapes.ts";
-import type { PeopleState } from "./state.ts";
+import type { PeopleState, Standing } from "./state.ts";
 import { IDENTITY_CLAIM, PERSON_FACTS } from "./tables.ts";
 
 /** How many rows one statement of a look reads. */
@@ -97,7 +97,7 @@ function factRead(fact: PersonFact): Read {
 type Kind = {
   readonly type: ObjectTypeName;
   readonly tables: readonly TableDeclaration[];
-  readonly read: (state: PeopleState, ctx: CallContext, row: Row) => Read | null;
+  readonly read: (state: PeopleState, ctx: CallContext, row: Row, stands: Standing) => Read | null;
 };
 
 /** The two kinds, in the order they are answered. */
@@ -107,14 +107,14 @@ const KINDS: readonly Kind[] = [
   {
     type: IDENTITY_CLAIM_TYPE,
     tables: [IDENTITY_CLAIM],
-    read: (state, ctx, row) =>
-      row.withdrawn_at !== null || !claimSeen(state, ctx, row) ? null : claimRead(claimOf(row)),
+    read: (state, ctx, row, stands) =>
+      row.withdrawn_at !== null || !claimSeen(state, ctx, row, stands) ? null : claimRead(claimOf(row)),
   },
   {
     type: PERSON_FACT_TYPE,
     tables: PERSON_FACTS,
-    read: (state, ctx, row) => {
-      const fact = row.withdrawn_at === null ? factView(state, ctx, row) : null;
+    read: (state, ctx, row, stands) => {
+      const fact = row.withdrawn_at === null ? factView(state, ctx, row, stands) : null;
       return fact === null ? null : factRead(fact);
     },
   },
@@ -183,8 +183,10 @@ function records(state: PeopleState, ctx: CallContext): FindSource {
             ),
           ),
         ).slice(0, ROWS);
+        // A look may pause between two of these and go on later.
+        const stands = state.standing();
         for (const row of rows) {
-          const read = kind.read(state, ctx, row);
+          const read = kind.read(state, ctx, row, stands);
           if (read !== null) yield candidate(kind, `${n} ${text(row.made_at)}`, row, read);
         }
         const last = rows.at(-1);
@@ -198,6 +200,7 @@ function records(state: PeopleState, ctx: CallContext): FindSource {
 /** The standing records citing a document the call may see, with who recorded each. */
 function* recordedIn(state: PeopleState, ctx: CallContext, document: string): Iterable<RecordedAt> {
   if (!state.sees(ctx, document)) return;
+  const stands = state.standing();
   const inDocument = (table: TableDeclaration) =>
     state.rows(sql`SELECT * FROM ${table} WHERE document = ${document} ORDER BY made_at, id`);
   const rows = [
@@ -208,7 +211,7 @@ function* recordedIn(state: PeopleState, ctx: CallContext, document: string): It
   ];
   for (const [n, kind] of KINDS.entries())
     for (const row of rows[n] ?? []) {
-      const read = kind.read(state, ctx, row);
+      const read = kind.read(state, ctx, row, stands);
       for (const one of read?.passages ?? [])
         if (one.document === document)
           yield {

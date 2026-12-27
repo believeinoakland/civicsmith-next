@@ -594,7 +594,7 @@ export const Cases = casesObject({
       changes: { obligee: group },
       reason: " owed to the group ",
     });
-    assert.deepEqual(revised, { obligation: id, version: 2 });
+    assert.deepEqual(revised, { obligation: id, version: 2, removed: [] });
     const read = await looked(w, readObligation, { obligation: id, at: "2026-03-01" });
     assert.equal(read.version, 2);
     assert.equal(read.fields.obligee, group);
@@ -691,7 +691,7 @@ export const Cases = casesObject({
         { obligation: id, changes: { observers: [group] }, reason: "they watch" },
         w.ctx.bo,
       ),
-      { obligation: id, version: 2 },
+      { obligation: id, version: 2, removed: [] },
     );
     assert.equal(await focus(), PROJECT_A);
     value(await act(w, reviseObligation, { obligation: id, changes: { focus: null }, reason: "no focus" }, w.ctx.bo));

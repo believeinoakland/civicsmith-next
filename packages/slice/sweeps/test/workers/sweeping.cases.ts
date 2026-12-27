@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { registerHeldLater } from "@civicsmith/intake-gathering";
 import { heldDocument, setAsideDocuments } from "@civicsmith/intake-review";
+import { registerSentLetters, removePassage } from "@civicsmith/intake-withholding";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { stopAct } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -211,6 +212,14 @@ export const Cases = casesObject({
     const { items } = await w.done("run", sweepPassedOver, { sweep: name, run: 1, after: null, limit: 5 });
     assert.deepEqual(items, [{ ...link, held: { document: open, standing: "final", words: null } }]);
     assert.deepEqual((await passed())[0]?.held?.words, "Certified");
+    // What its file said goes with that file, though the document stays.
+    const lease = await w.read("The secret line of a lease.");
+    await w.expunge(lease);
+    const words = ["Certified ", { of: lease as never }] as const;
+    const scheduler = await w.as("scheduler");
+    value(registerSentLetters(w.start.withholding, (document) => document === open));
+    value(await removePassage(w.start.withholding, scheduler, { document: open as never, words }));
+    assert.deepEqual(await passed(), [{ ...link, held: null }]);
     // It is told no more to whoever may see it no longer; and since it isn't the whole team's any more, the next run fetches.
     await w.limit("ann", open, [DUES]);
     assert.deepEqual(await passed(), [{ ...link, held: null }]);

@@ -337,13 +337,14 @@ export const ANNS = id("PRJ-2026-0001");
 export const CYS = id("PRJ-2026-0002");
 
 /** A new document holding the files given, promoted through intake's hold in the transaction given; its sight
- *  restricted to the projects given, if any. */
+ *  restricted to the projects given, if any; and the path of its captured original, if one is stated. */
 export function createDocument(
   w: World,
   tx: Transaction,
   files: readonly GivenFile[],
   ctx = w.ctx.ann,
   restrictedTo?: readonly Id<string>[],
+  original?: string,
 ): Promoted {
   return value(
     promote(w.intake, tx, ctx, {
@@ -356,6 +357,7 @@ export function createDocument(
       writer: { writer: "authored" },
       files: [inline("bundle.md", documentOf()), ...files],
       resolves: [],
+      ...(original === undefined ? {} : { capture: original }),
     }),
   ) as Promoted;
 }
@@ -418,6 +420,7 @@ export const homed = (...documents: readonly [Id<string>, ...Id<string>[]]) => (
   home: "held",
   documents,
   unresolved: 0,
+  emptied: [],
 });
 
 /** What a captured document is: its id, the version it landed at, and its receipt. */

@@ -1,10 +1,13 @@
 // The contract bundle's own files, read through the record: each given only to a call that sees everything it names,
 // while contracts' own reads leave out the same names one by one.
 import assert from "node:assert/strict";
+import { findIn, neighbours } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { bundleHistory, heldAndVisible, readFile } from "@civicsmith/kernel-record";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  CONTRACTS_PACKAGE,
+  clauseAt,
   contractsExpungedUnderHold,
   holdClause,
   holdTerms,
@@ -17,8 +20,10 @@ import {
   captured,
   contract,
   day,
+  entity,
   expunged,
   fireOnce,
+  givesWay,
   page,
   refusedWith,
   value,
@@ -45,6 +50,13 @@ async function withText(w: World, documents: readonly string[], amendedBy: strin
   }
   return made;
 }
+
+/** The tables that hold a text anywhere. */
+const standingIn = (s: DurableObjectState) => (text: string) =>
+  [...s.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'")]
+    .map(({ name }) => String(name))
+    .filter((name) => !name.startsWith("_cf") && !name.startsWith("sqlite_"))
+    .filter((name) => JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes(text));
 
 export const Cases = casesObject({
   // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -123,11 +135,7 @@ export const Cases = casesObject({
       await contract(w, "grant", "A grant purged since");
       await w.purged("CTR-2026-0003" as Id<string>);
 
-      const standing = (text: string) =>
-        [...s.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'")]
-          .map(({ name }) => String(name))
-          .filter((name) => !name.startsWith("_cf") && !name.startsWith("sqlite_"))
-          .filter((name) => JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes(text));
+      const standing = standingIn(s);
       const reads = async () => [
         value(await act(w, readContract, { contract: made })),
         ["contract.json", "terms/1.json", "terms/2.json"].map((path) => file(w, "ann", path).ok),
@@ -157,5 +165,223 @@ export const Cases = casesObject({
         contractsExpungedUnderHold(w.contracts, null, 10).expunged.map(({ over, by, hold }) => [over, by, hold]),
         [[BUNDLE, "ann", "in_place"]],
       );
+    },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:tnxf4b — The removal of cited material is never silent
+  "what a contract read in a file that gave way is shown to nobody from then on and goes once no hold keeps it, whoever may see the letter is told so, and what is read in the copy stays":
+    async (s) => {
+      const w = await world(s);
+      const [letter, confidence, unlawful] = [captured(w, true), captured(w), captured(w)];
+      await expunged(w, confidence, { ground: "confidential" });
+      await expunged(w, unlawful, { ground: "unlawful_to_hold" });
+      const made = await contract(w);
+      const under = await contract(w, "grant", "A grant under it");
+      const base = { contract: made, citation: "Port Ellery Contract No. 2026-001", text: [whole(letter)] };
+      const join = { subcontract: under, contract: made, cites: page(letter, 60) };
+      // Each version's clause stands on a page of its own and states a day of its own.
+      const clause = (version: number) =>
+        act(w, holdClause, {
+          ...{ contract: made, version, path: "1", passage: page(letter, 10 + version) },
+          requires: [{ quoted: page(letter, 20 + version) }],
+        });
+      const ends = (version: number) =>
+        act(w, setPeriod, {
+          ...{ contract: made, start: null, longestExtension: null },
+          end: day(`203${version}-01-01`, { version, path: "1" }),
+        });
+      const { instrument } = value(await act(w, holdTerms, { ...base, amendedBy: null, follows: null })).written;
+      value(await clause(1));
+      value(await ends(1));
+      value(await act(w, joinSubcontract, join));
+      // Two contracts of no record, joined by the letter alone.
+      const [bare, part] = [await entity(w), await entity(w)];
+      value(await act(w, joinSubcontract, { subcontract: part, contract: bare, cites: page(letter, 61) }));
+      const unrecorded = async (ctx = w.ctx.ann) => {
+        const answer = await act(w, readContract, { contract: bare }, ctx);
+        refusedWith(answer, "record_absent");
+        return answer.ok ? null : answer.facts;
+      };
+      assert.equal(await unrecorded(), undefined);
+      const read = async (version: number, ctx = w.ctx.ann) => {
+        const { terms, period, joinsRemoved } = value(await act(w, readContract, { contract: made }, ctx));
+        const at = clauseAt(w.contracts, ctx, { instrument, version, path: "1" } as never);
+        const asked = { node: made as Id<string>, kinds: null, at: null, after: null, limit: 10 };
+        const found = findIn(w.reader, ctx, CONTRACTS_PACKAGE.name, {
+          ...{ types: null, terms: null, entities: [made], documents: null, fields: [], on: null },
+          ...{ order: null, after: null, limit: 10 },
+        });
+        return {
+          versions: terms?.versions.map((one) => [
+            one.text.length,
+            one.clauses.map(({ requires }) => requires.length),
+            one.removed,
+          ]),
+          clause: [at.ok, at.ok ? at.value.removed : at.removed],
+          end: period.end.stated === "withheld" ? period.end.removed : period.end.stated,
+          joins: [value(neighbours(w.reader, ctx, CONTRACTS_PACKAGE.name, asked)).items.length, joinsRemoved],
+          found: value(found).items.map((one) => [
+            one.cites.length,
+            one.shown.find(({ part }) => part === "end")?.value,
+          ]),
+          files: ["contract.json", `terms/${version}.json`].map((path) => readFile(w.intake, ctx, BUNDLE, path).ok),
+        };
+      };
+      const shown = (version: number) => ({
+        clause: [true, []],
+        end: true,
+        found: [[3, `203${version}-01-01`]],
+        files: [true, true],
+      });
+      assert.deepEqual(await read(1), { versions: [[1, [1], []]], ...shown(1), joins: [1, []] });
+      const outside = await read(1, w.ctx.bo);
+
+      // It gives way while a hold stands: hidden before the scheduler runs, and as long as the words are kept, and the
+      // contract found by what is left of it.
+      w.clock.advance(1000);
+      await givesWay(w, letter, confidence);
+      w.holds.stands = true;
+      const told = [{ went: "passage", document: letter, on: "2026-12-21" }];
+      const hidden = {
+        versions: [[0, [], told]],
+        clause: [false, told],
+        end: told,
+        joins: [0, told],
+        found: [[0, null]],
+        files: [false, false],
+      };
+      const isHidden = async () => {
+        assert.deepEqual(await read(1), hidden);
+        assert.deepEqual(await read(1, w.ctx.bo), outside, "who may not see the letter is told nothing");
+        assert.deepEqual(await unrecorded(), [
+          { name: "removed_from", value: letter },
+          { name: "removed_on", value: "2026-12-21" },
+        ]);
+        assert.equal(await unrecorded(w.ctx.bo), undefined);
+      };
+      await isHidden();
+      await fireOnce(w);
+      await isHidden();
+      refusedWith(await clause(1), "clause_not_in_text", "the version's text was the old file's");
+      refusedWith(await ends(1), "clause_unknown");
+
+      // Whoever sets the period anew without the bound that went, it is told still, and to nobody else.
+      const unstated = { contract: made, start: null, end: null, longestExtension: null };
+      const setBy = async (ctx: World["ctx"]["bo"]) => value(await act(w, setPeriod, unstated, ctx)).written.end;
+      assert.deepEqual(await setBy(w.ctx.bo), { stated: false });
+      assert.deepEqual(await setBy(w.ctx.ann), { stated: "withheld", removed: told });
+      assert.deepEqual([(await read(1)).end, (await read(1, w.ctx.bo)).end], [told, false]);
+
+      // The same text is read again as no amendment, by whoever is told that it went, and in that letter alone.
+      const again = { ...base, amendedBy: null, follows: 1 };
+      refusedWith(await act(w, holdTerms, again, w.ctx.bo), "arguments_malformed");
+      refusedWith(await act(w, holdTerms, { ...again, text: [whole(captured(w))] }), "arguments_malformed");
+
+      // Read again in the copy, which gives way in its turn while the act waits: it is judged by the last.
+      w.holds.stands = false;
+      w.clock.advance(1000);
+      let asked = 0;
+      w.meanwhile.run = async () => {
+        asked += 1;
+        w.clock.advance(1000);
+        await givesWay(w, letter, confidence);
+        w.clock.advance(1000);
+        w.meanwhile.run = async () => void (asked += 1);
+      };
+      value(await act(w, holdTerms, again));
+      const amending = async (ctx: World["ctx"]["bo"]) =>
+        value(await act(w, readContract, { contract: made }, ctx)).terms?.versions.map((one) => one.amendedBy);
+      assert.deepEqual(
+        [await amending(w.ctx.ann), await amending(w.ctx.bo)],
+        [
+          [null, null],
+          [null, "withheld"],
+        ],
+      );
+      refusedWith(
+        await act(w, holdTerms, { ...again, follows: 2 }),
+        "arguments_malformed",
+        "nothing went from this one",
+      );
+      assert.equal(asked, 2, "the record is asked again of the file that stands");
+      value(await clause(2));
+      value(await ends(2));
+      value(await act(w, joinSubcontract, join));
+      const twice = { versions: [hidden.versions[0], [1, [1], []]], ...shown(2), joins: [1, told] };
+      assert.deepEqual(await read(2), twice, "what the copy fills is told of no more, and a list still is");
+
+      // Once the hold has ended, all that was read in each old file goes, one file after the other, and the rest stays,
+      // that among it which is read in the very millisecond in which the copy took the file's place.
+      w.clock.advance(1000);
+      await givesWay(w, letter, confidence);
+      w.holds.stands = true;
+      await fireOnce(w);
+      value(await act(w, holdTerms, { ...base, amendedBy: letter, follows: 2 }));
+      value(await clause(3));
+      const standing = standingIn(s);
+      const words = ["page 12", "page 22", "2032-01-01", "page 13", "page 23"];
+      assert.ok(
+        ["page 12", "page 13"].every((text) => standing(text).length > 0),
+        "the hold keeps them",
+      );
+      const before = await read(3);
+      w.holds.stands = false;
+      w.clock.advance(86_400_000);
+      await fireOnce(w);
+      for (const text of words) assert.deepEqual(standing(text), [], text);
+      assert.notDeepEqual(standing("page 14"), []);
+      assert.deepEqual(await read(3), before, "no answer tells that a hold had kept them");
+      assert.deepEqual(contractsExpungedUnderHold(w.contracts, null, 10).expunged, []);
+
+      // An act that no hold stops takes it though one stands, and tells so.
+      w.holds.stands = true;
+      await givesWay(w, letter, unlawful);
+      await fireOnce(w);
+      assert.deepEqual(standing("page 14"), []);
+      assert.deepEqual(
+        contractsExpungedUnderHold(w.contracts, null, 10).expunged.map(({ over, ground, by, hold }) => [
+          ...[over, ground, by, hold],
+        ]),
+        [BUNDLE, letter].map((over) => [over, "unlawful_to_hold", "ann", "in_place"]),
+      );
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:dwgb6w — A contract's period is its start, its end and its longest extension, each citing its clause
+  "a bound that went with a letter's old file and is stated again since reads not stated once a member empties it, but to whoever may not see what stated it again":
+    async (s) => {
+      const w = await world(s);
+      const [letter, confidence, later] = [captured(w), captured(w), captured(w, true)];
+      await expunged(w, confidence, { ground: "confidential" });
+      const made = await contract(w);
+      const states = async (version: number, document: string) => {
+        const amendedBy = version === 1 ? null : document;
+        const terms = { contract: made, citation: "Port Ellery Contract No. 2026-001", text: [whole(document)] };
+        value(await act(w, holdTerms, { ...terms, amendedBy, follows: version === 1 ? null : version - 1 }));
+        const clause = { contract: made, version, path: "1", passage: page(document, 0), requires: [] };
+        value(await act(w, holdClause, clause));
+      };
+      const ends = async (end: unknown) =>
+        value(await act(w, setPeriod, { contract: made, start: null, end, longestExtension: null }));
+      const read = async () =>
+        Promise.all(
+          [w.ctx.ann, w.ctx.bo].map(
+            async (ctx) => value(await act(w, readContract, { contract: made }, ctx)).period.end,
+          ),
+        );
+      await states(1, letter);
+      await ends(day("2031-01-01", { version: 1, path: "1" }));
+      w.clock.advance(1000);
+      await givesWay(w, letter, confidence);
+      w.clock.advance(1000);
+      const told = { stated: "withheld", removed: [{ went: "passage", document: letter, on: "2026-12-21" }] };
+      await ends(null);
+      assert.deepEqual(await read(), [told, told]);
+      await states(2, later);
+      await ends(day("2032-01-01", { version: 2, path: "1" }));
+      assert.deepEqual((await read())[1], told);
+      await ends(null);
+      assert.deepEqual(await read(), [{ stated: false }, told]);
     },
 });

@@ -3,6 +3,8 @@
 // is read whatever became of its document since.
 import assert from "node:assert/strict";
 import { findIn } from "@civicsmith/kernel-dimension";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { standsOutside } from "@civicsmith/kernel-passages";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { tombstones } from "@civicsmith/kernel-store";
 import { declareRelation, resolve } from "@civicsmith/substrate-entities";
@@ -13,7 +15,9 @@ import {
   asserted,
   attachStepSource,
   chooseMention,
+  connectionFrom,
   connectionsOf,
+  connectionsResting,
   declareTheme,
   derivationsMade,
   deriveThrough,
@@ -23,6 +27,7 @@ import {
   proposeForTheme,
   readTheme,
   recordFileMemberships,
+  setAsideThemeProposal,
   stepSourcesOf,
   TIES_PACKAGE,
   tiesExpungedUnderHold,
@@ -33,9 +38,12 @@ import {
   capture,
   entity,
   expungeCapture,
+  givesWay,
   heldApart,
   OUTSIDE,
   onPage,
+  PROJECT_A,
+  PROJECT_B,
   ref,
   refusedWith,
   UNCHECKED,
@@ -85,6 +93,10 @@ const proposed = (theme: string, target: unknown) => ({
   request: null,
   proposal: { theme, target, note: "It says so." },
 });
+
+const ASKED = {
+  ...{ types: null, terms: null, entities: null, fields: [], on: null, order: null, after: null, limit: 50 },
+};
 
 /** The tables of ties' in which a text stands anywhere. */
 const heldIn = (s: DurableObjectState, text: string) =>
@@ -152,6 +164,142 @@ export const Cases = casesObject({
         .tombstones.filter(({ owner }) => owner === TIES_PACKAGE.name)
         .map(({ table }) => table as string);
       assert.ok(["placement", "derivation_made", "gone_document"].every((table) => keys.includes(table)));
+    },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "what was read in a letter's file that gave way is hidden at once and goes, and what is read in the copy is held anew":
+    async (s) => {
+      const w = await world(s);
+      const { doc: letter, item, person, theme, relation, acts } = await citing(w);
+      const [confidence, court] = [capture(w, { original: true }), capture(w, { original: true })];
+      const [one, two] = [letter, item].map((document) => ({ document, value: "C12345" }));
+      w.texts.set(letter, "C12345").set(item, "C12345");
+      w.origins.set(letter, "city-clerk").set(item, "county-assessor");
+      const word = { from: letter, to: item, nature: "referential", basis: "She sent both." };
+      const { id: asserted_ } = value(await act(w, assertConnection, word)).written;
+      const resting = connectionsResting(w.ties, standsOutside(w.captures.hold, {}));
+      const aside = proposed(theme, onPage(letter, 8));
+      /** Everything ties holds of the letter: read there, chosen, placed, proposed and set aside. */
+      const reads = async () => {
+        value(await act(w, resolve, { document: letter, references: [0, 1].map((at) => ref(letter, "Pat Lee", at)) }));
+        value(await act(w, deriveThrough, { entity: person, bound: null }));
+        for (const does of Object.values(acts)) value((await does()) as never);
+        value(await act(w, judgeSharedIdentifier, { space: "project", first: one, second: two, reading: "agrees" }));
+        const { proposal } = value(await act(w, proposeForTheme, aside, w.ctx.assistant));
+        value(await act(w, setAsideThemeProposal, { proposal, reason: null }));
+        refusedWith(await act(w, proposeForTheme, aside, w.ctx.assistant), "proposal_set_aside");
+      };
+      /** What the reads answer of the letter, by kind; the mentions of it a connection rests on; and the last strongest. */
+      const shown = async () => {
+        const of = async (node: string) =>
+          value(await act(w, connectionsOf, { of: node, after: null, limit: 10 })).items.map((c) => c.kind);
+        const placed = value(await act(w, readTheme, { theme, limit: 10 }));
+        const found = value(
+          findIn(w.reader, w.ctx.ann, TIES_PACKAGE.name, { ...ASKED, documents: [letter] as never }),
+        ).items;
+        return {
+          item: (await of(item)).toSorted(),
+          relation: stepSourcesOf(w.ties, w.ctx.ann, relation).length,
+          placed: [placed.members, placed.hunches, placed.takenOut.placements].map((of) => of.length),
+          strongest: derivationsMade(w.ties, null, 100).derivations.at(-1)?.strongest?.connection ?? null,
+          found: found.length,
+          resting: resting([letter as never], [PROJECT_A], [PROJECT_A, PROJECT_B])?.length,
+        };
+      };
+      const NOTHING = {
+        ...{ item: ["asserted_referential"], relation: 0, placed: [0, 0, 0], strongest: null, found: 0 },
+        resting: 1,
+      };
+      /** The days on which a call is told that a connection of the item, of Pat and of the letter went, and a placement. */
+      const notes = async (ctx: CallContext) => {
+        const told = [value(await act(w, readTheme, { theme, limit: 10 }, ctx)).removed];
+        for (const of of [item, person, letter])
+          told.push(value(await act(w, connectionsOf, { of, after: null, limit: 10 }, ctx)).removed);
+        return told.map((of) => of.map((one) => (one.document === letter ? one.on : "another")).join());
+      };
+      const UNTOLD = ["", "", "", ""];
+      const said = ['page 2"', 'page 3"', 'page 4"', 'page 9"', "C12345"];
+      const standing = () => said.filter((text) => heldIn(s, JSON.stringify(text).slice(1, -1)).length > 0);
+
+      // Read, and the file gives way on a confidence that a hold stops: hidden before any run, and kept.
+      await reads();
+      const before = await shown();
+      const kinds = ["asserted_referential", "file_member", "mentioned_together", "shared_identifier"];
+      assert.deepEqual([before.item, before.relation, before.placed], [kinds, 1, [1, 1, 1]]);
+      const { strongest: derived } = before;
+      assert.ok(derived !== null);
+      const hunch = value(await act(w, readTheme, { theme, limit: 10 })).hunches[0]?.proposal;
+      assert.deepEqual(await notes(w.ctx.ann), UNTOLD);
+      await expungeCapture(w, confidence, { ground: "confidential" });
+      await expungeCapture(w, court, { ground: "court_order", order: "Order 14" });
+      w.clock.advance(86_400_000 / 4);
+      await givesWay(w, letter, confidence);
+      assert.deepEqual(await shown(), NOTHING);
+      // Whoever could not see the document removed is told of no connection, for one joins a person to the letter.
+      const day = "2026-12-21";
+      const TOLD = [day, day, day, day];
+      assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [TOLD, [day, "", "", ""]]);
+      assert.deepEqual(await notes(w.ctx.assistant), [day, "", "", ""], "a page of connections says `membersOnly`");
+      const up = { proposal: hunch, taken: { uptake: "as_proposed" } };
+      refusedWith(await act(w, acceptThemeProposal, up), "proposal_unknown");
+      w.holds.add(letter).add("whole");
+      await fire(w.scheduler);
+      assert.deepEqual([await shown(), standing(), await notes(w.ctx.ann)], [NOTHING, said, TOLD]);
+
+      // The same is read in the copy, in the very millisecond: held anew beside what waits, and no choice is taken over.
+      value(
+        await act(w, resolve, { document: letter, references: [ref(letter, "Pat Lee"), ref(letter, "Pat Lee", 1)] }),
+      );
+      assert.deepEqual(
+        [(await shown()).item, await notes(w.ctx.ann)],
+        [NOTHING.item, TOLD],
+        "nor is the old pair back",
+      );
+      value(await act(w, deriveThrough, { entity: person, bound: null }));
+      const chosen = (ctx: CallContext) => {
+        const { mentions } = value(connectionFrom(w.ties, ctx, derived, letter));
+        return [mentions?.by, mentions?.lapsed, mentions?.removed.map((one) => one.on).join()];
+      };
+      assert.deepEqual(
+        [chosen(w.ctx.ann), chosen(w.ctx.bo)],
+        [
+          ["machine", null, day],
+          ["machine", null, ""],
+        ],
+      );
+      await reads();
+      assert.deepEqual([await shown(), await notes(w.ctx.ann)], [before, TOLD], "a list read again keeps its note");
+      assert.deepEqual(chosen(w.ctx.ann), ["member", null, ""], "till a member chooses again");
+
+      // No hold stops a court's order: what was read in both files goes with the second, and what a member said stays.
+      w.clock.advance(86_400_000 / 4);
+      await givesWay(w, letter, court);
+      assert.deepEqual(await shown(), NOTHING);
+      assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [TOLD, TOLD]);
+      await fire(w.scheduler);
+      assert.deepEqual([await shown(), standing(), heldIn(s, derived)], [NOTHING, [], []]);
+      assert.deepEqual([await notes(w.ctx.ann), await notes(w.ctx.bo)], [TOLD, TOLD], "told alike once the rows went");
+      assert.equal(value(await act(w, connectionsOf, { of: item, after: null, limit: 10 })).items[0]?.id, asserted_);
+      const over = tiesExpungedUnderHold(w.ties, null, 100).expunged.map((told) => told.over);
+      assert.equal(over.filter((bundle) => bundle === letter).length, 2, "one for each file");
+      assert.ok(over.includes(null), "and the derivations as made, by the hold on the whole store");
+
+      // The letter is deleted: nothing of it is answered though no run has taken it yet, and then it goes.
+      await reads();
+      assert.deepEqual((await shown()).item, kinds);
+      await expungeCapture(w, letter, { ground: "unlawful_to_hold" });
+      const [{ derivations }] = [derivationsMade(w.ties, null, 100)];
+      assert.deepEqual([stepSourcesOf(w.ties, w.ctx.ann, relation), derivations.at(-1)?.strongest], [[], null]);
+      await fire(w.scheduler);
+      assert.deepEqual(standing(), []);
+      const [placed, ofItem] = [
+        value(await act(w, readTheme, { theme, limit: 10 })).removed,
+        value(await act(w, connectionsOf, { of: item, after: null, limit: 10 })).removed,
+      ];
+      assert.deepEqual([placed, ofItem], [[], []], "of a letter held no more nobody is told");
     },
 
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict

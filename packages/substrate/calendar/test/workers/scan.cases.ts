@@ -85,6 +85,7 @@ export const Cases = casesObject({
           timing: { due: "after", amount: 10, unit: "days" },
           due: { value: "2026-12-25", precision: "day", zone: "America/Los_Angeles" },
         },
+        removed: [],
       },
     ]);
     w.clock.set(Date.UTC(2026, 11, 27, 9, 0));

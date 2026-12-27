@@ -53,7 +53,7 @@ export const Cases = casesObject({
     const ann = await cluster(w.ctx.ann);
     const bo = await cluster(w.ctx.bo);
     assert.deepEqual("records" in ann ? ann.records : null, [pat, other].sort());
-    assert.deepEqual(bo, { person: pat, records: [pat], claims: [] });
+    assert.deepEqual(bo, { person: pat, records: [pat], claims: [], removed: [] });
     const at = (ctx: World["ctx"]["ann"]) =>
       value(
         neighbours(w.reader, ctx, pkg("substrate-people"), {

@@ -1,6 +1,7 @@
 // The text as it is read, unit by unit, line by line, and with what stands beside it.
 import assert from "node:assert/strict";
 import { madeFrom } from "@civicsmith/intake-capture";
+import { registerSentLetters, removePassage } from "@civicsmith/intake-withholding";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -36,7 +37,9 @@ const line = (text: string, rect: readonly number[], space = "user") =>
  *  then given of it. */
 async function copies(...given: Parameters<typeof one>) {
   const [project, other] = ["a", "b"].map((letter) => `PROJ-2026-${letter.repeat(16)}`) as [Id<"PROJ">, Id<"PROJ">];
-  const w = await world(...given, { projects: [project, other] });
+  // What every caller but the program's own sees: a case that takes one out has them see no more of it.
+  const seen = [project, other];
+  const w = await world(...given, { projects: seen });
   const scheduler = await w.as("scheduler");
   const readWhole = (document: Id<string>, words = FILE) => {
     const begun = { reads: "first", capture: w.digestOf(words), build: "b1", asked: null, again: null } as const;
@@ -50,7 +53,7 @@ async function copies(...given: Parameters<typeof one>) {
     const answer = await w.ask(who, readText, { document, from: null, limit: 9 });
     return answer.ok ? [...texts(answer.value.items), answer.value.membersOnly ?? false] : answer.code;
   };
-  return { w, project, other, readWhole, readBy };
+  return { w, project, other, seen, readWhole, readBy };
 }
 
 /** The tables as a team's copy put back has them: those that never leave have no row there. */
@@ -438,6 +441,43 @@ export const Cases = casesObject({
       state.storage.sql.exec("DELETE FROM corpus__intake_text__line_key");
       w.here.kept.set(others, () => true);
       assert.equal(keptFrom(w.text, await w.as("assistant"))(b)?.(page(1)), true);
+    },
+
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "a text declared from a letter stays kept in another document of the bytes the letter had, once its file gave way, declared before that or after":
+    async (state, env) => {
+      const { w, project, seen } = await copies(state, env);
+      const same = await w.brought("a standard, a name", "ann", [project]);
+      const letter = await w.brought("a standard, a name");
+      const limited = await w.brought("a rule, a name", "ann", [project]);
+      const [named, others] = [await w.brought("a name"), await w.brought("another document")];
+      value(registerSentLetters(w.withholding, (document) => document === letter || document === limited));
+      const isKept = async (...asked: readonly Id<string>[]) => {
+        const told = keptFrom(w.text, await w.as("assistant"));
+        return asked.map((one) => told(one) !== null);
+      };
+      w.here.kept.set(letter, () => true);
+      assert.deepEqual(await isKept(same, others), [true, false]);
+      w.here.kept.clear();
+      await w.expunged(named);
+      for (const document of [letter, limited] as never[]) {
+        const words = ["the text without ", { of: named }];
+        value(await removePassage(w.withholding, await w.as("scheduler"), { document, words }));
+      }
+      assert.deepEqual(await isKept(same), [false]);
+      w.here.kept.set(letter, () => true);
+      assert.deepEqual(await isKept(same, others), [true, false]);
+      // The bytes come in openly only once the letter that had them, limited to a project, holds others, and by who can't
+      // see it: whoever can is refused.
+      const unseen = seen.splice(0);
+      const later = await w.brought("a rule, a name");
+      seen.push(...unseen);
+      const archive = await w.brought(zipOf({ "a.txt": "a rule, a name" }));
+      assert.notEqual(later, limited);
+      assert.deepEqual(await isKept(later, archive), [false, false]);
+      w.here.kept.set(limited, () => true);
+      assert.deepEqual(await isKept(later, archive), [true, true]);
     },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team

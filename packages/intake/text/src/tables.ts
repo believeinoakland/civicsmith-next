@@ -34,10 +34,13 @@ const table = (
 export type Side = "held" | "waiting";
 export type Pair = { readonly [S in Side]: TableDeclaration };
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-const pair = (name: string, key: readonly string[], create: Creates): Pair => ({
-  held: table(name, key, create),
-  waiting: table(`${name}_waiting`, key, create, { exportClass: "never" }),
-});
+const pair = (name: string, key: readonly string[], create: Creates, ...later: readonly Creates[]): Pair => {
+  const migrations = [create, ...later].map((statements, at) => ({ step: at + 1, statements }));
+  return {
+    held: table(name, key, create, { migrations }),
+    waiting: table(`${name}_waiting`, key, create, { exportClass: "never", migrations }),
+  };
+};
 
 /** One text of a document: whether it is told; the reading it is of now; the earliest instant any of its words was read
  *  since; its title and its count of pages; and how far it was read, in pages or bytes, with the pieces that landed whole
@@ -48,12 +51,22 @@ export const BODY = pair("body", ["body"], (t) => [
 ]);
 /** The units, in the document's order by `seq`, `at_seq` and `n`: `at_seq` is 0 for the document's own text, and above
  *  it for the words of a picture, which stand after what shows it. `spot` is the place without its run. `try` names the
- *  request a picture's words came of (`PICTURE_TRY`). */
-export const UNIT = pair("unit", ["body", "n"], (t) => [
-  sql`CREATE TABLE ${t} (body INTEGER NOT NULL, n INTEGER NOT NULL, document TEXT NOT NULL, seq INTEGER NOT NULL, at_seq INTEGER NOT NULL, page INTEGER, kind TEXT NOT NULL, spot TEXT NOT NULL, place TEXT NOT NULL, text TEXT NOT NULL, lead TEXT NOT NULL, numbers TEXT, hidden INTEGER NOT NULL, level INTEGER, cell TEXT, anchor TEXT, line_rows TEXT, words INTEGER NOT NULL, try INTEGER, PRIMARY KEY (body, n)) WITHOUT ROWID`,
-  sql`CREATE INDEX ${t}_in_order ON ${t} (body, seq, at_seq, n)`,
-  sql`CREATE INDEX ${t}_by_spot ON ${t} (body, spot)`,
-]);
+ *  request a picture's words came of (`PICTURE_TRY`). `machine` is 1 for words that stand between the notes of a copy that
+ *  a letter's file gave way to, by which a machine had read them there (`MACHINE_BEGINS` of `intake/withholding`). */
+export const UNIT = pair(
+  "unit",
+  ["body", "n"],
+  (t) => [
+    sql`CREATE TABLE ${t} (body INTEGER NOT NULL, n INTEGER NOT NULL, document TEXT NOT NULL, seq INTEGER NOT NULL, at_seq INTEGER NOT NULL, page INTEGER, kind TEXT NOT NULL, spot TEXT NOT NULL, place TEXT NOT NULL, text TEXT NOT NULL, lead TEXT NOT NULL, numbers TEXT, hidden INTEGER NOT NULL, level INTEGER, cell TEXT, anchor TEXT, line_rows TEXT, words INTEGER NOT NULL, try INTEGER, PRIMARY KEY (body, n)) WITHOUT ROWID`,
+    sql`CREATE INDEX ${t}_in_order ON ${t} (body, seq, at_seq, n)`,
+    sql`CREATE INDEX ${t}_by_spot ON ${t} (body, spot)`,
+  ],
+  (t) => [
+    sql`ALTER TABLE ${t} ADD COLUMN machine INTEGER NOT NULL DEFAULT 0`,
+    // Few texts have any such unit, and whether one does is asked of each that is listed.
+    sql`CREATE INDEX ${t}_machines ON ${t} (body) WHERE machine = 1`,
+  ],
+);
 /** Each page's account as the ladder gave it, or, of one half landed, as what landed of it stands. */
 export const PAGE = pair("page", ["body", "page"], (t) => [
   sql`CREATE TABLE ${t} (body INTEGER NOT NULL, page INTEGER NOT NULL, document TEXT NOT NULL, half INTEGER NOT NULL, record TEXT NOT NULL, digest_checked INTEGER, PRIMARY KEY (body, page)) WITHOUT ROWID`,
