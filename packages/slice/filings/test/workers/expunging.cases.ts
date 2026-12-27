@@ -810,15 +810,17 @@ export const Cases = casesObject({
       assert.deepEqual([await stale(given), await stale(null)], ["text_moved", "text_moved"]);
 
       // Purged before anything here has followed its expunging, it is shown to nobody all the same.
+      // The rule's own paper goes with it, so that nothing is left of what the determination rests on.
       await w.purge(document);
+      await w.purge(rule.document);
       const { approvals, blanks: open } = await readAs(w, began.text);
       assert.deepEqual(
         open.map((one) => one.value),
         [null],
       );
       assert.deepEqual(
-        approvals.map((one) => [one.file, one.left?.words[0], one.left?.exhibits.map(({ piece }) => piece.document)]),
-        [[null, "What you did: ", [rule.document]]],
+        approvals.map((one) => [one.file, one.left?.words[0], one.left?.exhibits]),
+        [[null, "What you did: ", []]],
       );
       // Nobody could be asked to approve in the place of a member of whom it is withheld, since it is of all.
       const cites = [{ determination }];
