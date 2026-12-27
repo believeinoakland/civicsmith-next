@@ -24,11 +24,13 @@ export const Cases = casesObject({
       ];
       assert.deepEqual(await marks(w, "bo", ID("a"), ID("b"), "others-1:c", "others-2:d", ID("none")), [
         [ID("a"), "done"],
-        [ID("b"), "item_unknown"],
+        [ID("b"), "item_anothers"],
         ["others-1:c", "not_marked_done"],
         ["others-2:d", "not_marked_done"],
         [ID("none"), "item_unknown"],
       ]);
+      const [anothers] = await w.done("bo", markItemsDone, { items: [ID("b")] });
+      assert.deepEqual(anothers?.outcome.ok === false && anothers.outcome.facts, [{ name: "with", value: "cy" }]);
       for (const who of ["bo", "cy"]) assert.ok(!keys(await w.feed(who)).includes("a"), who);
       assert.equal((await w.done("bo", openItems, {})).count, 2);
       assert.deepEqual(await marks(w, "cy", ID("a")), [[ID("a"), "item_done"]]);
@@ -45,7 +47,7 @@ export const Cases = casesObject({
       assert.deepEqual(await lately(w, "bo"), [[ID("a"), "bo", "a"]]);
       assert.equal((await lately(w, "cy")).length, 2);
 
-      assert.equal(await w.refused("bo", takeBackDone, { item: ID("b") }), "item_unknown");
+      assert.equal(await w.refused("bo", takeBackDone, { item: ID("b") }), "item_anothers");
       await w.done("cy", takeBackDone, { item: ID("a") });
       assert.equal(await w.refused("cy", takeBackDone, { item: ID("a") }), "item_unknown");
       assert.ok(keys(await w.feed("bo")).includes("a"));
@@ -76,6 +78,10 @@ export const Cases = casesObject({
     await marks(w, "cy", ID("a"));
     holding("one", "three");
     assert.equal(await isOpen(), false, "what each member marked counts together");
+    assert.deepEqual(await lately(w, "bo"), [[ID("a"), "cy", "a"]]);
+    // Who sees only what was marked first isn't told that another marked what they may not see.
+    holding("one", "two");
+    assert.deepEqual(await lately(w, "bo"), [[ID("a"), "bo", "a"]]);
     w.said.items = [{ kind: "general", key: "a", addressed: "nobody_yet", raised: at(START + 60_000) }];
     assert.equal(await isOpen(), true);
   },

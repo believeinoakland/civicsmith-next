@@ -3,12 +3,38 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { ItemId, ReadItem } from "@civicsmith/kernel-notice";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
 import { doneBy } from "./marks.ts";
 import { kindIn, notFound } from "./quiet.ts";
-import { mayEnd, readProducers } from "./reading.ts";
+import { mayEnd, type Read, readProducers } from "./reading.ts";
 import { addTo, isSession, type State } from "./state.ts";
 import { DONE, DONE_OVER } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
+
+/** Whom a to-do is with, as a refusal tells it: a member by name, and those a role or a field of knowledge names by that. */
+// canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+const withWhom = ({ addressed }: ReadItem) =>
+  typeof addressed === "string"
+    ? []
+    : [...new Map(addressed.map((one) => [JSON.stringify(factOf(one)), factOf(one)])).values()];
+const factOf = (one: Exclude<ReadItem["addressed"], string>[number]) => {
+  switch (one.to) {
+    case "member":
+      return { name: "with", value: String(one.member) };
+    case "expertise":
+      return { name: "with", value: one.label };
+    default:
+      return { name: "with", code: one.to satisfies C.ItemWith };
+  }
+};
+
+/** An item among those read, where it is the caller's to end or to bring back. */
+// canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
+async function theirs(state: State, ctx: CallContext, read: Read, id: string) {
+  const item = read.items.find((one) => one.id === id);
+  if (item === undefined) return notFound(state, read, id);
+  return (await mayEnd(state, ctx, item)) ? accept(item) : refuse("item_anothers", { facts: withWhom(item) });
+}
 
 function mark(state: State, tx: Transaction, ctx: CallContext, did: "done" | "taken_back", item: ReadItem): string {
   const made = state.drawn();
@@ -21,19 +47,16 @@ function mark(state: State, tx: Transaction, ctx: CallContext, did: "done" | "ta
 }
 
 // canon:cdr31y — When one act is applied to a selection, each item succeeds or stays in the list with its reason
-// canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
 export async function markDoneRun(state: State, ctx: CallContext, args: { readonly items: readonly string[] }) {
   if (!isSession(ctx)) return refuse("not_a_session");
   const asked = [...new Set(args.items)];
   const kinds = new Set(asked.map(kindIn));
   const [only] = kinds;
   const read = await readProducers(state, ctx, kinds.size === 1 ? (only ?? null) : null);
-  const held = new Map(read.items.map((item) => [String(item.id), item]));
   const judged = await Promise.all(
     asked.map(async (id) => {
-      const item = held.get(id);
-      if (item === undefined || !(await mayEnd(state, ctx, item))) return { id, item: notFound(state, read, id) };
-      return { id, item: item.door === "general_resolve" ? accept(item) : refuse("not_marked_done") };
+      const item = await theirs(state, ctx, read, id);
+      return { id, item: item.ok && item.value.door !== "general_resolve" ? refuse("not_marked_done") : item };
     }),
   );
   return state.transact(ctx, (tx) =>
@@ -55,8 +78,9 @@ export async function markDoneRun(state: State, ctx: CallContext, args: { readon
 export async function takeBackDoneRun(state: State, ctx: CallContext, args: { readonly item: string }) {
   if (!isSession(ctx)) return refuse("not_a_session");
   const read = await readProducers(state, ctx, kindIn(args.item));
-  const item = read.items.find(({ id }) => id === args.item);
-  if (item === undefined || !(await mayEnd(state, ctx, item))) return notFound(state, read, args.item);
+  const found = await theirs(state, ctx, read, args.item);
+  if (!found.ok) return found;
+  const item = found.value;
   return state.transact(ctx, (tx) => {
     if (doneBy(state, item) === null) return refuse("item_unknown");
     mark(state, tx, ctx, "taken_back", item);
