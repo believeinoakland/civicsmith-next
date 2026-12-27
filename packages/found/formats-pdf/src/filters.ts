@@ -200,8 +200,9 @@ async function readInflated(
  * A Flate stream decoded by the platform against `cap`: its bytes and the count of bytes after its own end; `{ over }`
  * when it passes the cap; null on any other failure. A zlib stream the decoder refuses for bytes after its end is kept
  * only when its output is provably whole: the prefix that ends where its data does inflates to as many bytes, and their
- * Adler-32 stands there in the input. Raw deflate, with no checksum, is tried after zlib and gets no such recovery. `made`
- * counts all that was inflated.
+ * Adler-32 stands there in the input. One that looks back further than its header says is kept where its last bytes are
+ * its Adler-32. Raw deflate, with no checksum, is tried after zlib and gets no such recovery. `made` counts all that was
+ * inflated.
  */
 export async function inflate(
   u8: Uint8Array,
@@ -213,11 +214,32 @@ export async function inflate(
   if ("over" in first) return first;
   const kept = keptWithTrailing(u8, first.refusedAt);
   if (kept) return kept;
+  const wide = await pastItsWindow(u8, cap, made);
+  if (wide) return wide;
   const raw = await readInflated(u8, "deflate-raw", cap, made);
   if ("data" in raw) return { data: raw.data, trailing: 0 };
   if ("over" in raw) return raw;
   return null;
 }
+
+// Some programs state a smaller window than they used, which the decoder holds them to and other readers don't.
+async function pastItsWindow(
+  u8: Uint8Array,
+  cap: number,
+  made: { bytes: number },
+): Promise<{ readonly data: Uint8Array; readonly trailing: number } | { readonly over: number } | null> {
+  const isNarrow = u8.length > 6 && zlibHeaded(u8) && u8[0]! >> 4 < 7 && !(u8[1]! & 0x20);
+  if (!isNarrow) return null;
+  const at = u8.length - 4;
+  const read = await readInflated(u8.subarray(2, at), "deflate-raw", cap, made);
+  if ("over" in read) return read;
+  return "data" in read && isSumAt(u8, at, read.data) ? { data: read.data, trailing: 0 } : null;
+}
+
+const isSumAt = (u8: Uint8Array, at: number, data: Uint8Array): boolean => {
+  const sum = adler32(data);
+  return [24, 16, 8, 0].every((shift, k) => u8[at + k] === ((sum >>> shift) & 0xff));
+};
 
 function keptWithTrailing(
   u8: Uint8Array,
@@ -228,9 +250,7 @@ function keptWithTrailing(
   const kept = inflateSync(u8, total + 1, total);
   if (!kept?.data || !kept.full || kept.len !== total) return null;
   const { data, end: at } = kept;
-  const sum = adler32(data);
-  const isProved = [24, 16, 8, 0].every((shift, k) => u8[at + k] === ((sum >>> shift) & 0xff));
-  if (at + 4 >= u8.length || !isProved) return null;
+  if (at + 4 >= u8.length || !isSumAt(u8, at, data)) return null;
   return { data, trailing: u8.length - at - 4 };
 }
 

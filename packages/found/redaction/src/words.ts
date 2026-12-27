@@ -252,23 +252,25 @@ export class Passages {
   }
 
   /** Whether a removed passage, or four of its words together, stands in a text no reader is shown, as it is or with
-   *  its escapes undone. Without `figures`, one that is digits alone is not looked for. */
-  inHidden(text: string, figures = true): boolean {
+   *  its escapes undone. Without `figures`, one that is digits alone is not looked for; nor is one, by its letters, that
+   *  `isOwn` tells for words of the text's format. */
+  inHidden(text: string, figures = true, isOwn?: (letters: string) => boolean): boolean {
     if (this.whole.size === 0 && this.ownWords.size === 0) return false;
     const folds = [fold(text)];
     if (/[%\\]|_x?[0-9a-f]{2,4}_/i.test(text)) folds.push(fold(unescaped(text)));
     for (const set of [this.whole, this.ownWords, this.runs])
-      for (const w of set.values()) if ((figures || !w.figure) && folds.some((f) => timesIn(f, w, 1) > 0)) return true;
+      for (const w of set.values())
+        if ((figures || !w.figure) && folds.some((f) => timesIn(f, w, 1) > 0) && !isOwn?.(w.letters)) return true;
     return false;
   }
 
   /** Whether a removed passage stands in bytes that are no text as a whole, a picture's or a program's: in a stretch of
-   *  them written as text, a byte a letter, two, or in UTF-8. */
-  inBytes(bytes: Uint8Array): boolean {
+   *  them written as text, a byte a letter, two, or in UTF-8. The rest as for `inHidden`. */
+  inBytes(bytes: Uint8Array, figures = true, isOwn?: (letters: string) => boolean): boolean {
     if (this.whole.size === 0 && this.ownWords.size === 0) return false;
     const s = latin1(bytes);
-    for (const m of s.matchAll(NARROW)) if (this.inHidden(utf8Of(m[0]))) return true;
-    for (const m of s.matchAll(WIDE)) if (this.inHidden(m[0].replaceAll("\0", ""))) return true;
+    for (const m of s.matchAll(NARROW)) if (this.inHidden(utf8Of(m[0]), figures, isOwn)) return true;
+    for (const m of s.matchAll(WIDE)) if (this.inHidden(m[0].replaceAll("\0", ""), figures, isOwn)) return true;
     return false;
   }
 }
