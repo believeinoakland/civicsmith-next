@@ -3442,7 +3442,7 @@ export const SCREEN_WORDS = {
   },
   "screen.question.reword": { en: "Write another reading from this one" },
   "screen.question.reword-means": {
-    en: "Shows this reading, and a form with all of it but those words, for you to say what happened instead.",
+    en: "Shows this reading and, under Readings, a form with all of it but those words, for you to say what happened instead.",
   },
   "screen.question.reword-needed": { en: "Say what happened wherever “…” stands first." },
   "screen.question.reworded": { en: "in other words" },
@@ -4581,6 +4581,9 @@ export const SCREEN_WORDS = {
   "screen.contradiction.a-conclusion": { en: "What a project concluded" },
   "screen.contradiction.a-rule": { en: "A rule in the record" },
   "screen.contradiction.accept": { en: "Take what is recommended" },
+  "screen.contradiction.accuses": {
+    en: "Nobody can conclude on this version as it is worded, since it says whether somebody followed a rule: {words}.",
+  },
   "screen.contradiction.an-amount": { en: "An amount in the record" },
   "screen.contradiction.around": { en: "Ask it around" },
   "screen.contradiction.around-help": {

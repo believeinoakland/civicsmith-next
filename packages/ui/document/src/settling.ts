@@ -594,7 +594,7 @@ const accusing = (versions: Accepted, question: string): View | null =>
             strong(called(name)),
             space,
             said({
-              key: "screen.question.accuses",
+              key: "screen.contradiction.accuses",
               values: { words: [...new Set(accuses.map(({ words }) => `“${words}”`))].join(", ") },
             }),
           ),
