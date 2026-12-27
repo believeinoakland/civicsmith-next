@@ -3,7 +3,7 @@
 
 import type { PdfValue } from "@civicsmith/found-formats-pdf";
 import { bytesOf, concat, latin1 } from "../platform.ts";
-import { unproven } from "../refusal.ts";
+import { Room, unproven } from "../refusal.ts";
 import type { Passages } from "../words.ts";
 import { copyOf, type Dict, dict, list, name, text, textOf, valueText } from "./graph.ts";
 import type { Names } from "./names.ts";
@@ -17,23 +17,42 @@ const KNOWN = new Set(
 );
 const SHOWS = /^(?:T[jJ]|['"])$/;
 
+/** What is gathered of one content before it is written again may weigh, and what each part does beside its letters. */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+const GATHERED_MOST = 16 * 1024 * 1024;
+const GATHERED = 64;
+
 /** The keys under which a file states a text for those who cannot see it. */
 export const DESCRIBES: readonly string[] = ["ActualText", "Alt", "E"];
 
 /** A content without what it holds unseen of the passages removed, or `null` where it holds nothing of them. */
 export function scrubbed(plain: Uint8Array, passages: Passages, names: Names): Uint8Array | null {
   const remarks: Span[] = [];
-  const all = [...operations(plain, remarks)];
-  const said = (s: Span): string => latin1(plain, s.from, s.to);
+  const strays: string[] = [];
+  // What is gathered of a content, by its weight.
+  const room = new Room(GATHERED_MOST);
+  for (const { op } of operations(plain, remarks)) {
+    if (op === "" || KNOWN.has(op)) continue;
+    room.take(GATHERED + op.length);
+    strays.push(op);
+  }
+  const said = (s: Span): string => {
+    room.take(GATHERED + s.to - s.from);
+    return latin1(plain, s.from, s.to);
+  };
   const remarked = remarks.length > 0 && passages.inHidden(remarks.map(said).join(" "));
-  const strays = all.filter((o) => o.op !== "" && !KNOWN.has(o.op));
-  const stray = strays.length > 0 && passages.inHidden(strays.map((o) => o.op).join(" "));
+  const stray = strays.length > 0 && passages.inHidden(strays.join(" "));
 
   const edits: { readonly from: number; readonly to: number; readonly with: string }[] = [];
+  const edit = (from: number, to: number, instead: string): void => {
+    room.take(GATHERED + instead.length);
+    edits.push({ from, to, with: instead });
+  };
   let next = 0;
-  for (const o of all) {
+  for (const o of operations(plain)) {
     if (remarked)
-      for (; next < remarks.length && remarks[next]!.from < o.from; next++) edits.push({ ...remarks[next]!, with: "" });
+      for (; next < remarks.length && remarks[next]!.from < o.from; next++)
+        edit(remarks[next]!.from, remarks[next]!.to, "");
     let within = false;
     for (; next < remarks.length && remarks[next]!.from < o.to; next++) within = true;
     if (o.op === "BI") {
@@ -41,14 +60,14 @@ export function scrubbed(plain: Uint8Array, passages: Passages, names: Names): U
       continue;
     }
     if (stray && !KNOWN.has(o.op)) {
-      edits.push({ from: o.from, to: o.to, with: "" });
+      edit(o.from, o.to, "");
       continue;
     }
     const args = o.args.map((v) => unseen(v, o, passages, names));
     if ((within && remarked) || args.some((v, i) => v !== o.args[i]))
-      edits.push({ from: o.from, to: o.to, with: `${args.map((v) => valueText(v, () => null)).join(" ")} ${o.op}` });
+      edit(o.from, o.to, `${args.map((v) => valueText(v, () => null)).join(" ")} ${o.op}`);
   }
-  if (remarked) for (; next < remarks.length; next++) edits.push({ ...remarks[next]!, with: "" });
+  if (remarked) for (; next < remarks.length; next++) edit(remarks[next]!.from, remarks[next]!.to, "");
   if (!edits.length) return null;
   const out: Uint8Array[] = [];
   let at = 0;

@@ -311,6 +311,11 @@ export class ObjectTable {
     return this.kept.peek(n) ?? this.parse(r)?.value;
   }
 
+  /** Lets go of the parsed values kept to be asked for again, but for those kept for good. */
+  release(): void {
+    this.kept.clear();
+  }
+
   /** Keeps object `n`'s parsed value for good, for a caller that compares the identity of what it resolved. */
   pin(n: number): void {
     const v = this.get(n);
