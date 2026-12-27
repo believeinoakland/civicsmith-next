@@ -1,0 +1,68 @@
+# todo of Port B #6 (27 December 2026)
+- 05:12 taken over; Arch and Port B #5 written to. Agents STARTED: votes-kernel (sm-b6-votes), votes-screens (sm-b6-votes-ui; then a third round joins both + ui/settings, ui/home for administrators, one PR), copies (sm-b6-copies: nq2tprmth), docket (sm-b6-docket: n5d9tr7mw, n0tw934wq). Each then: one blind reading, diff read, merged.sh
+- WAITING for Port B #5's word: slices, 1002 pdftime, two, gone
+- njmnczmqp: ui/case is on main; see whether it is the screen (small look)
+- 05:12 slices HANDED OVER: agent slices-join (main + 1006's four) in /home/user/sm-b5-slices; blind reader at a431a0184 in /home/user/read-slices -> runs/read-slices.md; then slices-join mends. Afterwards: action, action-dates, action-keeping, escalation tell what went of a breach's norm and day (with nb711pwe9+n30sb1md6); registerSentLetters waits for that too. njmnczmqp: Explore agent looks
+- 05:14 limit of five workers: agents docket and copies PAUSED (TaskStop); resume each by SendMessage as places come free (copies first)
+- 05:17 njmnczmqp: met by 999, notice already closed: STRUCK. copies RESUMED; docket next free place
+- 05:11 Arch assigns, AFTER slices, 1002, two and the votes: owed/repeated-reads.md jobs 1+2 (kernel/store, kernel/ops, one PR; put any other change to those two in with them). Jobs 3-6 wait for Bob (qw8pq8gcd). Next free item 995
+- votes-screens DONE c54b532db (sm-b6-votes-ui; p19/b6-votes-ui/pr.md, run.ts draws). docket RESUMED. When votes-kernel is done: fresh round joins both on sm-b6-votes + administrators' screens (ui/settings, ui/home), then blind reading, one PR closing ng18f7qjq,nec51mt2e,ngfq61qks
+- votes-kernel DONE 1cbcf8796; votes-admin STARTED (joins + ui/settings, ui/home, opens draft). Then ONE blind reading; ask the reader: may the administrator concerned expunge the reason against them (canon)?
+- 05:15 Arch: Bob decided civicsmith-states-breach is built after filings. Mine: TWO CUTS (nothing of behavior changes), after slices, 1002, two, votes; BEFORE kernel/store+ops: slice/determinations (what a breach did + cures -> new slice/breach-effects) and slice/case-checks (over 100 KB). Read owed/civicsmith-states-breach.md first (order on the page, canon being folded). Next free item 996
+- slices-read DONE: 8 findings (2 leaks of a letter's id through a published case); slices-join told to mend 1-7. Then I read the mends' diff, ready, merged.sh
+- 997 MERGED. nk605np49 STARTED: agent import, sm-b6-import (its ui/case part last, after copies and docket)
+- copies DONE: 1012 draft (895175dfc); copies-read STARTED (reads+mends -> read1012.md). Then diff look, merged.sh 1012 nq2tprmth
+- gone HANDED OVER at 6edd5ba1f (U1 whole; red in ten packages till U2-U4; money-sums a real fault, tells once too often). Waits for slices + two on main; p19/b5-gone/{design,u1}.md taken anew
+- 05:20 Bob away (through Arch): go on; at 50% of context take nothing new, push/merge all, handover, start Port B #7 with its prompt (this rule in it), stop. While away: own recommendation + "Do you agree, Bob?" in the viewer. Write to Arch when the slices are on main.
+- 05:22 1002 HANDED OVER 043a16728: agent pdf STARTED (nqs54v8c4 mended in it, reads e6071ad74), import PAUSED for it (resume when a place is free)
+- 1013 opened (see branch); unsubscribed from 1012, 1013: merged.sh watches each at landing
+- 1012 diff read, READY, merged.sh runs (nq2tprmth); import RESUMED
+- docket DONE: 1015 draft; docket-read STARTED (reads, joins its itemsWaiting onto 1012's, mends -> read1015.md). Then diff look, merged.sh 1015 n5d9tr7mw,n0tw934wq (after 1012)
+- 1012 MERGED
+- votes: 1016 draft 775bc8307 (closes ng18f7qjq,nec51mt2e,ngfq61qks,n32yx1t4q,n5gv7xahq,nfqndxtz7,nt0phgwna,n6j9nntb3); votes-read STARTED -> read1016.md; open: founder can't be voted out (c6wr2r)? may the one concerned expunge the reason? -> viewer if unsettled
+- 05:29 Arch gave nk605np49 to Port #26 (session_018BhcegpRA9n3KSAxbGLuaL); answered that it's in work here. nb711pwe9+n30sb1md6 NOT begun: Port #26 may have them. The cut's contract of slice/determinations: send branch to Port #26 when on paper
+- 05:32 two HANDED OVER 7968d2cf7 (all of B5's is mine now; it stopped). Worktree ready; next free place: agent two
+- 1015 read+mended 481b17df6; two STARTED (mends all left silences)
+- 1015 diff read, READY, merged.sh runs (n5d9tr7mw,n0tw934wq)
+- 05:34 Arch: 1018 on main (995-1000; next 1001), entries retitled: package-keys after main (slices-join told). My two cuts are jobs 2 and 5 of owed/civicsmith-states-breach.md
+- 1015 MERGED
+- votes-read DONE 6f072c1f2; votes-reason STARTED (one concerned can't expunge the reason while open; question on yf9zdg). Founder/c6wr2r handed to Arch. Then diff read, merged.sh 1016 (8 notices above)
+- import DONE 1021 draft (closes nk605np49); import-read STARTED -> read1021.md
+- 05:43 998 (filings) on main; next item 1004. ntxpxn199 to settle before registerSentLetters: MINE
+  ntxpxn199 stands on slice/filings `sentLetters` (src/cutting.ts): what stays of a passage cut from a sent letter; next free place, branch claude/sm-b6-cutting; compare with main on thousands of made-up letters
+- cut of determinations: contracts/determinations-answers.md on claude/br-contracts §7 (fixed names), §8 (units); send branch to Port #26. two closes also ns2gwprd0,nwm90013f,n8s85ms61
+- votes-reason DONE 7416fa82d (question q3gmgt43r). cutting STARTED (ntxpxn199, sm-b6-cutting)
+- 1016 diff read, READY, merged.sh runs
+- pdf DONE db9f92135; raised nkt2rzrjt (found/redaction findPlaces holds all objects parsed; own unit, claude/sm-b6-...)
+- 1002 diff read, READY, merged.sh runs (nv0f7djw4,ntjtxs6x5,nqs54v8c4). redact STARTED (nkt2rzrjt, sm-b6-redact, off sm-b5-pdftime)
+- 1013 mends' diff read, READY, merged.sh runs (ids in p19/b5-slices/close.txt). After: (a) 2 cuts (determinations -> breach-effects; case-checks), (b) gone U2-U4 (needs two too), (c) action, action-dates, action-keeping, escalation tell what went of a breach's norm+day (b5-s1.md; waits for/with the cut? Port #26 has nb711pwe9 in action-keeping), slice/docket contract is 100,660 bytes (over the limit, on main), n4fh9ga3g + ncg7qyzzt (slice/action) open
+- effects STARTED (cut 1, sm-b6-effects off slices)
+- 1013 MERGED
+- 1016 MERGED
+- question on x2qz0s: reset link for another administrator (decided: stays)
+- 1002 MERGED (tell Arch with the next landing)
+- effects stopped near limit (contracts pushed; Port #26 told); effects2 STARTED (finishes, draft PR). Then one blind reading
+- 1021 diff read, READY, merged.sh runs (nk605np49). checks STARTED (cut 2, case-checks, sm-b6-checks)
+- 06:28 1021's merged.sh STOPPED: 1025 (Port #26) goes first, then take main into sm-b6-import and run merged.sh again
+- 06:29 Arch's RULE (into the handover): before a PR with code merges, if code came onto main since its ci, take main in, let ci run again, then merge; no auto-merge on code PRs. runs/land6.sh <pr> <ids> does it: use it instead of merged.sh. One landing at a time
+- 1025 in; main taken into 1021, land6.sh runs
+1029 claude/sm-b5-two Every answer of the substrate says it when something it rests on went with a letter's old file
+1030 claude/sm-b6-checks slice/case-checks is cut in two: the words of its checks stand in slice/case-check-forms
+1031 claude/sm-b6-redact A PDF is redacted with its objects read as they are asked for, and what is held of it has a bound (nkt2rzrjt)
+- redact DONE 1031 (closes nkt2rzrjt; raised nka772ee5 found/images cleanDocument, same flaw: NEXT unit after 1031); redact-read STARTED -> read1031.md
+- 1021 MERGED
+- two DONE f7e8819f7 (1029; closes ncxgxxaj9,neg6msza3,ns2gwprd0,nwm90013f,n8s85ms61; raised ngdp76rpc slice/contradiction, nf1nezz68 slice/case-checks); two-read STARTED -> read1029.md
+- 06:47 my context 406K of 1M. Handover written (runs/HANDOVER-PORT-B7.md): nothing new and large; land what runs
+- effects2 stopped at limit: 1032 draft ec538cd9b, canon fold cxrh3a01t LIVE (never again); effects-read STARTED (merge main, blind reading, checks) -> read1032.md
+- 06:53 Arch: repeated-reads jobs 1+2 next once the cuts are on their way, before nka772ee5; interface: end of §4 of contracts/determinations-answers.md on claude/br-3b (in the handover as 0)
+- checks DONE 1030; blocked on canon fold for slice/case-check-forms (asked Arch; draft units/b6-checks/fold.json), then package-keys + commit CLAUDE.md; checks-read STARTED -> read1030.md
+- 07:23 Arch folded k4c3mz (case-check-forms); checks-read told to run package-keys. cxrh3a01t right. Next item 1015
+- 07:26 Arch #19 = session_018BhceeGP2Sd29aP4oaY5Tx. 1032 and 1030 land first (main chain waits). B7 near 50%, handover on main
+- 1030 READY, land6.sh runs (no notices)
+- once STARTED (repeated-reads jobs 1+2, sm-b6-once)
+- cutting DONE 1038 draft (closes ntxpxn199); cutting-read STARTED -> read1038.md
+- two-read DONE af6ddf113 (also closes ngdp76rpc); land after 1030
+- 1029 diff read, READY, land6.sh queued behind 1030
+- effects-read DONE 20a02a394; 1032 READY; queue: 1030, 1032, 1029
+- 1030's branch merged into 1032; queue by after6.sh: 1030 -> 1032 -> 1029
+- redact-read DONE fa0fc252e; 1031 READY, queued behind 1029 (nkt2rzrjt). images STARTED (nka772ee5 + n2vyfnx2y, sm-b6-images off redact)

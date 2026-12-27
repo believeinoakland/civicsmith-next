@@ -1,0 +1,182 @@
+(node:32064) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+==== intake/text
+
+The contract of `intake/text`: what was read of a document, as it is kept. Its readings, current and past; its units,
+pages, lines and pictures; what was not read, and why; what stands beside the text; the passages others cite; and the
+slots of what follows a reading, the text index among them. It reads no file, asks no worker and does nothing by
+itself: `intake/acquisition` reads, and lands what it read here by a hold that no other package has (`TextLanding`).
+What a text means is `intake/interpretation`'s. It lives in the corpus.
+
+What text is missing, of a document or at a place in it, is judged here alone, from what the landing said of each page,
+part and picture: `unreadOf` lists it, `TextComplete` sums it up, `PassageText.read` says it of one place, and whoever
+needs to know asks one of the three.
+
+Everything is kept for a document, never for bytes alone: two documents of the same bytes are read apart, and no
+answer about the one tells that the other is held. A document the call may not see answers exactly as one that is not
+held, in every item that takes a context, and is left out of every list and count. A document held out of use gives
+no text and nothing drawn from it, whatever was read before: every item not marked internal asks `intake/file-safety`
+anew at each call. That package alone says whether stored bytes are those captured. What was read of a file before its
+bytes were last found to be those again (`soundSince`) came from nobody knows which bytes: no item here gives it,
+internal ones included, and the document answers as one of which nothing is read, whether or not the landing has
+cleared it yet.
+
+A call made for a member who is away reads here as that member would, and keeps nothing: no act of a member stands
+here, and what is kept is landed by `intake/acquisition` in the scheduler's own calls.
+
+/** Takes the handle, the call's context and at most `ACQUISITION_PAGE_MAX` documents, and returns what is held of each
+ *  one's text, or why nothing is, in the order asked, or `null` for one the call may not see or that is not held; more
+ *  than that is a defect and throws. It answers the scheduler's own call as it does a member's. What a document waits
+ *  for is `intake/acquisition`'s to say (`textStatesOf`). */
+export const textsHeld: (
+  text: TextKeeping,
+  ctx: CallContext,
+  documents: readonly Id<string>[],
+) => readonly (TextHeld | TextUntold | null)[];
+
+/** Takes what `passageText` takes, and returns the pieces of the text there, however long it is, read one after another
+ *  as they are walked, with how much of what stands there was `read`, as `PassageText` says; or refuses. A picture whose
+ *  words were not read has none, and is not refused, but `not_read`, as any other place where nothing was read is. They
+ *  are walked at once, with no waiting between them, since a reading may be replaced meanwhile. It is for the package that
+ *  keeps the words of a passage with it, and compares them with another document's, so it gives those too that are kept
+ *  from the call: whoever answers the call with any asks `keptFrom` first. */
+// canon: x48v7a, a6w5vr
+export const passageParts: (
+  text: TextKeeping,
+  ctx: CallContext,
+  document: Id<string>,
+  place: Extent,
+) => Outcome<
+  Iterable<PassagePart> & Pick<PassageText, "read">,
+  DocumentUnknown | DocumentNotInUse | NoText | PlaceOutside | PlaceNotText,
+  Partial<PlaceFinding>
+>;
+
+/** Takes the handle, the call's context, a document and which kind of thing to list, and returns all of them at once,
+ *  as `besideText` lists them to a member, with whether they were looked for in all of it; or refuses as it does. It
+ *  answers the scheduler's own call too, which reaches no such op, for `intake/interpretation`. What is kept from the
+ *  call is among them: whoever answers the call by it asks `keptFrom`. */
+export const besideOf: (
+  text: TextKeeping,
+  ctx: CallContext,
+  document: Id<string>,
+  what: BesideItem["of"],
+) => Outcome<
+  { readonly items: Iterable<BesideItem>; readonly lookedFor: boolean },
+  DocumentUnknown | DocumentNotInUse | NoText
+>;
+
+---- what they refer to
+
+/** This package's handle, given by the composition root to the packages that read documents' text or follow it. */
+export type TextKeeping = Branded<object, "TextKeeping">;
+
+/** What is held of a document's text. `landing`: its first reading is coming in, and what has landed is given. `read`:
+ *  one was read to its end, or as far as it ever came, and is held, whether or not it is being read again. `refused`:
+ *  its reading was refused whole, `why` says why, and `reading` says what its bytes were told to be. `complete` is
+ *  `null` but for `read`; and of one `partial` alone the three that follow may be `true`, judged from what `unreadOf`
+ *  lists: pictures nobody read are among what is missing; they are all of it; some of it is over a limit of its
+ *  reader's. A picture here is one beside text that was read, or one that such a page may show and nobody could tell
+ *  (`picturesUndetermined`); a page with no text read of it is a page and never a picture. */
+export type TextHeld = {
+  readonly stands: "landing" | "read" | "refused";
+  readonly complete: TextComplete | null;
+  readonly picturesUnread: boolean;
+  readonly onlyPictures: boolean;
+  readonly overLimit: boolean;
+  readonly why: AsData<StatedWhy> | null;
+  readonly reading: ReadingHeld;
+};
+
+/** Why nothing is held of a document's text: it is out of use; nothing of it is read; its rows are held as a public
+ *  register's (`registerRegisterFiles`); or it is a source cited and not captured. */
+export type TextUntold = "held" | "waiting" | "register_rows" | "no_capture";
+
+/** One piece of the text at a place, as `PassageText` gives it, and whether the file hides it, `false` meaning what it
+ *  does in `UnitShown`. */
+export type PassagePart = PassageText["parts"][number] & { readonly hidden: boolean };
+
+/** The text of a passage: its text, from the units it covers, in order; whether each is the document's own or the
+ *  envelope's; how much of what stands at the place was read; the cap its chain computes there; and whether a machine
+ *  read any of it.
+ *
+ *  `read` is judged as `TextComplete` is, for the place alone. `whole`: nothing that stands there is missing, so that where
+ *  there are no `parts` the place holds no text. `in_part`: there is text, and more is missing there, or may be: some was
+ *  over a limit, was not legible or not decoded; a picture shown there has words nobody read; or the document lost text
+ *  that nobody can place. `not_read`: no text was read there, and some is missing or may be, as on a page nobody opened,
+ *  so that nothing says whether it holds any. It says nothing against the words given, which are as they were read.
+ *  While a document is read for the first time no place is `whole`. A picture that the file ties to no place is told of
+ *  the document, and of a place without text, and of no other. */
+export type PassageText = {
+  readonly reading: ReadingId;
+  readonly parts: readonly Pick<UnitShown, "kind" | "says" | "place" | "text" | "machineRead">[];
+  readonly read: "whole" | "in_part" | "not_read";
+  readonly cap: Cap | null;
+  readonly machineRead: boolean;
+};
+
+/** Why a document in use has no text to answer from: refused whole, held as a public register's rows, still waiting, or
+ *  a source never captured. */
+export type NoText = TextNotRead | TextWaiting | NothingCaptured;
+
+/** The place lies outside the document, or is of a kind this document does not have; the refusal says what it lies
+ *  outside of, with the figure where there is one. */
+export type PlaceOutside = "place_outside";
+
+/** The place is cited as bytes, such as a picture, and has no text of its own; or it is a picture cited as text whose
+ *  words were not read. */
+export type PlaceNotText = "place_not_text";
+
+/** What the detail of a `PlaceRefused` carries where a function here refuses. An op gives the bound of a
+ *  `place_outside` as `kernel/ops` carries one, as `outside`. */
+export type PlaceFinding = {
+  readonly bounds: AsData<ExtentUnreadable | Exclude<ExtentBounds, { readonly ok: true }>>;
+};
+
+/** One thing a document holds beside its text. `table`: a word-processing table, with its grid. `image`: a picture of
+ *  the file, by its hash and part, or painted on a page. `name`: a workbook's defined name or table, and its range.
+ *  `link`: a link the document makes, never followed; a web page's are given by `linksOf` of `intake/review` and are
+ *  never listed here; a file attached to a PDF is one, told by its name, and of a PDF larger than is read inline it
+ *  isn't said whether that file's data can be read. `envelope`: a tracked change, a comment, a hidden slide, which one
+ *  the deck's order leaves out is too, a hidden shape, or a slide's notes, with its author and date as the file states
+ *  them; or a workbook's hidden sheet, rows or columns, whose cells are read as any others and said to be hidden.
+ *  `active`: a part that could act if the file were opened, found and never run. */
+export type BesideItem =
+  | {
+      readonly of: "table";
+      readonly place: AsData<Extent>;
+      readonly rows: number | null;
+      readonly columns: number | null;
+    }
+  | { readonly of: "image"; readonly place: AsData<Extent>; readonly digest: Sha256Hex | null }
+  | { readonly of: "name"; readonly name: string; readonly place: AsData<Extent> }
+  | {
+      readonly of: "link";
+      readonly from: AsData<Extent> | null;
+      readonly partition: "anchor" | "intra" | "deferred" | "refused" | "undetermined";
+      readonly target: string | null;
+      readonly to: AsData<Extent> | null;
+      readonly why: string | null;
+    }
+  | {
+      readonly of: "envelope";
+      readonly item:
+        | "tracked-change"
+        | "comment"
+        | "speaker-note"
+        | "hidden-slide"
+        | "hidden-shape"
+        | "hidden-sheet"
+        | "hidden-rows"
+        | "hidden-columns";
+      readonly change: "insertion" | "deletion" | null;
+      readonly place: AsData<Extent> | null;
+      readonly at: AsData<Extent> | null;
+      readonly author: string | null;
+      readonly date: string | null;
+      readonly text: string | null;
+    }
+  | { readonly of: "active"; readonly kind: string; readonly part: string | null; readonly unread: boolean };
+
+not shown, of this contract: TextComplete, ReadingHeld, ReadingId, UnitShown, TextNotRead, TextWaiting
+of other contracts: kernel/ops CallContext, kernel/grammar Id Outcome Branded Sha256Hex, found/passages Extent ExtentUnreadable ExtentBounds, intake/capture DocumentUnknown DocumentNotInUse NothingCaptured, intake/file-safety AsData, found/reading StatedWhy, found/text-chain Cap
