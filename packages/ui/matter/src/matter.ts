@@ -215,7 +215,16 @@ export const matter: Screen<Reads, Memory> = {
           },
         ];
   },
-  memory: { making: null, naming: null, ground: null, others: null },
+  memory: {
+    making: null,
+    naming: null,
+    ground: null,
+    telling: null,
+    others: null,
+    fromRecord: false,
+    found: null,
+    past: [],
+  },
   asks: (address, memory) => asks(address, memory),
   draw,
 };

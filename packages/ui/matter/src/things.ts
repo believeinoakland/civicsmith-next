@@ -12,6 +12,7 @@ import {
   type Phrase,
   type Reading,
   said,
+  strong,
   taken,
   thing,
   together,
@@ -19,8 +20,9 @@ import {
   type View,
   written,
 } from "@civicsmith/ui-shell";
+import { dateShown } from "./dates.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { asText, line, sentences, small, space, untold, whenOf } from "./parts.ts";
+import { asText, line, sentences, small, space, untold, whenOf, wordsOf } from "./parts.ts";
 
 /** A piece of a document, by which a statement is shown. */
 export type Piece = { readonly document: string; readonly address: string };
@@ -31,15 +33,32 @@ export type Named = {
   readonly norms?: readonly string[];
   readonly pieces?: readonly Piece[];
   readonly questions?: readonly string[];
+  /** Actions, each with its correspondence where `letters` has it too. */
+  readonly actions?: readonly string[];
+  readonly letters?: readonly string[];
+  /** Other determinations, each by its act. */
+  readonly determinations?: readonly string[];
+  readonly facts?: readonly string[];
+  /** Projects whose published cases are asked for, each with the outcomes that wait for its next edition. */
+  readonly casesOf?: readonly string[];
+  /** Offices for which the kinds of action are asked. */
+  readonly kindsFor?: readonly string[];
 };
-type Told =
+type Both<T, U> = { readonly given: T; readonly each: readonly Reading<U>[] };
+export type Told =
   | { readonly of: "labels"; readonly is: Answer<"labelsOf"> }
   | { readonly of: "names"; readonly is: Answer<"namesOfNorms"> }
   | { readonly of: "event"; readonly is: Answer<"readEvent"> }
   | { readonly of: "norm"; readonly is: Answer<"readNorm"> }
   | { readonly of: "piece"; readonly is: Answer<"readContent"> }
   | { readonly of: "document"; readonly is: Answer<"heldDocument"> }
-  | { readonly of: "question"; readonly is: Answer<"readQuestion"> };
+  | { readonly of: "question"; readonly is: Answer<"readQuestion"> }
+  | { readonly of: "action"; readonly is: Answer<"readAction"> }
+  | { readonly of: "letters"; readonly is: Answer<"correspondence"> }
+  | { readonly of: "determination"; readonly is: Both<Answer<"readDetermination">, Answer<"readEvent">> }
+  | { readonly of: "facts"; readonly is: Answer<"factLabelsOf"> }
+  | { readonly of: "cases"; readonly is: Both<Answer<"listCases">, Answer<"outcomesCarried">> }
+  | { readonly of: "kinds"; readonly is: Answer<"actionKinds"> };
 type Of<Name extends Told["of"]> = Extract<Told, { readonly of: Name }>["is"];
 /** An answer with what it names. */
 export type With<T> = { readonly given: T; readonly each: readonly Reading<Told>[] };
@@ -49,7 +68,7 @@ const keyOf = ({ document, address }: Piece): string => `${document} ${address}`
 /** What is asked for these, each by its key: the order is the same at every call, by which an answer is found again. */
 function asksOf(named: Named): readonly (readonly [key: string, ask: Ask<Told>])[] {
   const pieces = [...new Map((named.pieces ?? []).map((piece) => [keyOf(piece), piece])).values()];
-  const [labels, norms] = [once(named.labels), once(named.norms)];
+  const [labels, norms, facts] = [once(named.labels), once(named.norms), once(named.facts)];
   return [
     ...(labels.length === 0
       ? []
@@ -85,11 +104,62 @@ function asksOf(named: Named): readonly (readonly [key: string, ask: Ask<Told>])
           taken(look(OPS.readQuestion, { question }), (is) => ({ of: "question", is }) as const),
         ] as const,
     ),
+    ...once(named.actions).map(
+      (action) =>
+        [`action ${action}`, taken(look(OPS.readAction, { action }), (is) => ({ of: "action", is }) as const)] as const,
+    ),
+    ...once(named.letters).map(
+      (action) =>
+        [
+          `letters ${action}`,
+          taken(
+            look(OPS.correspondence, { action, after: null, limit: LETTERS }),
+            (is) => ({ of: "letters", is }) as const,
+          ),
+        ] as const,
+    ),
+    ...once(named.determinations).map(
+      (determination) =>
+        [
+          `determination ${determination}`,
+          taken(
+            each(look(OPS.readDetermination, { determination }), ({ determination: { act } }) =>
+              act.event === null ? [] : [look(OPS.readEvent, { event: String(act.event) })],
+            ),
+            (is) => ({ of: "determination", is }) as const,
+          ),
+        ] as const,
+    ),
+    ...(facts.length === 0
+      ? []
+      : [["facts", taken(look(OPS.factLabelsOf, { ids: facts }), (is) => ({ of: "facts", is }) as const)] as const]),
+    ...once(named.casesOf).map(
+      (project) =>
+        [
+          `cases ${project}`,
+          taken(
+            each(look(OPS.listCases, { project: project as never, after: null, limit: CASES }), ({ cases }) =>
+              cases.map(({ case: id }) => look(OPS.outcomesCarried, { case: String(id) })),
+            ),
+            (is) => ({ of: "cases", is }) as const,
+          ),
+        ] as const,
+    ),
+    ...once(named.kindsFor).map(
+      (office) =>
+        [`kinds ${office}`, taken(look(OPS.actionKinds, { office }), (is) => ({ of: "kinds", is }) as const)] as const,
+    ),
   ];
 }
+/** How many entries of one action's correspondence, and how many of a project's cases, one page reads. */
+const LETTERS = 200;
+const CASES = 20;
 /** Asks something, and for all that its answer names. */
 export const withThings = <T>(ask: Ask<T>, named: (answer: T) => Named): Ask<With<T>> =>
   each(ask, (answer) => asksOf(named(answer)).map(([, one]) => one));
+
+/** The asks alone, for an answer that is asked with more than what it names. */
+export const asksNamed = (named: Named): readonly Ask<Told>[] => asksOf(named).map(([, ask]) => ask);
 
 /** The key of each thing asked for, in the order it is asked. */
 export const keysNamed = (named: Named): readonly string[] => asksOf(named).map(([key]) => key);
@@ -150,6 +220,62 @@ export function questionNamed(things: Things, id: string): View {
   if (question.is !== "read") return nameless("question", id, "screen.matter.a-question", question);
   const words = written(question.value.words);
   return thing({ kind: "question", id, name: words, card: [words, said("screen.document.question-card")] });
+}
+/** An action by its name, which leads to its page. */
+export function actionNamed(things: Things, id: string): View {
+  const read = things.read("action", id);
+  if (read.is !== "read") return nameless("action", id, "screen.matter.an-action", read);
+  const name = wordsOf({ gone: "expunged", ...read.value.action.name });
+  return thing({ kind: "action", id, name, card: [name, said("screen.matter.action-card")] });
+}
+/** An entry of an action's correspondence: what it is, when, and of which action; where it isn't among those read, what
+ *  it is taken for. */
+export function entryNamed(things: Things, actions: readonly string[], id: string, taken: Phrase): View {
+  for (const action of actions) {
+    const read = things.read("letters", action);
+    const entry = read.is === "read" ? read.value.items.find((one) => String(one.entry) === id) : undefined;
+    if (entry !== undefined)
+      return line(
+        together(said(codeWord("action-keeping", entry.is)), space, typeof entry.at === "string" ? dateShown(entry.at) : whenOf(entry.at)),
+        entry.decided === null ? null : said(codeWord("action-keeping", entry.decided.outcome)),
+        actionNamed(things, action),
+      );
+  }
+  return said(taken);
+}
+/** Another determination, by its act: what happened, and when. */
+export function determinationNamed(things: Things, id: string): View {
+  const read = things.read("determination", id);
+  if (read.is !== "read") return nameless("determination", id, "screen.matter.a-determination", read);
+  const event = read.value.each[0];
+  const name =
+    event?.is !== "read"
+      ? said("screen.matter.a-determination")
+      : line(said(codeWord("time", event.value.kind)), whenIt(event.value));
+  return thing({ kind: "determination", id, name, card: [name, said("screen.matter.card")] });
+}
+type FactLabel = NonNullable<Answer<"factLabelsOf">[number]["label"]>;
+/** A fact about money in a line: its figure as its source prints it, of what kind, and for when. */
+export const factSaid = ({ figure, currency, kind, phase, standing, period, withdrawn }: FactLabel): View =>
+  line(
+    strong(called(`${figure} ${currency}`)),
+    said(codeWord("money", kind)),
+    said(codeWord("money", phase)),
+    period.fiscal !== null
+      ? called(period.fiscal.label)
+      : period.period === null
+        ? undetermined(said("screen.matter.period-untold"))
+        : whenOf(period.period),
+    said(codeWord("calc.standing", standing)),
+    withdrawn ? said("screen.matter.fact-withdrawn") : null,
+  );
+/** The same by its id, which leads to its page. */
+export function factNamed(things: Things, id: string): View {
+  const facts = things.read("facts");
+  if (facts.is !== "read") return nameless("money", id, "screen.matter.a-fact", facts);
+  const label = facts.value.find((one) => one.id === id)?.label ?? null;
+  const name = label === null ? said("screen.matter.a-fact") : factSaid(label);
+  return thing({ kind: "money", id, name, card: [name] });
 }
 /** What a document is called: the name it came with, else its address, else how a source not captured is described. */
 export function documentNamed(things: Things, id: string): View {

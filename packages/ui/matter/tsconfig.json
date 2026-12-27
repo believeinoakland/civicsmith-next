@@ -3,9 +3,16 @@
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": ".",
-    "lib": ["es2023", "dom", "dom.iterable"]
+    "lib": [
+      "es2023",
+      "dom",
+      "dom.iterable"
+    ]
   },
-  "include": ["contract.ts", "src"],
+  "include": [
+    "contract.ts",
+    "src"
+  ],
   "references": [
     {
       "path": "../../edge/words"
@@ -21,6 +28,15 @@
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../../slice/action"
+    },
+    {
+      "path": "../../slice/action-dates"
+    },
+    {
+      "path": "../../slice/action-keeping"
     },
     {
       "path": "../../slice/case-preparation"
@@ -47,16 +63,28 @@
       "path": "../../slice/inquiry"
     },
     {
+      "path": "../../slice/project-stances"
+    },
+    {
       "path": "../../slice/public-read"
     },
     {
       "path": "../../slice/question-reading"
     },
     {
+      "path": "../../slice/success-records"
+    },
+    {
       "path": "../../substrate/analysis"
     },
     {
+      "path": "../../substrate/calendar"
+    },
+    {
       "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/money"
     },
     {
       "path": "../../substrate/norm-binding"

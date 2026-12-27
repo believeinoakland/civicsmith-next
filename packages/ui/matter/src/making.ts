@@ -27,7 +27,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { choosingPiece, chosenRow, lookingFor, offeredRows, type Remake } from "./choosing.ts";
+import { choosingPiece, chosenRow, lookingFor, offeredRows, pieces, type Remake } from "./choosing.ts";
 import { chosenRests, restsOn } from "./making-rests.ts";
 import { emptyRow, type Making, namedByNames, type Picked, type RowMade, type RuleMade, WHOLE } from "./making-seen.ts";
 import type { MatterView } from "./matter-seen.ts";
@@ -42,7 +42,7 @@ const missing = (what: Phrase): Missing => ({ missing: what });
 type Asked = Taken<"determine">;
 
 const remakeOf =
-  (view: MatterView, making: Making): Remake =>
+  (view: MatterView, making: Making): Remake<Making> =>
   (change) =>
     view.remember({ making: { ...making, ...change } });
 
@@ -50,7 +50,7 @@ const remakeOf =
 
 /** The office whose duty is judged, an event it took part in, and what shows that the act was done. */
 // canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
-function theAct(view: MatterView, making: Making, remake: Remake): View {
+function theAct(view: MatterView, making: Making, remake: Remake<Making>): View {
   const { office, event, shownBy, looking, inPlaceOf } = making;
   const isFixed = inPlaceOf !== null;
   return section(
@@ -100,7 +100,7 @@ function theAct(view: MatterView, making: Making, remake: Remake): View {
 }
 /** The events the record holds of an office, one of which is the act. An act is recorded on the timeline first. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
-function itsEvents(view: MatterView, office: string, remake: Remake): View {
+function itsEvents(view: MatterView, office: string, remake: Remake<Making>): View {
   return layout(
     "stack",
     strong(said("screen.matter.which-event")),
@@ -129,27 +129,6 @@ function itsEvents(view: MatterView, office: string, remake: Remake): View {
     ),
   );
 }
-/** The passages chosen so far, each to be taken out again. */
-const pieces = (slot: string, all: readonly Picked[], keep: (all: readonly Picked[]) => void): View | null =>
-  all.length === 0
-    ? null
-    : layout(
-        "sheet",
-        ...all.map((one) =>
-          row({
-            key: `${slot}-${one.document}-${one.address}`,
-            words: one.shown,
-            end: press({
-              key: `out-${slot}-${one.address}`,
-              label: "screen.matter.take-out",
-              means: "screen.matter.take-out-means",
-              tone: "quiet",
-              does: () => keep(all.filter((other) => other !== one)),
-            }),
-          }),
-        ),
-      );
-
 // ---- the rules ----
 
 const OUTCOMES = ["compliant", "noncompliant", "unclear"] as const;
@@ -157,7 +136,7 @@ const READINGS = ["aligns", "diverges", "open"] as const;
 
 /** Looking for a rule the team holds. One whose text isn't held measures nothing. */
 // canon:7fzqj5 — A cited or not-found entry is never a measure, and its in-force answer is undetermined
-function anotherRule(view: MatterView, making: Making, remake: Remake): View {
+function anotherRule(view: MatterView, making: Making, remake: Remake<Making>): View {
   const { looking, rules, next: count } = making;
   return lookingFor({
     slot: "rule",
@@ -207,7 +186,7 @@ function anotherRule(view: MatterView, making: Making, remake: Remake): View {
 
 /** One rule: the part of it that is meant, what it asks beside what was done, and the outcome against it. */
 // canon:n6hchy — Reaching a determination: a machine comparison, a member's outcome per norm
-function oneRule(view: MatterView, making: Making, remake: Remake, rule: RuleMade): View {
+function oneRule(view: MatterView, making: Making, remake: Remake<Making>, rule: RuleMade): View {
   const change = (to: Partial<RuleMade>): void =>
     remake({ rules: making.rules.map((one) => (one.key === rule.key ? { ...one, ...to } : one)) });
   const parts = asked(view.readings.parts);
@@ -278,7 +257,7 @@ function oneRule(view: MatterView, making: Making, remake: Remake, rule: RuleMad
 function oneRow(
   view: MatterView,
   making: Making,
-  remake: Remake,
+  remake: Remake<Making>,
   rule: RuleMade,
   one: RowMade,
   at: number,

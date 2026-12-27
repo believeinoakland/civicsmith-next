@@ -82,14 +82,14 @@ export const replacing = (view: MatterView, known: Known): View =>
     key: "replace",
     label: "screen.matter.replace",
     means: "screen.matter.replace-means",
-    does: () => view.remember({ making: inItsPlace(known), naming: null }),
+    does: () => view.remember({ making: inItsPlace(known), naming: null, telling: null }),
   });
 
 const AGAIN = "again";
 /** Saying, after something moved, that every outcome stands, on the same findings as they are now or on others. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 export function lookingAgain(view: MatterView, { judged }: Known): View | null {
-  const { standing, stirred, determination, seen, rests } = judged;
+  const { standing, stirred, determination, seen, rests, project } = judged;
   if (standing.is === "superseded" || (standing.is === "live" && stirred.length === 0)) return null;
   const others = view.memory.others;
   const court = courtBefore(view.readings.court, "reevaluate_determination");
@@ -104,10 +104,10 @@ export function lookingAgain(view: MatterView, { judged }: Known): View | null {
           { value: "same", words: said("screen.matter.same-findings") },
           { value: "others", words: said("screen.matter.other-findings") },
         ],
-        stands: others === null ? null : others ? "others" : "same",
-        choose: (value) => view.remember({ others: value === "others" }),
+        stands: others === null ? null : others === false ? "same" : "others",
+        choose: (value) => view.remember({ others: value === "others" ? String(project) : false }),
       }),
-      others === true
+      others !== null && others !== false
         ? findingsToChoose(
             view,
             AGAIN,
@@ -124,7 +124,7 @@ export function lookingAgain(view: MatterView, { judged }: Known): View | null {
           args: (given) => {
             const reason = wording(given, "again-why");
             if (others === null) return { missing: "screen.matter.findings-now-needed" };
-            const findings = others ? findingsTicked(view, AGAIN, given) : null;
+            const findings = others !== false ? findingsTicked(view, AGAIN, given) : null;
             if (findings !== null && findings.length === 0) return { missing: "screen.matter.finding-needed" };
             if (reason === null) return { missing: "screen.matter.again-why-needed" };
             return { determination: String(determination), seen: asText(seen), findings, reason };

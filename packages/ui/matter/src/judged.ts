@@ -171,7 +171,13 @@ function didShown(things: Things, did: Row["did"]): View {
     value === null || outOf === null
       ? together(lead, space, undetermined(said("screen.money.unread")))
       : line(together(valueShown(value), space, said("screen.matter.out-of"), space, valueShown(outOf)), lead),
-    small(
+    behindIt({ chosen, standings, stale }),
+  );
+}
+type Behind = Pick<Extract<Row["did"], { readonly calculation: unknown }>, "chosen" | "standings" | "stale">;
+/** What stands behind a calculation's result: whether it has changed since, and how settled its figures are. */
+export const behindIt = ({ chosen, standings, stale }: Behind): View =>
+  small(
       stale === true
         ? changed(codeWord("determinations", "stale"))
         : stale === null
@@ -185,9 +191,7 @@ function didShown(things: Things, did: Row["did"]): View {
             space,
             joined(standings.map((one) => said(codeWord("calc.standing", one)))),
           ),
-    ),
-  );
-}
+    );
 type Value = NonNullable<Extract<Row["did"], { readonly value: unknown }>["value"]>;
 /** What a calculation came to, or why it came to nothing. */
 export function valueShown(value: Value): View {

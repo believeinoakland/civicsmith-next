@@ -19,12 +19,14 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
-import type { Looking, Making, Picked } from "./making-seen.ts";
+import type { Looking, Picked } from "./making-seen.ts";
 import type { MatterView } from "./matter-seen.ts";
 import { AT, asked, asText, choicesOf, line, small } from "./parts.ts";
 import { pieceInLine } from "./things.ts";
 
-export type Remake = (change: Partial<Making>) => void;
+/** A form that holds what is looked for in it, and the change of some of what it holds. */
+type Holds = { readonly looking: Looking };
+export type Remake<Form> = (change: Partial<Form>) => void;
 
 export type Offered = {
   readonly key: string;
@@ -115,20 +117,21 @@ export const chosenRow = (slot: string, shown: View, drop: () => void): View =>
 /** Choosing a passage: a document, by its name, and then one of the passages marked in it. `near` are documents it is
  *  likely in, each opened by a press. Where the passage isn't marked yet, the document's own page marks it. */
 // canon:hf5a4g — Every reference points at content, in one target vocabulary
-export function choosingPiece(
+export function choosingPiece<Form extends Holds>(
   view: MatterView,
-  making: Making,
-  remake: Remake,
+  held: Form,
+  change: Remake<Form>,
   given: {
     readonly slot: string;
     readonly label: Phrase;
     readonly near?: readonly { readonly document: string; readonly words: Phrase }[];
-    readonly take: (piece: Picked) => Partial<Making>;
+    readonly take: (piece: Picked) => Partial<Form>;
   },
 ): View {
   const { slot, label, near = [] } = given;
-  const { looking } = making;
-  const open = (document: string, name: View | null): void => remake({ looking: { slot, words: "", document, name } });
+  const { looking } = held;
+  const look = (next: Looking, more: Partial<Form> = {}): void => change({ ...more, looking: next } as Partial<Form>);
+  const open = (document: string, name: View | null): void => look({ slot, words: "", document, name });
   const document = looking?.slot === slot ? looking.document : null;
   if (document === null)
     return layout(
@@ -150,7 +153,7 @@ export function choosingPiece(
         slot,
         label,
         looking,
-        look: (next) => remake({ looking: next }),
+        look,
         found: view.readings.documents,
         all: ({ documents, lanes }) => ({
           offered: documents.map((held) => {
@@ -192,7 +195,7 @@ export function choosingPiece(
                 return {
                   key: chosen.address,
                   shown,
-                  take: () => remake({ looking: null, ...given.take(chosen) }),
+                  take: () => look(null, given.take(chosen)),
                 };
               }),
             ),
@@ -210,8 +213,28 @@ export function choosingPiece(
         label: "screen.matter.other-document",
         means: "screen.matter.other-document-means",
         tone: "quiet",
-        does: () => remake({ looking: null }),
+        does: () => look(null),
       }),
     ),
   );
 }
+/** The passages chosen so far, each to be taken out again. */
+export const pieces = (slot: string, all: readonly Picked[], keep: (all: readonly Picked[]) => void): View | null =>
+  all.length === 0
+    ? null
+    : layout(
+        "sheet",
+        ...all.map((one) =>
+          row({
+            key: `${slot}-${one.document}-${one.address}`,
+            words: one.shown,
+            end: press({
+              key: `out-${slot}-${one.address}`,
+              label: "screen.matter.take-out",
+              means: "screen.matter.take-out-means",
+              tone: "quiet",
+              does: () => keep(all.filter((other) => other !== one)),
+            }),
+          }),
+        ),
+      );

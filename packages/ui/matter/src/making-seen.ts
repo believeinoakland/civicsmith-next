@@ -131,7 +131,7 @@ export function askMaking(address: Address, making: Making | null): object {
   if (made === null) return {};
   const project = projectIn(address, made);
   const { looking } = made;
-  const words = looking === null ? "" : looking.words;
+  const words = looking?.words ?? "";
   return {
     ...(question !== null && {
       from: look(OPS.readQuestion, { question }),
@@ -176,13 +176,23 @@ export function askMaking(address: Address, making: Making | null): object {
         namedByNames,
       ),
     }),
-    ...(looking !== null &&
-      !["office", "rule"].includes(looking.slot) &&
-      (looking.document === null
-        ? words !== "" && {
+    ...askLooking(looking),
+    ...(project !== null && { questions: askQuestions(project), calculations: askCalculations(project) }),
+    ...askFindings(project),
+  } satisfies { readonly [K in keyof MakingReads]: Ask<MakingReads[K]> | undefined } as object;
+}
+
+/** Where a passage is looked for: the documents whose name fits, or the passages marked in the one that was opened. */
+export const askLooking = (looking: Looking): object =>
+  looking === null || ["office", "rule"].includes(looking.slot)
+    ? {}
+    : looking.document === null
+      ? looking.words === ""
+        ? {}
+        : {
             documents: look(OPS.search, {
               ask: {
-                query: words,
+                query: looking.words,
                 within: { in: "whole", from: null },
                 only: null,
                 lanes: ["documents"],
@@ -193,42 +203,46 @@ export function askMaking(address: Address, making: Making | null): object {
               limit: LISTED,
             }),
           }
-        : {
-            pieces: each(
-              look(OPS.contentOfDocument, { document: looking.document, after: null, limit: LISTED }),
-              ({ items }) =>
-                items.map(({ document, address: at }) =>
-                  look(OPS.readContent, { document: String(document), address: String(at) }),
-                ),
-            ),
-          })),
-    ...(project !== null && {
-      published: each(look(OPS.listCases, { project: project as never, after: null, limit: OPENED }), ({ cases }) =>
-        cases.map(({ case: id }) => withThings(look(OPS.readCase, { case: id, edition: null }), namedByCase)),
-      ),
-      prepared: withThings(look(OPS.preparedCases, { project, after: null, limit: OPENED }), namedByPrepared),
-      questions: look(OPS.questions, {
-        states: null,
-        about: null,
-        project: { project, how: "draws" },
-        after: null,
-        limit: LISTED,
-      }),
-      calculations: look(OPS.calculationsOf, { focus: project, input: null, after: null, limit: LISTED }),
-    }),
-    imported: each(look(OPS.importedCases, { after: null, limit: OPENED }), ({ items }) =>
-      items
-        .filter(({ newest }) => newest !== null)
-        .map(({ imported, newest }) =>
-          look(OPS.importedFindings, {
-            at: { imported: String(imported), edition: newest?.edition ?? 0 },
-            after: null,
-            limit: LISTED,
-          }),
-        ),
+      : {
+          pieces: each(
+            look(OPS.contentOfDocument, { document: looking.document, after: null, limit: LISTED }),
+            ({ items }) =>
+              items.map(({ document, address: at }) =>
+                look(OPS.readContent, { document: String(document), address: String(at) }),
+              ),
+          ),
+        };
+/** The questions a project draws on, and its calculations, for a menu. */
+export const askQuestions = (project: string) =>
+  look(OPS.questions, {
+    states: null,
+    about: null,
+    project: { project, how: "draws" },
+    after: null,
+    limit: LISTED,
+  });
+export const askCalculations = (project: string) =>
+  look(OPS.calculationsOf, { focus: project, input: null, after: null, limit: LISTED });
+/** The findings that may be rested on in a project, `null` for those of other teams alone. */
+export const askFindings = (project: string | null): object => ({
+  ...(project !== null && {
+    published: each(look(OPS.listCases, { project: project as never, after: null, limit: OPENED }), ({ cases }) =>
+      cases.map(({ case: id }) => withThings(look(OPS.readCase, { case: id, edition: null }), namedByCase)),
     ),
-  } satisfies { readonly [K in keyof MakingReads]: Ask<MakingReads[K]> | undefined } as object;
-}
+    prepared: withThings(look(OPS.preparedCases, { project, after: null, limit: OPENED }), namedByPrepared),
+  }),
+  imported: each(look(OPS.importedCases, { after: null, limit: OPENED }), ({ items }) =>
+    items
+      .filter(({ newest }) => newest !== null)
+      .map(({ imported, newest }) =>
+        look(OPS.importedFindings, {
+          at: { imported: String(imported), edition: newest?.edition ?? 0 },
+          after: null,
+          limit: LISTED,
+        }),
+      ),
+  ),
+});
 
 /** A finding that may be rested on, by its own ids, as the value of a choice. */
 export type Rested = Arguments<FindingAsked>;
