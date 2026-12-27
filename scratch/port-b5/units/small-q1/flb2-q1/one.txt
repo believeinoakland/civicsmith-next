@@ -1,0 +1,101 @@
+(node:29619) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:29639) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:29639) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: citing.cases.ts
+    # Subtest: what an expunged document says is gone from ties, whoever asserted it, and the entity is derived through again
+    ok 1 - what an expunged document says is gone from ties, whoever asserted it, and the entity is derived through again
+      ---
+      duration_ms: 287.998965
+      type: 'test'
+      ...
+    # Subtest: what was read in a letter's file that gave way is hidden at once and goes, and what is read in the copy is held anew
+    ok 2 - what was read in a letter's file that gave way is hidden at once and goes, and what is read in the copy is held anew
+      ---
+      duration_ms: 611.323238
+      type: 'test'
+      ...
+    # Subtest: no act cites a document held out of use, or a passage outside it, and each names the document
+    ok 3 - no act cites a document held out of use, or a passage outside it, and each names the document
+      ---
+      duration_ms: 141.631424
+      type: 'test'
+      ...
+    # Subtest: a member connects no document held out of use, at either end
+    ok 4 - a member connects no document held out of use, at either end
+      ---
+      duration_ms: 104.66324
+      type: 'test'
+      ...
+    # Subtest: a passage the record cannot tell of is cited, and what cites it says so wherever it is read
+    ok 5 - a passage the record cannot tell of is cited, and what cites it says so wherever it is read
+      ---
+      duration_ms: 145.865286
+      type: 'test'
+      ...
+    # Subtest: with no passage reader registered each of them is refused, and what cites nothing is done
+    ok 6 - with no passage reader registered each of them is refused, and what cites nothing is done
+      ---
+      duration_ms: 128.289816
+      type: 'test'
+      ...
+    # Subtest: a proposed placement's passage is judged again when it is taken up, and one refused stays a hunch
+    ok 7 - a proposed placement's passage is judged again when it is taken up, and one refused stays a hunch
+      ---
+      duration_ms: 140.305357
+      type: 'test'
+      ...
+    # Subtest: a hunch rejected while its passage is read is not taken up
+    ok 8 - a hunch rejected while its passage is read is not taken up
+      ---
+      duration_ms: 129.674872
+      type: 'test'
+      ...
+    # Subtest: an extent the passage grammar does not read is malformed
+    ok 9 - an extent the passage grammar does not read is malformed
+      ---
+      duration_ms: 121.101514
+      type: 'test'
+      ...
+    # Subtest: a derived connection says it is unchecked where a reference it was made on is, or the mention a member chose
+    ok 10 - a derived connection says it is unchecked where a reference it was made on is, or the mention a member chose
+      ---
+      duration_ms: 151.419724
+      type: 'test'
+      ...
+    # Subtest: a derivation makes no new pair with a document out of use, says the set is cut, and leaves one held as it was
+    ok 11 - a derivation makes no new pair with a document out of use, says the set is cut, and leaves one held as it was
+      ---
+      duration_ms: 135.918154
+      type: 'test'
+      ...
+    # Subtest: a rule turned off while a membership's passage is read holds none
+    ok 12 - a rule turned off while a membership's passage is read holds none
+      ---
+      duration_ms: 117.90003
+      type: 'test'
+      ...
+    # Subtest: an act naming two documents held out of use names both, and says of neither why it is held
+    ok 13 - an act naming two documents held out of use names both, and says of neither why it is held
+      ---
+      duration_ms: 118.220405
+      type: 'test'
+      ...
+    1..13
+ok 1 - citing.cases.ts
+  ---
+  duration_ms: 3192.223181
+  type: 'test'
+  ...
+1..1
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3733.194748

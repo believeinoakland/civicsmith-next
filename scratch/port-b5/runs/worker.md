@@ -1,0 +1,13 @@
+# What every worker of Port B #5 is held to
+
+S=/tmp/claude-0/s/126628363155/scratchpad. The repository is believeinoakland/civicsmith-next; you work in the worktree your prompt names, on its branch, and in no other. This is Bob's approved plan, and merging what is finished has his standing word (the coordinator merges, you don't, unless your prompt says so).
+- Read docs/engineering/substrate/workflows/BUILDERS.md rules 6, 7, 10, 11, 12, 13 and the first two paragraphs of $S/p18/runs/later.md.
+- The canon: `node tools/canon/cli/canon.mjs show <key>`, `notices <package>`, `outline --for`, `item` (run `npm ci` in tools/canon of your worktree first if it fails).
+- Tests: only what your code changes, one test file at a time while you work, `pnpm check <folders>` for the changed packages once at the end (it waits its turn). What is on main passed ci: never run it again to confirm. A test is added only where it proves something nothing else does. No extra check, report or measurement.
+- If you change a behavior behind an unchanged contract item, run the tests of the packages that use that item. New codes in a contract: also edge/words. Before you push: `canon package-keys --check --since origin/main`.
+- Commits end with these two lines:
+  Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+  Claude-Session: https://claude.ai/code/session_018BhcegAvAg2q1kWY5tmMPT
+- Push only your own branch, never by force. No auto-merge, no merge, no notice closed, no edit of HANDOFF.md, ARCH-HANDOFF.md or the index of rulings. What you decided, with its reason, goes into the description (pr.md in your scratch folder), worded as a ruling. A description names no known fault as left: mend it, or raise a flaw notice on the exact item for what lies elsewhere.
+- A step the permission check refuses is left alone and told of: no other way round it. Signal no process you didn't start. Wait for no ci and no other session. Put throwaway files in your scratch folder, not in the worktree.
+- Stay under 400,000 tokens: past that commit, write left.md and return. Your last message is at most 10 lines.

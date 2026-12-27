@@ -4,7 +4,7 @@ Built to mend2.md. An active part of kind `unread` counts as can't be told of ev
 
 ## Lines that change once the units beneath are on main (`packages/slice/case-checks/src/unfree.ts`)
 
-**967, claude/sm-b4-pdfin (d82efd496):** nothing changes in the code. In flb2-docket.md, "Found beneath": the line on `n5ebpyxhx` goes.
+**967:** on main and merged in here on 27 December; checked, and nothing changed in the code.
 
 **claude/sm-b4-webin (59588323b, its page flb2-webin.md read):** it tells `embedded-file` and `object` of html, text, json, delimited and xml, and says that it looked. In `holdsFiles` then go:
 - `if (format === "xml") return true;` with its comment;
