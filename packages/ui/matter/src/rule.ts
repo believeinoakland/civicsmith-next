@@ -1,0 +1,393 @@
+// One rule beside the act: Civicsmith's statement whole, or why there is none; what is missing; the questions it turns
+// on; its own words, and what was done beside them; whether it was in force and whom it binds; what it read before; and
+// how it was worked out.
+
+import { codeWord } from "@civicsmith/edge-words";
+import {
+  called,
+  changed,
+  day,
+  facts,
+  fold,
+  gap,
+  layout,
+  list,
+  moment,
+  paragraph,
+  row,
+  said,
+  section,
+  strong,
+  thing,
+  together,
+  turnedAway,
+  undetermined,
+  type View,
+  type ViewPart,
+} from "@civicsmith/ui-shell";
+import { dateShown } from "./dates.ts";
+import { figureText } from "./figures.ts";
+import { hasMoved, type Known, type MatterView } from "./matter-seen.ts";
+import { asText, firstOf, joined, line, sentences, small, space, theRest, untold, wentFrom, wordsOf } from "./parts.ts";
+import { daysSaid, questionShown } from "./question.ts";
+import { hadKey, isWithheld, type Rule, ruleKey, workedOut } from "./rule-seen.ts";
+import { outcomeOf, outcomeWord, ruleOf } from "./standing.ts";
+import {
+  documentNamed,
+  entityNamed,
+  itsWords,
+  normNamed,
+  pieceShown,
+  plain,
+  questionNamed,
+  type Things,
+} from "./things.ts";
+
+type Row = Rule["rows"][number];
+type NotStated = Extract<Rule["shows"], { readonly none: unknown }>["none"];
+type Undetermined = Extract<NonNullable<ReturnType<typeof workedOut>>["worked"]["states"], { is: "undetermined" }>;
+type Missing = Undetermined["missing"][number];
+
+// ---- whether it applied, and what was done ----
+
+/** Whether a rule was in force on the day of the act, and why. An undetermined answer says its reason, and what is
+ *  withheld says so. */
+// canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+// canon:z17m3g — "In force on this date?" has four answers, each with its reason
+function forceOf(things: Things, inForce: Rule["inForce"]): View {
+  if (inForce === null) return gap("withheld");
+  const { answer, reason } = inForce;
+  const names = (ids: readonly unknown[]): View => joined(ids.map((id) => normNamed(things, String(id))));
+  const because = ((): View => {
+    if ("covered" in reason) {
+      const { start, end } = reason.covered;
+      const bound = (one: typeof start): View | null =>
+        !one.stated ? null : "date" in one ? dateShown(asText(one.date.value)) : said("screen.matter.day-of-an-event");
+      return line(
+        together(said("screen.standard.began"), space, bound(start) ?? said("screen.subject.no-start")),
+        bound(end) ?? said("screen.subject.no-end"),
+      );
+    }
+    if ("knownThrough" in reason) return said("screen.matter.known-through");
+    if ("excludedBy" in reason)
+      return said(reason.excludedBy === "start" ? "screen.standard.before-start" : "screen.standard.after-end");
+    if ("overriddenBy" in reason)
+      return together(said("screen.standard.overridden-by"), space, names([reason.overriddenBy.norm]));
+    if ("boundNotStated" in reason)
+      return said(reason.boundNotStated === "start" ? "screen.standard.start-untold" : "screen.standard.end-untold");
+    if ("eventUndated" in reason) return said("screen.standard.event-undated");
+    if ("versionsCover" in reason)
+      return together(said("screen.standard.versions-cover"), space, names(reason.versionsCover));
+    if ("noVersionDecides" in reason)
+      return together(said("screen.standard.no-version"), space, names(reason.noVersionDecides));
+    if ("textNotHeld" in reason) return said("screen.standard.text-not-held");
+    return together(said("screen.standard.past-current"), space, dateShown(asText(reason.pastCurrentThrough)));
+  })();
+  return answer === "undetermined"
+    ? undetermined(because)
+    : line(said(codeWord("norms.in-force-answer.answer", answer)), because);
+}
+/** Whether it binds the office. One that is only compared with says that a member's declaration alone makes it so, which
+ *  doesn't settle whether it binds. */
+// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+const bindsOf = (binds: Rule["binds"]): View =>
+  binds === null
+    ? gap("withheld")
+    : binds.answer === "undetermined"
+      ? undetermined(said(codeWord("norm-binding", binds.why)))
+      : said(binds.answer === "binds" ? "screen.matter.binds" : "screen.matter.compared-only");
+
+/** What was done, on one row: a passage; what a calculation came to and out of how many, with what stands behind it; or
+ *  that the record doesn't show it. */
+// canon:rq3rct — Measuring conduct against a norm
+export function didShown(things: Things, did: Row["did"]): View {
+  if (did === null) return undetermined(said("screen.matter.because-unshown"));
+  if ("piece" in did)
+    return pieceShown(things, { document: String(did.piece.document), address: String(did.piece.address) });
+  const { calculation, value, outOf, chosen, standings, stale } = did;
+  const lead = thing({
+    kind: "calculation",
+    id: String(calculation),
+    name: said("screen.matter.a-calculation"),
+    card: [said("screen.matter.a-calculation")],
+  });
+  return layout(
+    "stack",
+    value === null || outOf === null
+      ? together(lead, space, undetermined(said("screen.money.unread")))
+      : line(together(valueShown(value), space, said("screen.matter.out-of"), space, valueShown(outOf)), lead),
+    small(
+      stale === true
+        ? changed(codeWord("determinations", "stale"))
+        : stale === null
+          ? undetermined(said("screen.matter.stale-untold"))
+          : null,
+      chosen === null ? null : said("screen.matter.figures-chosen"),
+      standings === null || standings.length === 0
+        ? null
+        : together(
+            said("screen.matter.figures-stand"),
+            space,
+            joined(standings.map((one) => said(codeWord("calc.standing", one)))),
+          ),
+    ),
+  );
+}
+type Value = NonNullable<Extract<Row["did"], { readonly value: unknown }>["value"]>;
+/** What a calculation came to, or why it came to nothing. */
+export function valueShown(value: Value): View {
+  if ("figure" in value) return called(figureText(value.figure));
+  if ("undetermined" in value) return undetermined(said(codeWord("calc", value.undetermined.why)));
+  return "comparison" in value
+    ? said(codeWord("analysis", value.comparison))
+    : said({ key: "screen.calculation.rows", values: { count: value.rows } });
+}
+/** Its words beside what was done, by rows. Nobody says how the two sit. */
+// canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
+const rowShown = (view: MatterView, things: Things, { requires, did, note, removed }: Row): View =>
+  layout(
+    "box",
+    strong(said("screen.matter.asks")),
+    pieceShown(things, plain(requires)),
+    strong(said("screen.matter.did")),
+    didShown(things, did),
+    note === null ? null : small(together(said("screen.matter.note"), space, wordsOf(note))),
+    wentFrom(view, removed),
+  );
+function rowsShown(view: MatterView, things: Things, one: Rule): View | null {
+  if (one.rows.length === 0) return null;
+  const all = layout("stack", ...one.rows.map((each) => rowShown(view, things, each)));
+  return one.list === null
+    ? together(strong(said("screen.matter.beside-done")), all)
+    : fold(`rows ${ruleKey(one)}`, "screen.matter.beside-done", all);
+}
+
+// ---- what is stated ----
+
+/** Civicsmith's statement, whole and as it was given. Where it can't be had though there is an outcome, that is said, and
+ *  no outcome with it. */
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+export const stated = ({ says }: Rule): View =>
+  says === null
+    ? turnedAway(said("screen.matter.says-unread"))
+    : layout("box", strong(said("screen.matter.states")), paragraph(called(says)));
+
+/** Why no outcome is stated, and what a member can do about it. */
+function noneStated(
+  { judged: { act }, things }: Known,
+  one: Rule,
+  none: Exclude<NotStated, "withheld">,
+  beside: ViewPart,
+) {
+  const rule = normNamed(things, String(one.norm));
+  const reason = one.inForce?.reason;
+  const todo: Readonly<Record<typeof none, ViewPart>> = {
+    no_list: beside,
+    other_wording: sentences(said("screen.matter.mend-wording"), rule),
+    other_citation: sentences(said("screen.matter.mend-citation"), rule),
+    other_body: sentences(said("screen.matter.mend-body"), entityNamed(things, String(act.office))),
+    words_unread: said("screen.matter.mend-unread"),
+    overridden:
+      reason !== undefined && "overriddenBy" in reason
+        ? together(said("screen.standard.overridden-by"), space, normNamed(things, String(reason.overriddenBy.norm)))
+        : null,
+  };
+  return layout("stack", strong(said(codeWord("norm-answers", none))), todo[none]);
+}
+
+/** What the outcome would need, as a rule's page names it. */
+function needed(one: Rule, needs: Missing["needs"]): View {
+  if (typeof needs === "string") return said(`screen.matter.missing-${needs}`);
+  if ("question" in needs) {
+    const asks = one.answers.find(({ question }) => question === needs.question)?.asks;
+    return asks === undefined ? said("screen.matter.a-question") : called(asks);
+  }
+  const law = one.list?.laws.find((each) => each.law === needs.law)?.citation ?? needs.law;
+  return said({ key: "screen.matter.missing-law", values: { law } });
+}
+const isSame = (one: Missing["needs"], other: Missing["needs"]): boolean =>
+  JSON.stringify(one) === JSON.stringify(other);
+/** Each thing that is missing: what, why, for which days, and what would tell; and the team's question for it. */
+// canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
+function missingShown({ things }: Known, one: Rule): View | null {
+  const states = workedOut(one)?.worked.states;
+  if (states?.is !== "undetermined" || states.missing.length === 0) return null;
+  return together(
+    strong(said("screen.matter.missing")),
+    layout(
+      "sheet",
+      ...states.missing.map(({ needs, why, days, calls }, nth) => {
+        const asked = one.asked.filter((each) => isSame(each.needs, needs));
+        return row({
+          key: `missing-${nth}`,
+          words: strong(needed(one, needs)),
+          beneath: why.length === 0 ? null : line(...why.map((code) => said(codeWord("rule-questions", code)))),
+          says: layout(
+            "stack",
+            days.length === 0 ? null : together(said("screen.matter.missing-days"), space, daysSaid(days)),
+            calls.length === 0
+              ? null
+              : together(said("screen.matter.would-tell"), space, joined(calls.map(called), "; ")),
+            asked.length === 0
+              ? null
+              : together(
+                  said("screen.matter.asked-for-it"),
+                  space,
+                  joined(asked.map(({ question }) => questionNamed(things, String(question)))),
+                ),
+          ),
+        });
+      }),
+    ),
+  );
+}
+
+// ---- how it was worked out ----
+
+/** By which list, where each law's words were read, and how far each record reaches. */
+// canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
+// canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
+function workedOutBy(one: Rule): View | null {
+  const { list: by } = one;
+  if (by === null) return null;
+  const shows = workedOut(one);
+  return fold(
+    `by-list ${ruleKey(one)}`,
+    "screen.matter.by-list",
+    layout(
+      "stack",
+      said(
+        shows === null
+          ? { key: "screen.matter.by-list-named", values: { title: by.title } }
+          : { key: "screen.matter.by-list-says", values: { title: by.title, version: shows.by.version } },
+      ),
+      list(
+        [by, ...by.laws].map(({ title, citation, basis }) =>
+          sentences(line(called(title), called(citation)), said({ key: "screen.matter.list-read", values: { basis } })),
+        ),
+      ),
+      shows === null || shows.reaches.length === 0
+        ? null
+        : list(
+            shows.reaches.map(({ record, to }) =>
+              together(called(record), called(" – "), said("screen.matter.reaches"), space, day(to)),
+            ),
+          ),
+    ),
+  );
+}
+
+/** That an office is part of the body whose list this is, though no end of that is recorded. */
+function stillPartOf(things: Things, id: string): View {
+  const read = things.read("line", id);
+  if (read.is !== "read") return small(said("screen.matter.still-part-unread"), untold(read));
+  const {
+    given,
+    each: [labels = { is: "waiting" }],
+  } = read.value;
+  const bodyNamed = (entity: string): View => {
+    const label = labels.is === "read" ? (labels.value.find((one) => String(one.id) === entity)?.label ?? null) : null;
+    const name = label === null ? said("screen.matter.somebody") : called(label);
+    return thing({ kind: "entity", id: entity, name, card: [name, said("screen.matter.entity-card")] });
+  };
+  return small(
+    "entity" in given.from ? bodyNamed(String(given.from.entity)) : null,
+    said("screen.matter.still-part"),
+    together(bodyNamed(String(given.to.entity)), called(".")),
+    said("screen.matter.still-part-record"),
+  );
+}
+
+// ---- what it read before ----
+
+/** Each outcome it had, from when to when, and what changed it. */
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+function hadShown(view: MatterView, things: Things, one: Rule): View | null {
+  const { had, answers } = one;
+  if (isWithheld(one) || had.length === 0) return null;
+  const key = hadKey(one);
+  return fold(
+    `had ${ruleKey(one)}`,
+    "screen.matter.outcomes-had",
+    layout(
+      "stack",
+      layout(
+        "sheet",
+        ...firstOf(had, key, view.memory.whole).map(({ outcome, from, until, moved, by }, nth) =>
+          row({
+            key: `had-${nth}`,
+            words: line(
+              outcome === null ? strong(said("screen.matter.none-stated")) : outcomeWord(outcome, true),
+              together(moment(from), called(" – "), moment(until)),
+            ),
+            beneath: said(codeWord("norm-answers", moved)),
+            says:
+              by.length === 0
+                ? null
+                : list(
+                    by.map(({ question, documents }) =>
+                      line(
+                        called(answers.find((each) => each.question === question)?.asks ?? question),
+                        ...documents.map((document) => documentNamed(things, String(document))),
+                      ),
+                    ),
+                  ),
+          }),
+        ),
+      ),
+      theRest(had, key, view),
+    ),
+  );
+}
+
+// ---- the rule ----
+
+/** One rule, whatever it reads. `beside` is the way to set its words beside what was done, for a rule without a list. */
+// canon:cyhzyr — Matter
+// canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
+// canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
+export function ruleShown(view: MatterView, known: Known, one: Rule, beside: ViewPart): View {
+  const { judged, things } = known;
+  const { shows, inForce, binds, answers, withheld, removedSince } = one;
+  const none = "none" in shows ? shows.none : null;
+  const evidence = layout(
+    "stack",
+    none === null ? stated(one) : none === "withheld" ? null : noneStated(known, one, none, beside),
+    withheld && none !== "withheld" ? small(said("screen.matter.more-withheld")) : null,
+    missingShown(known, one),
+    answers.length === 0 ? null : strong(said("screen.matter.questions")),
+    ...answers.map((question) => questionShown({ view, known, rule: one, question })),
+    workedOutBy(one),
+  );
+  const words = itsWords(things, {
+    norm: String(one.norm),
+    portion: one.portion === null ? null : String(one.portion),
+  });
+  return section(
+    { thing: ruleOf(things, one) },
+    layout(
+      "stack",
+      one.list === null ? null : small(called(one.list.title)),
+      facts([["screen.matter.outcome-is", outcomeOf(judged, one)]]),
+      hasMoved(view, one) ? small(changed("screen.matter.changed-while-open")) : null,
+      judged.standing.is === "undetermined" && none !== "withheld"
+        ? fold(`meanwhile ${ruleKey(one)}`, "screen.matter.meanwhile", evidence)
+        : evidence,
+      one.list === null
+        ? together(strong(said("screen.matter.its-words")), words)
+        : fold(`words ${ruleKey(one)}`, "screen.matter.its-words", words),
+      rowsShown(view, things, one),
+      facts([
+        ["screen.matter.in-force-then", forceOf(things, inForce)],
+        ["screen.matter.whom-it-binds", bindsOf(binds)],
+      ]),
+      wentFrom(view, [...(inForce?.removed ?? []), ...(binds?.removed ?? [])]),
+      ...(workedOut(one)?.stillPartOf ?? []).map((id) => stillPartOf(things, String(id))),
+      one.changed ? small(changed("screen.matter.rule-changed")) : null,
+      (removedSince ?? 0) === 0
+        ? null
+        : small(said({ key: "screen.matter.gone-since", values: { count: removedSince ?? 0 } })),
+      hadShown(view, things, one),
+    ),
+  );
+}
