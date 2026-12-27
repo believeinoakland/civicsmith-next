@@ -172,6 +172,9 @@ export const dimensionOf = (state: State): DimensionDeclaration => ({
   recordTypes: [HYPOTHESIS_TYPE],
   relationshipKinds: [{ name: "supposed", graded: false, hubBound: HUB_BOUND, class: "hunch" }],
   neighbours: neighbours(state),
+  // A hypothesis is a member's own, and stays with what it names as that stood when it went (`Look.sees`).
+  // canon:tnxf4b — The removal of cited material is never silent
+  removed: () => [],
   find: {
     ...searchOver(
       HYPOTHESIS_FIND_FIELDS,

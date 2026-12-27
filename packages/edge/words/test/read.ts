@@ -4,6 +4,11 @@
 
 import type { VocabularyName } from "../contract.ts";
 
+/** The packages whose codes are told as another's that stands above them, so that its vocabularies have their words. */
+export const TOLD_AS: Readonly<Record<string, string>> = {
+  "slice/case-check-forms": "slice/case-checks",
+};
+
 /** The types that a vocabulary doesn't name (`src/words/codes`) though it has the words of their codes: parts of a type
  *  it names, or the same codes in another place. By the package, then by the vocabulary, or by `refusal` where an act
  *  of another package passes the code on. An op whose answer writes codes itself stands under its item's name. */
@@ -235,7 +240,7 @@ export const READ_AS: Readonly<
       "VersionNameRefused",
     ],
   },
-  "slice/case-checks": {
+  "slice/case-check-forms": {
     "review-copies": ["CaseFault"],
   },
   "slice/case-drafts": {
@@ -266,6 +271,10 @@ export const READ_AS: Readonly<
       "PageMisplaced",
       "PartFault",
     ],
+  },
+  "slice/filings": {
+    "action-dates": ["FaceDisclosure"],
+    "project-journal": ["checkOwnWords"],
   },
   "slice/find": {
     find: ["MarksReader"],
@@ -368,6 +377,7 @@ export const READ_AS: Readonly<
   },
   "slice/review-copies": {
     "case-drafts": ["Composed"],
+    "review-copies.reading-sent.is": ["ReadingWaiting"],
   },
   "slice/web-search": {
     refusal: ["SearchNoCredit", "SearchRefused", "SearchUnreached", "WordsTooLong"],
@@ -437,9 +447,6 @@ export const READ_AS: Readonly<
     // Refused by `substrate/calendar`'s `rulesDue` alone.
     refusal: ["NotAnAdministrator"],
     time: ["AttestationGiven"],
-  },
-  "tool/case-checker": {
-    refusal: ["FileAltered"],
   },
   "tool/browser-capture": {
     provenance: ["CopyReceived"],
@@ -565,7 +572,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   key_malformed: ["kernel/credentials"],
   kind_unknown: ["slice/action", "slice/find", "substrate/contracts", "substrate/entities", "ui/feed"],
   kind_unregistered: ["substrate/norms", "substrate/traverse"],
-  language_malformed: ["kernel/instance", "kernel/members", "slice/renditions"],
+  language_malformed: ["kernel/instance", "kernel/members", "slice/filings", "slice/renditions"],
   leg_unknown: ["slice/question-reading", "slice/understanding"],
   level_unknown: ["slice/looks", "slice/steps"],
   limits_not_told: ["slice/ai-catalog", "slice/web-search"],

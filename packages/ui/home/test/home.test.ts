@@ -233,16 +233,38 @@ test("a to-do is somebody's and can't be muted; what was noticed says how, and t
 });
 
 // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
-test("a vote to remove an owner is the member's to cast, and says of a reason that was removed for good that it was", () => {
-  const seen = (reason: string | null) => {
+// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
+test("a vote to remove an owner or an administrator is the member's to cast, and says of a reason that was removed for good that it was", () => {
+  const seen = (who: "owner" | "administrator", reason: string | null) => {
     const values = { who: "ana", by: "bo", project: "Lease", acted: 1, needed: 2, reason };
-    const door = [{ op: { name: "vote_owner_removal" }, on: { kind: "project", id: "PROJ-1" } }];
-    const vote = item({ kind: "ballot_open", summary: { code: "owner_removal", values }, door });
+    const door = [{ op: { name: `vote_${who}_removal` }, on: { kind: "project", id: "PROJ-1" } }];
+    const vote = item({ kind: "ballot_open", summary: { code: `${who}_removal`, values }, door });
     return drawn(queue, { readings: { feed: page({ items: [vote] }) } });
   };
-  const held = seen("Absent since May.");
-  assert.ok(held.acts.includes("vote_owner_removal") && !held.says("screen.shell.expunged"));
-  assert.ok(seen(null).says("screen.shell.expunged"));
+  for (const who of ["owner", "administrator"] as const) {
+    const held = seen(who, "Absent since May.");
+    assert.ok(held.acts.includes(`vote_${who}_removal`) && !held.says("screen.shell.expunged"));
+    assert.ok(seen(who, null).says("screen.shell.expunged"));
+  }
+});
+
+// canon:xr00fe — A later administrator needs the endorsement of every existing one
+test("a proposal of somebody not yet a member leads to Members, where the link is handed over that the last word makes", () => {
+  const seen = (kind: string) => {
+    const door = [{ op: { name: "endorse_administrator" }, on: { kind, id: "The surveyor" } }];
+    const subject = { kind, id: "The surveyor", title: null };
+    const values = { who: "The surveyor", by: "bo", acted: 1, needed: 2 };
+    const vote = item({ kind: "ballot_open", subject, summary: { code: "administrator_proposed", values }, door });
+    const { acts, says } = drawn(queue, { readings: { feed: page({ items: [vote] }) } });
+    return [acts.includes("endorse_administrator"), says("screen.queue.see-to-it")];
+  };
+  assert.deepEqual(
+    [seen("invitee"), seen("member")],
+    [
+      [false, true],
+      [true, false],
+    ],
+  );
 });
 
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
@@ -293,6 +315,29 @@ test("something followed is stopped only once it is read that no other work reli
   const opened = { opened: { is: "follow", item: paused.id } };
   const read = (reliedOn: boolean) => ({ items: [{ follow: "FOL-1", reliedOn }], next: null });
   assert.deepEqual([acts({}), acts(opened, read(true)), acts(opened, read(false))], [0, 0, 1]);
+});
+
+// canon:mwn6jz — A watch another open plan or project relies on is shown but not offered for stopping
+test("a paused watch is stopped only once it is read that no other work relies on it, a sweep at once", () => {
+  const paused = (code: string) =>
+    item({
+      kind: "act_paused",
+      subject: { kind: "standing_act", id: "W-1", title: "https://a.example" },
+      summary: { code, values: {} },
+      detail: { code: "member_gone", values: { member: "bo" } },
+      door: [{ op: { name: "stop_act" }, on: { kind: "standing_act", id: "W-1" } }],
+    });
+  const shown = (code: string, watch?: object) =>
+    drawn(queue, {
+      memory: watch === undefined ? {} : { opened: { is: "watch", item: paused(code).id, watch: "W-1" } },
+      readings: { feed: page({ items: [paused(code)] }), ...(watch && { watch: yes(watch) }) },
+    });
+  const stops = (...given: Parameters<typeof shown>) => shown(...given).acts.includes("stop_act");
+  assert.deepEqual(
+    [stops("sweep"), stops("watch"), stops("watch", { reliedOn: true }), stops("watch", { reliedOn: false })],
+    [true, false, false, true],
+  );
+  assert.ok(shown("watch", { reliedOn: true }).says("screen.watched.relied-on"));
 });
 
 // canon:6mh4f1 — A member's own feed states what it suppresses, and a mute is undone from there
@@ -650,8 +695,8 @@ test("the glossary has the meaning of every mark, by words that stand in the lis
   );
 });
 
-const LAW = { name: "Records Act", level: "state", citation: "§ 1", binds: null, untold: "office_level_unknown" };
-const ASKING = { kind: "records_request", evidenceSeeking: true, laws: [LAW] };
+const LAW = { name: "Act", level: "state", citation: "§ 1", binds: null, untold: "office_level_unknown", bases: BASES };
+const ASKING = { kind: "records_request", label: null, evidenceSeeking: true, laws: [LAW] };
 const RULE = {
   rule: "response",
   label: null,
@@ -672,7 +717,11 @@ const RULE = {
 test("the help on a records request tells what the places give, and says of the rest that it isn't known", () => {
   const shows = (places: readonly string[], kinds: readonly object[], rules: readonly object[], guide: object) =>
     drawn(recordsRequests, {
-      readings: { rules: yes({ places, rules }), kinds: yes({ given: kinds, each: kinds.map(() => yes(guide)) }) },
+      readings: {
+        rules: yes({ places, rules }),
+        kinds: yes({ given: kinds, each: kinds.map(() => yes(guide)) }),
+        help: yes({ places, help: null }),
+      },
     });
   const missing = { profiles: { state: "missing" } };
   const none = shows([], [], [], missing);
@@ -680,6 +729,8 @@ test("the help on a records request tells what the places give, and says of the 
   assert.ok(shows([PLACE], [], [], missing).says("screen.help-records-requests.nothing"));
   const bare = shows([PLACE], [ASKING], [], missing);
   assert.ok(bare.says("screen.help-records-requests.no-time") && bare.says("screen.help-records-requests.no-guide"));
+  // Nothing else that it shows here was read anywhere.
+  assert.ok(bare.says("screen.elsewhere.read"));
   // A kind for which the places give no law stands with what they do give.
   const lawless = shows([PLACE], [{ ...ASKING, laws: [] }], [RULE], missing);
   assert.ok(lawless.says("screen.help-records-requests.no-law") && lawless.says(codeWord("instance", "received")));
@@ -709,12 +760,61 @@ test("the help on a records request tells what the places give, and says of the 
       guide: { given: true, value: { items, bases: BASES.map((one) => ({ ...one, confirmBy: null })) } },
     },
   });
-  for (const key of [
-    codeWord("instance", "received"),
-    codeWord("guides", "expect"),
-    "screen.elsewhere.read",
-    "screen.help-records-requests.law-untold",
-  ])
+  for (const key of [codeWord("instance", "received"), codeWord("guides", "expect"), "screen.elsewhere.read"])
     assert.ok(whole.says(key), key);
   assert.ok(!whole.says("screen.help-records-requests.no-time"));
+});
+
+// canon:0qst79 — A team's active profiles are read as one, and a fact they disagree on is withheld, never chosen
+// canon:g518jn — A fact the profile does not supply is answered undetermined, never by a default
+test("what else the office must do stands with its law, each place's own where they differ, and what no place gives isn't known", () => {
+  const same = (says: unknown) => ({ differs: false, says, bases: BASES });
+  const given = {
+    law: same("Records Act"),
+    answer: same({ days: 10, citation: "§ 2" }),
+    extension: same({ days: 14, citation: "§ 3" }),
+    reasons: same([{ reason: "many records", citation: "§ 4" }]),
+    change: null,
+    portal: null,
+    faster: null,
+    ...Object.fromEntries(
+      [
+        "assist",
+        "segregate",
+        "refuseInWriting",
+        "electronic",
+        "cost",
+        "costElectronic",
+        "inspectAndPhotograph",
+        "purpose",
+      ].map((duty) => [duty, same("§ 5")]),
+    ),
+  };
+  const shows = (over: object | null) =>
+    drawn(recordsRequests, {
+      readings: {
+        rules: yes({ places: [PLACE], rules: [] }),
+        kinds: yes({ given: [ASKING], each: [yes({ profiles: { state: "missing" } })] }),
+        help: yes({ places: [PLACE], help: over === null ? null : { ...given, ...over } }),
+      },
+    });
+  const key = (part: string) => `screen.help-records-requests.${part}`;
+  const [untold, bare] = [shows(null), shows({})];
+  assert.ok(untold.says(key("unknown-cost")) && untold.says(key("unknown-help")) && !untold.says(key("must")));
+  for (const part of ["must-assist", "must-cost", "must-purpose", "longer-most", "unknown-portal", "unknown-faster"])
+    assert.ok(bare.says(key(part)), part);
+  assert.ok(!bare.says(key("unknown-cost")) && !bare.says(key("portal")) && !bare.says("screen.subject.places-differ"));
+  const whole = shows({
+    portal: same({ name: "Records window", url: "https://records.example/" }),
+    faster: same({ request: "quick look", ordinance: "Bylaw", window: "2 days", citation: "§ 6" }),
+    change: same({ from: "2027-01-01", answerDays: 10, extensionDays: 14, count: "business" }),
+  });
+  for (const part of ["portal", "faster-says", "answer-within", "unknown-portal-shows"])
+    assert.ok(whole.says(key(part)), part);
+  assert.ok(!whole.says(key("unknown-portal")) && !whole.says(key("unknown-faster")));
+  // Two laws that each ask a duty don't leave it undetermined; two numbers of days do.
+  const each = (...says: unknown[]) => ({ differs: true, places: says.map((one) => ({ ...BASES[0], says: one })) });
+  assert.ok(!shows({ assist: each("§ 5", "§ 9") }).says("screen.subject.places-differ"));
+  const apart = shows({ extension: each({ days: 14, citation: "§ 3" }, { days: 21, citation: "§ 9" }) });
+  assert.ok(apart.says("screen.subject.places-differ"));
 });

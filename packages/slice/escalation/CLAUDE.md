@@ -70,4 +70,4 @@ A row's `over_bundle` is the escalation, or for a decline to escalate the determ
 
 ## Dependencies
 
-`slice/action`, `slice/action-dates`, `slice/determinations`, `slice/guides`, `slice/litigation-holds`, `slice/project-stances`; `substrate/entities`, `substrate/norms`, `substrate/organisations`, `substrate/time`; `found/civil-time`, `found/passages`; `intake/file-safety`; `kernel/authority`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/provenance` (`beginsWithAddress`, for a reason that nothing cuts), `kernel/record`, `kernel/store`, `kernel/work`. No third-party dependency.
+`slice/action`, `slice/action-dates`, `slice/breach-effects`, `slice/determinations`, `slice/guides`, `slice/litigation-holds`, `slice/project-stances`; `substrate/entities`, `substrate/norms`, `substrate/organisations`, `substrate/time`; `found/civil-time`, `found/passages`; `intake/file-safety`; `kernel/authority`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/provenance` (`beginsWithAddress`, for a reason that nothing cuts), `kernel/record`, `kernel/store`, `kernel/work`. No third-party dependency.

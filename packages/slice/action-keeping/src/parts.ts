@@ -58,7 +58,7 @@ export type ActionParts = {
 } & {
   readonly to:
     | Kept<Exclude<C.Addressee, { readonly is: "office" }>>
-    | Omit<Extract<C.Addressee, { readonly is: "office" }>, "heldBy">;
+    | Omit<Extract<C.Addressee, { readonly is: "office" }>, "heldBy" | "holderRemoved">;
   readonly rests: readonly C.BasisKept[];
   readonly tier: C.ActionSays["tier"];
   readonly claims_breach: {

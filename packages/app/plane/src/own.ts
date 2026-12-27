@@ -70,6 +70,12 @@ import {
 } from "@civicsmith/slice-aspirations";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
 import {
+  BREACH_EFFECTS_PACKAGE,
+  BREACH_EFFECTS_READINGS,
+  type BreachEffects,
+  breachEffectsRebuild,
+} from "@civicsmith/slice-breach-effects";
+import {
   CASE_CHECKS_PACKAGE,
   CASE_CHECKS_READINGS,
   type Checking,
@@ -113,6 +119,7 @@ import { DOCKET_INBOX_PACKAGE, DOCKET_INBOX_READINGS } from "@civicsmith/slice-d
 import { DOCKET_SIGNING_PACKAGE, DOCKET_SIGNING_READINGS } from "@civicsmith/slice-docket-signing";
 import { ESCALATION_PACKAGE, ESCALATION_READINGS } from "@civicsmith/slice-escalation";
 import { carriedAs, EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
+import { FILINGS_PACKAGE, FILINGS_READINGS, type Filings, filingsRebuild } from "@civicsmith/slice-filings";
 import { FIND_PACKAGE, type Finding, findRebuild } from "@civicsmith/slice-find";
 import {
   FOLLOW_READINGS_PACKAGE,
@@ -361,6 +368,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   REEVALUATION_PACKAGE,
   PROJECT_STANCES_PACKAGE,
   DETERMINATIONS_PACKAGE,
+  BREACH_EFFECTS_PACKAGE,
   SUCCESS_RECORDS_PACKAGE,
   ACTION_KEEPING_PACKAGE,
   ACTION_PACKAGE,
@@ -375,6 +383,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   LITIGATION_HOLDS_PACKAGE,
   ACTION_DATES_PACKAGE,
   ESCALATION_PACKAGE,
+  FILINGS_PACKAGE,
   GUIDES_PACKAGE,
   WIZARD_SCRIPTS_PACKAGE,
   RUN_WEB_PACKAGE,
@@ -466,6 +475,7 @@ export const READINGS: readonly OwnerReadings[] = [
   REEVALUATION_READINGS,
   PROJECT_STANCES_READINGS,
   DETERMINATIONS_READINGS,
+  BREACH_EFFECTS_READINGS,
   SUCCESS_RECORDS_READINGS,
   ACTION_KEEPING_READINGS,
   ACTION_READINGS,
@@ -480,6 +490,7 @@ export const READINGS: readonly OwnerReadings[] = [
   LITIGATION_HOLDS_READINGS,
   ACTION_DATES_READINGS,
   ESCALATION_READINGS,
+  FILINGS_READINGS,
   GUIDES_READINGS,
   WIZARD_SCRIPTS_READINGS,
   RUN_WEB_READINGS,
@@ -522,6 +533,7 @@ export const RESTING: readonly Declared[] = [
   CASE_PREPARATION_PACKAGE,
   LITIGATION_HOLDS_PACKAGE,
   ACTION_DATES_PACKAGE,
+  FILINGS_PACKAGE,
 ];
 
 /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
@@ -595,6 +607,7 @@ export const rebuildsOf = (made: {
   readonly reevaluating: Reevaluating;
   readonly stances: ProjectStances;
   readonly determining: Determinations;
+  readonly effects: BreachEffects;
   readonly successes: Successes;
   readonly actions: Actions;
   readonly evidencing: Evidencing;
@@ -603,6 +616,7 @@ export const rebuildsOf = (made: {
   readonly preparing: Preparing;
   readonly litigation: LitigationHolds;
   readonly dates: ActionDates;
+  readonly filings: Filings;
   readonly pursued: Projects;
   readonly signingCases: CaseSigning;
 }): readonly OwnerRebuild[] => [
@@ -646,6 +660,7 @@ export const rebuildsOf = (made: {
   reevaluationRebuild(made.reevaluating),
   projectStancesRebuild(made.stances),
   determinationsRebuild(made.determining),
+  breachEffectsRebuild(made.effects),
   successRecordsRebuild(made.successes),
   actionKeepingRebuild(made.actions),
   actionRebuild(made.actions),
@@ -655,6 +670,7 @@ export const rebuildsOf = (made: {
   casePreparationRebuild(made.preparing),
   litigationHoldsRebuild(made.litigation),
   actionDatesRebuild(made.dates),
+  filingsRebuild(made.filings),
   projectsRebuild(made.pursued),
   caseSigningRebuild(made.signingCases),
   NETWORK_REBUILD,

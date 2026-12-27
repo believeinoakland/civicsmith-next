@@ -206,6 +206,9 @@
       "path": "../../slice/contradiction-acts"
     },
     {
+      "path": "../../slice/breach-effects"
+    },
+    {
       "path": "../../slice/determinations"
     },
     {
@@ -408,6 +411,9 @@
     },
     {
       "path": "../../ui/feed"
+    },
+    {
+      "path": "../../slice/filings"
     }
   ]
 }

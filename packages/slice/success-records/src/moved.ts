@@ -16,13 +16,13 @@
 // else might ask how a prepared case stands, which asks this in turn, without end.
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
+import { outcomeStands } from "@civicsmith/slice-breach-effects";
 import type { DeterminationsForCases, SlotMoved } from "@civicsmith/slice-case-checks";
 import {
   type DeterminationsChanged,
   type DeterminationsPosition,
   determinationsChangedAfter,
   determinationsOnFindings,
-  outcomeStands,
 } from "@civicsmith/slice-determinations";
 import { type QuestionPosition, questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import { type ProjectPosition, projectChangedAfter } from "@civicsmith/slice-project-stances";
@@ -84,7 +84,7 @@ const EXPUNGED: Happened = "carried_expunged";
 
 /** Whether what an outcome is of rests on a held finding. */
 const isOnHeld = (state: State, { of }: Carried): boolean =>
-  of.kind !== "success" && outcomeStands(state.given.determinations, of.id as Id<"HARM">)?.stands === null;
+  of.kind !== "success" && outcomeStands(state.given.effects, of.id as Id<"HARM">)?.stands === null;
 
 /** What of a determination changes what a case says of it. That it was made, that another took its place and what was
  *  said of its harm is in how things stand, as are words of it that no case states. */
@@ -101,7 +101,7 @@ const ANSWERS: ReadonlySet<string> = new Set(["stood_on", "concluded", "looked_a
 /** How everything a case is given stands now, and what to look for in the feeds; `null` where something can't be told
  *  now, which is no move. */
 function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" | "findings">) {
-  const { determinations } = state.given;
+  const { determinations, effects } = state.given;
   const told = new Set<string>();
   const breaches = new Set<string>();
   const questions = new Set<string>();
@@ -128,7 +128,7 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
       stands.push([carried, gone, later, shows, answers]);
       continue;
     }
-    const now = outcomeStands(determinations, id as Id<"HARM">);
+    const now = outcomeStands(effects, id as Id<"HARM">);
     if (now?.stands === null) continue;
     for (const determination of now?.of ?? []) told.add(determination);
     if (kind === "cure") for (const determination of now?.of ?? []) breaches.add(determination);

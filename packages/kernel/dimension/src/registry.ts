@@ -24,6 +24,7 @@ import type {
   RederiveRead,
   RegisteredKind,
   RelationshipKindName,
+  RelationshipsRemovedRead,
 } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 
@@ -50,13 +51,14 @@ type RegisterCode =
 /** What a refused declaration names: the dimension holding what it asked for, and the type, kind or field at fault. */
 type RegisterDetail = { readonly heldBy?: PackageName; readonly kind?: string; readonly field?: string };
 
-/** One registered dimension: its entry as listed, its kinds by name, its read, its re-derivation, and
- *  what it answers to a search. */
+/** One registered dimension: its entry as listed, its kinds by name, its read, its re-derivation, what
+ *  it tells of what went, and what it answers to a search. */
 export type Registered = {
   readonly entry: DimensionEntry;
   readonly kinds: ReadonlyMap<string, RegisteredKind>;
   readonly read: NeighboursRead | null;
   readonly rederive: RederiveRead | null;
+  readonly removed: RelationshipsRemovedRead | null;
   readonly find: FindDeclaration | null;
 };
 
@@ -121,9 +123,12 @@ export class Registry {
     if (this.dimensions.has(owner)) return refuse("dimension_registered");
     const { recordTypes, relationshipKinds, neighbours } = declaration;
     const rederive = declaration.rederive ?? null;
+    const removed = declaration.removed ?? null;
     const find = declaration.find ?? null;
     if (recordTypes.length === 0 && relationshipKinds.length === 0) return refuse("dimension_empty");
     if ((relationshipKinds.length === 0) !== (neighbours === null)) return refuse("read_mismatch");
+    // canon:tnxf4b — The removal of cited material is never silent
+    if ((neighbours === null) !== (removed === null)) return refuse("read_mismatch");
     if (find !== null && recordTypes.length === 0) return refuse("read_mismatch");
 
     // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
@@ -179,7 +184,14 @@ export class Registry {
       relationshipKinds: Object.freeze([...kinds.values()]),
       find: kept && Object.freeze({ fields: kept.fields, recordedAt: kept.recordedAt !== null }),
     });
-    this.dimensions.set(owner, { entry, kinds, read: neighbours, rederive, find: kept });
+    this.dimensions.set(owner, {
+      entry,
+      kinds,
+      read: neighbours,
+      rederive,
+      removed,
+      find: kept,
+    });
     for (const type of types) this.#typeOwners.set(type, owner);
     for (const name of kinds.keys()) this.kindOwners.set(name, owner);
     return accept(Object.freeze(entry.relationshipKinds.map((kind) => kind.name)));

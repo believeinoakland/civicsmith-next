@@ -73,6 +73,14 @@ function tellsOf(reader: Reader, cause: Cause): boolean {
   );
 }
 
+/** A cause as this reader is told it: one whom a published case alone let in is told of no letter that would tell of a
+ *  source, though a passage of it went that the thing cited was read by. */
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+function causeTold(reader: Reader, { removed, ...cause }: Cause): Cause {
+  const told = (removed ?? []).filter(({ document }) => !reader.eyes.tells(document));
+  return told.length === 0 ? cause : { ...cause, removed: told };
+}
+
 type Found = {
   readonly causes: readonly Named[];
   readonly unread: C.LookAgain["unread"];
@@ -120,7 +128,11 @@ async function foundOn(reader: Reader, question: Question, version: VersionNamed
   if (moved?.ok === true) {
     for (const cause of moved.value.causes) {
       if (tellsOf(reader, cause)) withheld = true;
-      else causes.push({ names: [nameOf("finding", cause.cause)], told: { is: "finding", cause } });
+      else
+        causes.push({
+          names: [nameOf("finding", cause.cause)],
+          told: { is: "finding", cause: causeTold(reader, cause) },
+        });
     }
     for (const one of moved.value.unread) {
       if ("target" in one && reader.tellsOf(one.target as unknown as LegTarget)) withheld = true;

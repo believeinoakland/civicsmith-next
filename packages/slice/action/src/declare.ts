@@ -56,12 +56,12 @@ const look = <A, T extends JsonValue, K extends string>(
 const { orNull, record, text: said } = shapes;
 export const suggestOffices: typeof C.suggestOffices = look("suggest_offices", PARSE.suggestOffices, {
   purpose:
-    "Lists the offices that the record says keep something or answer for it today, each with the line that says so. They are suggestions: a member chooses whom an action speaks to.",
+    "Lists the offices that the record says keep something or answer for it today, each with the line that says so. They are suggestions: a member chooses whom an action speaks to. `removed` names a letter from which something was removed that said who keeps or answers for what, and the day: say so, and that the offices are what is left.",
   args: record("What to ask about.", { about: said("The id of an entity, or of another thing in the record.") }),
 });
 export const actionKinds: typeof C.actionKinds = look("action_kinds", PARSE.actionKinds, {
   purpose:
-    "Lists the kinds of action a member can start here, by legal risk, those whose venue is the office given first, each with its venue and the records laws that bind that office's body; where one says untold, whether it is that office's can't be told. It recommends none.",
+    "Lists the kinds of action a member can start here, by legal risk, those whose venue is the office given first, each with its venue and the records laws that bind that office's body; where one says untold, whether it is that office's can't be told. `label` is what the place calls the kind; a law's `bases` say where and when it was read, or that it hasn't been read again. It recommends none.",
   args: record("For whom.", { office: orNull(said("The office's id, or null for none in particular.")) }),
 });
 export const createAction: typeof C.createAction = act("create_action", PARSE.createAction, "reversible");

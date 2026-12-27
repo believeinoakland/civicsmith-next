@@ -182,6 +182,8 @@ export class Font {
     const usual = g.number(inner.DW) ?? 1000;
     const widths = new Map<number, number>();
     const w = g.array(inner.W) ?? [];
+    // How many widths its ranges may state again and again: past them where its letters stand isn't known.
+    let left = 64 * 65_536;
     for (let i = 0; i + 1 < w.length; ) {
       const from = g.number(w[i]) ?? 0;
       const each = g.array(w[i + 1]);
@@ -190,11 +192,15 @@ export class Font {
         i += 2;
         continue;
       }
-      const to = Math.min(g.number(w[i + 1]) ?? 0, from + 65_535);
-      for (let c = from; c <= to; c++) widths.set(c, g.number(w[i + 2]) ?? usual);
+      const many = Math.min((g.number(w[i + 1]) ?? 0) - from + 1, 65_536);
+      left -= Math.max(0, many);
+      if (left < 0) break;
+      const width = g.number(w[i + 2]) ?? usual;
+      // Counted, since adding one to a number past what can be told apart leaves it as it is.
+      for (let k = 0; k < many; k++) widths.set(from + k, width);
       i += 3;
     }
-    const known = named === "Identity-H" || encoding !== null;
+    const known = left >= 0 && (named === "Identity-H" || encoding !== null);
     const font: Font = new Font(dict, {
       kind: "composite",
       unplaced: !known || (isStream(by) && g.number(by.dict.WMode) === 1),

@@ -434,7 +434,7 @@ export const rereadDue: (fact: JsonValue) => RereadDue = rereadDueImpl;
  * carries it too. Never throws.
  *
  * A view holds its templates in `action_kinds`. Each kind there has its name, `kind`; its `label`, which joins those of
- * the profiles that differ by "; "; and, where a profile gives it any, `templates`, one for each `purpose`: `initial`, or
+ * the profiles that differ by "; "; its `labels`, each different one apart, more than one where they differ; and, where a profile gives it any, `templates`, one for each `purpose`: `initial`, or
  * another word in small letters such as `account` or `chance_to_fix`. A profile may give a kind one template alone, as
  * `template`, with no `purpose`: the view has it there still, and in `templates` as the `initial` one. One that the
  * profiles disagree on is left out of both, so `templates` may be empty or missing.
@@ -1099,3 +1099,96 @@ export const publicRegisters: (view: View) => {
  *  program and the files that give the Commission's files their headings, each a day and an address, with `; ` between. */
 // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
 export const federalLimitBasis: string = federalCampaignFinance.basis;
+
+// ---- the lists of what rules turn on ----
+//
+// The evidence decides whether a rule was followed, and Civicsmith states what the evidence shows, by a fixed list of
+// questions for that rule. The lists are shipped here as data, for the place whose rules they are, as its deadlines are;
+// what a list means, whether it is whole and what follows from the answers are `found/rule-questions`', which depends on
+// this package, so nothing of its form is known here. A list is data of its own and no part of a profile: a profile names,
+// in its section `rule_lists`, `{list, basis}` for each that holds in its places, and `validate` refuses one that names a
+// list not held (`value_invalid`). In a view they are the union of its profiles', since a list has one id everywhere.
+//
+// Rule: where the data stands. One file for each list, `src/lists/<place>/<list>.ts`, holding its newest version alone;
+// `src/lists/held.ts` names the files; and `src/lists/past.ts` has one line for each earlier version ever shipped, its id,
+// version and digest, with what the version after it says it corrects, and never less than it had. `contract.ts` holds none of it.
+//
+// | A version of a list is | When | Moved on by |
+// |---|---|---|
+// | current | it is the newest shipped | the release that ships the next: a correction, by the list's own `corrects` |
+// | corrected | a later one was shipped | nothing; its digest stays, so a case that states by it is still known as ours |
+// | not known | this copy or checker never shipped it | an update that does |
+//
+// No team changes, adds or switches off a list; it reports one. A rule amended isn't a list corrected: its new text has a
+// list of another id, or none, and the old list stays current for acts of the old text's days.
+
+/** A list as it is held: its id and version; the citation of its rule and its title; `holds`, the whole list as
+ *  `readList` of `found/rule-questions` takes it, its basis among it; and `sha256`, the digest of its canonical JSON, by
+ *  which a case file's copy of it is known to be the one shipped. */
+// canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
+// canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
+// canon:3j86ah — A team never changes a shipped layer: it corrects a calendar fact, reports a law or deadline, and adds its own rules beside
+export type RuleListHeld = {
+  readonly list: string;
+  readonly version: number;
+  readonly citation: string;
+  readonly title: string;
+  readonly holds: JsonValue;
+  readonly sha256: string;
+};
+
+/** Takes two texts of a law, and returns whether they are the same words: compared letter for letter and by letter case,
+ *  but for spacing, line breaks and the hyphens that break a word at one, and how a quotation mark, an apostrophe or a
+ *  dash is drawn, which a copy's making changes. A word, a digit or a stop more or less is another text. */
+export declare const sameRuleText: (a: string, b: string) => boolean;
+
+/** What is found for a rule: its `list`; `other_wording`, that the view has a list for that citation and that it is tied
+ *  to other words, so that the text held was amended, is an older one, or was misread, with those lists' ids; or `none`.
+ *  Only `list` ever leads to an outcome. */
+// canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
+export type RuleListFound =
+  | { readonly found: "list"; readonly held: RuleListHeld }
+  | { readonly found: "other_wording"; readonly lists: readonly string[] }
+  | { readonly found: "none" };
+/** Takes a view, the words of a rule or of the portion of it at issue as a team holds them, whole, and its citation or
+ *  `null`; and returns the list of that rule. It is found by the words alone, against the list's text and each other
+ *  printing it gives (`sameRuleText`); the citation alone never finds one: it tells `other_wording` from `none`; but
+ *  where the words are those of several lists, as when two cities passed one text, it finds that of the citation, and
+ *  `none` where that names no one of them. Words that hold more or less than the rule's text or a printing find none.
+ *  Never throws. */
+// canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
+export declare const ruleListFor: (
+  view: View,
+  rule: { readonly words: string; readonly citation: string | null },
+) => RuleListFound;
+
+/** Takes a list's id, and returns its newest version, as the caller's own copy, or `null` for one not held. */
+export declare const ruleList: (list: string) => RuleListHeld | null;
+
+/** Every list a view has, by id: for a page that shows for which rules Civicsmith can state what the evidence shows. */
+export declare const ruleListsOf: (
+  view: View,
+) => readonly Pick<RuleListHeld, "list" | "version" | "citation" | "title">[];
+
+/** Takes the id, version and digest of a list as somebody else's file states it, and returns whether it is one that was
+ *  shipped: `current`; `corrected`, with the newest version and, for each version after the one named, the oldest first,
+ *  what it says it corrects; or `not_known`: never shipped,
+ *  shipped after this copy or checker was made, or changed by somebody. A file whose list is not known states nothing
+ *  that a reader should take for Civicsmith's. */
+// canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
+export declare const ruleListKnown: (named: {
+  readonly list: string;
+  readonly version: number;
+  readonly sha256: string;
+}) =>
+  | { readonly is: "current" }
+  | {
+      readonly is: "corrected";
+      readonly by: number;
+      readonly corrections: readonly {
+        readonly version: number;
+        readonly why: string;
+        readonly changed: readonly string[];
+      }[];
+    }
+  | { readonly is: "not_known" };

@@ -10,7 +10,7 @@ import { neighbours } from "@civicsmith/kernel-dimension";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { acceptCalculation, createCalculation } from "@civicsmith/substrate-analysis";
 import { freezeSet } from "@civicsmith/substrate-datasets";
-import { createEntity } from "@civicsmith/substrate-entities";
+import { createEntity, testify } from "@civicsmith/substrate-entities";
 import {
   declareObligation,
   matchOccurrence,
@@ -18,6 +18,7 @@ import {
   obligationKinds,
   occurrencesOf,
 } from "@civicsmith/substrate-obligations";
+import { chooseMention, connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
 import { holdEvent, holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, bytesOf, DAY, MINE, SECOND, TIPS, value, type World } from "@civicsmith/world";
@@ -28,6 +29,7 @@ import { threatsOf } from "@civicsmith/world/intake-file-safety";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { everyDimension } from "@civicsmith/world/kernel-dimension";
 import { digestOf, keyOf, sign } from "@civicsmith/world/keys";
+import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
@@ -176,6 +178,68 @@ export const Cases = casesObject({
       ]);
       const bo = await behind("bo");
       assert.equal(bo.ok ? "seen" : bo.code, "connection_unseen");
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "a connection that joins two documents by what is left, a letter's mention that a member chose having gone, says so to whoever sees both, and is the same otherwise":
+    async (state, env) => {
+      const w = world(state, env);
+      lettersOf(w);
+      const page = async (name: string, text: string) =>
+        (await capture(w, `https://port.example/${name}`, text)).document;
+      const of = {
+        letter: await page("letter", "Acme Dredging signed.\n\nAcme Dredging was paid."),
+        other: await page("minutes", "Acme Dredging signed the lease."),
+      };
+      const { entity } = await w.done("ann", createEntity, {
+        kind: "institution",
+        label: "Acme Dredging",
+        aliases: [],
+      });
+      const named = (document: string, para: number) => ({
+        passage: { document, extent: paragraph(para) },
+        text: "Acme Dredging",
+        key: null,
+        name: "Acme Dredging",
+      });
+      const says = (document: string, para: number) =>
+        w.done("ann", testify, {
+          document,
+          entity,
+          basis: "I know the firm.",
+          reference: named(document, para),
+        } as never);
+      const joined = async () => {
+        await w.done("ann", deriveThrough, { entity, bound: null });
+        const { items } = await w.done("ann", connectionsOf, { of: of.letter, after: null, limit: 10 });
+        const one = items.find(({ derivation }) => derivation !== null) ?? assert.fail("none was derived");
+        const { id, kind: relationship, from, to, derivation } = one;
+        return { kind: "derived_connection", id, relationship, from, to, ...derivation } as never;
+      };
+      const chosen = (target: never, para: number) => {
+        const { id: connection, from } = target as { readonly id: string; readonly from: string };
+        const end = from === of.letter ? "from" : "to";
+        return w.done("ann", chooseMention, { connection, end, reference: named(of.letter, para) } as never);
+      };
+      const read = async (target: never) => {
+        const behind = value(C.connectionBehind(evidenceOf(w), await w.as("ann"), target));
+        return behind.is === "named_alike" ? behind : assert.fail(behind.is);
+      };
+      await says(of.other, 0);
+      await says(of.letter, 0);
+      await says(of.letter, 1);
+      const before = await joined();
+      await chosen(before, 1);
+      assert.deepEqual((await read(before)).removed, []);
+
+      const note = await passageGone(w, of.letter);
+      await w.settle();
+      await says(of.letter, 0);
+      const after = await joined();
+      const told = await read(after);
+      assert.deepEqual(told.removed, [note]);
+      await chosen(after, 0);
+      assert.deepEqual(await read(after), { ...told, removed: [] });
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer

@@ -465,7 +465,8 @@ export const timestampToken: (
 
 /** Takes the handle, the context of a member's session and a capture, asks now for whichever of its attestations is
  *  not held, but never for a timestamp of a day's end, and returns its attestations as they then stand; for a cut file
- *  it asks for its containers'. An archive is asked only where a member had asked for that save, at the capture or
+ *  it asks for its containers', or, where the caller may see a receipt of none, as once each was expunged, for a
+ *  timestamp of its own, since none stands for it. An archive is asked only where a member had asked for that save, at the capture or
  *  since, or where the team's setting asked for it then and is on now, so nothing is made public that neither a member
  *  nor the team chose; the act that calls this still says so to its member. Over the team's own copy of a letter it asks
  *  nothing (`TeamsOwnCopy`). It is for the retry before a case is signed. */

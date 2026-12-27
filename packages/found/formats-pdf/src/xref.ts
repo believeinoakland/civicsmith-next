@@ -3,8 +3,8 @@
 // reads the few objects it asks for and not the file.
 
 import type { PdfDictMap, PdfStream } from "../contract.ts";
-import { getBound, REF_HOPS_MAX, XREF_CHAIN_MAX } from "./bounds.ts";
-import { binaryString, firstAscii, lastAscii, skipWsBytes, startsAscii } from "./bytes.ts";
+import { getBound, INDEX_RUNS_MAX, REF_HOPS_MAX, WEIGHT_MOST, XREF_CHAIN_MAX } from "./bounds.ts";
+import { binaryString, firstAscii, lastAscii, numbersIn, skipWsBytes, startsAscii } from "./bytes.ts";
 import { isFlate, undoAscii, unpredict } from "./filters.ts";
 import { inflateSync } from "./inflate.ts";
 import { isArr, isRef, isStream, mapOf, nameIn, type Obj, parseValueSafe } from "./values.ts";
@@ -164,6 +164,9 @@ export class XrefReader {
   /** How many of `sections()`, from the first, the chain led to; one after them was only found lying in the file. */
   chained = 0;
 
+  /** What the values read may still weigh, all of which are kept. */
+  private readonly room = { left: 2 * WEIGHT_MOST };
+
   private readonly b: Uint8Array;
   private readonly place: (offset: number) => number;
   private readonly tailBytes: number;
@@ -231,7 +234,7 @@ export class XrefReader {
     const b = this.b;
     const t = lastAscii(b, "trailer");
     if (t >= 0) {
-      const r = parseValueSafe(binaryString(b.subarray(t + 7, t + 7 + OBJ_WINDOW)), 0);
+      const r = parseValueSafe(binaryString(b.subarray(t + 7, t + 7 + OBJ_WINDOW)), 0, this.room);
       const map = r ? mapOf(r.value) : null;
       if (r && map && typeof r.value === "object" && r.value?.t === "dict")
         secs.push({ trailer: map, prev: null, xrefStm: null, find: () => null });
@@ -269,7 +272,7 @@ export class XrefReader {
     const b = this.b;
     const subs: { start: number; count: number; at: number }[] = [];
     p = skipWsBytes(b, p + 4);
-    for (let guard = 0, subsMax = getBound("objects"); guard < subsMax; guard++) {
+    for (let guard = 0, subsMax = INDEX_RUNS_MAX; guard < subsMax; guard++) {
       const m = /^(\d+)\s+(\d+)[ \t]*(?:\r\n|\r|\n)?/.exec(binaryString(b.subarray(p, p + 48)));
       if (!m) break;
       const start = Number(m[1]);
@@ -284,7 +287,7 @@ export class XrefReader {
       if (t < 0 || t - p > 64) return null;
       p = t;
     }
-    const r = parseValueSafe(binaryString(b.subarray(p + 7, p + 7 + OBJ_WINDOW)), 0);
+    const r = parseValueSafe(binaryString(b.subarray(p + 7, p + 7 + OBJ_WINDOW)), 0, this.room);
     if (!r || r.value === null || typeof r.value !== "object" || r.value.t !== "dict") return null;
     const trailer = r.value.map;
     const row = (at: number): RegExpExecArray | null => TABLE_ROW.exec(binaryString(b.subarray(at, at + 20)));
@@ -332,6 +335,7 @@ export class XrefReader {
         const c = idx.items[i + 1];
         if (typeof a !== "number" || typeof c !== "number" || !Number.isInteger(a) || !Number.isInteger(c) || c < 0)
           return null;
+        if (ranges.length >= INDEX_RUNS_MAX) return null;
         ranges.push([a, c]);
       }
     } else if (size !== null && Number.isInteger(size)) ranges.push([0, size]);
@@ -395,9 +399,13 @@ export class XrefReader {
       const s = binaryString(b.subarray(off, end));
       const m = /^\s*(\d+)\s+(\d+)\s+obj\b/.exec(s);
       if (!m || (n !== null && Number(m[1]) !== n)) return null;
-      const r = parseValueSafe(s, m[0].length);
+      const { left } = this.room;
+      const r = parseValueSafe(s, m[0].length, this.room);
       if (!r || r.value === null) return null;
-      if (r.pos >= s.length && end < b.length && size < getBound("direct_object")) continue;
+      if (r.pos >= s.length && end < b.length && size < getBound("direct_object")) {
+        this.room.left = left;
+        continue;
+      }
       const value: Obj = isStream(r.value) ? { ...r.value, start: off + r.value.start } : r.value;
       return { num: Number(m[1]), value };
     }
@@ -451,7 +459,11 @@ export class XrefReader {
         if (got && first !== null && count !== null && Number.isInteger(first) && Number.isInteger(count)) {
           if (got.full && first >= 0 && count >= 0 && count <= getBound("objects")) {
             const inner = binaryString(got.data);
-            pack = { inner, first, pairs: inner.slice(0, first).trim().split(/\s+/).map(Number) };
+            pack = {
+              inner,
+              first,
+              pairs: numbersIn((i) => inner.charCodeAt(i), Math.min(first, inner.length), 2 * getBound("objects")),
+            };
             this.holdPack(stm, inner.length);
           }
         }
@@ -469,7 +481,7 @@ export class XrefReader {
         }
     const off = pack.pairs[at + 1];
     if (at < 0 || off === undefined || !Number.isFinite(off)) return null;
-    return parseValueSafe(pack.inner, pack.first + off)?.value ?? null;
+    return parseValueSafe(pack.inner, pack.first + off, this.room)?.value ?? null;
   }
 
   // Room made for a new object stream's text: the oldest held are let go (an object already read stays read).

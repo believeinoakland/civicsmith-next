@@ -2,8 +2,10 @@
 // would then stand; and what is left of one, and told of it, once a document it rests on is expunged, or its file gave
 // way.
 import assert from "node:assert/strict";
+import { relationshipsRemoved } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { holdTerms } from "@civicsmith/substrate-contracts";
+import { whomItBinds } from "@civicsmith/substrate-norm-binding";
 import { setSector } from "@civicsmith/substrate-organisations";
 import {
   attest,
@@ -22,18 +24,23 @@ import {
   linkUse,
   liveDeadlines,
   matchOccurrence,
+  OBLIGATIONS_PACKAGE,
   type ObligationId,
   type Occurrences,
   obligationRests,
   obligationsChangedAfter,
   obligationsExpungedUnderHold,
   obligationsOf,
+  occurrenceAt,
   occurrencesOf,
   openObligationsProposals,
+  powersOf,
   proposeToObligations,
   readObligation,
   reviseObligation,
+  setAgainst,
   transitionsOf,
+  usesOfPower,
   withdrawObligation,
 } from "../../contract.ts";
 import {
@@ -850,5 +857,151 @@ export const Cases = casesObject({
       later();
       await firePass(w);
       assert.deepEqual([await told(), await told(w.ctx.bo)], gone, "told alike once it is removed");
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  // canon:9dbf4x — Setting a flow against a rule or commitment raises a question, never a violation, and never "overpaid"
+  "an occurrence that a payment in a letter met, or was dated in one, says that it went wherever it is answered, and so does what is set against a cap":
+    async (s) => {
+      const w = await world(s);
+      const [letter, dated, confidence] = [captured(w), captured(w), captured(w)];
+      await expunged(w, confidence, { ground: "confidential" });
+      const [office, n] = [await entity(w), await norm(w)];
+      const vendor = await entity(w, "institution", "Harbour Waste");
+      const term = await payment(w, office, office);
+      const paidBy = async (fact: string) => {
+        const duty = await declared(
+          w,
+          fields(office, n, {
+            trigger: { kind: "date", date: day("2026-02-05") },
+            performance: { act: "pay the hauler", moneyFacts: [term], reaches: [] },
+          }),
+        );
+        await matched(w, duty, { payment: [fact] });
+        return duty;
+      };
+      const inLetter = payment(w, office, vendor, "$90.00", [], false, undefined, { passage: page(letter) });
+      const onEvent = payment(w, office, office, "$80.00", [await eventIn(w, dated, "vote")]);
+      const duties = [await paidBy(await inLetter), await paidBy(await onEvent)];
+      const cap = await declared(
+        w,
+        fields(office, n, {
+          modality: "prohibition",
+          performance: { act: "pay no vendor more", moneyFacts: [term], reaches: [vendor] },
+        }),
+      );
+      const names = (removed: Occurrences["removed"]) => removed.map(({ document }) => document);
+      const told = async (ctx = w.ctx.ann) => {
+        const all = [];
+        for (const obligation of duties) {
+          const ask = { obligation, asOf: "2026-06-01T00:00:00Z" };
+          const { occurrences, removed } = await looked(w, occurrencesOf, { ...ask, from: null, to: null }, ctx);
+          const [one] = occurrences;
+          const read = value(await occurrenceAt(w.obligations, ctx, { ...ask, occurrence: one?.key ?? "" }));
+          all.push([one?.state, names(removed), names(read.occurrence.matchRemoved)]);
+        }
+        const { items, removed } = await looked(w, setAgainst, { obligation: cap, period: null }, ctx);
+        return [...all, [items.length, names(removed)]];
+      };
+      const before = [
+        ["met", [], []],
+        ["met", [], []],
+        [1, []],
+      ];
+      assert.deepEqual([await told(), await told(w.ctx.bo)], [before, before]);
+      const later = () => w.clock.set(w.clock.now() + 1000);
+      later();
+      await firePass(w);
+      later();
+      for (const one of [letter, dated]) await givesWay(w, one, confidence);
+      for (const _ of ["at once", "once it is taken"]) {
+        const [first, second, against] = await told();
+        assert.deepEqual(first, ["overdue", [letter], [letter]]);
+        assert.deepEqual(second?.slice(1), [[dated], [dated]]);
+        assert.deepEqual(against, [0, [letter]]);
+        // It joins two parties, so Bo, who couldn't see what was removed, isn't told of the payment.
+        const [other, , capped] = await told(w.ctx.bo);
+        assert.deepEqual(
+          [other, capped],
+          [
+            ["overdue", [], []],
+            [0, []],
+          ],
+        );
+        later();
+        await firePass(w);
+      }
+      const paid = { obligation: duties[0], asOf: "2026-06-01T00:00:00Z", from: null, to: null };
+      await matched(w, duties[0] as ObligationId, { payment: [await payment(w, office, vendor)] });
+      const [again] = (await looked(w, occurrencesOf, paid)).occurrences;
+      assert.deepEqual([again?.state, again?.matchRemoved], ["met", []], "matched again, it says nothing of the first");
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used
+  "a power says that an act by which it was used went with a letter's old file": async (s) => {
+    const w = await world(s);
+    const [letter, follows] = [captured(w), captured(w)];
+    await expunged(w, follows, { ground: "unlawful_to_hold" });
+    const later = () => w.clock.set(w.clock.now() + 1000);
+    const office = await entity(w);
+    const act = { act: "waive a fee", moneyFacts: [], reaches: [] };
+    const power = await declared(w, fields(office, await norm(w), { modality: "power", performance: act }));
+    const waiver = await eventIn(w, letter, "waiver");
+    await wrote(w, linkUse, { obligation: power, event: waiver, linked: true, reason: "It cites the section." });
+    const told = async () => {
+      const all = { from: null, to: null, after: null, limit: 10 };
+      const uses = await looked(w, usesOfPower, { obligation: power, ...all });
+      const read = await looked(w, readObligation, { obligation: power, at: "2026-06-01" });
+      const { powers, undetermined } = await looked(w, powersOf, { office, at: "2026-06-01" });
+      return [
+        [uses.items.length, uses.removed.map(({ document }) => document as string)],
+        ...[read, [...powers, ...undetermined][0]].map((one) => [
+          one?.uses,
+          one?.usesRemoved.map(({ document }) => document as string),
+        ]),
+      ];
+    };
+    const alike = (n: number, went: readonly string[]) => [n, n, n].map((uses) => [uses, went]);
+    assert.deepEqual(await told(), alike(1, []));
+    later();
+    await givesWay(w, letter, follows);
+    assert.deepEqual(await told(), alike(0, [letter]));
+    later();
+    await firePass(w);
+    assert.deepEqual(await told(), alike(0, [letter]), "told alike once it is removed");
+  },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
+  "whom a norm binds says that a commitment went with a letter's old file, or the clause of one that stays, and so does a walk from who owed it":
+    async (s) => {
+      const w = await world(s);
+      const [letter, follows, office] = [captured(w), captured(w), await entity(w)];
+      await expunged(w, follows, { ground: "unlawful_to_hold" });
+      const standard = await norm(w, { citation: "P.E.B.L. § 20" });
+      const one = await contractClause(w);
+      const under = { source: { kind: "clause", clause: one.clause, contract: one.contract }, commitsTo: standard.id };
+      await declared(w, fields(office, standard, under));
+      const exceptions = [{ words: "in winter", cites: page(letter) }];
+      await declared(w, fields(office, standard, { ...under, exceptions }));
+      const told = async () => {
+        const { commitments, commitmentsRemoved } = await looked(w, whomItBinds, { norm: standard.id });
+        const node = { node: office as Id<string>, kinds: null };
+        const walked = relationshipsRemoved(w.reader, w.ctx.ann, OBLIGATIONS_PACKAGE.name, node);
+        const names = (notes: readonly { readonly document: string }[]) => notes.map(({ document }) => document);
+        return [(commitments as readonly unknown[]).length, names(commitmentsRemoved), names(walked)];
+      };
+      assert.deepEqual(await told(), [2, [], []]);
+      const later = () => w.clock.set(w.clock.now() + 1000);
+      later();
+      await givesWay(w, letter, follows);
+      assert.deepEqual(await told(), [1, [letter], [letter]]);
+      later();
+      await firePass(w);
+      assert.deepEqual(await told(), [1, [letter], [letter]], "told alike once it is removed");
+      await givesWay(w, one.document, follows);
+      assert.deepEqual(await told(), [1, [letter, one.document].toSorted(), [letter]]);
     },
 });

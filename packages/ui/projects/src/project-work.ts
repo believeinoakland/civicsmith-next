@@ -27,7 +27,18 @@ import {
 import { choosing } from "./looking.ts";
 import { gapSaid, needStands, progressSaid } from "./objective-said.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, byAndWhen, documentAmong, joined, sentences, space, subjectAmong, turning, wordsOf } from "./parts.ts";
+import {
+  AT,
+  byAndWhen,
+  documentAmong,
+  joined,
+  sentences,
+  space,
+  subjectAmong,
+  turning,
+  wentFrom,
+  wordsOf,
+} from "./parts.ts";
 import { waited } from "./project-dates.ts";
 import {
   caseTitle,
@@ -122,7 +133,7 @@ export const standing = (view: ProjectView): View =>
 
 /** Things that are missing, a line each; `labels` name whom or what a flow is about. */
 export function gapRows(
-  view: Parameters<typeof questionKnown>[0],
+  view: Parameters<typeof questionKnown>[0] & Parameters<typeof wentFrom>[0],
   gaps: readonly Gap[],
   labels: Answer<"labelsOf">,
 ): View {
@@ -134,6 +145,7 @@ export function gapRows(
         key: one.gap,
         mark: withIcon("status"),
         words: gapSaid(one, named, (id) => questionKnown(view, id)),
+        ...(one.lacks === "stage" && { beneath: wentFrom(view, one.stage.removed) }),
       }),
     ),
   );

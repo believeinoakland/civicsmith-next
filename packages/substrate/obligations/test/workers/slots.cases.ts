@@ -117,7 +117,7 @@ export const Cases = casesObject({
           "source_name_taken",
         );
         refusedWith(
-          registerOccurrenceEvidence(o, "analysis", () => ({ ok: true, value: [] })),
+          registerOccurrenceEvidence(o, "analysis", () => ({ ok: true, value: { evidence: [], removed: [] } })),
           "source_name_taken",
         );
         value(registerTriggerSource(o, "filings", () => ({ ok: true, value: [] })));
@@ -130,7 +130,7 @@ export const Cases = casesObject({
       "slot_closed",
     );
     refusedWith(
-      registerOccurrenceEvidence(w.obligations, "more", () => ({ ok: true, value: [] })),
+      registerOccurrenceEvidence(w.obligations, "more", () => ({ ok: true, value: { evidence: [], removed: [] } })),
       "slot_closed",
     );
     const kinds = obligationKinds(w.obligations);
@@ -211,7 +211,7 @@ export const Cases = casesObject({
       (await looked(w, readObligation, { obligation: unkeyed, at: "2026-03-01" })).fields.commitsTo,
       standard.id,
     );
-    const commitments = value(commitmentsReader(w.obligations)(w.ctx.ann, standard.id));
+    const { commitments } = value(commitmentsReader(w.obligations)(w.ctx.ann, standard.id));
     assert.equal(commitments.length, 2);
     const keyed = commitments.find((one) => one.contract === contract);
     assert.deepEqual(keyed?.clause, clause);
@@ -242,7 +242,7 @@ export const Cases = casesObject({
       );
     const contracts = (ctx: CallContext) =>
       value(commitmentsReader(w.obligations)(ctx, standard.id))
-        .map((one) => one.contract)
+        .commitments.map((one) => one.contract)
         .sort();
     assert.deepEqual(contracts(w.ctx.ann), [keyed.contract, water.contract].sort());
     assert.deepEqual(contracts(w.ctx.bo), []);

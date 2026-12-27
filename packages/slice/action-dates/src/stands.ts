@@ -1,7 +1,9 @@
 // When a date is due and how it stands, worked out at each read. No day is stored.
 import { type Due, due, setBy, type Undetermined } from "@civicsmith/found-civil-time";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { type DueAsk, type DueDate, dueDate } from "@civicsmith/substrate-calendar";
+import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { type Days, dayIn, daysOf } from "./days.ts";
 import type { State } from "./state.ts";
@@ -20,6 +22,13 @@ export function dueOf(state: State, ctx: CallContext, basis: C.ClockBasis): DueD
       ? { code: "event_unresolved", fills: {} }
       : { code: "computation_absent", fills: { computation: rule } };
   return notTold(basis as DueAsk, why);
+}
+/** What the call is told went of the event that a date goes by, so that it may be counted from an older day. It is asked
+ *  beside the date at each read, and nothing keeps it. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function goneOf(state: State, ctx: CallContext, event: string | null): readonly RemovedNote[] {
+  const held = event === null ? null : eventOf(state.given.time, ctx, event);
+  return held?.ok ? held.value.removed : [];
 }
 const notTold = (basis: DueAsk, why: Undetermined["why"]): DueDate =>
   ({ undetermined: true, code: "fact_absent", why, ...setBy(basis as Parameters<typeof setBy>[0]) }) as DueDate;

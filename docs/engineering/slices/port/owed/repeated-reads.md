@@ -1,64 +1,70 @@
-# Reading the same things again and again
+# Asking each thing once
 
-*Proposed by the discussion session; not decided by Bob. 27 December 2026. Written from the code on `main` at `c894f4be1`; nothing was run or measured for it. Paths are under `packages/`.*
+*Decided by the discussion session (item [993](../../../../harvest/rulings/993.md)), on Bob's words, and for him to overturn. The aim is his (27 December 2026, on `q53y30t9f`): "q53y30t9f says that when ending an escalation, to check that everything still holds, Civicsmith asks its database some 59,000 questions. Really? If that scale of work is necessary, then we need to make sure that the process is optimized to not repeat checks unnecessarily." Written from the code on `main` at `9bcca260c`; nothing was run or measured for it. Paths are under `packages/slice/`.*
 
-**In short:** let the database package remember, for a moment, the rows it has just read, and forget them at any write. One package changes, no contract does, and nothing has to be cut first. This is about waiting, not money.
+**In short:** that scale isn't necessary; some 2,000 to 5,000 would do. The rest is the same few determinations worked out again, about fifty times in one ending. Each is to be worked out once, and again only if something was written since.
 
-## What happens, and why
+## What the 59,000 is
 
-How a determination stands is worked out anew at each read (`slice/determinations/src/standing.ts:1`), so it is never out of date. But one call asks for it many times, and nobody remembers the answer.
+- **Its source** is one line in the text of pull request 959, from the test records of `escalation`. It says neither which ending was counted nor whether anything beside the act was.
+- **Those records are small:** one to six determinations in a line, each naming one or two norms, and at most a few attached actions.
+- **It is more than the check.** With two determinations and two actions, the code works out a determination in full 14 times before the write, 14 times within it, and 22 times for the page shown afterwards: 50 times, where there are two. Reading the page alone takes 20. At about 1,000 statements each, that fits the 59,000 and the 16,000.
+- **It grows by multiplying.** Each attached action works out again every determination it rests on, with all its norms and cures, and each part of the act does all of that again. Asked once, it would grow by adding. The ending took 1.2 seconds, and the standard for any act is 2 (`pnhkh1`).
+- **What is necessary** (reckoned, not measured): 1,000 to 2,500 for one look at a record of that size, and two looks, since the act itself changes the record.
 
-- **One answer is expensive.** For each norm it works out twice what the norm said on the day (`standing.ts:261`, `:264`) and goes through four lists of changes (`:182-187`).
-- **An escalation's page** asks about the same determination for its line, for the caller's sight, for the breach and twice for the exit (`slice/escalation/src/line.ts:11`, `eyes.ts:86`, `whole.ts:39`, `exit.ts:62`, `:67`). Each attached action that rests on it asks three times more (`slice/action-keeping/src/eyes.ts:79`, `shown.ts:36`, `:52`).
-- **Ending one** works it all out before the write and again within it, since something may have moved (`slice/escalation/src/pursuing.ts:99`, `:105`).
-- **Judging a case** puts a prepared case together again from the record (`slice/case-checks/src/judge.ts:191`), and its parts and checks each ask for the same calculation (`calculations.ts:144`, `office.ts:145`, `seen.ts:49`).
+## The repeats
 
-## What it costs
+| Repeat | Why it is there | How it goes | Package |
+|---|---|---|---|
+| An action asks three times about each determination it rests on (`action-keeping/src/eyes.ts:79`, `shown.ts:36`, `:52`) | Even to learn whether the caller may see it, it is worked out in full | A read that answers sight alone; the rest handed on | `determinations`, `action-keeping` |
+| Each attached action is read whole three times for the page (`escalation/src/attached.ts:48`, `:49`, `courses.ts:33`) | Its dates and the list of actions each read it again | Kept for the call | `action-keeping` |
+| An escalation asks three or four times for each determination of its line (`line.ts:11`, `eyes.ts:101`, `exit.ts:62`) | Each file asks for itself | One ask for the whole line, handed on | `escalation` |
+| What a norm said on the day is worked out four times in one answer (`determinations/src/standing.ts:261`, `:264`, `norms.ts:199`, `:200`) | Twice for how it stands, twice for what is shown | Once for the record, once for the caller; shared by determinations of one act | `determinations` |
+| Four lists of changes are opened anew for each norm (`standing.ts:182`), five more for its marks (`changed.ts:39`) | Each function opens its own | Once for each look they start from | `determinations` |
+| All is checked again within the write (`escalation/src/acts.ts:74`, `pursuing.ts:105`) | Another member may have changed something | Only if something was written since | `kernel/store`, `kernel/ops` |
+| A case's parts and checks ask for the same calculation (`case-checks/src/calculations.ts:59`, `:144`, `office.ts:152`, `seen.ts:111`) | Each asks for itself | Kept with the case being put together | `case-checks` |
 
-| | Statements | Time |
-|---|---|---|
-| Judging a case once | 7,900, some 97% repeats | 0.35 to 0.5 s |
-| Reading an escalation | 16,000 | 0.3 s |
-| Ending one | 59,000 | 1.2 s |
+## What is built
 
-The first row is Port B #2's count, which only the handoff of 26 December holds; the others are from pull request 959. All are from test records, not from Cloudflare.
+1. **`kernel/store` says whether anything was written since a moment.** It counts in memory, so asking costs no statement. The rows of `commitsOf` don't serve, since some writes leave none.
+2. **`kernel/ops` gives each call one place for what was worked out in it,** which goes with the call that every package is already handed. Its one rule: any write since, by anybody, empties it.
+3. **The packages of the table keep their answers there,** and stop asking for more than they need.
 
-- **Money: next to none.** A team's record is one Durable Object with SQLite, on Workers Paid. [Cloudflare asks](https://developers.cloudflare.com/durable-objects/platform/pricing/) $0.001 per million rows read, after 25 billion a month. If a statement reads ten rows (a guess), a team can end 42,000 escalations a month, or judge 316,000 cases, before it pays anything.
-- **Waiting: yes.** While the object works on one call without a pause, it answers nobody else in the team.
-- **Limits: not now.** A call has [30 seconds of computing time](https://developers.cloudflare.com/durable-objects/platform/limits/) by default, and the largest figure is 4% of that. It grows with the norms, the determinations and the attached actions together.
+That is one place for every act that checks and then checks again as it writes. The act needn't be changed: its second check finds the first one's answers if nothing was written, as far as the packages it asks keep them.
 
-## What I recommend
+**Remembering rows,** my first proposal, isn't the answer: everything would still be worked out fifty times. It can be added if the targets below are missed.
 
-**`kernel/store` remembers rows.** Every package's reads go through one function there (`kernel/store/src/transactions.ts:35`). It would keep each statement's rows, by which package reads, the text and the values, and give them back when the same is asked again. Today each repeat has its text checked, opens a transaction and runs.
+## What stays asked twice, and why
 
-It keeps them only until the code next waits for something. Until then nothing else runs in the object, so no other call can use them or change what they were read from. A case waits often while it is judged, so it may gain less than an escalation. If too much is left, the next step is to keep rows across waits, until the next write or the end of the call. That would come back to you.
+- **The page after the act:** the record is another by then.
+- **For the caller and for the whole record:** what this member may see and what is so are two questions.
+- **A prepared case, put together again from the record** (`judge.ts:191`): that is the check itself.
 
-## What else I considered
+## What must stay safe
 
-- **Remembering an answer within a call,** such as "this determination is live". It saves more, but each package needs its own rule for when to forget, and an answer may depend on who asks. Rows don't.
-- **Reading in sets.** Fewer statements, but new contract items. `substrate/norms`, `substrate/analysis` and `intake/interpretation` stand above 99,000 bytes of the 100,000 allowed, so any of them that takes one is cut first (item [528](../../../../harvest/rulings/528.md)).
-- **Storing how a determination stands.** The fastest to read. But it turns on norms, dates, editions and other teams' work; one change that isn't passed on leaves a false "live", and a letter may rest on it.
-- **Leaving it.** Defensible today: it costs no money and no limit is near. The wait grows with the record.
+1. **Any write empties it:** also an expunging, a purge, a copy put back, and a write that is undone.
+2. **Answers belong to one call and one caller,** and end with it (`kr2j97`). Nothing is kept under the scheduler's own context, which many calls use.
+3. **What turns on the time of day isn't kept,** and what is kept can't be altered.
 
-## What must be true for it to be safe
-
-1. **Any write forgets everything:** the store's own writes, an expunging and a purge too, and also a transaction that is undone.
-2. **Only rows are remembered, never what somebody may see.** Each caller's sight is still judged anew.
-3. **Nothing outlasts the piece of work that read it,** so no state stands between requests (`kr2j97`).
-4. **Whoever gets remembered rows can't alter them,** and rows that hold files aren't kept.
-5. **Their size is bounded.** Past the bound all is forgotten, and reads go to the database as today.
-
-**The main risk** is a write that doesn't forget: a wrong answer, with no error. All writes pass through this one package, so there is one place to get right, and a second reader reads it.
+**The main risk** is an answer kept too long: a determination would read "live" with no error shown, and a member could act on it. One rule in one place limits that; a second reader checks it.
 
 ## Work and order
 
-- **Changes:** `kernel/store` alone, one job. No contract item changes, and **no package is cut first.**
-- **Its price is in `ci`:** some 130 packages rest on `kernel/store`, so their tests run once more. Best merged with another change to it.
-- **When is yours to say.** I'd do it once the last packages of `slice/` are on `main` and before the trial installation. Nothing waits for it.
-- **One measurement, for your approval:** once built, the three calls above, with and without the change, counting statements, rows and time. If it doesn't at least halve the time of the two escalation calls, it isn't merged.
+| Job | Contract | Waits for |
+|---|---|---|
+| 1. `kernel/store` | One item added | Nothing |
+| 2. `kernel/ops` | One item added | 1 |
+| 3. `determinations` | Two added: sight alone; many ids in one ask | 2 |
+| 4. `action-keeping`, 5. `escalation` | None | 3 |
+| 6. `case-checks` | None | 2 |
+
+- **Jobs 1 and 2 go to Port B #6 now,** beside the main chain. **Jobs 3 to 6 go into the rebuild of [`civicsmith-states-breach.md`](civicsmith-states-breach.md)**, right after `slice/filings` (item [995](../../../../harvest/rulings/995.md)): 3 with its job 3, 4 and 5 with its job 8, 6 with its job 6, so that each package is opened once. All of it before the trial installation.
+- **For jobs 1 and 2 no package is cut first:** both contracts have room (93,683 and 55,823 bytes of 100,000).
+- **Its price in `ci`:** nearly 150 packages rest on the first two, so their tests run again. Those two are best merged together.
+- **One measurement,** read as approved by Bob, for him to overturn: the statements of three acts, before and after, on the same test records. Targets: ending an escalation at most 6,000, reading one 2,000, judging a case 1,000 (7,900 today, some 97% repeats).
 
 ## What is not known
 
-- How much of the time is the database's, and how much the packages' own work, which this doesn't change.
-- How many of a case's repeats fall between two waits.
-- The rows each statement reads, and the times on Cloudflare with a real team's record.
+- The true cost of one working-out: the 1,000, and what is reckoned from it, come from reading code.
+- How often, in a busy team, another write falls between the two checks and empties what was kept.
+- How much of a case's 7,900 is its calculations.

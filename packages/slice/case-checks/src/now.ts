@@ -1,8 +1,8 @@
 // The last look at a case, asked in the turn that records it and last of all in the turn in which it becomes public. It
 // waits for nothing: what the checks need that must be waited for was asked by `judgeCase`, and that nothing of it
 // moved since is asked here.
+import { type CaseFault, CHECKED } from "@civicsmith/slice-case-check-forms";
 import type * as C from "../contract.ts";
-import { CHECKED } from "./checked.ts";
 import { type Found, JUDGED, OF_THE_TEXT, sourceNamed } from "./checks.ts";
 import { compositionOf } from "./compose.ts";
 import { declaredMark } from "./concerned.ts";
@@ -12,18 +12,18 @@ import { isSession, State } from "./state.ts";
 import { stillOf } from "./still.ts";
 import { orElse } from "./values.ts";
 
-type Checked = keyof typeof C.CHECKED;
+type Checked = keyof typeof CHECKED;
 const isLast = (check: Checked): boolean => CHECKED[check].last;
 const LAST = (Object.keys(JUDGED) as (keyof typeof JUDGED)[]).filter(isLast);
 const LAST_OF_TEXT = Object.keys(OF_THE_TEXT) as (keyof typeof OF_THE_TEXT)[];
-const once = (faults: readonly C.CaseFault[]): readonly C.CaseFault[] => [
+const once = (faults: readonly CaseFault[]): readonly CaseFault[] => [
   ...new Map(faults.map((fault) => [JSON.stringify(fault), fault])).values(),
 ];
 
 /** Each movement as the fault of the check it voids: a check doesn't hold once what it covered changed, though it was
  *  changed back. One whose check the last look doesn't ask is told by its cause alone. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-const faultsOf = ({ movements, refused }: Look): readonly C.CaseFault[] => [
+const faultsOf = ({ movements, refused }: Look): readonly CaseFault[] => [
   ...movements.flatMap(({ check, cause: _, ...at }) =>
     check === null || !isLast(check) ? [] : [faultOf(check as Check, at)],
   ),
@@ -41,7 +41,7 @@ export const judgeCaseNow: typeof C.judgeCaseNow = (checking, ctx, of, after) =>
   const look = lookAt(state, looked, after);
   const { project } = draft;
   const asked = { state, ctx, project, document };
-  const own: C.CaseFault[] = [];
+  const own: CaseFault[] = [];
   if ("asked" in of) {
     // Of one composed just now each check is asked what it finds that no composing can put right. What moved since then,
     // and what may be told of its sources, is asked apart.

@@ -6,8 +6,9 @@ import type { ScreenWordKey } from "@civicsmith/edge-words";
 
 type Titled = ScreenWordKey extends infer K ? (K extends `screen.${infer S}.title` ? S : never) : never;
 /** The list of published cases is a title of the screen `published` when it is opened on no case. An edition, a
- *  screen of its own, has the title of its case; and three screens of `ui/home` borrow theirs. */
-type ScreenId = Exclude<Titled, "cases"> | "published-edition" | "elsewhere" | "help-spot-checks" | "more";
+ *  screen of its own, has the title of its case; and three screens of
+ *  `ui/home` and Docket borrow theirs. */
+type ScreenId = Exclude<Titled, "cases"> | "docket" | "elsewhere" | "help-spot-checks" | "more" | "published-edition";
 
 // canon:3f44sq — A script is refused if it names a screen or act that does not exist, lacks a step's why, or tells a member what to conclude
 export const SCREENS: readonly string[] = Object.keys({
@@ -21,8 +22,10 @@ export const SCREENS: readonly string[] = Object.keys({
   ask: true,
   bias: true,
   calculation: true,
+  case: true,
   "connect-ai": true,
   contradiction: true,
+  docket: true,
   "docket-public": true,
   document: true,
   doorbell: true,
@@ -41,6 +44,7 @@ export const SCREENS: readonly string[] = Object.keys({
   "help-spot-checks": true,
   home: true,
   identity: true,
+  "imported-case": true,
   inbox: true,
   join: true,
   leads: true,
@@ -58,12 +62,14 @@ export const SCREENS: readonly string[] = Object.keys({
   "project-ai": true,
   "project-dashboard": true,
   projects: true,
+  publish: true,
   published: true,
   "published-edition": true,
   question: true,
   queue: true,
   recovery: true,
   registers: true,
+  "review-copy": true,
   "review-outside": true,
   security: true,
   settings: true,

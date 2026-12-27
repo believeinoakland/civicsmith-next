@@ -7,8 +7,11 @@ import {
 } from "@civicsmith/kernel-dimension";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
+import type { RemovedNote } from "@civicsmith/kernel-passages";
+import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
-import { type Candidate, candidateRead, isNoConflict, seesWhole, standingOf } from "./candidate.ts";
+import { type Candidate, candidateRead, isNoConflict, removedSeen, seesWhole, standingOf } from "./candidate.ts";
+import { sidesWent, togetherOf } from "./given-way.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { orderAfter, positionAt } from "./positions.ts";
@@ -21,18 +24,20 @@ export const TENSION = { name: "in_tension_with", graded: true, hubBound: 1000, 
 /** The method of every one, whose version changes with what it joins or leaves out. */
 const METHOD = "contradiction/in-tension/1";
 
-/** The candidates one thing is an end of that a call may walk. */
+/** The candidates one thing is an end of that a call may see, dismissed ones apart: each that it may walk, or, with
+ *  `lost`, each a side of which is held no more. */
 // canon:f5jk3n — A connection the machine proposes carries only the grade the record earns from how the link is established
-function* walked(eyes: Eyes, node: string): Generator<Candidate> {
+function* walked(eyes: Eyes, node: string, lost = false): Generator<Candidate> {
   const rows = eyes.state.rows(
     sql`SELECT * FROM ${CANDIDATE} WHERE gave_way = 0 AND candidate IN (SELECT candidate FROM ${SIDE} WHERE question = ${node} OR document = ${node} OR norm = ${node} OR fact = ${node}) ORDER BY n`,
   );
   for (const row of rows) {
-    const one = candidateRead(row);
+    const one = candidateRead(eyes.state, row);
     const [from, to] = [thingOf(one.a), thingOf(one.b)];
     // An amount or a rule is no end by the document that states it, and what is of one thing alone joins nothing.
     if (from === to || (from !== node && to !== node)) continue;
-    if (isNoConflict(one) || !seesWhole(eyes, one) || !eyes.isHeld(one.a) || !eyes.isHeld(one.b)) continue;
+    if (isNoConflict(one) || !seesWhole(eyes, one)) continue;
+    if ((eyes.isHeld(one.a) && eyes.isHeld(one.b)) === lost) continue;
     if (standingOf(eyes, one).state !== "dismissed") yield one;
   }
 }
@@ -54,6 +59,20 @@ function relationshipOf(state: ContradictionState, one: Candidate, isAt: boolean
     undeterminedAt: isAt,
     derivation,
   };
+}
+
+/** What the call is told went of the conflicts at a thing that join it to nothing any more, a side having gone with a
+ *  letter's file. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+function tensionsRemoved(state: ContradictionState, ctx: CallContext, node: string): readonly RemovedNote[] {
+  if (bundlesGaveWay(state.given.record, ctx).size === 0) return [];
+  const eyes = new Eyes(state, ctx);
+  return togetherOf(
+    [...walked(eyes, node, true)]
+      .filter(({ id, at }) => sidesWent(state, id, at))
+      .map(({ id }) => removedSeen(eyes, id)),
+  );
 }
 
 // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
@@ -79,6 +98,7 @@ export const declarationOf = (state: ContradictionState): DimensionDeclaration =
     const next = last === undefined || page.length === rest.length ? null : positionAt(state, list, last.n);
     return accept({ items: page.map(({ item }) => item), next: next as NeighboursPage["next"], hub: null });
   },
+  removed: (ctx, { node }) => tensionsRemoved(state, ctx, node),
   rederive: (ctx: CallContext, { from, to, derivation }) => {
     if (derivation.method !== METHOD) return accept(null);
     for (const one of walked(new Eyes(state, ctx), from as Id<string>))

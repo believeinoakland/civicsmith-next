@@ -40,7 +40,16 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/passages"
+    },
+    {
+      "path": "../../kernel/provenance"
+    },
+    {
       "path": "../../kernel/record"
+    },
+    {
+      "path": "../../kernel/scheduler"
     },
     {
       "path": "../../kernel/store"
@@ -55,6 +64,9 @@
       "path": "../action-dates"
     },
     {
+      "path": "../case-document"
+    },
+    {
       "path": "../case-facts"
     },
     {
@@ -62,6 +74,9 @@
     },
     {
       "path": "../content"
+    },
+    {
+      "path": "../breach-effects"
     },
     {
       "path": "../determinations"
@@ -103,6 +118,9 @@
       "path": "../review-copies"
     },
     {
+      "path": "../../substrate/analysis"
+    },
+    {
       "path": "../../substrate/calendar"
     },
     {
@@ -110,6 +128,9 @@
     },
     {
       "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/obligations"
     },
     {
       "path": "../../substrate/organisations"

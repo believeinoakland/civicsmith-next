@@ -1,13 +1,15 @@
 // What moved for a prepared case since it was composed or last dealt with, answered at once and asked of no caller. It
 // goes by what the case keeps of what it rests on (`pins.ts`): the feeds from where they stood, each thing's mark, and
 // how what no feed tells stands now. Each movement is found as the check that it voids, with the cause: the table's own
-// (`checked.ts`), which `VOIDED` holds every one to.
+// (`slice/case-check-forms`), which `VOIDED` holds every one to.
+
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
+import { type CHECKED, FORESEEN_VOIDS, type MovedCause } from "@civicsmith/slice-case-check-forms";
 import { CASE_FORMAT, type CaseDocument, CHECKS_VERSION, readCaseDocument } from "@civicsmith/slice-case-document";
 import { draftHeld } from "@civicsmith/slice-case-drafts";
 import { type EvidenceLapsed, evidenceStill } from "@civicsmith/slice-case-evidence";
-import { tensionsOn } from "@civicsmith/slice-contradiction";
+import { passagesNow, tensionsOn } from "@civicsmith/slice-contradiction";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { editionsOfFinding } from "@civicsmith/slice-publication";
 import { originsMark } from "@civicsmith/slice-question-reading";
@@ -16,7 +18,6 @@ import type { EntityId } from "@civicsmith/substrate-entities";
 import { type NormId, normDocuments } from "@civicsmith/substrate-norms";
 import { officeReadAs, tiesMark } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
-import { FORESEEN_VOIDS } from "./checked.ts";
 import { counselIn, type Found, OF_THE_TEXT, peopleMoved, saidGone } from "./checks.ts";
 import { derivedMark } from "./cited.ts";
 import { ruleKey, sideKey } from "./conflicts.ts";
@@ -32,10 +33,10 @@ import { personStood, stakesMark } from "./team.ts";
 import { bearsOnText, textsMark } from "./unfree.ts";
 import { asJson, isObject } from "./values.ts";
 
-type Checked = keyof typeof C.CHECKED;
+type Checked = keyof typeof CHECKED;
 /** Something that moved: the check it voids, `null` where no check can be asked of the text any more; the cause; where
  *  in the case it is; and what the published record would refuse it for. */
-export type Movement = Found & { readonly check: Checked | null; readonly cause: C.MovedCause };
+export type Movement = Found & { readonly check: Checked | null; readonly cause: MovedCause };
 /** A case as it is looked at: one prepared, or one composed and about to be recorded. */
 export type Looked = Pick<C.CaseKept, "draft" | "opens" | "evidencePins"> & {
   readonly pins: Pins;
@@ -81,16 +82,16 @@ class Looking {
     this.#keyOf = new Map(pins.findings.map(({ question, key }) => [question, key]));
     this.#stated = new Map(document.materials.map((one) => [one.document, one.sha256]));
   }
-  move(check: Checked | null, cause: C.MovedCause, at: Found = {}): void {
+  move(check: Checked | null, cause: MovedCause, at: Found = {}): void {
     this.movements.push({ ...at, check, cause });
   }
   /** Something that moved for a finding, by its question. */
-  moveOf(check: Checked, cause: C.MovedCause, question: string): void {
+  moveOf(check: Checked, cause: MovedCause, question: string): void {
     this.findings.add(question);
     this.move(check, cause, { finding: this.#keyOf.get(question) ?? null });
   }
   /** Something that moved for a document or an observation, whatever finding rests on it. */
-  moveAt(check: Checked, cause: C.MovedCause, material: string | null): void {
+  moveAt(check: Checked, cause: MovedCause, material: string | null): void {
     this.move(check, cause, { material: this.#stated.get(material) ?? null });
   }
   /** Asks one thing; what throws can't be told. */
@@ -266,16 +267,18 @@ const EVIDENCE = {
   cover: ["home_details_unchecked", "copy_lapsed"],
   left_out: ["copy_outdated", "copy_lapsed"],
   how_they_know: ["withheld_source_unexplained", "source_lapsed"],
-} as const satisfies Readonly<Record<string, readonly [Checked, C.MovedCause]>>;
+} as const satisfies Readonly<Record<string, readonly [Checked, MovedCause]>>;
 
-/** A conflict that the case states is a cause. So is a duty that isn't resolved, or is held irreconcilable, where one of
+/** A conflict that the case states is a cause. So is a duty that isn't resolved, or any held irreconcilable, where one of
  *  its sides is one that a finding of the case holds; one resolved otherwise is stated in no case. Where a side stands
  *  elsewhere in a document that a leg cites, or in another portion of a standard, it isn't told whether it bears: only
  *  `conflictsToDisclose` tells that. */
 function conflictMoved(looking: Looking, { pins }: Looked, entry: EntryOf<"conflicts">, state: State): void {
   const stated = pins.conflicts.filter(({ candidate }) => candidate === entry.candidate);
   for (const { finding } of stated) looking.moveOf("contradiction_undisclosed", "conflict_moved", finding);
-  if (stated.length > 0 || entry.weight !== "duty" || entry.stale !== null) return;
+  if (stated.length > 0 || entry.stale !== null) return;
+  // One with what isn't the team's own word, as a passage, is no duty, and is owed all the same once it can't be settled.
+  if (entry.weight !== "duty" && entry.state !== "resolved") return;
   const bears = new Set<string>();
   let isNear = false;
   for (const side of ["a", "b"] as const) {
@@ -283,7 +286,7 @@ function conflictMoved(looking: Looking, { pins }: Looked, entry: EntryOf<"confl
     const keys = new Set([sideKey(of), ...("rule" in of ? [ruleKey(of.rule.norm, null)] : [])]);
     const documents = "passage" in of ? [of.passage.document as string] : (entry.readFrom[side] as readonly string[]);
     for (const { finding, side: held, document } of pins.sides) {
-      if (keys.has(held)) bears.add(finding);
+      if (namesOf(state, held, documents).some((name) => keys.has(name))) bears.add(finding);
       isNear ||= document !== null && documents.includes(document);
       isNear ||= "rule" in of && isOfNorm(held, of.rule.norm);
     }
@@ -294,6 +297,13 @@ function conflictMoved(looking: Looking, { pins }: Looked, entry: EntryOf<"confl
   else if (!isStated) return;
   else if (bears.size === 0) looking.untold ||= isNear;
   else for (const finding of bears) looking.moveOf("contradiction_undisclosed", "conflict_moved", finding);
+}
+/** Every name by which a side that a finding holds is told of now, if it is a passage of one of these documents: the
+ *  case has the address its leg cites, and a letter's old passage goes by another since. */
+function namesOf({ given }: State, held: string, documents: readonly string[]): readonly string[] {
+  const [kind, document, address] = JSON.parse(held) as readonly [string, string, string];
+  if (kind !== "passage" || !documents.includes(document)) return [held];
+  return passagesNow(given.contradictions, { document, address } as never).map((passage) => sideKey({ passage }));
 }
 /** Whether a conflict that is resolved is held irreconcilable, by its marks on its sides; `null` where a side has more
  *  marks than are told. */
@@ -312,7 +322,7 @@ const isOfNorm = (side: string, norm: string): boolean => {
 // ---- the marks, and how things stand now ----
 
 /** What each thing that `evidenceStill` tells is to a case. */
-export const LAPSED: Readonly<Record<EvidenceLapsed, readonly [Checked, C.MovedCause]>> = {
+export const LAPSED: Readonly<Record<EvidenceLapsed, readonly [Checked, MovedCause]>> = {
   consent_lacking: ["source_not_consented", "source_lapsed"],
   withdrawal_waits: ["withdrawal_waiting", "source_lapsed"],
   source_changed: ["withheld_source_misstated", "source_lapsed"],
@@ -336,7 +346,7 @@ const ACKNOWLEDGED_AS = {
   conflict: ["contradiction_undisclosed", "conflict_moved"],
   self_attested: ["self_attested_misstated", "check_fails"],
   own_matter: ["person_without_basis", "check_fails"],
-} as const satisfies Readonly<Record<string, readonly [Checked, C.MovedCause]>>;
+} as const satisfies Readonly<Record<string, readonly [Checked, MovedCause]>>;
 
 /** What owners acknowledged since, in the place of an act the case quotes; and each act it quotes whose words went. */
 function acknowledgedMoved(looking: Looking, state: State, { pins, draft }: Looked, after: number): void {
