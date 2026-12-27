@@ -3,14 +3,14 @@
 // against the AIs it does. It asks `found/ai-gate`'s items of the AI, has the gate score what came back, and seals the
 // results where they were made. It never holds the AI's key: `fleet/keyholder` takes that from the browser of whoever
 // enters it, keeps it for the one test, and adds it to the calls the tester sends through it. Importing this contract brings in none of that. A refusal is a returned code, and nothing
-// here carries a sentence a person reads. No provider is named but in `TEST_ADAPTERS`.
+// here carries a sentence a person reads. No provider is named but in `TEST_ADAPTERS` and `TEST_FORMS`.
 //
 // Its types stand where `slice/ai-catalog` states a tester (`AiTester`): that package's own values pass here as they
 // are, and this package, a foundation, imports none of them.
 
 import type { GiveForm, Keyholder } from "@civicsmith/fleet-keyholder";
 import type { AiPart, JsonValue, Measure, PartResult, Run } from "@civicsmith/found-ai-gate";
-import { TEST_ADAPTERS as TEST_ADAPTERSImpl } from "./src/adapters.ts";
+import { TEST_ADAPTERS as TEST_ADAPTERSImpl, TEST_FORMS as TEST_FORMSImpl } from "./src/adapters.ts";
 import { aiTester as aiTesterImpl } from "./src/client.ts";
 import { workerConfiguration as workerConfigurationImpl } from "./src/configuration.ts";
 
@@ -25,6 +25,14 @@ export type TestAdapter = { readonly name: string; readonly version: number };
  *  as `https://api.example.com/v1`; an address that ends in that path is taken too. */
 // canon:251ejq — One adapter per provider, with plans, prices and models held as data
 export const TEST_ADAPTERS: readonly TestAdapter[] = TEST_ADAPTERSImpl;
+
+/** What each of `TEST_ADAPTERS` is called for a person who is to say which their AI is asked in, in the same order: the
+ *  adapter's name, and by language tag the name its makers give the form, with who else takes it. */
+// canon:jg6v82 — Test an AI that isn't listed
+export const TEST_FORMS: readonly {
+  readonly adapter: string;
+  readonly called: { readonly [language: string]: string };
+}[] = TEST_FORMSImpl;
 
 /** An amount of money: a plain decimal of zero or more as text, and a currency's three capital letters. */
 export type Money = { readonly amount: string; readonly currency: string };

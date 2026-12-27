@@ -20,7 +20,7 @@ import { type Answer, accept, refuse } from "./outcome.ts";
 import { differenceOf, resolvedOf } from "./reading.ts";
 import { amountSide, claimSide, passageSide, sideKey } from "./sides.ts";
 import { Eyes } from "./sight.ts";
-import { ContradictionState, isSession } from "./state.ts";
+import { ContradictionState, isSession, isSystem } from "./state.ts";
 import { SIDE } from "./tables.ts";
 import { toldOf, unseenStanding } from "./unseen.ts";
 import { plain } from "./values.ts";
@@ -150,9 +150,11 @@ function marksOf(eyes: Eyes, side: C.SideRestedOn | null, conflicts: readonly Me
   // A passage in which both sides of one candidate lie has a mark that is the same of either once.
   const marks = [...new Map(met.map((mark) => [canonicalJson(plain(mark)), mark])).values()];
   marks.sort((one, other) => RANK[one.mark] - RANK[other.mark]);
+  // What the system's own call reads is shown to nobody, and what is told by it may turn on any one of them.
+  const most = isSystem(eyes.ctx) ? marks.length : MARKS_MOST;
   return {
-    marks: marks.slice(0, MARKS_MOST),
-    more: marks.length > MARKS_MOST,
+    marks: marks.slice(0, most),
+    more: marks.length > most,
     ...(isInKept && { membersOnly: true }),
   };
 }

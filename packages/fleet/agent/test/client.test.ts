@@ -8,7 +8,7 @@ const ASK: OneAsk = {
   ai: { model: "m", adapter: { name: "openai-responses", settings: {} }, address: null, door: null, endUser: null },
   leave: { presents: { by: "built_in" }, connecting: 1, opening: null, mostWritten: 100, mostSearches: 0 },
   told: "Copy the page.",
-  messages: [{ kind: "picture", png: new Uint8Array([1, 2, 255]) }],
+  messages: [{ kind: "picture", bytes: new Uint8Array([1, 2, 255]), mediaType: "image/jpeg" }],
   answer: null,
 };
 const everyMethod = (client: Agent) =>
@@ -59,7 +59,9 @@ test("a run is taken up by its three parts and nothing else, and a picture cross
     [{ ...HELD }, { run: "RUN-1" }],
   );
   await client.askOnce(ASK);
-  assert.deepEqual((heard[2]?.body as { messages: unknown }).messages, [{ kind: "picture", png: "AQL/" }]);
+  assert.deepEqual((heard[2]?.body as { messages: unknown }).messages, [
+    { kind: "picture", bytes: "AQL/", mediaType: "image/jpeg" },
+  ]);
 });
 
 // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
