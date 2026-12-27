@@ -1150,4 +1150,21 @@ export const Cases = casesObject({
       );
       assert.equal(one?.input, "n1", "the input that went is named, though its cells came in again");
     },
+
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "what was read in a document expunged already is told still to rest on it, whatever else of it is gone or limited":
+    async (s) => {
+      const w = await world(s);
+      const [one, two] = [await held(w, 1), await held(w, 2)];
+      const secret = await held(w, 3, {}, true);
+      const beside = await count(w, [{ table: one.key }, { table: two.key }]);
+      const limited = await count(w, [{ table: one.key }, { table: secret.key }], { focus: PROJECT_A });
+      const less = await difference(w, beside, limited);
+      const apart = await counted(w, { table: two.key });
+      for (const { document } of [one, two]) await expungeDocument(w, document, { ground: "unlawful_to_hold" });
+      const asked = { documents: [one.document as Id<string>], within: [], projects: [PROJECT_A, OTHER] };
+      const told = [beside, limited, less, apart].map(calculationsOutside(w.analysis, hiddenIn(w), stands(w))(asked));
+      assert.deepEqual(told, ["goes", "goes", "goes", "apart"]);
+    },
 });

@@ -5,6 +5,7 @@ import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-gramm
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   documentOutside,
+  goneOutside,
   type KeptOnDocuments,
   type LimitAsked,
   type OutsideReader,
@@ -32,19 +33,22 @@ const listed = (ids: Iterable<string>): string => canonicalJson([...new Set(ids)
 class Outside {
   readonly document: (bundle: Id<string>) => StandsOutside;
   readonly event: (event: Id<string>) => StandsOutside;
+  readonly #gone: (went: readonly string[]) => StandsOutside;
   readonly #stands: Standing;
 
   constructor(state: OrgState, asked: LimitAsked) {
     this.document = documentOutside(state.record, asked);
+    this.#gone = goneOutside(state.record, asked);
     this.event = eventsOutside(state.time, asked);
     this.#stands = state.standing();
   }
 
-  /** A line: the document its passage lies in, and each event that bounds it; hidden once what it was read from stands no
-   *  more. */
+  /** A line: the document its passage lies in, and each event that bounds it; once what it was read from stands no
+   *  more, as `goneOutside` says too, `hidden` settling it. */
   line(row: Row): readonly StandsOutside[] {
-    if (!lineStands(row, this.#stands)) return ["hidden"];
     const { documents, events } = seenBy(row);
+    const gone = lineStands(row, this.#stands) ? "apart" : this.#gone([text(row.document)]);
+    if (gone === "hidden") return [gone];
     return [...documents.map(this.document), ...events.map(this.event)];
   }
 }
