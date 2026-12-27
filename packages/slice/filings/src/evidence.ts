@@ -212,7 +212,7 @@ type Holds = { readonly parts: readonly Evidence[] | null; readonly whole: boole
 async function holdsOf(eyes: Eyes, { on: cite, thing }: Cited): Promise<Holds> {
   const { state, ctx } = eyes;
   // Eyes of its own, since what is withheld beneath one cite says nothing of another.
-  const own = eyes.action === null ? Eyes.onTemplates(state, ctx) : Eyes.on(state, ctx, eyes.action.action);
+  const own = eyes.action === null ? Eyes.onNone(state, ctx) : Eyes.on(state, ctx, eyes.action.action);
   if (own === null || !citeSeen(own, { on: cite, thing })) return { parts: [], whole: false, unread: false };
   const reading = new Reading(own);
   const read = async (): Promise<readonly Evidence[] | null> => {

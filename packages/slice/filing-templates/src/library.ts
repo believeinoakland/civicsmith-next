@@ -4,7 +4,6 @@
 import { localDay } from "@civicsmith/found-civil-time";
 import { needsLawyerReview } from "@civicsmith/found-jurisdictions";
 import { instantAt, parseId } from "@civicsmith/kernel-grammar";
-import type { ActionKind } from "@civicsmith/slice-action";
 import type * as C from "../contract.ts";
 import { TEMPLATE_ID } from "./declare.ts";
 import {
@@ -12,12 +11,10 @@ import {
   reviewsHeld,
   said,
   type TemplateHeld,
-  type TemplateNamed,
   type TemplateVersionHeld,
   templateHeld,
   templatesHeld,
   templateVersionsHeld,
-  versionsHeld,
 } from "./held.ts";
 import { versionState } from "./stands.ts";
 import { type Starter, startersIn, zoneIn } from "./starters.ts";
@@ -26,7 +23,7 @@ import { asJson, titleKey } from "./values.ts";
 
 /** One version, whoever's: how it is named, its words, `null` once expunged, and whether it is offered. */
 export type Version = {
-  readonly named: TemplateNamed;
+  readonly named: C.TemplateNamed;
   readonly words: string | null;
   readonly offered: boolean;
   /** The row of a team's; a starter one is all its template says. */
@@ -39,11 +36,6 @@ export type Template = Pick<TemplateHeld, "kind" | "use" | "purpose" | "profiles
   /** The first first; there is always one. */
   readonly versions: readonly Version[];
 } & ({ readonly held: TemplateHeld; readonly starter: null } | { readonly held: null; readonly starter: Starter });
-
-/** What a template is asked for: words to send for a kind and a purpose, or a briefing, for one kind or for any. */
-export type For =
-  | { readonly use: "send"; readonly kind: ActionKind; readonly purpose: C.TextPurpose["for"] }
-  | { readonly use: "brief"; readonly kind: ActionKind | null };
 
 /** Where a template stands in the list, part by part: by its kind, then its title, those without one last, then its
  *  name. */
@@ -116,7 +108,7 @@ export class Library {
     return of === null || found === undefined ? null : { of, version: found };
   }
   /** The version a text or a template keeps the name of, or `null` where its profile holds that one no longer. */
-  named({ template, version, digest }: TemplateNamed) {
+  named({ template, version, digest }: C.TemplateNamed) {
     const found = this.version(template, version);
     return found?.version.named.digest === digest ? found : null;
   }
@@ -124,7 +116,7 @@ export class Library {
   /** Why a version is not offered now for what is asked, or `null` where it is. */
   // canon:14xb01 — Every version in use is offered for a filing, the latest by default, and a retired template offers none
   // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
-  refusedFor(of: Template, version: Version, asked: For): C.TemplateRetired | C.TemplateNotOffered | null {
+  refusedFor(of: Template, version: Version, asked: C.TemplateFor): C.TemplateRetired | C.TemplateNotOffered | null {
     if (of.held?.state === "retired") return "template_retired";
     const fits =
       of.use === asked.use &&
@@ -133,7 +125,7 @@ export class Library {
     return fits && version.offered ? null : "template_not_offered";
   }
   /** The templates offered for what is asked, in the library's order, each with its versions offered, the latest first. */
-  offeredFor(asked: For): readonly { readonly of: Template; readonly versions: readonly Version[] }[] {
+  offeredFor(asked: C.TemplateFor): readonly { readonly of: Template; readonly versions: readonly Version[] }[] {
     return this.all().flatMap((of) => {
       const versions = of.versions.filter((one) => this.refusedFor(of, one, asked) === null).reverse();
       return versions.length === 0 ? [] : [{ of, versions }];
@@ -163,28 +155,29 @@ export class Library {
   private dayOf(at: string): string | null {
     if (this.zone === null) return null;
     const day = localDay(instantAt(Date.parse(at), "second"), this.zone);
-    if (typeof day !== "string") throw new TypeError(`filings: the day of a review was refused (${day.refused})`);
+    if (typeof day !== "string")
+      throw new TypeError(`filing-templates: the day of a review was refused (${day.refused})`);
     return day;
   }
   /** How a version that words were taken from stands now, for a text of it. */
-  since(named: TemplateNamed): Pick<NonNullable<C.OutgoingShown["template"]>, "since" | "needsReview"> {
+  since(named: C.TemplateNamed): ReturnType<typeof C.versionSince> {
     const found = this.named(named);
-    if (found === null) return { since: "later_version", needsReview: true };
+    if (found === null) {
+      const { profiles } = this.one(named.template) ?? { profiles: null };
+      return { since: "later_version", needsReview: true, words: null, profiles };
+    }
     const { of, version } = found;
-    const needsReview = this.labeled(of, version);
-    if (of.held?.state === "retired") return { since: "retired", needsReview };
+    const common = { needsReview: this.labeled(of, version), words: version.words, profiles: of.profiles };
+    if (of.held?.state === "retired") return { since: "retired", ...common };
     const later = of.versions.some((one) => one.offered && one.named.version > named.version);
-    return { since: later ? "later_version" : "current", needsReview };
+    return { since: later ? "later_version" : "current", ...common };
   }
 
-  /** Whether what a version is made from is, at whatever remove, a starter's. */
+  /** Whether a version of a template is a starter one or began, at whatever remove, as one: what is made from it does so
+   *  too. */
   // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
-  starterBorn(from: TemplateVersionHeld["from"]): boolean {
-    if (from === null) return false;
-    if ("text" in from)
-      return versionsHeld(this.state, from.text).some((one) => one.version <= from.version && one.starterBorn);
-    if (from.digest !== null) return true;
-    return this.version(from.template, from.version)?.version.held?.starterBorn === true;
+  static starterBorn({ named, held }: Version): boolean {
+    return named.digest !== null || held?.starterBorn === true;
   }
   /** The template in use, of a kind, that has a title, `null` for none. */
   titled(kind: string, title: string): Template | null {
