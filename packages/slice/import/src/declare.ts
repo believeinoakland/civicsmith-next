@@ -22,6 +22,7 @@ import { TABLES } from "./tables.ts";
 const DEPENDENCIES = [
   "intake-capture",
   "intake-fetch",
+  "intake-file-safety",
   "intake-withholding",
   "kernel-authority",
   "kernel-grammar",
@@ -102,6 +103,7 @@ export const PARSE = {
   importedEditions: parser<ArgsOf<typeof C.importedEditions>>({ imported, ...page }),
   importedEdition: parser<ArgsOf<typeof C.importedEdition>>({ imported, edition: orNull(whole(1)) }),
   importedFindings: parser<ArgsOf<typeof C.importedFindings>>({ at, ...page }),
+  importedReasons: parser<ArgsOf<typeof C.importedReasons>>({ at, finding: text, ...page }),
   editionNamed: parser<ArgsOf<typeof C.editionNamed>>({ id: text, finding: orNull(text) }),
   editionsOfDocument: parser<ArgsOf<typeof C.editionsOfDocument>>({ document: text, ...page }),
   fileMaterials: parser<ArgsOf<typeof C.fileMaterials>>({ at, reason: text }),
@@ -132,6 +134,7 @@ export const importedCase: typeof C.importedCase = look("imported_case", PARSE.i
 export const importedEditions: typeof C.importedEditions = look("imported_editions", PARSE.importedEditions);
 export const importedEdition: typeof C.importedEdition = look("imported_edition", PARSE.importedEdition);
 export const importedFindings: typeof C.importedFindings = look("imported_findings", PARSE.importedFindings);
+export const importedReasons: typeof C.importedReasons = look("imported_reasons", PARSE.importedReasons);
 export const editionNamed: typeof C.editionNamed = look("edition_named", PARSE.editionNamed);
 export const editionsOfDocument: typeof C.editionsOfDocument = look("editions_of_document", PARSE.editionsOfDocument);
 export const fileMaterials: typeof C.fileMaterials = authored("file_materials", PARSE.fileMaterials, "reasoned");

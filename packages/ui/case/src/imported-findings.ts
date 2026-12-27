@@ -34,6 +34,7 @@ import {
 import { levelField, levelIn } from "./case-credits.ts";
 import { movedSince } from "./case-writing.ts";
 import { differsSaid, gapFields, gapSaid, gapsStated, toldTogether } from "./imported-gaps.ts";
+import { restsOn } from "./imported-reasons.ts";
 import {
   atOf,
   type Case,
@@ -315,6 +316,7 @@ function findingRow(view: ImportedView, of: Case, edition: Edition, one: Importe
     says: layout(
       "stack",
       strengthOf(view, one),
+      restsOn(view, edition, one),
       lacking(view, one),
       ...one.taken.map(({ by }) => changed("screen.imported-case.taken", said(codeWord("import-keeping", by)))),
       one.flags.length === 0
