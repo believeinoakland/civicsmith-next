@@ -92,6 +92,7 @@ import type * as Watches from "@civicsmith/slice-watches";
 import type * as WebSearch from "@civicsmith/slice-web-search";
 import type * as WizardScripts from "@civicsmith/slice-wizard-scripts";
 import type * as Analysis from "@civicsmith/substrate-analysis";
+import type * as AnalysisProposals from "@civicsmith/substrate-analysis-proposals";
 import type * as Calendar from "@civicsmith/substrate-calendar";
 import type * as Contracts from "@civicsmith/substrate-contracts";
 import type * as Datasets from "@civicsmith/substrate-datasets";
@@ -209,6 +210,7 @@ type OfOps =
   | RefusedBy<typeof WebSearch>
   | RefusedBy<typeof WizardScripts>
   | RefusedBy<typeof Analysis>
+  | RefusedBy<typeof AnalysisProposals>
   | RefusedBy<typeof Calendar>
   | RefusedBy<typeof Contracts>
   | RefusedBy<typeof Datasets>
@@ -3889,6 +3891,12 @@ export const OWNERS_REFUSALS = {
     finding_unknown: ["The check of this workbook reported no such thing.", "Look at what the check lists."],
     text_malformed: REASON_TEXT_MALFORMED,
   },
+  "analysis-proposals": {
+    capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
+    table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
+    finding_unknown: ["The check of this workbook reported no such thing.", "Look at what the check lists."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   authority: {
     nothing_to_expunge: [
       "There are no such words that you can see, or they are already gone.",
@@ -4276,6 +4284,7 @@ export const OWNERS_REFUSALS = {
   "project-journal": OwnRefusals<typeof ProjectJournal>;
   projects: OwnRefusals<typeof Projects>;
   analysis: OwnRefusals<typeof Analysis>;
+  "analysis-proposals": OwnRefusals<typeof AnalysisProposals>;
   authority: OwnRefusals<typeof Authority>;
   calendar: OwnRefusals<typeof Calendar>;
   capture: OwnRefusals<typeof Capture>;

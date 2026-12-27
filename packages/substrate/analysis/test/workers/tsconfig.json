@@ -29,6 +29,9 @@
       "path": "../../../../kernel/provenance"
     },
     {
+      "path": "../../../../kernel/work"
+    },
+    {
       "path": "../../../../../tools/workers-test/test/workers"
     },
     {

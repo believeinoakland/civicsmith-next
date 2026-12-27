@@ -15,6 +15,8 @@ const suggestionOf = (row: Row): C.HeldSuggestion => ({
   reason: String(row.reason),
   at: String(row.at) as C.HeldSuggestion["at"],
 });
+/** A suggestion as whoever makes it is answered: with whether a member took it up already. */
+const madeOf = (row: Row) => ({ ...suggestionOf(row), takenUp: row.state === "taken" });
 const namedBy = (row: Row): readonly string[] => JSON.parse(String(row.connects)) as string[];
 /** Whether what is named is all named by some suggestions of the same pair. */
 const isNamed = (names: readonly string[], by: readonly Row[]): boolean => {
@@ -55,11 +57,11 @@ export async function suggestRun(state: State, ctx: CallContext, args: Asked) {
     const run = ctx.run?.id ?? ctx.caller;
     const project = ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
     const own = before.find((one) => one.state === "standing" && one.run === run);
-    if (own !== undefined) return accept(suggestionOf(own));
+    if (own !== undefined) return accept(madeOf(own));
     const ended = before.filter((one) => one.state !== "standing");
     const [latest] = ended;
     if (latest !== undefined && isNamed(connects, ended))
-      return latest.state === "taken" ? accept(suggestionOf(latest)) : refuse("suggestion_dismissed");
+      return latest.state === "taken" ? accept(madeOf(latest)) : refuse("suggestion_dismissed");
     const drawn = new Uint8Array(32);
     state.given.randomness.fill(drawn);
     const [made] = runIn(
@@ -67,7 +69,7 @@ export async function suggestRun(state: State, ctx: CallContext, args: Asked) {
       sql`INSERT INTO ${SUGGESTION} (suggestion, document, question, reason, connects, at, state, run, project) VALUES (${sha256(drawn).slice(0, 32)}, ${document}, ${question}, ${reason}, ${JSON.stringify(connects)}, ${state.instant()}, 'standing', ${run}, ${project}) RETURNING *`,
     );
     if (made === undefined) throw new TypeError("review: a suggestion was not kept");
-    return accept(suggestionOf(made));
+    return accept(madeOf(made));
   });
 }
 
