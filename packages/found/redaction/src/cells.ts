@@ -3,11 +3,12 @@
 
 import { readSheets, readWorkbook } from "@civicsmith/found-formats";
 import type { SheetCellExtent, SheetRangeExtent } from "@civicsmith/found-passages";
-import { targetOf } from "./office-parts.ts";
-import { type OfficeFormat, type Parts, setText } from "./package.ts";
-import { noPlace, unproven } from "./refusal.ts";
+import { boundOf } from "@civicsmith/found-runtime-limits";
+import { relsOf, targetOf } from "./office-parts.ts";
+import type { OfficeFormat, Parts } from "./package.ts";
+import { noPlace, unproven, unreadable } from "./refusal.ts";
 import { type LeftOuts, MARK } from "./words.ts";
-import { Edits, type Element, escapeXml, expand, type Markup, textIn, valueOf } from "./xml.ts";
+import { type Edits, type Element, escapeXml, expand, type Markup, textIn, valueOf } from "./xml.ts";
 
 /** A range of one sheet's cells, 1-based and inclusive, and the place that names it. */
 export interface CellRange {
@@ -69,27 +70,31 @@ export async function cellsWithin(
 }
 
 /** Where a workbook's sheets stand. */
-export function sheetsOf(format: OfficeFormat, parts: Parts): Sheets {
+export async function sheetsOf(format: OfficeFormat, parts: Parts): Promise<Sheets> {
   const out = new Map<string, { part: string; table: number | null }>();
   if (format === "ods") {
-    const m = parts.get("content.xml")?.markup;
-    m?.elements.forEach((e, i) => {
-      if (e.local === "table" && e.parent?.local === "spreadsheet")
-        out.set(valueOf(m, e, "name") ?? "", { part: "content.xml", table: i });
+    await parts.read("content.xml", (m) => {
+      for (const e of m.elements)
+        if (e.local === "table" && e.parent?.local === "spreadsheet")
+          out.set(valueOf(m, e, "name") ?? "", { part: "content.xml", table: e.index });
     });
     return out;
   }
-  for (const [name, part] of parts) {
-    const m = part.markup;
-    if (!m || !m.elements[0] || m.elements[0].local !== "workbook") continue;
-    const rels = parts.get(name.replace(/([^/]*)$/, "_rels/$1.rels"))?.markup;
-    if (!rels) continue;
-    const target = new Map(rels.elements.map((r) => [valueOf(rels, r, "Id"), valueOf(rels, r, "Target")]));
-    for (const e of m.elements) {
-      if (e.local !== "sheet") continue;
-      const to = target.get(valueOf(m, e, "r:id") ?? valueOf(m, e, "id"));
-      if (to) out.set(valueOf(m, e, "name") ?? "", { part: targetOf(name, to), table: null });
-    }
+  for (const name of parts.names()) {
+    const rels = relsOf(name);
+    if (!parts.isMarkup(rels)) continue;
+    await parts.read(name, async (m) => {
+      if (m.elements.at(0)?.local !== "workbook") return;
+      const target = await parts.read(
+        rels,
+        (r) => new Map([...r.elements].map((x) => [valueOf(r, x, "Id"), valueOf(r, x, "Target")])),
+      );
+      for (const e of m.elements) {
+        if (e.local !== "sheet") continue;
+        const to = target?.get(valueOf(m, e, "r:id") ?? valueOf(m, e, "id"));
+        if (to) out.set(valueOf(m, e, "name") ?? "", { part: targetOf(name, to), table: null });
+      }
+    });
   }
   return out;
 }
@@ -104,34 +109,38 @@ export async function removeCells(
   leftOut: LeftOuts,
 ): Promise<void> {
   // A pivot table's own copy of its data holds the cells again, in an order of its own.
-  if ([...parts.keys()].some((n) => /pivotCache/i.test(n))) throw unproven("part_unread");
-  if (format === "ods") removeOdsCells(parts, sheets, ranges, leftOut);
+  if (parts.names().some((n) => /pivotCache/i.test(n))) throw unproven("part_unread");
+  if (format === "ods") await removeOdsCells(parts, sheets, ranges, leftOut);
   else {
     const read = await readWorkbook(bytes);
     if (!read.ok) throw unproven("part_unread");
-    const formulas = new Map(read.formulas.map((f) => [`${f.sheet}\0${f.cell}`, f.formula]));
-    for (const sheet of new Set(ranges.map((r) => r.sheet))) {
-      const part = parts.get(sheets.get(sheet)?.part ?? "");
-      if (!part?.markup) throw unproven("part_unread");
-      const heads = tableHeads(parts, sheets.get(sheet)!.part, sheet, ranges);
-      setText(part, withoutCells(part.markup, sheet, ranges, formulas, heads));
+    const named = new Set(ranges.map((r) => r.sheet));
+    const formulas = new Map(
+      read.formulas.filter((f) => named.has(f.sheet)).map((f) => [`${f.sheet}\0${f.cell}`, f.formula]),
+    );
+    for (const sheet of named) {
+      const part = sheets.get(sheet)?.part ?? "";
+      if (!parts.isMarkup(part)) throw unproven("part_unread");
+      const heads = await tableHeads(parts, part, sheet, ranges);
+      await parts.read(part, async (m) => {
+        const e = parts.edits();
+        withoutCells(m, sheet, ranges, formulas, heads, e);
+        await parts.write(part, m, e);
+      });
     }
-    forgetUnused(parts);
+    await forgetUnused(parts);
   }
-  emptyCharts(parts, ranges, leftOut);
+  await emptyCharts(parts, ranges, leftOut);
 }
 
-// The sheet's markup with each named cell a mark of its own. The formula a removed cell shares with others is written
-// out in each of them; an array it is one of keeps its values and loses its formula.
-function withoutCells(
-  m: Markup,
-  sheet: string,
-  ranges: readonly CellRange[],
-  formulas: ReadonlyMap<string, string>,
-  heads: ReadonlyMap<string, string>,
-): string {
-  const e = new Edits();
-  const cells: { el: Element; at: string; removed: boolean }[] = [];
+/** A cell of a sheet, where it is, and whether it is to go. */
+interface SheetCell {
+  readonly el: Element;
+  readonly at: string;
+  readonly removed: boolean;
+}
+
+function* cellsIn(m: Markup, sheet: string, ranges: readonly CellRange[]): Generator<SheetCell> {
   let row = 0;
   let column = 0;
   for (const c of m.elements) {
@@ -142,20 +151,31 @@ function withoutCells(
     if (c.local !== "c" || c.parent?.local !== "row") continue;
     const stated = /^([A-Z]+)([0-9]+)$/.exec(valueOf(m, c, "r") ?? "");
     column = stated ? columnOf(stated[1]!) : column + 1;
-    const at = `${lettersOf(column)}${row}`;
-    const removed = has(ranges, sheet, row, column) && c.children.length > 0;
-    cells.push({ el: c, at, removed });
+    yield { el: c, at: `${lettersOf(column)}${row}`, removed: has(ranges, sheet, row, column) && !c.isLeaf };
   }
+}
+
+// Makes each named cell of the sheet a mark of its own. The formula a removed cell shares with others is written out in
+// each of them; an array it is one of keeps its values and loses its formula.
+function withoutCells(
+  m: Markup,
+  sheet: string,
+  ranges: readonly CellRange[],
+  formulas: ReadonlyMap<string, string>,
+  heads: ReadonlyMap<string, string>,
+  e: Edits,
+): void {
+  const formulaOf = (el: Element): Element | undefined => el.child((x) => x.local === "f");
   const shared = new Set<string>();
-  for (const { el, at, removed } of cells) {
-    const f = el.children.find((x) => x.local === "f");
+  for (const { el, at, removed } of cellsIn(m, sheet, ranges)) {
+    const f = formulaOf(el);
     if (!f) continue;
     const kind = valueOf(m, f, "t");
     if (removed && kind === "shared") shared.add(valueOf(m, f, "si") ?? "");
     const over = kind === "array" || kind === "dataTable" ? box(valueOf(m, f, "ref") ?? at) : null;
     if (over && ranges.some((r) => r.sheet === sheet && meets(r, over))) e.put(f.from, f.to, "");
   }
-  for (const { el, at, removed } of cells) {
+  for (const { el, at, removed } of cellsIn(m, sheet, ranges)) {
     if (removed) {
       const style = valueOf(m, el, "s");
       const p = el.name.slice(0, el.name.length - 1);
@@ -167,12 +187,12 @@ function withoutCells(
       );
       continue;
     }
-    const f = el.children.find((x) => x.local === "f");
+    if (shared.size === 0) continue;
+    const f = formulaOf(el);
     if (!f || valueOf(m, f, "t") !== "shared" || !shared.has(valueOf(m, f, "si") ?? "")) continue;
     const written = formulas.get(`${sheet}\0${at}`);
     e.put(f.from, f.to, written ? `<${f.name}>${escapeXml(written)}</${f.name}>` : "");
   }
-  return e.apply(m.source);
 }
 
 type Box = Pick<CellRange, "left" | "top" | "right" | "bottom">;
@@ -181,105 +201,130 @@ const meets = (a: Box, b: Box): boolean =>
 
 // A table names its columns by its first row's words over again, each once: a heading removed takes a name of its own,
 // in the cell and in the table alike, or a program calls the file damaged.
-function tableHeads(parts: Parts, sheetPart: string, sheet: string, ranges: readonly CellRange[]): Map<string, string> {
+async function tableHeads(
+  parts: Parts,
+  sheetPart: string,
+  sheet: string,
+  ranges: readonly CellRange[],
+): Promise<Map<string, string>> {
   const heads = new Map<string, string>();
-  const rels = parts.get(sheetPart.replace(/([^/]*)$/, "_rels/$1.rels"))?.markup;
-  for (const r of rels?.elements ?? []) {
-    const part = parts.get(targetOf(sheetPart, valueOf(rels!, r, "Target") ?? ""));
-    const m = part?.markup;
-    if (!part || !m || m.elements[0]?.local !== "table" || valueOf(m, m.elements[0], "headerRowCount") === "0")
-      continue;
-    const at = box(valueOf(m, m.elements[0], "ref") ?? "");
-    if (!at) continue;
-    const e = new Edits();
-    m.elements
-      .filter((x) => x.local === "tableColumn")
-      .forEach((x, i) => {
-        if (!has(ranges, sheet, at.top, at.left + i)) return;
-        const name = `${MARK}${i + 1}`;
-        heads.set(`${lettersOf(at.left + i)}${at.top}`, name);
+  const named = await parts.read(relsOf(sheetPart), (rels) => {
+    const targets = new Set<string>();
+    for (const r of rels.elements) {
+      const to = targetOf(sheetPart, valueOf(rels, r, "Target") ?? "");
+      if (parts.isMarkup(to)) targets.add(to);
+    }
+    return targets;
+  });
+  for (const part of named ?? [])
+    await parts.read(part, async (m) => {
+      const root = m.elements.at(0);
+      if (root?.local !== "table" || valueOf(m, root, "headerRowCount") === "0") return;
+      const at = box(valueOf(m, root, "ref") ?? "");
+      if (!at) return;
+      const e = parts.edits();
+      let i = 0;
+      for (const x of m.elements) {
+        if (x.local !== "tableColumn") continue;
+        const column = i++;
+        if (!has(ranges, sheet, at.top, at.left + column)) continue;
+        const name = `${MARK}${column + 1}`;
+        heads.set(`${lettersOf(at.left + column)}${at.top}`, name);
         for (const a of x.attrs) if (a.name === "name") e.put(a.from, a.to, name);
-      });
-    if (e.any) setText(part, e.apply(m.source));
-  }
+      }
+      if (e.any) await parts.write(part, m, e);
+    });
   return heads;
 }
 
+/** What the number of a string that a cell shows weighs in memory, in bytes about. */
+const USED_WEIGHT = 40;
+
 /** Empties every shared string no cell shows: a program leaves there what cells held before. */
-export function forgetUnused(parts: Parts): void {
-  const part = parts.get("xl/sharedStrings.xml");
-  const m = part?.markup;
-  if (!part || !m) return;
+export async function forgetUnused(parts: Parts): Promise<void> {
+  const store = "xl/sharedStrings.xml";
+  if (!parts.isMarkup(store)) return;
   const used = new Set<number>();
-  for (const [name, { markup: s }] of parts) {
-    if (!s || !/^xl\/.*sheets?\//i.test(name) || name.endsWith(".rels")) continue;
-    for (const c of s.elements) {
-      if (c.local !== "c" || valueOf(s, c, "t") !== "s") continue;
-      const v = c.children.find((x) => x.local === "v");
-      if (v) used.add(Number(s.source.slice(v.open, v.close)));
-    }
+  for (const name of parts.names()) {
+    if (!/^xl\/.*sheets?\//i.test(name) || name.endsWith(".rels")) continue;
+    await parts.read(name, (m) => {
+      for (const c of m.elements) {
+        if (c.local !== "c" || valueOf(m, c, "t") !== "s") continue;
+        const v = c.child((x) => x.local === "v");
+        const n = v && Number(m.source.slice(v.open, v.close));
+        if (n === undefined || used.has(n)) continue;
+        parts.room.take(USED_WEIGHT);
+        used.add(n);
+      }
+    });
   }
-  const e = new Edits();
-  m.elements
-    .filter((x) => x.local === "si")
-    .forEach((x, i) => {
-      if (used.has(i) || x.children.length === 0) return;
+  await parts.read(store, async (m) => {
+    const e = parts.edits();
+    let i = 0;
+    for (const x of m.elements) {
+      if (x.local !== "si" || used.has(i++) || x.isLeaf) continue;
       const p = x.name.slice(0, x.name.length - 2);
       e.put(x.from, x.to, `<${p}si><${p}t></${p}t></${p}si>`);
-    });
-  if (e.any) setText(part, e.apply(m.source));
+    }
+    if (e.any) await parts.write(store, m, e);
+  });
+  parts.room.give(USED_WEIGHT * used.size);
 }
 
 // ---- an OpenDocument sheet ----
 
 const repeat = (m: Markup, e: Element, what: string): number => Math.max(1, Number(valueOf(m, e, what) ?? 1) || 1);
 
-function removeOdsCells(parts: Parts, sheets: Sheets, ranges: readonly CellRange[], leftOut: LeftOuts): void {
-  const part = parts.get("content.xml");
-  const m = part?.markup;
-  if (!part || !m) throw unproven("part_unread");
-  const e = new Edits();
-  // The log of changes keeps what cells said before, by addresses that later changes may have moved.
-  for (const x of m.elements)
-    if (x.name === "table:tracked-changes") {
-      e.put(x.from, x.to, "");
-      leftOut.add("tracked_changes");
+/** The most letters one row may be written out to: no part may have more. */
+const ROW_MOST = boundOf("document", "part_bytes");
+
+async function removeOdsCells(
+  parts: Parts,
+  sheets: Sheets,
+  ranges: readonly CellRange[],
+  leftOut: LeftOuts,
+): Promise<void> {
+  if (!parts.isMarkup("content.xml")) throw unproven("part_unread");
+  await parts.read("content.xml", async (m) => {
+    const e = parts.edits();
+    // The log of changes keeps what cells said before, by addresses that later changes may have moved.
+    for (const x of m.elements)
+      if (x.name === "table:tracked-changes") {
+        e.put(x.from, x.to, "");
+        leftOut.add("tracked_changes");
+      }
+    for (const sheet of new Set(ranges.map((r) => r.sheet))) {
+      const table = m.elements.at(sheets.get(sheet)?.table ?? -1);
+      if (!table) throw unproven("part_unread");
+      const own = ranges.filter((x) => x.sheet === sheet);
+      let row = 1;
+      for (const r of rowsOf(table)) {
+        const rows = repeat(m, r, "number-rows-repeated");
+        // A run of like rows is cut where the ranges begin and end, and each stretch written with its own count.
+        const cuts = new Set([row, row + rows]);
+        for (const x of own) for (const at of [x.top, x.bottom + 1]) if (at > row && at < row + rows) cuts.add(at);
+        const edges = [...cuts].sort((a, b) => a - b);
+        let any = false;
+        let text = "";
+        for (const [i, from] of edges.slice(0, -1).entries()) {
+          const cells = cellsOf(m, r, (column) => has(own, sheet, from, column), own);
+          const count = edges[i + 1]! - from;
+          const tag = m.source.slice(r.from, r.open).replace(/\s[\w-]+:number-rows-repeated="\d+"/, "");
+          const again = count > 1 ? ` ${r.name.split(":")[0]}:number-rows-repeated="${count}"` : "";
+          any ||= cells !== null;
+          text += `${tag.replace(/^(<[^\s/>]+)/, `$1${again}`)}${cells ?? m.source.slice(r.open, r.close)}</${r.name}>`;
+          if (text.length > ROW_MOST) throw unreadable("too_large");
+        }
+        if (any) e.put(r.from, r.to, text);
+        row += rows;
+      }
     }
-  for (const sheet of new Set(ranges.map((r) => r.sheet))) {
-    const table = m.elements[sheets.get(sheet)?.table ?? -1];
-    if (!table) throw unproven("part_unread");
-    let row = 1;
-    for (const r of rowsOf(table)) {
-      const rows = repeat(m, r, "number-rows-repeated");
-      // A run of like rows is cut where the ranges begin and end, and each stretch written with its own count.
-      const cuts = new Set([row, row + rows]);
-      for (const x of ranges)
-        if (x.sheet === sheet) for (const at of [x.top, x.bottom + 1]) if (at > row && at < row + rows) cuts.add(at);
-      const edges = [...cuts].sort((a, b) => a - b);
-      const made = edges.slice(0, -1).map((from, i) => {
-        const cells = cellsOf(
-          m,
-          r,
-          (column) => has(ranges, sheet, from, column),
-          ranges.filter((x) => x.sheet === sheet),
-        );
-        const count = edges[i + 1]! - from;
-        const tag = m.source.slice(r.from, r.open).replace(/\s[\w-]+:number-rows-repeated="\d+"/, "");
-        const again = count > 1 ? ` ${r.name.split(":")[0]}:number-rows-repeated="${count}"` : "";
-        return {
-          changed: cells !== null,
-          text: `${tag.replace(/^(<[^\s/>]+)/, `$1${again}`)}${cells ?? m.source.slice(r.open, r.close)}</${r.name}>`,
-        };
-      });
-      if (made.some((x) => x.changed)) e.put(r.from, r.to, made.map((x) => x.text).join(""));
-      row += rows;
-    }
-  }
-  setText(part, e.apply(m.source));
+    await parts.write("content.xml", m, e);
+  });
 }
 
 function* rowsOf(e: Element): Generator<Element> {
-  for (const c of e.children) {
+  for (const c of e.children()) {
     if (c.local === "table-row") yield c;
     else if (/^table-(?:rows|header-rows|row-group)$/.test(c.local)) yield* rowsOf(c);
   }
@@ -295,22 +340,22 @@ function cellsOf(
   let out = "";
   let changed = false;
   let column = 1;
-  for (const c of row.children) {
+  const last = Math.max(0, ...ranges.map((r) => r.right));
+  for (const c of row.children()) {
     const raw = m.source.slice(c.from, c.to);
     if (!/^(?:covered-)?table-cell$/.test(c.local)) {
       out += raw;
       continue;
     }
     const n = repeat(m, c, "number-columns-repeated");
-    const filled =
-      c.children.length > 0 || c.attrs.some((a) => /:(?:value|formula|string-value|date-value)$/.test(a.name));
-    const last = Math.max(0, ...ranges.map((r) => r.right));
+    const filled = !c.isLeaf || c.attrs.some((a) => /:(?:value|formula|string-value|date-value)$/.test(a.name));
     if (!filled || column > last) {
       out += raw;
       column += n;
       continue;
     }
     for (let i = 0; i < n; i++, column++) {
+      if (out.length > ROW_MOST) throw unreadable("too_large");
       const one = raw.replace(/\s[\w-]+:number-columns-repeated="\d+"/, "");
       if (!removed(column)) {
         out += one;
@@ -324,7 +369,7 @@ function cellsOf(
         .map((a) => ` ${a.name}="${m.source.slice(a.from, a.to)}"`)
         .join("");
       // What stands in the cell and is not its text, a note or a picture, is marked by a place of its own.
-      const beside = c.children
+      const beside = [...c.children()]
         .filter((x) => x.name !== "text:p" && x.local !== "detective")
         .map((x) => m.source.slice(x.from, x.to))
         .join("");
@@ -352,28 +397,31 @@ function drawnFrom(reference: string, ranges: readonly CellRange[]): boolean {
 }
 
 // Empties what each chart kept of the cells removed. A program draws it again from the cells.
-function emptyCharts(parts: Parts, ranges: readonly CellRange[], leftOut: LeftOuts): void {
-  for (const [name, part] of parts) {
-    const m = part.markup;
-    if (!m) continue;
-    const e = new Edits();
-    if (/charts?(?:Ex)?\d*\.xml$/i.test(name)) {
-      for (const f of m.elements) {
-        if (f.local !== "f" || !drawnFrom(textIn(m, f), ranges)) continue;
-        for (const c of f.parent?.children ?? []) if (/Cache$|^lvl$/.test(c.local)) e.put(c.from, c.to, "");
+async function emptyCharts(parts: Parts, ranges: readonly CellRange[], leftOut: LeftOuts): Promise<void> {
+  for (const name of parts.names()) {
+    const isChart = /charts?(?:Ex)?\d*\.xml$/i.test(name);
+    if (!isChart && !/^[^/]+\/content\.xml$/.test(name)) continue;
+    await parts.read(name, async (m) => {
+      const e = parts.edits();
+      if (isChart) {
+        for (const f of m.elements) {
+          if (f.local !== "f" || !drawnFrom(textIn(m, f), ranges)) continue;
+          for (const c of f.parent?.children() ?? []) if (/Cache$|^lvl$/.test(c.local)) e.put(c.from, c.to, "");
+        }
+      } else {
+        const drawn = m.elements.some((x) =>
+          x.attrs.some(
+            (a) =>
+              /cell-range-address$|cell-address$/.test(a.name) &&
+              drawnFrom(expand(m.source.slice(a.from, a.to)), ranges),
+          ),
+        );
+        if (drawn)
+          for (const x of m.elements) if (x.local === "table-cell") e.put(x.from, x.to, `<${x.name}></${x.name}>`);
       }
-    } else if (/^[^/]+\/content\.xml$/.test(name)) {
-      const drawn = m.elements.some((x) =>
-        x.attrs.some(
-          (a) =>
-            /cell-range-address$|cell-address$/.test(a.name) && drawnFrom(expand(m.source.slice(a.from, a.to)), ranges),
-        ),
-      );
-      if (drawn)
-        for (const x of m.elements) if (x.local === "table-cell") e.put(x.from, x.to, `<${x.name}></${x.name}>`);
-    }
-    if (!e.any) continue;
-    leftOut.add("chart_values");
-    setText(part, e.apply(m.source));
+      if (!e.any) return;
+      leftOut.add("chart_values");
+      await parts.write(name, m, e);
+    });
   }
 }

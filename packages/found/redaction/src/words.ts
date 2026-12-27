@@ -29,33 +29,60 @@ export interface Folded {
 }
 
 function asciiFold(text: string): Folded | null {
-  const codes: number[] = [];
+  const codes = new Uint8Array(text.length);
   const edges = new Uint8Array(text.length + 1);
+  let count = 0;
   let within = false;
   for (let i = 0; i < text.length; i++) {
     let c = text.charCodeAt(i);
     if (c > 0x7e) return null;
     if (c >= 0x41 && c <= 0x5a) c += 32;
     const letter = (c >= 0x61 && c <= 0x7a) || (c >= 0x30 && c <= 0x39);
-    if (letter !== within) edges[codes.length] = 1;
+    if (letter !== within) edges[count] = 1;
     within = letter;
-    if (letter) codes.push(c);
+    if (letter) codes[count++] = c;
   }
   edges[0] = 1;
-  edges[codes.length] = 1;
-  let letters = "";
-  for (let i = 0; i < codes.length; i += 0x8000) letters += String.fromCharCode(...codes.slice(i, i + 0x8000));
-  return { letters, edges: edges.slice(0, codes.length + 1) };
+  edges[count] = 1;
+  return { letters: latin1(codes, 0, count), edges: edges.slice(0, count + 1) };
 }
+
+/** About how much of a text is folded at once. */
+const FOLDED_AT_ONCE = 1 << 16;
 
 /** `text` as passages are compared. */
 export function fold(text: string): Folded {
+  if (text.length <= FOLDED_AT_ONCE) return foldAll(text);
+  // Letter by letter a long one would weigh many times itself, so it is folded a stretch at a time, each ending where a
+  // word does: at a blank.
+  const all: Folded[] = [];
+  const blank = /[\0-\x20]/g;
+  for (let at = 0; at < text.length; ) {
+    blank.lastIndex = at + FOLDED_AT_ONCE;
+    const end = (blank.exec(text)?.index ?? text.length) + 1;
+    all.push(foldAll(text.slice(at, end)));
+    at = end;
+  }
+  const size = all.reduce((n, one) => n + one.letters.length, 0);
+  const edges = new Uint8Array(size + 1);
+  let letters = "";
+  for (const one of all) {
+    one.edges.forEach((edge, i) => {
+      if (edge) edges[letters.length + i] = 1;
+    });
+    letters += one.letters;
+  }
+  return { letters, edges };
+}
+
+function foldAll(text: string): Folded {
   // Most of what is compared is plain ASCII, by far the quicker to read.
   const ascii = asciiFold(text);
   if (ascii) return ascii;
   // A name is written with its accents in one place and without them in another.
   const flat = text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().normalize("NFC");
-  let letters = "";
+  const said: string[] = [];
+  let count = 0;
   const edges: number[] = [0];
   let within = false;
   for (const ch of flat) {
@@ -66,11 +93,14 @@ export function fold(text: string): Folded {
       continue;
     }
     const alone = UNSPACED.test(ch);
-    if (!within || alone) edges.push(letters.length);
-    letters += ch;
-    if (alone) edges.push(letters.length);
+    if (!within || alone) edges.push(count);
+    said.push(ch);
+    count += ch.length;
+    if (alone) edges.push(count);
     within = !alone;
   }
+  // Joined at once: added to one by one, a string is held as every step of it.
+  const letters = said.join("");
   const marks = new Uint8Array(letters.length + 1);
   for (const e of edges) marks[e] = 1;
   marks[letters.length] = 1;
