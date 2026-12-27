@@ -28,6 +28,7 @@ import {
   type UnderQuestions,
   underQuestions,
 } from "./questions.ts";
+import { unnoted } from "./removed.ts";
 import { goneIn } from "./shown.ts";
 import { findingKey } from "./spelling.ts";
 import { eventReads, harmReadUnder, normThenWhole, pinIn, standingOf } from "./standing.ts";
@@ -129,7 +130,10 @@ function ownNow(eyes: Eyes, kept: DeterminationKept): readonly unknown[] {
       const { named, newerEdition } = findingNow(state, pin);
       return [findingKey(named), newerEdition];
     }),
-    kept.norms.map((norm) => normThenWhole(state, kept, norm, day)),
+    kept.norms.map((norm) => {
+      const then = normThenWhole(state, kept, norm, day);
+      return then === null ? null : { inForce: unnoted(then.inForce), binds: unnoted(then.binds) };
+    }),
     [...normChanges(wholeEyes(state, kept.project), kept).values()],
     [...normChanges(eyes, kept).values()],
     eventReads(state, kept.event),

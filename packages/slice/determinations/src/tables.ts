@@ -273,6 +273,16 @@ export const KEPT = table(
   "never",
 );
 
+/** The secret by which a figure's pin holds what was said of its standing. It goes wherever the pins go, for
+ *  administrators alone, or a copy put back could compare none of them; and no read, log or refusal gives it. */
+// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
+export const PIN_KEY = table(
+  "pin_key",
+  (t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), secret TEXT NOT NULL)`],
+  null,
+  "administrators_only",
+);
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ACT,
   WORDS,
@@ -296,4 +306,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   IN_COPY,
   MOVED,
   KEPT,
+  PIN_KEY,
 ]);
