@@ -50,14 +50,15 @@ import {
 import { account, type Cited, chainedOf } from "./cites.ts";
 import { evidenceOf } from "./evidence.ts";
 import type { Facts } from "./facts.ts";
-import { beneathOf, layersOf } from "./findings.ts";
+import { type AgainstOf, beneathOf, layersOf } from "./findings.ts";
 import { OPS } from "./ops.ts";
 import { asked, joined, line, named } from "./parts.ts";
+import { actsOf, againstIn, type Shown as RuleShown, restingOn, type Stated } from "./rules.ts";
 
 type Reads = { readonly copy?: CopyForReader };
 type Part = CopyForReader["copy"]["removed"][number];
 type Sent = { readonly receipt: string; readonly at: string };
-type Memory = { readonly commented: Sent | null; readonly acknowledged: Sent | null };
+type Memory = { readonly commented: Sent | null; readonly acknowledged: Sent | null; readonly rule: RuleShown | null };
 type Shown = ScreenView<Reads, Memory>;
 
 const linkOf = ({ secret }: Address) => (secret === null ? null : readReviewSecret(secret));
@@ -247,7 +248,7 @@ function missingFrom({
 }
 
 /** The findings of the draft, each with what it rests on. */
-const findingsOf = (facts: Some & Cited): ViewPart =>
+const findingsOf = (facts: Some & Cited, againstOf: AgainstOf): ViewPart =>
   (facts.findings ?? []).map(({ key, role }, at) => {
     const held = chainedOf(facts, key);
     return article({
@@ -256,14 +257,27 @@ const findingsOf = (facts: Some & Cited): ViewPart =>
       finds: held === null ? null : called(held.claim),
       body: together(
         paragraph(strong(said(codeWord("case-document", role)))),
-        held === null ? null : layersOf(facts, held, key, false),
+        held === null ? null : layersOf(facts, held, key, false, againstOf),
       ),
     });
   });
 
+/** What the acts of the draft are drawn from. */
+const statedIn = ({ memory: { rule }, remember }: Shown, facts: Some & Cited): Stated => ({
+  facts,
+  corrected: [],
+  gone: new Set(),
+  published: false,
+  printing: false,
+  shown: rule,
+  toRule: (at) => remember({ rule: { ...at, times: (rule?.times ?? 0) + 1 } }),
+});
+
 /** The draft itself. */
-const draftOf = (copy: CopyForReader["copy"], facts: Some & Cited): View =>
-  together(
+function draftOf(view: Shown, { copy, againstOffice }: CopyForReader, facts: Some & Cited): View {
+  const stated = statedIn(view, facts);
+  const againstOf: AgainstOf = (finding) => againstIn(stated, againstOffice, finding);
+  return together(
     section(
       "screen.review-outside.draft",
       together(
@@ -303,8 +317,9 @@ const draftOf = (copy: CopyForReader["copy"], facts: Some & Cited): View =>
             ),
       ),
     ),
-    findingsOf(facts),
-    beneathOf(facts, false),
+    findingsOf(facts, againstOf),
+    beneathOf(facts, false, againstOf),
+    actsOf(stated),
     accountOf(facts),
     peopleOf(facts),
     timelineOf(facts),
@@ -313,7 +328,10 @@ const draftOf = (copy: CopyForReader["copy"], facts: Some & Cited): View =>
     section("screen.published.details", detailsOf(facts)),
     facts.materials === null
       ? null
-      : section("screen.published.evidence", evidenceOf({ ...facts, materials: facts.materials }, false)),
+      : section(
+          "screen.published.evidence",
+          evidenceOf({ ...facts, materials: facts.materials }, false, "draft", restingOn(facts)),
+        ),
     restOf(facts, false),
     fold(
       "all-fields",
@@ -321,6 +339,7 @@ const draftOf = (copy: CopyForReader["copy"], facts: Some & Cited): View =>
       fieldsOf(Object.fromEntries(Object.entries(facts).filter(([, one]) => one != null))),
     ),
   );
+}
 
 function comment({ memory, remember, address }: Shown, { comments }: CopyForReader): View {
   const opened = linkOf(address);
@@ -372,7 +391,7 @@ function shown(view: Shown, copy: CopyForReader): View {
     layout("note", said("screen.review-outside.comments-go"), called(" "), said(codeWord("review-copies", copy.told))),
     leftOut(view, copy, facts),
     missingFrom(copy.copy),
-    draftOf(copy.copy, facts),
+    draftOf(view, copy, facts),
     comment(view, copy),
   );
 }
@@ -383,7 +402,7 @@ export const reviewCopy: Screen<Reads, Memory> = {
   at: HANDED.review_copy,
   frame: "published",
   title: "screen.review-outside.path",
-  memory: { commented: null, acknowledged: null },
+  memory: { commented: null, acknowledged: null, rule: null },
   asks: (address) => {
     const opened = linkOf(address);
     return opened === null ? {} : { copy: look(OPS.openReviewCopy, opened) };

@@ -315,7 +315,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
     "Each is what a member of this team determined of one act of an office, from the findings named with it. It is judged against each norm by itself, and no outcome is made of several. A determination has no grade of its own, and no finding of this case rests on one.",
   "determination.act": "{office}: {what}. When: {when}",
   // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
-  "determination.acted_by": "Decided, signed or carried out by: {names}. The office is what is judged.",
+  "determination.acted_by": "Decided, signed or carried out by: {names}. The duty was the office's.",
   "determination.on.this_case": "Rests on {finding} of this case",
   "determination.on.published": "Rests on finding {finding} of published case {case}, edition {edition}",
   // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
@@ -338,8 +338,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "determination.done_not_shown": "What was done is not shown by the record.",
   "determination.question": "Left open: {question}",
   // canon:nh6ewp — The published form of an obligation-against-act finding
-  "determination.cause": "Why the act fell short: {says}",
-  "determination.cause_not_established": "Why the act fell short: cause not established.",
+  "determination.cause": "Why it happened: {says}",
+  "determination.cause_not_established": "Why it happened: cause not established.",
   "determination.made_by": "Determined by {credit} at {at}",
   "determination.of_rules":
     "Each is one act of an office and the rules set beside it. The evidence decides whether a rule was followed, and Civicsmith states what the evidence shows, for each rule by itself. No member chose or worded an outcome. It has no grade of its own.",
@@ -347,6 +347,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "determination.effect": "What came of it: {says}",
   "determination.effect_not_stated": "What came of it is not stated.",
   "force.not_in_force": "It was not in force on the date of the act: {because}",
+  // `ui/published` says each of these again, letter for letter, by the words `screen.published.*` of `edge/words`: with one
+  // changed here, change it there.
   "rule.named": "{title} ({norm}), cited as {cited_as}",
   "rule.named_portion": "{title} ({norm}), cited as {cited_as}, the portion {portion}",
   "rule.words": "Its words: {words}",
@@ -422,13 +424,13 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "against.condition": "What was done: {what}",
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
   "outcome.success": "{on}. A change for the better: {says}",
-  "outcome.harm_addressed": "{on}. Harm from a breach, addressed: {says}",
-  "outcome.cure": "{on}. A breach since cured: {says}",
+  "outcome.harm_addressed": "{on}. Harm that came of it, addressed: {says}",
+  "outcome.cure": "{on}. The rule was followed later: {says}",
   "outcome.carried_by": "Carried into this case by {credit} at {at}",
-  "outcome.breach": "The breach: {judged}",
-  "outcome.cured_by": "The later act that complied: {judged}",
+  "outcome.breach": "The rule that was not followed: {judged}",
+  "outcome.cured_by": "The later act: {judged}",
   "outcome.order_not_shown":
-    "The dates this case gives do not show that this act came after the breach. That it did is the team's word.",
+    "The dates this case gives do not show that this act came after the one by which the rule was not followed. That it did is the team's word.",
   "outcome.judged": "determination {item}, {office}: {what}; against {title} ({norm})",
   "outcome.judged_portion": "determination {item}, {office}: {what}; against {title} ({norm}), the portion {portion}",
   // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
