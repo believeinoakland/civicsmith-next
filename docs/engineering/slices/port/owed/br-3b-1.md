@@ -4,7 +4,7 @@ Unit 3b-1 of [`civicsmith-states-breach.md`](civicsmith-states-breach.md): `slic
 
 ## Must act
 
-- `found/rule-questions` `Laid` -> none: only `slice/norm-answers` gives it on `main`; the packages of a published case take it on claude/br-4 and claude/br-4b.
+- `found/rule-questions` `Laid` -> none: `slice/norm-answers` gives it, and the packages of a published case take it as it is.
 - `found/rule-questions` * -> none: the words of its new code are in `edge/words` here.
 - `found/jurisdictions` * -> none: a comment, on what a system's `whose` says.
 - `slice/determinations` * -> none: comments, which say what a benchmark is by its new name.
