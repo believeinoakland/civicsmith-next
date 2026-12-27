@@ -383,9 +383,12 @@ export type NotToEscalate =
  *  labeled its work: the draft's id, given back as the mark of a reason that began as this; the act, its event `null`
  *  where the call may not see it; the norms broken; each action resting on a determination of the line that the call
  *  may see, when the first thing was sent under it and which of its dates passed; the parts of what the breach did; and
- *  the cures that stand, each by the determination of the curing act. That an action or a cure is out of the call's
+ *  the cures that stand, each by the determination of the curing act. `removed` tells, in this member's own sight, what
+ *  went of when the act was, of whether a norm broken was in force and binds the office, or of a calculation of what was
+ *  done, a passage of a letter removed since; nothing keeps it. That an action or a cure is out of the call's
  *  sight is told by nothing (rule: what is withheld). It weighs nothing, and is no reason until a member sends it, as
  *  offered or edited, as their own. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:71w4ha — Whether a matter warrants action, and how urgently, is a member's judgment recorded only in acts and their reasons
@@ -401,6 +404,7 @@ export type OpeningFacts = {
   }[];
   readonly consequences: readonly ConsequenceId[];
   readonly cures: readonly Pick<CureShown, "cure" | "norm" | "portion" | "by">[];
+  readonly removed: readonly RemovedNote[];
   readonly withheld: boolean;
 };
 /** Takes a determination, and answers every code by which opening an escalation of it, or declining to, would be
@@ -832,11 +836,12 @@ export type EscalationListed = {
  *  may see and whether it is the one in force; the replies that wait to be judged; what ending it wants, and of one
  *  ended as restored what showed it then, `null` for one ended with "no breach", where nothing was put right; the
  *  actions that seek evidence and rest on a determination of the line, which are never attached and meet no condition,
- *  one that the call may not see being left out with nothing to tell of it; whether anything is withheld; and how it
- *  read.
+ *  one that the call may not see being left out with nothing to tell of it; what went of when the act was and of what the
+ *  norms pursued rest on, as in `OpeningFacts`; whether anything is withheld; and how it read.
  *
  *  Once `response_evaluation` is entered again no evaluation is in force until a member evaluates (rule: the evaluation
  *  in force), and the page says that the new reply waits. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:q91sqq — The seven stages, and what the protocol shows at any stage
 // canon:vgb53y — A stage's timeline is the clock entries on its attached actions, each with its basis; a stage with none says so
 // canon:jd70fs — At stage 4 a member evaluates each response, with a reason, and evaluations are never edited
@@ -857,6 +862,7 @@ export type EscalationShown = EscalationListed & {
   readonly unjudged: readonly EntryId[];
   readonly exit: ExitShown | null;
   readonly context: readonly ActionId[];
+  readonly removed: readonly RemovedNote[];
   readonly withheld: boolean;
   readonly seen: EscalationSeen;
 };
