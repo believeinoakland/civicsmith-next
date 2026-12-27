@@ -866,7 +866,9 @@ export const askAboutAction: Op<
 > = askAboutActionImpl;
 
 /** Takes a proposal and holds it apart, labeled the machine's where the assistant sent it. Nothing about the action
- *  changes by it. Admitted to a member's session and to the assistant. */
+ *  changes by it. The assistant's is told, and decided on, only by a call that sees the project its run is over.
+ *  Admitted to a member's session and to the assistant. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:rdgm2h — The machine may find, compare, compute, propose and draft, labeled, and never files or sends
