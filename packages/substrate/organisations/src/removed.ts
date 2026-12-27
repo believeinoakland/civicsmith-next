@@ -5,7 +5,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { purgedBundle, wholeRestriction } from "@civicsmith/kernel-record";
 import { type ExpungeGround, sql, tombstones, tombstonesFor } from "@civicsmith/kernel-store";
 import type { Page } from "@civicsmith/substrate-entities";
-import { eventOf } from "@civicsmith/substrate-time";
+import { eventAttestedOnce, eventOf } from "@civicsmith/substrate-time";
 import type { ExpungedDespiteHold, Organisations, RemovedForGood, UnderHoldPosition } from "../contract.ts";
 import { seenByRemoved } from "./above.ts";
 import { seesProject } from "./acts.ts";
@@ -14,7 +14,7 @@ import { entityAt } from "./lines.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { pageLimit, text } from "./shapes.ts";
 import { OrgState } from "./state.ts";
-import { LINE, LINE_REMOVED, MEMBER_TIE } from "./tables.ts";
+import { EXPUNGED, LINE, LINE_REMOVED, MEMBER_TIE } from "./tables.ts";
 
 /** Whether the call sees a document that something removed was seen by, or, where the document is itself gone, would
  *  have by its limits as it went; one purged is seen by nobody. */
@@ -31,10 +31,16 @@ function mightSee(state: OrgState, ctx: CallContext, document: Id<string>): bool
 }
 
 /** Whether the call sees an event; one whose day is to be worked out again is seen still. */
-export function seesEvent(state: OrgState, ctx: CallContext, event: Id<string>): boolean {
+function seesEvent(state: OrgState, ctx: CallContext, event: Id<string>): boolean {
   const read = eventOf(state.time, ctx, event);
   return read.ok || read.code === "when_stale";
 }
+
+/** Whether the call sees an event, or saw it till what attested it went, where it sees the documents of any one
+ *  attestation of it still. */
+export const sawEvent = (state: OrgState, ctx: CallContext, event: Id<string>): boolean =>
+  seesEvent(state, ctx, event) ||
+  eventAttestedOnce(state.time, event).some((on) => on.length > 0 && on.every((one) => state.sees(ctx, one)));
 
 /** What a ground names: the court order, or the kind of demand. */
 const namedBy = (ground: ExpungeGround): string | null =>
@@ -61,7 +67,7 @@ export async function linesRemovedOfRun(
   for (const row of state.rows(sql`SELECT * FROM ${LINE_REMOVED} WHERE entity = ${entity.id}`)) {
     const { purged, documents, events } = seenByRemoved(state, row);
     if (purged || !documents.every((one) => mightSee(state, ctx, one))) continue;
-    if (!events.every((one) => seesEvent(state, ctx, one))) continue;
+    if (!events.every((one) => sawEvent(state, ctx, one))) continue;
     // The ground, the member and the instant stand on the tombstone alone, whose key holds the line's id.
     const left = must(tombstonesFor(state.store, LINE, { id: text(row.line) }, 0, 1), "a line's tombstone");
     for (const { ground, by, at } of left.tombstones)
@@ -85,8 +91,11 @@ export async function linesRemovedOfRun(
 /** The most one read of the feed answers, and how many tombstones it takes from storage at a time. */
 const FEED_MAX = 1000;
 
+/** The tables whose tombstones each stand for one act: a line, a declared tie, and what else was read of a file. */
+const ACTS: ReadonlySet<string> = new Set([LINE, MEMBER_TIE, EXPUNGED.gaveWay].map(({ name }) => name));
+
 /** This package's expungings that went on while a hold stood or could not be asked, each once, by the tombstone of the
- *  line or the tie itself. One on the confidential ground never goes on so: such a tombstone that holds no answer is
+ *  line or the tie itself, or of a file's mark. One on the confidential ground never goes on so: such a tombstone that holds no answer is
  *  from before a copy was put back, and says that no hold stood. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export function linesExpungedUnderHold(
@@ -102,12 +111,13 @@ export function linesExpungedUnderHold(
     const page = tombstones(state.store, from, FEED_MAX);
     if (page.tombstones.length === 0) break;
     for (const [at, { owner, table, ground, by, at: instant, hold }] of page.tombstones.entries()) {
-      if (owner !== PACKAGE_NAME || (table !== LINE.name && table !== MEMBER_TIE.name)) continue;
+      if (owner !== PACKAGE_NAME || !ACTS.has(table)) continue;
       if (hold.stands === false || ground.ground === "confidential") continue;
       // The store gives the position after a page, so a tombstone's own is that after a page ending with it.
       const position = tombstones(state.store, from, at + 1).next as UnderHoldPosition;
       const answered = hold.stands === null ? "unknown" : "in_place";
-      expunged.push({ position, ground: ground.ground, by, at: instant, hold: answered });
+      const over = hold.over.form === "bundle" ? { over: hold.over.bundle } : {};
+      expunged.push({ position, ...over, ground: ground.ground, by, at: instant, hold: answered });
       if (expunged.length === most) break;
     }
     from = page.next;

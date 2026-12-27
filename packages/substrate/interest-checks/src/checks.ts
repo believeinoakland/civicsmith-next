@@ -48,7 +48,9 @@ import { isObject, json, keysAre, memberReason, memberText, NAME_MAX, pageLimit,
 import { ChecksState, runIn } from "./state.ts";
 import { CHECK_COUNT, CHECK_GATE, CHECK_RESULT, CHECK_SWITCH, CHECK_VERSION, RUN } from "./tables.ts";
 import {
+  actSeen,
   earliest,
+  goneOf,
   holdsRole,
   type Leg,
   type LegRead,
@@ -57,6 +59,7 @@ import {
   linesSince,
   linesTold,
   othersIn,
+  type RestsOn,
   type Saying,
   type SectorFound,
   sayingsRead,
@@ -416,7 +419,7 @@ function countedFor(state: ChecksState, ctx: CallContext, check: string, version
     if (seen.has(text(row.person))) continue;
     const isSeen = json<readonly Counted[]>(row.facts).some(
       (fact) =>
-        fact.rests.every((sector) => sectorHolds(sector, (document) => state.sees(ctx, document))) &&
+        fact.rests.every((sector) => sectorHolds(sector, (act) => actSeen(state, ctx, act))) &&
         inputSeen(state, ctx, fact) &&
         (fact.says === undefined || saysTo(state, ctx, fact.says)),
     );
@@ -498,8 +501,16 @@ function* together(rows: Iterable<Row>, keyOf: (row: Row) => string): Generator<
 const heldIn = <T>(parts: readonly Row[], column: string): readonly T[] =>
   parts.flatMap((row) => json<readonly T[]>(row[column]));
 
-/** A result as a call is told it, with its key. */
-type Told = { readonly key: string; readonly noticed: CheckNoticed };
+/** One of the two records of a match as its row holds it, with whom it joins: the entity the fact is read for, and the
+ *  counterparty; nothing in a row that no run has written since these were held. */
+type End = Input & { readonly of?: readonly string[] };
+
+/** A result as a call is told it, with its key, and what it rests on, by which what went is asked once it is shown. */
+type Told = {
+  readonly key: string;
+  readonly noticed: Omit<CheckNoticed, "removed">;
+  readonly rests: RestsOn;
+};
 
 /** Judges, for one call, the rows of two records that a check's version matched: each result as the call is told it, one
  *  for each way that it sees, by the first lines that it sees of those by which the way holds; none where it may not see
@@ -544,7 +555,8 @@ function judging(state: ChecksState, ctx: CallContext): (rows: readonly [Row, ..
         joins: heldIn(parts, "joins"),
       };
       const since = waySince(state, ctx, way, now);
-      return since === null ? [] : [{ since, paths: way.paths, joins: way.joins }];
+      const joined = heldIn<End>([parts[0]], "ends").flatMap(({ of }) => of ?? []);
+      return since === null ? [] : [{ ...way, since, joined }];
     });
     const told = new Map<string, Told>();
     for (const { paths, joins } of seen) {
@@ -555,13 +567,22 @@ function judging(state: ChecksState, ctx: CallContext): (rows: readonly [Row, ..
       if (told.has(key)) continue;
       // Every way that the call sees and that holds by these lines says when a run raised the result, though it be told
       // of that way by lines before these.
-      const found = seen.flatMap((way) => {
-        const [by, joined] = [linesSince(way.paths, path), linesSince(way.joins, join)];
-        return by === null || joined === null ? [] : [latest([way.since, by, joined])];
+      const holding = seen.flatMap((way) => {
+        const [by, met] = [linesSince(way.paths, path), linesSince(way.joins, join)];
+        return by === null || met === null ? [] : [{ way, found: latest([way.since, by, met]) }];
       });
+      const cited = [first, second].filter(({ owner }) => owner === "event").map(({ id }) => id);
       told.set(key, {
         key,
-        noticed: { check, version, derivation, ...versionTold(check, version), found: earliest(found) },
+        noticed: {
+          ...{ check, version, derivation, ...versionTold(check, version) },
+          found: earliest(holding.map(({ found }) => found)),
+        },
+        rests: {
+          joined: holding.flatMap(({ way }) => way.joined),
+          sectors: holding.flatMap(({ way }) => way.rests.map(({ entity }) => entity)),
+          events: [...cited, ...holding.flatMap(({ way }) => way.says.map(({ saying }) => saying.event))],
+        },
       });
     }
     return [...told.values()];
@@ -622,11 +643,12 @@ export async function checkResultsRun(
   if (from === null) return refuse("position_malformed");
   if (!readsFor(ctx, project)) return accept({ items: [], next: null });
   const items: CheckNoticed[] = [];
+  const gone = goneOf(state, ctx);
   let last = "";
-  for (const { key, noticed } of toldFor(state, ctx, project, [from.check, from.first, 0, "", "", 0], null)) {
+  for (const { key, noticed, rests } of toldFor(state, ctx, project, [from.check, from.first, 0, "", "", 0], null)) {
     if (after !== null && key <= after) continue;
     if (items.length === limit) return accept({ items, next: last });
-    items.push(noticed);
+    items.push({ ...noticed, removed: gone(rests) });
     last = key;
   }
   return accept({ items, next: null });
@@ -658,8 +680,9 @@ export function checkNoticedBy(
   const from = after === null ? 0 : all.findIndex(({ key }) => key === after) + 1;
   if (after !== null && from === 0) return refuse("position_malformed");
   const page = all.slice(from, from + limit);
+  const gone = goneOf(state, ctx);
   return accept({
-    items: page.map(({ noticed }) => noticed),
+    items: page.map(({ noticed, rests }) => ({ ...noticed, removed: gone(rests) })),
     next: from + limit < all.length ? (page.at(-1)?.key ?? null) : null,
   });
 }
@@ -976,10 +999,10 @@ function everyPerson(state: ChecksState, ctx: CallContext): readonly string[] {
 const unitKey = (check: InterestCheck, person: string): string =>
   `${check.id}|${String(check.version).padStart(9, "0")}|${person}`;
 
-/** A match found: its two records, the sectors read for them, what their events say, and the lines by which it holds,
- *  those that lead to the second's holder and those that join the two counterparties. */
+/** A match found: its two records with whom each joins, the sectors read for them, what their events say, and
+ *  the lines by which it holds, those that lead to the second's holder and those that join the two counterparties. */
 type Match = {
-  readonly ends: readonly [Input, Input];
+  readonly ends: readonly [End, End];
   readonly rests: readonly SectorFound[];
   readonly says: readonly Saying[];
   readonly paths: readonly Leg[];
@@ -1060,8 +1083,8 @@ function* steps(
             }
             const match: Match = {
               ends: [
-                { owner: first.owner, id: first.id },
-                { owner: second.owner, id: second.id },
+                { owner: first.owner, id: first.id, of: [person, a] },
+                { owner: second.owner, id: second.id, of: [other, b] },
               ],
               rests: [...rests.values()],
               says: [...sayings(first, a, first.end, isOrdered), ...sayings(second, b, second.start, isOrdered)],
@@ -1138,7 +1161,7 @@ function holdFound(
       const [both, rest, said] = part === 0 ? [ends, read.rests, read.says] : [[], [], []];
       runIn(
         tx,
-        sql`INSERT INTO ${CHECK_RESULT} (check_id, first_id, version, second_id, way, part, ends, rests, says, paths, joins, made_at, pass) VALUES (${check.id}, ${first.id}, ${check.version}, ${second.id}, ${way}, ${part}, ${JSON.stringify(both)}, ${JSON.stringify(rest)}, ${JSON.stringify(said)}, ${linesOfPart(read.paths)}, ${linesOfPart(read.joins)}, ${at}, ${pass}) ON CONFLICT (check_id, first_id, version, second_id, way, part) DO UPDATE SET rests = excluded.rests, says = excluded.says, paths = excluded.paths, joins = excluded.joins, pass = excluded.pass`,
+        sql`INSERT INTO ${CHECK_RESULT} (check_id, first_id, version, second_id, way, part, ends, rests, says, paths, joins, made_at, pass) VALUES (${check.id}, ${first.id}, ${check.version}, ${second.id}, ${way}, ${part}, ${JSON.stringify(both)}, ${JSON.stringify(rest)}, ${JSON.stringify(said)}, ${linesOfPart(read.paths)}, ${linesOfPart(read.joins)}, ${at}, ${pass}) ON CONFLICT (check_id, first_id, version, second_id, way, part) DO UPDATE SET ends = excluded.ends, rests = excluded.rests, says = excluded.says, paths = excluded.paths, joins = excluded.joins, pass = excluded.pass`,
       );
     }
     // Rows past the last would be read with those just written until the pass ended.

@@ -18,6 +18,7 @@ import {
   type Heading,
   type Id,
   type IdKind,
+  type Instant,
   type JsonValue,
   type ObjectTypeName,
   type Outcome,
@@ -41,15 +42,23 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
-import { type ExpungedDocument, type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
+import {
+  type ExpungedDocument,
+  type PassageReader,
+  registerPassageReader,
+  registerWentReader,
+} from "@civicsmith/kernel-passages";
 import {
   type BundleType,
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
   deleteBundle,
   expungeHistory,
   heldAndVisible,
+  originalsOf,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
@@ -57,6 +66,7 @@ import {
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -284,6 +294,14 @@ export type World = {
       "passage" | "standing" | "dated" | "membersOnly"
     >
   >;
+  /** The documents, or `whole`, that a litigation hold stands over. */
+  readonly holds: Set<string>;
+  /** Puts a copy in the place of a document's file, as follows the expunging of another document, and tells it. */
+  readonly givesWay: (document: string, follows: string) => Promise<void>;
+  /** The ground of each document expunged, and, by the instant a file gave way, of the one it followed. */
+  readonly grounds: Map<string, ExpungeGround["ground"]>;
+  /** What happens once while an act waits for a passage to be judged. */
+  readonly meanwhile: { then: (() => Promise<void>) | null };
   /** Why a captured document is held out of use, by its id; any other is released. */
   readonly heldFor: Map<string, string>;
   /** Whether a document's passages lie inside it, by its id; any other's do. */
@@ -322,10 +340,16 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const randomness = { fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) };
   const storeName = value(parseStoreName("harbor-team"));
   const store = value(openStore(state.storage, storeName, clock, randomness));
-  value(registerHoldCheck(store, async () => false));
+  const holds = new Set<string>();
+  value(registerHoldCheck(store, async (over) => holds.has(over.form === "bundle" ? over.bundle : over.form)));
   const stores = value(bindEveryScope(store, RECORD_PACKAGE));
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => "harbor-team" as never));
+  // What went from a letter as confidential was of a document that Bo could not see.
+  const grounds: World["grounds"] = new Map();
+  value(
+    registerWentReader(record, (ctx, _letter, until) => ctx.caller !== "bo" || grounds.get(until) !== "confidential"),
+  );
   value(
     registerProjectReader(record, (project) =>
       project === PROJECT_A || project === PROJECT_B ? { owners: [actor("ada")] } : null,
@@ -333,6 +357,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   );
   const heldFor = new Map<string, string>();
   const inside = new Map<string, boolean | null>();
+  const meanwhile: World["meanwhile"] = { then: null };
   value(
     registerUseReader(record, (document) => {
       const code = heldFor.get(document);
@@ -341,9 +366,12 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   );
   if (options.passageReader !== false)
     value(
-      registerPassageReader(record, ({ document }) =>
-        boundsOf(inside.has(document) ? (inside.get(document) as boolean | null) : true),
-      ),
+      registerPassageReader(record, async ({ document }) => {
+        const { then } = meanwhile;
+        meanwhile.then = null;
+        await then?.();
+        return boundsOf(inside.has(document) ? (inside.get(document) as boolean | null) : true);
+      }),
     );
   const ops = createOps<"credential_unknown", never>(clock);
   value(
@@ -367,6 +395,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const dimensions = createDimensions();
   const docsStore = value(bindPackage(store, DOCS));
   const docsHold = value(bindRecordPackage(record, stores.corpus, DOCS, [DOC_TYPE]));
+  const replacing = value(declareMechanicalOperation(docsHold, "replace_file", ["last_updated"]));
   const inquiriesStore = value(bindPackage(store, INQUIRIES));
   const tables = value(bindPackage(store, TABLES));
   const inquiriesHold = value(bindRecordPackage(record, stores.corpus, INQUIRIES, [INQ_TYPE]));
@@ -510,6 +539,24 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     bindings,
     heldFor,
     inside,
+    holds,
+    meanwhile,
+    grounds,
+    givesWay: (document, follows) => {
+      const bundle = document as Id<string>;
+      const by = { producedBy: { component: DOCS.name, version: "1.0.0" }, actor: ctx.admin.caller };
+      return askHold(docsStore, { form: "bundle", bundle }, (hold) => {
+        const file = { held: "large", path: "capture.bin", sha256: sha256(crypto.randomUUID()), bytes: 900 } as const;
+        const asked = { bundle, follows: follows as Id<string>, file, operation: replacing, hold };
+        value(
+          transact(docsStore, by, (tx) => {
+            value(replaceOriginal(docsHold, tx, ctx.admin, asked));
+            return cascade(docsHold, tx, ctx.admin, { cause: "source_status", source: bundle });
+          }),
+        );
+        grounds.set(originalsOf(docsHold, bundle).gone.at(-1)?.at ?? "", grounds.get(follows) ?? "confidential");
+      });
+    },
     reprofile: (edit, beside) => {
       current = jurisdiction(edit(HARBOR), ...(beside === undefined ? [] : [beside(HARBOR)]));
     },
@@ -641,15 +688,30 @@ export async function expungeDocument(w: World, document: string, ground: Expung
       }),
     ),
   );
+  w.grounds.set(document, ground.ground);
 }
 
 /** Lets go of the facts written through a binding of a table, as the package that holds the table does once its document
- *  is marked, and once it is removed. */
-export async function forgetTable(w: World, table: string, binding: string, document: string): Promise<void> {
+ *  is marked, and once it is removed; or, with a file, once the one that
+ *  the document had until then gave way on that ground. */
+export async function forgetTable(
+  w: World,
+  table: string,
+  binding: string,
+  document: string,
+  file?: { readonly until: Instant; readonly ground: ExpungeGround },
+): Promise<void> {
   const by = { producedBy: { component: TABLES.name, version: "1.0.0" }, actor: w.ctx.scheduler.caller };
   const of = { table: table as TableKey, binding: binding as BindingKey };
   await askHold(w.tables, { form: "bundle", bundle: document as Id<string> }, (hold) => {
-    const gone = { document: document as Id<string>, ground: { ground: "confidential" }, by: w.ctx.admin.caller, hold };
+    const went = file === undefined ? { went: "document" } : { went: "file", until: file.until };
+    const gone = {
+      ...went,
+      document: document as Id<string>,
+      ground: file?.ground ?? { ground: "confidential" },
+      by: w.ctx.admin.caller,
+      hold,
+    };
     for (const expunged of [null, gone as ExpungedDocument])
       value(
         transact(w.tables, by, (tx) => {

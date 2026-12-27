@@ -99,7 +99,7 @@ export const Cases = casesObject({
       refusedWith(await act(w, declareProgression, declare("meetings", MEETING, basis, 1)), "version_not_current");
       assert.deepEqual(value(await act(w, readProgression, { key: "meetings", version: 1 })), first.definition);
       assert.deepEqual(value(await act(w, readProgression, { key: "meetings", version: null })), second.definition);
-      assert.deepEqual(value(progressionOf(w.calendar, "meetings")), second.definition);
+      assert.deepEqual({ ...value(progressionOf(w.calendar, "meetings")), removed: [] }, second.definition);
       refusedWith(await act(w, readProgression, { key: "meetings", version: 3 }), "progression_unknown");
       refusedWith(await act(w, readProgression, { key: "audits", version: null }), "progression_unknown");
       refusedWith(progressionOf(w.calendar, "audits"), "progression_unknown");
@@ -926,7 +926,7 @@ export const Cases = casesObject({
     let inForce: "in" | "out" = "out";
     const w = await world(s, {
       before: (calendar) =>
-        value(registerInForceResolver(calendar, () => ({ ok: true, value: { inForce, version: null } }))),
+        value(registerInForceResolver(calendar, () => ({ ok: true, value: { inForce, version: null, removed: [] } }))),
     });
     const council = await entity(w, "body", "Harbor Council");
     await wrote(

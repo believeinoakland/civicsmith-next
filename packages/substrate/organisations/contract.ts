@@ -70,6 +70,7 @@ import type {
   HoldUnknown,
   MeaningScope,
   OwnerReadings,
+  OwnerRebuild,
   PackageDeclaration,
   PackageStore,
   Randomness,
@@ -93,6 +94,7 @@ import type {
   JurisdictionReader,
   Page,
   PositionMalformed,
+  Removed,
 } from "@civicsmith/substrate-entities";
 import type { LineReader, Money, MoneyFactId, PassageAsked, PositionReader } from "@civicsmith/substrate-money";
 import type { Time } from "@civicsmith/substrate-time";
@@ -103,6 +105,7 @@ import {
   linesConcerning as linesConcerningImpl,
   linesMark as linesMarkImpl,
   peopleWithLines as peopleWithLinesImpl,
+  sectorRemovedFor as sectorRemovedForImpl,
   sectorsFor as sectorsForImpl,
 } from "./src/above.ts";
 import {
@@ -133,6 +136,7 @@ import {
   proposeToOrganisations as proposeToOrganisationsImpl,
   readLine as readLineImpl,
   recordLine as recordLineImpl,
+  sectorRemoved as sectorRemovedImpl,
   sectorsOf as sectorsOfImpl,
   seedOffices as seedOfficesImpl,
   setAsideOrganisationsProposal as setAsideOrganisationsProposalImpl,
@@ -169,6 +173,7 @@ import {
 import { registerTieItems as registerTieItemsImpl, TIE_ITEMS as TIE_ITEMSImpl } from "./src/items.ts";
 import { linesListed as linesListedImpl } from "./src/listed.ts";
 import { ORGANISATIONS_READINGS as ORGANISATIONS_READINGSImpl } from "./src/readings.ts";
+import { organisationsRebuild as organisationsRebuildImpl } from "./src/rebuild.ts";
 import { linesExpungedUnderHold as linesExpungedUnderHoldImpl } from "./src/removed.ts";
 import { linesOutside as linesOutsideImpl, linesResting as linesRestingImpl } from "./src/resting.ts";
 import { startOrganisations as startOrganisationsImpl } from "./src/start.ts";
@@ -231,8 +236,12 @@ export type RegistrationRefused = "registration_refused";
  *  consumer `tie-matches` (it matches each member's standing declared ties against every project's concerns, read
  *  through the project reader and money's `factOf`, fetching nothing, and holds each match, idempotently, in its own
  *  table, in a pass that works within its budget at a firing and resumes where it stopped) and `organisations-expunged`
- *  (once a document is expunged, its lines go as by `expunge`, and what else cites it loses the passage); and its work
- *  kinds with `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at startup. */
+ *  (once a document is expunged, its lines go as by `expunge`, and what else cites it loses the passage; and so does,
+ *  where a document stays while its file gives way to a copy (`replaceOriginal` of `kernel/record`), what was read of
+ *  it up to then, a line without a word of it). From the moment the document is expunged, or its file gives way, no
+ *  read here answers or counts any of that, though a hold may keep it; what is read in the copy is held anew.
+ *  It registers its work kinds with `kernel/work`, provides every op below, and returns the handle, or refuses. Called
+ *  at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:ttfbje — A member's ties are seen by that member and by administrators
 // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
@@ -546,7 +555,7 @@ export type Attribution = "team" | "project" | "cover" | "name";
  *  never combined; for a member's declared tie, the attribution its disclosure takes; who recorded it and when,
  *  marked machine-written where a rule wrote it; and its withdrawal, or `null`: its reason in the words of whoever
  *  withdrew it, or `null` where the source's own later row corrected the line, when `replacedBy` is the line that
- *  took its place, if the call may see that. It holds no amount. */
+ *  took its place, if the call may see that. */
 // canon:8b4704 — Line
 // canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
 // canon:xw2sj3 — Two-part grade
@@ -860,7 +869,7 @@ export const setSector: Op<
 
 /** Takes an organisation, and answers its sector acts as the call's sight allows (an act from a passage only where the
  *  call may see its document), latest first, every earlier one kept; the first governs for the call, and none is
- *  answered where none is set. */
+ *  answered where none is set. `sectorRemoved` tells whether a later one went. */
 // canon:kk7x03 — Every organization carries a sector from a closed list
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const sectorsOf: Op<
@@ -869,6 +878,11 @@ export const sectorsOf: Op<
   ArgumentsMalformed | EntityRefused,
   "look"
 > = sectorsOfImpl;
+
+/** Takes an organisation, and answers what the call is told went from its sector (`Removed`), until somebody sets it
+ *  after: an earlier act governs meanwhile, or none. */
+export const sectorRemoved: Op<{ readonly entity: string }, Removed, ArgumentsMalformed | EntityRefused, "look"> =
+  sectorRemovedImpl;
 
 /** An office seeded from a profile, as organisations' own table holds it (the entity registry holds no mark of its
  *  own; the head's rule "an office"): the office entity, the system rule that asserts it (the profile and its entry,
@@ -957,8 +971,10 @@ export const readLine: Op<{ readonly line: string }, Line, ArgumentsMalformed | 
 
 /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines
  *  are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a
- *  member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Lines are
- *  not walked here: a chain is a preset of the one exploration. */
+ *  member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Here, as
+ *  in each read below, `removed` is of every line at the entity asked and of the events that bound them, and on a page
+ *  the first alone gives it. */
+// canon:tnxf4b — The removal of cited material is never silent
 // canon:g7n2jv — Lines are not walked by this dimension; every chain is a preset of the one exploration
 export const linesOf: Op<
   {
@@ -969,26 +985,26 @@ export const linesOf: Op<
     readonly after: string | null;
     readonly limit: number;
   },
-  Page<Line>,
+  Page<Line> & Removed,
   ArgumentsMalformed | EntityRefused | VocabularyUnknown | PositionMalformed,
   "look"
 > = linesOfImpl;
 
-/** A read cut at the fan-out bound says so, never hiding what it left out. */
+/** A read cut at the bound says so. */
 // canon:vdchws — Where the documents shown as concerning an office are capped, the truncation is stated
 export type Truncated = { readonly truncated: boolean };
 
 /** The structure around an entity as of a date: the lines of the structure kinds asked that hold then, and those whose
  *  validity neither includes nor excludes the date, each with why. */
-export type Structure = Truncated & {
-  readonly entity: EntityId;
-  readonly at: AsJson<DateTime>;
-  readonly held: readonly Line[];
-  readonly undetermined: readonly { readonly line: Line; readonly why: string }[];
-};
+export type Structure = Truncated &
+  Removed & {
+    readonly entity: EntityId;
+    readonly at: AsJson<DateTime>;
+    readonly held: readonly Line[];
+    readonly undetermined: readonly { readonly line: Line; readonly why: string }[];
+  };
 
-/** Takes an entity, a date and the structure kinds (or `null` for all), and answers its structure as of the date,
- *  never a member's declared tie (`LineEnd`). */
+/** Takes an entity, a date and the structure kinds (or `null` for all), and answers its structure as of the date. */
 // canon:2ks885 — The organizations ladder
 export const structureAt: Op<
   { readonly entity: string; readonly at: unknown; readonly kinds: readonly string[] | null },
@@ -999,20 +1015,21 @@ export const structureAt: Op<
 
 /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming
  *  the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither
- *  includes nor excludes the date (`line_undetermined`), or the read was cut. */
+ *  includes nor excludes the date (`line_undetermined`), or the read was cut. `removed` is of the office's `holds` lines,
+ *  whatever their dates, until one that covers the date is recorded after. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:s2den0 — Who held an office on a date is undetermined when no line covers the date or two overlap
 // canon:1vfg70 — Only a "holds" line to an office counts when asking who held it
 export type HolderAt =
-  | { readonly holder: EntityId; readonly line: Line }
-  | {
+  | ({ readonly holder: EntityId; readonly line: Line } & Removed)
+  | ({
       readonly holder: null;
       readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated";
       readonly lines: readonly LineId[];
-    };
+    } & Removed);
 
 /** Takes an office (an entity of kind `office`) and a date, and answers who held it then, read over its `holds` lines
- *  alone, never a member's declared tie (`LineEnd`); an organisation-level line is never read as a holder. */
+ *  alone, never a member's declared tie (`LineEnd`). */
 // canon:0nexhf — From a name to a holder
 // canon:s2den0 — Who held an office on a date is undetermined when no line covers the date or two overlap
 // canon:qkn2ce — Holder
@@ -1024,8 +1041,7 @@ export const holderAt: Op<
 > = holderAtImpl;
 
 /** Takes the handle, the call's context, an office and a date, and answers who held it then, as `holderAt` does. Read
- *  by the packages above that need an office's holder (`substrate/obligations`), never to fill in an event's
- *  participant. */
+ *  by the packages above that need an office's holder (`substrate/obligations`). */
 // canon:1b822g — An event's participants are those a document states, never filled in from the office's holder
 export const holderOf: (
   organisations: Organisations,
@@ -1037,10 +1053,11 @@ export const holderOf: (
 /** A proceeding's parties as read on a date: each party with its role and line, those undetermined on the date with
  *  why, and whether the read was cut. */
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
-export type ProceedingParties = Truncated & {
-  readonly parties: readonly { readonly party: EntityId; readonly role: string | null; readonly line: Line }[];
-  readonly undetermined: readonly { readonly party: EntityId; readonly line: Line; readonly why: string }[];
-};
+export type ProceedingParties = Truncated &
+  Removed & {
+    readonly parties: readonly { readonly party: EntityId; readonly role: string | null; readonly line: Line }[];
+    readonly undetermined: readonly { readonly party: EntityId; readonly line: Line; readonly why: string }[];
+  };
 
 /** Takes a proceeding (an entity of kind `proceeding`) and a date (or `null` for every party ever held), and answers
  *  its parties, each with its role and line, and those undetermined on the date. */
@@ -1064,14 +1081,15 @@ export const partiesFor: (
 /** Takes a proceeding, and answers its links to other proceedings, each with its kind, direction and line. */
 export const proceedingLinks: Op<
   { readonly proceeding: string },
-  Truncated & {
-    readonly links: readonly {
-      readonly kind: LineKind;
-      readonly direction: "out" | "in";
-      readonly other: EntityId;
-      readonly line: Line;
-    }[];
-  },
+  Truncated &
+    Removed & {
+      readonly links: readonly {
+        readonly kind: LineKind;
+        readonly direction: "out" | "in";
+        readonly other: EntityId;
+        readonly line: Line;
+      }[];
+    },
   ArgumentsMalformed | EntityRefused,
   "look"
 > = proceedingLinksImpl;
@@ -1083,7 +1101,7 @@ export const proceedingLinks: Op<
 // canon:f85s4t — Every fact about a person lives with its one owner
 export const careerOf: Op<
   { readonly person: string; readonly after: string | null; readonly limit: number },
-  Page<Line>,
+  Page<Line> & Removed,
   ArgumentsMalformed | EntityRefused | PositionMalformed,
   "look"
 > = careerOfImpl;
@@ -1093,15 +1111,16 @@ export const careerOf: Op<
  *  level, or that the payroll is held as a table and not read for overlaps. */
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 // canon:4633p7 — A roster, chart or directory is read as content, for who is in an organization and in which post
-export type Staffing = Truncated & {
-  readonly organisation: EntityId;
-  readonly at: AsJson<DateTime>;
-  readonly units: readonly EntityId[];
-  readonly staff: readonly Line[];
-  readonly undetermined: readonly { readonly line: Line; readonly why: string }[];
-  readonly rosters: readonly ({ readonly source: string } & (RosterAnswer | { readonly refused: ForeignCode }))[];
-  readonly rostersRead: boolean;
-};
+export type Staffing = Truncated &
+  Removed & {
+    readonly organisation: EntityId;
+    readonly at: AsJson<DateTime>;
+    readonly units: readonly EntityId[];
+    readonly staff: readonly Line[];
+    readonly undetermined: readonly { readonly line: Line; readonly why: string }[];
+    readonly rosters: readonly ({ readonly source: string } & (RosterAnswer | { readonly refused: ForeignCode }))[];
+    readonly rostersRead: boolean;
+  };
 
 /** Takes an organisation (an entity of kind institution, body or movement) and a date, and answers its staffing then:
  *  its parts and their `holds` lines read up to the fan-out bound in all, saying so where cut. */
@@ -1116,7 +1135,7 @@ export const staffingAt: Op<
 // ---- what the packages above read here ----
 
 /** An entity's lines as one read answers them, in the order recorded, and whether the call may see more of them. */
-export type LinesConcerning = { readonly lines: readonly Line[]; readonly more: boolean };
+export type LinesConcerning = { readonly lines: readonly Line[]; readonly more: boolean } & Removed;
 
 /** Takes the handle, the call's context, an entity, line kinds, the direction (from it, to it, or both), the id of the
  *  line to read after (or `null` for the start; one that the call may not see is refused as one never made) and a limit
@@ -1143,13 +1162,19 @@ export const peopleWithLines: (
   limit: number,
 ) => Outcome<Page<EntityId>, ArgumentsMalformed | PositionMalformed> = peopleWithLinesImpl;
 
-/** Takes the handle, the call's context and an organisation, and answers its sector acts as `sectorsOf` answers them to
- *  the call, latest first, each with the passage it rests on: the first governs for the call; none where the call may
- *  see none. */
+/** Takes the handle, the call's context and an organisation, and answers its sector acts as `sectorsOf` does. `sectorRemovedFor`
+ *  tells whether a later one went. */
 // canon:kk7x03 — Every organization carries a sector from a closed list
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const sectorsFor: (organisations: Organisations, ctx: CallContext, entity: Id<string>) => readonly SectorHeld[] =
   sectorsForImpl;
+
+/** What `sectorRemoved` tells, read without waiting. */
+export const sectorRemovedFor: (
+  organisations: Organisations,
+  ctx: CallContext,
+  entity: Id<string>,
+) => Removed["removed"] = sectorRemovedForImpl;
 
 /** Takes the handle, and answers a mark of the lines and sectors held, opaque: another once a line was recorded,
  *  corrected, withdrawn or expunged, or a sector set, and the same while none was. No declared tie ever moves it. By
@@ -1158,8 +1183,8 @@ export const sectorsFor: (organisations: Organisations, ctx: CallContext, entity
 export const linesMark: (organisations: Organisations) => string = linesMarkImpl;
 
 /** Takes the handle and a body, and answers at once a mark of the lines that put it under another (`part_of`,
- *  `acts_for`), opaque: another once one was recorded from it, or one of them was corrected, withdrawn or expunged, and
- *  the same while none was. It is never again one it was before, so one recorded and withdrawn between two looks is
+ *  `acts_for`), opaque: another once one was recorded from it, or one of them was corrected, withdrawn or expunged, or
+ *  went with a file that gave way, and the same while none was. It is never again one it was before, so one recorded and withdrawn between two looks is
  *  told too. What is kept of a line expunged doesn't say its kind, so expunging any line that led from the body moves
  *  it. For an id that no line names it is a mark like any other. In a team's copy put back it is the same, but where the
  *  copy left out what is kept of the lines expunged. By it a package above that rests on what a body is part of or acts
@@ -1172,7 +1197,8 @@ export const linesAboveMark: (organisations: Organisations, body: Id<string>) =>
 
 /** What a line is seen by, all of it needed to see the line: the document its passage lies in and the events that
  *  bound it, none for a line that names neither; whether the line is still held, or was expunged; and, of one expunged,
- *  whether the document it was seen by was purged since, or took it along, so that nobody might see it. That of a line
+ *  whether the document it was seen by was purged since, or took it along, as it does from the moment it is expunged or
+ *  its file gives way, so that nobody might see it. That of a line
  *  held is judged by the document, which it names still. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 export type LineSeenBy = {
@@ -1183,7 +1209,8 @@ export type LineSeenBy = {
 };
 
 /** Takes the handle and a line's id, and answers what the line is seen by, a withdrawn one too, and one since
- *  expunged by what was kept of it; `null` for no line, and for a member's declared tie. Read by `substrate/people`,
+ *  expunged by what was kept of it; `null` for no line, for a member's declared tie, and for a line that went with a file
+ *  that gave way, of which nothing is kept, so that nobody sees what rests on it. Read by `substrate/people`,
  *  whose identity claims name lines, so that a line's expunging opens no claim it hid. Internal: it applies no sight,
  *  and is told to nobody. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -1480,8 +1507,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  Expunging one expunges its disclosures and what the machine noticed of it. A line belongs to no one bundle, so the
  *  hold asked is any in place: while one is, or it cannot be told, the confidential ground is refused, and the other
  *  three proceed with that recorded on the tombstone, which `linesExpungedUnderHold` tells the package that keeps the
- *  holds, for those owed word of it: this act tells no one. A correction is a withdrawal, not this. Rung: terminal,
- *  and never undone. */
+ *  holds, for those owed word of it: this act tells no one. A correction is a withdrawal, not this. Rung: terminal. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -1507,8 +1533,9 @@ export type RemovedForGood = {
 /** Takes an entity, a position and a limit (at most 500), and answers a page of the lines leading from it that were
  *  expunged, latest first, each to a call that might see the line if it still stood: one that sees each document and
  *  event it was seen by, a document since removed as it was limited when it went, and one purged seen by nobody. The
- *  entity a line led to is told nothing: told of at both, one removal would say that the two were joined. Of a
- *  member's declared tie nothing is told, to anyone, and what is withheld is neither counted nor hinted at by a
+ *  entity a line led to is told nothing: told of at both, one removal would say that the two were joined. Nobody is
+ *  told of a member's declared tie, of a line that went with a file that gave way, or of one whose document a
+ *  copy put back brought expunged, its limits unknown; and what is withheld is neither counted nor hinted at by a
  *  position. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -1524,10 +1551,12 @@ export const linesRemovedOf: Op<
 export type UnderHoldPosition = Branded<number, "UnderHoldPosition">;
 
 /** An expunging that went on while a litigation hold stood, or could not be asked: on what ground, by whom and when,
- *  and never of what. */
+ *  and never of what; with the document whose hold was asked (`over`) where that was not any in the team, as for what was
+ *  read of a file that gave way. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export type ExpungedDespiteHold = {
   readonly position: UnderHoldPosition;
+  readonly over?: Id<string>;
   readonly ground: ExpungeGround["ground"];
   readonly by: Actor;
   readonly at: Instant;
@@ -1537,7 +1566,7 @@ export type ExpungedDespiteHold = {
 /** Takes the handle, a position to read after (`null` for the start) and a limit (1 to 1,000), and returns those of
  *  this package's expungings, in order, each act once, for the package that keeps the holds, which alone can tell the
  *  hold's placer and the administrators. A member's declared tie is among them, as any line, and nothing says that it
- *  was one. `next` is the position to read after, the one given where none is returned. A copy put back
+ *  was one; and so is, once, what was read of a file that gave way. `next` is the position to read after, the one given where none is returned. A copy put back
  *  holds no answer of the hold's, so in it each of those made before reads `unknown`. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const linesExpungedUnderHold: (
@@ -1576,6 +1605,10 @@ export const EXPORT_CLASSES: Readonly<
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 export const ORGANISATIONS_READINGS: OwnerReadings = ORGANISATIONS_READINGSImpl;
+
+/** What is done once a team's copy is put back: it finds which lines `linesRemovedOf` tells nobody of. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const organisationsRebuild: (organisations: Organisations) => OwnerRebuild = organisationsRebuildImpl;
 
 /** Takes the handle and a function that gives the scheduler's own context, and returns the reader by which is told
  *  what here rests on documents that are about to be limited to some projects, by no edge of the record. A line is

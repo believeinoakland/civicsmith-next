@@ -8,7 +8,7 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   interest_checks: { purpose: "Read the checks that look for conflicts of interest.", args: record("Nothing.", {}) },
   check_results: {
     purpose:
-      "List what the interest checks switched on for a project noticed. Each is a prompt to look, not a finding.",
+      "List what the interest checks switched on for a project noticed. Each is a prompt to look, not a finding. `removed` names a letter from which something it rests on was removed, and the day: say so.",
     args: record("The project.", {
       project: text("The project's id."),
       after: orNull(text("The position the page before answered as `next`, or null for the first page.")),

@@ -439,6 +439,10 @@ export const REFUSALS = {
     "Your team already holds this same material open to everyone, so limiting it would protect nothing.",
     "Talk to the member who brought in the open copy.",
   ],
+  letter_as_sent: [
+    "This is a letter your team sent, as it was before a passage was removed from the team's copy, so the file isn't kept again.",
+    "Open the team's copy of the letter instead.",
+  ],
   limited_already: ["This document is already limited to certain projects.", "Open it to see which."],
   not_a_page: ["This document is not a web page.", "Use what this kind of document offers instead."],
   not_an_archive: [
@@ -637,6 +641,10 @@ export const REFUSALS = {
   not_archivable: [
     "No archive can be asked to save this: it was not fetched openly from its source.",
     "Only a page anybody can open without signing in can be saved by an archive.",
+  ],
+  teams_own_copy: [
+    "This is your team's own copy of a letter it sent, from which a passage was removed: no timestamp is asked for it.",
+    "The timestamps of the letter as it was sent are kept with it.",
   ],
   not_remembered: ["No sign-in of yours is kept for this place.", "Sign in there first."],
   not_the_founder: ["Only the member who set up your team's Civicsmith can do this.", "Ask the founder."],

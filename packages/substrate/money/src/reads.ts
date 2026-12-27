@@ -4,7 +4,7 @@ import { extentCovers, readExtent } from "@civicsmith/found-passages";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import { type CitedPassage, type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
+import { type CitedPassage, type EntityId, entityOf, type Page, type Removed } from "@civicsmith/substrate-entities";
 import type {
   AccountingPeriod,
   FactLabel,
@@ -23,6 +23,7 @@ import {
   parseFactArgs,
   parseFactLabelsOf,
   parseFactsFromPassage,
+  parseFactsRemoved,
   parseMoneyOf,
 } from "./declare.ts";
 import { factSeen, factView, figureOf, isUnquoted, seenRow, withdrawnOf } from "./facts.ts";
@@ -31,6 +32,7 @@ import { refused } from "./judge.ts";
 import { digitsOf, unwritten } from "./kept.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isUndetermined, readPeriod, rowNow, rowUndetermined, spanOf } from "./period.ts";
+import { besideRemoved, factsRemoved, letterFactsRemoved } from "./removed.ts";
 import { idText, json, LIST_MAX, pageLimit, passage, text, textOrNull } from "./shapes.ts";
 import { standingOf, standingsSaid } from "./standing.ts";
 import type { MoneyState } from "./state.ts";
@@ -136,9 +138,10 @@ export async function readFactRun(
   if (!args.ok) return args;
   const row = seenRow(state, ctx, args.value.fact);
   if (row === null) return refuse("fact_unknown");
+  const stands = state.standing();
   const adjustments = state
     .rows(sql`SELECT * FROM ${FACT} WHERE adjusts = ${text(row.id)} ORDER BY made_at, id`)
-    .filter((one) => factSeen(state, ctx, one))
+    .filter((one) => factSeen(state, ctx, one, stands))
     .map((one) => factView(state, ctx, rowNow(state, ctx, one)));
   const id = text(row.id);
   return accept({
@@ -147,6 +150,7 @@ export async function readFactRun(
     states: new Figures(state, ctx, [id]).held(id),
     mayBeOne: mayBeOneOfAll(state, ctx, row),
     standings: standingsSaid(state, ctx, id),
+    removed: besideRemoved(state, ctx, row),
   });
 }
 
@@ -165,7 +169,7 @@ export async function moneyOfRun(
   ctx: CallContext,
   given: unknown,
 ): Answer<
-  Page<FactListed>,
+  Page<FactListed> & Removed,
   "arguments_malformed" | "entity_unknown" | "period_malformed" | "vocabulary_unknown" | "position_malformed"
 > {
   const args = parseMoneyOf(given);
@@ -185,13 +189,15 @@ export async function moneyOfRun(
     return refuse("vocabulary_unknown", tells(field("kind")));
   if (phases !== null && !phases.every((phase) => oneOf(PHASES, phase)))
     return refuse("vocabulary_unknown", tells(field("phase")));
-  const rows = factsNaming(state, entity.value.id)
+  const stands = state.standing();
+  const naming = factsNaming(state, entity.value.id);
+  const rows = naming
     .map((row) => rowNow(state, ctx, row))
     .filter((row) => kinds === null || (kinds as readonly string[]).includes(text(row.kind)))
     .filter((row) => phases === null || (phases as readonly string[]).includes(text(row.phase)))
     .filter((row) => period === null || within(row, period))
     .filter((row) => args.value.withdrawn || withdrawnOf(state, text(row.id)) === null)
-    .filter((row) => factSeen(state, ctx, row));
+    .filter((row) => factSeen(state, ctx, row, stands));
   const follows = following(inOrder(state, ctx, rows), args.value.after);
   if (follows === null) return refuse("position_malformed");
   const { rest, told } = follows;
@@ -210,6 +216,7 @@ export async function moneyOfRun(
       mayBeOne: mayBeOne(text(row.id)),
     })),
     next: rest.length > limit ? positionOf(page, told) : null,
+    removed: args.value.after === null ? factsRemoved(state, ctx, entity.value.id, naming) : [],
   });
 }
 
@@ -236,12 +243,29 @@ export async function factsFromPassageRun(
   const asked = passage(args.value.passage);
   if (limit === null || asked === null) return refuse("arguments_malformed");
   if (!state.sees(ctx, asked.document)) return refuse("passage_unknown");
+  const stands = state.standing();
   const ids = state
     .rows(sql`SELECT * FROM ${FACT} WHERE source_document = ${asked.document} ORDER BY id`)
     .filter((row) => liesIn(json<FactSource>(row.source), asked))
-    .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row))
+    .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row, stands))
     .map((row) => text(row.id) as MoneyFactId);
   return accept({ facts: ids.slice(0, limit), more: ids.length > limit });
+}
+
+/** What the call is told went from the facts read in a letter: it has no page of its own that shows them. */
+// canon:tnxf4b — The removal of cited material is never silent
+export async function factsRemovedRun(
+  state: MoneyState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<Removed, "arguments_malformed" | "document_unknown"> {
+  const args = parseFactsRemoved(given);
+  if (!args.ok) return args;
+  const document = idText(args.value.document);
+  if (document === null) return refuse("arguments_malformed");
+  return state.sees(ctx, document)
+    ? accept({ removed: letterFactsRemoved(state, ctx, document) })
+    : refuse("document_unknown");
 }
 
 /** One side as a short name says it. */
@@ -322,6 +346,7 @@ export function factsOfPartyRun(
   const held = entityOf(state.entities, ctx, entity);
   if (!held.ok) return refuse("entity_unknown");
   const id = held.value.id;
+  const stands = state.standing();
   const rows = state
     .rows(
       sql`SELECT * FROM ${FACT} WHERE payer_entity = ${id} OR payer_fund = ${id} OR payer_account = ${id} OR payee_entity = ${id} OR payee_fund = ${id} OR payee_account = ${id}`,
@@ -333,7 +358,7 @@ export function factsOfPartyRun(
     })
     .map((row) => rowNow(state, ctx, row))
     .filter((row) => span === null || within(row, span))
-    .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row))
+    .filter((row) => withdrawnOf(state, text(row.id)) === null && factSeen(state, ctx, row, stands))
     .sort(byPeriod);
   const from = after === null ? 0 : rows.findIndex((row) => text(row.id) === after) + 1;
   if (after !== null && from === 0) return refuse("arguments_malformed");

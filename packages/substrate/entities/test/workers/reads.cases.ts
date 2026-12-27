@@ -159,7 +159,7 @@ export const Cases = casesObject({
         ["Nobody", undefined],
       ]);
 
-      const nothing = { items: [], next: null, membersOnly: true };
+      const nothing = { items: [], next: null, membersOnly: true, removed: [] };
       assert.deepEqual([value(await concerned()), await naming(), walked()], [nothing, nothing, []]);
       refusedWith(await act(w, resolutionsFor, { document: doc(3) }, assistant), "not_a_session");
       assert.deepEqual(await named(doc(5)), [], "where nothing is held nothing is left out");
@@ -194,7 +194,7 @@ export const Cases = casesObject({
         "nothing of a kept reference is told, the day it was resolved included",
       );
       assert.equal(told.length, 2);
-      assert.deepEqual(await naming(), { items: [doc(1), doc(3)], next: null, membersOnly: true });
+      assert.deepEqual(await naming(), { items: [doc(1), doc(3)], next: null, membersOnly: true, removed: [] });
       const free = [
         [doc(1), "C"],
         [doc(3), "C"],
@@ -225,7 +225,7 @@ export const Cases = casesObject({
       refusedWith(await read({ entity: e, after: "somewhere", limit: 10 }), "position_malformed");
       for (const forged of ["c:3:anything at all", "c:3:", "n:anything at all", "n:"])
         refusedWith(await read({ entity: e, after: forged, limit: 10 }), "position_malformed", undefined, forged);
-      assert.deepEqual(value(await read({ entity: e, limit: 500 })), { items: [], next: null });
+      assert.deepEqual(value(await read({ entity: e, limit: 500 })), { items: [], next: null, removed: [] });
     }
   },
 

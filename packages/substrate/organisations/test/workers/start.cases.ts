@@ -64,6 +64,10 @@ async function signs(w: World, held: Event, who: string, role: string): Promise<
   });
 }
 
+/** What the party reader answers where no party is recorded, nothing having gone, and where one is. */
+const NO_PARTY = { ok: true, value: { recorded: false, removed: [] } };
+const A_PARTY = { ok: true, value: { recorded: true, removed: [] } };
+
 export const Cases = casesObject({
   // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
   // canon:g14nxg — The machine checks a member's declared ties against a project's entities and vendors; only the member and administrators see the result
@@ -193,9 +197,9 @@ export const Cases = casesObject({
     const contract = await entity(w, "contract", "Paving contract");
     const firm = await entity(w, "institution", "Paving Co");
     const read = partyReader(w.organisations);
-    assert.deepEqual(read(w.ctx.ann, contract), { ok: true, value: false });
+    assert.deepEqual(read(w.ctx.ann, contract), NO_PARTY);
     await line(w, firm, contract, { kind: "contracts_with", capacity: null, role: "supplier" });
-    assert.deepEqual(read(w.ctx.ann, contract), { ok: true, value: true });
+    assert.deepEqual(read(w.ctx.ann, contract), A_PARTY);
   },
 
   // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
@@ -210,10 +214,10 @@ export const Cases = casesObject({
     await signs(w, witnessed, firm, "present");
     const elsewhere = await event(w, "signing", "2026-03-03");
     await signs(w, elsewhere, firm, "signatory");
-    assert.deepEqual(read(w.ctx.ann, contract), { ok: true, value: false }, "no signatory of a signing concerning it");
+    assert.deepEqual(read(w.ctx.ann, contract), NO_PARTY, "no signatory of a signing concerning it");
     const signing = await event(w, "signing", "2026-03-04", [contract]);
     await signs(w, signing, firm, "signatory");
-    assert.deepEqual(read(w.ctx.ann, contract), { ok: true, value: true });
+    assert.deepEqual(read(w.ctx.ann, contract), A_PARTY);
   },
 
   // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
@@ -234,8 +238,8 @@ export const Cases = casesObject({
     });
     await signs(w, signing, firm, "signatory");
     const read = partyReader(w.organisations);
-    assert.deepEqual(read(w.ctx.ann, contract), { ok: true, value: true });
-    assert.deepEqual(read(w.ctx.bo, contract), { ok: true, value: false });
+    assert.deepEqual(read(w.ctx.ann, contract), A_PARTY);
+    assert.deepEqual(read(w.ctx.bo, contract), NO_PARTY);
   },
 
   // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
@@ -260,8 +264,8 @@ export const Cases = casesObject({
       vote: null,
     });
     const read = partyReader(w.organisations);
-    assert.deepEqual(read(w.ctx.ann, contract), { ok: true, value: true });
-    assert.deepEqual(read(w.ctx.bo, contract), { ok: true, value: false });
+    assert.deepEqual(read(w.ctx.ann, contract), A_PARTY);
+    assert.deepEqual(read(w.ctx.bo, contract), NO_PARTY);
   },
 
   // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
@@ -293,8 +297,8 @@ export const Cases = casesObject({
       vote: null,
     });
     const read = partyReader(w.organisations);
-    assert.deepEqual(read(w.ctx.ann, contract), { ok: true, value: true });
-    assert.deepEqual(read(w.ctx.bo, contract), { ok: true, value: false });
+    assert.deepEqual(read(w.ctx.ann, contract), A_PARTY);
+    assert.deepEqual(read(w.ctx.bo, contract), NO_PARTY);
   },
 
   // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
@@ -303,7 +307,7 @@ export const Cases = casesObject({
     const contract = await entity(w, "contract", "Paving contract");
     const signing = await event(w, "signing", "2026-03-04", [contract]);
     await signs(w, signing, contract, "signatory");
-    assert.deepEqual(partyReader(w.organisations)(w.ctx.ann, contract), { ok: true, value: false });
+    assert.deepEqual(partyReader(w.organisations)(w.ctx.ann, contract), NO_PARTY);
   },
 
   // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
@@ -314,7 +318,7 @@ export const Cases = casesObject({
     const first = await event(w, "signing", "2026-01-01", [contract]);
     await signs(w, first, firm, "signatory");
     for (let n = 0; n < 500; n++) await event(w, "signing", "2026-03-01", [contract]);
-    assert.deepEqual(partyReader(w.organisations)(w.ctx.ann, contract), { ok: true, value: true });
+    assert.deepEqual(partyReader(w.organisations)(w.ctx.ann, contract), A_PARTY);
   },
 
   // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract

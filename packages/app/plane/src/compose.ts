@@ -91,6 +91,7 @@ import {
 } from "@civicsmith/intake-text";
 import {
   heldInConfidence,
+  passageToldOf,
   type RestingReader,
   registerDocumentForgetter,
   registerPublishedReader,
@@ -191,6 +192,7 @@ import {
   readPassage,
   registerNewerDocumentsReader,
   registerPassageReader,
+  registerWentReader,
   standsOutside,
 } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, provenanceLocked, startProvenance } from "@civicsmith/kernel-provenance";
@@ -1187,6 +1189,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     FIND_PACKAGE,
     STANDING_PACKAGE,
   ].map(({ name }) => name);
+  // These name a document and hold nothing that its file says, so a passage that goes from one is none of theirs.
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  const namesAlone = [OPERATIONS_PACKAGE, WATCHES_PACKAGE, STANDING_PACKAGE].map(({ name }) => name);
   const withholding = kept(
     startWithholding({
       ...holds(WITHHOLDING_PACKAGE),
@@ -1199,13 +1204,14 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       reviewing,
       redactor,
       forgetters,
+      namesAlone,
       resting: RESTING.map(({ name }) => name),
     }),
   );
   // Withholding stands on the log of looks, so the log can't register this itself.
   kept(
-    registerDocumentForgetter(withholding, LOOKS_PACKAGE.name, (...removal) => {
-      kept(forgetLookWords(looks, ...removal));
+    registerDocumentForgetter(withholding, LOOKS_PACKAGE.name, (tx, document, ground, by, hold) => {
+      kept(forgetLookWords(looks, tx, document, ground, by, hold));
     }),
   );
   const safety = kept(
@@ -1357,6 +1363,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerPassageReader(record, passageReader(contents)));
+  kept(registerWentReader(record, (ctx, letter, until) => passageToldOf(withholding, ctx, letter, until)));
   const inbox = kept(
     startInbox({
       ...holds(INBOX_PACKAGE),
@@ -2434,8 +2441,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       inbox,
       sources,
     },
+    ...{ entities, money },
     ...{ calendar, contracts, judgments, norms, organisations, people },
-    ...{ ties, bindings, obligations, moneySums, datasets, analysis },
+    ...{ ties, time, bindings, obligations, moneySums, datasets, analysis },
     ...{ contents, citing, publication, contradictions, steps, understanding, aspiring, acts, following, watches },
     ...{ registers, registerImports: bringingIn, importing, lens, arrivals, docket, docketInbox, signing },
     ...{
@@ -2708,6 +2716,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     randomness,
     provenance,
     time,
+    organisations,
+    people,
     calendar,
     looks,
     keeping,

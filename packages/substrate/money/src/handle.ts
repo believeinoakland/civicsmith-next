@@ -97,6 +97,7 @@ export function factsListed(
   const state = MoneyState.of(money).serve();
   if (!Number.isInteger(limit) || limit < 1 || limit > LISTED_MAX) return refuse("arguments_malformed");
   if (after !== null && !parseId(MONEY_FACT_ID, after).ok) return refuse("position_malformed");
+  const stands = state.standing();
   const seen: Row[] = [];
   let cursor = after ?? "";
   for (;;) {
@@ -104,7 +105,7 @@ export function factsListed(
       sql`SELECT * FROM ${FACT} WHERE id > ${cursor} AND id NOT IN (SELECT fact FROM ${WITHDRAWAL}) ORDER BY id LIMIT ${LISTED_BATCH}`,
     );
     for (const row of rows) {
-      if (factSeen(state, ctx, row)) seen.push(row);
+      if (factSeen(state, ctx, row, stands)) seen.push(row);
       if (seen.length > limit) break;
     }
     const last = rows.at(-1);
@@ -147,10 +148,11 @@ export function moneyLane(money: Money): TimelineSource {
       ))
         ids.add(text(row.id));
     }
+    const stands = served.standing();
     const items: TimelineItem[] = [];
     for (const id of [...ids].sort()) {
       const [row] = served.rows(sql`SELECT * FROM ${FACT} WHERE id = ${id}`);
-      if (row === undefined || withdrawnOf(served, id) !== null || !factSeen(served, ctx, row)) continue;
+      if (row === undefined || withdrawnOf(served, id) !== null || !factSeen(served, ctx, row, stands)) continue;
       const concerns = concernsSeen(served, ctx, id);
       const when = dateOf(
         concerns

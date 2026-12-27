@@ -10,7 +10,7 @@ import type { Noticed } from "../contract.ts";
 import { seesProject } from "./acts.ts";
 import { parseDetectorResults } from "./declare.ts";
 import type { HeldNoticed } from "./detector-run.ts";
-import { gateOf, switchedOn, versionRow } from "./detectors.ts";
+import { gateOf, isStatedWhole, switchedOn, versionRow } from "./detectors.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idText, json, pageLimit, text } from "./shapes.ts";
 import type { SumsState } from "./state.ts";
@@ -34,6 +34,14 @@ const noticedView = (row: Row): Noticed => ({
 function versionShown(state: SumsState, detector: string, version: number, project: string): boolean {
   const gate = gateOf(state, detector, version);
   return gate !== null && gate.falseAlarmRate <= GATE_MAX && switchedOn(state, detector, project);
+}
+
+/** Whether what a version noticed still stands: not once a parameter that it was noticed by states nothing any more.
+ *  Its next run takes these out, and until then none is shown. */
+// canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
+function noticedStands(state: SumsState, detector: string, version: number): boolean {
+  const row = versionRow(state, detector, version);
+  return row !== null && isStatedWhole(state, row);
 }
 
 /** Of the results given, those whose every fact the call may see: each it read and what that adjusts, with every other
@@ -76,16 +84,19 @@ export async function detectorResultsRun(
   // A project the call may not see answers as one with nothing noticed, which no position is one of.
   if (!seesProject(ctx, project))
     return after === null ? accept({ items: [], next: null, undetermined: 0 }) : refuse("position_malformed");
-  const isShown = new Map<string, boolean>();
+  const known = new Map<string, { readonly isShown: boolean; readonly stands: boolean }>();
   const passing = seenOf(
     state,
     ctx,
     state.rows(sql`SELECT * FROM ${DETECTOR_RESULT} ORDER BY seq`).filter((row) => {
       const [detector, version] = [text(row.detector), Number(row.version)];
       const key = `${detector} ${version}`;
-      const known = isShown.get(key) ?? versionShown(state, detector, version, project);
-      isShown.set(key, known);
-      return known;
+      const of = known.get(key) ?? {
+        isShown: versionShown(state, detector, version, project),
+        stands: noticedStands(state, detector, version),
+      };
+      known.set(key, of);
+      return of.isShown && (of.stands || row.undetermined !== null);
     }),
   );
   const noticed = passing.filter((row) => row.undetermined === null);
@@ -120,7 +131,10 @@ export function detectorNoticedByRead(
   const limit = pageLimit(asked);
   if (limit === null || idText(project) === null) return refuse("arguments_malformed");
   if (!Number.isInteger(version) || versionRow(state, detector, version) === null) return refuse("detector_unknown");
-  const isShown = seesProject(ctx, project) && versionShown(state, detector, version, project);
+  const isShown =
+    seesProject(ctx, project) &&
+    versionShown(state, detector, version, project) &&
+    noticedStands(state, detector, version);
   let last: Row | null = null;
   if (after !== null) {
     const [row] = state.rows(

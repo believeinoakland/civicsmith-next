@@ -7,7 +7,7 @@ import { bundleHistory } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Time } from "../contract.ts";
 import { type Basis, movedForReader } from "./day-moves.ts";
-import { documentsOf, nextSeq } from "./events.ts";
+import { attestationIdSeen, documentsOf, nextSeq } from "./events.ts";
 import { json } from "./shapes.ts";
 import { NO_SIGHT, runIn, TimeState } from "./state.ts";
 import { MOVED_FOR } from "./tables.ts";
@@ -16,7 +16,7 @@ import { MOVED_FOR } from "./tables.ts";
  *  for one who read all that another did: told to whoever sees all of one of these, who may be that reader, whatever else
  *  they see by now. `basis` is what a date rested on, where that is not everybody: told as well to whoever it moved for
  *  by what they see now, as though they had seen that then. `gone` is kept of one that no act set off, but that documents
- *  went, those deleted, expunged or purged: which. */
+ *  went, those deleted, expunged or purged, or the file it was read in: which. */
 export type Readers = {
   readonly by: readonly (readonly string[])[];
   readonly basis: Basis | null;
@@ -31,15 +31,11 @@ export function readersBy(by: readonly (readonly string[])[], basis: Basis): Rea
   return { by: [...new Map(by.map((one) => [canonicalJson(one), one])).values()], basis };
 }
 
-/** The documents that a reader of an attestation sees, none for one that every member sees; or `null` where the record
- *  holds one of them no more, and nobody sees it. */
+/** The documents that a reader of an attestation sees, none for one that every member sees; or `null` where nobody sees
+ *  it: the record holds one of them no more, or it was read in a file that gave way. */
 export function documentsHeld(state: TimeState, by: string, tx: Transaction): readonly string[] | null {
-  const held: string[] = [];
-  for (const document of documentsOf(state, by, tx)) {
-    if (document === null || !state.sees(NO_SIGHT, document)) return null;
-    held.push(document);
-  }
-  return held;
+  if (!attestationIdSeen(state, NO_SIGHT, by, tx)) return null;
+  return documentsOf(state, by, tx).filter((document) => document !== null);
 }
 
 /** Those who see an attestation as it stands. */

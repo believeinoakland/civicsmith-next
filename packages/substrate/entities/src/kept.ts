@@ -1,10 +1,11 @@
 // What of a reading's references is kept from a call, by the one slot that the composition root fills with what tells
 // which texts are kept inside the team.
 import { readExtent } from "@civicsmith/found-passages";
+import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { DocumentId, Entities, EntityId, KeptReader, LeftOut, Reference } from "../contract.ts";
-import { EntitiesState, text } from "./state.ts";
+import { EntitiesState, text, textOrNull } from "./state.ts";
 import { REFERENCE, RESOLUTION, STALE } from "./tables.ts";
 
 /** A reference as a read holds it, with whether a later reading no longer gives it. */
@@ -59,20 +60,29 @@ export function keptIn(state: EntitiesState, ctx: CallContext): KeptOf {
 export const isRowKept = (isKept: IsKept, { body, gone }: Row): boolean =>
   isKept({ reference: JSON.parse(text(body)) as Reference, ...(gone === 1 ? { stale: true } : {}) });
 
+/** Of references read in one document, each with `read_at`, those that still stand (`standing` of `EntitiesState`): all
+ *  but those read in a file that gave way. */
+export function standingOf(state: EntitiesState, document: DocumentId, rows: readonly Row[]): readonly Row[] {
+  const stands = state.standing();
+  return rows.filter((row) => stands(document, textOrNull(row.read_at) as Instant | null));
+}
+
 /** The document's resolutions, to the entity where one is given, strongest first in the order that the reads of the
- *  strongest pick by: those given to the call, and those kept from it. */
+ *  strongest pick by: those given to the call; and those left out, kept from it or of a reference that no longer
+ *  stands. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function resolutionsApart(
   state: EntitiesState,
-  isKept: IsKept,
+  isKept: IsKept | null,
   document: DocumentId,
   entity: EntityId | null,
-): { readonly given: readonly Row[]; readonly kept: readonly Row[] } {
+): { readonly given: readonly Row[]; readonly left: readonly Row[] } {
   const given: Row[] = [];
-  const kept: Row[] = [];
+  const left: Row[] = [];
   const rows = state.rows(
-    sql`SELECT r.*, f.body, f.unchecked, EXISTS (SELECT 1 FROM ${STALE} s WHERE s.document = r.document AND s.ref_key = r.ref_key) AS gone FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.document = ${document} AND (${entity} IS NULL OR r.entity = ${entity}) ORDER BY r.rank DESC, r.made_at, r.ref_key`,
+    sql`SELECT r.*, f.body, f.unchecked, f.read_at, EXISTS (SELECT 1 FROM ${STALE} s WHERE s.document = r.document AND s.ref_key = r.ref_key) AS gone FROM ${RESOLUTION} r JOIN ${REFERENCE} f ON f.document = r.document AND f.ref_key = r.ref_key WHERE r.document = ${document} AND (${entity} IS NULL OR r.entity = ${entity}) ORDER BY r.rank DESC, r.made_at, r.ref_key`,
   );
-  for (const row of rows) (isRowKept(isKept, row) ? kept : given).push(row);
-  return { given, kept };
+  const standing = new Set(standingOf(state, document, rows));
+  for (const row of rows) (!standing.has(row) || (isKept !== null && isRowKept(isKept, row)) ? left : given).push(row);
+  return { given, left };
 }

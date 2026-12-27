@@ -22,7 +22,7 @@ import { importSourceLinesRun, linesOfRun, readLineRun, recordLineRun, withdrawL
 import { isTie, lineRow, lineView } from "./lines.ts";
 import { HUB_BOUND, kindsToRegister, neighboursOf } from "./neighbours.ts";
 import { confirmOfficesRun, correctOfficeRun, officesAsHeldRun } from "./office-acts.ts";
-import { sectorsOfRun, seedOfficesRun, setSectorRun } from "./offices.ts";
+import { sectorRemovedRun, sectorsOfRun, seedOfficesRun, setSectorRun } from "./offices.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   acceptOrganisationsProposalRun,
@@ -112,6 +112,7 @@ export function startOrganisations(
     provide(D.importSourceLines, importSourceLinesRun),
     provide(D.setSector, setSectorRun),
     provide(D.sectorsOf, sectorsOfRun),
+    provide(D.sectorRemoved, sectorRemovedRun),
     provide(D.seedOffices, seedOfficesRun),
     provide(D.officesAsHeld, officesAsHeldRun),
     provide(D.confirmOffices, confirmOfficesRun),

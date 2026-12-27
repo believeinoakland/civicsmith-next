@@ -3,7 +3,7 @@
 import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
-import { sql } from "@civicsmith/kernel-store";
+import { type Row, sql } from "@civicsmith/kernel-store";
 import {
   judgeUptake,
   newProposalId,
@@ -130,12 +130,15 @@ function passageOf(proposal: TimeProposal): CitedPassage | null {
 /** What judging a proposal answers where it names something not held, or that the call may not see. */
 const UNSEEN: readonly string[] = ["event_unknown", "entity_unknown", "passage_unknown"];
 
-/** Whether the call may see everything a held proposal names. To a caller who may not, the proposal is as one not held:
+/** Whether the call may see everything a held proposal names, and the file it was read in still stands. To a caller who may not, the proposal is as one not held:
  *  neither read nor decided. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function seen(state: TimeState, ctx: CallContext, held: TimeProposal): boolean {
+function seen(state: TimeState, ctx: CallContext, row: Row): boolean {
+  const held = json<TimeProposal | null>(row.proposal);
   const read = judged(state, ctx, held);
-  return typeof read !== "string" || !UNSEEN.includes(read);
+  if (typeof read === "string") return !UNSEEN.includes(read);
+  const cited = passageOf(read);
+  return cited === null || !state.wentBefore(cited.document, row.made_at);
 }
 
 /** Whether what the call sends is machine work, as the table keeps it: whatever no member sent in their own session. */
@@ -160,13 +163,15 @@ export async function proposeToTimeRun(
   if (typeof proposal === "string") return refuse(proposal);
   const cited = await mayCite(state, ctx, [passageOf(proposal)]);
   if (!cited.ok) return cited;
+  if (!cited.value.isOfNow()) return proposeToTimeRun(state, ctx, given);
+  const unchecked = cited.value.bounds[0] ?? null;
   const id = newProposalId(state.work);
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, unchecked, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${heldBound(cited.value[0] ?? null)}, ${state.now()})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, unchecked, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${heldBound(unchecked)}, ${state.readAt(passageOf(proposal)?.document ?? null)})`,
     );
-    return accept({ proposal: id, ...uncheckedAt(cited.value[0] ?? null) });
+    return accept({ proposal: id, ...uncheckedAt(unchecked) });
   });
 }
 
@@ -180,8 +185,10 @@ function documentAttestation(
   state: TimeState,
   at: CitedPassage,
 ): { readonly datedFact: string; readonly passage: CitedPassage | null } | "part_unknown" {
-  const facts = state.rows(
-    sql`SELECT id, passage FROM ${DATED_FACT} WHERE document = ${at.document} ORDER BY write_order`,
+  const facts = state.standing(
+    state.rows(
+      sql`SELECT id, document, passage, made_at FROM ${DATED_FACT} WHERE document = ${at.document} ORDER BY write_order`,
+    ),
   );
   const cited = canonicalJson(at as unknown as JsonValue);
   const exact = facts.find((fact) => fact.passage === cited);
@@ -203,8 +210,8 @@ export async function openTimeProposalsRun(
   const { request, after, limit } = args.value;
   let position = 0;
   if (after !== null) {
-    const [row] = state.rows(sql`SELECT seq, proposal FROM ${PROPOSAL} WHERE id = ${after}`);
-    if (row === undefined || !seen(state, ctx, json<TimeProposal>(row.proposal))) return refuse("position_malformed");
+    const [row] = state.rows(sql`SELECT seq, proposal, made_at FROM ${PROPOSAL} WHERE id = ${after}`);
+    if (row === undefined || !seen(state, ctx, row)) return refuse("position_malformed");
     position = Number(row.seq);
   }
   const rows = state.rows(
@@ -213,7 +220,7 @@ export async function openTimeProposalsRun(
   const items: (OpenProposal<TimeProposal> & Unchecked)[] = [];
   for (const row of rows) {
     const held = json<TimeProposal>(row.proposal);
-    if (!seen(state, ctx, held)) continue;
+    if (!seen(state, ctx, row)) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
     items.push({
       id: text(row.id) as WorkProposalId,
@@ -256,10 +263,12 @@ export async function acceptTimeProposalRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const read = () => {
-    const [row] = state.rows(sql`SELECT proposal, uptake, aside_by FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+    const [row] = state.rows(
+      sql`SELECT proposal, uptake, aside_by, made_at FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`,
+    );
     if (row === undefined || row.uptake !== null || row.aside_by !== null) return refuse("proposal_unknown");
     const held = json<TimeProposal>(row.proposal);
-    if (!seen(state, ctx, held)) return refuse("proposal_unknown");
+    if (!seen(state, ctx, row)) return refuse("proposal_unknown");
     const uptake = judgeUptake(TIME_WORK_KIND, args.value.taken);
     if (!uptake.ok) return refuse(uptake.code as ForeignCode);
     const content = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content);
@@ -269,11 +278,12 @@ export async function acceptTimeProposalRun(
   if (!first.ok) return first;
   const cited = await mayCite(state, ctx, [passageOf(first.value.content)]);
   if (!cited.ok) return cited;
+  if (!cited.value.isOfNow()) return acceptTimeProposalRun(state, ctx, given);
   const now = read();
   if (!now.ok) return now;
   const { content, uptake } = now.value;
   const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"] };
-  return perform(state, ctx, content, cited.value[0] ?? null, taking);
+  return perform(state, ctx, content, cited.value.bounds[0] ?? null, taking);
 }
 
 /** What an act that moves no event's date made, by its id. */
@@ -374,7 +384,7 @@ export async function setAsideTimeProposalRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   if (args.value.reason !== null && beginsWithAddress(args.value.reason)) return refuse("text_malformed");
-  const [row] = state.rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
-  if (row === undefined || !seen(state, ctx, json<TimeProposal>(row.proposal))) return refuse("proposal_unknown");
+  const [row] = state.rows(sql`SELECT proposal, made_at FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+  if (row === undefined || !seen(state, ctx, row)) return refuse("proposal_unknown");
   return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));
 }
