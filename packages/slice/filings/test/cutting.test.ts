@@ -75,6 +75,44 @@ test("a passage that a break of any length parts goes whole, also a word of it p
     }
   }
 });
+test("each place of a passage goes whole, though breaks part several of them, or it isn't quite as it was", () => {
+  const page = (of: number) =>
+    `\n${Array.from({ length: 30 }, (_, one) => `Note ${one + of}: what the City said of seat ${(one + of) * 7919}`).join("\n")}\n`;
+  const broken = (says: string, at: number, by: string) => {
+    const space = says.indexOf(" ", at);
+    return `${says.slice(0, space)}${by}${says.slice(space + 1)}`;
+  };
+  // Two blanks have it, and an exhibit says it again within a line, each on two pages.
+  const short = "The lease was never put out to bid, we were told in May.";
+  for (const says of [short, PASSAGE]) {
+    const between = "\nAnd the mayor said: ";
+    const blanks: Blank[] = [
+      { before, places: [placed(says)], after: between },
+      { before: between, places: [placed(says)], after },
+    ];
+    const text = (one: string, two: string, three: string) =>
+      `${before}${one}${between}${two}${after}\n\nThe clerk wrote: ${three} So it stands.`;
+    const given = bared(text(broken(says, 20, page(0)), broken(says, 12, page(50)), broken(says, 8, page(90))));
+    const found = located(given, blanks, [before, between, after], [])?.found ?? [];
+    const kept = cutOut(given, found).map((part) => (typeof part === "string" ? part : "<gone>"));
+    assert.equal(kept.join(""), text(`<gone>${page(0)}`, `<gone>${page(50)}`, `<gone>${page(90)}`));
+  }
+  // Over three pages, all that stands on them stays.
+  const long = Array.from({ length: 40 }, (_, one) => `Seat ${one} was let for ${one * 7919} dollars`).join(". ");
+  const pages = broken(broken(long, 900, page(50)), 300, page(0));
+  const three: Blank = { before, places: [placed(long)], after };
+  assert.equal(left(`${before}${pages}${after}`, three), `${before}<gone>${page(0)}${page(50)}${after}`);
+  // A letter that isn't there any more is no letter of the words before it.
+  const one: Blank = {
+    before,
+    places: [placed("Statement somebody notice released budget school. Told sent.")],
+    after,
+  };
+  const says = "Statement somebody notice eleased budget school. Told sent.";
+  assert.equal(left(`${before}${says}${after}`, one), `${before}<gone>${after}`);
+  const again = `${before}${PASSAGE}${after}\n\nThe clerk: ${PASSAGE.replace("Records", "Recrds").replace("meeting", "meting")} So it stands.`;
+  assert.equal(left(again, LETTER), `${before}<gone>${after}\n\nThe clerk: <gone> So it stands.`);
+});
 test("where a passage was taken out by hand, or cut short, a line it shares with each page stays on them all", () => {
   const foot = "City of Oakland Agenda Report for the Regular Meeting of the Council held at the Hall";
   const passage = `${PASSAGE} ${foot} and nothing more would be said of it by anybody at the desk in all the years to come.`;
