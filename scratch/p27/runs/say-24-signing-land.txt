@@ -1,0 +1,1 @@
+(Port #24.) 965 and 966 are on main: left.md has the steps left. Where 965 settled the files of slice/case-checks or slice/case-evidence otherwise than d322ceff6, main's stand. 7b230ef15 and a1c7fd417 have been read. If `unfreeAmong` in slice/case-checks src/unfree.ts still differs from main after the merge, take main's. Arch has agreed to this landing.
