@@ -64,9 +64,10 @@ export function expungeDocument(
   // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
   if (documentProject(kernel, ctx, document) !== null) return refuse("document_live");
   const { captures, parts } = digestsHeld(kernel, own, document);
-  const first = firstHomed(own, document);
   const seenBefore = couldSee(kernel, own, ctx, document, ground);
-  forgetDigests(own, document, null);
+  const receipts = runIn(own, sql`SELECT seq FROM ${RECEIPTS} WHERE document = ${document}`).map(({ seq }) =>
+    Number(seq),
+  );
   for (const table of OF_A_DOCUMENT) {
     if (runIn(own, sql`SELECT 1 AS held FROM ${table} WHERE document = ${document} LIMIT 1`).length === 0) continue;
     const removed = expunge(own, table, { document }, ground, ctx.caller, hold);
@@ -76,12 +77,14 @@ export function expungeDocument(
     }
     throw new Error(`provenance: an expunging of rows it holds was refused (${removed.code})`);
   }
+  // Nothing refuses any more: a refusal has written nothing.
+  forgetDigests(own, document, null, receipts);
   // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
   runIn(own, sql`DELETE FROM ${REMOVALS_TOLD} WHERE document = ${document}`);
   const named = [...new Set([...captures, ...parts])];
   const still = stillHeld(kernel, own, named);
   const bytes = named.filter((digest) => !still.has(digest)).sort();
-  const cutFrom = documentsCut(kernel, own, ctx, document, first);
+  const cutFrom = documentsCut(kernel, own, ctx, document);
   const removals = keepRemovals(kernel, own, captures, ground, seenBefore);
   return accept(
     Object.freeze({
@@ -141,30 +144,13 @@ function stillHeld(kernel: Kernel, own: Transaction, digests: readonly Sha256Hex
   );
 }
 
-// The digests of the captures whose first home still registered is the document.
-function firstHomed(own: Transaction, document: Id<string>): readonly string[] {
-  return runIn(
-    own,
-    sql`SELECT capture FROM ${REGISTER} AS r WHERE document = ${document} AND write_order = (SELECT min(write_order) FROM ${REGISTER} AS q WHERE q.capture = r.capture)`,
-  ).map((row) => text(row, "capture"));
-}
-
 // The documents the caller may see that were cut from the document, at any depth: a receipt of a file cut from a
-// container names the document of each container it lies inside. One that lists fewer than it lies inside rests on a
-// row written before they were listed, when bytes had one home: the hops it repeats assert each container's bytes, and
-// the container is the document that was their first home.
-// canon:h6t7f0 — Every change to a package's tables ships with its migration
+// container names the document of each container it lies inside.
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-function documentsCut(
-  kernel: Kernel,
-  own: Transaction,
-  ctx: CallContext,
-  document: Id<string>,
-  first: readonly string[],
-): readonly Id<string>[] {
+function documentsCut(kernel: Kernel, own: Transaction, ctx: CallContext, document: Id<string>): readonly Id<string>[] {
   const cut = runIn(
     own,
-    sql`SELECT * FROM ${RECEIPTS} AS r WHERE r.depth > 0 AND (EXISTS (SELECT 1 FROM json_each(r.cut_from) AS j WHERE j.value = ${document}) OR (coalesce(json_array_length(r.cut_from), 0) < r.depth AND EXISTS (SELECT 1 FROM json_each(r.hops) AS j WHERE j.key > 0 AND json_extract(j.value, '$.asserts.sha256') IN (SELECT value FROM json_each(${JSON.stringify(first)})))))`,
+    sql`SELECT * FROM ${RECEIPTS} AS r WHERE r.depth > 0 AND EXISTS (SELECT 1 FROM json_each(r.cut_from) AS j WHERE j.value = ${document})`,
   ).filter(inSightOf(kernel, ctx));
   return [...new Set(cut.map((row) => text(row, "document") as Id<string>))].sort();
 }

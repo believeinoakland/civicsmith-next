@@ -72,7 +72,6 @@ import {
   removedElsewhere as removedElsewhereImpl,
   tellFileGone as tellFileGoneImpl,
 } from "./src/removals.ts";
-import { restateReceipts as restateReceiptsImpl } from "./src/sources.ts";
 import { startProvenance as startProvenanceImpl } from "./src/start.ts";
 import { PROVENANCE_PACKAGE as PROVENANCE_PACKAGEImpl } from "./src/tables.ts";
 import { weightOf as weightOfImpl } from "./src/weight.ts";
@@ -1270,32 +1269,6 @@ export const forgetFile: (
   capture: Sha256Hex,
   hold: HoldAnswer,
 ) => void = forgetFileImpl;
-
-/** A document whose receipts were recorded before a digest was kept with the document it is of, one that it was made
- *  from, expunged since or whose file gave way, and what the litigation hold's check answered of the first. */
-export type Restating = {
-  readonly document: Id<string>;
-  readonly source: Id<string>;
-  readonly hold: HoldAnswer;
-};
-
-/** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, and a restating;
- *  and writes each such receipt anew, at its number, as one recorded now is, without the digest of anything that is held
- *  no more, all else as it was; or refuses, and writes nothing. Its row held that digest itself, so this is an expunging
- *  of a row of the document's own: on the ground and by the member of the act that removed the source, leaving a
- *  tombstone that names the receipt's number, and by the document's own litigation hold, under which, or where it can't
- *  be told whether one stands, the confidential ground is refused. A receipt recorded since, or that isn't made from the
- *  source, stays as it is, so the same again changes nothing. How such a receipt reads is the same before and after. A
- *  source that is held whole is a defect and throws. It is for the package that removes documents, once for each
- *  document made from one that was removed. Internal: it applies no sight. */
-// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
-// canon:h6t7f0 — Every change to a package's tables ships with its migration
-// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export const restateReceipts: (
-  provenance: Provenance,
-  tx: Transaction,
-  restating: Restating,
-) => Outcome<true, HoldInPlace | HoldUnknown> = restateReceiptsImpl;
 
 /** Takes provenance's handle, the caller's open transaction, which it joins with its own store handle, a document whose
  *  file gave way before (`replaceOriginal` of `kernel/record`), the capture it came as with what is to stand in its place,

@@ -22,7 +22,6 @@ import {
   ANNS,
   actor,
   capture,
-  damaged,
   digest,
   direct,
   fetchOf,
@@ -187,22 +186,6 @@ export const Cases = casesObject({
       const zip = capture(w, digest("zip"), signedIn);
       const inner = capture(w, digest("inner"), unpackedFrom(w, digest("zip"), "in/ner.zip"));
       const letter = capture(w, digest("letter"), unpackedFrom(w, digest("inner"), "letter.pdf"));
-      // The same file as a release that did not list a file's containers wrote it.
-      const [row] = [
-        ...w.state.storage.sql.exec(
-          `SELECT * FROM "${String([...w.state.storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%provenance%receipts'")][0]?.name)}" WHERE seq = 3`,
-        ),
-      ];
-      const { write_order: _, ...early } = row as Record<string, string | number | null>;
-      damaged(w, "receipts", {
-        ...early,
-        seq: 1000,
-        capture: digest("early"),
-        hops: JSON.stringify(letter.receipt.hops),
-        cut_from: null,
-        container_receipt: null,
-        made_from: null,
-      });
       value(await cutting(w, [zip.receipt]));
       const [cut] = reading(w, digest("letter"));
       assert.deepEqual(
@@ -215,7 +198,6 @@ export const Cases = casesObject({
       assert.equal(cut?.addressCut, true);
       for (const { receipt } of [zip, inner, letter]) assert.equal(reading(w, receipt.capture).length, 1);
       assert.ok(!rowsHeld(w).includes("jane"));
-      assert.equal(reading(w, digest("early"))[0]?.addressCut, true);
 
       // One cut from the container afterwards is at no address either.
       const late = capture(w, digest("late"), unpackedFrom(w, digest("zip"), "late.pdf")).receipt;

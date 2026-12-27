@@ -175,7 +175,7 @@ export function receiptSeen(
   const seen = fetchSeenBy(kernel, ctx);
   const stated = sourceSeenBy(kernel, ctx);
   return ({ fetch, receipt, sources, depth }) => {
-    const madeFrom = Object.freeze(sources.map((source) => stated(source, receipt.at)));
+    const madeFrom = Object.freeze(sources.map((source) => stated(source, receipt)));
     const digests = madeFrom.map((one) => (one.said === "digest" ? one.sha256 : null));
     const hops = Object.freeze(hopsWith(receipt.hops, depth, digests).map((hop) => Object.freeze(hop)));
     return Object.freeze({ ...receipt, hops, madeFrom, fetch: fetch === null ? null : seen(fetch) });
@@ -246,10 +246,7 @@ export function recordReceipt(
   const container = parent.value !== null && "container" in parent.value ? parent.value.container : null;
   const sources = sourcesObserved(observed, container?.sources ?? []);
   const hops = hopsBare(built.hops, built.depth, sources);
-  // One cut from what a row from before holds lies in containers that this may not name; their documents are known here.
   const { cutFrom, depth } = built;
-  const containers = sources.slice(0, depth).flatMap(({ document: one }) => one ?? []);
-  const inside = containers.length === depth ? containers : cutFrom;
   const receipt: HeldReceipt["receipt"] = Object.freeze({
     capture,
     document,
@@ -285,7 +282,7 @@ export function recordReceipt(
       authority_status: receipt.authority.status,
       address: built.address,
       depth,
-      cut_from: inside.length === 0 ? null : canonicalJson(inside),
+      cut_from: cutFrom.length === 0 ? null : canonicalJson(cutFrom),
       page_document: observed.route === "with_page" ? observed.pageDocument : pageOf(parent.value),
       container_receipt: containerOf(parent.value),
       giver_receipt: giverOf(parent.value),

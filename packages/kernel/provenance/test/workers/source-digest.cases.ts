@@ -1,5 +1,5 @@
 // The digest of another document in a receipt: it goes with that document, and what each caller is told of it, by the
-// table in `src/sources.ts`; what tells a digest that went from one taken out; and rows from before.
+// table in `src/sources.ts`; and what tells a digest that went from one taken out.
 import assert from "node:assert/strict";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -11,10 +11,8 @@ import {
   replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
-  append,
   askHold,
   type ExpungeGround,
-  expunge,
   parseStoreName,
   purge,
   type Row,
@@ -33,7 +31,6 @@ import {
   receiptsOf,
   recordReceipt,
   registerBytes,
-  restateReceipts,
   type SourceStated,
   weightOf,
 } from "../../contract.ts";
@@ -182,7 +179,8 @@ export const Cases = casesObject({
   // canon:8ghvb1 — Undetermined is a first-class answer
   "a digest goes with a copy that gave way and not with the letter it stood for, with a purge untold, and one taken out is undetermined":
     async (s) => {
-      const w = await world(s);
+      const holding = new Set<string>();
+      const w = await world(s, async (over) => over.form === "bundle" && holding.has(over.bundle));
       const operation = value(declareMechanicalOperation(w.intake, "take_passage", ["last_updated"]));
       const came = digest("the letter");
       const letter = value(
@@ -216,12 +214,22 @@ export const Cases = casesObject({
       };
       const [first, second] = [digest("without one passage"), digest("without two")];
       const ofLetter = capture(w, digest("of the letter"), redactedFrom(came, letter));
+      const lost = capture(w, digest("of the letter, its digest taken out"), redactedFrom(came, letter));
       await giveWay(came, first);
       const ofFirst = capture(w, digest("of the first"), redactedFrom(first, letter));
       await giveWay(first, second);
       assert.ok(!rowsHeld(w).includes(first));
       const sent = { said: "digest", sha256: came };
       for (const one of [ofLetter.receipt.capture, second]) assert.deepEqual(told(w, w.ctx.bo, one), [[sent]]);
+      const takeOut = (from: Captured) =>
+        value(
+          transact(w.provenanceStore, attribution(), (tx) => {
+            run(tx, sql`DELETE FROM ${tableOf("source_digest")} WHERE receipt = ${rowOf(w, from).seq ?? null}`);
+            return { ok: true as const, value: true };
+          }),
+        );
+      takeOut(lost);
+      assert.deepEqual(told(w, w.ctx.bo, lost.receipt.capture), [[{ said: "undetermined" }]], "no giving way took it");
       const went = { said: "removed", ground: null, on: DAY };
       assert.deepEqual(told(w, w.ctx.bo, ofFirst.receipt.capture), [[went]]);
 
@@ -237,6 +245,7 @@ export const Cases = casesObject({
       );
       assert.ok(!rowsHeld(w).includes(came));
       const third = digest("anew");
+      w.clock.advance(86_400_000);
       await giveWay(second, third, standIn);
       for (const one of [ofLetter.receipt.capture, third]) assert.deepEqual(told(w, w.ctx.bo, one), [[went]]);
 
@@ -247,68 +256,22 @@ export const Cases = casesObject({
 
       const held = capture(w, digest("held"), uploaded(), { restrictedTo: [ANNS] });
       const ofHeld = capture(w, digest("of the held"), redactedFrom(digest("held"), held.document));
-      const table = tableOf("source_digest");
+      // A refusal has written nothing, whatever its caller goes on to do.
+      holding.add(held.document);
+      const { document, version: base } = held;
       value(
-        transact(w.provenanceStore, attribution(), (tx) => {
-          run(tx, sql`DELETE FROM ${table} WHERE document = ${held.document}`);
-          return { ok: true as const, value: true };
-        }),
-      );
-      assert.deepEqual(told(w, w.ctx.ann, ofHeld.receipt.capture), [[{ said: "undetermined" }]]);
-      assert.deepEqual(told(w, w.ctx.bo, ofHeld.receipt.capture), [[{ said: "not_told" }]]);
-    },
-
-  // canon:h6t7f0 — Every change to a package's tables ships with its migration
-  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
-  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-  "a receipt from before reads alike, and once its original went is written anew by its own document's hold": async (
-    s,
-  ) => {
-    const holding = new Set<string>();
-    const w = await world(s, async (over) => over.form === "bundle" && holding.has(over.bundle));
-    const [secret, inner] = [digest("secret"), digest("inner")];
-    const original = capture(w, secret, direct(), { restrictedTo: [ANNS] });
-    const zip = capture(w, inner, unpackedFrom(w, secret, "inner.zip"), { restrictedTo: [ANNS] });
-    const letter = capture(w, digest("letter"), unpackedFrom(w, inner, "letter.pdf"), { restrictedTo: [ANNS] });
-    const copy = capture(w, digest("copy"), redactedFrom(secret, original.document));
-    const all = [zip, letter, copy];
-    // As they stood before a digest was kept with the document it is of.
-    for (const one of all) {
-      const { write_order: _, ...row } = rowOf(w, one);
-      const old = { ...row, hops: JSON.stringify(one.receipt.hops), made_from: null };
-      value(
-        await askHold(w.provenanceStore, { form: "whole" }, (hold) =>
-          transact(w.provenanceStore, attribution(), (tx) => {
-            run(tx, sql`DELETE FROM ${tableOf("source_digest")} WHERE receipt = ${row.seq ?? null}`);
-            value(expunge(tx, tableOf("receipts"), { seq: row.seq ?? null }, CONFIDENTIAL, actor("ann"), hold));
-            return append(tx, tableOf("receipts"), old);
+        await askHold(w.intakeStore, { form: "bundle", bundle: document }, (hold) =>
+          inTx(w.intakeStore, (tx) => {
+            value(deleteBundle(w.intake, tx, w.ctx.ann, { bundle: document, base, reason: "It may not be held." }));
+            const asked = { document, ground: CONFIDENTIAL, hold };
+            refusedWith(expungeDocument(w.provenance, tx, w.ctx.ann, asked), "hold_in_place");
+            return { ok: true as const, value: true };
           }),
         ),
       );
-    }
-    for (const one of all) assert.deepEqual(receiptsOf(w.provenance, w.ctx.ann, one.receipt.capture), [one.receipt]);
-    assert.deepEqual(told(w, w.ctx.bo, copy.receipt.capture), [[{ said: "not_told" }]]);
-    const restate = ({ document }: Captured) =>
-      askHold(w.intakeStore, { form: "bundle", bundle: document }, (hold) =>
-        inTx(w.intakeStore, (tx) => restateReceipts(w.provenance, tx, { document, source: original.document, hold })),
-      );
-    await assert.rejects(restate(copy), TypeError, "nothing went");
-    value(await remove(w, original, CONFIDENTIAL));
-    const gone = { said: "removed", ground: "confidential", on: DAY };
-    const ofInner = { said: "digest", sha256: inner };
-    const reads = () => {
-      assert.deepEqual(told(w, w.ctx.ann, zip.receipt.capture), [[gone]]);
-      assert.deepEqual(told(w, w.ctx.ann, letter.receipt.capture), [[ofInner, gone]]);
-      assert.deepEqual(told(w, w.ctx.bo, copy.receipt.capture), [[{ said: "not_told" }]]);
-    };
-    reads();
-    assert.ok(rowsHeld(w).includes(secret));
-    holding.add(copy.document);
-    refusedWith(await restate(copy), "hold_in_place");
-    holding.delete(copy.document);
-    for (const one of all) for (const _ of [1, 2]) value(await restate(one));
-    assert.ok(!rowsHeld(w).includes(secret));
-    assert.deepEqual(told(w, w.ctx.ann, copy.receipt.capture), [[gone]]);
-    reads();
-  },
+      assert.deepEqual(told(w, w.ctx.ann, ofHeld.receipt.capture), [[{ said: "digest", sha256: digest("held") }]]);
+      takeOut(ofHeld);
+      assert.deepEqual(told(w, w.ctx.ann, ofHeld.receipt.capture), [[{ said: "undetermined" }]]);
+      assert.deepEqual(told(w, w.ctx.bo, ofHeld.receipt.capture), [[{ said: "not_told" }]]);
+    },
 });

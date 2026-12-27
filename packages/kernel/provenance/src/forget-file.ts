@@ -55,7 +55,10 @@ export function coverFile(
     );
   remove(REGISTER, { document });
   for (const row of homes)
-    must(append(own, REGISTER, { ...covered(row), ...(row.capture === capture ? { covered: 1 } : {}) }), "a home by its stand-in");
+    must(
+      append(own, REGISTER, { ...covered(row), ...(row.capture === capture ? { covered: 1 } : {}) }),
+      "a home by its stand-in",
+    );
   uncite(own, document, capture);
   const parts = runIn(own, sql`SELECT * FROM ${PARTS} WHERE document = ${document} ORDER BY write_order`);
   if (parts.some((row) => row.capture === capture)) {
@@ -106,10 +109,15 @@ export function forgetFile(
     for (const { write_order: _, ...row } of held)
       if (row.capture !== capture) must(append(own, table, row), "a row that stays");
   }
-  forgetDigests(own, document, capture);
   const receipts = runIn(
     own,
     sql`SELECT seq FROM ${RECEIPTS} WHERE document = ${document} AND capture = ${capture} ORDER BY seq`,
+  );
+  forgetDigests(
+    own,
+    document,
+    capture,
+    receipts.map(({ seq }) => Number(seq)),
   );
   for (const { seq = null } of receipts)
     for (const table of [GIVERS, DIRECTIONS, RECEIPTS])

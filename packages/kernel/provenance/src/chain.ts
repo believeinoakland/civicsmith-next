@@ -103,11 +103,11 @@ export function hostOf(address: string): string {
 
 // The locator an entry cut from a container is read at: the container's own address with the inner path after `#`,
 // so the entry is never taken for a version of its container; in hand, the container's custody.
-function entryLocator(container: Sha256Hex, innerPath: string, chain: ContainerChain): Hop["asserts"]["locator"] {
+function entryLocator(innerPath: string, chain: ContainerChain): Hop["asserts"]["locator"] {
   const outer = chain.hops[0]?.asserts.locator;
-  if (outer?.locator === "in_hand") return outer;
-  const base = outer?.locator === "address" ? outer.address : `sha256:${container}`;
-  return Object.freeze({ locator: "address", address: `${base}#${innerPath}` });
+  if (outer === undefined) throw new Error("provenance: a container's chain has a hop");
+  if (outer.locator === "in_hand") return outer;
+  return Object.freeze({ locator: "address", address: `${outer.address}#${innerPath}` });
 }
 
 const undetermined = (otherOrigins: readonly string[], by: Actor, at: Instant): ContentAuthority =>
@@ -290,7 +290,7 @@ export function buildChain(
         throw new Error("provenance: an unpacked capture's chain is built from its container's");
       }
       const { container } = parent;
-      const locator = entryLocator(observed.container, observed.innerPath, container);
+      const locator = entryLocator(observed.innerPath, container);
       const entry = hop(
         system,
         capture,

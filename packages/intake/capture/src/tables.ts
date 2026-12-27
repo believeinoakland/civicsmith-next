@@ -76,8 +76,7 @@ export const SOURCE_TOLD = table("source_told", (t) => [
  *  - `depth` is in how many archives, one in another, the file lies by the chain of its own receipt, `null` without one.
  *    That chain stays as it was built, whatever becomes of an archive.
  *  - `page_at` is which arrival of its page a part came with. `said` is a digest of all that is
- *    stated of it, but any digest of the document it was made from; empty where it was cut back, and of one made from
- *    another before the second step, which joins no later arrival to it.
+ *    stated of it, but any digest of the document it was made from; empty where it was cut back.
  *  - `public` says that it was fetched, or is said to have been published; `given` that a person gave it. Of one made
  *    from a document that one says the first while it is held, and it is kept here as `letter` is.
  *  - `root_arrival` and the three after it are of a file cut from an archive: which arrival, of that archive or of one it
@@ -93,8 +92,6 @@ export const ARRIVAL = table(
     sql`CREATE INDEX ${t}_by_root ON ${t} (root_address) WHERE root_address IS NOT NULL`,
   ],
   { key: ["arrival"] },
-  // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
-  (t) => [sql`UPDATE ${t} SET said = '' WHERE from_document IS NOT NULL`],
 );
 /** The file a document came as, whose place a copy took, since a passage of a document expunged stood in it: its digest and
  *  its size, and when it went. It has one row for a document, whatever copy took a copy's place since, and nothing tells

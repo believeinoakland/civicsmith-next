@@ -1,7 +1,7 @@
 // The digests of other documents in a receipt: of the containers a file was cut from, of the original of a redacted
 // copy, of the page a part came with, and of the register's file that a document holds. The receipt's own row has none of
 // them, only which documents those are; each digest stands in a row of that other document (`SOURCE_DIGEST`), and goes
-// with it. A row written before the seventh step holds them in its hops, and is read alike.
+// with it.
 //
 // What a missing digest means is asked of the record, so a digest that went is told apart from one that was taken out:
 //
@@ -14,35 +14,16 @@
 //   the same, a stand-in in its place         gone     removed, the day             not told
 //   purged                                    gone     not told                     not told
 //   held, and none of these                   gone     undetermined                 not told
-import {
-  canonicalJson,
-  type Id,
-  type Instant,
-  type JsonValue,
-  type Outcome,
-  type Sha256Hex,
-} from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { originalsOf, purgedBundle, wholeExpunging } from "@civicsmith/kernel-record";
-import {
-  append,
-  expunge,
-  type HoldInPlace,
-  type HoldUnknown,
-  joinTransaction,
-  type Row,
-  type Statement,
-  sql,
-  type Transaction,
-} from "@civicsmith/kernel-store";
-import type { Hop, Observation, Provenance, Restating, SourceStated } from "../contract.ts";
-import { Kernel, must, rows, runIn, seesDocument } from "./kernel.ts";
-import { accept, refuse } from "./outcome.ts";
-import { RECEIPTS, REGISTER, SOURCE_DIGEST } from "./tables.ts";
+import { type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { Hop, Observation, Receipt, SourceStated } from "../contract.ts";
+import { type Kernel, rows, runIn, seesDocument } from "./kernel.ts";
+import { REGISTER, SOURCE_DIGEST } from "./tables.ts";
 
-/** A document that a receipt's capture was made from, and the digest of its bytes then. The document is `null` where a row
- *  from before doesn't name it, and the digest where it is held no more. */
-export type Source = { readonly document: Id<string> | null; readonly sha256: Sha256Hex | null };
+/** A document that a receipt's capture was made from, and the digest of its bytes then, `null` where it is held no more. */
+export type Source = { readonly document: Id<string>; readonly sha256: Sha256Hex | null };
 
 type Query = (statement: Statement) => readonly Row[];
 type Facts = { readonly [fact: string]: JsonValue };
@@ -112,7 +93,7 @@ const isCovered = (query: Query, document: Id<string>, capture: Sha256Hex | null
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export function keepDigests(own: Transaction, seq: number, sources: readonly Source[]): void {
   for (const [nth, { document, sha256 }] of sources.entries())
-    if (document !== null && sha256 !== null && !isCovered((statement) => runIn(own, statement), document, sha256))
+    if (sha256 !== null && !isCovered((statement) => runIn(own, statement), document, sha256))
       runIn(
         own,
         sql`INSERT OR REPLACE INTO ${SOURCE_DIGEST} (receipt, nth, document, sha256) VALUES (${seq}, ${nth}, ${document}, ${sha256})`,
@@ -127,41 +108,22 @@ export function uncite(own: Transaction, document: Id<string>, capture: Sha256He
   runIn(own, sql`DELETE FROM ${SOURCE_DIGEST} WHERE document = ${document} AND sha256 = ${capture}`);
 }
 
-/** Takes away the digests that receipts state of a document, and those that its own state of others; or of one capture of
- *  it alone. */
+/** Takes away the digests that receipts state of a document, or of one capture of it alone, and those that its own
+ *  receipts, given by their numbers, state of others. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
-export function forgetDigests(own: Transaction, document: Id<string>, capture: Sha256Hex | null): void {
-  const only = capture === null ? 1 : 0;
+export function forgetDigests(
+  own: Transaction,
+  document: Id<string>,
+  capture: Sha256Hex | null,
+  receipts: readonly number[],
+): void {
   runIn(
     own,
-    sql`DELETE FROM ${SOURCE_DIGEST} WHERE (document = ${document} AND (${only} = 1 OR sha256 = ${capture})) OR receipt IN (SELECT seq FROM ${RECEIPTS} WHERE document = ${document} AND (${only} = 1 OR capture = ${capture}))`,
+    sql`DELETE FROM ${SOURCE_DIGEST} WHERE (document = ${document} AND (${capture} IS NULL OR sha256 = ${capture})) OR receipt IN (SELECT value FROM json_each(${JSON.stringify(receipts)}))`,
   );
 }
 
 // ---- reading them ----
-
-/** The digests as a row from before states them in its hops, each with the document it is of where the row names that, and
- *  else with that of the bytes' first home, as bytes had one when such a row was written: while that is a home of them. */
-// canon:h6t7f0 — Every change to a package's tables ships with its migration
-function sourcesBefore(query: Query, row: Row): readonly Source[] {
-  const hops = JSON.parse(String(row.hops)) as readonly Hop[];
-  const depth = Number(row.depth);
-  const cutFrom = row.cut_from === null ? [] : (JSON.parse(String(row.cut_from)) as readonly Id<string>[]);
-  const homed = (document: Id<string> | null, stated: unknown): Source => {
-    const homes = query(
-      sql`SELECT document FROM ${REGISTER} WHERE capture = ${String(stated)} AND covered IS NULL ORDER BY write_order`,
-    ).map((home) => String(home.document) as Id<string>);
-    const of = document ?? homes[0] ?? null;
-    return { document: of, sha256: of !== null && homes.includes(of) ? (stated as Sha256Hex) : null };
-  };
-  const containers = hops.slice(1, depth + 1).map(({ asserts }, nth) => homed(cutFrom[nth] ?? null, asserts.sha256));
-  const outermost = hops[depth];
-  const facts = outermost === undefined ? {} : factsOf(outermost);
-  const fact = statedIn(facts);
-  if (fact === null || fact === "container" || (fact === "file" && row.fetch !== null)) return containers;
-  const page = fact === "page" ? (row.page_document as Id<string> | null) : null;
-  return [...containers, homed(page, facts[fact])];
-}
 
 /** What each receipt's capture was made from, by the receipt's number, the innermost first; nothing for any other. */
 export function sourcesOf(query: Query, read: readonly Row[]): ReadonlyMap<number, readonly Source[]> {
@@ -174,37 +136,30 @@ export function sourcesOf(query: Query, read: readonly Row[]): ReadonlyMap<numbe
   return new Map(
     read.map((row) => {
       const seq = Number(row.seq);
-      if (typeof row.made_from !== "string") return [seq, sourcesBefore(query, row)];
-      const named = JSON.parse(row.made_from) as readonly (Id<string> | null)[];
+      const named = JSON.parse(String(row.made_from)) as readonly Id<string>[];
       return [seq, named.map((document, nth) => ({ document, sha256: kept.get(`${seq} ${nth} ${document}`) ?? null }))];
     }),
   );
 }
 
-/** A receipt's hops whole, with every digest that is held. */
-export const hopsWhole = (query: Query, row: Row): readonly Hop[] =>
-  hopsWith(
-    JSON.parse(String(row.hops)) as readonly Hop[],
-    Number(row.depth),
-    (sourcesOf(query, [row]).get(Number(row.seq)) ?? []).map(({ sha256 }) => sha256),
-  );
-
 const NOT_TOLD: SourceStated = Object.freeze({ said: "not_told" });
 
-/** What a call is told of a source of a receipt recorded at that instant (the table above). Made per call. */
+/** What a call is told of a source of a receipt (the table above). Made per call. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
-export function sourceSeenBy(kernel: Kernel, ctx: CallContext): (source: Source, at: Instant) => SourceStated {
+export function sourceSeenBy(
+  kernel: Kernel,
+  ctx: CallContext,
+): (source: Source, receipt: Pick<Receipt, "document" | "at">) => SourceStated {
   const known = new Map<Id<string>, boolean>();
   const sees = (document: Id<string>): boolean => {
     const seen = known.get(document) ?? seesDocument(kernel, ctx, document);
     known.set(document, seen);
     return seen;
   };
-  return ({ document, sha256 }, at) => {
-    if (document === null) return NOT_TOLD;
+  return ({ document, sha256 }, receipt) => {
     if (sha256 !== null) return sees(document) ? Object.freeze({ said: "digest", sha256 }) : NOT_TOLD;
     const whole = wholeExpunging(kernel.hold, document);
     if (whole !== null) {
@@ -214,51 +169,15 @@ export function sourceSeenBy(kernel: Kernel, ctx: CallContext): (source: Source,
     }
     if (purgedBundle(kernel.hold, document) || !sees(document)) return NOT_TOLD;
     // By whose act and on what ground a file gave way is another document's, and told to no reader of this one.
-    // The file that a stand-in took the place of went first of all.
     const { gone } = originalsOf(kernel.hold, document);
-    const went =
-      gone.find((one) => Date.parse(one.at) >= Date.parse(at)) ??
-      (isCovered((statement) => rows(kernel, statement), document, null) ? gone[0] : undefined);
+    const [first] = gone;
+    // The file a document came as stood until the first went, and the document's own copy is always made of that one. Its
+    // digest goes only with a stand-in in its place.
+    const isCame = document === receipt.document || Date.parse(receipt.at) < Date.parse(first?.at ?? "");
+    const copy = isCame ? undefined : gone.find((one) => Date.parse(one.at) >= Date.parse(receipt.at));
+    const went = copy ?? (isCovered((statement) => rows(kernel, statement), document, null) ? first : undefined);
     return Object.freeze(
       went === undefined ? { said: "undetermined" } : { said: "removed", ground: null, on: went.at.slice(0, 10) },
     );
   };
-}
-
-// ---- rows from before ----
-
-// canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
-// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-// canon:p832q6 — No transaction spans two scopes
-export function restateReceipts(
-  provenance: Provenance,
-  tx: Transaction,
-  { document, source, hold }: Restating,
-): Outcome<true, HoldInPlace | HoldUnknown> {
-  const kernel = Kernel.of(provenance);
-  const own = joinTransaction(tx, kernel.store);
-  const act = wholeExpunging(kernel.hold, source) ?? originalsOf(kernel.hold, source).gone.at(-1);
-  if (act === undefined)
-    throw new TypeError("provenance: receipts are restated for a document expunged, or whose file gave way");
-  const query = (statement: Statement) => runIn(own, statement);
-  const before = query(sql`SELECT * FROM ${RECEIPTS} WHERE document = ${document} AND made_from IS NULL ORDER BY seq`);
-  for (const row of before) {
-    // Where nothing says any more of which document an original was, it is the one that the caller names.
-    const sources = sourcesBefore(query, row).map((one, nth) =>
-      one.document === null && nth === Number(row.depth) ? { ...one, document: source } : one,
-    );
-    if (!sources.some((one) => one.sha256 === null && (one.document ?? source) === source)) continue;
-    const { seq = null, write_order: _, ...kept } = row;
-    const removed = expunge(own, RECEIPTS, { seq }, act.ground, act.by, hold);
-    if (!removed.ok) {
-      if (removed.code === "hold_in_place" || removed.code === "hold_unknown") return refuse(removed.code);
-      throw new Error(`provenance: a receipt from before was not restated (${removed.code})`);
-    }
-    const hops = hopsBare(JSON.parse(String(row.hops)) as readonly Hop[], Number(row.depth), sources);
-    const anew = { ...kept, seq, hops: canonicalJson(hops as unknown as JsonValue), made_from: madeFromKept(sources) };
-    must(append(own, RECEIPTS, anew), "a receipt that states no digest of another document");
-    keepDigests(own, Number(seq), sources);
-  }
-  return accept(true);
 }

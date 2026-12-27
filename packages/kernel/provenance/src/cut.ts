@@ -29,7 +29,6 @@ import { hostOf } from "./chain.ts";
 import { Kernel, must, runIn } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { browserWhole, text } from "./rows.ts";
-import { hopsWhole } from "./sources.ts";
 import { DETERMINATIONS, DIRECTIONS, GIVERS, RECEIPTS } from "./tables.ts";
 
 const json = (value: unknown): string => canonicalJson(value as JsonValue);
@@ -41,27 +40,12 @@ export function cameAt(row: Row): string | null {
   return locator?.locator === "address" ? locator.address : null;
 }
 
-/** The receipts of the files cut from an arrival, at any depth, by the receipt each was built from. A row written before
- *  that was kept is known by its containers and its hops, which end in the arrival's own; one written before its
- *  containers were listed, by the hops alone. */
-// canon:h6t7f0 — Every change to a package's tables ships with its migration
-function cutFrom(own: Transaction, arrival: Row): readonly Row[] {
-  const whole = (row: Row) => hopsWhole((statement) => runIn(own, statement), row);
-  const hops = whole(arrival);
-  const chain = json(hops);
-  const early = runIn(
+/** The receipts of the files cut from an arrival, at any depth, by the receipt each was built from. */
+const cutFrom = (own: Transaction, arrival: Row): readonly Row[] =>
+  runIn(
     own,
-    sql`SELECT * FROM ${RECEIPTS} AS r WHERE r.container_receipt IS NULL AND r.depth > ${arrival.depth ?? 0} AND (EXISTS (SELECT 1 FROM json_each(r.cut_from) AS j WHERE j.value = ${text(arrival, "document")}) OR coalesce(json_array_length(r.cut_from), 0) < r.depth)`,
-  ).filter((row) => {
-    const its = whole(row);
-    return its.length > hops.length && json(its.slice(-hops.length)) === chain;
-  });
-  const from = JSON.stringify([arrival, ...early].map((row) => Number(row.seq)));
-  return runIn(
-    own,
-    sql`WITH RECURSIVE cut (seq) AS (SELECT value FROM json_each(${from}) UNION SELECT r.seq FROM cut AS c JOIN ${RECEIPTS} AS r ON r.container_receipt = c.seq) SELECT * FROM ${RECEIPTS} WHERE seq IN (SELECT seq FROM cut) AND seq <> ${arrival.seq ?? null} ORDER BY seq`,
+    sql`WITH RECURSIVE cut (seq) AS (SELECT ${arrival.seq ?? null} UNION SELECT r.seq FROM cut AS c JOIN ${RECEIPTS} AS r ON r.container_receipt = c.seq) SELECT * FROM ${RECEIPTS} WHERE seq IN (SELECT seq FROM cut) AND seq <> ${arrival.seq ?? null} ORDER BY seq`,
   );
-}
 
 /** The row with the shorter address in place of the one its chain came at, and of the one it was fetched from. Its own
  *  column names none any more, so that it is read at no address, unless what it came at was no longer than that. */

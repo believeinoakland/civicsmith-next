@@ -25,7 +25,7 @@ import type {
 } from "../contract.ts";
 import { isOverHttp } from "./chain.ts";
 import { withheldAct } from "./direction.ts";
-import { hopsBare, type Source, sourcesOf } from "./sources.ts";
+import { type Source, sourcesOf } from "./sources.ts";
 import { DIRECTIONS, GIVERS } from "./tables.ts";
 
 /** A receipt as its row holds it: the receipt, its number, the number of the one whose giver it repeats (its own where it
@@ -224,7 +224,7 @@ export const isAddressCut = (held: { readonly address: string | null; readonly h
 
 /** Reads a receipt's row with what it withholds. */
 function receiptOf(row: Row, { giver, direction }: Withheld, sources: readonly Source[]): HeldReceipt {
-  const hops = hopsBare(JSON.parse(text(row, "hops")) as Hop[], whole(row, "depth"), sources);
+  const hops = JSON.parse(text(row, "hops")) as Hop[];
   const seq = whole(row, "seq");
   return {
     seq,
