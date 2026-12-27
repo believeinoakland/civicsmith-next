@@ -438,12 +438,13 @@ function foundWrong({ state, ctx }: Reading, question: string, { legs, chains, c
       );
     const marked = markedFor(ctx);
     let whole: ReturnType<typeof markedFor> | null = null;
-    /** When a side was found wrong, by the whole record: it says which time this is, and is told to nobody by it.
-     *  `null` where the side has more marks than are given. */
-    const foundAt = (n: number, candidate: string): Instant | null => {
+    /** When a side was found wrong, by the whole record, which is given every mark: it says which time this is, and is
+     *  told to nobody by it. */
+    const foundAt = (n: number, candidate: string): Instant => {
       whole ??= markedFor(state.given.whole());
       const its = whole[n]?.marks.find((one) => one.candidate === candidate && one.mark === "stale");
-      return its?.mark === "stale" ? its.at : null;
+      if (its?.mark !== "stale") throw new TypeError("reevaluation: a side found wrong is not so by the whole record");
+      return its.at;
     };
     page.forEach(({ leg }, n) => {
       const its = marked[n];
@@ -458,12 +459,7 @@ function foundWrong({ state, ctx }: Reading, question: string, { legs, chains, c
           const other = unseenIdHeld(state, question, "found_wrong_unseen", { thing, since: at });
           if (other === null || !closings.has(other)) unseen.push(cause);
         } else if (one.mark === "found_wrong_unseen") {
-          const since = foundAt(n, thing);
-          if (since === null) {
-            unread.push({ of: "leg", leg });
-            continue;
-          }
-          const move = unseenMove(state, question, { thing, since });
+          const move = unseenMove(state, question, { thing, since: foundAt(n, thing) });
           const says = { project: one.project };
           causes.push(held(question, "found_wrong_unseen", { thing, move, since: null, says, legs: [leg] }));
         }

@@ -268,9 +268,9 @@ type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing;
  *  and a later move has another. It is made of the question, the code, the thing and the move, never of a leg, a
  *  version or a role, so that one move reached by three legs is one cause; and it is the same whoever asks, since whether
  *  a call is told of a cause is judged by what it may see, and the id never is. For a strength, each fall is counted by
- *  the letters everybody is given, as `reevaluation-moves` meets it; one that came and went between two of its looks isn't known. Of the two causes that
- *  end in `_unseen` the move is a name drawn at random for it, so that by its id nobody finds, by trying, when or how
- *  often a conflict began whose other side they may not see. */
+ *  the letters everybody is given, as `reevaluation-moves` meets it; one that came and went between two of its looks
+ *  isn't known. Of the two causes that end in `_unseen` the move is a name drawn at random for it, so that by its id
+ *  nobody finds, by trying, when or how often a conflict began whose other side they may not see. */
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
 export type CauseId = Branded<string, "CauseId">;
 
