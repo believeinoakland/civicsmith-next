@@ -1,10 +1,9 @@
 // What a norm said on the day of an act, as it is shown to a call: the norm's own answers on the day the event gives.
 import { bounds, localDay } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
-import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
-import { thingsSeen } from "@civicsmith/slice-project-stances";
 import { type BindingRead, binds } from "@civicsmith/substrate-norm-binding";
 import {
   type InForceAnswer,
@@ -19,6 +18,7 @@ import {
 } from "@civicsmith/substrate-norms";
 import { dateGiven, type EventId, eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { isSeen } from "./counts.ts";
 import { eventNow, officeNow } from "./spelling.ts";
 import type { State } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -180,8 +180,6 @@ function answered(...[state, ctx, { norm, portion }, act, day]: Parameters<typeo
 
 /** The kind of norm whose text may be kept inside the team. */
 const MAY_BE_KEPT = "standard";
-const isSeen = (state: State, ctx: CallContext, thing: string): boolean =>
-  thingsSeen(state.given.stances, ctx, [thing as Id<string>])[0] === "seen";
 /** Whether a norm is of that kind. */
 export function mayBeKept({ given: { norms, whole } }: State, norm: NormId): boolean {
   const read = normOf(norms, whole(), norm);
@@ -258,3 +256,5 @@ export function idsIn(answer: unknown, prefix: string, found: Set<string> = new 
     for (const one of Object.values(answer)) idsIn(one, prefix, found);
   return found;
 }
+/** Every document that stands anywhere in an answer: a file's record, or an observation that a member wrote down. */
+export const documentsIn = (answer: unknown): readonly string[] => [...idsIn(answer, "INFO"), ...idsIn(answer, "OBS")];

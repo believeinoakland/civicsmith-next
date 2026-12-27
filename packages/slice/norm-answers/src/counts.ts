@@ -38,6 +38,9 @@ export function toldOf(state: State, { ctx, gate }: Eyes, documents: Iterable<st
     !(gate.reads === "opened" && tellsOfSource(state.given.stances, gate.project, document, []));
   return new Set(asked.filter(isTold));
 }
+/** Whether a call sees a thing that is held. */
+export const isSeen = (state: State, ctx: CallContext, thing: string): boolean =>
+  thingsSeen(state.given.stances, ctx, [idOf(thing)])[0] === "seen";
 /** Whether a call that a published case let in may be given a member's words. */
 export const tellsWords = (state: State, { gate }: Eyes, act: string): boolean =>
   gate.reads === "opened" && tellsOfSource(state.given.stances, gate.project as Id<string>, act, []);

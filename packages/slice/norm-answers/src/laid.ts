@@ -118,16 +118,32 @@ function hadOn(state: State, { zone }: ListHeld, document: string): string | nul
   const day = facts === null ? null : localDay(facts.entered, zone);
   return typeof day === "string" ? day : null;
 }
-type System = { readonly hosts?: readonly string[]; readonly republishes?: boolean };
-/** Whether a copy was fetched from a system that the profile of the list's place names, and that republishes nobody
- *  else's records, by the address that served it. One that somebody brought wasn't. */
-function hadFrom(state: State, { place }: ListHeld, document: string): DocumentLaid["had"] {
+type System = {
+  readonly hosts?: readonly string[];
+  readonly path?: { readonly re: string; readonly flags?: string };
+  readonly republishes?: boolean;
+  readonly whose?: readonly string[];
+};
+const ADDRESS = /^https?:\/\/([^/:?#@]+)(?::\d+)?([/?][^#]*)?(?:#|$)/i;
+/** Whether a copy was fetched from a system that the profile of the list's place says is one of the list's bodies' own,
+ *  by the address that served it. One that somebody brought wasn't, and of a system that names no body it isn't told. */
+function hadFrom(state: State, { list, place }: ListHeld, document: string): DocumentLaid["had"] {
   const fetched = transportOf(state.given.capturing, state.given.whole(), idOf(document));
   const systems = (place.view.systems ?? []) as unknown as readonly System[];
+  const lists = (place.view.rule_lists ?? []) as unknown as readonly { list: string; whose: readonly string[] }[];
+  const theirs = new Set(lists.filter((one) => one.list === list.list).flatMap(({ whose }) => whose));
   const isOwn = (address: string): boolean => {
-    const host = /^https?:\/\/([^/:?#@]+)(?::\d+)?(?:[/?#]|$)/i.exec(address)?.[1]?.toLowerCase();
-    const named = systems.filter(({ hosts }) => host !== undefined && hosts?.includes(host));
-    return named.length > 0 && !named.some(({ republishes }) => republishes === true);
+    const [, host, at = "/"] = ADDRESS.exec(address) ?? [];
+    const named = systems.filter(
+      ({ hosts, path }) =>
+        host !== undefined &&
+        hosts?.includes(host.toLowerCase()) === true &&
+        (path === undefined || new RegExp(path.re, path.flags).test(at)),
+    );
+    return (
+      named.length > 0 &&
+      named.every(({ republishes, whose }) => republishes !== true && whose?.some((body) => theirs.has(body)) === true)
+    );
   };
   return fetched.ok && fetched.value.some(({ servedFrom }) => isOwn(servedFrom)) ? "from_body" : "otherwise";
 }
