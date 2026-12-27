@@ -9,6 +9,7 @@ import { type ActionHeld, type ActionId, type Written as ActionWords } from "@ci
 import { type ClockHeld, courseOf } from "@civicsmith/slice-action-dates";
 import { contentNamed, materialHeld, type PieceNamed } from "@civicsmith/slice-content";
 import type { DeterminationHeld } from "@civicsmith/slice-determinations";
+import { versionToUse } from "@civicsmith/slice-filing-templates";
 import { displayNameOf } from "@civicsmith/slice-public-read";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
@@ -20,7 +21,6 @@ import { bareWords } from "./cutting.ts";
 import { FILINGS_MAX } from "./declare.ts";
 import type { BlankGiven, BlanksGiven, ClaimsRead } from "./given.ts";
 import { stillHeld, thingsOf } from "./held.ts";
-import { Library } from "./library.ts";
 import { kindIn } from "./profile.ts";
 import {
   actionWhole,
@@ -33,10 +33,10 @@ import {
   importedUnder,
 } from "./rests.ts";
 import { Eyes, openToReaders } from "./sight.ts";
-import { zoneIn } from "./starters.ts";
 import { State } from "./state.ts";
 import { accept, asJson, must, refuse, wordsOf } from "./values.ts";
 import { venueOf, venueToldBy } from "./venue.ts";
+import { zoneIn } from "./view.ts";
 import type { BlankKept, PassageKept } from "./write.ts";
 
 type Why = Exclude<Extract<C.BlankFilled, { readonly value: null }>["why"], "passage_removed">;
@@ -441,16 +441,18 @@ export const blankTold = (one: BlankGiven): C.BlankFilled =>
 // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
 export const briefingOf: typeof C.briefingOf = async (handle, ctx, template, version, action: ActionId | null) => {
   const state = State.of(handle);
-  const library = new Library(state);
-  const found = typeof template === "string" && typeof version === "number" ? library.version(template, version) : null;
-  if (found === null) return refuse("template_unknown");
+  // Judged first, so that nothing is waited for, for a template that there isn't; and again after, as it then stands.
+  if (!versionToUse(state.given.templates, template, version, { use: "brief", kind: null }).ok)
+    return refuse("template_unknown");
   const eyes = action === null ? null : Eyes.on(state, ctx, action);
   const claims: ClaimsRead = eyes === null ? new Map() : await claimsRead(eyes);
   const whole = eyes === null || action === null ? null : actionWhole(state, action);
   const filling = eyes === null || whole === null ? null : new Filling(eyes, whole, claims, false);
+  const found = versionToUse(state.given.templates, template, version, { use: "brief", kind: whole?.kind ?? null });
+  if (!found.ok) return found;
   return accept({
-    refusedFor: library.refusedFor(found.of, found.version, { use: "brief", kind: whole?.kind ?? null }),
-    words: found.version.words,
+    refusedFor: found.value.refusedFor,
+    words: found.value.words,
     blanks: filledBy(state, filling, action === null ? "not_recorded" : "withheld").map(blankTold),
   });
 };
