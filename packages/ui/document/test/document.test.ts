@@ -791,6 +791,7 @@ const CANDIDATE = {
   recommended: [],
   facts: [],
   waitsFor: [],
+  removed: [],
   asking: [],
   firstActOpens: false,
   standings: [],
@@ -1059,4 +1060,15 @@ test("a letter's own page says that something read from it went, leading nowhere
   assert.ok(read.keys.includes("screen.shell.could-not-read"));
   const placed = (letter: string) => told({ placed: yes({ given: { removed: of(letter) }, each: [] }) }).keys;
   assert.ok(placed("INFO-1").includes(SAID) && !placed("INFO-9").includes(SAID));
+});
+
+// canon:tnxf4b — The removal of cited material is never silent
+test("two in tension say what went of what they were read by, and a side what went of its standing, once each", () => {
+  const removed = [{ went: "passage", document: "INFO-9", on: "2026-12-20" }];
+  const told = (over: object) =>
+    drawn(tension, { readings: { candidate: yes({ ...CANDIDATE, ...over }) } }).keys.filter(
+      (key) => key === "screen.subject.removed-from-letter",
+    ).length;
+  const a = { ...CANDIDATE.a, standingRemoved: removed };
+  assert.deepEqual([told({}), told({ removed }), told({ a })], [0, 1, 1]);
 });

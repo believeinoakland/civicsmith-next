@@ -33,6 +33,7 @@ export function drawn<R, M>(
     // What a test doesn't give is still being asked for.
     readings: new Proxy(readings, { get: (given, name: string) => given[name] ?? WAITING }),
     memory: { ...screen.memory, ...memory },
+    liking: { language: "en" },
     remember: () => {},
     offers: () => true,
     go: () => {},
