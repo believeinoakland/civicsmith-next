@@ -30,7 +30,7 @@ Each with its cost. Where the canon settles it, the entry is named; else it is t
 | Unit | Changes | Waits for |
 |---|---|---|
 | **7c. The docket finds the office** | `slice/docket`, `tools/world-docket` | **nothing** |
-| **7a-0. A case states no member's yes** | `slice/case-check-forms`, `slice/case-checks`, `slice/success-records`, `ui/case`, `edge/words` | 5 (pull request 1030) and the cut 1032 on `main`; 7c |
+| **7a-0. A case states no member's yes** | `slice/case-check-forms`, `slice/case-checks`, `slice/success-records`, `ui/case`, `edge/words` | pull request 1032 on `main`, for `slice/success-records`; 7c. The cut of `slice/case-checks` (1030) is in |
 | **7a-1a. Both kinds of word, one rule for quotation marks** | `found/rule-questions`, `found/jurisdictions` | 1a, 1b on `main` |
 | **7a-1b. The case goes by it** | `slice/case-judging` | 4b, 7a-1a |
 | **7a-2. Nobody is asked** | `slice/question-reading`, `slice/citing`, `slice/project-stances`, `slice/contradiction-acts`, `ui/question`, `ui/document`, `edge/words`, `app/plane` | 7a-0, 7a-1a |
