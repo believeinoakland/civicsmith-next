@@ -1,10 +1,10 @@
 # Twelve lists of questions, for rules in Oakland and California: drafts
 
-**Every list on this page is a draft that nobody has checked.** No second person has read one against its source, and no lawyer has read any of them. None may be shipped, and no outcome may be stated by one, until both the check that [`civicsmith-states-breach.md`](civicsmith-states-breach.md) §1 asks for has been made and, where a list says so, a lawyer has answered. **Who keeps the lists, that is, who writes, checks and defends them, isn't decided** (item [994](../../../../harvest/rulings/994.md)).
+**Every list on this page is a draft, read twice.** A second reader fetched each text again on 27 December 2026, wrote down what it would ask, and corrected what differed. Both readers were AI sessions, neither is a lawyer, and **nobody has approved a list**. None may be shipped, and no outcome may be stated by one, until a person has read it as [`civicsmith-states-breach.md`](civicsmith-states-breach.md) §1 asks and, where a list says so, a lawyer has answered. Lists 9 to 12 must first be held against Oakland's code as published. **Who keeps the lists, that is, who writes, checks and defends them, isn't decided** (item [994](../../../../harvest/rulings/994.md)).
 
 **What a list does.** The evidence decides whether a rule was followed; Civicsmith states what the evidence shows. A list only puts the rule's own words as questions, says which document answers each, and says what follows from the answers. It adds nothing to the rule.
 
-This is content on paper. The form that a list has in code is another unit's (`found/rule-questions`); nothing here follows it or binds it. Read and written on 27 December 2026. All examples are invented: no body, contract or day in them is real.
+This is content on paper. The form that a list has in code is another unit's (`found/rule-questions`); nothing here follows it or binds it, and [the end of this page](#what-the-form-in-code-cant-express) says what that form can't yet hold. Read and written on 27 December 2026. All examples are invented: no body, contract or day in them is real.
 
 | | Rule | Speaks of |
 |---|---|---|
@@ -30,7 +30,7 @@ This is content on paper. The form that a list has in code is another unit's (`f
 - the signed ordinances in the City Clerk's legislative record, `https://oakland.legistar.com`, each by its own address;
 - for the Sunshine Ordinance, the City's own compiled copy, `https://cao-94612.s3.us-west-2.amazonaws.com/documents/Item-6a-Oakland-Sunshine-Ordinance.pdf`, made on 24 July 2020.
 
-An ordinance is the law, and the code is its copy, so this source is no weaker. *What stays open* is whether a later ordinance changed the section. That was looked for by the titles in the Clerk's record up to 27 December 2026, and **titles don't always tell**: Ordinance 13817 of 2024 changes § 2.04.190, and its title names no section. **Before a list of Oakland's ships, a person must compare its words with the code as published.**
+For lists 11 and 12 the source is the signed ordinance, which the code only copies. **Lists 9 and 10 rest on less:** a compiled copy of 2020, itself no ordinance. *What stays open* for all four is whether a later ordinance changed the section. The titles in the Clerk's record were looked through up to 27 December 2026, and **titles don't always tell**: Ordinance 13817 of 2024 changes § 2.04.190, and its title names no section. So the second reader took the 235 ordinances passed since 19 July 2016 whose titles speak of the Municipal Code, purchasing, contracting, an emergency or a budget, and searched the words of the 160 that can be searched: none changes a section of lists 9 to 12 after the ordinances named there (Ordinance 13661 of 26 July 2021 changes § 2.04.051 alone). The other 75, most of them since 2023, are scans, and were judged by title. **Before a list of Oakland's ships, a person must compare its words with the code as published.**
 
 **Words quoted** are exact, but that line breaks are closed up. Some ordinances are scans or mark deletions by striking out; every sentence quoted from § 2.04.020, § 2.04.030, § 2.04.015 and § 9.64.040 was compared by eye with the page's picture.
 
@@ -38,9 +38,11 @@ An ordinance is the law, and the code is its copy, so this source is no weaker. 
 
 **Answers.** A question is answered yes, no, a day (with the hour where it matters), an amount or a vote, or *not known*. "Counts" names the documents that may answer it, the strongest first. "Absence" names the record that must be held, and for which days, before "it didn't happen" is an answer. Without that record the answer is *not known*.
 
-**Outcomes** are read in the order each list gives; the first that fits holds, and where none fits it can't be told. One that needs an answer not known doesn't fit. But where every possible answer to a missing question leads to the same outcome, that outcome is stated.
+**Outcomes** are read in the order each list gives; the first that fits holds, and where none fits it can't be told. One that needs an answer not known doesn't fit; an exception that may hold and isn't known is such an answer. But where every possible answer to a missing question leads to the same outcome, that outcome is stated.
 
 **Two readings of the rule.** Where a list gives two ways to count, both are tried. If they lead to the same outcome, it is stated; else it can't be told, and both are printed. The same is done with two documents of the same rank.
+
+**Unsettled, or without a measure.** Where the two readers, or two calendars, could both be right about what the law means, the list marks it and the outcome *can't be told*. Where the words ask for a judgment that nobody binding has made ("freely accessible", "vital"), no document answers it: by the canon (`0bwqpp`) the outcome is *no measure* if it turns on that alone, and *can't be told* if something else is missing too. The lists say "can't be told" for both; "Needs a judgment" beneath each names the second kind.
 
 **T, the counting of days** in state law (`pubinfo_2027.zip`):
 
@@ -48,10 +50,14 @@ An ordinance is the law, and the code is its copy, so this source is no weaker. 
 
 > "If the last day for the performance of any act provided or required by law to be performed within a specified period of time is a holiday, then that period is hereby extended to and including the next day that is not a holiday. For purposes of this section, “holiday” means all day on Saturdays, all holidays specified in Section 135 and, to the extent provided in Section 12b, all days that by terms of Section 12b are required to be considered as holidays." (Code Civ. Proc. § 12a(a))
 
-Subdivision (b) extends this to acts required "in this or any other code or statute, ordinance, rule, or regulation". Under § 12b a day on which the public office is "closed for the whole of any day" counts as a holiday. *Read here:* these move a period that runs **forward** from an event. For hours or days counted **back** from a meeting they would shorten the public's notice, and nothing read says that they do that. Hours are counted as they pass.
+Subdivision (b) extends this to acts required "in this or any other code or statute, ordinance, rule, or regulation". Under § 12b a day on which the public office is "closed for the whole of any day" counts as a holiday. *Read here:* these move a period that runs **forward** from an event. For days counted **back**, Code Civ. Proc. § 12c(a) says how: "Where any law requires an act to be performed no later than a specified number of days before a hearing date, the last day to perform that act shall be determined by counting backward from the hearing date, excluding the day of the hearing as provided by Section 12." It speaks of a hearing, not of every meeting, and doesn't say what happens when the last day so counted is a holiday. Hours are counted as they pass, in Pacific time, across a change of the clocks too.
+
+Whether T applies to every one of these rules is for a lawyer. **So wherever a holiday at the end of a period makes the difference, both days are tried,** with the extension and without.
+
+**The holidays themselves change on 1 January 2027.** In Gov. Code § 6700 Farmworkers Day moves from 31 March to 10 April (Stats. 2026, ch. 708, § 5.3), and Code Civ. Proc. § 135 is amended too (ch. 596, § 2.5). Each year is counted by its own text.
 
 **S1, suspended by the Governor?** Asked in lists 1 to 8. In a state of emergency "the Governor may suspend any regulatory statute, or statute prescribing the procedure for conduct of state business" where strict compliance would hinder the response (Gov. Code § 8571).
-*Question:* did an order of the Governor suspend this section, for this body, on the day the act was due? *Counts:* the signed order itself. *Absence:* the Governor's published proclamations and executive orders in force that day. *Yes:* the rule asked nothing of this act. *For a lawyer:* which of the eight statutes § 8571 reaches.
+*Question:* did an order of the Governor suspend this section, for this body, on the day the act was due? *Counts:* the signed order itself. *Absence:* the Governor's published proclamations and executive orders in force that day, or none in force for that place. An order that suspends the section only in part, or on conditions: can't be told. *Yes:* the rule asked nothing of this act. *For a lawyer:* which of the eight statutes § 8571 reaches.
 
 **S2, suspended by the City?** Asked in lists 9 to 12. The City has suspended its own code by an emergency order: Ordinance 13729 ended "Item twelve of the City Administrator’s March 23, 2020, Emergency Order that suspended the Oakland Municipal Code 8.50.050.C.3 requirement".
 *Question:* did an order made in a local emergency, or an ordinance or resolution of the Council, suspend or waive this section for this act? *Counts:* the signed order, ordinance or resolution. *Absence:* where a local emergency was in force that day, its emergency orders; and the Council's enactments since the section's text, from the Clerk's record. *Yes:* the rule asked nothing of this act.
@@ -64,7 +70,7 @@ Subdivision (b) extends this to acts required "in this or any other code or stat
 
 ## 1. Agenda of a regular meeting, 72 hours
 
-**Draft; checked by nobody.** **Rule:** California Government Code § 54954.2(a)(1), with (d) (part of the Ralph M. Brown Act).
+**Draft, read twice; approved by nobody.** **Rule:** California Government Code § 54954.2(a)(1), with (d) (part of the Ralph M. Brown Act).
 **Source:** `pubinfo_2027.zip`, record `GOV54954.2.20265759`, amended by Stats. 2026, ch. 57, § 59, in force from 1 January 2027; for 2026, `pubinfo_2025.zip`, record `GOV54954.2.202532716`, Stats. 2025, ch. 327, § 16. Read 27 December 2026. The two differ by one word that this list doesn't use ("federal" before "Americans with Disabilities Act"). **Holds from** 1 January 2026.
 **Speaks of:** whether the agenda was posted in time, in the places named, with the meeting's time and location. Not how well it describes the items.
 
@@ -77,25 +83,25 @@ Subdivision (b) extends this to acts required "in this or any other code or stat
 
 | | Question | The words | Answer | Counts, strongest first | Absence |
 |---|---|---|---|---|---|
-| 1.1 | Is it a legislative body of a local agency? | "the legislative body of the local agency". § 54952(a): "The governing body of a local agency or any other local body created by state or federal statute"; (b): a commission, committee, board or other body "created by charter, ordinance, resolution, or formal action of a legislative body", but not "advisory committees, composed solely of the members of the legislative body that are less than a quorum", unless they are standing committees. § 54951: a "city, whether general law or chartered", is a local agency | yes / no | The charter, statute, ordinance or resolution that created it | None: without it, not known |
-| 1.2 | Was it a regular meeting? | "a regular meeting". § 54954(a): the body sets the time and place of regular meetings "by ordinance, resolution, bylaws, or by whatever other rule"; a committee's meeting for which an agenda is posted 72 hours ahead is regular | yes / no (special, emergency) / adjourned | The body's rule on its meetings, set beside the day; the agenda's heading; the minutes' | – |
+| 1.1 | Is it a legislative body of a local agency? | "the legislative body of the local agency". § 54952(a): "The governing body of a local agency or any other local body created by state or federal statute"; (b): a commission, committee, board or other body "created by charter, ordinance, resolution, or formal action of a legislative body", but not "advisory committees, composed solely of the members of the legislative body that are less than a quorum", unless they are standing committees. (c) and (d) add the boards of certain private corporations and hospital lessees. § 54951: a "city, whether general law or chartered", is a local agency | yes, by (a) or (b) / perhaps, by (c) or (d) / no | The charter, statute, ordinance or resolution that created it | None: without it, not known |
+| 1.2 | Was it a regular meeting? | "a regular meeting". § 54954(a): the body sets the time and place of regular meetings "by ordinance, resolution, bylaws, or by whatever other rule"; "Meetings of advisory committees or standing committees, for which an agenda is posted at least 72 hours in advance of the meeting [...] shall be considered for purposes of this chapter as regular meetings" | yes / yes, of an advisory or standing committee / no (special, emergency) / adjourned | The body's rule on its meetings, set beside the day; the agenda's heading; the minutes' | – |
 | 1.3 | Was the meeting held? | "before a regular meeting" | yes / no | Approved minutes; the clerk's notice of cancellation | – |
 | 1.4 | For what day, hour and place was it called? | "shall specify the time and location of the regular meeting" | day, hour, place; "none given" | The agenda as posted. If the minutes show an earlier start, both hours are tried | – |
 | 1.5 | When was the agenda posted at a physical place, and where? | "At least 72 hours before"; "posted in a location" | day, hour, place; never | The clerk's or designee's signed declaration of posting; a dated note of posting printed on the agenda; a dated photograph (it proves posted *by* then) | The clerk's posting file for that meeting, or the clerk's written answer that it wasn't posted |
-| 1.6 | Is that place open to the public at all hours? | "a location that is freely accessible to members of the public" | yes / no / not known | The declaration, where it says so; the agency's own description of the place | – |
+| 1.6 | Is that place open to the public, and at what hours? | "a location that is freely accessible to members of the public" | at all hours / at some hours / closed to the public / not known | The declaration, where it says so; the agency's own description of the place | – |
 | 1.7 | Is this a body whose agendas must be on the website, and has the agency a website? | "if the local agency has one"; (d)(1), (d)(2) | yes / no | As 1.1; for (d)(2), the rule on members' pay and the list of members | – |
 | 1.8 | If yes, when was it posted there? | "on the local agency’s internet website" | day, hour; never | The website's own record of publication; a dated capture of the page by an archive (proves *by* then) | A capture of the meeting's own page, made in the last 72 hours and showing no agenda; or the clerk's written answer |
 | 1.9 | Do the minutes show an item that the agenda, as it stood 72 hours before, didn't have? | "each item of business to be transacted or discussed" | yes / no | The first posted version and every later one, beside the minutes | All versions for that meeting |
 
-**Outcome.** *Asked nothing:* S1 yes; 1.1 no; 1.2 no (list 2 is for special meetings); 1.3 no. *Not followed:* 1.4 no time or no place given; 1.5 or, where 1.7 is yes, 1.8 is later than 72 hours before, or never; 1.6 no. *Can't be told:* 1.2 adjourned, unless a new agenda was posted 72 hours ahead; 1.9 yes. *Followed:* 1.5, 1.6, and 1.8 where asked, all answered and in time, 1.4 complete, 1.9 no. Exactly 72 hours is in time ("at least"). Anything else can't be told.
+**Outcome.** *Asked nothing:* S1 yes; 1.1 no; 1.2 no (list 2 is for special meetings); 1.3 no. *Can't be told:* 1.1 perhaps; 1.2 adjourned, unless a new agenda was posted 72 hours ahead; 1.2 a committee, and the agenda came late, since a committee's meeting is regular only where the agenda was 72 hours ahead, so that a late one may make it another kind of meeting; 1.4 no place, for a meeting held by teleconference in an emergency; 1.6 at some hours; 1.9 yes. *Not followed:* 1.4 no time or no place given; 1.5 or, where 1.7 is yes, 1.8 is later than 72 hours before, or never; 1.6 closed to the public. *Followed:* 1.5, and 1.8 where asked, answered and in time, 1.6 at all hours, 1.4 complete, 1.9 no. Exactly 72 hours is in time ("at least"). Anything else can't be told.
 
 **A publication record can mislead.** Oakland's meeting system gives only when an agenda was *last* published. A last publication inside the 72 hours doesn't show that there was none before: 1.8 is then not known.
 
-**Exceptions that stand elsewhere.** An adjourned regular meeting "is a regular meeting for all purposes" (§ 54955), and the text doesn't say whether it needs a new agenda: can't be told. An emergency meeting is held under § 54956.5, not here. A budget act suspends nothing "[u]nless specifically stated" (§ 54954.4(c)). What § 54960.1(d) says of "substantial compliance" and "actual notice" is about whether an action is void, not whether the rule was followed.
+**Exceptions that stand elsewhere.** An adjourned regular meeting "is a regular meeting for all purposes" (§ 54955), and the text doesn't say whether it needs a new agenda: can't be told. An emergency meeting is held under § 54956.5, not here. A budget act suspends nothing "[u]nless specifically stated" (§ 54954.4(c)). § 54954.5: nobody "shall be in violation of Section 54954.2 or 54956 if the closed session items were described in substantial compliance with this section"; it is about descriptions, on which this list says nothing. § 54953.8.2(c): a teleconference in a proclaimed emergency needs no "physical location from which the public may attend". Hearings on new district boundaries have times of their own "[n]otwithstanding Section 54954.2" (Elections Code § 21160(e) and §§ 21524 to 21596.4), not covered. What § 54960.1(d) says of "substantial compliance" and "actual notice" is about whether an action is void, not whether the rule was followed.
 
 **The rest of the section.** *Other duties, on which this list says nothing:* (a)(1)(C) disability formats; (a)(2) form and place of the online agenda; (a)(3) no action on unlisted items, with the exceptions in (b)(1) to (3). *Ask nothing:* the second sentence of (a)(1)(A) ("generally need not exceed"); (c) (purpose).
-**Needs a judgment:** whether a description is a "brief general description"; whether an indoor or fenced place is "freely accessible".
-**For a lawyer:** whether a website that fails for part of the 72 hours changes the outcome; what "adjourned" meetings need; S1.
+**Needs a judgment:** whether a description is a "brief general description"; whether a place that is indoors, fenced or closed at night is "freely accessible": the section names no hours (Oakland's ordinance does, lists 9 and 10).
+**For a lawyer:** whether a website that fails for part of the 72 hours changes the outcome; what "adjourned" meetings need; what a committee's late agenda leads to; S1.
 
 | Example | Outcome |
 |---|---|
@@ -108,9 +114,9 @@ Subdivision (b) extends this to acts required "in this or any other code or stat
 
 ## 2. Call and notice of a special meeting, 24 hours
 
-**Draft; checked by nobody.** **Rule:** California Government Code § 54956(a).
+**Draft, read twice; approved by nobody.** **Rule:** California Government Code § 54956(a).
 **Source:** `pubinfo_2027.zip`, record `GOV54956.202532718`, Stats. 2025, ch. 327, § 18; the same record stands in `pubinfo_2025.zip`. Read 27 December 2026. **Holds from** 1 January 2026.
-**Speaks of:** the public posting of the notice, and what it must name. Not the delivery to members and to the press.
+**Speaks of:** the public posting of the notice, and what it must name. Not the delivery to members and to the press. Unlike § 54954.2(d), this text asks for the website of every body, not of some.
 
 > (a)(1) "A special meeting may be called at any time by the presiding officer of the legislative body of a local agency, or by a majority of the members of the legislative body, by delivering written notice to each member of the legislative body and to each local newspaper of general circulation and radio or television station requesting notice in writing and posting a notice on the local agency’s internet website, if the local agency has one."
 > "The call and notice shall specify the time and place of the special meeting and the business to be transacted or discussed. No other business shall be considered at these meetings by the legislative body."
@@ -118,35 +124,37 @@ Subdivision (b) extends this to acts required "in this or any other code or stat
 
 | | Question | The words | Answer | Counts, strongest first | Absence |
 |---|---|---|---|---|---|
-| 2.1 | Is it a legislative body of a local agency? | As 1.1 | yes / no | As 1.1 | – |
-| 2.2 | Was it a special meeting? | "A special meeting" | yes / no | The call; the agenda's heading, set beside the body's rule on regular meetings | – |
+| 2.1 | Is it a legislative body of a local agency? | As 1.1 | As 1.1 | As 1.1 | – |
+| 2.2 | Was it a special meeting? | "A special meeting" | yes / no / adjourned from an earlier one | The call; the agenda's heading, set beside the body's rule on regular meetings | – |
 | 2.3 | Was it held? | "the special meeting" | yes / no | Approved minutes; notice of cancellation | – |
-| 2.4 | Did a majority determine an emergency, and was the meeting held as an emergency meeting? | § 54956.5(b)(1): in an emergency situation a body "may hold an emergency meeting without complying with either the 24-hour notice requirement or the 24-hour posting requirement of Section 54956 or both"; (a): "as determined by a majority of the members of the legislative body" | yes / no | Minutes with the determination and its vote | Approved minutes of that meeting |
+| 2.4 | Did a majority determine an emergency, and was the meeting held as an emergency meeting? | § 54956.5(b)(1): "in the case of an emergency situation involving matters upon which prompt action is necessary due to the disruption or threatened disruption of public facilities", a body "may hold an emergency meeting without complying with either the 24-hour notice requirement or the 24-hour posting requirement of Section 54956 or both"; (a): "as determined by a majority of the members of the legislative body"; (d): all other requirements of § 54956 stay, "with the exception of the 24-hour notice requirement" | yes / no | Minutes with the determination and its vote | Approved minutes of that meeting |
 | 2.5 | What time, place and business does the notice name? | "shall specify the time and place of the special meeting and the business to be transacted or discussed" | day, hour, place, items; what is missing | The call and notice as posted | – |
 | 2.6 | When, and where, was it posted? | "at least 24 hours prior to the special meeting in a location" | day, hour, place; never | As 1.5 | As 1.5 |
-| 2.7 | Is that place open to the public at all hours? | "freely accessible to members of the public" | yes / no / not known | As 1.6 | – |
+| 2.7 | Is that place open to the public, and at what hours? | "freely accessible to members of the public" | As 1.6 | As 1.6 | – |
 | 2.8 | Has the agency a website, and when was the notice put there? | "posting a notice on the local agency’s internet website, if the local agency has one" | no website; day, hour; never | As 1.8 | As 1.8, with a capture made before the meeting; or the clerk's written answer |
 | 2.9 | Do the minutes show business that the notice doesn't name? | "No other business shall be considered" | yes / no | Notice beside approved minutes | Approved minutes |
 
-**Outcome.** *Asked nothing:* S1 yes; 2.1, 2.2 or 2.3 no; 2.4 yes. *Not followed:* 2.5 gives no time, no place or no business; 2.6 later than 24 hours before, or never; 2.7 no; 2.8 never, or only after the meeting began; 2.9 yes, where the minutes record a vote on a matter that the notice doesn't name at all. *Can't be told:* 2.8 before the meeting but less than 24 hours before, since (a)(1) gives the website no hour of its own; 2.9 in any other doubt. *Followed:* 2.5 complete, 2.6 and 2.7 in order, 2.8 at least 24 hours before or no website, 2.9 no.
+**Outcome.** *Asked nothing:* S1 yes; 2.1, 2.2 or 2.3 no. *Can't be told:* 2.1 perhaps; 2.2 adjourned; 2.4 yes, unless everything was in time all the same; 2.5 no place, for a teleconference in an emergency (§ 54953.8.2(c)); 2.7 at some hours; 2.8 before the meeting but less than 24 hours before, since (a)(1) gives the website no hour of its own; 2.9 yes. *Not followed:* 2.5 gives no time, no place or no business; 2.6 later than 24 hours before, or never; 2.7 closed to the public; 2.8 never, or only after the meeting began. *Followed:* 2.5 complete, 2.6 in time, 2.7 at all hours, 2.8 at least 24 hours before or no website, 2.9 no.
+*Why 2.4 can't be told:* the vote settles that there was an emergency, not that it was one of "disruption of public facilities"; only then do the 24 hours fall away. Civicsmith prints the vote and the hours. *Why 2.9 can't be told:* whether a vote to adjourn or to excuse a member is "business", and whether a matter falls within the notice's words, no document says.
 
 **The rest of the section.** *Other duties:* in (a)(1), the notice delivered to each member and to the press, "received at least 24 hours before the time of the meeting as specified in the notice", with its two waivers (a member's written waiver; a member "actually present"); (b), no special meeting on the pay of the body or of its executives, but for one "to discuss the local agency’s budget"; § 54956.5(b)(2) to (e), what an emergency meeting needs instead. *Asks nothing of the act:* who may call a meeting, and "at any time".
-**Needs a judgment:** as list 1; and whether the business considered falls within the words of the notice.
-**For a lawyer:** whether the 24 hours reach the website; whether an emergency was rightly determined (the list asks only whether the vote was taken).
+**Needs a judgment:** as list 1; whether the business considered falls within the words of the notice; whether the emergency was one of public facilities.
+**For a lawyer:** whether the 24 hours reach the website; what an emergency vote settles; § 54956.5(b)(1), which lifts the 24 hours of notice and of posting, beside (d), which names the notice alone.
 **Oakland's bodies have a longer period too:** list 10. Both may be stated on one meeting.
 
 | Example | Outcome |
 |---|---|
 | Special meeting Thursday 15 January 2026, 18:00. Declaration: outdoor board, 13 January, 15:00; website record the same hour. Notice names the time, the place and one item; the minutes show only that item | **Followed** |
 | The declaration says 15 January, 08:00 | **Not followed** (10 hours before) |
-| The minutes record that six of eight members determined an emergency before the meeting began | **Asked nothing** of it; § 54956.5 holds instead |
+| The body's own rule on its meetings, and the agenda's heading, show a regular meeting | **Asked nothing** of it (list 1) |
+| Posted three hours before; the minutes record that six of eight members determined an emergency | **Can't be told:** § 54956.5 may lift the 24 hours |
 | Outdoor board 48 hours before; website 20 hours before | **Can't be told:** the text doesn't say that the 24 hours hold for the website |
 
 ---
 
 ## 3. Answer to a request for public records, 10 days
 
-**Draft; checked by nobody.** **Rule:** California Government Code § 7922.535(a), (b), (c) (California Public Records Act).
+**Draft, read twice; approved by nobody.** **Rule:** California Government Code § 7922.535(a), (b), (c) (California Public Records Act).
 **Source, two texts.** From 1 January 2027: `pubinfo_2027.zip`, record `GOV7922.535.20268991`, Stats. 2026, ch. 899, § 1. For 2026: `pubinfo_2025.zip`, record `GOV7922.535.2025341`, Stats. 2025, ch. 34, § 1. Read 27 December 2026. They differ in two words only: the older says "within 10 days" and "more than 14 days". **Holds from** 1 January 2026.
 **Speaks of:** whether the agency determined in time whether it holds records it must disclose. Not whether the determination is right, nor when the records came.
 
@@ -156,21 +164,21 @@ Subdivision (b) extends this to acts required "in this or any other code or stat
 
 | | Question | The words | Answer | Counts, strongest first | Absence |
 |---|---|---|---|---|---|
-| 3.1 | Is it a state or local agency? | "Each agency". § 7920.510: a "city, whether general law or chartered", a county, a school district, a district, "[a]ny board, commission, or agency of the foregoing". § 7920.540(a): every state body "except those agencies provided for in Article IV (except Section 20 thereof) or Article VI of the California Constitution" (the Legislature and the courts) | yes / no | The law that created it | – |
-| 3.2 | Did the request ask for a copy of records? | "upon a request for a copy of records" | yes / no | The request as sent | – |
+| 3.1 | Is it a state or local agency? | "Each agency". § 7920.510: a "city, whether general law or chartered", a county, a school district, a district, "[a]ny board, commission, or agency of the foregoing". § 7920.540(a): every state body "except those agencies provided for in Article IV (except Section 20 thereof) or Article VI of the California Constitution" (the Legislature and the courts); (b): the State Bar too. § 7920.510(j) adds the private bodies of § 54952(c) and (d) | yes / perhaps, by (j) / no | The law that created it | – |
+| 3.2 | Did the request ask for a copy of records? | "upon a request for a copy of records" | yes / only to inspect them / neither | The request as sent | – |
 | 3.3 | What day did the agency receive it? | "from receipt of the request" | day | The agency's own log or portal; its acknowledgment; the sender's proof of delivery. If it came after office hours, that day and the next open one are both tried | – |
-| 3.4 | Is there a reply that says whether the request, in whole or in part, seeks records that the agency holds and must disclose? | "determine whether the request, in whole or in part, seeks copies of disclosable public records in the possession of the agency" | yes / no | The reply. A bare acknowledgment, or "we are looking", is no. Records handed over are yes | The agency's whole file on that request, up to the day of the outcome |
+| 3.4 | Is there a reply that says whether the request, in whole or in part, seeks records that the agency holds and must disclose? | "determine whether the request, in whole or in part, seeks copies of disclosable public records in the possession of the agency" | yes / no | The reply. A bare acknowledgment, or "we are looking", is no. Records handed over, or an answer that they stand on the agency's website (§ 7922.545(a)), are yes | The agency's whole file on that request, up to the day of the outcome |
 | 3.5 | On what day was that determined? | "within 10 business days" | day | The day of determination that the file states; else the reply's day | The same file, showing no earlier determination |
 | 3.6 | Is there a written notice of extension, of what day, and from whom? | "may be extended by written notice from the head of the agency or a designee" | day, signer; none | The notice | The same file |
-| 3.7 | Does it give a reason that is one of the six, and a day for the determination? | "setting forth the reasons for the extension and the date on which a determination is expected to be dispatched"; (c)(1) to (6) | yes / no | The notice's words, beside the six | – |
+| 3.7 | Does it give a reason, and a day for the determination? | "setting forth the reasons for the extension and the date on which a determination is expected to be dispatched"; (c)(1) to (6) | both / a reason that isn't plainly one of the six / no reason or no day | The notice's words, beside the six | – |
 | 3.8 | Is that day within the longest extension? | "shall not specify a date that would result in an extension for more than 14 business days" | yes / no | Counted from the last day without extension | – |
 
-**The last day.** From the day after receipt (T). Text of 2027: ten business days. **The section doesn't say which days are business days,** so two calendars are tried: all days but Saturdays, Sundays and the courts' holidays (Code Civ. Proc. § 135); and the same less the days on which that agency's office was closed. Text of 2026: ten calendar days, moved by T if the last is a holiday. A request received in 2026 whose ten days end in 2027 is counted by both texts.
+**The last day.** From the day after receipt (T). Text of 2027: ten business days. **The section doesn't say which days are business days,** so two calendars are tried: all days but Saturdays, Sundays and the courts' holidays (Code Civ. Proc. § 135); and the days, Monday to Friday, on which that agency's office was open. Neither contains the other: a city may be open on a day the courts keep, and closed on one they don't. Text of 2026: ten calendar days, moved by T if the last is a holiday. A request received in 2026 whose ten days end in 2027 is counted by both texts.
 
-**Outcome.** *Asked nothing:* S1 yes; 3.1 no; 3.2 no. *Followed:* 3.4 yes and 3.5 on or before the last day. *Not followed:* the last day has passed with no determination by then, **and** there is no notice of extension, or 3.7 or 3.8 is no; or the last day even with the longest extension has passed with no determination by then. *Can't be told:* a determination after the last day but within an extension whose notice is in order on its face, since whether the signer was a designee may be unknown, and whether the circumstance was there, "only to the extent reasonably necessary", is a judgment; a notice of extension sent after the last day; everything else.
+**Outcome.** *Asked nothing:* S1 yes; 3.1 no; 3.2 neither. *Followed:* 3.4 yes and 3.5 on or before the last day. *Not followed:* the last day has passed with no determination by then, **and** there is no notice of extension, or one with no reason or no day; or the last day even with the longest extension has passed with no determination by then. *Can't be told:* 3.1 perhaps; 3.2 only to inspect; 3.8 no, with a determination within the longest extension, since the text doesn't say whether a notice that names too late a day extends nothing or 14 days; a determination after the last day but within an extension whose notice is in order on its face, since whether the signer was a designee may be unknown, and whether the circumstance was there, "only to the extent reasonably necessary", is a judgment; a notice of extension sent after the last day; everything else.
 **No measure:** "shall promptly notify". Civicsmith prints the days between determination and notice, no more.
 
-**The rest of the section.** *Another duty:* the estimated date and time of the records, for which no day is set. *Ask nothing of this act:* (c)(5)(A), (B) and (6)(A), (B), which limit two of the six circumstances and count only where the extension's truth is judged. Elsewhere: "Nothing in this division shall be construed to permit an agency to delay or obstruct" (§ 7922.500), no measure; an agency may promise more than the law (§ 7922.505), and Oakland's three days for an "Immediate Disclosure Request" (Mun. Code § 2.20.230) are a rule of their own.
+**The rest of the section.** *Another duty:* the estimated date and time of the records, for which no day is set. *Ask nothing of this act:* (c)(5)(A), (B) and (6)(A), (B), which limit two of the six circumstances and count only where the extension's truth is judged. Elsewhere: "Nothing in this division shall be construed to permit an agency to delay or obstruct" (§ 7922.500), no measure; an agency may promise more than the law (§ 7922.505), the records of certain police conduct have a last day of their own for being handed over, "no later than 45 days from the date of a request" (Pen. Code § 832.7(b)(11)), which says nothing of this determination; and Oakland's three days for an "Immediate Disclosure Request" (Mun. Code § 2.20.230) are a rule of their own.
 **For a lawyer:** which days are business days; which text governs a request pending on 1 January 2027; whether a request to inspect, without copies, starts the ten days; whether a later, clarified request starts them anew (until then both days are tried); whether a determination made in time but told late meets (a).
 
 | Example | Outcome |
@@ -185,7 +193,7 @@ Subdivision (b) extends this to acts required "in this or any other code or stat
 
 ## 4. Review of a local emergency, every 60 days
 
-**Draft; checked by nobody.** **Rule:** California Government Code § 8630(c), with (a) and (b).
+**Draft, read twice; approved by nobody.** **Rule:** California Government Code § 8630(c), with (a) and (b).
 **Source:** `pubinfo_2027.zip`, record `GOV8630.20183951`, Stats. 2018, ch. 395, § 1; the same in `pubinfo_2025.zip`. Read 27 December 2026. **Holds from** 1 January 2019. The whole section:
 
 > (a) "A local emergency may be proclaimed only by the governing body of a city, county, or city and county, or by an official designated by ordinance adopted by that governing body."
@@ -203,14 +211,14 @@ Subdivision (b) extends this to acts required "in this or any other code or stat
 | 4.4 | When did the governing body terminate it? | "until the governing body terminates the local emergency" | day; not yet | The resolution; the proclamation of its end | Approved minutes up to the day of the outcome |
 | 4.5 | On which days did the governing body review the need to continue it? | "review the need for continuing the local emergency" | each day | A resolution to continue it, or minutes that record the body taking up whether to continue it. A report on the emergency that was merely received is *not known* | Approved minutes of **every** meeting on the body's own calendar, from the start to the end of the stretch |
 
-**The stretches.** From the start to the first review; from each review to the next; from the last review to the termination, or to the last day the record covers. The text doesn't say what starts the first stretch, so where an official proclaimed it both the proclamation and the ratification are tried. Each is counted by T; a sixtieth day on a Saturday, Sunday or holiday moves to the next open day.
+**The stretches.** From the start to the first review; from each review to the next; from the last review to the termination, or to the last day the record covers. The text doesn't say what starts the first stretch, so where an official proclaimed it both the proclamation and the ratification are tried. The first day isn't counted. Where the sixtieth day is a Saturday, Sunday or holiday, it is tried both as it stands and moved to the next open day (T).
 
-**Outcome.** *Asked nothing:* S1 yes; 4.1 no; 4.3 never, for the days after the seventh, when by (b) no emergency was in effect; the first 60 days aren't over, or it ended within them. *Not followed:* under every way of counting, some stretch is longer than 60 days, and the minutes for it are complete. *Followed:* under every way of counting, no stretch is. *Else* can't be told.
+**Outcome.** *Asked nothing:* S1 yes; 4.1 no; 4.3 never, for the days after the seventh, when by (b) no emergency was in effect; the first 60 days aren't over, or it ended within them. *Not followed:* under every way of counting, some stretch is longer than 60 days, and the minutes for it are complete. *Followed:* under every way of counting, no stretch is. *Else* can't be told; so too where 4.3 gives a day after the seventh, since the text doesn't say whether a late ratification revives an emergency that had ended.
 **No measure:** (d), "the earliest possible date that conditions warrant". Civicsmith prints how long the emergency lasted.
 
 **Ask nothing of this act:** (a) and (b) say who may proclaim and how long it lasts; (b) sets a consequence, not a duty.
 **Exceptions elsewhere:** a local **health** emergency is under Health & Safety Code § 101080, which asks for a review "at least every 30 days": this list asks nothing of it. S1 matters most here: the Governor's orders in large emergencies should be looked through for § 8630 by name. **Oakland's own rule,** Mun. Code § 8.50.050(C)(3) (Ordinance 13729, 21 March 2023), says the same of "[t]he City Council and City Administrator" together; it isn't covered.
-**For a lawyer:** what starts the first 60 days; what counts as a review; whether T applies.
+**For a lawyer:** what starts the first 60 days; what counts as a review; what a late ratification does; whether T applies.
 
 | Example | Outcome |
 |---|---|
@@ -223,7 +231,7 @@ Subdivision (b) extends this to acts required "in this or any other code or stat
 
 ## 5. Comment on a grand jury's report, 90 or 60 days
 
-**Draft; checked by nobody.** **Rule:** California Penal Code § 933(c).
+**Draft, read twice; approved by nobody.** **Rule:** California Penal Code § 933(c).
 **Source:** `pubinfo_2027.zip`, record `PEN933.20261531`, Stats. 2026, ch. 153, § 1, in force from 1 January 2027; before, `pubinfo_2025.zip`, record `PEN933.2002784538`, Stats. 2002, ch. 784, § 538. Read 27 December 2026. Subdivision (c) is the same in both. **Holds from** 1 January 2003.
 **Speaks of:** whether the comment went to the presiding judge in time. Not what it says.
 
@@ -254,7 +262,7 @@ Subdivision (b) extends this to acts required "in this or any other code or stat
 
 ## 6. Statement of economic interests on taking office, 30 days
 
-**Draft; checked by nobody.** **Rule:** California Government Code § 87202(a), with § 87200 (Political Reform Act).
+**Draft, read twice; approved by nobody.** **Rule:** California Government Code § 87202(a), with § 87200 (Political Reform Act).
 **Source:** `pubinfo_2027.zip`, record `GOV87202.20265770`, Stats. 2026, ch. 57, § 70, in force from 1 January 2027; for 2026, `pubinfo_2025.zip`, record `GOV87202.20251862`, Stats. 2025, ch. 186, § 2, the same but for a misprint. § 87200: record `GOV87200.20126261`. Read 27 December 2026. **Holds from** 1 January 2026.
 **Speaks of:** whether the statement was filed in time. Not whether it is complete or true. It is about a named person, so the wording needs special care.
 
@@ -291,7 +299,7 @@ Subdivision (b) extends this to acts required "in this or any other code or stat
 
 ## 7. Hearing on job vacancies, once a fiscal year
 
-**Draft; checked by nobody.** **Rule:** California Government Code § 3502.3(a)(1), (2).
+**Draft, read twice; approved by nobody.** **Rule:** California Government Code § 3502.3(a)(1), (2).
 **Source:** `pubinfo_2027.zip`, record `GOV3502.3.20244092`, added by Stats. 2024, ch. 409, § 2; the same in `pubinfo_2025.zip`. Read 27 December 2026. **Holds from** 1 January 2025, so the first whole fiscal year is 2025–26.
 **Speaks of:** whether the presentation was made at a public hearing in the year, and before the budget.
 
@@ -322,7 +330,7 @@ Subdivision (b) extends this to acts required "in this or any other code or stat
 
 ## 8. A school district's budget, by 1 July
 
-**Draft; checked by nobody.** **Rule:** California Education Code § 42127(a), first sentence, (a)(1) and (a)(2)(A).
+**Draft, read twice; approved by nobody.** **Rule:** California Education Code § 42127(a), first sentence, (a)(1) and (a)(2)(A).
 **Source:** `pubinfo_2027.zip`, record `EDC42127.20202424`, Stats. 2020, ch. 24, § 24. Read 27 December 2026. **Holds from** 29 June 2020.
 **Speaks of:** the days of the hearing, the adoption and the filing. Not what the budget holds.
 
@@ -362,7 +370,7 @@ Subdivision (b) extends this to acts required "in this or any other code or stat
 
 ## 9. Oakland: agenda of a regular Council meeting, ten days
 
-**Draft; checked by nobody.** **Rule:** Oakland Municipal Code § 2.20.080(A) (Oakland Sunshine Ordinance).
+**Draft, read twice; approved by nobody. Not yet held against Oakland's code as published, and not to be used before that.** **Rule:** Oakland Municipal Code § 2.20.080(A) (Oakland Sunshine Ordinance).
 **Source:** the City's compiled copy of 24 July 2020 (address above), which gives the section's last change as "Ord. 12668 § 5, 2005"; definitions, § 2.20.030, by Ordinance 12909 C.M.S. (2009). Read 27 December 2026. No later ordinance on Chapter 2.20 was found by title in the Clerk's record; the code as published wasn't read. **Holds from** 6 January 2009.
 **Speaks of:** the agenda's posting and filing. Not the reports that go with it.
 
@@ -404,7 +412,7 @@ Subdivision (b) extends this to acts required "in this or any other code or stat
 
 ## 10. Oakland: agenda of a special meeting, 48 hours
 
-**Draft; checked by nobody.** **Rule:** Oakland Municipal Code § 2.20.070(A)(1), (A)(2), (B), (C).
+**Draft, read twice; approved by nobody. Not yet held against Oakland's code as published, and not to be used before that.** **Rule:** Oakland Municipal Code § 2.20.070(A)(1), (A)(2), (B), (C).
 **Source:** as list 9; the section's last change is given as "Ord. 12668 § 4, 2005". **Holds from** 6 January 2009. **Speaks of:** the agenda's posting and its filing with the Clerk.
 
 > A. "All local bodies calling a special meeting shall provide notice by:"
@@ -442,7 +450,7 @@ Subdivision (b) extends this to acts required "in this or any other code or stat
 
 ## 11. Oakland: Council award of contracts over $250,000
 
-**Draft; checked by nobody.** **Rule:** Oakland Municipal Code § 2.04.030(A) and (D), with § 2.04.020(A).
+**Draft, read twice; approved by nobody. Not yet held against Oakland's code as published, and not to be used before that.** **Rule:** Oakland Municipal Code § 2.04.030(A) and (D), with § 2.04.020(A).
 **Source:** § 2.04.030 as amended by Ordinance 13547 C.M.S., passed 9 July 2019 by eight votes, `https://oakland.legistar.com/View.ashx?M=F&ID=7545817&GUID=FF33D2E1-6E4B-4171-82DB-B13A2310F49A`; §§ 2.04.010 to .021 by Ordinance 13380 C.M.S., 19 July 2016, `https://oakland.legistar.com/View.ashx?M=F&ID=4615548&GUID=244B0E96-C247-40E2-9DF5-5C3FF31E7E63`; § 2.04.015 by Ordinance 13462 C.M.S., 28 November 2017, `https://oakland.legistar.com/View.ashx?M=F&ID=5673967&GUID=8B914528-62CF-414E-801D-9141E70F77FF`. Read 27 December 2026. **The amounts are still those:** a report of the City Administrator dated 10 September 2026 (file 27-0042) gives "up to $250,000.00 in any single transaction or term agreement". **Holds from** 9 July 2019.
 **Speaks of:** whether the Council awarded the contract before it was signed. Not bidding, not split contracts, not whether the award was wise.
 
@@ -483,7 +491,7 @@ Subdivision (b) extends this to acts required "in this or any other code or stat
 
 ## 12. Oakland: yearly report on surveillance technology
 
-**Draft; checked by nobody.** **Rule:** Oakland Municipal Code § 9.64.040(1), first paragraph.
+**Draft, read twice; approved by nobody. Not yet held against Oakland's code as published, and not to be used before that.** **Rule:** Oakland Municipal Code § 9.64.040(1), first paragraph.
 **Source:** Ordinance 13635 C.M.S., passed 12 January 2021 by eight votes, `https://oakland.legistar.com/View.ashx?M=F&ID=9104115&GUID=A528F6BA-5CBB-4BB4-B873-6FCE7C95F47D`, page 13. Read 27 December 2026; the page's picture was read, since it strikes out "March 15" and "or at the next closest regularly scheduled Privacy Advisory Commission meeting", words that a copy of the plain text still shows. No later ordinance on Chapter 9.64 was found by title. **Holds from** 12 January 2021.
 **Speaks of:** whether the report was presented to the Privacy Advisory Commission in time, for one technology and one year. Not whether it holds all it must.
 
