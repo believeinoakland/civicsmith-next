@@ -178,21 +178,21 @@ function noneStated(
   one: Rule,
   none: Exclude<NotStated, "withheld">,
   beside: ViewPart,
-) {
+): View {
   const rule = normNamed(things, String(one.norm));
   const reason = one.inForce?.reason;
   const todo: Readonly<Record<typeof none, ViewPart>> = {
     no_list: beside,
-    other_wording: sentences(said("screen.matter.mend-wording"), rule),
-    other_citation: sentences(said("screen.matter.mend-citation"), rule),
-    other_body: sentences(said("screen.matter.mend-body"), entityNamed(things, String(act.office))),
-    words_unread: said("screen.matter.mend-unread"),
+    other_wording: paragraph(sentences(said("screen.matter.mend-wording"), rule)),
+    other_citation: paragraph(sentences(said("screen.matter.mend-citation"), rule)),
+    other_body: paragraph(sentences(said("screen.matter.mend-body"), entityNamed(things, String(act.office)))),
+    words_unread: paragraph(said("screen.matter.mend-unread")),
     overridden:
       reason !== undefined && "overriddenBy" in reason
-        ? together(said("screen.standard.overridden-by"), space, normNamed(things, String(reason.overriddenBy.norm)))
+        ? paragraph(said("screen.standard.overridden-by"), space, normNamed(things, String(reason.overriddenBy.norm)))
         : null,
   };
-  return layout("stack", strong(said(codeWord("norm-answers", none))), todo[none]);
+  return layout("stack", paragraph(strong(said(codeWord("norm-answers", none)))), todo[none]);
 }
 
 /** What the outcome would need, as a rule's page names it. */
@@ -224,13 +224,13 @@ function missingShown({ things }: Known, one: Rule): View | null {
           beneath: why.length === 0 ? null : line(...why.map((code) => said(codeWord("rule-questions", code)))),
           says: layout(
             "stack",
-            days.length === 0 ? null : together(said("screen.matter.missing-days"), space, daysSaid(days)),
+            days.length === 0 ? null : paragraph(said("screen.matter.missing-days"), space, daysSaid(days)),
             calls.length === 0
               ? null
-              : together(said("screen.matter.would-tell"), space, joined(calls.map(called), "; ")),
+              : paragraph(said("screen.matter.would-tell"), space, joined(calls.map(called), "; ")),
             asked.length === 0
               ? null
-              : together(
+              : paragraph(
                   said("screen.matter.asked-for-it"),
                   space,
                   joined(asked.map(({ question }) => questionNamed(things, String(question)))),
@@ -256,14 +256,16 @@ function workedOutBy(one: Rule): View | null {
     "screen.matter.by-list",
     layout(
       "stack",
-      said(
-        shows === null
-          ? { key: "screen.matter.by-list-named", values: { title: by.title } }
-          : { key: "screen.matter.by-list-says", values: { title: by.title, version: shows.by.version } },
+      paragraph(
+        said(
+          shows === null
+            ? { key: "screen.matter.by-list-named", values: { title: by.title } }
+            : { key: "screen.matter.by-list-says", values: { title: by.title, version: shows.by.version } },
+        ),
       ),
       list(
         [by, ...by.laws].map(({ title, citation, basis }) =>
-          sentences(line(called(title), called(citation)), said({ key: "screen.matter.list-read", values: { basis } })),
+          line(called(title), called(citation), said({ key: "screen.matter.list-read", values: { basis } })),
         ),
       ),
       shows === null || shows.reaches.length === 0

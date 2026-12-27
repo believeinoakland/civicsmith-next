@@ -9,6 +9,8 @@ import {
   layout,
   list,
   origin,
+  type Phrase,
+  paragraph,
   row,
   said,
   strong,
@@ -46,8 +48,7 @@ type Of = { readonly view: MatterView; readonly known: Known; readonly rule: Rul
 
 export const daysSaid = (days: readonly string[]): View => joined(days.map(dateShown), "; ");
 /** A few words, then what they are said of. */
-const naming = (words: Parameters<typeof said>[0], ...of: readonly (View | null)[]): View =>
-  together(said(words), space, ...of);
+const naming = (words: Phrase, ...of: readonly (View | null)[]): View => together(said(words), space, ...of);
 
 // ---- how it reads ----
 
@@ -114,6 +115,13 @@ function wayShown({ reads, value, day: on, against, by }: Shown): View {
   );
 }
 
+/** Each way in a box of its own, two of them beside each other: neither is the first. */
+// canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
+function sideBySide(ways: readonly Shown[]): readonly View[] {
+  const boxes = ways.map((way) => layout("box", paragraph(wayShown(way))));
+  return boxes.length === 2 ? [layout("columns", ...boxes)] : boxes;
+}
+
 // ---- what was laid ----
 
 /** What the list calls a kind of document. */
@@ -121,11 +129,7 @@ function calledAs({ form: { kinds, record } }: Question, as: string): View {
   const all = [...kinds, record?.listed, record?.each, record?.keeper].flatMap((one) => one ?? []);
   return called(all.find(({ document }) => document === as)?.calls ?? as);
 }
-const under = (
-  { known: { things } }: Of,
-  title: Parameters<typeof said>[0],
-  pieces: readonly unknown[],
-): View | null =>
+const under = ({ known: { things } }: Of, title: Phrase, pieces: readonly unknown[]): View | null =>
   pieces.length === 0
     ? null
     : together(small(said(title)), ...(pieces as readonly Piece[]).map((piece) => pieceShown(things, plain(piece))));
@@ -142,8 +146,8 @@ function lookShown(of: Of, laid: Laid, look: NonNullable<ReturnType<typeof lookL
   const papers = papersKey(laid);
   return layout(
     "stack",
-    form.record === null ? null : naming("screen.matter.looked", called(form.record.calls)),
-    own.length === 0 ? null : naming("screen.matter.looked-for", joined(own.map(called), "; ")),
+    form.record === null ? null : paragraph(naming("screen.matter.looked", called(form.record.calls))),
+    own.length === 0 ? null : paragraph(naming("screen.matter.looked-for", joined(own.map(called), "; "))),
     under(
       of,
       "screen.matter.looked-for",
@@ -151,9 +155,11 @@ function lookShown(of: Of, laid: Laid, look: NonNullable<ReturnType<typeof lookL
     ),
     look.listed.length === 0
       ? null
-      : naming(
-          "screen.matter.days-listed",
-          joined(look.listed.map(({ document }) => documentNamed(things, String(document)))),
+      : paragraph(
+          naming(
+            "screen.matter.days-listed",
+            joined(look.listed.map(({ document }) => documentNamed(things, String(document)))),
+          ),
         ),
     look.held.length === 0
       ? null
@@ -208,7 +214,7 @@ export function laidShown(of: Of, laid: Laid): View {
     ),
     says: layout(
       "stack",
-      laid.is === "stands" ? null : strong(said(codeWord("norm-answers", laid.is))),
+      laid.is === "stands" ? null : paragraph(strong(said(codeWord("norm-answers", laid.is)))),
       ...countedAs(of, laid),
       passage !== null
         ? passageShown(of, passage)
@@ -227,12 +233,12 @@ function countedAs({ rule, question }: Of, { laid }: Laid): readonly View[] {
   const unread = gave.flatMap(({ sentences: all }) => all);
   return [
     ...gave.map(({ why }) =>
-      together(said("screen.matter.gave-nothing"), space, said(codeWord("rule-questions", why))),
+      paragraph(said("screen.matter.gave-nothing"), space, said(codeWord("rule-questions", why))),
     ),
     ...(unread.length === 0
       ? []
       : [layout("note", said("screen.matter.read-by-eye")), ...unread.map((one) => layout("passage", written(one)))]),
-    ...(read.outranked.includes(String(laid)) ? [said("screen.matter.outranked")] : []),
+    ...(read.outranked.includes(String(laid)) ? [paragraph(said("screen.matter.outranked"))] : []),
   ];
 }
 
@@ -315,7 +321,11 @@ function leftOutShown(of: Of): View | null {
                   byWhom(String(by), at),
                   said(checked ? "screen.matter.left-out-checked" : "screen.matter.left-out-word"),
                 ),
-                says: layout("stack", wordsOf(says), ...shownBy.map((piece) => pieceShown(things, plain(piece)))),
+                says: layout(
+                  "stack",
+                  paragraph(wordsOf(says)),
+                  ...shownBy.map((piece) => pieceShown(things, plain(piece))),
+                ),
               }),
             ],
           ),
@@ -359,16 +369,20 @@ export function questionShown(of: Of): View {
   const read = readsOf(rule, question);
   const laid = laidIn(rule, question);
   const key = listKey(rule, question, "laid");
-  const title = { key: "screen.matter.question", values: { asks: question.asks } } as const;
+  const { asks } = question;
+  const asked = askedFor(question);
   const isAnswerable = question.form.takes !== "judgment" && question.form.takes !== "open";
-  const reading = readingOf(read);
+  // What folds says yes or no in its title already.
+  const reading = read?.reads === "yes" || read?.reads === "no" ? null : readingOf(read);
   const body = layout(
     "stack",
-    line(reading === null ? null : strong(reading), askedFor(question)),
-    ...(read === null || read.reads !== "not_known" ? [] : whyNotKnown(of, read)),
+    reading === null && asked === null ? null : paragraph(line(reading === null ? null : strong(reading), asked)),
+    ...(read === null || read.reads !== "not_known" ? [] : whyNotKnown(of, read).map((one) => paragraph(one))),
     ...lawSays(of),
-    ...(read?.shown ?? []).map((way) => layout("box", wayShown(way))),
-    read === null || read.missing.length === 0 ? null : naming("screen.matter.missing-days", daysSaid(read.missing)),
+    ...sideBySide(read?.shown ?? []),
+    read === null || read.missing.length === 0
+      ? null
+      : paragraph(naming("screen.matter.missing-days", daysSaid(read.missing))),
     laid.length === 0
       ? isAnswerable && !rule.withheld
         ? small(said("screen.matter.nothing-laid"))
@@ -385,7 +399,10 @@ export function questionShown(of: Of): View {
       ? null
       : small(naming("screen.matter.laid-removed", dateShown(question.removed))),
   );
-  return read?.reads === "not_known"
-    ? subsection(title, body)
-    : fold(`question ${ruleKey(rule)} ${question.question}`, title, body);
+  if (read?.reads === "not_known") return subsection({ key: "screen.matter.question", values: { asks } }, body);
+  const title: Phrase =
+    read === null
+      ? { key: "screen.matter.question", values: { asks } }
+      : { key: "screen.matter.question-reads", values: { asks, reads: { key: `screen.matter.reads-${read.reads}` } } };
+  return fold(`question ${ruleKey(rule)} ${question.question}`, title, body);
 }

@@ -130,6 +130,8 @@ One form, for a new one and for one in another's place: the project, where a que
 
 **In another's place:** "For other rules, other findings or another reading of the act. To change an outcome, change what is laid before its questions." **Looking again** says: "Whether the findings it rests on are the same. It says nothing of an outcome."
 
+**As built (10a).** The page is one `Memory` and one drawing; what a rule shows is divided into `rule.ts` and `question.ts`, and by which list its things are asked for stands in `rule-seen.ts`. "Undetermined" keeps the kit's mark, which always says why (`k5yf9r`); the other four are bold words. A question that folds says in its title how it reads. Of a rule whose answers are withheld every question folds, and none says how it reads, though the call was given it: the gap stands in the heading and once at the rule. That nothing was laid is said only where nothing of the rule is withheld. *Look at it again* folds, so that the statement isn't pushed down. A rule's own words are read out as Standard does, three passages at most. No report of a fault in a list, no way to Start an action (its page isn't there yet) and no recommendation. The rows that an earlier determination had stay in the form also for a rule with a list, to be left out by whoever wants to. `naming.ts` is not on `main`: only `ask_for_missing` needs it, so 10b takes it from `claude/ui-matter`.
+
 ## 3. The case, inside the team (`ui/case`)
 
 | Where | What | From |

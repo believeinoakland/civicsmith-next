@@ -1,9 +1,9 @@
-// The contract of `ui/matter`: the screens by which a team says of one government act whether it kept the rules it was
-// under, and follows what came of it. Each is given to the shell as it is (`InterfaceParts.screens` of `ui/shell`), and is
-// met at its address. None keeps anything once its member has left it. The machine moves nothing here: what it prepared
-// stands apart and labeled, and only a member's act judges, advances or decides.
+// The contract of `ui/matter`: the screen on one act of an office, beside the rules it was under. The evidence decides
+// whether a rule was followed; Civicsmith states what it shows, and the screen draws that statement as it is given. No act
+// here takes an outcome, a yes or a no. It is given to the shell as it is (`InterfaceParts.screens` of `ui/shell`), is met
+// at its address, and keeps nothing once its member has left it. What a machine prepared stands apart and labeled.
 //
-// Another package leads to a screen here by its address as it stands below, or by naming the thing it opens.
+// Another package leads here by the address as it stands below, or by naming the thing it opens.
 
 import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
@@ -12,12 +12,13 @@ import { matter as matterImpl } from "./src/matter.ts";
 // ---- one government act ----
 
 /** One government act, at `/app/matter/<id>`, the id being a determination's or an escalation's, which are the kinds of
- *  thing it opens; and at `/app/matter/new/<id>`, the id being a project's or a question's, where a determination is
- *  made for that project, or from that question, and any that a machine prepared a comparison for waits.
+ *  thing it opens; and at `/app/matter/new/<id>`, the id being a project's or a question's, where an act is set beside
+ *  rules for that project, or from that question, and any comparison prepared already waits.
  *
- *  For each rule it says what the rule asks, what was done, and the outcome a member found, with the same care whether
- *  the rule was kept or broken, and never one outcome for all; what moved under a judgment, which reads undetermined
- *  until a member looks again; what the breach did and what cured it; and, of an escalation, why it is pursued, where it
- *  stands, and what is missing before it can go on or end. It records no significance and no priority. */
+ *  For each rule it gives Civicsmith's statement whole, with the same care whatever the evidence shows, and never one
+ *  outcome for all; or why none is stated. With it stand what is missing, each question the rule turns on with what was
+ *  brought to it, what it read before, and by which list. Then what the act and the findings rest on, why it happened, and
+ *  what a case would publish. To whom something that counts is withheld, it tells of that rule that something is, once, and
+ *  no outcome, reading or history. It records no significance and no priority. */
 // canon:cyhzyr — Matter
 export const matter: AnyScreen = defineScreen(matterImpl);

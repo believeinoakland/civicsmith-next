@@ -2,19 +2,7 @@
 // its place, and removing for good words that may not be held. None of these gives or changes an outcome.
 
 import { codeWord } from "@civicsmith/edge-words";
-import {
-  act,
-  field,
-  fold,
-  form,
-  layout,
-  type Phrase,
-  press,
-  said,
-  section,
-  together,
-  type View,
-} from "@civicsmith/ui-shell";
+import { act, field, fold, form, layout, type Phrase, press, said, together, type View } from "@civicsmith/ui-shell";
 import { findingsTicked, findingsToChoose } from "./making-rests.ts";
 import { type Making, NOTHING_YET, type Rested, restedKey, WHOLE } from "./making-seen.ts";
 import { type Judged, type Known, type MatterView, openedAs, wording } from "./matter-seen.ts";
@@ -113,7 +101,8 @@ export function lookingAgain(view: MatterView, { judged }: Known): View | null {
   if (standing.is === "superseded" || (standing.is === "live" && stirred.length === 0)) return null;
   const others = view.memory.others;
   const court = courtBefore(view.readings.court, "reevaluate_determination");
-  return section(
+  return fold(
+    "look-again",
     "screen.matter.look-again",
     form(
       layout("note", said("screen.matter.look-again-says")),
