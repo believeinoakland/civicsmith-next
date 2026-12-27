@@ -114,7 +114,7 @@ export function shapesReader(
         shapes.push({ name, hidden: here().hidden, pictured: false });
         if (shapes.length > deepest) {
           deepest = shapes.length;
-          taken.object();
+          taken.stands(2, 0);
         }
       }
       if (name === "chart" || name === "relIds") {

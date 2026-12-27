@@ -69,7 +69,7 @@ const waysOn = (question: string, project: string | null): View =>
 /** What the reading shown holds, and what it is worth. */
 function read(view: QuestionView, naming: Naming<Question>, shown: Shown): View {
   const question = naming.given;
-  const over = together(readingChosen(view, shown), readingIs(view, shown));
+  const over = together(readingChosen(view, shown), readingIs(view, question, shown));
   const isBlank = isLive(shown) && isWorked(question) && shown.basis.legs.length === 0 && !shown.basis.withheld;
   return together(
     isBlank ? null : strengthShown(view, question, shown),

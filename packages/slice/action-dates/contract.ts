@@ -731,7 +731,8 @@ export const actionsAtAGlance: Op<
 
 /** One act in an action's history: its id, what was done, by whom, `null` for the system, when, and the member's
  *  words or `null`; with the entry or date it concerns, or `null`. What `slice/action` keeps of its own acts, and
- *  what was done to the dates, in one row of time. Its litigation holds tell their own (`litigationHolds`). */
+ *  what was done to the dates, in one row of time. That a proposal of a run over a project was expunged is told to
+ *  whoever sees that project alone. Its litigation holds tell their own (`litigationHolds`). */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export type ActionAct = {
   readonly act: string;
@@ -866,7 +867,9 @@ export const askAboutAction: Op<
 > = askAboutActionImpl;
 
 /** Takes a proposal and holds it apart, labeled the machine's where the assistant sent it. Nothing about the action
- *  changes by it. Admitted to a member's session and to the assistant. */
+ *  changes by it. The assistant's is told, and decided on, only by a call that sees the project its run is over.
+ *  Admitted to a member's session and to the assistant. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:rdgm2h — The machine may find, compare, compute, propose and draft, labeled, and never files or sends

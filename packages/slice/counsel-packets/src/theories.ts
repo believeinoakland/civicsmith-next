@@ -164,14 +164,19 @@ export async function askRun(state: State, ctx: CallContext, asked: C.TheoriesAs
   const about = aboutOf(eyes, asked.about);
   if (!about.ok) return about;
   const [first] = about.value;
-  const subject =
-    about.value.length > 1 || first === undefined
-      ? null
-      : first.is === "question"
-        ? first.question
-        : first.determination;
+  const only = about.value.length > 1 || first === undefined ? null : first;
+  // A run over a matter alone would see no project, and so nothing that is the project's.
+  const subject = project ?? (only === null ? null : only.is === "question" ? only.question : only.determination);
   const made = await askForWork(state.given.work, ctx, THEORIES_WORK, asked, subject);
   return made.ok ? made : refuse(made.code as ForeignCode);
+}
+
+/** Whose a theory proposed is: of the project that the assistant's run is over, by the run and never by what it says, since
+ *  its words may tell of that project; a member's own as the member says. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+function projectFor(ctx: CallContext, asked: string | null): Id<string> | null {
+  if (ctx.class !== "assistant") return asked as Id<string> | null;
+  return ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
 }
 
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
@@ -179,7 +184,7 @@ export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<
   const { long } = ACTION_TEXT_MAX;
   const { proposal: asked, request } = sent;
   const eyes = new Eyes(state, ctx);
-  const project = asked.project as Id<string> | null;
+  const project = projectFor(ctx, asked.project);
   if (project !== null) {
     const read = gate(state.given.stances, ctx, project);
     if (!read.ok) return refuse(read.code);
@@ -205,7 +210,7 @@ export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<
   ]);
   if (accuses !== null) return accuses;
   const proposal = newProposalId(state.given.work);
-  const held: C.TheoryProposal = { ...asked, says: says.value, remedy: remedy?.value ?? null, why: why.value };
+  const held: C.TheoryProposal = { ...asked, project, says: says.value, remedy: remedy?.value ?? null, why: why.value };
   const open: TheoryState = "open";
   const named: readonly Named[] = [...about.value, ...norms.value.map((norm) => ({ is: "norm", norm }) as const)];
   const names = named.map((one) => ({ named: one, was: wasOf(state, one) }));
