@@ -46,3 +46,4 @@
 - 15:24 ci: for-cases.cases.ts:411 of slice/success-records fails from 3b-4 on (1111, 1112, 1113): what showed a cure drops out of what its outcome rests on. MENDER STARTED on claude/br-3b4; the other branches get it from main as 1111 lands.
 - 15:25 10b = 1114 (nch7epqhw), 10e = 1115 (np8e9q07x,n3fjp4xc1) OPEN, stacked; all read (f550714fe, 11225d3e9, d3f1d3f08 by me). Wait for 3b-4's mend (two cases) and Arch's word.
 - 15:39 Three cases of ci begin in 3b-4 (MENDER at work). Committed here, NOT PUSHED yet (one push after the mend is joined upward): br-8c told.cases.ts (storage timeout), br-10b and br-10e formatting.
+- 15:41 3b-4's mend 12cba3cac read by me, right; 1111 at fc896b482, ci runs. Joined upward; PUSHED br-8c (1112, 42198ff95) and br-10e (1115, 1154c1ed2: holds all five). br-10a fd0fef4e3 and br-10b 84a10eb2d are joined here and pushed as their turn comes. Owed to 6b-2 D: showedBy (left.md, 2).

@@ -28,7 +28,7 @@ Unit 3b-4 of `docs/engineering/slices/contracts/determinations-answers.md` §3.3
 
 Meets `nxwtyatjb` and `nytj0r2hv`. The unit's page, `docs/engineering/slices/port/owed/br-3b4.md`, says who must act. It stands on 3b-3 and 8a, both on `main`. It closes `nryqs166n` and `nbn66eqs0`.
 
-**Checked:** the types of every package it touches and of those that use them; the suites of `app/plane`, `slice/action` and `edge/words` passed. In those of `slice/determinations`, `slice/action-keeping` and `slice/filings` seven cases ran into the runtime's time limit on a loaded machine, and the others passed. The rest is `ci`'s to say.
+**Checked:** the types of every package it touches and of those that use them; the suites of `slice/success-records` (35), `slice/escalation` (28), `slice/filings` (78) and `slice/breach-effects` whole, before the last merge of `main`; those of `app/plane`, `slice/action` and `edge/words` earlier. The rest is `ci`'s to say.
 
 **Joined with 3b-3 where both mended the same:** an escalation gives `slice/breach-effects` every norm once broken, also one whose change isn't noted yet, so `DeterminationInLine` keeps `wasBroken`.
 
