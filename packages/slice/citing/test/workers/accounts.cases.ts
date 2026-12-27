@@ -435,7 +435,7 @@ export const Cases = casesObject({
       assert.ok(sent.ok);
     }
     const open = (after: string | null, limit: number) =>
-      w.done("bo", openSuggestedVersions, { question: null, request: null, after, limit });
+      w.done("bo", openSuggestedVersions, { question, request: null, after, limit });
     const all = (await open(null, 3)).map(({ id }) => id);
     // Of one question alone, those of another take none of the page.
     const other = await asked(w, "Who signed for it?");
