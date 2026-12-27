@@ -16,16 +16,23 @@ This is unit 1b of `docs/engineering/slices/contracts/determinations-answers.md`
 - *They stop, though harmless,* a denial, a question or a condition in the same words ("did not violate"), a private person's failing ("the tenant failed to pay"), and somebody else's words told without quotation marks. "Did not post" says the same fact and is free, and so are "failed to appear" and "the motion failed".
 - They were measured on no documents, and say so (`UNMEASURED`).
 
-**The two lists of Port Ellery,** both invented:
+**The two lists of Port Ellery,** both invented, and both whole by the newest `readList`, which reads only sentences whose every word is known:
 
 - *Contracts over £50,000* need the Selectboard's vote before they are signed, unless an emergency order names them, or a statute of its own frees them. Its record is the minutes of the nine years before the signing, which reach back past the bylaw's making, since the rule doesn't say how long before a vote may be; the Town Clerk's certificate does instead. And a contract that stands in a consent calendar without a word of a vote is no silence there.
+- That no emergency order was made at one sitting is no longer a word that undoes an order made at an earlier one: with it, an exception that held could read as none, and a signing as against the rule. The words now account for that sitting alone.
+- What a contract is for ("for the quay") can be any word, so a passage that says it isn't read, and the samples show that. *Tradeoff:* such minutes leave the case undetermined until the clerk's certificate or plainer minutes are laid; the other way, a word nobody foresaw could turn a reading round.
+- The clerk's calendar isn't taken to list every sitting of its year (`yearly: false`), since nothing says that it does. *Tradeoff:* a silence of the record then needs one calendar that covers all the days, or the clerk's certificate.
 - *Answers to complaints:* within 10 business days, and sent "promptly", for which nothing sets a measure.
 
 Port Ellery's amounts are in pounds, so its profile now holds "£" as a currency sign. Between them the two lists come to all five outcomes.
 
-**Checked:** `pnpm check` of `found/jurisdictions` and `found/rule-questions` passes; the test there that holds every shipped list to `readList` finds both whole. A quotation of "the council violated the Act" passes `accusingWords`, the same words outside one don't.
+**A kept pass now sees this data.** The record of passed tests counts what a package uses of a contract by its type, and the type of a list, a profile or a word tells nothing of what it says; so a check said "Passed" while both lists failed, in `ci` too. Nine packages whose tests hold that data itself to something now name its files as inputs, each only those it reads: `found/rule-questions`, `found/recognisers`, `found/readers-civic`, `found/register-files`, `found/civil-time`, `found/calc`, `found/passages`, `kernel/instance` and `slice/answer-check`. `tools/build-cache/README.md` states the rule. *Tradeoff:* the suites that only set their tests in Port Ellery don't name it, since a word changed there would then run nearly all of them (item 447); what such a change does to them is met when they next change, or in the full run before a release.
+
+**Checked:** `pnpm check` of `found/jurisdictions`, of those nine and of `edge/words` passes. The test that holds every shipped list to `readList` now fails if it finds none to read.
 
 Nobody must act: `canon merged --dry-run` names no package that uses a changed item.
+
+It closes the notices nchv6b79j, ndzf3kc45 and nwxac6e0a. It settles nv7kvaqmr (item 1015) too, with no change: the shipped account of an infraction is a letter to the office itself, and none for the public or the press ships here.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

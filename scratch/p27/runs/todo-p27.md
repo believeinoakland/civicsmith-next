@@ -31,3 +31,11 @@
 - 07:54 br-6b1 WRITTEN (6415bcce1, 7d2eb579d unread by another): reader next place. br-1b's LANDER STARTED.
 - 07:54 DECIDED for 6b-1 (told to Arch): a document limited to named projects (72kdx3) never crosses uncited; no outcome that needs it or that it would change; members of the project alone are told why. br-6b1's READER builds it (a code of its own in cannotCarry).
 - 07:54 ARCH agrees on the limited document; the why is told only to a member who may see that document; an outcome that reads the same without it IS stated.
+- 08:07 br-9a WRITTEN (fa5e6cfd9; its paper action-answers.md is newer than claude/br-8's and governs); reader and lander STARTED; closes n8xwsw4vz; then tell Arch to unlink ryzrxm, xcm3zz, mnvwe4, 14xb01, s8rx2c, 7j4qch from slice/filings. NEXT places: br-6b1's reader, 7c, 3c.
+- 08:10 br-3b BUILT but for the act that answers for another sum (48b962ba7; eight commits unread by another). FOURTH worker STARTED: that act, then the tests (tests.md). Then a blind check; PR after br-1b.
+- 08:11 1046 opened by br-1b's lander; merge after its commits are read.
+- 08:12 1046 = br-1b, b0229e0b0 read by me, no fault; merge26.sh runs. br-6b1's reader STARTED (with the limited document). After 1046: br-4 lands, then br-4b; br-4b, br-3b take the turbo.json lines and drop lists.patch (units/br-1b/left.md).
+- 08:14 1047 = br-9a, read by me, merge26.sh runs; then tell Arch (the six template links). br-7c (slice/docket) STARTED. NEXT places: 3c, 7a-0 (after 7c), landing of br-4.
+- 08:17 br-4b CHECKED BLIND (ff7b6e4a7; e6f6625dc on br-4 and 78615f574 unread by another): one LANDER STARTED for br-4 then br-4b. Five places where norm-answers fills otherwise than the checker takes: end of units/br-4b/left.md, given to br-3b's worker.
+- 08:17 1047 MERGED (br-9a), told to Arch.
+- 08:20 1046 MERGED (br-1b). 3b-2 (tests' one way to a determination, two PRs) is FREE; unit 11 too, by dependencies (Oakland's four wait for its published code).

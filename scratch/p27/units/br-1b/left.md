@@ -71,3 +71,9 @@ and "whom they bind" in the comment of `NormAnswersConsumer` gains "what the off
 
 **No test asked for:** none seemed needed beyond the package's own.
 **Read by nobody but its writer:** the newest commit alone, the mends of that reading.
+
+# After the landing (governs over all above)
+The pull request is open, ready, not merged. Close by it: nchv6b79j, ndzf3kc45, nwxac6e0a, and nv7kvaqmr (no change needed). nnnrew9xp stays open.
+For those that build on it, once it is merged (br-4b: drop lists.patch, take these lists):
+- contracts-over-50000: both absences have `yearly: false` and `samples`; `named_in_order.undoneBy` is now "emergency order was revoked", "revoked", "revokes" ("no emergency order" is gone from it), and its `elsewise` gained "no emergency order was made". Passages with "for the quay" or "of Marlow County" read null.
+- A package whose tests hold the shipped lists names them in the `test` inputs of its turbo.json: `$TURBO_ROOT$/packages/found/jurisdictions/src/{languages,lists,profiles}/**`, as found/rule-questions has it, three lines.
