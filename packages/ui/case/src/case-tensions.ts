@@ -58,6 +58,7 @@ import {
   told,
   unreadSaid,
   valueIn,
+  wentFrom,
   whoAndWhen,
 } from "./parts.ts";
 
@@ -170,6 +171,7 @@ function sides(view: CaseView, { conflict, unseen }: Conflict): View {
     );
   return layout(
     "stack",
+    wentFrom(view, read.value.removed),
     paragraph(strong(said("screen.published.side-one")), called(": "), side(read.value.a)),
     paragraph(strong(said("screen.published.side-other")), called(": "), side(read.value.b)),
   );
