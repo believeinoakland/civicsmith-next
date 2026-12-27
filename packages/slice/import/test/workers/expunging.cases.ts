@@ -55,6 +55,8 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", C.editionNamed, { id: ref.imported, finding: LEASED }), "edition_expunged");
     const read = await C.importedDocument(w.importing, await w.as("ann"), at);
     assert.ok(!read.ok && read.code === "edition_expunged");
+    const reasons = { at, finding: LEASED, ...page };
+    assert.equal(await w.refused("ann", C.importedReasons, reasons), "edition_expunged");
     const gone = await w.done("ann", C.importedCase, { imported: at.imported });
     assert.deepEqual([gone.newest, gone.editions, gone.displayName], [null, 0, null]);
     const { id, edition, expungedBy, ground } = gone.expunged[0] ?? assert.fail();

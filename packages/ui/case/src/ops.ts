@@ -149,6 +149,7 @@ type Owned = Pick<typeof review, "heldDocument"> &
     | "importedFindings"
     | "importedGaps"
     | "importedMaterials"
+    | "importedReasons"
     | "importHistory"
     | "keepAcceptance"
     | "withdrawAcceptance"
@@ -268,6 +269,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   importedFindings: opRef("imported_findings"),
   importedGaps: opRef("imported_gaps"),
   importedMaterials: opRef("imported_materials"),
+  importedReasons: opRef("imported_reasons"),
   importFromAddress: opRef("import_from_address"),
   importHistory: opRef("import_history"),
   inboxItem: opRef("inbox_item"),
