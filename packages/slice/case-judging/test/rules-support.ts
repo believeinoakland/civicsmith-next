@@ -74,6 +74,7 @@ export const look = (over: Partial<RecordLooked<Sha256Hex>> = {}): RecordLooked<
       of: laidOf("calendar", "calendar_of_sittings", [read("calendar", 0, "Calendar of sittings")], "2026-04-01"),
       through: "whole",
       days: [{ day: "2026-02-10", read: read("calendar", 1, "10 February 2026") }],
+      year: null,
       begins: "2025-01-01",
       reaches: "2026-04-01",
     },

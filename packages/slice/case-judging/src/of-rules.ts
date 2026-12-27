@@ -40,7 +40,7 @@ export const wordsLaid = ({ shows, day, votes, elsewhere }: Laid<Sha256Hex>): re
 export const wordsOf = (answer: RuleAnswer): readonly Read[] => [
   ...[...answer.laid, ...answer.keeper].flatMap(wordsLaid),
   ...answer.looks.flatMap(({ listed, held, terms }) => [
-    ...listed.flatMap(({ days }) => days.map(({ read }) => read)),
+    ...listed.flatMap(({ days, year }) => [...days.map(({ read }) => read), ...(year === null ? [] : [year])]),
     ...held.flatMap(({ named }) => named),
     ...terms.map(({ read }) => read),
   ]),

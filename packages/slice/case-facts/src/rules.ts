@@ -85,10 +85,11 @@ function recordLooked(at: Fingerprint, { listed, held, terms }: RecordLooked): O
   const read = words(at);
   return {
     listed: inOrder(
-      listed.map(({ of, through, days, begins, reaches }) => ({
+      listed.map(({ of, through, days, year, begins, reaches }) => ({
         of: laidDocument(at, of),
         through,
         days: inOrder(days.map((one) => ({ day: one.day, read: read(one.read) }))),
+        year: orNull(year, read),
         begins,
         reaches,
       })),

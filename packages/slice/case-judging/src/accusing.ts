@@ -196,6 +196,7 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "determinations[].rules[].answers[].looks[].listed[].of.dated": "other",
   "determinations[].rules[].answers[].looks[].listed[].of.marks[].words": "quoted",
   "determinations[].rules[].answers[].looks[].listed[].reaches": "other",
+  "determinations[].rules[].answers[].looks[].listed[].year.words": "quoted",
   "determinations[].rules[].answers[].looks[].looked": "other",
   "determinations[].rules[].answers[].looks[].terms[].read.words": "quoted",
   "determinations[].rules[].answers[].looks[].terms[].term": "other",

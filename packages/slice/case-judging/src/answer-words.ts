@@ -4,7 +4,7 @@
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { canonicalExtent, contentAddress, type Extent, extentsBeside } from "@civicsmith/found-passages";
-import { daysIn, type RuleList, standsIn, termStands } from "@civicsmith/found-rule-questions";
+import { daysIn, type RuleList, standsIn, termStands, wholeSentences } from "@civicsmith/found-rule-questions";
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { type CaseDocument, listsOf } from "@civicsmith/slice-case-document";
 import { type ExtractedUnit, type Material, type RuleAnswer, rowQuoted } from "@civicsmith/slice-case-facts";
@@ -184,6 +184,23 @@ class Asked {
     );
   }
 
+  /** Whether words stand somewhere in one unit as they would once made longer to whole sentences, so that nothing was cut
+   *  away which makes them say something else. Words that run over units, or stand nowhere, are judged otherwise. */
+  isUncut(read: Read, widen: (text: string, of: Span) => Span): boolean {
+    const found = this.given(read);
+    const alone = found.filter((one) => one.size === 1);
+    if (alone.length === 0 || alone.length < found.length) return true;
+    return alone.some((one) => {
+      const [[unit, { start, end }]] = [...one] as [[number, Span]];
+      const { text } = this.#units[unit] as ExtractedUnit;
+      const at = this.#once(`at ${unit}`, text.length, () => spacedAt(text));
+      if (at === null) return true;
+      const whole = widen(text, { start: at.lastIndexOf(start, at.length - 2), end: at.lastIndexOf(end - 1, at.length - 2) + 1 });
+      const words = spaced(text.slice(whole.start, whole.end));
+      return words.length <= end - start;
+    });
+  }
+
   /** Whether a passage gives a unit whole. */
   isWhole = (unit: number, all: readonly Stretch[]): boolean =>
     all.some((one) => {
@@ -205,6 +222,22 @@ const isIn = (place: Stretch, given: Stretch): boolean =>
     const part = given.get(unit);
     return part !== undefined && part.start <= start && end <= part.end;
   });
+
+/** Whether a passage laid was cut out of its sentence. */
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+function isCut(
+  asked: Asked,
+  material: Sha256Hex,
+  { question, laid, keeper }: RuleAnswer,
+  list: RuleList,
+  place: Jurisdiction,
+): boolean {
+  return [...laid, ...keeper]
+    .filter(({ of }) => of.document === material)
+    .flatMap(({ shows, day }) => [shows, ...(day === null ? [] : [day])])
+    .filter(({ passage }) => passage.document === material)
+    .some((read) => !asked.isUncut(read, (text, of) => wholeSentences(list, question, text, of, place)));
+}
 
 /** Whether the text of a document of one act alone says anything on a question that its answer doesn't give. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
@@ -236,10 +269,15 @@ function isPassedOver(
 function isRecordOtherwise(
   asked: Asked,
   material: Sha256Hex,
-  { looks }: RuleAnswer,
+  { question, looks }: RuleAnswer,
+  list: RuleList,
   sha256: Sha256Hex,
   place: Jurisdiction,
 ): boolean {
+  const takes = list.questions.find((one) => one.question === question)?.takes;
+  // What the list itself has a record searched by needs no passage.
+  const own = takes !== undefined && "absence" in takes ? (takes.absence?.terms ?? []) : [];
+  const phrases = own.flatMap((one) => ("words" in one ? one.words : []));
   return looks.some(({ listed, held, terms }) => {
     const hasDays = listed.some(({ days }) => days.length > 0);
     return held
@@ -247,8 +285,8 @@ function isRecordOtherwise(
       .some(({ day, through, named }) => {
         if (hasDays && asked.names(day, place, `${sha256}`) === false) return true;
         const given = named.flatMap(asked.given.bind(asked));
-        return terms.some(({ read }) => {
-          const { within, across } = asked.items(read.words);
+        return [...terms.map(({ read }) => read.words), ...phrases].some((term) => {
+          const { within, across } = asked.items(term);
           return [...within, ...(through === "whole" ? across : [])].some((unit) => !asked.isWhole(unit, given));
         });
       });
@@ -306,8 +344,9 @@ export function checkAnswerWords(
         asked !== null &&
         list !== undefined &&
         place !== undefined &&
-        (isPassedOver(asked, material, answer, list, rule.list.sha256, place) ||
-          isRecordOtherwise(asked, material, answer, by.place.sha256, place));
+        (isCut(asked, material, answer, list, place) ||
+          isPassedOver(asked, material, answer, list, rule.list.sha256, place) ||
+          isRecordOtherwise(asked, material, answer, list, by.place.sha256, place));
       if (isWrong || isOtherwise) tell("answer_words_differ", answer.question);
       // A document held in which nothing names the act gives no words, and what it was searched for is told all the same.
       if (answer.looks.some(({ held }) => held.some(({ of }) => of.document === material))) isGiven = true;
