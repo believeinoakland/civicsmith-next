@@ -18,7 +18,7 @@ export const day = (written: string) => ({
   zone: ZONE,
 });
 /** The words of the bylaw on contracts, letter for letter. */
-const BYLAW =
+export const BYLAW =
   "No officer shall sign a contract for more than £50,000 unless the Selectboard has first approved it by a vote at a public sitting. This section does not apply to a contract that an emergency order of the Selectboard named before it was signed. The Town Clerk shall keep a copy of every contract so approved.";
 /** A contract, whose first paragraph gives its day, the second its price, the third with whom it is. */
 export const contract = (price: string, supplier = "The Supplier is a private company.") =>
@@ -45,13 +45,15 @@ export async function eventAlso(w: World, event: string, document: string, date:
   } as never);
   return w.done("ann", attest, { event, attestation: { datedFact: fact.id, passage: its } });
 }
-/** The bylaw as a document holds it, from a day on, until the day that another document says it ends, where one is named. */
+/** The bylaw as a document holds it, from a day on, until the day that another document says it ends, where one is
+ *  named; and as of a day through which another says that the copy is current. */
 export async function declared(
   w: World,
   document: string,
   from: string,
   ends?: { readonly on: string; readonly by: string },
   citation = "P.E.B.L. § 21",
+  through?: { readonly on: string; readonly by: string },
 ) {
   const cites = { document, extent: paragraph(0) };
   const bound = (date: string) => ({ stated: true, date: day(date), cites });
@@ -64,7 +66,11 @@ export async function declared(
     kind: "policy",
     issuer: { name: "The Selectboard" },
     held: { state: "text", text: [cites] },
-    copy: { declared: "official", saysOfItself: [], currentThrough: null },
+    copy: {
+      ...{ declared: through === undefined ? "official" : "codifier", saysOfItself: [] },
+      currentThrough:
+        through === undefined ? null : { date: through.on, cites: { document: through.by, extent: paragraph(0) } },
+    },
     period: { start: bound(from), end: ended },
     basis: null,
     supersedes: null,
@@ -86,7 +92,9 @@ export async function begun(
   paper: string = contract("£72,000"),
   date = "2026-03-03",
   repeal: string | null = null,
-  rule: { readonly text: string; readonly citation?: string } = { text: BYLAW },
+  rule: { readonly text: string; readonly citation?: string; readonly through?: { on: string; by: string } } = {
+    text: BYLAW,
+  },
 ) {
   await rested();
   const office = await entity(w, "office", "City of Port Ellery");
@@ -94,7 +102,8 @@ export async function begun(
   const { document: adoption } = await bring(w, "The city adopts the bylaw on contracts on 1 May 2019.");
   const adopted = await eventOn(w, adoption, "2019-05-01");
   const by = repeal === null ? null : (await bring(w, repeal)).document;
-  const norm = await declared(w, text, "2019-05-01", by === null ? undefined : { on: "2026-02-01", by }, rule.citation);
+  const ends = by === null ? undefined : { on: "2026-02-01", by };
+  const norm = await declared(w, text, "2019-05-01", ends, rule.citation, rule.through);
   await w.done("ann", recordAdoption, {
     norm,
     body: office,

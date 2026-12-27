@@ -151,7 +151,8 @@
 // other (`term_missing`).
 //
 // Several looks are taken together: a day that any of them lists must be held in each, and an item that any of them
-// found, by whatever term, must be accounted for; a list laid without the words of its kind covers no day, and the days it
+// found, by whatever term, must be accounted for; while a paper of any look was read in part, or by a machine alone, none is
+// silent, since it may name the act, and no yes by a kind that counts no more is known, since it may undo it; a list laid without the words of its kind covers no day, and the days it
 // lists count among those all the same. Silence, and what the keeper wrote, count as much as the kind of
 // document that is held for each day (`AbsenceFrom.each`), and as the first kind where the question doesn't name that
 // one. A keeper's writing that names a day before the last one looked at, as that of one meeting, speaks of that day
@@ -670,7 +671,7 @@ export type Laid<D extends string = string> = {
  *  read, the days read there, the first day it lists (`begins`), the last day it reaches, which is never after the day it was made (`dated`), nor, where it gives
  *  none, after the day its copy was had: a calendar printed in January can't tell that no meeting was added in
  *  February, and the words in which it names its `year`, `null` for none; for every day held, the document, how far it was read, and every item of it in which one of the terms
- *  stands, or one of the list's own `words` for one, whole, so that what is named there is seen and not passed over;
+ *  of any look before the question stands, or one of the list's own `words` for one, whole, so that what is named there is seen and not passed over;
  *  and the terms that the list has no words for, each as a document of the act itself writes it: an entry for another
  *  is passed over. For a record that is one file, the file stands in `listed` with no days, from the day it
  *  was opened to the last it reaches, and in `held` by that last day, with every item of it that names the act. */

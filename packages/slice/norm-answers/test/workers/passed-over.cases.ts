@@ -10,6 +10,7 @@ import { entity } from "@civicsmith/world/substrate-entities";
 import { leaveOut, normStatement, readBeforeLaying } from "../../contract.ts";
 import { anew, checked, hiding, onPage, reader, scan } from "./scans.ts";
 import {
+  BYLAW,
   begun,
   certified,
   contract,
@@ -23,6 +24,7 @@ import {
   leaving,
   questionOf,
   read,
+  tableIn,
   whyOf,
 } from "./support.ts";
 import { answersOf, world } from "./world.ts";
@@ -36,6 +38,7 @@ const within = async (w: W, of: Of) => {
   return out.ok ? out.value.states : assert.fail(out.code);
 };
 const NUMBERED = `${contract("£72,000")}\n\n24-118\n\nDray and Sons\n\nLot 9`;
+const DAY = 25 * 60 * 60 * 1000;
 const SITTING = "Minutes of the sitting of 5 May 2020. Confirmed";
 /** The clerk's calendar and the looks through the sittings that it lists, one of which had minutes. */
 async function lookingOf(w: W, of: Of, paper: string) {
@@ -65,6 +68,13 @@ async function lookingOf(w: W, of: Of, paper: string) {
   };
   return { calendar, look, tried };
 }
+
+/** What is noted as held of how the rule stood. */
+const heldOf = (state: DurableObjectState) => [
+  ...state.storage.sql.exec(
+    `SELECT holds, ended_by FROM ${tableIn(state, "answers_removed")} WHERE question = 'in_force'`,
+  ),
+];
 
 export const Cases = casesObject({
   // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
@@ -172,20 +182,38 @@ export const Cases = casesObject({
     const ends = "The bylaw on contracts is repealed from 1 February 2026.";
     const { of, contract: paper, repeal } = await begun(w, contract("£72,000"), "2026-03-03", ends);
     await laid(w, of, "over_limit", await price(w, paper));
-    await laid(w, of, "with_public_body", await laying(w, paper, "signed_contract", 2, [0]));
-    const { noVote, noOrder } = await certified(w);
-    await laid(w, of, "approved_first", noVote);
-    await laid(w, of, "named_in_order", noOrder);
     await expunge(w, String(repeal));
-    await w.pass(1000);
-    assert.equal((await read(w, of)).reads, "undetermined");
+    await w.pass(DAY);
+    const held = () => heldOf(state);
+    assert.deepEqual(held(), [{ holds: 1, ended_by: null }]);
     const document = await paperOf(w, "The harbor board adopts the bylaw on contracts on 1 June 2021.");
     const event = await eventOn(w, document, "2021-06-01");
     await w.done("ann", recordAdoption, {
       ...{ norm: of.norm, body: await entity(w, "office", "The Harbor Board"), act: { event }, from: { event } },
       ...{ cites: { document, extent: paragraph(0) }, detail: null, reason: "Its minutes say so." },
     } as never);
+    await w.pass(DAY);
+    assert.deepEqual(held(), [{ holds: 1, ended_by: null }]);
+  },
+
+  // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+  "a copy of the rule isn't today's because the paper went that says through which day it is current": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const page = await paperOf(w, "This copy of the bylaws is current through 1 June 2022.");
+    const rule = { text: BYLAW, through: { on: "2022-06-01", by: page } };
+    const { of, contract: paper } = await begun(w, contract("£72,000"), "2026-03-03", null, rule);
+    await laid(w, of, "over_limit", await price(w, paper));
+    await laid(w, of, "with_public_body", await laying(w, paper, "signed_contract", 2, [0]));
+    const { noVote, noOrder } = await certified(w);
+    await laid(w, of, "approved_first", noVote);
+    assert.equal((await laid(w, of, "named_in_order", noOrder)).norm.reads, "undetermined");
+    await expunge(w, page);
     assert.equal((await read(w, of)).reads, "undetermined");
+    await w.pass(DAY);
+    assert.deepEqual(heldOf(state), [{ holds: 1, ended_by: null }]);
   },
 
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it

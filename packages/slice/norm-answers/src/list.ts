@@ -436,8 +436,36 @@ export function standsThen(
   };
 }
 
-/** The documents that count here and by which it is told how the rule stood: of its words, of what bounds it in time or
- *  overrides it, of what makes it bind, of the list's other laws, and of the bodies by which the list was found. */
+/** The documents by which it is told when a norm held: of its words, of the bounds and the copy that it was declared with,
+ *  of each fact that bounds it, and of the events that any of these names. */
+function timeDocuments(state: State, norm: string): readonly string[] {
+  const { norms, whole } = state.given;
+  const held = normOf(norms, whole(), norm as NormId);
+  const relations = relationsAt(norms, whole(), norm as NormId, "temporal");
+  const { period = null, copy = null, basis = null } = held.ok ? held.value : {};
+  const facts = [period, copy, basis, relations.ok ? relations.value : []];
+  return [
+    ...documentsOf(state, norm),
+    ...[...factsOf(state, norm).values()].flat(),
+    ...documentsIn(facts),
+    ...[...idsIn(facts, "EVT")].flatMap((event) => eventDocuments(state, event)),
+  ];
+}
+/** The other norms by which it is told on a day whether one held: the versions before and after it, and what its own answer
+ *  names. */
+function besideIt(state: State, norm: string, on: readonly string[]): readonly string[] {
+  const { norms, whole } = state.given;
+  const held = normOf(norms, whole(), norm as NormId);
+  const { supersedes = null, supersededBy = null } = held.ok ? held.value : {};
+  const answers = on.flatMap((date) => [
+    versionInForce(norms, whole(), { norm: norm as NormId, date }),
+    inForce(norms, whole(), { norm: norm as NormId, path: null, date }),
+  ]);
+  return [...idsIn([supersedes, supersededBy, answers], "STD")];
+}
+
+/** The documents that count here and by which it is told how the rule stood: of its words, of what bounds it or
+ *  another version of it in time, of what overrides it, of what makes it bind, of the list's other laws, and of the bodies by which the list was found. */
 export function ruleDocuments(
   state: State,
   within: CallContext | null,
@@ -446,23 +474,23 @@ export function ruleDocuments(
   days: Days | null,
 ): readonly string[] {
   const { norms, bindings, whole } = state.given;
-  const overrides = [...new Set(days === null || portion === null ? [] : [days.first, days.last])].flatMap((date) => {
+  const on = days === null ? [] : [...new Set([days.first, days.last])];
+  const overrides = (portion === null ? [] : on).flatMap((date) => {
     const read = overridesAt(norms, whole(), { norm, path: portion as PortionPath, date });
     return read.ok ? read.value.map(({ override }) => override) : [];
   });
   const adoptions = adoptionsOf(bindings, whole(), norm);
   const leads = bindingTurnsOn(bindings, whole(), norm, (body) => officeNow(state, body) === office);
   const laws = list.laws.flatMap((law) => holdingLaw(state, within, project, law).map((rule) => rule.norm));
+  const withVersions = (of: readonly string[]) =>
+    [...new Set(of.flatMap((one) => [one, ...besideIt(state, one, on)]))].flatMap((one) => timeDocuments(state, one));
   const all = [
     ...shownBy,
-    ...[...new Set([norm, ...laws])].flatMap((one) => [
-      ...documentsOf(state, one),
-      ...[...factsOf(state, one).values()].flat(),
-    ]),
-    ...overrides.flatMap(({ by, cites }) => [...documentsIn(cites), ...documentsOf(state, by.norm)]),
+    ...withVersions([norm, ...laws]),
+    ...overrides.flatMap(({ by, cites }) => [...documentsIn(cites), ...timeDocuments(state, by.norm)]),
     ...(adoptions.ok ? adoptions.value.flatMap(({ adoption }) => documentsIn(adoption.cites)) : []),
-    ...(leads.ok ? leads.value : []).flatMap(({ laws, events }) => [
-      ...laws.flatMap((law) => documentsOf(state, law)),
+    ...(leads.ok ? leads.value : []).flatMap(({ norm: one, laws, events }) => [
+      ...withVersions([one, ...laws]),
       ...events.flatMap((event) => eventDocuments(state, event)),
     ]),
   ];

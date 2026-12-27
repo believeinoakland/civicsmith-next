@@ -75,8 +75,13 @@
 // - with what was laid since, the question reads as noted, as by a cleared copy of the same document;
 // - a document is laid that entered the record after that, and is of a kind that counts more than what went, or of one
 //   that counts no less and has another text than every document held, spacing and the marks that a scan mistakes
-//   aside. A new copy or a new scan of what was left, which alone would give the outcome that the removal didn't, isn't
-//   one; nor is one of which not every page was read.
+//   aside. It must be one by which the question then reads as it does: what says nothing, or is passed over, ends no
+//   hold. A new copy or a new scan of what was left, which alone would give the outcome that the removal didn't, isn't
+//   one; nor is one of which not every page was read; nor a paper of a look, unless a look held what went for the same day,
+//   or listed days by it: that a record is silent doesn't stand in the place of a passage of it that went.
+//
+// How the norm stood is held until one of the first two is so. Many facts bear on it, and a new one says nothing of the one
+// that went.
 //
 // What was laid since ends a hold while it stands and counts. Left out again or gone too, it leaves the question held as
 // before: so nothing is laid only to be left out, and no order of acts gives an outcome that another wouldn't. A statement
@@ -95,22 +100,24 @@
 //
 // Rule: what nobody laid. A document tied to the act that nobody here laid or left out is `unread`, for each question
 // whose list names a kind of document it may be, until one or the other is done. It may be of a kind whose words
-// (`Settling.holds`) all stand in it, or that needs none, or while not every page of it was read. It is tied where it
+// (`Settling.holds`) all stand in it, or that needs none, or while not every page of it was read, or a machine alone read
+// one and may have misread them. It is tied where it
 // attests the event, or was laid in this project for the act before the same question of the same list, under another
 // norm, portion or office, or before one that the list asks no more. One left out is unread again once what was said of it
 // isn't so: the text, as it reads now, says what is asked, or holds the words of a kind that the question names, whichever it was laid as; or it attests this very event,
-// as where two were merged since. Of a look, so is each paper of which not every page was read, a list in which no day
-// can be read, and one from which a term was taken whose words can't be read now.
+// as where two were merged since; or the copy itself had found it so in a text that was read whole, and it isn't now. Of a look, so is each paper of which not every page was read, a list in which no day
+// can be read or that no longer tells the day it was made by the words given for it, and one from which a term was taken whose words can't be read now.
 //
 // Rule: how a document is searched. Each unit of its current reading is asked by itself, in the text's order, and an
 // item of a record is one unit; then the units are asked joined, each by one line break. A place that is found only so,
-// as an amount in a table's cell beside its label, makes the document read in `part`, unless something laid holds it
+// as an amount in a table's cell beside its label, or that stands in words which the file hides, makes the document read in `part`, unless something laid holds it
 // whole; of a term, each unit it runs over is an item that names the act. What is found is kept by its place in that
 // reading and never in words, so that a read doesn't search again; another reading is searched anew, and until it was,
 // the read that meets it searches. A checker cuts a text alike, and finds the same.
 //
-// A record's paper is searched so too. Where a term or a day runs from one unit into the next, or a paper held for a day
-// names days and not that one, it was read in `part`. A document laid in a look of which not every page was read leaves the
+// A record's paper is searched so too, by the terms of every look before the question, whichever it was laid in. Where a term or a day runs from one unit into the next, or a paper held for a day
+// names days and not that one, it was read in `part`. While a paper of a look was read in `part`, or by a machine alone, the
+// record isn't silent, whatever another paper of that day says. A document laid in a look of which not every page was read leaves the
 // question not known (`held_unread`), though another covers its days, since it may list a day or name the act there.
 //
 // Rule: every sum is answered for. Of a document from which an amount is laid each sum of money in its current reading
@@ -125,7 +132,7 @@
 // give, of those that count here: every one of them and not the one that governs, since which governs is a member's
 // choice. One that rests on no document gives none; nor does one of the day from which the event was put off, nor any
 // while it is canceled or its new day not known; nor one by a copy without a capture letter, which is evidence of nothing.
-// While a paper was read anew and no longer gives its day, or a machine alone read it, none is known; and one less exact, within which a more exact one lies, adds nothing.
+// While a paper was read anew and no longer gives its day, or a machine alone read it, none is known; nor while one with an open end, as "after 10 March", says that it wasn't on these days; and one less exact, within which a more exact one lies, adds nothing.
 // One that is of another event is split off (`splitEvent` of `substrate/time`). Each is a day of the zone of the list's
 // place. The norm is then read on both, and is not known where the two differ. What the norm said on the day of the act
 // as it is shown (`NormThen`) is read on the day the event gives (`dateGiven` of `substrate/time`), in the team's zone,
@@ -731,8 +738,8 @@ export const normsHeld: (
  *  for each document laid that gives its own day the words that do (`datedBy`), so that a reader can hold both to them
  *  (`daysIn` of `found/rule-questions`); what was worked out; what was left out, of which question; and the last day of
  *  each record. Of one thing left out more than once the last alone is told, and none that was laid again since; a passage of a
- *  document of many acts is a thing by itself, whatever else of that is laid, and of several the document is told once, by a
- *  member's word before what the copy found. No
+ *  document of many acts is a thing by itself, whatever else of that is laid, and so is a look, whatever passage of its papers is laid; and of several the document is told once, by a
+ *  member's word before what the copy found. Within the team one that was removed for good since is told too, by its id. No
  *  member's words are in it but those on what was left out and on what a sum is (`SumBeside.said` in `from`, `null` where
  *  they were removed for good or are kept from the call), each a member's word and no finding. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
