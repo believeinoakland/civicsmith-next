@@ -6,6 +6,7 @@ import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   AuthorityRoot,
+  InvitationsWaitingReader,
   OwnerAdditionBallot,
   OwnerAdditionBallotsReader,
   OwnerlessProjectsReader,
@@ -156,6 +157,27 @@ export function ownerlessProjectsReader(root: AuthorityRoot): OwnerlessProjectsR
         const ends = [String(row.changed), ...owners.map((owner) => owner?.deactivatedAt ?? "")].sort();
         return [{ project, name: row.name as ProjectName, since: ends.at(-1) as Instant }];
       });
+  };
+}
+
+// canon:s2acrc — An invited member joins by their own act
+export function invitationsWaitingReader(root: AuthorityRoot): InvitationsWaitingReader {
+  const auth = Authority.of(root);
+  return (ctx) => {
+    const session = auth.session(ctx);
+    if (!session.ok) return [];
+    return auth
+      .rows(
+        sql`SELECT i.project AS project, p.name AS name, i.invited_by AS invited_by, i.at AS at
+          FROM ${PARTICIPANTS} AS i JOIN ${PROJECTS} AS p ON p.project = i.project
+          WHERE i.member = ${session.value.member.member} AND i.state = 'invited' ORDER BY i.at, i.project`,
+      )
+      .map((row) => ({
+        project: row.project as ProjectId,
+        name: row.name as ProjectName,
+        by: row.invited_by as Actor,
+        at: row.at as Instant,
+      }));
   };
 }
 

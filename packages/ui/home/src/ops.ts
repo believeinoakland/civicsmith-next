@@ -96,6 +96,7 @@ type Owned = Pick<
     | "endSnooze"
     | "forwardTask"
     | "lookedAtCase"
+    | "markItemsDone"
     | "muteItem"
     | "muteKinds"
     | "openItems"
@@ -105,6 +106,7 @@ type Owned = Pick<
     | "recordCheck"
     | "setItemsAside"
     | "snoozeCase"
+    | "takeBackDone"
     | "takeBackSettingAside"
     | "takeCheck"
     | "whatIAnswered"
@@ -150,6 +152,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   keepCited: opRef("keep_cited"),
   listCases: opRef("list_cases"),
   lookedAtCase: opRef("looked_at_case"),
+  markItemsDone: opRef("mark_items_done"),
   markWatched: opRef("mark_watched"),
   membersByHandle: opRef("members_by_handle"),
   muteItem: opRef("mute_item"),
@@ -191,6 +194,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   stopBringing: opRef("stop_bringing"),
   stopFollow: opRef("stop_follow"),
   stopReading: opRef("stop_register_reading"),
+  takeBackDone: opRef("take_back_done"),
   takeBackSettingAside: opRef("take_back_setting_aside"),
   takeCheck: opRef("take_check"),
   takeOverAct: opRef("take_over_act"),

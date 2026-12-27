@@ -122,6 +122,7 @@ export const Cases = casesObject({
       requests: [
         { project: tips as never, name, member: actor("dee"), comment: "Please" as never, words: null, at: at(START) },
       ],
+      invitations: [{ project: tips as never, name, by: actor("cy"), at: at(START) }],
       administrators: [
         { kind: "administrator_proposed", candidate: { cover: "The surveyor" as never }, tally, ...waiting },
         {
@@ -158,6 +159,7 @@ export const Cases = casesObject({
       new Map(doors.map(([code, ...more]) => [code, more])),
       new Map<unknown, unknown>([
         ["asks_to_join", ["to_do", "answer_request", TIPS]],
+        ["invited", ["to_do", "join_project", TIPS]],
         ["administrator_proposed", ["to_do", "endorse_administrator", true]],
         ["administrator_removal", ["to_do", "vote_administrator_removal", true]],
         ["owner_proposed", ["to_do", "agree_owner", TIPS]],

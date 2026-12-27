@@ -17,7 +17,7 @@ type Name = "ann" | "bo" | "cy" | "dee" | "run" | "hidden" | "team";
 const propose = async (w: World, proposal: C.StepProposal, who: Name = "team", request: string | null = null) =>
   (await w.done(who, C.proposeStep, { request: request as never, proposal })).proposal ?? assert.fail("not held");
 const open = async (w: World, who: Name, given: object = {}) =>
-  w.done(who, C.openStepProposals, { request: null, after: null, limit: 200, ...given });
+  w.done(who, C.openStepProposals, { question: null, request: null, after: null, limit: 200, ...given });
 const taking = (proposal: string, taken: object = { uptake: "as_proposed" }, more: object = {}) =>
   ({ proposal, taken, apart: [], project: null, ...more }) as never;
 
@@ -91,6 +91,11 @@ export const Cases = casesObject({
     const proposal = await propose(w, refer(held, fees));
     // Of a new step the member still weighs those alike.
     const alike = await propose(w, step(WORK, on(fees)));
+    // Of one question alone are answered the steps to be taken on it and those it is to refer to.
+    const both = await propose(w, step("Walk the harbor", on(lease, fees)));
+    const ids = async (question: string | null) => (await open(w, "bo", { question })).map(({ id }) => id);
+    assert.deepEqual([await ids(fees), await ids(lease)], [[proposal, alike, both], [both]]);
+    assert.equal((await ids(null)).length, 3);
     const refused = await w.ask("bo", C.acceptStep, taking(alike));
     assert.deepEqual(refused, { ok: false, code: "alike_unweighed", items: [held] });
     assert.equal(await w.refused("bo", C.acceptStep, taking(alike, undefined, { apart: [held] })), "accepted");
@@ -101,11 +106,13 @@ export const Cases = casesObject({
     assert.ok(await propose(w, step(WORK, on(lease))));
   },
 
-  "each refusal of a proposal has its cause": async (state, env) => {
+  "each refusal of a proposal, and of a question's proposals, has its cause": async (state, env) => {
     const w = await world(state, env);
     const [lease, mine] = [await w.open(LEASE), await w.open("Is my rent lawful?", { project: MINE })];
     const team = await w.plan("List every lease the city signed", {});
     const placed = await w.plan("Hold the intake interview", { place: { on: "project", project: TIPS } });
+    const asked = { question: mine, request: null, after: null, limit: 1 };
+    assert.equal(await w.refused("bo", C.openStepProposals, asked), "question_unknown");
     const code = (proposal: C.StepProposal, who: Name = "ann") =>
       w.refused(who, C.proposeStep, { request: null, proposal });
     const many = Array.from({ length: C.STEP_QUESTIONS_MAX + 1 }, () => lease);

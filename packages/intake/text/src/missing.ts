@@ -301,6 +301,8 @@ export function mayMiss(state: State, body: Body, list: ListKind): boolean {
 export const formatOf = (state: State, body: Body) => says(state, body, "profile")?.format.format ?? null;
 /** The spreadsheets that may hide a sheet, rows or columns, as a delimited file can't. */
 const WORKBOOKS: readonly (string | null)[] = ["xlsx", "xls", "ods"];
+/** The formats without parts, whose characters may hold whole files. A web page's reader said that it didn't look. */
+const CHARACTERS: readonly (string | null)[] = ["text", "json", "xml", "delimited"];
 /** Why a page's own account says that nobody saw all of it. */
 const NOT_SEEN: readonly (string | null)[] = ["page-unreadable", "reader-ended", "file-unavailable", "encrypted"];
 const isSeen = ({ half, record }: PageKept): boolean =>
@@ -314,7 +316,8 @@ const leavesUnexamined = (state: State, body: Body): boolean =>
   ).length > 0;
 /** Whether things of a kind were looked for in all of a document: of a PDF's pictures, by the accounts of its pages; of
  *  all else, as its reader says, where no page was lost. Of a workbook read before its reader told what it hides
- *  (`tellsHidden`), that was not. */
+ *  (`tellsHidden`), that was not; nor were the files in one of characters read before its reader told those
+ *  (`tellsFiles`). */
 // canon:2j973e — A container's extents have three states, and are never zero
 export function isLookedFor(state: State, body: Body, list: ListKind): boolean {
   const format = formatOf(state, body);
@@ -325,8 +328,12 @@ export function isLookedFor(state: State, body: Body, list: ListKind): boolean {
     if (list === "images") return true;
   }
   if (list === "links" && format === "html") return false;
-  const end = says(state, body, "structureEnd") as { readonly tellsHidden?: true } | null;
+  const end = says(state, body, "structureEnd") as {
+    readonly tellsHidden?: true;
+    readonly tellsFiles?: true;
+  } | null;
   if (list === "envelope" && WORKBOOKS.includes(format) && end?.tellsHidden !== true) return false;
+  if (list === "active" && CHARACTERS.includes(format) && end?.tellsFiles !== true) return false;
   return end !== null && !(list === "active" && leavesUnexamined(state, body));
 }
 

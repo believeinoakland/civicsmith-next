@@ -36,9 +36,11 @@ import {
   sniffUtf16,
   WINDOW_BYTES,
 } from "../delimited.ts";
+import { APART, Files, partsFound, picturesFound } from "../files/scan.ts";
 import type { Decoder } from "../platform.ts";
 import type { TextFile, TextOpened, TextPiece } from "../reader.ts";
 import { sourceUnreadable } from "../source.ts";
+import type { StructureStretch } from "../structure.ts";
 import { PieceRoom, refused, rowsPlace, unitsOf, unread } from "../units.ts";
 import { decodeWindow, wholeCharacters } from "../windows.ts";
 import { type Block, RowBlocks, type RowCell, usedRange } from "./blocks.ts";
@@ -452,15 +454,33 @@ export async function openDelimited(file: TextFile): Promise<TextOpened | Docume
     return sourceUnreadable;
   };
 
-  let used: string | null | undefined;
+  let used: string | null = null;
   // canon:2j973e — A container's extents have three states, and are never zero
   // canon:7fk8vj — A sheet is bounded by what the format can hold, never by the range the capture uses
-  const structure = async (): Promise<DocumentStructure | DocumentRefusal> => {
-    if (used === undefined)
-      for await (const step of body.walk(START, null)) {
-        if ("ok" in step) return step;
-        if ("end" in step) used = usedRange(step.used);
+  const structure = async (stretch: CursorState): Promise<StructureStretch | DocumentStructure | DocumentRefusal> => {
+    const given = stretch ?? 0;
+    if (!isCount(given)) return refused("cursor-differs");
+    // The files that stand in its cells, each at its row.
+    const files = new Files<number>("delimited", given);
+    let last = 0;
+    for await (const step of body.walk(START, null)) {
+      if ("ok" in step) return step;
+      if ("end" in step) {
+        used = usedRange(step.used);
+        files.end();
+      } else {
+        const { text, lineRows } = step.block.element;
+        text.split("\n").forEach((line, k) => {
+          const row = lineRows?.[k] ?? 0;
+          files.take(`${row === last ? "\n" : APART}${line}`, row);
+          last = row;
+        });
       }
+      if (files.full) break;
+    }
+    const active = partsFound(files, (row) => `${SHEET}!${row}:${row}`);
+    const pictures = picturesFound(files, (row) => rowsPlace(SHEET, `${row}:${row}`));
+    if (files.full) return { ok: true, lists: { active, unread: pictures }, next: given + files.found.length };
     return {
       ok: true,
       facts: {
@@ -471,7 +491,7 @@ export async function openDelimited(file: TextFile): Promise<TextOpened | Docume
         slides: null,
         shapes: null,
         tables: null,
-        sheets: new Map([[SHEET, { formatRows: null, formatColumns: null, usedRange: used ?? null }]]),
+        sheets: new Map([[SHEET, { formatRows: null, formatColumns: null, usedRange: used }]]),
         parts: [],
         pageImages: null,
       },
@@ -482,8 +502,8 @@ export async function openDelimited(file: TextFile): Promise<TextOpened | Docume
       links: [],
       properties: null,
       envelope: [],
-      active: [],
-      unread: [],
+      active,
+      unread: pictures,
     };
   };
 

@@ -74,7 +74,9 @@ export const Cases = casesObject({
 
     await w.cleared(bundle(lease));
     const open = async () =>
-      (await w.done("ann", C.openStepProposals, { request: null, after: null, limit: 10 })).map((one) => one.id);
+      (await w.done("ann", C.openStepProposals, { question: null, request: null, after: null, limit: 10 })).map(
+        (one) => one.id,
+      );
     assert.deepEqual([(await open()).length, (await open()).at(-1), await told()], [2, kept, false]);
     await w.cleared(bundle(MINE));
     assert.deepEqual(await open(), [kept]);

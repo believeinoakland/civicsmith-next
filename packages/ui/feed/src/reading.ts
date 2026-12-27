@@ -20,6 +20,7 @@ import {
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { doneBy } from "./marks.ts";
 import { isIn, type State } from "./state.ts";
 import { ASIDE, ASIDE_ITEM, ASIDE_OVER, LOOKED, MUTED_ITEM, MUTED_KIND, SNOOZE } from "./tables.ts";
 import { byText, must } from "./values.ts";
@@ -210,6 +211,13 @@ async function whoseOf(state: State, ctx: CallContext, asked: Asked, to: Address
   return undefined;
 }
 
+/** Whether a to-do is the caller's to end: theirs or nobody's, or, for an administrator, one that they see. */
+// canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
+export const mayEnd = async (state: State, ctx: CallContext, { kind, addressed }: ReadItem): Promise<boolean> =>
+  kind.class !== "to_do" ||
+  ctx.sight.administers ||
+  (await whoseOf(state, ctx, new Asked(state, ctx), addressed)) !== undefined;
+
 // ---- what the caller did with items ----
 
 export type Quiet = {
@@ -282,8 +290,8 @@ export type Mine = {
 const projectsIn = ({ cases }: C.ItemHomes): readonly Id<string>[] =>
   cases.flatMap(({ kind, id }) => (kind === "project" ? [id] : []));
 
-/** The caller's items among those read: what is another's to do is left out, and so is what every project it is under
- *  set aside. A project that set one aside is no longer one it is under. */
+/** The caller's items among those read: what is another's to do is left out, and so is what was marked done and what
+ *  every project it is under set aside. A project that set one aside is no longer one it is under. */
 // canon:v9v6gc — Nothing is taken up automatically, and setting a Noticed item aside is one project's decision
 export async function mineOf(
   state: State,
@@ -295,6 +303,7 @@ export async function mineOf(
   const all = await Promise.all(
     items.map(async (item): Promise<Mine | null> => {
       const isToDo = item.kind.class === "to_do";
+      if (doneBy(state, item) !== null) return null;
       const whose = isToDo ? await whoseOf(state, ctx, asked, item.addressed) : null;
       if (whose === undefined) return null;
       const homes = await homesOf(asked, item);

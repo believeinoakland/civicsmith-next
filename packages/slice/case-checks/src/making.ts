@@ -35,6 +35,7 @@ export const TOLD_WANT: Readonly<Record<C.Wanted["want"], MissingToldTo>> = {
   credit_asked: "members",
   photo_check: "readers",
   home_details_check: "readers",
+  sold_text_check: "members",
   cover: "readers",
   copy: "readers",
   other_material: "readers",
@@ -151,8 +152,9 @@ export class Making {
    *  and how each travels. */
   // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
   readonly standards = new Map<string, Extract<Travels, { readonly as: "passages_only" }>>();
-  /** What the files in each document are held as, and the archive that would travel with it, with the same (`pins.ts`). */
-  readonly archives = new Map<string, Pick<MaterialPin, "inside" | "archive">>();
+  /** What of each document goes along, what the files in it are held as, and the archive that would travel with it, with
+   *  the same (`pins.ts`). */
+  readonly archives = new Map<string, Pick<MaterialPin, "inside" | "archive" | "opened" | "goes">>();
   /** The documents whose words the searches stated give (`searched.ts`). */
   readonly lookedIn = new Set<string>();
   readonly #credits = new Map<string, { readonly of: ContributionIn; readonly held: CreditHeld | null }>();
@@ -273,7 +275,7 @@ export class Making {
       material,
       behind,
       opens: opensOf(this.state, this.ctx, material),
-      ...(this.archives.get(material) ?? { inside: [], archive: null }),
+      ...(this.archives.get(material) ?? { inside: [], archive: null, opened: [], goes: null }),
       tells: this.stated(material)?.source.sources.length !== 0,
     }));
   }

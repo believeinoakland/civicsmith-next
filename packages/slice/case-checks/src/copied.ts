@@ -79,7 +79,7 @@ export function restsMade(state: State, composed: C.CaseComposed, making: Making
   const { project, draft, stands } = composed.asked.draft;
   const stated = making.reach.materials.flatMap(({ material }) => (isObservation(material) ? [] : [String(material)]));
   const told = [...new Set([...stated, ...making.lookedIn])];
-  const unfree = unfreeAmong(state, told);
+  const unfree = unfreeAmong(state, told, composed.asked.draft);
   const rests: Rests = {
     on: { project, draft, stands },
     pins: composed.pins,
@@ -121,7 +121,7 @@ export function standsStill(state: State, rests: JsonValue): boolean {
     return false;
   // One found since to hold a text not known to be free travels as its passages alone, and no search gives its words.
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-  if (unfreeAmong(state, free).size > 0) return false;
+  if (unfreeAmong(state, free, on).size > 0) return false;
   if (goneSince(state, { draft: on, pins, evidencePins, opens, at }) !== false) return false;
   // What the slots gave may be told of no more, with all that it rests on. What this case states itself is judged below.
   const reached = new Set(pins.materials.flatMap(({ material, behind }) => [material, ...behind]));
