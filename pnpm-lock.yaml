@@ -16760,6 +16760,9 @@ importers:
       '@civicsmith/found-ai-gate':
         specifier: workspace:*
         version: link:../../found/ai-gate
+      '@civicsmith/intake-review':
+        specifier: workspace:*
+        version: link:../../intake/review
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
@@ -16781,12 +16784,42 @@ importers:
       '@civicsmith/slice-ai-use':
         specifier: workspace:*
         version: link:../../slice/ai-use
+      '@civicsmith/slice-answer-check':
+        specifier: workspace:*
+        version: link:../../slice/answer-check
+      '@civicsmith/slice-assistant':
+        specifier: workspace:*
+        version: link:../../slice/assistant
+      '@civicsmith/slice-determinations':
+        specifier: workspace:*
+        version: link:../../slice/determinations
+      '@civicsmith/slice-litigation-holds':
+        specifier: workspace:*
+        version: link:../../slice/litigation-holds
+      '@civicsmith/slice-public-read':
+        specifier: workspace:*
+        version: link:../../slice/public-read
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../../slice/question-reading
+      '@civicsmith/slice-run-kinds':
+        specifier: workspace:*
+        version: link:../../slice/run-kinds
+      '@civicsmith/slice-steps':
+        specifier: workspace:*
+        version: link:../../slice/steps
       '@civicsmith/slice-web-search':
         specifier: workspace:*
         version: link:../../slice/web-search
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../../substrate/entities
+      '@civicsmith/substrate-norm-binding':
+        specifier: workspace:*
+        version: link:../../substrate/norm-binding
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../substrate/time
       '@civicsmith/ui-assets':
         specifier: workspace:*
         version: link:../assets

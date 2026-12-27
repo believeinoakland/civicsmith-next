@@ -181,10 +181,11 @@ export function servingShown({ serving }: MyAi, known: Known): View {
 // ---- the AI they would rather have ----
 
 const CHOSEN = "prefers";
-/** Choosing the AI that serves the reader's work, among those their accounts reach and that may be used here. */
+/** Choosing the AI that serves the reader's work, among those their accounts reach and that may be used here. `then` is
+ *  what the page does once it is chosen. */
 // canon:62q7rj — Your AI
 // canon:qqzcdd — The team's administrator sets which listed AIs members may use; a project only narrows; a member adds accounts, not entries
-export function choosing({ paying, prefers }: MyAi, known: Known): View {
+export function choosing({ paying, prefers }: Pick<MyAi, "paying" | "prefers">, known: Known, then?: () => void): View {
   const reached = [...new Set(paying.flatMap(({ ais }) => ais))].filter((id) =>
     Object.values(entryOf(known, id)?.notOffered ?? {}).some((why) => why.length === 0),
   );
@@ -217,6 +218,7 @@ export function choosing({ paying, prefers }: MyAi, known: Known): View {
                 const ai = given.chosen(CHOSEN);
                 return ai === null ? missing("screen.your-ai.prefers-needed") : { ai };
               },
+              ...(then === undefined ? {} : { then }),
             }),
           ),
         ),
