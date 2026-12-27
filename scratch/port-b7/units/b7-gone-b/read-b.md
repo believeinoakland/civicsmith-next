@@ -1,0 +1,9 @@
+# Blind reading, half B (before the description was opened)
+Read: the diff of the half, contracts, 3d7khy tnxf4b d5kpaf arfayn 2fvj3r, nedtcxjvg.
+1. MEDIUM people/expunged.ts heldOf, takeClaims: the mark of a claim that a line alone took is left for a file only. A letter whose file gave way under a hold and is then expunged itself on a ground that goes on: organisations takes the line keeping nothing of it (readBefore), people leaves no mark, so the claim's note is told while the hold stood and silent once it ran.
+2. MEDIUM organisations/notes.ts holderGone: goes by the days told. A holder's line went with a letter's file, another line covering the date was recorded after, so the note ended; once the letter goes itself its last day is later than that line and the note comes back though the holder stands. Contract: "until one that covers the date is recorded after".
+3. LOW-MEDIUM entities/removed.ts namedThen, money/removed.ts readsOf: the cache of a document's goings is filled after the record is asked again for each row (wentAt before the look in the map): thousands of reads for a ledger. rw0sg1.
+4. MEDIUM slice/escalation opening.ts, listing.ts: two texts to the model still say "names a letter": untrue of a document that is gone.
+5. MEDIUM edge/words: notice rests_on_what_is_left says "read in a letter the team sent, and went with a passage removed from it"; refusal.fact.removed_from "Letter from which": untrue of a gone document.
+6. LOW contracts still telling only of letters where the answer now tells of documents gone: time (removed, participantsRemoved, datesRemoved, TimelineSource), norm-binding (CommitmentsRead, BindsAt, WhomItBinds), obligations (EvidenceRead, declareObligation), ties (chooseMention, EndMentions), slices.
+Looked at and sound: sight in all eight packages goes by expungedSeen; ground, member, count nowhere; withdrawn rows; purge; notes kept out of seals (determinations unnoted, case-checks left); removedSaid.

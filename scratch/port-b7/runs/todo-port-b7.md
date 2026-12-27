@@ -21,3 +21,8 @@
 - 1038 MERGED; tell Arch with 1050
 - 1045: second reader DONE d3154b82e (comparison same), I read its diff: READY, queued behind 1050 (nka772ee5,n2vyfnx2y,nbjgke0xc)
 - 1050 MERGED, Arch told of 1038+1050
+- gone DONE 1053 (20ef57d77 + main merged locally). gone-read STARTED in halves (A mends on sm-b5-gone; B on sm-b7-gone-b)
+- 1045 ci failed: case-checks' test ran one storage operation past 30 s on ci's runner; mended (apart in its world), main taken in, pushed; land6.sh again
+- gone-read A DONE 36a08d9ca (read-a.md). DECIDED: ruling 18 is a fault, mended here (contradiction worker STARTED on sm-b5-gone). B1-B3 (removed_from word, rests_on_what_is_left word, escalation model-uses) go to half B's end/after merge. 1045 landing again (first try: old ci read)
+- office DONE 1054 (closes njx2k57rv; stands on 1045); office-read STARTED -> p19/b7-office/read.md; lands after 1045
+- 1045 MERGED, Arch told
