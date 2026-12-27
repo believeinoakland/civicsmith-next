@@ -5,8 +5,8 @@ Port B #8, 27 December 2026, for [`like-cases.md`](../port/owed/like-cases.md) (
 | Contract | Bytes |
 |---|---|
 | `substrate/office-acts`, new: [`contract.ts`](../../../../packages/substrate/office-acts/contract.ts) | 34,800 |
-| `substrate/obligation-forms`, by [`like-cases-unit-2.diff`](like-cases-unit-2.diff) | 34,134, then 41,714 |
-| `substrate/obligations`, by the same | 90,246, then 93,470; `claude/sm-b8-plans` adds some 2,300 more, and the diff is then taken over onto that |
+| `substrate/obligation-forms`, by [`like-cases-unit-2.diff`](like-cases-unit-2.diff) | 34,134, then 41,785 |
+| `substrate/obligations`, by the same | 90,246, then 93,235; `claude/sm-b8-plans` adds some 2,300 more, and the diff is then taken over onto that |
 
 A second reader has read both without the reasons below; what that changed is in them. The new contract type-checks. So does the diff with stand-ins for its three new functions; what broke then is named under "Who changes".
 
@@ -32,18 +32,22 @@ A second reader has read both without the reasons below; what that changed is in
 2. **It names which amount counts,** by kind, phase and stage. *Why:* an award's event has what was awarded and what was paid. *Tradeoff:* an amount recorded under another kind reads "not held"; the words must say of which kind. A stage that the kind never has is refused, since nothing would ever be held.
 3. **`conditionStands` alone judges,** by the table in its comment. Nothing is added, netted or converted. Several amounts settle it only where each by itself does.
 4. **Four new reasons** for `undetermined`, said before any other: `amount_not_held`, `currency_differs`, `amount_unsettled`, `limit_not_held`. A match doesn't turn such an occurrence to `met`: nothing may have been owed. Nor does one to an exception turn it to `discharged`; only a canceled event does. The match stays, and counts once the amount is held. Where the source is known not to have been in force on the day that sets it off there is no occurrence at all, whatever is known of the amount.
-5. **An event outside sets off no occurrence, and is listed** (`Occurrences.outside`) with the facts that put it there. *Why:* a case left out must not go unnoticed (956 (2)). *Turned down:* `discharged`, which would mix it with what an exception lawfully freed, and record a change for every small award. Such an event is there whether or not the source was in force that day, and never in `notOwed` as well, so each event has one place.
+5. **An event outside sets off no occurrence, and is listed** (`Occurrences.outside`) with the facts that put it there. *Why:* a case left out must not go unnoticed (956 (2)). *Turned down:* an occurrence that reads `discharged`, which would mix it with what an exception lawfully freed, and record a change for every small award. A change is recorded only of one that was recorded as an occurrence before (6). Such an event is there whether or not the source was in force that day, and never in `notOwed` as well, so each event has one place.
 6. **When an amount or the condition changes, everything is derived anew at the next read;** the key stays, so matches and recorded changes stay with it.
 
    | Then, now | The occurrence | What was recorded |
    |---|---|---|
    | undetermined, within | takes its state; `source_changed` is recorded | stays |
-   | undetermined, outside | is no more; stands in `outside` | stays; told once in the feed |
-   | within, outside | the same; `occurrenceAt` refuses it, with why | stays: "overdue as known on 30 March" (`ar2gpe`); leaves `overdueNoticed` and the live deadlines |
-   | within, undetermined | undetermined; `source_changed` is recorded | stays; leaves `overdueNoticed` |
-   | outside, within | takes its state again, under the same key, with its old match | goes on from what it had |
+   | undetermined, outside | is no more; stands in `outside` | stays; `discharged` is recorded once, by `source_changed`, and told in the feed |
+   | within, outside | the same; `occurrenceAt` refuses it, with why | the same. "Overdue as known on 30 March" stays readable (`ar2gpe`); from the pass that records it `stateKnownOn` answers `discharged`, and it is no live deadline |
+   | within, undetermined | undetermined; `source_changed` is recorded | stays |
+   | outside, within or undetermined | takes its state again, under the same key, with its old match | its state is recorded anew, and noticed anew where it is overdue |
 
-   *Beside `notOwed`:* of an occurrence that goes since its source was found not to have been in force, `main` records once that nothing is owed any more (`discharged`), and tells what was recorded in `notOwed`. Of one that comes to lie outside nothing is recorded: `outside` tells of it, with why, and `occurrenceAt` too.
+   *This is how `main` does it for a source found not to have been in force (1089),* and there is one mechanism for both. `recordPart` (`src/transitions.ts`) records `discharged` only where a change was recorded before and the last isn't that; one that is both outside and of a day out of force is recorded once; and one that is an occurrence again is recorded anew even where its state is `discharged`, its event having been canceled (`isTakenBack`, which must ask of the condition too). So `Rests` keeps, beside `force`, how the event lay and by which amounts. No state is added: `discharged` stands so in a recorded change alone, and the event itself has none (`gswtca`). *Why not nothing:* the last recorded state would go on reading "overdue" of what was never asked.
+
+   *Who is told, as there:* by two lines, of what all of the record says and of what everybody reads. Whoever sees all the amounts that the first turns on is told that one; anybody else the other, by which an amount that isn't public is `amount_not_held`. So nobody loses a deadline by an amount they can't see, and nothing hints at one. *For the builder:* there the two lines part only in whether anything is owed; here each may have a state of its own, so the state is worked out for each.
+
+   *`overdueNoticed` keeps the change to "overdue",* as it keeps every one since moved on; what stands overdue now is `overdueNow`'s to say.
 
 7. **An amended amount.** A corrected figure is another state of the same one: if the states lie on two sides, `amount_unsettled`, until the wrong fact is withdrawn. A later change to a contract, held as an adjustment that concerns the award, does the same; held on an event of its own, it moves nothing here. So a contract raised past the limit afterward is not caught by an award's duty: that is a duty with the amendment as its trigger.
 8. **A changed threshold** is a new version of the source, and an obligation of its own. The old one gives no occurrence for an act on whose day its source is known to have ended: a norm or an order is asked of the day that sets the occurrence off, the act's own or the due date where that comes first (1089). Where that isn't known the occurrence keeps the state that its dates and matches give it, and `derivation.sourceInForce` says so beside it. So no act is held to both versions, once the old one's end is recorded; until then an act may stand under each, and under the old one it is told that this isn't known.
@@ -55,7 +59,7 @@ A second reader has read both without the reasons below; what that changed is in
 | Package | What |
 |---|---|
 | `edge/words` | Must: four reasons and `condition_refused`. It stops compiling until then. New words of unit 1 with that unit |
-| `slice/plans` (on `claude/sm-b8-plans`) | Must, in `readFrom` (`src/phases.ts`): a phase that waits for a duty's first occurrence would take one that is only undetermined by its amount for the first, and wait on it for good. Leave out those whose reason is in `CONDITION_UNDETERMINED`, and count the list as not whole, as it does for those with no date. A phase on a named one needs nothing: what was recorded stands |
+| `slice/plans` (on `claude/sm-b8-plans`) | Must, in `readFrom` (`src/phases.ts`): a phase that waits for a duty's first occurrence would take one that is only undetermined by its amount for the first, and wait on it for good. Leave out those whose reason is in `CONDITION_UNDETERMINED`, and count the list as not whole, as it does for those with no date. A phase on a named one reads `discharged` once its event has come to lie outside, as it does where the source is found not to have been in force (1089), and is treated alike |
 | `ui/subjects` | The page of a duty says the condition, the amounts and those outside. Its reads of `Occurrences` compile unchanged. Its two revisions send only what they change, so they drop no condition |
 | `slice/case-checks`, `slice/case-evidence`, `slice/filings`, `slice/question-reading`, `app/plane` (`offices.ts`) | They compile, and treat one refused by `occurrenceAt` as one no longer given. Whoever prints an occurrence should print the condition and amount it rests on: with unit 6 |
 | `slice/understanding` | Nothing: `overdueNow` never has an undetermined one. `slice/reevaluation`: nothing, it hears of the change by `state_recorded` |

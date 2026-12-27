@@ -1,5 +1,5 @@
 diff --git a/packages/substrate/obligation-forms/contract.ts b/packages/substrate/obligation-forms/contract.ts
-index ea6657477..c4a47b6f4 100644
+index ea6657477..d11344e40 100644
 --- a/packages/substrate/obligation-forms/contract.ts
 +++ b/packages/substrate/obligation-forms/contract.ts
 @@ -11,6 +11,7 @@
@@ -79,10 +79,10 @@ index ea6657477..c4a47b6f4 100644
  /** Where an occurrence stands, a closed list. `discharged`: nothing is owed, a member having matched it to a held
   *  exception, or the event that set it running having been canceled, as its due date then says (`nothingOwed`); and, in a
 - *  recorded change alone, its source being found not to have been in force on the day that set it off. */
-+ *  recorded change alone, its source being found not to have been in force on the day that set it off. One whose
-+ *  event can't be told to lie within its trigger's condition is `undetermined` whatever its due date, a match, one to an
++ *  recorded change alone, its source being found not to have been in force on the day that set it off, or its event
++ *  to lie outside its trigger's condition. One whose event can't be told to lie within its trigger's condition is `undetermined` whatever its due date, a match, one to an
 + *  exception too, or evidence says, since nothing may have been owed for it; but `discharged` where the event was
-+ *  canceled. An event that lies outside sets no occurrence running. None of these says whether a rule was followed: a
++ *  canceled. An event that lies outside sets no occurrence running, and has no state. None of these says whether a rule was followed: a
 + *  match is a member's act, and that is for the evidence to decide, in another place. */
  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
  // canon:tkkqcg — State, of an occurrence
@@ -217,7 +217,7 @@ index ea6657477..c4a47b6f4 100644
   *  be said to be whose the fields say it is: a law's or an order's only where one would state it (`byLaw`), a report's
   *  only where the source is a recommendation, a contract's only where it is a clause; and `true` of a due date that says
 diff --git a/packages/substrate/obligations/contract.ts b/packages/substrate/obligations/contract.ts
-index 75f0b628d..9185d2f63 100644
+index 75f0b628d..86e2508d8 100644
 --- a/packages/substrate/obligations/contract.ts
 +++ b/packages/substrate/obligations/contract.ts
 @@ -140,6 +140,8 @@ import { startObligations as startObligationsImpl } from "./src/start.ts";
@@ -249,27 +249,18 @@ index 75f0b628d..9185d2f63 100644
  
  // ---- ids ----
  
-@@ -244,7 +253,9 @@ export type RegistrationRefused = "registration_refused";
+@@ -244,7 +253,10 @@ export type RegistrationRefused = "registration_refused";
   *  most 200 instances of their triggers a firing, within its budget, and on from there at the next, so that a pass over
   *  any number of events is whole and no firing is long; an event it has not come to yet, or could not read, gets no
   *  transition, no "Noticed" and no live deadline until it does, while members' reads still derive it, and
 - *  `occurrencesOf` says so as `transitions` unread) and `obligations-expunged` (once a document is expunged, it takes
-+ *  `occurrencesOf` says so as `transitions` unread; an occurrence recorded whose event has come to lie outside its
-+ *  trigger's condition gets no transition, not even as owed no more, since `outside` tells of it from then on, and is told, once each time, in `obligationsChangedAfter`) and
++ *  `occurrencesOf` says so as `transitions` unread; what is no occurrence, its source not having been in force or its
++ *  event lying outside its trigger's condition, gets one only where it was recorded as one before, once, as `discharged`,
++ *  and is recorded anew, whatever its state, once it is one again) and
 + *  `obligations-expunged` (once a document is expunged, it takes
   *  out what was read from it, which nobody is shown by then: of an obligation that cites it, by a passage or its
   *  matter, all but who did what to it, when and why; and each recorded change with a day read there. The same goes, and
   *  is shown to nobody from then on, of what was read in a file of the document that gave way to a copy without a
-@@ -416,7 +427,8 @@ export const commitmentsReader: (obligations: Obligations) => CommitmentsReader
-  *  `dueDate`). One that can come before its trigger is listed as far ahead as `startObligations` says. An occurrence
-  *  whose basis has nothing to count from (no date stated and a trigger placed nowhere) is no live deadline, nor is one
-  *  of a person's obligation under a law `substrate/norm-binding` answers is a benchmark for them on the day read, nor
-- *  one whose trigger the obligation no longer gives, or whose event was merged into another. Which they are is read
-+ *  one whose trigger the obligation no longer gives, or whose event was merged into another or has come to lie outside
-+ *  the trigger's condition. Which they are is read
-  *  from the recorded transitions, never by deriving every occurrence afresh. */
- // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
- export const liveDeadlines: (obligations: Obligations) => LiveDeadlineSource = liveDeadlinesImpl;
 @@ -532,6 +544,11 @@ export type FactUnknown = "fact_unknown";
  /** A field holds an amount; the detail names it. A pay obligation cites money facts instead. */
  // canon:0ek1dp — A commitment's amount is a money fact that an obligation cites; an obligation never holds an amount
@@ -376,38 +367,26 @@ index 75f0b628d..9185d2f63 100644
    >
  > = occurrenceAtImpl;
  
-@@ -1002,8 +1039,8 @@ export const matchOccurrence: Op<
+@@ -1002,13 +1039,14 @@ export const matchOccurrence: Op<
   *  the call may see is refused as one never made. A transition is answered only to a call that may see all it rests on:
   *  the obligation, the occurrence's trigger (for an event, the event, the attestation that governed the when recorded,
   *  and its naming the trigger's entity), the governing match's event or money facts, with the attestations
 - *  that dated it or say that its event is put off or canceled, the measured evidence that counted, and the clauses a
 - *  contract's period beside it cites; the consumer derives with every project in sight, and what rests on confidential material or a project's own thinking is withheld, never a
-+ *  that dated it or say that its event is put off or canceled, the amounts its event was held against a condition by, the
++ *  that dated it or say that its event is put off or canceled, the
 + *  measured evidence that counted, and the clauses a contract's period beside it cites; the consumer derives with every project in sight, and what rests on confidential material or a project's own thinking is withheld, never a
   *  public document because a hidden project captured it. Whether its source was in force
-  *  then has two answers, as all of the record says and as everybody reads it, of no project; where they part, whoever sees all
+- *  then has two answers, as all of the record says and as everybody reads it, of no project; where they part, whoever sees all
++ *  then, and how its event lies to the trigger's condition by the amounts held, has two answers, as all of the record
++ *  says and as everybody reads it, of no project; where they part, whoever sees all
   *  that the first turns on is told each change that it gives, and everybody else each that the other gives, and neither
-@@ -1070,7 +1107,8 @@ export type OverduePosition = Branded<string, "OverduePosition">;
- /** Takes the handle, the call's context, a position (or `null` for the start) and a limit (1 to 500), and answers the
-  *  transitions to overdue of adopted obligations recorded after it that the call may see, each once, with the
-  *  position to read after. A position this package did not make for a call that may see it is refused, as is a limit
-- *  out of range. An obligation withdrawn is no longer adopted, and its transitions leave the feed; so do those of a
-+ *  out of range. An obligation withdrawn is no longer adopted, and its transitions leave the feed; so do those of an
-+ *  occurrence whose event has come to lie outside the trigger's condition, or can't be told to lie within; and those of a
-  *  person's obligation under a law `substrate/norm-binding` answers is a benchmark for them on the day read, as the
-  *  binding reader leaves it out. Read by the slice that shows "Noticed". */
- // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
-@@ -1132,7 +1170,8 @@ export type ObligationPosition = Branded<number, "ObligationPosition">;
-  *  recorded, `occurrence` being that occurrence's key and else `null`. One that nobody is answered any more, since
-  *  something it rests on is held no more, or was read in a file that gave way, is told once as withdrawn, whether or
-  *  not it was withdrawn before; and an occurrence as a change recorded, where one recorded before went with such a
-- *  file, or with a document that was expunged. */
-+ *  file, or with a document that was expunged, or where its event has come to lie outside the trigger's condition, by
-+ *  which `occurrenceAt` answers it no more. */
- export type ObligationChanged = {
-   readonly position: ObligationPosition;
-   readonly obligation: ObligationId;
-@@ -1194,7 +1233,7 @@ export type SightNotWhole = "sight_not_whole";
+  *  that the other is told anything, nor the same again when the answers agree once more. Whoever may not see what an answer
+- *  turned on is told beside the change what they read of the source themselves, though by that nothing were owed. The same holds for `stateKnownOn`, `overdueNoticed`,
++ *  turned on is told beside the change what they read of the source and the amounts themselves, though by that nothing were owed. The same holds for `stateKnownOn`, `overdueNoticed`,
+  *  `liveDeadlines` and an occurrence's `transitions`. */
+ // canon:p80hn5 — A fact from a public document follows that document's visibility
+ // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
+@@ -1194,7 +1232,7 @@ export type SightNotWhole = "sight_not_whole";
  /** Takes the handle, the call's context, up to 200 matters and an instant, and answers whether every standing
   *  obligation arising in them has at least one occurrence, as `arisingIn` tells them, and all are met or met late, as
   *  of the instant; or refuses. An event canceled owes nothing, so its occurrence is not among them, while one put off
@@ -416,7 +395,7 @@ index 75f0b628d..9185d2f63 100644
   *  It is the system's own question, asked from the scheduler, whose sight is every project; what a member is then shown
   *  says no more than their own `arisingIn` tells them. Read by `slice/plans`. */
  // canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
-@@ -1339,17 +1378,19 @@ export type HeldUse = {
+@@ -1339,17 +1377,19 @@ export type HeldUse = {
    readonly kind: EventKind;
  };
  
@@ -438,7 +417,7 @@ index 75f0b628d..9185d2f63 100644
      readonly from: string | null;
      readonly to: string | null;
      readonly limit: number;
-@@ -1458,6 +1499,7 @@ export const acceptObligationsProposal: Op<
+@@ -1458,6 +1498,7 @@ export const acceptObligationsProposal: Op<
    | PassagesUnreadable
    | FactUnknown
    | AmountHeld
