@@ -8,6 +8,7 @@ import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
 import { theCase as theCaseImpl } from "./src/case.ts";
 import { ceremony as ceremonyImpl } from "./src/ceremony.ts";
+import { docket as docketImpl } from "./src/docket.ts";
 import { reviewCopy as reviewCopyImpl } from "./src/review.ts";
 
 // ---- preparing a case ----
@@ -45,3 +46,15 @@ export const reviewCopy: AnyScreen = defineScreen(reviewCopyImpl);
  *  the kind `prepared_case`, by its id alone among the member's own projects. */
 // canon:cg6zej — Publication ceremony
 export const ceremony: AnyScreen = defineScreen(ceremonyImpl);
+
+/** A published case's docket as the team keeps it, at `/app/docket/<case>`: its public entries, each leading to its public
+ *  page; what was filed on it and how each stands; what somebody outside sent and waits to be filed; what was marked as
+ *  pressure; and filing something, for which whoever files a response for somebody reads first what its sender has to
+ *  know. An owner of its project is told what the docket still owes, and publishes: an entry is prepared, shown whole
+ *  with what is to be looked at first, and signed with a key of their own. By such an entry they withdraw one edition or
+ *  all, give or end the right to have responses listed, take an earlier entry back, and delete one document that is
+ *  unlawful to hold, once told what that does and doesn't reach. A published edition never changes: the next one is begun
+ *  on Case. At `/app/docket/<filing>` it shows one thing filed, with all that was done on it and what is done with it. It
+ *  opens the kinds `case` and `filing`. */
+// canon:bpbtr1 — Docket
+export const docket: AnyScreen = defineScreen(docketImpl);

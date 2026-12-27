@@ -163,7 +163,8 @@ export function signaturesOf({ statements }: Ready, all: readonly string[]) {
 
 /** A line as it is drawn, so that an empty one and several spaces together are seen. */
 const asSpaced = (one: string): string => (one === "" ? "\u00a0" : one.replace(/^ | (?= )/g, "\u00a0"));
-const whole = (text: string): View =>
+/** A text that is signed, line by line as it stands. */
+export const whole = (text: string): View =>
   layout("passage", ...text.split("\n").map((one) => paragraph(written(asSpaced(one)))));
 
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence

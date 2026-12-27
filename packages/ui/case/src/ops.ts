@@ -16,6 +16,10 @@ import type * as signing from "@civicsmith/slice-case-signing";
 import type * as citing from "@civicsmith/slice-citing";
 import type * as contradiction from "@civicsmith/slice-contradiction";
 import type * as determining from "@civicsmith/slice-determinations";
+import type * as docket from "@civicsmith/slice-docket";
+import type * as docketInbox from "@civicsmith/slice-docket-inbox";
+import type * as docketSigning from "@civicsmith/slice-docket-signing";
+import type * as finding from "@civicsmith/slice-find";
 import type * as looks from "@civicsmith/slice-looks";
 import type * as journal from "@civicsmith/slice-project-journal";
 import type * as stancesOf from "@civicsmith/slice-project-stances";
@@ -30,7 +34,7 @@ import type * as feed from "@civicsmith/ui-feed";
 import { type Arguments, type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
 
 type Owned = Pick<typeof review, "heldDocument"> &
-  Pick<typeof inbox, "discardItems" | "inboxItem"> &
+  Pick<typeof inbox, "discardItems" | "inbox" | "inboxItem"> &
   Pick<typeof text, "readText"> &
   Pick<typeof authority, "ownProjects" | "participants" | "projectStanding"> &
   Pick<typeof instance, "courtNotice" | "toldOfCourt"> &
@@ -77,12 +81,54 @@ type Owned = Pick<typeof review, "heldDocument"> &
   Pick<typeof credentials, "keyRoster" | "registerOwnKey"> &
   Pick<typeof journal, "accounts" | "milestones" | "reports"> &
   Pick<typeof citing, "restoreLeg" | "withdrawLeg"> &
+  Pick<
+    typeof docket,
+    | "arrivalsToName"
+    | "declineFiling"
+    | "expungeFromDocket"
+    | "fileToDocket"
+    | "filings"
+    | "markPressure"
+    | "readFiling"
+    | "restateFiling"
+    | "takeBackFiling"
+  > &
+  Pick<
+    typeof docketInbox,
+    | "askForResponses"
+    | "claimsSetAside"
+    | "expungeFromDocketInbox"
+    | "fileSubmission"
+    | "openSuggestedResponses"
+    | "setClaimAside"
+    | "setResponseAside"
+    | "standingOf"
+    | "subjectsOf"
+    | "takeUpResponse"
+  > &
+  Pick<
+    typeof docketSigning,
+    | "beforeDeletion"
+    | "citationsMoved"
+    | "deleteForCause"
+    | "docketOwes"
+    | "expungeReasons"
+    | "letMaterialIn"
+    | "numbersSaid"
+    | "placeEntry"
+    | "placings"
+    | "prepareEntry"
+    | "settleCaseNumbers"
+    | "settleFindingNumbers"
+    | "withdrawEditions"
+  > &
+  Pick<typeof finding, "search"> &
   Pick<typeof contradiction, "readCandidate"> &
   Pick<typeof determining, "determinations"> &
   Pick<typeof stancesOf, "stances"> &
   Pick<typeof projects, "caseReadiness" | "readProject"> &
   Pick<typeof looks, "readFrontier"> &
-  Pick<typeof publicRead, "listCases"> &
+  Pick<typeof publicRead, "listCases" | "readCase" | "readDocket"> &
   Pick<typeof reading, "questionHistory" | "readQuestion"> &
   Pick<
     typeof copies,
@@ -107,53 +153,78 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   accounts: opRef("accounts"),
   acknowledgeForCase: opRef("acknowledge_for_case"),
   acknowledgeStatement: opRef("acknowledge_statement"),
+  arrivalsToName: opRef("arrivals_to_name"),
   askForCredits: opRef("ask_for_credits"),
   askForDrafting: opRef("ask_for_drafting"),
+  askForResponses: opRef("ask_for_responses"),
   askToSign: opRef("ask_to_sign"),
+  beforeDeletion: opRef("before_deletion"),
   caseReadiness: opRef("case_readiness"),
   checkCase: opRef("check_case"),
   checkHomeDetails: opRef("check_home_details"),
   chooseCredit: opRef("choose_credit"),
+  citationsMoved: opRef("citations_moved"),
+  claimsSetAside: opRef("claims_set_aside"),
   commentOnDraft: opRef("comment_on_case_draft"),
   commentsOnDraft: opRef("comments_on_case_draft"),
   courtNotice: opRef("court_notice"),
   creditAsked: opRef("credit_asked"),
   credits: opRef("credits"),
+  declineFiling: opRef("decline_filing"),
+  deleteForCause: opRef("delete_for_cause"),
   determinations: opRef("determinations"),
   discardItems: opRef("discard_items"),
+  docketOwes: opRef("docket_owes"),
   drafts: opRef("case_drafts"),
   drawCopy: opRef("draw_review_copy"),
   endHold: opRef("end_hold"),
   exportReviewCopy: opRef("export_review_copy"),
   expungeFromChecks: opRef("expunge_from_checks"),
+  expungeFromDocket: opRef("expunge_from_docket"),
+  expungeFromDocketInbox: opRef("expunge_from_docket_inbox"),
   expungeFromDraft: opRef("expunge_from_case_draft"),
   expungeMyCredit: opRef("expunge_my_credit"),
+  expungeReasons: opRef("expunge_reasons"),
+  fileSubmission: opRef("file_submission"),
+  fileToDocket: opRef("file_to_docket"),
+  filings: opRef("filings"),
   goOnPublishing: opRef("go_on_publishing"),
   grantReview: opRef("grant_review"),
   grants: opRef("review_grants"),
   heldDocument: opRef("held_document"),
   homeDetails: opRef("home_details"),
+  inbox: opRef("inbox"),
   inboxItem: opRef("inbox_item"),
   judgeThinking: opRef("judge_thinking"),
   keptVersions: opRef("kept_draft_versions"),
   keyRoster: opRef("key_roster"),
   leaveOutOfCase: opRef("leave_out_of_case"),
+  letMaterialIn: opRef("let_material_in"),
   listCases: opRef("list_cases"),
   markPhoto: opRef("mark_photo"),
+  markPressure: opRef("mark_pressure"),
   milestones: opRef("milestones"),
+  numbersSaid: opRef("numbers_said"),
   openDraftings: opRef("open_draftings"),
+  openSuggestedResponses: opRef("open_suggested_responses"),
   outcomesCarried: opRef("outcomes_carried"),
   ownProjects: opRef("own_projects"),
   participants: opRef("participants"),
   photoMarks: opRef("photo_marks"),
+  placeEntry: opRef("place_entry"),
+  placings: opRef("placings"),
   prepareCase: opRef("prepare_case"),
   preparedCases: opRef("prepared_cases"),
+  prepareEntry: opRef("prepare_entry"),
   projectActions: opRef("project_actions"),
   projectStanding: opRef("project_standing"),
   questionHistory: opRef("question_history"),
   readCandidate: opRef("read_candidate"),
+  readCase: opRef("read_case"),
+  readDocket: opRef("read_docket"),
   readDraft: opRef("read_case_draft"),
   readFeed: opRef("read_feed"),
+  readFiling: opRef("read_filing"),
   readFrontier: opRef("read_frontier"),
   readLens: opRef("read_lens"),
   readPrepared: opRef("read_prepared"),
@@ -165,24 +236,35 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   recordReading: opRef("record_review_reading"),
   registerOwnKey: opRef("register_own_key"),
   reports: opRef("reports"),
+  restateFiling: opRef("restate_filing"),
   restoreLeg: opRef("restore_leg"),
   revokeReview: opRef("revoke_review"),
   sayHowTheyKnow: opRef("say_how_they_know"),
   saySoldText: opRef("say_sold_text"),
+  search: opRef("search"),
+  setClaimAside: opRef("set_claim_aside"),
   setDraftAside: opRef("set_case_draft_aside"),
   setDraftCase: opRef("set_draft_case"),
   setDraftingAside: opRef("set_drafting_aside"),
+  setResponseAside: opRef("set_response_aside"),
+  settleCaseNumbers: opRef("settle_case_numbers"),
+  settleFindingNumbers: opRef("settle_finding_numbers"),
   settlePrepared: opRef("settle_prepared"),
   signCase: opRef("sign_case"),
   signings: opRef("signings"),
   stances: opRef("project_stances"),
+  standingOf: opRef("standing_of"),
   startDraft: opRef("start_case_draft"),
+  subjectsOf: opRef("subjects_of"),
+  takeBackFiling: opRef("take_back_filing"),
   takeUpDraft: opRef("take_up_case_draft"),
   takeUpDrafting: opRef("take_up_drafting"),
+  takeUpResponse: opRef("take_up_response"),
   thinkingJudged: opRef("thinking_judged"),
   timeline: opRef("timeline"),
   toldOfCourt: opRef("told_of_court"),
   whatToSign: opRef("what_to_sign"),
+  withdrawEditions: opRef("withdraw_editions"),
   withdrawLeg: opRef("withdraw_leg"),
   withdrawMark: opRef("withdraw_photo_mark"),
   writeDraft: opRef("write_case_draft"),

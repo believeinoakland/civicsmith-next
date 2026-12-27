@@ -70,12 +70,17 @@ export const hasKey = ({ readings: { roster } }: CeremonyView): boolean | null =
 
 /** By what name a key that comes from its file is chosen. */
 const FILE = "file";
+/** A screen where something is signed: which key this browser keeps, and which was chosen. */
+export type Signs = {
+  readonly memory: { readonly kept: Kept; readonly with: string | null };
+  readonly remember: (some: { readonly with: string }) => void;
+};
 export type Way = { readonly value: string; readonly key: MemberKey | null; readonly words: View };
 
 /** The ways to a key that a signature would be accepted under now: the one this browser keeps, which comes first; each
  *  other that a device holds; and the file of any other personal one. */
 // canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
-export function waysToSign({ memory: { kept } }: CeremonyView, accepted: readonly string[]): readonly Way[] {
+export function waysToSign({ memory: { kept } }: Signs, accepted: readonly string[]): readonly Way[] {
   const held = kept.is === "read" ? kept.held?.key : undefined;
   const here = held !== undefined && accepted.includes(held.key) ? held : null;
   const others = accepted.filter((key) => key !== here?.key);
@@ -90,18 +95,13 @@ export function waysToSign({ memory: { kept } }: CeremonyView, accepted: readonl
   ];
 }
 /** The one that signs: as the member chose; else the one this browser keeps, or the only one there is. */
-export const wayTaken = ({ memory }: CeremonyView, ways: readonly Way[]): Way | undefined => {
+export const wayTaken = ({ memory }: Signs, ways: readonly Way[]): Way | undefined => {
   const isKept = memory.kept.is === "read" && memory.kept.held?.key.key === ways[0]?.value;
   return ways.find(({ value }) => value === memory.with) ?? (ways.length === 1 || isKept ? ways[0] : undefined);
 };
 
 /** Choosing the key, and what opens it. `name` tells the fields of one signing from another's. */
-export function choosingKey(
-  { remember }: CeremonyView,
-  ways: readonly Way[],
-  taken: Way | undefined,
-  name: string,
-): View {
+export function choosingKey({ remember }: Signs, ways: readonly Way[], taken: Way | undefined, name: string): View {
   return together(
     field({
       name: `${name}-key`,

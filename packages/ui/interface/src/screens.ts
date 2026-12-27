@@ -1,7 +1,7 @@
 // Every screen there is, by the package it comes from.
 
 import { aiConnected, aiForProject, aiProviders, aiResults, connectAi, testAi, yourAi } from "@civicsmith/ui-ai";
-import { ceremony, reviewCopy, theCase } from "@civicsmith/ui-case";
+import { ceremony, docket, reviewCopy, theCase } from "@civicsmith/ui-case";
 import { contradiction, document } from "@civicsmith/ui-document";
 import { ask, explore, find, findIn, registers } from "@civicsmith/ui-find";
 import { elsewhere, glossary, home, more, queue, recordsRequests, spotChecks } from "@civicsmith/ui-home";
@@ -78,6 +78,7 @@ export const SCREENS: readonly AnyScreen[] = [
   theCase,
   reviewCopy,
   ceremony,
+  docket,
   // `ui/subjects`
   people,
   person,

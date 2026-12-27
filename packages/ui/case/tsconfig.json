@@ -29,10 +29,16 @@
       "path": "../../kernel/credentials"
     },
     {
+      "path": "../../kernel/grammar"
+    },
+    {
       "path": "../../kernel/instance"
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../../kernel/work"
     },
     {
       "path": "../../slice/action-keeping"
@@ -74,6 +80,18 @@
       "path": "../../slice/determinations"
     },
     {
+      "path": "../../slice/docket"
+    },
+    {
+      "path": "../../slice/docket-inbox"
+    },
+    {
+      "path": "../../slice/docket-signing"
+    },
+    {
+      "path": "../../slice/find"
+    },
+    {
       "path": "../../slice/looks"
     },
     {
@@ -86,10 +104,16 @@
       "path": "../../slice/projects"
     },
     {
+      "path": "../../slice/public-docket"
+    },
+    {
       "path": "../../slice/public-read"
     },
     {
       "path": "../../slice/publication"
+    },
+    {
+      "path": "../../slice/question-keeping"
     },
     {
       "path": "../../slice/question-reading"

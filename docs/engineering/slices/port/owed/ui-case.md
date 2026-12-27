@@ -1,6 +1,6 @@
 # `ui-case`: `ui/case`, five screens
 
-Written so far: Case (`1xppq4`), Review copy (`mxpb5m`) and the publication ceremony (`cg6zej`).
+Written so far: Case (`1xppq4`), Review copy (`mxpb5m`), the publication ceremony (`cg6zej`) and Docket (`bpbtr1`).
 
 ## Met
 
@@ -14,11 +14,15 @@ Written so far: Case (`1xppq4`), Review copy (`mxpb5m`) and the publication cere
 - "Show each text whole before the passphrase is asked, hand `signWith` those very texts, and compare the key's public half with `ToSign.keys` first": a key that isn't registered or approved is told before the first step, and one from a file before anything is signed.
 - "The sentence on add-ons (`screen.add-ons.warning`) before publishing."
 - `six-case-signing-contracts.md`: `goOnPublishing` while a case is being published, asking for the password each time and saying until when; `settlePrepared` for one whose state can't be told; the stamp of each thing judged is read before the thing's words.
+- "Where a member files a response for somebody: the same, so that they tell the sender before filing (item 546)": above the form's fields, on filing one, one sent and one suggested.
+- "The dialogs of `placeEntry`, `withdrawEditions` and `deleteForCause`, which say what is final; that why an expunging was made is kept; and, before an entry with a copy is signed, to look in it for a home address": beside the entry and in the acts' own words. `docketHomeDetails` and `sender_not_asked`, which the row on the screens names, are no more: the member who files says it (`HomeDetails`), and an owner is told of what reads as a number or an address.
 
 ## Owes
 
 - Review copy: what waits of readers is read from the member's feed, since `slice/review-copies` answers no read of it: its notice `nq2tprmth`. A member who is no owner is told only that owners are told.
 - The ceremony: publishing at a set time, moving that time and canceling it (item 82, after the beta). Whether an owner is asked to sign already, which no read of `slice/case-signing` answers: its notice `nczn60sdx`. The ceremony's walk as a wizard (`ui/wizards`).
+- Docket: "Place a hold" beside what was marked as pressure (`ui/action`). "Help me write this" beside a summary, a disclosure and an outcome (`slice/assistant`, `ui/ai`).
+- Docket: a filing whose words were removed for good can't be stated anew here, since its read tells neither its case nor its edition: notice `n0tw934wq`. What was sent is matched to its case by an item's `about`, whose form no contract states: notice `n5d9tr7mw`.
 - Case: "Help me write this" beside its fields (`slice/assistant`, `ui/ai`); "Show me how" (`ui/wizards`).
 
 ## What an op offers that the canon gives to no screen
@@ -26,6 +30,7 @@ Written so far: Case (`1xppq4`), Review copy (`mxpb5m`) and the publication cere
 - `slice/case-drafts`: a proposal taken up as the member's own words (`own_words`). A member writes the part itself, beside it.
 - `slice/case-evidence`: removing how a source knows, or another member's reasons, for good (`expungeFromEvidence`); no read shows either. `slice/case-checks`: the same of why a document was relied on (`expungeFromChecks`). The second is offered in the ceremony, where that reason is shown; the first nowhere, until a read shows those words.
 - `slice/renditions`: how a document would travel (`howItTravels`); the copy's own list says it.
+- `slice/docket-inbox`: a member's own suggestion of a response (`suggestResponse`). A member files it.
 
 ## Decided
 
@@ -47,6 +52,12 @@ Technical (harvest map §6 items 208 and 243), each with its tradeoff.
 - *What of a project's thinking is judged* is what four lists hold: its questions with why they were concluded or set aside, milestones, and, where it opens to the team, reports and what members recalled, 50 at a time. What no list has is not judged and stays closed. *Tradeoff:* the reasons for a chosen document or a bar can't be cleared here, so they stay closed.
 - *Making a key stands here as on Your account,* in code of its own, since no package of screens imports another. *Tradeoff:* a change to what is told of a key is made in both.
 - *Signing here asks for a key's file where this browser keeps none,* and doesn't keep the key of a file: that is done on Your account, which is led to. *Tradeoff:* none known.
+- *One thing filed has an address of its own,* `/app/docket/<filing>`, as its items name it, and what is done with it stands there. *Tradeoff:* one press more from the list.
+- *What only owners are told is asked for every reader,* since whether they own the project is known only once the case was read; a refusal is said to nobody. *Tradeoff:* two requests that come to nothing for a member who is no owner.
+- *Documents are named for the first 40 things filed on a page.* *Tradeoff:* the rest stand as "a document", which leads to it.
+- *A redacted copy is named by its id* when a filing is stated anew. *Tradeoff:* it has to be copied from the copy's page.
+- *The numbers a finding had are given as lines,* a number and a fingerprint on each. *Tradeoff:* none known.
+- *The entry is shown as its signed text,* which is data and not a page. *Tradeoff:* it reads less easily than the public page will; what was typed stands in it word for word.
 
 ## Must act
 

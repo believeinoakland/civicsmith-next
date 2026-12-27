@@ -1,0 +1,196 @@
+// Docket from given readings: what it shows and offers to an owner and to any other member, by how each thing stands.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { docket } from "../src/docket.ts";
+import { AT, drawn, MEMBER, yes } from "./drawn.ts";
+
+const [CASE, PROJECT, QUESTION, SHA] = ["CASE-2026-0001", "PROJ-1", "INQ-2026-0007", "a".repeat(64)];
+const standing = { newest: 2, withdrawn: false, stamps: [] };
+const editions = [1, 2].map((edition) => ({ edition, document: SHA, publishedAt: AT, standing }));
+const facts = {
+  ...{ title: "The lease", chain: [{ inquiry: QUESTION, question: "Was the rent paid?" }] },
+  materials: [{ sha256: SHA, document: "DOC-1", title: "The lease itself" }],
+};
+const page = (position: string, laterMissing: object | null = null) =>
+  yes({
+    given: {
+      ...{ editions, laterMissing },
+      edition: { case: CASE, edition: 2, project: PROJECT, document: { text: `words\n${JSON.stringify(facts)}` } },
+    },
+    each: [yes({ name: "The Coliseum lease", position })],
+  });
+const states = {
+  ...{ case: CASE, edition: 2, kind: "response", inPlaceOf: null, homeDetails: "none", received: "2026-10-01" },
+  ...{ from: { who: "subject", name: "The mayor" }, origin: null, contests: true, namesPrivatePerson: false },
+  ...{ where: { on: "public" }, reason: "It came by letter." },
+};
+const filing = (some: object = {}) => ({
+  ...{ filing: "DFIL-1", kind: "response", states, removed: null, document: "DOC-1", item: null, grade: "B" },
+  ...{ archived: null, found: "member", by: "dev", at: AT, stands: { is: "to_place" }, bars: [], withdrawn: null },
+  ...{
+    senderUntold: false,
+    withdrawnOnce: false,
+    owed: true,
+    pressure: null,
+    project: PROJECT,
+    seen: "s",
+    history: [],
+  },
+  ...some,
+});
+const entry = (n: number, kind: string, body: object) => ({
+  ...{ entry: n, date: "2026-10-02", kind, takenBack: null, copyDeleted: null, publishedAt: AT },
+  says: { entry: { edition: 2, body: { kind, shelf: "listed", ...body } } },
+});
+const list = (items: readonly object[], more: object = {}) => yes({ items, next: null, ...more });
+const sent = (item: string, as: string, of = CASE) => ({
+  ...{ item, received: AT, status: "new", words: "Somebody", fileStayed: false },
+  about: JSON.stringify({ case: of, edition: 2, as }),
+});
+const roster = yes([{ key: "ssh-ed25519 AAAA", kind: "personal", accepted: true, status: "approved", why: null }]);
+const court = yes({ tell: true, told: [] });
+
+const whole = (position: string, readings: object = {}, memory: object = {}) =>
+  drawn(docket, {
+    subject: CASE,
+    memory,
+    readings: { page: page(position), court, roster, claims: list([]), placed: list([]), ...readings },
+  });
+const one = (position: string, some: object = {}, memory: object = {}, me: object = MEMBER) =>
+  drawn(docket, {
+    ...{ subject: "DFIL-1", memory, me },
+    readings: {
+      ...{ court, roster, filing: yes({ given: filing(some), each: [] }) },
+      filingStanding: yes({ given: filing(some), each: [yes({ name: "The Coliseum lease", position })] }),
+      filingCase: yes({ given: filing(some), each: [page(position)] }),
+    },
+  });
+
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+test("an owner is told what the docket owes and how to do it, and nobody else is", () => {
+  const owes = list(
+    [
+      { case: CASE, since: AT, owes: "new_edition", newer: 2, mayBeListedAs: [], notAllNamed: false },
+      {
+        ...{ case: CASE, since: AT, owes: "contradiction", edition: 2, finding: QUESTION, candidate: null },
+        ...{ standing: "unseen", otherLimited: false, readInPart: false, mayBeDisclosed: false },
+      },
+    ],
+    { untold: [] },
+  );
+  const owner = whole("owner", { owes });
+  assert.ok(owner.says("screen.docket.say-newer"));
+  assert.ok(owner.says("screen.docket.other-side-hidden"));
+  assert.ok(owner.says("screen.docket.withdraw-begin"));
+  const member = whole("joined", { owes });
+  for (const key of ["owes", "say-newer", "withdraw", "delete", "standing-give"])
+    assert.ok(!member.says(`screen.docket.${key}`), key);
+});
+
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("what is not known is never told as nothing", () => {
+  const untold = whole("owner", {
+    owes: list([], { untold: ["contradictions"] }),
+    claiming: list([]),
+    sending: yes({ items: [], next: "more" }),
+  });
+  assert.ok(!untold.says("screen.docket.owes-none"));
+  assert.ok(!untold.says("screen.docket.sent-none"));
+  assert.ok(untold.says("screen.docket.sent-more"));
+  const known = whole("owner", { owes: list([], { untold: [] }), claiming: list([]), sending: list([]) });
+  assert.ok(known.says("screen.docket.owes-none"));
+  assert.ok(known.says("screen.docket.sent-none"));
+});
+
+// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
+test("what was sent to this case is filed by any member, and a claim set aside by an owner alone", () => {
+  const readings = {
+    claiming: list([sent("K-1", "subject"), sent("K-2", "subject", "CASE-OTHER")]),
+    sending: list([]),
+  };
+  const member = whole("joined", readings, { stating: { at: "sent-K-1", chosen: {} } });
+  assert.ok(member.acts.includes("file_submission"));
+  assert.ok(member.says("screen.docket.tell-them"));
+  assert.ok(!member.says("screen.docket.claim-aside"));
+  assert.ok(whole("owner", readings).says("screen.docket.claim-aside"));
+});
+
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+test("an entry is offered to be taken back only where one can be", () => {
+  const listed = (...entries: readonly object[]) =>
+    whole("owner", { docket: yes({ given: { title: "The lease", editions, entries, next: null }, each: [] }) });
+  const disclosure = entry(1, "disclosure", { says: "Words", captured: null });
+  assert.ok(listed(disclosure).says("screen.docket.take-back"));
+  assert.ok(!listed(entry(2, "withdrawal", { reason: "Wrong" })).says("screen.docket.take-back"));
+  assert.ok(!listed({ ...disclosure, takenBack: { by: 3, date: "2026-10-03" } }).says("screen.docket.take-back"));
+});
+
+// canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+test("a filing is listed whole, as received, or as withdrawn, as it stands", () => {
+  assert.ok(one("owner").says("screen.docket.prepare"));
+  assert.ok(!one("joined").says("screen.docket.publish"));
+  const named = one("owner", { bars: ["names_private_person"] });
+  assert.ok(named.says("screen.docket.receipt") && !named.says("screen.docket.prepare"));
+  const held = one("owner", { bars: ["names_private_person", "document_limited"] });
+  assert.ok(!held.says("screen.docket.receipt") && held.says("screen.docket.publish-not-yet"));
+  // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
+  const withdrawn = one("owner", { bars: ["sender_withdrew"], withdrawn: "2026-10-03" });
+  assert.ok(withdrawn.says("screen.docket.say-withdrawn"));
+  assert.ok(!withdrawn.says("screen.docket.decline"));
+});
+
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+test("a filing whose words are gone can still be declined by an owner", () => {
+  const gone = one("owner", { states: null, removed: { by: "dev", at: AT, ground: { ground: "confidential" } } });
+  assert.ok(gone.says("screen.docket.gone-say") && gone.says("screen.docket.decline"));
+  assert.ok(!gone.says("screen.docket.restate"));
+});
+
+test("what is owed is taken back by an owner alone, and nothing is changed while it is being published", () => {
+  const mine = { ...MEMBER, member: "dev" };
+  assert.ok(!one("joined", {}, {}, mine).says("screen.docket.take-back-filing"));
+  assert.ok(one("joined", { owed: false }, {}, mine).says("screen.docket.take-back-filing"));
+  const placing = one("owner", { stands: { is: "placing", placing: "DPLC-1" } });
+  assert.ok(placing.says("screen.docket.placing-say") && !placing.says("screen.docket.restate"));
+});
+
+const told = {
+  ...{ stamps: [], final: true, lacksTarget: false, otherLimited: false, senderUntold: false, withdrawnOnce: false },
+  ...{ mayBeListedAs: [], notAllNamed: false, persons: [], truncated: false, copy: null, pointsToOriginal: false },
+  ...{ contacts: { found: [], readsStreets: true }, otherForms: [] },
+};
+const prepared = yes({ text: "{}", sha256: SHA, statement: "s", told });
+
+// canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
+test("a prepared entry is shown whole, says what is final, and is signed by its own act", () => {
+  const asked = { place: "withdrawal", case: CASE, editions: 2, reason: "Wrong" };
+  const shown = whole("owner", { prepared }, { doing: { at: "withdraw", asked } });
+  for (const key of ["entry-text", "told-final", "last-withdrawal"]) assert.ok(shown.says(`screen.docket.${key}`), key);
+  assert.ok(shown.acts.includes("withdraw_editions") && !shown.acts.includes("place_entry"));
+});
+
+// canon:693q64 — A document in a published case that must be destroyed is destroyed alone, and the edition stays, with a note of what was done and why
+test("a deletion is signed only once what it does and doesn't reach is told", () => {
+  const what = { material: SHA, from: 2 };
+  const asked = { place: "deletion", case: CASE, what, ground: { is: "unlawful_to_hold" }, reason: "Unlawful" };
+  const memory = { doing: { at: "delete", asked } };
+  assert.ok(!whole("owner", { prepared }, memory).acts.includes("delete_for_cause"));
+  const deletion = yes({
+    document: {
+      from: [{ edition: 2, material: SHA, findings: [QUESTION], ownWords: "readable" }],
+      ...{ otherForms: [], neverWhole: true },
+    },
+    ...{ goes: 1, stays: [], held: ["DOC-1"], underHold: null, elsewhere: true, host: true, seen: "seen" },
+  });
+  const shown = whole("owner", { prepared, deletion }, memory);
+  assert.ok(shown.acts.includes("delete_for_cause"));
+  for (const key of ["delete-never-whole", "delete-held", "delete-hold-untold", "delete-elsewhere", "delete-host"])
+    assert.ok(shown.says(`screen.docket.${key}`), key);
+});
+
+// canon:krb8v7 — A published case is revised only as a new edition
+test("in a copy put back an owner says what was published last", () => {
+  const later = { page: page("owner", { numbers: "to_compare", since: AT }), numbers: list([]) };
+  assert.ok(whole("owner", later).acts.includes("settle_case_numbers"));
+  assert.ok(!whole("owner", { numbers: list([]) }).acts.includes("settle_case_numbers"));
+});
