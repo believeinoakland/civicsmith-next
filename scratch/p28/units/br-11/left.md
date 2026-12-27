@@ -10,3 +10,5 @@
    - *A day between two days; a fixed day of the year; "up to the day of the outcome".*
 5. **Out of date in rule-lists.md,** "What the form in code can't express": it compares with an earlier contract. `gives: by_then`, `open`, `either`, a one-file record and the S1 question by the list's own words are there now.
 6. Oakland's 9 to 12 wait for the City's published code.
+
+7. **Second blind reading done**, and d058cc260 read since by another; nf6cmnnnw is mended (39c47041c). Unread by any but their writer: 39c47041c and 07934d8f6.

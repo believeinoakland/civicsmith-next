@@ -5,9 +5,10 @@ A published case and its review copy now show each rule that an act is set besid
 - **A corrected list of questions** is told by the page, beside the edition and at the rule: which version corrects it, why, and that the page doesn't tell whether the outcome would be another. The signed text stays as it was.
 - **Eight fixed sentences of the signed text** no longer say "complied", "a breach since cured" or "fell short". No case is signed, so the format stays version 1. The page says the same sentences as the signed text.
 - **A review copy** says "Not drawn yet" of what it lacks, which isn't "no outcome". It led to files that can't be opened, since none of a draft's is published; it no longer does.
+- **By keyboard and by ear** (`n7xh77`): each rule stands under a heading of its own, and the way from a finding to its rule takes the keyboard's place there too. For that `lit` of `ui/shell` takes one option, which no other screen uses.
 - **An outcome carried into an edition** now names the rule it is of and, where the dates don't show which act came first, says so, as the signed text does.
 
-Closes notice `nftmv9qwm`. The checker's published specification still describes a cure in its old words; unit 6c changes it, and is told so by "Must act" in `docs/engineering/slices/port/owed/br-10c.md`. `canon merged --dry-run` was read.
+Closes notice `nftmv9qwm`. The specification that `tool/case-checker` publishes says a cure and a cause in the same words as the case. `canon merged --dry-run` was read.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
