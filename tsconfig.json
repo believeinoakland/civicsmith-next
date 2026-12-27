@@ -561,6 +561,15 @@
     },
     {
       "path": "packages/slice/register-list/test/workers"
+    },
+    {
+      "path": "packages/slice/wizard-scripts"
+    },
+    {
+      "path": "packages/slice/wizard-scripts/test"
+    },
+    {
+      "path": "packages/slice/wizard-scripts/test/workers"
     }
   ]
 }

@@ -1016,4 +1016,12 @@ export const ITEMS = {
       worked_out_from: "Share of false alarms, as measured: {false_alarms}. How it was worked out: {how}",
     },
   },
+  wizard_broken: {
+    name: "A wizard no longer works",
+    says: {
+      wizard_broken:
+        "“{name}” names something that Civicsmith no longer has or allows, first in step {step}. Nobody is offered it until it is mended.",
+      broken_since_unknown: "It isn't known when it stopped working.",
+    },
+  },
 } satisfies Readonly<Record<string, ItemKindWords>>;

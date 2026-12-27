@@ -395,6 +395,7 @@ test("a sentence of an item asks only for the values its package gives with that
     action_date_passed: ["day", "from", "citation"],
     action_dates_left: ["member", "dates"],
     escalation_stage_proposed: ["office"],
+    wizard_broken: ["name", "step"],
     engine_worse: ["engine", "version", "was", "now", "documents", "probe", "on"],
     security_tool_in_trouble: ["tool"],
     question_surfaced: ["words"],
