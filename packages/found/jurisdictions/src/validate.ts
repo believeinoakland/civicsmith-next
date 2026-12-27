@@ -2078,12 +2078,22 @@ function validateInto(p: Raw, errors: ProfileFault[]): void {
 
   if (own(p, "rule_lists")) {
     const seen = new Set<Raw>();
+    const offices: Raw[] = Array.isArray(p.counterparties) ? p.counterparties.filter(isObj) : [];
+    const known = new Set<Raw>([
+      ...(Array.isArray(p.covers) ? p.covers : []),
+      ...offices.flatMap(({ body, within }: Raw) => [body, within?.label]),
+    ]);
     list("rule_lists", p.rule_lists).forEach((e: Raw, i: Raw) => {
       const at = `rule_lists[${i}]`;
       if (!entry(at, e)) return;
-      fields(at, e, ["list", "basis"]);
+      fields(at, e, ["list", "whose", "basis"]);
       if (!isListHeld(e.list) || seen.has(e.list)) err(`${at}.list`, "value_invalid");
       seen.add(e.list);
+      const whose = list(`${at}.whose`, e.whose);
+      if (whose.length === 0 && Array.isArray(e.whose)) err(`${at}.whose`, "value_invalid");
+      whose.forEach((name: Raw, j: number) => {
+        if (!isStr(name) || !known.has(name) || whose.indexOf(name) !== j) err(`${at}.whose[${j}]`, "value_invalid");
+      });
       basis(at, e);
     });
   }

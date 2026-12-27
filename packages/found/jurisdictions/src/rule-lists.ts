@@ -1,8 +1,15 @@
 // The lookup of the lists of rule questions: which a view has, which is a rule's by its words, and whether one named in
 // somebody's file was ever shipped.
-import type { ruleListFor as RuleListFor, RuleListHeld, ruleListKnown as RuleListKnown, View } from "../contract.ts";
+import type {
+  BodyHeld,
+  ProfileId,
+  ruleListFor as RuleListFor,
+  RuleListHeld,
+  ruleListKnown as RuleListKnown,
+  View,
+} from "../contract.ts";
 import { isObj, isStr, type Raw } from "./checks.ts";
-import { copy, deepFreeze } from "./held.ts";
+import { copy, deepFreeze, get } from "./held.ts";
 import { heldLists, type ListData } from "./lists/held.ts";
 import { type PastList, pastLists } from "./lists/past.ts";
 import { DASHES } from "./signs.ts";
@@ -82,22 +89,52 @@ function listsOf(view: View): readonly Held[] {
     .sort((a, b) => (a.holds.list < b.holds.list ? -1 : 1));
 }
 
+/** Whose records a list names, as the view's profiles say. */
+function whoseOf(view: View, list: string): readonly string[] {
+  const entries: Raw = (view as Raw)?.rule_lists;
+  return entries.filter((e: Raw) => isObj(e) && e.list === list).flatMap(({ whose }: Raw) => whose ?? []);
+}
+
+const named = (name: unknown): string => (typeof name === "string" ? plain(name).toLowerCase() : "");
+
+/** What a profile's own words say that an office seeded from it is, or is within. */
+function seededNames({ profile, entry }: Raw, place: unknown): readonly string[] {
+  if (profile !== place) return [];
+  const offices: Raw = get(place as ProfileId)?.counterparties ?? [];
+  return offices
+    .filter(({ role, body }: Raw) => `counterparties/${role}/${body}` === entry)
+    .flatMap(({ body, within }: Raw) => [body, within?.label]);
+}
+
+/** Whether one of the bodies is one whose records the list names: by its name, or by the entry it was seeded from. */
+function isTheirs({ holds: { list, place } }: Held, view: View, bodies: readonly BodyHeld[]): boolean {
+  const theirs = new Set(whoseOf(view, list).map(named));
+  return bodies
+    .flatMap((one: Raw) => (isObj(one) ? [one.name, ...(isObj(one.seeded) ? seededNames(one.seeded, place) : [])] : []))
+    .some((name) => named(name) !== "" && theirs.has(named(name)));
+}
+
 /** The numbers of a citation, each whole: "54954.2", "9-3" and "21a" are one number each. */
 const numbersOf = (citation: string): readonly string[] =>
   plain(citation)
     .toLowerCase()
     .match(/\d+\p{L}*(?:[.:-]\d+\p{L}*|-\p{L}(?!\p{L}))*/gu) ?? [];
 const IN_BRACKETS = /\([^()]*\)/g;
+/** The parts of a section that a citation names in brackets, "a" and "1" of "§ 54954.2(a)(1)". */
+const partsOf = (citation: string): readonly string[] =>
+  [...citation.replace(/^\D*/, "").matchAll(/\(\s*([\p{L}\d]{1,5})\s*\)/gu)].map(([, part = ""]) => part.toLowerCase());
 
 /** Whether a citation as somebody writes it can be the list's: it has the numbers of the list's own, in their order, or
  *  stops at the section, where the list's goes on to a part of it in brackets. The name of a code is written in too many
  *  ways to be held to one, and a citation without a number tells nothing. */
 export function mayCite(own: string, given: string): boolean {
   const numbers = numbersOf(given);
-  /** How many of the numbers given are gone by once all of these are found, or 0. */
-  const past = (wanted: readonly string[]): number => {
+  const [parts, wanted] = [partsOf(given), partsOf(own)];
+  if (parts.some((part, i) => i < wanted.length && part !== wanted[i])) return false;
+  /** How many of the numbers given are gone by once all of those sought are found, or 0. */
+  const past = (sought: readonly string[]): number => {
     let at = 0;
-    return wanted.every((one) => {
+    return sought.every((one) => {
       at = numbers.indexOf(one, at) + 1;
       return at > 0;
     })
@@ -113,16 +150,18 @@ export function mayCite(own: string, given: string): boolean {
 const codeOf = (citation: string): string => (/^\D*/.exec(citation)?.[0] ?? "").replace(/\P{L}+/gu, "").toLowerCase();
 
 export const ruleListFor: typeof RuleListFor = (view, rule) => {
-  const { words, citation } = (isObj(rule) ? rule : {}) as Raw;
+  const { words, citation, bodies } = (isObj(rule) ? rule : {}) as Raw;
   const lists = listsOf(view);
   const read = typeof words === "string" ? plain(words) : null;
   const worded = lists.filter(
     ({ holds }) => read !== null && [holds.rule.text, ...holds.rule.printings].some((one) => alike(plain(one), read)),
   );
   const ids = (some: readonly Held[]) => some.map(({ holds }) => holds.list);
+  const theirs = (some: readonly Held[]) =>
+    some.filter((one) => isTheirs(one, view, Array.isArray(bodies) ? bodies : []));
   /** Of some lists those that the citation is of: written alike, else of the code and section, else of the section. */
   const cited = (some: readonly Held[], byNumberAlone: boolean): readonly Held[] => {
-    if (!isStr(citation)) return byNumberAlone ? some : [];
+    if (!isStr(citation)) return [];
     const exact = some.filter(({ holds }) => sameRuleText(holds.rule.citation, citation));
     if (exact.length > 0) return exact;
     const may = some.filter(({ holds }) => mayCite(holds.rule.citation, citation));
@@ -130,12 +169,14 @@ export const ruleListFor: typeof RuleListFor = (view, rule) => {
     return named.length > 0 || !byNumberAlone ? named : may;
   };
   if (worded.length > 0) {
-    const [only, ...others] = cited(worded, true);
+    const here = theirs(worded);
+    if (here.length === 0) return { found: "other_body", lists: ids(worded) };
+    const [only, ...others] = cited(here, true);
     return only !== undefined && others.length === 0
       ? { found: "list", held: shown(only) }
-      : { found: "other_citation", lists: ids(worded) };
+      : { found: "other_citation", lists: ids(here) };
   }
-  const reworded = cited(lists, false);
+  const reworded = cited(theirs(lists), false);
   return reworded.length > 0 ? { found: "other_wording", lists: ids(reworded) } : { found: "none" };
 };
 

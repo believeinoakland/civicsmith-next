@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
 import {
+  type BodyHeld,
   languageWords,
   ruleList,
   ruleListFor,
@@ -23,6 +24,11 @@ const minimal = (rest: object) => ({ id: "sample", name: "Sample", covers: ["Sam
 const hasError = (r: any, code: string, path?: string) =>
   r.errors.some((e: any) => e.code === code && (path === undefined || e.path === path));
 const view: View = combine([TEST_PLACE]).view;
+const body = (name: string, entry: string | null = null, profile = TEST_PLACE): BodyHeld => ({
+  name,
+  seeded: entry === null ? null : { profile, entry: `counterparties/${entry}` },
+});
+const TOWN = [body("Works Department"), body("City of Port Ellery")];
 
 const inOrder = (value: unknown): unknown =>
   Array.isArray(value)
@@ -40,7 +46,10 @@ const digest = (value: unknown): string =>
     .digest("hex");
 
 // canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
-test("a list's digest is that of its data, and each version before it has its line, the last with what the list corrects", () => {
+test("a list's digest is that of its data, a profile names those of its own place alone, and each version before it has its line, the last with what the list corrects", () => {
+  for (const { id } of profiles())
+    for (const { list } of get(id)?.rule_lists ?? [])
+      assert.equal((ruleList(list)?.holds as { place: string }).place, id, list);
   for (const { holds, sha256 } of heldLists) {
     assert.equal(sha256, digest(holds), `${holds.list}: a list once shipped is changed by a new version alone`);
     const named = get(holds.place)?.rule_lists ?? [];
@@ -63,8 +72,8 @@ test("a list's digest is that of its data, and each version before it has its li
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 test("a rule's list is found by its words, whole, in its text or a printing; its citation alone finds none", () => {
   const { rule } = ruleList(CONTRACTS)?.holds as { rule: { text: string; citation: string; printings: string[] } };
-  const found = (words: string, citation: string | null = null) => {
-    const one = ruleListFor(view, { words, citation });
+  const found = (words: string, citation: string = rule.citation, bodies: readonly BodyHeld[] = TOWN) => {
+    const one = ruleListFor(view, { words, citation, bodies });
     return one.found === "list" ? one.held.list : one;
   };
   assert.equal(found(rule.text), CONTRACTS);
@@ -73,26 +82,62 @@ test("a rule's list is found by its words, whole, in its text or a printing; its
     found(rule.text.replace("public sitting", "pub-\n  lic\nsitting"), "Port Ellery Bylaws, s. 21"),
     CONTRACTS,
   );
-  for (const others of ["Marlow County Code § 9-3", "Marlow County Code § 4-21", "Marlow Code § 21A", "the purchasing bylaw"])
+  for (const others of [
+    "Marlow County Code § 9-3",
+    "Marlow County Code § 4-21",
+    "Marlow Code § 21A",
+    "the purchasing bylaw",
+    "",
+  ])
     assert.deepEqual(found(rule.text, others), { found: "other_citation", lists: [CONTRACTS] }, others);
   const amended = rule.text.replace("£50,000", "£60,000");
   assert.deepEqual(found(amended, "P.E.B.L. §21"), { found: "other_wording", lists: [CONTRACTS] });
   assert.deepEqual(found(amended, "PEBL 21"), { found: "other_wording", lists: [CONTRACTS] });
   assert.deepEqual(found(amended, "Marlow County Code § 21"), { found: "none" });
-  assert.deepEqual(found(amended), { found: "none" });
-  assert.deepEqual(found(`${rule.text} And more.`), { found: "none" });
+  assert.deepEqual(found(amended, ""), { found: "none" });
+  assert.deepEqual(found(`${rule.text} And more.`), { found: "other_wording", lists: [CONTRACTS] });
   assert.deepEqual(found("", rule.citation), { found: "other_wording", lists: [CONTRACTS] });
-  assert.deepEqual(ruleListFor(combine([FIRST]).view, { words: rule.text, citation: null }), {
+  assert.deepEqual(ruleListFor(combine([FIRST]).view, { words: rule.text, citation: rule.citation, bodies: TOWN }), {
     found: "none",
   });
   assert.deepEqual(ruleListFor(null as never, null as never), { found: "none" });
+});
+
+// canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
+test("a rule's list is found for a body whose records it names, and another's rule in the same words is told so", () => {
+  const { rule } = ruleList(CONTRACTS)?.holds as { rule: { text: string; citation: string } };
+  const found = (bodies: readonly BodyHeld[], words = rule.text) =>
+    ruleListFor(view, { words, citation: rule.citation, bodies }).found;
+  for (const bodies of [
+    TOWN,
+    [body("city of port ellery")],
+    [body("The Selectboard", "Selectboard/Port Ellery Selectboard")],
+    [body("Purchasing"), body("Clerk", "Town Clerk/City of Port Ellery")],
+  ])
+    assert.equal(found(bodies), "list", JSON.stringify(bodies));
+  for (const bodies of [
+    [],
+    [body("Works Department")],
+    [body("Works Department"), body("City of Marlow")],
+    [body("Audit", "Examiner of Accounts/Marlow County Audit Office"), body("Marlow County")],
+    [body("The Selectboard", "Selectboard/Port Ellery Selectboard", FIRST)],
+  ])
+    assert.equal(found(bodies), "other_body", JSON.stringify(bodies));
+  assert.equal(found([body("City of Marlow")], rule.text.replace("£50,000", "£60,000")), "none");
 });
 
 test("a citation may stop at the section, and names no other part of it", () => {
   const own = "Cal. Gov. Code § 54954.2(a)(1)";
   for (const given of [own, "Gov. Code, § 54954.2, subd. (a)(1)", "Government Code section 54954.2", "§ 54954.2(a)"])
     assert.ok(mayCite(own, given), given);
-  for (const given of ["Gov. Code § 54954.2(a)(2)", "Gov. Code § 54954.25", "Gov. Code § 54954", "the Brown Act"])
+  for (const given of [
+    "Gov. Code § 54954.2(a)(2)",
+    "Gov. Code § 54954.2(b)",
+    "Gov. Code § 54954.2(b)(1)",
+    "Gov. Code § 54954.25",
+    "Gov. Code § 54954",
+    "the Brown Act",
+  ])
     assert.ok(!mayCite(own, given), given);
   assert.ok(!mayCite("City Charter, preamble", "Marlow Charter § 4"));
 });
@@ -127,11 +172,13 @@ test("two texts are one but for spacing, a hyphen at a line's end and how a mark
 // canon:3j86ah — A team never changes a shipped layer: it corrects a calendar fact, reports a law or deadline, and adds its own rules beside
 test("a profile names the lists held, each once; a view has its profiles' together, each the caller's own copy", () => {
   const named = (...rule_lists: unknown[]) => validate(minimal({ rule_lists }));
-  const one = { list: CONTRACTS, basis: "TEST" };
+  const one = { list: CONTRACTS, whose: ["Sample"], basis: "TEST" };
   assert.deepEqual(named(one), { ok: true, errors: [] });
   assert.ok(hasError(named(one, one), "value_invalid", "rule_lists[1].list"));
   assert.ok(hasError(named({ ...one, list: "a-list-of-their-own" }), "value_invalid", "rule_lists[0].list"));
-  assert.ok(hasError(named({ list: CONTRACTS }), "basis_missing"));
+  assert.ok(hasError(named({ ...one, whose: [] }), "value_invalid", "rule_lists[0].whose"));
+  assert.ok(hasError(named({ ...one, whose: ["Elsewhere"] }), "value_invalid", "rule_lists[0].whose[0]"));
+  assert.ok(hasError(named({ list: CONTRACTS, whose: ["Sample"] }), "basis_missing"));
   assert.ok(hasError(named({ ...one, version: 1 }), "unknown_section", "rule_lists[0].version"));
 
   const both = combine([minimal({ rule_lists: [one] }), TEST_PLACE]);
@@ -232,6 +279,10 @@ test("the accusing words of English: each form of them, and not the plain words 
     "The award was contrary to § 21.",
     "The mayor broke Section 5.",
     "The clerk has failed repeatedly to answer.",
+    "The chair never kept the rules.",
+    "The city erred by not following the law.",
+    "It was fined for not complying with the Act.",
+    "The rule is being ignored.",
   ])
     assert.ok(accuses(text), text);
   for (const text of [
@@ -243,6 +294,8 @@ test("the accusing words of English: each form of them, and not the plain words 
     "A warrant for failure to appear was issued.",
     "The council failed to agree on a date.",
     "The chair could not keep order.",
+    "The chair had not kept order.",
+    "The clerk did not keep a copy of the order.",
     "The camera recorded 300 red light violations.",
     "The council did not discuss Section 12.",
     "The motion failed to receive a second.",
