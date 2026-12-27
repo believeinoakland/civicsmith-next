@@ -18,7 +18,7 @@ import { occurrenceAt } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import { connectionIn } from "./connections.ts";
 import { heldCredit, remember, wordId } from "./credit.ts";
-import { goneFor } from "./gone.ts";
+import { goneFor, isLimited } from "./gone.ts";
 import { isSession, type State } from "./state.ts";
 import { unique } from "./values.ts";
 
@@ -152,6 +152,45 @@ const vouchesFor = (state: State, ctx: CallContext, document: Id<string>, member
   return told.ok && told.value.sources.some(({ said }) => said.some(({ by, knows }) => knows && by === member));
 };
 
+/** What a case's determinations bring, each document with whether the call sees that they do: as whoever composes the case
+ *  found it, or all that they could bring. That is read as the record has it too, so that a day a case may not tell the
+ *  hours of is the same for whoever asks. One limited to projects is among it only for whoever composes the case, who
+ *  must hold it back: no act of this package tells anybody of it. */
+// canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+function broughtByRules(
+  state: State,
+  ctx: CallContext,
+  asked: C.ReachAsked,
+  findings: readonly C.FindingReached[],
+  isCited: (document: Id<string>) => boolean,
+) {
+  const { project, stands, rules } = asked;
+  if (rules !== undefined && "these" in rules)
+    return { documents: rules.these.map((one) => ({ ...one, seen: true })), unread: false };
+  const reader = state.ruleEvidence;
+  if (reader === null) return { documents: [], unread: false };
+  const named = new Set(asked.findings.map(({ question }) => question));
+  const of = {
+    case: stands.as === "new_case" ? null : stands.case,
+    // One that the project concludes no longer brings nothing in, as none of its legs does.
+    findings: findings.flatMap(({ question, version }) => (named.has(question) && version !== null ? [question] : [])),
+  };
+  const all = reader(state.given.whole(), project, of);
+  const shown = reader(ctx, project, of);
+  const heldBack = rules === undefined ? null : new Set<string>(rules.allBut);
+  const isLeftOut = (document: Id<string>): boolean =>
+    heldBack === null ? isLimited(state, document) && !isCited(document) : heldBack.has(document);
+  const sees = new Set<string>(shown?.map(({ document }) => document) ?? []);
+  return {
+    documents: [...(all ?? []), ...(shown ?? [])]
+      .filter(({ document }) => !isLeftOut(document))
+      .map((one) => ({ ...one, seen: sees.has(one.document) })),
+    unread: shown === null || all === null,
+  };
+}
+
 /** All that a case reaches is read as the record has it, and beside each part whether the call may see it: what it may
  *  not see brings its documents in too, unseen, since the days a case may not tell the hours of turn on them. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
@@ -268,6 +307,20 @@ export async function reachIn(state: State, ctx: CallContext, asked: C.ReachAske
     // One the call sees, but not that this rests on it, is told as out of its sight.
     for (const document of unique([...(behind?.documents ?? []), ...(shown?.documents ?? [])]))
       reachMaterial(document, BY[target.kind], reliedOn, shown?.documents.includes(document) ?? false);
+  }
+
+  const cited = new Set(materials.keys());
+  const brought = broughtByRules(state, ctx, asked, [...findings.values()], (document) => cited.has(document));
+  if (brought.unread) unread.add("determinations");
+  for (const { document, findings: of, seen } of brought.documents) {
+    // One the call sees, but not that a determination brings it.
+    if (!seen && !goneFor(state, ctx, document)) withheld = true;
+    reachMaterial(
+      document,
+      "determination",
+      of.some((question) => findings.get(question)?.reliedOn === true),
+      seen,
+    );
   }
 
   // Who contributed what. Of one the call may not see its author isn't told, and `withheld` says that something is.

@@ -18,7 +18,7 @@ import { compress, latin1 } from "../bytes.ts";
 import { utf8 } from "../platform.ts";
 import { refused, refusedAt } from "../refusal.ts";
 import { cleanImage, imageKind, mediaKind } from "./images.ts";
-import { editXml, FIXED_DATE, newScan, type QName, type Scan, type XmlRules } from "./xml.ts";
+import { attributesAt, editXml, FIXED_DATE, newScan, type QName, type Scan, type XmlRules } from "./xml.ts";
 
 /** The most entries a package may hold. */
 const CLEAN_MAX_ENTRIES = boundOf("office", "entries");
@@ -456,9 +456,13 @@ export async function cleanPackage(
     if (!m.ok) throw refusedAt("document-unreadable", "part-unreadable", why(m));
     const s = latin1(m.bytes);
     if (/<([\w.-]+:)?encryption-data(?=[\s/>])/.test(s)) throw refusedAt("encrypted", "odf-encryption-data");
-    for (const t of s.matchAll(/<(?:[\w.-]+:)?file-entry(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*?)\/?>/g)) {
-      const path = /\s(?:[\w.-]+:)?full-path\s*=\s*"([^"]*)"/.exec(t[1]!)?.[1] ?? "";
-      const type = /\s(?:[\w.-]+:)?media-type\s*=\s*"([^"]*)"/.exec(t[1]!)?.[1] ?? "";
+    const entry = /<(?:[\w.-]+:)?file-entry(?=[\s/>])/g;
+    for (let t = entry.exec(s); t !== null; t = entry.exec(s)) {
+      const tag = attributesAt(m.bytes, t.index, odfManifestPart);
+      if (!tag) throw refusedAt("document-unreadable", "manifest-entry-malformed", { part: odfManifestPart });
+      entry.lastIndex = tag.end;
+      const path = tag.by.get("full-path") ?? "";
+      const type = tag.by.get("media-type") ?? "";
       if (path !== "/" && path.endsWith("/") && /^application\/vnd\.oasis\.opendocument\./.test(type))
         throw refusedAt("embedded-file", "odf-object", { part: path });
     }

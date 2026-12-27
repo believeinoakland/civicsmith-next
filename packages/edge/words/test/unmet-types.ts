@@ -1225,8 +1225,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["CopyKeeper", "DraftNamedElsewhere", "DraftStandsElsewhere", "JoinedCopy", "LinksEnd"],
   },
   "slice/case-evidence": {
-    starting: ["RegistrationRefused"],
+    starting: ["RegistrationRefused", "RuleEvidenceRegistered"],
     between_packages: [
+      "CannotCarry",
       "ConnectionBehind",
       "ConnectionUnderived",
       "ConnectionUnread",
