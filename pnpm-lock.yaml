@@ -73,9 +73,6 @@ importers:
       '@civicsmith/found-part-locks':
         specifier: workspace:*
         version: link:../../found/part-locks
-      '@civicsmith/found-passages':
-        specifier: workspace:*
-        version: link:../../found/passages
       '@civicsmith/found-redaction':
         specifier: workspace:*
         version: link:../../found/redaction
@@ -196,9 +193,6 @@ importers:
       '@civicsmith/slice-aspirations':
         specifier: workspace:*
         version: link:../../slice/aspirations
-      '@civicsmith/slice-basis':
-        specifier: workspace:*
-        version: link:../../slice/basis
       '@civicsmith/slice-bias':
         specifier: workspace:*
         version: link:../../slice/bias

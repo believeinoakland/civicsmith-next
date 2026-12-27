@@ -17,4 +17,5 @@ To [`claims-answers.md`](../../contracts/claims-answers.md) §1 and §2. A concl
 - `slice/project-stances` `conclude`, `ConclusionEntry` -> none: the answer on an office is gone from what a project's record tells; no reader of it is left.
 - `slice/contradiction-acts` `concludeCandidate` -> none: it refuses by `words_accuse` too, in what is said of either side as well.
 - `slice/question-reading` `wordsCited` -> none: new, and `slice/citing` alone asks it.
-- `ui/question` `question`, `ui/document` `contradiction` -> none: the comments say that nobody is asked; `ui/interface` lists the screens as before.
+- `ui/question` `question` -> none: the comment says that nobody is asked; `ui/interface` lists the screen as before.
+- `ui/document` `contradiction` -> none: the same.
