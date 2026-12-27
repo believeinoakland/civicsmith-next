@@ -13,6 +13,7 @@ import {
   gap,
   grade,
   identifier,
+  type Liking,
   layout,
   link,
   loading,
@@ -22,8 +23,11 @@ import {
   paragraph,
   press,
   type Reading,
+  type RemovedFrom,
+  removedSaid,
   type SendStep,
   said,
+  screenAddress,
   state,
   strength,
   thing,
@@ -70,6 +74,17 @@ export const isElsewhere = (id: string): boolean => id.startsWith("CASE-");
  *  id is opaque, so its form is never judged: any id but a project's, a draft's or a case's is asked for as one, and a
  *  refusal tells that it is none. */
 export const isAsk = (id: string): boolean => id !== "" && !isDraft(id) && !id.startsWith("PROJ-") && !isElsewhere(id);
+
+/** That something read in a letter was removed, beside what may lack it. */
+export const wentFrom = (
+  { liking }: { readonly liking: Pick<Liking, "language"> },
+  removed: readonly RemovedFrom[],
+): View | null =>
+  removedSaid(
+    removed,
+    (letter) => screenAddress(["app", "document", ":subject"], { subject: letter }),
+    liking.language,
+  );
 
 // ---- small ways of putting words together ----
 

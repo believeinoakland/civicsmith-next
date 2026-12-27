@@ -115,7 +115,6 @@ const WANTED_AT: Readonly<Record<CaseWant["want"], Step>> = {
   acceptance_words: "strength",
   in_your_sight: "strength",
   falsifier_stated: "strength",
-  office_answered: "strength",
   cited_again: "strength",
   calculation_stated: "strength",
   readable: "what",

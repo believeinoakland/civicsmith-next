@@ -31,6 +31,7 @@ import {
   BINDING_ANOTHER_DAY,
   BINDING_NOW,
   BINDING_UNTOLD,
+  BODIES_SEVERAL,
   BODY_UNTOLD,
   DUTY_OF,
   EVENT_STANDS,
@@ -105,13 +106,14 @@ async function normBehind(making: Making, id: NormId, at: At, isNamed = false) {
   making.rests.norms.push(id);
   return { norm, detail, documents: documents.value, access };
 }
-/** A standard, a law or a policy that a leg is measured by. */
+/** A standard, a law or a policy that a leg is measured by, but for whether it binds (`bindingStated`), which is asked
+ *  once it is known whose acts are judged on the case's findings. */
 // canon:b0cqe7 — Edition, citation, adoption and access are held whatever is held of the text
 export async function standardStated(
   making: Making,
   { norm: id, portion }: Of<"standard">,
   at: At,
-): Promise<CitedStandard | null> {
+): Promise<Omit<CitedStandard, "binding"> | null> {
   const behind = await normBehind(making, id, at, true);
   if (behind === null) return null;
   const { norm, detail, documents, access } = behind;
@@ -119,14 +121,12 @@ export async function standardStated(
   const madeBy = "name" in issuer ? issuer.name : labelOf(making, issuer.entity);
   const heldIn = statedAll(making, documents);
   const text = portionWords(making, norm, portion, at);
-  const binding = bindingStated(making, id, at);
-  if (madeBy === null || heldIn === null || text === undefined || binding === null) return null;
+  if (madeBy === null || heldIn === null || text === undefined) return null;
   return {
     title: detail === null ? citation : `${detail.designation}, ${detail.edition}`,
     madeBy,
     citedAs: portion === null ? citation : `${citation}, ${portion}`,
     access,
-    binding,
     text,
     heldIn,
   };
@@ -161,24 +161,32 @@ const passageOf = ({ stated }: Stated, extent: Extent, quoted: string): CitedPas
   address: contentAddress(stated, extent, null, sha256),
 });
 
-/** Whether a standard binds the body measured against it, on the day the case is prepared. The body is the office that the
- *  finding is against; of a finding against none, the one the question is about, where it is about one alone: nothing
- *  else in the record says which one a leg measures. */
+/** Whether a standard binds the body measured against it, on the day the case is prepared. The body is the office whose
+ *  act the case's determinations on this finding are of (`offices`, each as it is read), where they name one alone; the
+ *  one of them that the question is about, where they name several; and where there is none, the one the question is
+ *  about, if that is one alone. Nothing else in the record says which one a leg measures. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:8ghvb1 — Undetermined is a first-class answer
-function bindingStated(making: Making, norm: Of<"standard">["norm"], at: At): StandardBinding | null {
-  const { question, office } = at;
+export function bindingStated(
+  making: Making,
+  norm: Of<"standard">["norm"],
+  at: At,
+  offices: readonly string[],
+): StandardBinding | null {
   const { given } = making.state;
-  const asked = questionOf(given.inquiries, making.ctx, question);
+  const asked = questionOf(given.inquiries, making.ctx, at.question);
   if (!asked.ok) return null;
   const about = asked.value.about.flatMap((subject) => ("entity" in subject ? [subject.entity as string] : []));
-  const measured = new Set((office === null ? about : [office]).map((one) => making.readAs(one)));
+  const isSeveral = offices.length > 1;
+  const isMeant = (one: string) => !isSeveral || offices.includes(one);
+  const measured = new Set(offices.length === 1 ? offices : about.map((one) => making.readAs(one)).filter(isMeant));
   const bodies = [...measured].flatMap((one) => {
     const read = entityOf(given.entities, making.ctx, one);
     return read.ok && BODIES.has(read.value.kind) ? [read.value] : [];
   });
   const [body] = bodies;
-  if (body === undefined || bodies.length > 1) return { answer: "undetermined", ...BODY_UNTOLD };
+  if (body === undefined || bodies.length > 1)
+    return { answer: "undetermined", ...(isSeveral ? BODIES_SEVERAL : BODY_UNTOLD) };
   const date = dayOf(making);
   const read = bindingUnder(making, norm, body.id, date, at);
   if (read === null) return null;

@@ -55,7 +55,7 @@ export type ActsMemory = {
 export const AT_NO_ACT: ActsMemory = { opened: null, isLimited: false, naming: null, handle: null };
 
 /** A screen, as the acts take it. */
-export type ActsView = Pick<ScreenView<ActsReads, ActsMemory>, "me" | "offers" | "readings"> & {
+export type ActsView = Pick<ScreenView<ActsReads, ActsMemory>, "liking" | "me" | "offers" | "readings"> & {
   readonly memory: ActsMemory;
   readonly remember: (change: Partial<ActsMemory>) => void;
 };

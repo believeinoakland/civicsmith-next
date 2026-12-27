@@ -25,10 +25,11 @@ import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { stanceOf } from "@civicsmith/slice-project-stances";
 import { editionsOfFinding, findingEdition } from "@civicsmith/slice-publication";
 import { type FindingResolved, originsMark, readQuestion } from "@civicsmith/slice-question-reading";
-import { legRests } from "./legs.ts";
+import { bindingStated } from "./cited.ts";
+import type { OfCase } from "./feeds.ts";
+import { legRests, type Unmeasured } from "./legs.ts";
 import type { Making } from "./making.ts";
-import { type Against, officeAnswered, officeStated } from "./office.ts";
-import type { FindingPin } from "./pins.ts";
+import type { FindingPin, Pins } from "./pins.ts";
 import { versionHeld } from "./seen.ts";
 
 type StanceRead = Extract<Awaited<ReturnType<typeof stanceOf>>, { readonly ok: true }>["value"];
@@ -111,6 +112,11 @@ async function draftedNoted(making: Making, one: FindingResolved, stance: Stance
   return true;
 }
 
+type LegUnmeasured = Unmeasured & Pick<CaseLeg, "role" | "ground" | "facts">;
+/** A finding as the case states it, but for whether each standard that a leg rests on binds. Its own text, which its
+ *  digest is of, says nothing of that (`writeFinding`). */
+type FindingUnmeasured = Omit<ChainFinding, "legs"> & { readonly legs: readonly LegUnmeasured[] };
+
 /** One finding as the case states it, or `null` where something of it can't be stated: whoever can mend that is told all
  *  that stands in the way of it, and not the first thing. */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
@@ -119,27 +125,20 @@ async function findingStated(
   one: FindingResolved,
   facts: readonly LegFacts[],
   stance: StanceRead | null,
-  office: Against | "none" | null,
-  claimOf: (question: string) => string | null,
-): Promise<ChainFinding | null> {
+): Promise<FindingUnmeasured | null> {
   const inquiry = one.question as unknown as Id<"INQ">;
   const falsifier = falsifierOf(making, stance, one.question);
   if (falsifier === null && one.seen) making.want({ want: "falsifier_stated", finding: one.question as QuestionId });
   if (one.version === null || one.claim === null || !one.seen) return null;
-  const legs: CaseLeg[] = [];
-  const measured = office === null || office === "none" ? null : office.office;
+  const legs: LegUnmeasured[] = [];
   for (const [at, leg] of one.legs.entries()) {
     const fact = facts[at];
-    const rests = leg.seen
-      ? await legRests(making, leg.target, { question: inquiry, leg: at, office: measured })
-      : null;
+    const rests = leg.seen ? await legRests(making, leg.target, { question: inquiry, leg: at }) : null;
     if (fact === undefined || rests === null) continue;
     const { own, hunch, independentOf, applied, role, ground } = fact;
     legs.push({ ...rests, role, ground, facts: { own, hunch, independentOf, applied } });
   }
-  if (falsifier === null || office === null || legs.length < one.legs.length) return null;
-  const againstOffice = office === "none" ? null : await officeStated(making, one.question, office, legs, claimOf);
-  if (office !== "none" && againstOffice === null) return null;
+  if (falsifier === null || legs.length < one.legs.length) return null;
   if (!(await draftedNoted(making, one, stance))) return null;
   const { dividedFrom } = one;
   const siblings = dividedFrom?.siblings.filter((id) => isPublished(making, id)) ?? [];
@@ -149,7 +148,9 @@ async function findingStated(
     question: one.words,
     version: one.version,
     claim: one.claim,
-    againstOffice,
+    // Whether a rule was broken the evidence decides, and the case states it in a determination, not of a finding.
+    // canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+    againstOffice: null,
     falsifier,
     legs,
     grounds: one.grounds.map(({ label, assertedBy, at, statement }) => ({
@@ -184,14 +185,47 @@ async function findingStated(
   };
 }
 
-/** The findings and the chain, each `null` where it can't be stated, and what each finding rests on. */
+/** Whose acts the case's determinations are of: the office of each, as it is read, and the questions it rests on here;
+ *  `null` where that can't be told, when what was determined is unread. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function officesOf(making: Making, of: OfCase, chosen: ReadonlySet<string>, digests: ReadonlyMap<string, Sha256Hex>) {
+  return making.part("determinations", () => {
+    const { determinations } = making.state;
+    const given = determinations?.offices(making.ctx, making.project, of, (question, digest) => {
+      if (digests.get(question) !== digest) return null;
+      return chosen.has(question) ? "chosen" : "beneath";
+    });
+    return given?.map(({ office, findings }) => ({ office: making.readAs(office), findings })) ?? null;
+  });
+}
+/** A finding with each standard that it rests on measured against the body it is for (`bindingStated`), or `null` where
+ *  that can't be read of one. */
+function measuredBy(making: Making, finding: FindingUnmeasured, offices: readonly string[]): ChainFinding | null {
+  const legs = finding.legs.flatMap((one, leg): CaseLeg[] => {
+    if (!("standard" in one)) return [one];
+    const binding = bindingStated(making, one.target.norm, { question: finding.inquiry, leg }, offices);
+    return binding === null ? [] : [{ ...one, standard: { ...one.standard, binding } }];
+  });
+  return legs.length < finding.legs.length ? null : { ...finding, legs };
+}
+
+/** The findings and the chain, each `null` where it can't be stated; what each finding rests on; and every
+ *  office whose act the case sets beside a rule, `null` where that can't be told. */
 export type ChainMade = {
   readonly findings: readonly CaseFinding[] | null;
   readonly chain: readonly ChainFinding[] | null;
   readonly strengths: ReadonlyMap<string, FrozenStrength>;
   readonly pins: readonly FindingPin[];
+  readonly concerned: Pins["concerned"];
 };
-export async function chainStated(making: Making, stands: ReadonlyMap<Id<string>, string>): Promise<ChainMade> {
+/** The chain is stated in two passes. Which determinations are the case's turns on whether it states a finding in the
+ *  text they rest on, and against whom a standard is measured, on them: so each finding is stated first, then it is asked
+ *  whose acts are judged, and then each standard is measured. */
+export async function chainStated(
+  making: Making,
+  stands: ReadonlyMap<Id<string>, string>,
+  of: OfCase,
+): Promise<ChainMade> {
   const { given } = making.state;
   const { facts, findings, whole } = gathered(making);
   const worth = strengths(facts);
@@ -200,17 +234,15 @@ export async function chainStated(making: Making, stands: ReadonlyMap<Id<string>
       typeof question === "string" ? [[question as string, { role, entry: key }] as const] : [],
     ),
   );
-  const pins: FindingPin[] = [];
-  const stated = new Map<string, ChainFinding>();
-  const claimOf = (question: string) => findings.get(question)?.claim ?? null;
+  const resting: Omit<FindingPin, "offices">[] = [];
+  const unmeasured = new Map<string, FindingUnmeasured>();
   let isWhole = whole && making.reach.findings.every(({ version, seen }) => version !== null && seen);
   for (const [id, one] of findings) {
     if (one.version === null) continue;
     const read = await stanceOf(given.stances, making.ctx, making.project, id);
     const stance = read.ok ? read.value : null;
-    const office = await officeAnswered(making, one, stance);
     const own = questionOf(given.inquiries, making.ctx, id);
-    pins.push({
+    resting.push({
       question: id,
       version: one.version,
       digest: versionHeld(making.state, making.ctx, id, one.version),
@@ -219,29 +251,47 @@ export async function chainStated(making: Making, stands: ReadonlyMap<Id<string>
       key: findingKey(id),
       opens: own.ok ? (own.value.limitedTo === null ? [] : [own.value.limitedTo]) : [[]],
       origins: originsMark(given.reading, { question: one.question, version: one.version, stands }),
-      office: office === null || office === "none" ? null : office.office,
     });
     making.places.set(JSON.stringify(["finding", id]), { to: "finding", finding: findingKey(id) });
     one.legs.forEach(({ leg }, at) => {
       making.places.set(JSON.stringify(["leg", id, leg]), { to: "leg", finding: findingKey(id), leg: at });
     });
-    const finding = await findingStated(making, one, facts.get(id) ?? [], stance, office, claimOf);
+    const finding = await findingStated(making, one, facts.get(id) ?? [], stance);
     if (finding === null) isWhole = false;
-    else stated.set(id, finding);
+    else unmeasured.set(id, finding);
   }
+
+  // A leg's binding is all that lacks, and the text is written without it.
+  const digests = new Map(
+    [...unmeasured].map(([id, one]) => [id, sha256(writeFinding(one as ChainFinding, CASE_FORMAT))] as const),
+  );
+  const acts = await officesOf(making, of, new Set(chosen.keys()), digests);
+  const pins = resting.map((pin): FindingPin => {
+    const on = acts?.filter((act) => (act.findings as readonly string[]).includes(pin.question)) ?? [];
+    return { ...pin, offices: [...new Set(on.map(({ office }) => office))] };
+  });
+  const stated = new Map<string, ChainFinding>();
+  for (const { question, offices } of pins) {
+    const one = unmeasured.get(question);
+    const finding = one === undefined ? null : measuredBy(making, one, offices);
+    if (finding === null) isWhole = false;
+    else stated.set(question, finding);
+  }
+  const concerned = acts === null ? null : [...new Set(acts.map(({ office }) => office))];
+
   // Those the draft names first, in its order; then those beneath.
   const order = [...chosen.keys(), ...[...stated.keys()].filter((id) => !chosen.has(id))];
   const chain = isWhole ? order.flatMap((id) => stated.get(id) ?? []) : null;
   if (chain === null || chain.length < order.length) {
     making.unread("chain");
     making.unread("findings");
-    return { findings: null, chain: null, strengths: worth, pins };
+    return { findings: null, chain: null, strengths: worth, pins, concerned };
   }
   const members = [...chosen].flatMap(([id, { role }]): CaseFinding[] => {
     const finding = stated.get(id);
     const strength = worth.get(id);
-    if (finding === undefined || strength === undefined) return [];
-    const digest: Sha256Hex = sha256(writeFinding(finding, CASE_FORMAT));
+    const digest = digests.get(id);
+    if (finding === undefined || strength === undefined || digest === undefined) return [];
     return [
       {
         key: finding.key,
@@ -257,5 +307,6 @@ export async function chainStated(making: Making, stands: ReadonlyMap<Id<string>
     chain,
     strengths: worth,
     pins,
+    concerned,
   };
 }

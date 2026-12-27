@@ -71,6 +71,19 @@ export const Cases = casesObject({
     assert.deepEqual([moved(), moved()], [true, false]);
   },
 
+  "a determination made between the two times a case asks is told as moved": async (state, env) => {
+    const w = world(state, env);
+    const its = await breach(w);
+    const { moved, offices, read } = caseOf(w, its.found);
+    // As a case is made: where everything stands, whose acts are judged, and what was determined.
+    moved();
+    const named = (await offices())?.map(({ determination }) => determination);
+    const by = await its.determined("compliant");
+    const stated = (await read())?.determinations.map(({ determination }) => determination);
+    assert.deepEqual([named, stated], [[its.id], [its.id, by]]);
+    assert.deepEqual([moved(), moved()], [true, false]);
+  },
+
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   "a case is told that words it states were removed for good, however what they are of stands by then, and of no others":
     async (state, env) => {

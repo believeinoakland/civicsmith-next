@@ -206,7 +206,7 @@ const about = (entity: object, more: object = {}, readings: object = {}, memory:
           count: yes(page()),
           naming: yes({ given: page(), more: {} }),
           events: named(page()),
-          graph: named({ paths: [], atDepth: [], hubs: [], truncated: null }),
+          graph: named({ paths: [], atDepth: [], hubs: [], truncated: null, removed: [] }),
           removedLines: yes(page()),
           ...more,
         },
@@ -471,7 +471,7 @@ test("nothing is said to be nowhere while it is still asked for, was cut, or is 
   const identity = named({ person: "ENT-1", records: ["ENT-1"], claims: [], removed: [] });
   const sought = { ...person.memory.source, state: { words: "x", chosen: null } };
   const cut = { ...page(), next: "p" };
-  const graph = named({ paths: [], atDepth: [], hubs: [{ node: "ENT-1" }], truncated: null });
+  const graph = named({ paths: [], atDepth: [], hubs: [{ node: "ENT-1" }], truncated: null, removed: [] });
   const cases: readonly (readonly [says: string, never: string, keys: readonly string[]])[] = [
     [
       "screen.shell.loading",
@@ -542,6 +542,7 @@ test("a picture says what each thing and step is, and has no name only for what 
             atDepth: [],
             hubs: [],
             truncated: null,
+            removed: [],
           },
           names,
         }),
@@ -710,7 +711,17 @@ const happened = (id: string, when: object | null, more: object = {}) => ({
 });
 const lined = (whatTheyDid: readonly object[], more: object = {}, asked: object = {}) =>
   yes({
-    given: { over: ["ENT-1"], from: null, to: null, asOf: "", whatTheyDid, whatWeDid: [], refused: [], ...more },
+    given: {
+      over: ["ENT-1"],
+      from: null,
+      to: null,
+      asOf: "",
+      whatTheyDid,
+      whatWeDid: [],
+      refused: [],
+      removed: [],
+      ...more,
+    },
     more: asked,
   });
 const timed = (readings: object, memory: object = {}) =>
@@ -1509,7 +1520,7 @@ test("a proceeding's dates say what was put off or canceled, what has no date an
   const dates = (line: Reading<never>, event: object) =>
     matter(registered, {}, { line, "about-ENT-5": named({ items: [{ ...hearing, ...event }], more: false }) }).keys;
   const line = (when: object | null, more: object = {}) =>
-    yes({ whatTheyDid: [happened("EVT-1", when)], whatWeDid: [], refused: [], ...more });
+    yes({ whatTheyDid: [happened("EVT-1", when)], whatWeDid: [], refused: [], removed: [], ...more });
   assert.ok(dates(line(day("2026-11-02")), { status: "canceled" }).includes("time.canceled"));
   const putOff = dates(line(day("2026-11-02")), { status: "postponed", putOff: true });
   assert.ok(putOff.includes("screen.person.event-put-off"));
@@ -1527,7 +1538,7 @@ test("a decision whose citation can't be read as one is not verified", () => {
       {
         judged: yes({
           given: page({ norm: "STD-1", form: "order", citation: "Order of October 2" }),
-          more: { "cites STD-1": yes({ cites: { verdicts, unread } }) },
+          more: { "cites STD-1": yes({ cites: { verdicts, unread, removed: [] } }) },
         }),
       },
     ).keys;
@@ -2079,7 +2090,7 @@ const norm = (more: object = {}) => ({
 });
 const WHOM = {
   ...{ adoptions: [], impositions: [], benchmarks: [], commitments: [] },
-  ...{ adoptionsRemoved: [], impositionsRemoved: [] },
+  ...{ adoptionsRemoved: [], impositionsRemoved: [], commitmentsRemoved: [] },
 };
 const rule = (more: object = {}, given: object = {}, memory: object = {}, readings: object = {}) =>
   drawn(standard, {
@@ -3213,6 +3224,9 @@ test("wherever an answer tells that something read in a letter went, its page sa
   const office = { of: "office", at: { holder: null, undetermined: "no_line_covers", lines: [], removed } };
   const shown: Readonly<Record<string, readonly string[]>> = {
     lines: about({}, { lines: named(gone) }).keys,
+    events: about({}, { events: named(gone) }).keys,
+    "a picture": about({}, { graph: named({ ...{ paths: [], atDepth: [], hubs: [], truncated: null }, removed }) })
+      .keys,
     documents: about({}, { documents: named(gone) }).keys,
     "names to match": about({}, { naming: yes({ given: gone, more: {} }) }).keys,
     facts: about({}, { facts: named([]), factsWent: yes(removed) }).keys,
@@ -3223,6 +3237,31 @@ test("wherever an answer tells that something read in a letter went, its page sa
       line: lined([happened("EVT-1", day("2024-01-12"))]),
       "about-ENT-1": named({ items: [event], more: false }),
     }).keys,
+    "a timeline": timed({ line: lined([], { removed }) }).keys,
+    "a proceeding's dates": matter(
+      registered,
+      {},
+      { line: yes({ whatTheyDid: [], whatWeDid: [], refused: [], removed }), "about-ENT-5": named(page()) },
+    ).keys,
+    "a decision's citation": matter(
+      registered,
+      {},
+      {
+        judged: yes({
+          given: page({ norm: "STD-1", form: "order", citation: "Order of October 2" }),
+          more: { "cites STD-1": yes({ cites: { verdicts: [], unread: [], removed } }) },
+        }),
+      },
+    ).keys,
+    "what authorized a figure": trail(
+      { "MNY-1": fact({}) },
+      [included("MNY-1")],
+      { chain: "MNY-1" },
+      {
+        chain: yes({ given: { chains: [], level: "content", removed }, more: {} }),
+      },
+    ).keys,
+    "what contracts commit to under a rule": rule({}, { whom: { ...WHOM, commitmentsRemoved: removed } }).keys,
     "dates that documents state": timed({
       line: lined([]),
       "dated-ENT-1": yes({ given: page({ document: "INFO-9" }), more: { "went INFO-9": yes({ removed }) } }),
@@ -3279,15 +3318,18 @@ test("wherever an answer tells that something read in a letter went, its page sa
   assert.equal(trailed("bring"), trailed(""));
   // On a table's own page one letter is told once, by which both a newer version and what it said of the data went.
   const both = { ...table, ...{ standingRemoved: removed, undetermined: { count: 0, listed: [] }, leftOut: null } };
-  const own = drawn(calculation, {
-    subject: `table-${table.key}`,
-    readings: {
-      table: yes({ given: { table: both, rows: page() }, more: { from: named(page()) } }),
-      over: yes(page()),
-      zone: yes("America/Los_Angeles"),
-    },
-  });
-  assert.equal(told(own.keys), 1);
+  const own = (over: object) =>
+    drawn(calculation, {
+      subject: `table-${table.key}`,
+      readings: {
+        table: yes({ given: { table: both, rows: page() }, more: { from: named(page()) } }),
+        over: yes(over),
+        zone: yes("America/Los_Angeles"),
+      },
+    }).keys;
+  assert.equal(told(own(page())), 1);
+  // What was worked out over it is a list of its own, which may lack some for the same reason.
+  assert.equal(told(own(gone)), 2);
   // A time that went with what set it running is not only said to be none of the duty's.
   const none = { occurrences: [], undated: [], unread: [], removed };
   const past = drawn(dueDate, {

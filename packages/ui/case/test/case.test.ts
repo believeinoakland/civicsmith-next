@@ -63,6 +63,7 @@ test("that nobody but its author acknowledged what is left out is said, and its 
 test("an owner acknowledges each contradiction, one whose other side they can't see among them, and nobody else can", () => {
   const want = { want: "conflict_acknowledged", finding: "INQ-1", stated: "in_tension", shown: "x", told: "owners" };
   const side = (words: string) => ({ words, document: null, readInPart: false });
+  const removed = [{ went: "passage", document: "INFO-9", on: "2026-12-20" }];
   const owner = at({
     standing: standing("owner"),
     check: beside(
@@ -73,7 +74,7 @@ test("an owner acknowledges each contradiction, one whose other side they can't 
           { ...want, finding: "INQ-2", conflict: "CTD-2", unseen: true },
         ],
       }),
-      [{ candidate: "CTD-1", a: side("No vote."), b: side("A vote in May.") }],
+      [{ candidate: "CTD-1", a: side("No vote."), b: side("A vote in May."), removed }],
     ),
   });
   // The team's words on one are written once, whichever findings it bears on.
@@ -81,6 +82,8 @@ test("an owner acknowledges each contradiction, one whose other side they can't 
   assert.equal(count(owner.acts, "acknowledge_for_case"), 3);
   assert.equal(count(owner.keys, "screen.published.side-other"), 1);
   assert.equal(count(owner.keys, "screen.case.side-unseen"), 2);
+  // canon:tnxf4b — The removal of cited material is never silent
+  assert.equal(count(owner.keys, "screen.subject.removed-from-letter"), 1);
   const told = { findings: ["one"], standing: "in_tension", acknowledged: null, publisherSays: null };
   const contradictions = [{ ...told, sides: [{ says: "No vote." }, { notCarried: true }] }];
   const joined = at({ copy: copy({ copy: { evidence: { facts: evidence({ contradictions }), undrawn: [] } } }) });

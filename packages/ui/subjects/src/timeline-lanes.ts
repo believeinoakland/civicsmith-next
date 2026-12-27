@@ -350,7 +350,7 @@ export function lanesOn(view: TimelineView): View {
   return together(
     daysShown(memory),
     state(atTimes(readings.line) ?? { is: "waiting" }, (line) => {
-      const { whatTheyDid, whatWeDid, refused } = line.given;
+      const { whatTheyDid, whatWeDid, refused, removed } = line.given;
       const placed = (items: readonly TimelineItem[]): readonly TimelineItem[] =>
         items.filter(({ when }) => when !== null);
       const nowhere = [...whatTheyDid, ...whatWeDid].filter(({ when }) => when === null);
@@ -373,6 +373,7 @@ export function lanesOn(view: TimelineView): View {
               ? "screen.timeline.none-in-days"
               : "screen.timeline.none";
       return together(
+        removedSaid(removed, liking.language),
         both.length === 0
           ? note(none)
           : lanes({
