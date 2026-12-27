@@ -20,11 +20,13 @@ type Given = {
   readonly readings?: Readonly<Record<string, Reading<never>>>;
   readonly subject?: string | null;
   readonly within?: string | null;
+  /** Told what the screen keeps, where a test presses something. */
+  readonly remember?: (change: object) => void;
 };
 /** A screen as it stands with what is given, by the words it says and the acts it offers. */
 export function drawn<R, M>(
   screen: Screen<R, M>,
-  { memory, readings = {}, subject = null, within = null }: Given = {},
+  { memory, readings = {}, subject = null, within = null, remember = () => {} }: Given = {},
 ) {
   const view = screen.draw({
     address: { subject, within, secret: null },
@@ -33,14 +35,41 @@ export function drawn<R, M>(
     // What a test doesn't give is still being asked for.
     readings: new Proxy(readings, { get: (given, name: string) => given[name] ?? WAITING }),
     memory: { ...screen.memory, ...memory },
-    remember: () => {},
+    remember,
     offers: () => true,
     liking: ENGLISH,
     go: () => {},
     now: () => Date.parse(AT),
   } as unknown as ScreenView<R, M>);
   const [keys, acts] = [keysIn(view) as readonly string[], actsIn(view)];
-  return { keys, acts, says: (key: string) => keys.includes(key), text: JSON.stringify(view), fields: fieldsIn(view) };
+  return {
+    keys,
+    acts,
+    says: (key: string) => keys.includes(key),
+    text: JSON.stringify(view),
+    fields: fieldsIn(view),
+    view,
+  };
+}
+/** What an act or a press of what was drawn was given, by its op's name or by its key. */
+export function givenTo<T>(within: unknown, name: string): T {
+  const see = (one: unknown): unknown => {
+    if (typeof one !== "object" || one === null) return null;
+    const { is, op, options } = one as {
+      readonly is?: unknown;
+      readonly op?: unknown;
+      readonly options?: { readonly key?: string };
+    };
+    if ((is === "act" && op === name) || (is === "press" && options?.key === name)) return options;
+    for (const each of Object.values(one)) {
+      const found = see(each);
+      if (found !== null) return found;
+    }
+    return null;
+  };
+  const found = see(within);
+  if (found === null) throw new Error(`nothing drawn is ${name}`);
+  return found as T;
 }
 type Field = { readonly name: string; readonly takes: unknown };
 /** Every field and choice of what was drawn, wherever it stands. */

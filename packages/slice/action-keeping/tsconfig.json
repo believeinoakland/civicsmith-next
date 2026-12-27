@@ -13,7 +13,16 @@
       "path": "../../found/jurisdictions"
     },
     {
+      "path": "../../found/passages"
+    },
+    {
+      "path": "../../found/rule-questions"
+    },
+    {
       "path": "../../intake/capture"
+    },
+    {
+      "path": "../../intake/sources"
     },
     {
       "path": "../../intake/withholding"

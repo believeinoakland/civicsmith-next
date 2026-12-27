@@ -79,7 +79,7 @@ export const replacing = (view: MatterView, known: Known): View =>
     key: "replace",
     label: "screen.matter.replace",
     means: "screen.matter.replace-means",
-    does: () => view.remember({ making: inItsPlace(known), causing: null }),
+    does: () => view.remember({ making: inItsPlace(known), causing: null, open: null }),
   });
 
 /** The same form, from a rule of which there is no list, where a member sets its words beside what was done. */
@@ -89,7 +89,7 @@ export const besideDone = (view: MatterView, known: Known): View =>
     key: "beside-done",
     label: "screen.matter.set-beside-done",
     means: "screen.matter.replace-means",
-    does: () => view.remember({ making: inItsPlace(known), causing: null }),
+    does: () => view.remember({ making: inItsPlace(known), causing: null, open: null }),
   });
 
 const AGAIN = "again";

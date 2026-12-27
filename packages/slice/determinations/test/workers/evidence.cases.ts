@@ -2,9 +2,9 @@
 // to each once, and stated only while the determination stands. The rule is the bylaw on contracts of the place of tests.
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
-import { leaveOut } from "@civicsmith/slice-norm-answers";
+import { lay, leaveOut } from "@civicsmith/slice-norm-answers";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
+import { aiIn, DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { placed as entered } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { passage } from "@civicsmith/world/slice-content";
@@ -16,6 +16,7 @@ import {
   determinationsChangedAfter,
   determinationsMark,
   expungeFromDeterminations,
+  openComparisons,
   proposeComparison,
   statementOf,
   statementStands,
@@ -47,7 +48,7 @@ const laidAt = async (w: World, id: string, question: string) =>
 export const Cases = casesObject({
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
   "determinations of one act read alike, and each is told once of what was laid": async (state, env) => {
     const w = world(state, env);
     const { act, asked, paper, contracted, lays, edition, signed } = await bylaw(w, "£48,000");
@@ -232,6 +233,43 @@ export const Cases = casesObject({
     assert.deepEqual(await left(), ["undetermined", found.map((one) => [one.question, one.lays])]);
     await contracted();
     assert.deepEqual(await left(), ["undetermined", []]);
+  },
+
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  // canon:n6hchy — Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
+  "what the assistant found is told as its draft, and once a member lays it so the record says where it began": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { act, asked, paper, laying, signed } = await bylaw(w);
+    const { project, event, office, norm } = act;
+    const found = [
+      { question: "over_limit", lays: await laying(paper, 1, signed) },
+      { question: "with_public_body", lays: await laying(paper, 2, signed) },
+    ];
+    const proposal = { project, event, office, unanswered: [], norms: [{ norm, portion: null, rows: [], found }] };
+    const marks = async (who: Who) => {
+      const sent = await w.done(who, proposeComparison, { request: null, proposal } as never);
+      const [open] = (await w.done("ann", openComparisons, { request: null, after: null, limit: 1 })) ?? [];
+      assert.deepEqual(open?.proposal.norms[0]?.found, found, "as it was sent");
+      const id = await begins(w, { ...asked, comparison: sent.proposal });
+      return { id, all: (await seenBy(w, id)).comparison?.found.map(({ drafted }) => drafted) ?? [] };
+    };
+    assert.deepEqual((await marks("bo")).all, [null, null]);
+    const { id, all } = await marks(aiIn(TIPS));
+    const [drafted] = all;
+    assert.equal(new Set(all.map((one) => one?.draft)).size, 2);
+    assert.equal(drafted?.edited, false);
+    await w.done("ann", lay, { ...act, ...found[0], drafted } as never);
+    assert.deepEqual(
+      (await laidAt(w, id, "over_limit")).map((one) => one.drafted),
+      [drafted],
+    );
+    // What began as a thing found is told no more, however the member changed it.
+    const other = { ...found[1], lays: await laying(paper, 0, signed) };
+    await w.done("ann", lay, { ...act, ...other, drafted: { ...all[1], edited: true } } as never);
+    assert.deepEqual((await seenBy(w, id)).comparison?.found, []);
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

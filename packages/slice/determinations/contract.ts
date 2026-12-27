@@ -761,24 +761,44 @@ export type Standing =
   | { readonly is: "undetermined"; readonly because: readonly Unsettled[] }
   | { readonly is: "superseded"; readonly by: DeterminationId };
 
-/** A cure as it is read: `breach`, the determination of the breach; `by`, the one that a later act complied; and
- *  `withheld`, whether the norm is withheld, with its portion. It stands while it was not ended, the curing
- *  determination, or the newest that took its place, is live and reads `followed` for the norm, and the dates of the
- *  two acts don't say that it came before the breach. One is left out whole, and the determination says that something is
- *  withheld, where how the norm of either act reads, or once read, is withheld from the call (`NormRead.withheld`): it
- *  tells that the one wasn't followed and the other was. */
+/** A cure as it is read: `breach`, the determination of the breach; `by`, what cured it, by which alone the two kinds are
+ *  told apart: `followed`, the determination of a later act that followed the norm, or `undone`, the piece of the office's
+ *  own document that shows the act itself undone, with the day `on` which that document gives of itself, as it is written
+ *  there, `null` where that can't be told now. An act undone is never told as the norm followed. That the document says
+ *  so is the word of the member who linked it. A piece whose document is gone for good is named with an empty address.
+ *
+ *  Whether it `stands` is the rule of `slice/breach-effects` (what cures a breach). `because` says why one that nobody
+ *  ended stands no more: `breach_reads_otherwise`, the norm doesn't read `not_followed` of the breach; `act_reads_otherwise`,
+ *  it doesn't read `followed` of the later act; `document_gone`, the passage can't be read now; `not_the_office`, the
+ *  record doesn't tell any more that the document is the office's own; or `order_untold`, the dates don't leave it after
+ *  the breach any more, or the two acts were found to be one; and is `null` for any other. `withheld`, whether
+ *  the norm is withheld, with its portion, or a date without which the order of the two reads otherwise.
+ *
+ *  A cure is as none to a call that may not see what cured it: the determination of the later act, or the document. One is
+ *  left out whole too where something of how the norm of either act reads, or once read, is withheld from the call
+ *  (`NormRead.withheld`) and it isn't told either that the one wasn't followed and the other was, since a cure tells both;
+ *  that something is withheld is said by the determination of that act. */
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
+// canon:c3fsvd — Cure
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 export type CureShown = {
   readonly cure: DeterminationActId;
   readonly breach: DeterminationId;
   readonly norm: NormId | null;
   readonly portion: PortionPath | null;
-  readonly by: DeterminationId;
+  readonly by: { readonly followed: DeterminationId } | { readonly undone: PieceNamed; readonly on: string | null };
   readonly linkedBy: Actor;
   readonly at: Instant;
   readonly why: Written | null;
   readonly ended: Reasoned | null;
   readonly stands: boolean;
+  readonly because:
+    | "breach_reads_otherwise"
+    | "act_reads_otherwise"
+    | "document_gone"
+    | "not_the_office"
+    | "order_untold"
+    | null;
   readonly withheld: boolean;
 };
 /** A determination as it is listed: each norm as it reads now, never joined into one; how it stands; what stirred since the
@@ -795,12 +815,17 @@ export type DeterminationListed = {
   readonly at: Instant;
 };
 /** A passage that the comparison it drew on proposed for a question of a norm, that nobody has laid there yet and whose
- *  documents the call sees. */
+ *  documents the call sees. `drafted` is the mark `lay` takes with it, `null` where a member made the comparison. Whoever lays it with
+ *  another kind, day, count or mark sends it as `edited`; another passage is not what was found, and is laid with `null`.
+ *  One that was laid with its mark, however changed, is told no more. */
+// canon:n6hchy — Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export type FoundToLay = {
   readonly norm: NormId;
   readonly portion: PortionPath | null;
   readonly question: string;
   readonly lays: LaidAsked;
+  readonly drafted: DraftMark | null;
 };
 /** A determination as it is held: `cause` is `null` where none is established, and while no norm reads `not_followed` to the call,
  *  `withheld` telling where one may that is withheld from it; `causesSaid`, the acts that said a cause or took one back,
@@ -1171,7 +1196,7 @@ export const determinationsOnFindings: (
 export type StatementMark = Branded<string, "StatementMark">;
 /** Civicsmith's own statement of one norm of a determination, to be placed whole: what `slice/norm-answers` gives, of which
  *  determination, when, and its mark. Its text is `civicsmithSays` of `slice/case-facts`, and nobody else's. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 export type Statement = NormStatement & {
   readonly determination: DeterminationId;
   readonly at: Instant;
@@ -1210,7 +1235,7 @@ export type BreachStands =
 /** Takes the handle and a determination, and returns whether it states now that the office didn't follow a norm, or
  *  `null` for none such; `within` is the call in which it is asked (rule: asked once). Internal: it applies no sight, for a
  *  package whose own record rests on it. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 // canon:7bv7sp — An escalation is opened by a member, never the machine, and is refused without a live noncompliant determination
 export const breachStands: (
   determinations: Determinations,
@@ -1322,8 +1347,9 @@ export type EffectsOfBreach = {
     determination: DeterminationId,
     look: DeterminationActId,
   ) => void;
-  /** Tells of each cure by a determination's line that came to stand, or no longer to (`cure_moved`); asked too when an
-   *  outcome of the line came to be another. */
+  /** Tells of each cure of a breach of a determination's line, or by it, that came to stand, or no longer to
+   *  (`cure_moved`); asked too when an outcome of the line came to be another, and at each round, by which one that rests
+   *  on a document is told of. */
   readonly lineMoved: (tx: Transaction, determination: DeterminationId) => void;
   /** Compares up to `most` pieces of its harm with newer copies, for a round that began then: how many it compared,
    *  whether that was all, and what keeps the answers. */
@@ -1334,6 +1360,8 @@ export type EffectsOfBreach = {
   ) => Promise<{ readonly found: number; readonly isAll: boolean; readonly keep: (tx: Transaction) => void }>;
   /** Clears the record's flag on each part of its harm of which nobody is left to be told. */
   readonly clearSpent: (tx: Transaction, determination: DeterminationId) => void;
+  /** Takes out the address of each piece that its harm or a cure of it names and whose document is gone for good. */
+  readonly takeAddresses: (tx: Transaction, determination: DeterminationId) => void;
   /** What an act there wrote, or `null` for none that the call sees: `over`, the bundle a hold is asked of; the
    *  determination the feed names; and whether any of it is there still. */
   readonly wrote: (
@@ -1356,15 +1384,12 @@ export const registerBreachEffects: (
   effects: EffectsOfBreach,
 ) => Outcome<true, EffectsRegistered> = beneath.registerBreachEffects;
 
-/** One determination of a line. Of each norm: how it reads now for the project, whatever the determination stands
- *  (`normsHeld`); whether it reads or ever read that it was not followed; and `determined` (`NormShown`), which stands for
- *  `slice/breach-effects` until that reads the other two. */
+/** One determination of a line. Of each norm: how it reads now for the project, whatever the determination stands, and
+ *  whether it reads or ever read that it was not followed, before its history tells it (`normsHeld`). */
 export type DeterminationInLine = Pick<DeterminationListed, "determination" | "project"> & {
   readonly event: EventId;
   readonly office: EntityId;
-  readonly norms: readonly (Pick<NormShown, "norm" | "portion" | "reads" | "determined"> & {
-    readonly wasBroken: boolean;
-  })[];
+  readonly norms: readonly (Pick<NormShown, "norm" | "portion" | "reads"> & { readonly wasBroken: boolean })[];
 };
 /** Takes the handle and a determination, and returns its line, the oldest first (rule: a line), or none for no such.
  *  Internal: it applies no sight. */
@@ -1392,16 +1417,24 @@ export const determinationsMark: (
   within?: CallContext,
 ) => DeterminationMark = beneath.determinationsMark;
 /** Takes the handle, the call's context and an id from outside, and returns the determination, where the call may see it,
- *  with what `gate` answers of its project and the documents of its norms' text that are kept from the call; or `null`,
- *  as for none such. */
+ *  with what `gate` answers of its project; the documents of its norms' text that are kept from the call; and `mayTell`,
+ *  which says of a norm it names whether the call may be told that it reads so for the act, or once did: it is told that it
+ *  reads so now, or nothing of how it reads, or once read, is withheld from it. Or `null`, as for none such. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const determinationSight: (
   determinations: Determinations,
   ctx: CallContext,
   id: unknown,
-) => { readonly determination: DeterminationId; readonly gate: ProjectGate; readonly kept: readonly string[] } | null =
-  beneath.determinationSight;
+) => {
+  readonly determination: DeterminationId;
+  readonly gate: ProjectGate;
+  readonly kept: readonly string[];
+  readonly mayTell: (
+    norm: { readonly norm: string; readonly portion: string | null },
+    that: "followed" | "not_followed",
+  ) => boolean;
+} | null = beneath.determinationSight;
 /** Takes the handle, the call's context, a determination it sees, where a figure of a record that hangs on it is from, and
  *  what stood of it; and answers as `figureNow`, with `now`, what stands of it for the whole record. */
 export const figureOnDetermination: (

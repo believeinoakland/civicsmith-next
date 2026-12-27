@@ -71,7 +71,7 @@ export const Cases = casesObject({
     },
 
   // canon:m9b3rh — An overdue date notifies once, a nearing date changes display only, and nothing repeats unless asked
-  // canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+  // canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
   // canon:89dx9s — The machine's own writes are three mechanical marks that decide nothing
   "a date that passed is told once, and again only once it was moved and passed anew": async (state, env) => {
     const w = world(state, env);

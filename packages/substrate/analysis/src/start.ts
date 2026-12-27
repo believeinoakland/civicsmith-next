@@ -28,7 +28,6 @@ import { analysisExpunged } from "./expunged.ts";
 import { CALCULATION_TYPE, findDeclaration } from "./find.ts";
 import { calculationRow } from "./inputs.ts";
 import { accept, refuse } from "./outcome.ts";
-import { acceptProposalRun, openAnalysisProposalsRun, proposeRun, setAsideProposalRun } from "./proposals.ts";
 import { AnalysisState } from "./state.ts";
 import { suggestRun } from "./suggested.ts";
 import {
@@ -76,7 +75,7 @@ export function startAnalysis(
     const added = registerConsumer(state.scheduler, consumer);
     if (!added.ok) return refuse("registration_refused", { kernel: "scheduler", kernelCode: added.code });
   }
-  const provide = <A, T extends JsonValue, C extends string, N extends "look" | "authored" | "propose">(
+  const provide = <A, T extends JsonValue, C extends string, N extends "look" | "authored">(
     op: Op<A, T, C, N>,
     run: Run,
   ) =>
@@ -103,10 +102,6 @@ export function startAnalysis(
     provide(D.noteLint, noteLintRun),
     provide(D.recordMethodNote, methodNoteRun),
     provide(D.recordSecondCheck, secondCheckRun),
-    provide(D.proposeToAnalysis, proposeRun),
-    provide(D.openAnalysisProposals, openAnalysisProposalsRun),
-    provide(D.acceptAnalysisProposal, acceptProposalRun),
-    provide(D.setAsideAnalysisProposal, setAsideProposalRun),
   ];
   for (const provided of provisions) {
     if (provided.ok) continue;

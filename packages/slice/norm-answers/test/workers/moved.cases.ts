@@ -24,6 +24,7 @@ import {
   eventAlso,
   eventOn,
   expunge,
+  foundThere,
   laid,
   laying,
   leaving,
@@ -48,7 +49,13 @@ export const Cases = casesObject({
       await w.done("ann", leaveOut, leaving(of, "over_limit", { document: note }, "says_nothing"));
       const { document } = await bring(w, scan());
       const lays = await onScan(w, document);
-      assert.deepEqual(whyOf((await laid(w, of, "over_limit", lays)).norm, "over_limit"), ["text_unchecked"]);
+      const { norm: first, laid: scanned } = await laid(w, of, "over_limit", lays);
+      assert.deepEqual(whyOf(first, "over_limit"), ["text_unchecked"]);
+      // A refusal gives such words as a machine's.
+      const [, , told] = await foundThere(w, leaving(of, "over_limit", { laid: scanned }, "says_nothing"));
+      assert.deepEqual([told.words, told.read_by, told.page], ["The total price is £48,000.", "machine", 1]);
+      const [, , kind] = await foundThere(w, leaving(of, "over_limit", { laid: scanned }, "other_kind"));
+      assert.deepEqual([kind.reason, kind.read_by], ["holds_words_of_kind", "machine"]);
       for (const page of [0, 1]) await checked(w, await onPage(w, document, page));
       assert.deepEqual(whyOf(await read(w, of), "over_limit"), ["text_unchecked"], "the rest of it was not checked");
       await checked(w, await onPage(w, document, 2));
@@ -119,13 +126,16 @@ export const Cases = casesObject({
       const { of, contract: paper } = await begun(w, contract("£48,000"));
       await laid(w, of, "over_limit", await price(w, paper));
       await laid(w, of, "with_public_body", await laying(w, paper, "signed_contract", 2, [0]));
+      // One of another project, which attests the same act, is asked after by nobody: that would tell that there is one.
+      const { document: theirs } = await bring(w, "Signed on 3 March 2026, as we were told.", { limitedTo: [DUES] });
+      await eventAlso(w, of.event, theirs, "2026-03-03");
       const ann = await w.as("ann");
       const kept = async (sum: string) => {
         const { document } = await bring(w, `Signed anew.\n\nThe total price is ${sum}.`, { limitedTo: [TIPS] });
         await laid(w, of, "over_limit", await price(w, document));
         const asked = new Set<string>();
         const out = normStatement(answersOf(w), ann, of, (one) => asked.add(one).size > 0 && one !== document);
-        assert.equal(asked.has(document), true, "it is asked after");
+        assert.deepEqual([asked.has(document), asked.has(theirs)], [true, false], "it is asked after");
         if (!out.ok) return out.code;
         assert.equal(JSON.stringify(out.value.states).includes(document), false);
         return out.value.states.worked.states.is;

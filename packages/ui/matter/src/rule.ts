@@ -25,8 +25,12 @@ import {
   type View,
   type ViewPart,
 } from "@civicsmith/ui-shell";
+import { besideDone } from "./again.ts";
+import { daysSaid, type Of } from "./answer-shown.ts";
+import { askingForm, askingPress } from "./asking.ts";
 import { dateShown } from "./dates.ts";
 import { figureText } from "./figures.ts";
+import { missingPlace, questionPlace } from "./laying-seen.ts";
 import { hasMoved, type Known, type MatterView } from "./matter-seen.ts";
 import {
   asText,
@@ -42,7 +46,7 @@ import {
   wentFrom,
   wordsOf,
 } from "./parts.ts";
-import { daysSaid, questionShown } from "./question.ts";
+import { questionForm, questionShown, waysToLay } from "./question.ts";
 import { hadKey, isWithheld, type Rule, ruleKey, workedOut } from "./rule-seen.ts";
 import { outcomeOf, outcomeWord, ruleOf } from "./standing.ts";
 import {
@@ -232,38 +236,89 @@ function needed(one: Rule, needs: Missing["needs"]): View {
 }
 const isSame = (one: Missing["needs"], other: Missing["needs"]): boolean =>
   JSON.stringify(one) === JSON.stringify(other);
-/** Each thing that is missing: what, why, for which days, and what would tell; and the team's question for it. */
+/** What a member may do about one thing that is missing, and the form of it that is open there: bring something to its
+ *  question, look through the record, or ask for it. One that no document answers has none: nobody answers it. */
+function mended(
+  view: MatterView,
+  known: Known,
+  one: Rule,
+  needs: Missing["needs"],
+): { readonly ways: View | null; readonly form: View | null } {
+  const question =
+    typeof needs === "string" || !("question" in needs)
+      ? null
+      : (one.answers.find((each) => each.question === needs.question) ?? null);
+  if (question !== null && (question.form.takes === "judgment" || question.form.takes === "open"))
+    return { ways: null, form: null };
+  const place = missingPlace(one, needs);
+  const of: Of | null = question === null ? null : { view, known, rule: one, question, mayAct: true };
+  const asks = askingPress(view, known, one, needs);
+  const { open } = view.memory;
+  const ways = [...(of === null ? [] : waysToLay(of, place)), ...(asks === null ? [] : [asks])];
+  return {
+    ways: ways.length === 0 ? null : layout("acts", ...ways),
+    form:
+      of !== null && open?.does !== "ask"
+        ? questionForm(of, place)
+        : asks !== null && open?.does === "ask" && open.place === place
+          ? askingForm(view, open, needed(one, needs))
+          : null,
+  };
+}
+/** The form that a member opened at something that is missing no more, or of which that isn't told to them any more: it
+ *  stays until they send or close it. */
+function formLeft(view: MatterView, known: Known, one: Rule, missing: readonly Missing[]): View | null {
+  const { open } = view.memory;
+  if (open === null) return null;
+  const needs: Missing["needs"] = open.does === "ask" ? open.needs : { question: open.question };
+  const isOfOne = open.place === missingPlace(one, needs) && !missing.some((each) => isSame(each.needs, needs));
+  return isOfOne ? mended(view, known, one, needs).form : null;
+}
+/** The form that is open for a rule, wherever on it the member opened it. */
+const formOpen = (view: MatterView, known: Known, one: Rule): View | null =>
+  formLeft(view, known, one, []) ??
+  one.answers
+    .map((question) => questionForm({ view, known, rule: one, question, mayAct: true }, questionPlace(one, question)))
+    .find((form) => form !== null) ??
+  null;
+/** Each thing that is missing: what, why, for which days, and what would tell; the team's question for it; and what a
+ *  member may do about it. */
 // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
-function missingShown({ things }: Known, one: Rule): View | null {
+function missingShown(view: MatterView, known: Known, one: Rule, mayAct: boolean): View | null {
+  const { things } = known;
   const states = workedOut(one)?.worked.states;
-  if (states?.is !== "undetermined" || states.missing.length === 0) return null;
+  const all = states?.is === "undetermined" ? states.missing : [];
+  const left = mayAct ? formLeft(view, known, one, all) : null;
+  if (all.length === 0) return left;
   return together(
     strong(said("screen.matter.missing")),
-    layout(
-      "sheet",
-      ...states.missing.map(({ needs, why, days, calls }, nth) => {
-        const asked = one.asked.filter((each) => isSame(each.needs, needs));
-        return row({
-          key: `missing-${nth}`,
-          words: strong(needed(one, needs)),
-          beneath: why.length === 0 ? null : line(...why.map((code) => said(codeWord("rule-questions", code)))),
-          says: layout(
-            "stack",
-            days.length === 0 ? null : paragraph(said("screen.matter.missing-days"), space, daysSaid(days)),
-            calls.length === 0
-              ? null
-              : paragraph(said("screen.matter.would-tell"), space, joined(calls.map(called), "; ")),
-            asked.length === 0
-              ? null
-              : paragraph(
-                  said("screen.matter.asked-for-it"),
-                  space,
-                  joined(asked.map(({ question }) => questionNamed(things, String(question)))),
-                ),
-          ),
-        });
-      }),
-    ),
+    // Each in a sheet of its own, so that the form of one stands beneath it.
+    ...all.flatMap(({ needs, why, days, calls }, nth) => {
+      const asked = one.asked.filter((each) => isSame(each.needs, needs));
+      const { ways, form } = mayAct ? mended(view, known, one, needs) : { ways: null, form: null };
+      const wanted = row({
+        key: `missing-${nth}`,
+        words: strong(needed(one, needs)),
+        beneath: why.length === 0 ? null : line(...why.map((code) => said(codeWord("rule-questions", code)))),
+        says: layout(
+          "stack",
+          days.length === 0 ? null : paragraph(said("screen.matter.missing-days"), space, daysSaid(days)),
+          calls.length === 0
+            ? null
+            : paragraph(said("screen.matter.would-tell"), space, joined(calls.map(called), "; ")),
+          asked.length === 0
+            ? null
+            : paragraph(
+                said("screen.matter.asked-for-it"),
+                space,
+                joined(asked.map(({ question }) => questionNamed(things, String(question)))),
+              ),
+          ways,
+        ),
+      });
+      return [layout("sheet", wanted), form];
+    }),
+    left,
   );
 }
 
@@ -369,21 +424,29 @@ function hadShown(view: MatterView, things: Things, one: Rule): View | null {
 
 // ---- the rule ----
 
-/** One rule, whatever it reads. `beside` is the way to set its words beside what was done, for a rule without a list. */
+/** One rule, whatever it reads; `mayAct`, whether the reader may bring something to its questions, leave something out, ask
+ *  for what is missing, or set its words beside what was done. */
 // canon:cyhzyr — Matter
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
 // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
-export function ruleShown(view: MatterView, known: Known, one: Rule, beside: ViewPart): View {
+export function ruleShown(view: MatterView, known: Known, one: Rule, mayAct: boolean): View {
   const { judged, things } = known;
   const { shows, inForce, binds, answers, withheld, removedSince } = one;
   const none = "none" in shows ? shows.none : null;
+  // While a finding fell what the documents show folds: a form that is open stands beneath that layer, and not in it.
+  const isLayered = judged.standing.is === "undetermined" && none !== "withheld";
+  const within = isLayered ? { ...view, memory: { ...view.memory, open: null } } : view;
   const evidence = layout(
     "stack",
-    none === null ? stated(one) : none === "withheld" ? null : noneStated(known, one, none, beside),
+    none === null
+      ? stated(one)
+      : none === "withheld"
+        ? null
+        : noneStated(known, one, none, mayAct ? layout("acts", besideDone(view, known)) : null),
     withheld && none !== "withheld" ? small(said("screen.matter.more-withheld")) : null,
-    missingShown(known, one),
+    missingShown(within, known, one, mayAct),
     answers.length === 0 ? null : strong(said("screen.matter.questions")),
-    ...answers.map((question) => questionShown({ view, known, rule: one, question })),
+    ...answers.map((question) => questionShown({ view: within, known, rule: one, question, mayAct })),
     workedOutBy(one),
   );
   const words = itsWords(things, {
@@ -396,9 +459,12 @@ export function ruleShown(view: MatterView, known: Known, one: Rule, beside: Vie
       "stack",
       one.list === null ? null : small(called(one.list.title)),
       facts([["screen.matter.outcome-is", outcomeOf(judged, one)]]),
-      hasMoved(view, one) ? small(changed("screen.matter.changed-while-open")) : null,
-      judged.standing.is === "undetermined" && none !== "withheld"
-        ? fold(`meanwhile ${ruleKey(one)}`, "screen.matter.meanwhile", evidence)
+      hasMoved(view, judged, one) ? small(changed("screen.matter.changed-while-open")) : null,
+      isLayered
+        ? together(
+            fold(`meanwhile ${ruleKey(one)}`, "screen.matter.meanwhile", evidence),
+            mayAct ? formOpen(view, known, one) : null,
+          )
         : evidence,
       one.list === null
         ? together(strong(said("screen.matter.its-words")), words)

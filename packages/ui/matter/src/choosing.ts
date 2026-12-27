@@ -4,7 +4,7 @@
 import {
   called,
   layout,
-  link,
+  linkBeside,
   type Phrase,
   press,
   type Reading,
@@ -94,13 +94,14 @@ export function lookingFor<T>(given: {
   );
 }
 
-/** What was chosen, with the press that takes it away again. */
-export const chosenRow = (slot: string, shown: View, drop: () => void): View =>
+/** What was chosen, with the press that takes it away again, and what is said of it. */
+export const chosenRow = (slot: string, shown: View, drop: () => void, says: View | null = null): View =>
   layout(
     "sheet",
     row({
       key: `chosen-${slot}`,
       words: shown,
+      beneath: says,
       end: press({
         key: `drop-${slot}`,
         label: "screen.find.choose-another",
@@ -111,63 +112,57 @@ export const chosenRow = (slot: string, shown: View, drop: () => void): View =>
     }),
   );
 
-/** Choosing a passage: a document, by its name, and then one of the passages marked in it. `near` are documents it is
- *  likely in, each opened by a press. Where the passage isn't marked yet, the document's own page marks it. */
-// canon:hf5a4g — Every reference points at content, in one target vocabulary
-export function choosingPiece<T extends Seeking>(
+const sought = <T extends Seeking>(to: Looking): Partial<T> => ({ looking: to }) as Partial<T>;
+
+/** Looking for a document by words, for one choice, with the press that takes it. */
+export const lookingForDocument = <T extends Seeking>(
   view: MatterView,
   { looking }: T,
   remake: (change: Partial<T>) => void,
   given: {
     readonly slot: string;
     readonly label: Phrase;
-    readonly near?: readonly { readonly document: string; readonly words: Phrase }[];
+    readonly take: (document: string, name: View | null) => void;
+  },
+): View =>
+  lookingFor({
+    slot: given.slot,
+    label: given.label,
+    looking,
+    look: (next) => remake(sought(next)),
+    found: view.readings.documents,
+    all: ({ documents, lanes }) => ({
+      offered: documents.map((held) => {
+        const name = held.name?.trim() || held.address || held.uncaptured || "";
+        return {
+          key: asText(held.document),
+          shown: strong(name === "" ? said("screen.intake.no-name") : called(name)),
+          take: () => given.take(asText(held.document), name === "" ? null : called(name)),
+        };
+      }),
+      isWhole: lanes.every((lane) =>
+        lane.searched ? lane.looked === "whole" && lane.next === null : lane.not.why !== "unreadable",
+      ),
+    }),
+  });
+
+/** The passages marked in the document that was opened, each with the press that takes it. Where the passage isn't marked
+ *  yet, the document's own page marks it: beside this one, so that what is chosen here stays, and what is marked there comes
+ *  into the list by itself. */
+// canon:hf5a4g — Every reference points at content, in one target vocabulary
+export function markedPassages<T extends Seeking>(
+  view: MatterView,
+  { looking }: T,
+  remake: (change: Partial<T>) => void,
+  given: {
+    readonly slot: string;
+    readonly label: Phrase;
+    readonly document: string;
     readonly take: (piece: Picked) => Partial<T>;
   },
 ): View {
-  const { slot, label, near = [] } = given;
-  const sought = (to: Looking): Partial<T> => ({ looking: to }) as Partial<T>;
-  const open = (document: string, name: View | null): void => remake(sought({ slot, words: "", document, name }));
-  const document = looking?.slot === slot ? looking.document : null;
-  if (document === null)
-    return layout(
-      "stack",
-      near.length === 0
-        ? null
-        : layout(
-            "acts",
-            ...near.map(({ document: one, words }) =>
-              press({
-                key: `${slot}-${one}`,
-                label: words,
-                means: "screen.matter.near-means",
-                does: () => open(one, null),
-              }),
-            ),
-          ),
-      lookingFor({
-        slot,
-        label,
-        looking,
-        look: (next) => remake(sought(next)),
-        found: view.readings.documents,
-        all: ({ documents, lanes }) => ({
-          offered: documents.map((held) => {
-            const name = held.name?.trim() || held.address || held.uncaptured || "";
-            return {
-              key: asText(held.document),
-              shown: strong(name === "" ? said("screen.intake.no-name") : called(name)),
-              take: () => open(asText(held.document), name === "" ? null : called(name)),
-            };
-          }),
-          isWhole: lanes.every((lane) =>
-            lane.searched ? lane.looked === "whole" && lane.next === null : lane.not.why !== "unreadable",
-          ),
-        }),
-      }),
-    );
-  return layout(
-    "stack",
+  const { slot, label, document } = given;
+  return together(
     strong(said(label)),
     state(asked(view.readings.pieces), ({ given: { items, next }, each }) => {
       const beside = choicesOf(
@@ -191,7 +186,7 @@ export function choosingPiece<T extends Seeking>(
                 return {
                   key: chosen.address,
                   shown,
-                  take: () => remake({ ...sought(null), ...given.take(chosen) }),
+                  take: () => remake({ ...sought<T>(null), ...given.take(chosen) }),
                 };
               }),
             ),
@@ -200,8 +195,53 @@ export function choosingPiece<T extends Seeking>(
     }),
     layout(
       "links",
-      link(screenAddress(AT.document, { subject: document }), withIcon("capture", said("screen.matter.mark-another"))),
+      linkBeside(
+        screenAddress(AT.document, { subject: document }),
+        withIcon("capture", said("screen.matter.mark-another")),
+      ),
     ),
+    small(said("screen.matter.mark-another-says")),
+  );
+}
+
+/** Choosing a passage: a document, by its name, and then one of the passages marked in it. `near` are documents it is
+ *  likely in, each opened by a press. */
+export function choosingPiece<T extends Seeking>(
+  view: MatterView,
+  seeking: T,
+  remake: (change: Partial<T>) => void,
+  given: {
+    readonly slot: string;
+    readonly label: Phrase;
+    readonly near?: readonly { readonly document: string; readonly words: Phrase; readonly name?: View }[];
+    readonly take: (piece: Picked) => Partial<T>;
+  },
+): View {
+  const { looking } = seeking;
+  const { slot, label, near = [] } = given;
+  const open = (document: string, name: View | null): void => remake(sought({ slot, words: "", document, name }));
+  const document = looking?.slot === slot ? looking.document : null;
+  if (document === null)
+    return layout(
+      "stack",
+      near.length === 0
+        ? null
+        : layout(
+            "acts",
+            ...near.map(({ document: one, words, name = null }) =>
+              press({
+                key: `${slot}-${one}`,
+                label: words,
+                means: "screen.matter.near-means",
+                does: () => open(one, name),
+              }),
+            ),
+          ),
+      lookingForDocument(view, seeking, remake, { slot, label, take: open }),
+    );
+  return layout(
+    "stack",
+    markedPassages(view, seeking, remake, { slot, label, document, take: given.take }),
     layout(
       "acts",
       press({

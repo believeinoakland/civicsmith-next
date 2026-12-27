@@ -104,3 +104,13 @@ export const determinationsOtherStates = vocabulary<Codes<At<Determinations.Figu
   withheld: "Another state of this figure is withheld from you.",
   none_said: "Nobody has said that another figure is a state of this one.",
 });
+
+/** Why what cured a breach shows it no more. */
+export const determinationsCureBecause = vocabulary<Codes<At<Determinations.CureShown, "because">>>()({
+  breach_reads_otherwise:
+    "The evidence doesn't show now that this act broke the rule, so there is nothing to put right.",
+  act_reads_otherwise: "The evidence doesn't show now that the later act followed the rule.",
+  document_gone: "The passage that shows the act undone can't be read now.",
+  not_the_office: "Nothing recorded shows any more that the document is the office's own.",
+  order_untold: "The dates don't show any more that this came after the act.",
+});

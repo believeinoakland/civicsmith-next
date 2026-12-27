@@ -17,7 +17,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { seededOffice } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { type ActHeld, actHeld } from "./act.ts";
-import { countsHere } from "./counts.ts";
+import { countsHere, isElsewhere } from "./counts.ts";
 import { searchedIn } from "./found.ts";
 import { isListUntold, lookLaid, passageLaid, pieceRead, shownIn } from "./laid.ts";
 import { type ListHeld, listOf, ruleDocuments, standsThen } from "./list.ts";
@@ -200,12 +200,19 @@ const working = (asked: Asked<Id<string>>): Worked | null => {
 
 /** What a thing proposed would add, for a trial that writes nothing. */
 export type Trial = (rows: Rows) => Rows;
-/** What the evidence shows now, by what counts in the project. */
+/** What the evidence shows now, by what counts in the project. It turns on nobody's sight, so it is found again whoever
+ *  asks (`Found`); by what may go, or with what is only tried, it is another. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 export function workingOf(state: State, within: CallContext | null, pair: Pair, trial?: Trial): Working {
   const call = within ?? state.within;
-  const isApart = call === null || call === state.given.whole();
-  return workedNow(isApart ? state.apart() : state, within, pair, trial ?? ((rows) => rows));
+  const alone = state.apart();
+  const own = call === null || call === state.given.whole() ? alone : state;
+  if (trial !== undefined || state.mayGo !== null) return workedNow(own, within, pair, trial ?? ((rows) => rows));
+  // It holds more than plain data, so `onceIn` can't take it.
+  const key = `held working ${canonicalJson(pair as unknown as JsonValue)}`;
+  const held = (alone.found?.get(key) as Working | undefined) ?? workedNow(own, within, pair, (rows) => rows);
+  alone.found?.set(key, held);
+  return held;
 }
 function workedNow(state: State, within: CallContext | null, pair: Pair, trial: Trial): Working {
   const rows = trial(rowsOf(state, pair));
@@ -236,7 +243,8 @@ function workedNow(state: State, within: CallContext | null, pair: Pair, trial: 
   ): Part => {
     const digest = state.sealed(key, canonicalJson(asks), canonicalJson(way));
     const counted = all.filter(counts).sort();
-    const given = { key, digest, all, tells, says, noted, rows, counts, list };
+    const elsewhere = (document: string) => isElsewhere(state, pair.project, document);
+    const given = { key, digest, all, tells, says, noted, rows, counts, isElsewhere: elsewhere, list };
     // What a removal holds is judged by all that counts, and never of what may merely not leave the team.
     const lost = state.mayGo === null ? lostOf(given) : [];
     return {

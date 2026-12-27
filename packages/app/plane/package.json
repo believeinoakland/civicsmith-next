@@ -126,6 +126,7 @@
     "@civicsmith/slice-web-search": "workspace:*",
     "@civicsmith/slice-wizard-scripts": "workspace:*",
     "@civicsmith/substrate-analysis": "workspace:*",
+    "@civicsmith/substrate-analysis-proposals": "workspace:*",
     "@civicsmith/substrate-calendar": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",
     "@civicsmith/substrate-datasets": "workspace:*",

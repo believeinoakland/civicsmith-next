@@ -1,11 +1,11 @@
 // One question that a rule turns on: what it asks, in the law's words; how the documents read; everything laid before it
-// and what is still to be looked at; the other sums of money; and what was left out.
+// and what is still to be looked at; the other sums of money; and what was left out. Beside each stands what a member may do
+// with it.
 
 import { codeWord } from "@civicsmith/edge-words";
 import {
   called,
   day,
-  type FactShown,
   fold,
   layout,
   list,
@@ -14,7 +14,6 @@ import {
   paragraph,
   row,
   said,
-  sideBySide,
   strong,
   subsection,
   thing,
@@ -23,9 +22,13 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { daysSaid, foundFor, naming, type Of, type Read, readingOf, waysShown, whyCodes } from "./answer-shown.ts";
 import { dateShown } from "./dates.ts";
-import { figureText } from "./figures.ts";
-import type { Known, MatterView } from "./matter-seen.ts";
+import { layFound, layingForm, layingPresses, layThis, mendingPress } from "./laying.ts";
+import { mayLay, questionPlace } from "./laying-seen.ts";
+import { leavingDocument, leavingLaid, leavingOutForm } from "./leaving-out.ts";
+import { beginningFrom, carryingOn, lookingForm, lookingPress } from "./looking.ts";
+import { documentsFound } from "./matter-seen.ts";
 import { byWhom, firstOf, joined, line, sentences, small, space, theRest, wordsOf } from "./parts.ts";
 import {
   isGone,
@@ -37,32 +40,15 @@ import {
   papersKey,
   passageLaid,
   type Question,
-  type Rule,
   readsOf,
   ruleKey,
   workedOut,
 } from "./rule-seen.ts";
+import { sumsForm, sumsShown } from "./sums.ts";
 import { documentNamed, type Piece, pieceShown, plain } from "./things.ts";
-
-type Read = NonNullable<Question["reads"]>;
-type Shown = Read["shown"][number];
-/** What one question is drawn from. */
-type Of = { readonly view: MatterView; readonly known: Known; readonly rule: Rule; readonly question: Question };
-
-export const daysSaid = (days: readonly string[]): View => joined(days.map(dateShown), "; ");
-/** A few words, then what they are said of. */
-const naming = (words: Phrase, ...of: readonly (View | null)[]): View => together(said(words), space, ...of);
 
 // ---- how it reads ----
 
-/** How it reads: yes, no, not known, or the day it gives; nothing where that is withheld. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-function readingOf(read: Read | null): View | null {
-  if (read === null) return null;
-  const given = read.shown.flatMap(({ value, day: on }) => (value !== null && "day" in value ? [value.day] : [on]));
-  const days = [...new Set(given.filter((one) => one !== null))];
-  return read.reads === "day_only" && days.length > 0 ? daysSaid(days) : said(`screen.matter.reads-${read.reads}`);
-}
 /** Why it isn't known, in full; one that no document can answer says that nobody answers it, and how it can be read. */
 function whyNotKnown({ rule, question: { form, question } }: Of, read: Read): readonly View[] {
   if (form.takes === "judgment") {
@@ -76,55 +62,8 @@ function whyNotKnown({ rule, question: { form, question } }: Of, read: Read): re
   }
   if (form.takes === "open")
     return [said("screen.matter.left-open-by-list"), ...(form.ways.length === 0 ? [] : [list(form.ways.map(called))])];
-  return [
-    ...(read.why.includes("shown_both_ways") ? [said("screen.matter.both-ways")] : []),
-    ...(read.why.includes("evidence_removed") ? [said("screen.matter.held-by-removal")] : []),
-    ...read.why
-      .filter((code) => code !== "shown_both_ways" && code !== "evidence_removed")
-      .map((code) => said(codeWord("rule-questions", code))),
-  ];
+  return whyCodes(read);
 }
-
-function valueRead(value: Shown["value"]): View {
-  if (value === null) return said("screen.matter.record-silent");
-  if ("figure" in value) return called(figureText(value.figure));
-  if ("day" in value) return dateShown(value.day);
-  return "words" in value ? written(value.words) : said({ key: "screen.matter.votes-read", values: value.votes });
-}
-/** One way that the documents show it: which answer; what was read; and under it the day, and what that is held against. */
-function wayShown({ reads, value, day: on, against, by }: Shown): FactShown {
-  const isDay = value !== null && "day" in value;
-  const under = [
-    on === null || isDay ? null : naming("screen.matter.on-day", dateShown(on)),
-    against === null
-      ? null
-      : naming(
-          "screen.matter.held-against",
-          "limit" in against ? called(figureText(against.limit)) : dateShown(against.day),
-        ),
-    "looked" in by
-      ? together(
-          said("screen.matter.looked-from"),
-          space,
-          day(by.from),
-          called(" – "),
-          day(by.to),
-          called(" · "),
-          said({ key: "screen.matter.looked-held", values: { days: by.held } }),
-        )
-      : null,
-  ].filter((one) => one !== null);
-  return {
-    name: `screen.matter.reads-${reads}`,
-    value: naming("screen.matter.read-there", valueRead(value)),
-    ...(under.length > 0 && { says: line(...under) }),
-  };
-}
-
-/** The ways beside each other, each as wide as the next, four in one box at most: none is the first. */
-// canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
-const waysShown = (ways: readonly Shown[]): readonly View[] =>
-  ways.flatMap((_, at) => (at % 4 === 0 ? [sideBySide(ways.slice(at, at + 4).map(wayShown))] : []));
 
 // ---- what was laid ----
 
@@ -157,7 +96,7 @@ function lookShown(of: Of, laid: Laid, look: NonNullable<ReturnType<typeof lookL
       "screen.matter.looked-for",
       look.terms.map(({ piece }) => piece),
     ),
-    look.listed.length === 0
+    look.listed.length === 0 || form.record?.listed === null
       ? null
       : paragraph(
           naming(
@@ -169,7 +108,10 @@ function lookShown(of: Of, laid: Laid, look: NonNullable<ReturnType<typeof lookL
       ? null
       : list(
           firstOf(look.held, papers, view.memory.whole).map(({ day: on, of: paper }) =>
-            together(day(on), called(" – "), documentNamed(things, String(paper.document))),
+            // Of a record that is one file the day says only when it was looked through.
+            form.record?.listed === null
+              ? documentNamed(things, String(paper.document))
+              : together(day(on), called(" – "), documentNamed(things, String(paper.document))),
           ),
         ),
     theRest(look.held, papers, view),
@@ -188,9 +130,15 @@ function passageShown(of: Of, { shows, day: on, votes, of: paper }: NonNullable<
     under(of, "screen.matter.gives-date", paper.dated === null ? [] : [paper.dated]),
   );
 }
-/** One thing laid: what it is and by whom it was laid; whether it counts; and its own words. */
+/** Presses beside each other, or nothing where none is offered. */
+function actsOf(...all: readonly (View | null)[]): View | null {
+  const offered = all.filter((one) => one !== null);
+  return offered.length === 0 ? null : layout("acts", ...offered);
+}
+/** One thing laid: what it is and by whom it was laid; whether it counts; its own words; and, unless it was left out, the
+ *  ways to set it right or to leave it out. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-export function laidShown(of: Of, laid: Laid): View {
+function laidShown(of: Of, laid: Laid, isLeftOut = false): View {
   const {
     known: { things },
     question,
@@ -228,6 +176,7 @@ export function laidShown(of: Of, laid: Laid): View {
           : isGone(laid)
             ? null
             : layout("stack", ...pieces.map((piece) => pieceShown(things, plain(piece)))),
+      isLeftOut ? null : actsOf(mendingPress(of, laid), carryingOn(of, laid), leavingLaid(of, laid)),
     ),
   });
 }
@@ -253,7 +202,13 @@ function countedAs({ rule, question }: Of, { laid }: Laid): readonly View[] {
 
 /** The documents tied to the act that nobody has looked at for this question. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-function unreadShown({ view, known: { things }, rule, question }: Of): View | null {
+function unreadShown(of: Of): View | null {
+  const {
+    view,
+    known: { things },
+    rule,
+    question,
+  } = of;
   const { unread } = question;
   const key = listKey(rule, question, "unread");
   return unread.length === 0
@@ -263,40 +218,58 @@ function unreadShown({ view, known: { things }, rule, question }: Of): View | nu
         layout(
           "sheet",
           ...firstOf(unread, key, view.memory.whole).map((document) =>
-            row({ key: `unread-${document}`, words: documentNamed(things, String(document)) }),
+            row({
+              key: `unread-${document}`,
+              words: documentNamed(things, String(document)),
+              beneath: foundFor(of).says(String(document)),
+              says: actsOf(layThis(of, String(document)), leavingDocument(of, String(document))),
+            }),
           ),
         ),
         theRest(unread, key, view),
       );
 }
-/** Every other sum of money in a document whose amount counts, as it stands there, and what a member said that it is. */
-// canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
-function sumsShown({ view, known: { things }, rule, question }: Of): View | null {
-  const { sums } = question;
-  const key = listKey(rule, question, "sums");
-  return sums.length === 0
+/** What the comparison found for the question that nobody has brought to it, each with the way to bring it. */
+// canon:n6hchy — Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+function foundShown(of: Of): View | null {
+  const {
+    view,
+    known: { things },
+    rule,
+    question,
+  } = of;
+  const { all } = foundFor(of);
+  const key = listKey(rule, question, "found");
+  return all.length === 0
     ? null
     : together(
-        strong(said("screen.matter.other-sums")),
+        strong(said("screen.matter.comparison-found")),
         layout(
           "sheet",
-          ...firstOf(sums, key, view.memory.whole).map(({ document, sum, read, said: is, by, at }, nth) =>
-            row({
-              key: `sum-${document}-${sum ?? `unread-${nth}`}`,
-              words: line(written(read), documentNamed(things, String(document))),
-              beneath:
-                sum === null
-                  ? said("screen.matter.sum-unread")
-                  : is === null
-                    ? said("screen.matter.sum-unsaid")
-                    : line(
-                        naming("screen.matter.sum-said", wordsOf(is)),
-                        by === null || at === null ? null : byWhom(String(by), at),
-                      ),
-            }),
-          ),
+          ...firstOf(all, key, view.memory.whole).map((found, nth) => {
+            const { lays, drafted } = found;
+            return row({
+              key: `found-${nth}`,
+              words:
+                lays.lays === "look"
+                  ? said(codeWord("norm-answers", lays.lays))
+                  : pieceShown(things, plain(lays.shows)),
+              beneath: line(
+                drafted === null ? null : origin({ by: "machine" }),
+                said("screen.matter.found-not-counted"),
+              ),
+              says: layout(
+                "stack",
+                lays.lays === "look"
+                  ? list([...new Set(documentsFound(lays))].map((document) => documentNamed(things, document)))
+                  : null,
+                actsOf(layFound(of, found)),
+              ),
+            });
+          }),
         ),
-        theRest(sums, key, view),
+        theRest(all, key, view),
       );
 }
 /** What was left out: which, why, in whose words, what shows it, and whether Civicsmith found the same. */
@@ -317,7 +290,7 @@ function leftOutShown(of: Of): View | null {
           "sheet",
           ...firstOf(leftOut, key, view.memory.whole).flatMap(
             ({ what, why, checked, says, shownBy, by, at }, nth): readonly View[] => [
-              ...("laid" in what ? [laidShown(of, what.laid)] : []),
+              ...("laid" in what ? [laidShown(of, what.laid, true)] : []),
               row({
                 key: `left-${nth}`,
                 words:
@@ -332,6 +305,7 @@ function leftOutShown(of: Of): View | null {
                   "stack",
                   paragraph(wordsOf(says)),
                   ...shownBy.map((piece) => pieceShown(things, plain(piece))),
+                  "laid" in what ? actsOf(beginningFrom(of, what.laid)) : null,
                 ),
               }),
             ],
@@ -340,6 +314,29 @@ function leftOutShown(of: Of): View | null {
         theRest(leftOut, key, view),
       );
 }
+
+// ---- what a member may do ----
+
+/** The form that is open for a question, where it stands: whichever of them it is. */
+export function questionForm(of: Of, place: string): View | null {
+  const { open } = of.view.memory;
+  if (open === null || open.place !== place || mayLay(of) === null) return null;
+  switch (open.does) {
+    case "lay":
+      return layingForm(of, open);
+    case "look":
+      return lookingForm(of, open);
+    case "leave":
+      return leavingOutForm(of, open);
+    case "sums":
+      return sumsForm(of, open);
+    case "ask":
+      return null;
+  }
+}
+/** The ways to bring something to a question. */
+export const waysToLay = (of: Of, place: string): readonly View[] =>
+  [...layingPresses(of, place), lookingPress(of, place)].filter((one) => one !== null);
 
 // ---- the question ----
 
@@ -378,10 +375,13 @@ export function questionShown(of: Of): View {
   const laid = laidIn(rule, question);
   const key = listKey(rule, question, "laid");
   const { asks } = question;
+  const place = questionPlace(rule, question);
   const asked = askedFor(question);
   const isAnswerable = question.form.takes !== "judgment" && question.form.takes !== "open";
   // What folds says yes or no in its title already.
   const reading = read?.reads === "yes" || read?.reads === "no" ? null : readingOf(read);
+  // It stands beneath the question and not in it, so that no change of how it reads folds away what is being written.
+  const form = questionForm(of, place);
   const body = layout(
     "stack",
     reading === null && asked === null ? null : paragraph(line(reading === null ? null : strong(reading), asked)),
@@ -401,16 +401,19 @@ export function questionShown(of: Of): View {
           theRest(laid, key, view),
         ),
     unreadShown(of),
+    foundShown(of),
+    actsOf(...waysToLay(of, place)),
     sumsShown(of),
     leftOutShown(of),
     question.removed === null || isWithheld(rule)
       ? null
       : small(naming("screen.matter.laid-removed", dateShown(question.removed))),
   );
-  if (read?.reads === "not_known") return subsection({ key: "screen.matter.question", values: { asks } }, body);
+  if (read?.reads === "not_known")
+    return together(subsection({ key: "screen.matter.question", values: { asks } }, body), form);
   const title: Phrase =
     read === null
       ? { key: "screen.matter.question", values: { asks } }
       : { key: "screen.matter.question-reads", values: { asks, reads: { key: `screen.matter.reads-${read.reads}` } } };
-  return fold(`question ${ruleKey(rule)} ${question.question}`, title, body);
+  return together(fold(`question ${ruleKey(rule)} ${question.question}`, title, body), form);
 }

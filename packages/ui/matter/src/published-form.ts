@@ -14,7 +14,7 @@ import { itsWords, pieceShown, plain } from "./things.ts";
  *  it is only compared with and that the act wasn't as it asks. While what the evidence shows is undetermined for want of
  *  a finding, nothing of it goes into a case. */
 // canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
-export function againstBy({ standing }: Pick<Judged, "standing">, one: Rule): "had" | "compared" | null {
+function againstBy({ standing }: Pick<Judged, "standing">, one: Rule): "had" | "compared" | null {
   if (standing.is === "undetermined" || one.says === null) return null;
   if (one.reads === "not_followed") return "had";
   return one.binds?.answer === "benchmark" && workedOut(one)?.worked.states.compares === "not_as_it_asks"

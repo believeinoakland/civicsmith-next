@@ -92,6 +92,7 @@ import type * as Watches from "@civicsmith/slice-watches";
 import type * as WebSearch from "@civicsmith/slice-web-search";
 import type * as WizardScripts from "@civicsmith/slice-wizard-scripts";
 import type * as Analysis from "@civicsmith/substrate-analysis";
+import type * as AnalysisProposals from "@civicsmith/substrate-analysis-proposals";
 import type * as Calendar from "@civicsmith/substrate-calendar";
 import type * as Contracts from "@civicsmith/substrate-contracts";
 import type * as Datasets from "@civicsmith/substrate-datasets";
@@ -209,6 +210,7 @@ type OfOps =
   | RefusedBy<typeof WebSearch>
   | RefusedBy<typeof WizardScripts>
   | RefusedBy<typeof Analysis>
+  | RefusedBy<typeof AnalysisProposals>
   | RefusedBy<typeof Calendar>
   | RefusedBy<typeof Contracts>
   | RefusedBy<typeof Datasets>
@@ -1108,8 +1110,8 @@ export const REFUSALS = {
     "Open the entry named here.",
   ],
   breach_needs_office: [
-    "An action that says a rule was broken goes to an office.",
-    "Choose the office, or say that this action claims no such thing.",
+    "This action stays with an office: it says that a rule was broken, or something of it is withheld from you.",
+    "Choose an office, or take off what says so. Where something is withheld from you, somebody who sees all of it can choose somebody else.",
   ],
   law_cited: [
     "A date of this action rests on that law, or it can't be told yet whether one does, so the law stays on the list.",
@@ -1131,6 +1133,14 @@ export const REFUSALS = {
   promise_unknown: [
     "There is no such promise on an action you can see, or it was ended.",
     "Open the action to see what was promised.",
+  ],
+  statement_unknown: [
+    "The determination names no such rule that you can see.",
+    "Open the determination and choose one of its rules.",
+  ],
+  no_statement: [
+    "There is no statement of Civicsmith's to put here now.",
+    "Send the facts and what you ask for without it, or see on the determination's page what is missing.",
   ],
   breach_ungrounded: [
     "This action would say that a rule was broken, and rests on no finding that says so and no stated ground.",
@@ -1696,12 +1706,12 @@ export const REFUSALS = {
   ],
   norms_malformed: ["No rule is named, or the same one twice.", "Name each rule once."],
   not_a_breach: [
-    "This determination doesn't find that rule broken, so nothing followed from a breach of it.",
-    "Choose a rule that it finds broken.",
+    "The evidence doesn't show here that this act broke that rule, so nothing is recorded as done by it.",
+    "Choose a rule that wasn't followed. If harm was recorded before, and the evidence now shows that the rule was followed or asked nothing here, say of that part that it measured zero.",
   ],
   not_a_cure: [
-    "That determination doesn't show that this breach was cured.",
-    "Choose one of a later act of the same office that kept the same rule. If the dates don't say which act came first, say so between the two events.",
+    "What you chose doesn't show that this breach was put right.",
+    "Choose the determination of a later act by which the same office followed the same rule; if the dates don't say which act came first, say so between the two events. Or choose the passage of the office's own document that shows the act undone; first record from that document who wrote, sent or signed it, and on what day.",
   ],
   person_not_named: [
     "This passage doesn't name that person, as the document is read now.",
@@ -3889,6 +3899,12 @@ export const OWNERS_REFUSALS = {
     finding_unknown: ["The check of this workbook reported no such thing.", "Look at what the check lists."],
     text_malformed: REASON_TEXT_MALFORMED,
   },
+  "analysis-proposals": {
+    capture_unknown: ["There is no capture of that address that you can see.", "Capture the address first."],
+    table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
+    finding_unknown: ["The check of this workbook reported no such thing.", "Look at what the check lists."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   authority: {
     nothing_to_expunge: [
       "There are no such words that you can see, or they are already gone.",
@@ -4276,6 +4292,7 @@ export const OWNERS_REFUSALS = {
   "project-journal": OwnRefusals<typeof ProjectJournal>;
   projects: OwnRefusals<typeof Projects>;
   analysis: OwnRefusals<typeof Analysis>;
+  "analysis-proposals": OwnRefusals<typeof AnalysisProposals>;
   authority: OwnRefusals<typeof Authority>;
   calendar: OwnRefusals<typeof Calendar>;
   capture: OwnRefusals<typeof Capture>;

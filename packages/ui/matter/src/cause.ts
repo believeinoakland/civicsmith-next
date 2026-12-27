@@ -89,17 +89,23 @@ function statingCause(view: MatterView, { determination, cause }: Judged): View 
           key: "cause",
           label: cause === null ? "screen.matter.say-cause" : "screen.matter.say-other-cause",
           means: "screen.matter.say-cause-means",
-          does: () => view.remember({ causing: { by: [], looking: null } }),
+          does: () =>
+            view.remember({
+              causing: { nth: view.memory.count, by: [], looking: null },
+              count: view.memory.count + 1,
+              open: null,
+            }),
         }),
         takingBack,
       ),
     );
+  const words = `cause-${causing.nth}`;
   const change = (to: Partial<typeof causing>): void => view.remember({ causing: { ...causing, ...to } });
   return subsection(
     "screen.matter.say-cause",
     form(
       layout("note", said("screen.matter.cause-only-shown")),
-      field({ name: "cause", label: "screen.matter.cause", takes: "lines", ownWords: true, most: 2000 }),
+      field({ name: words, label: "screen.matter.cause", takes: "lines", ownWords: true, most: 2000 }),
       pickedRows("cause", causing.by, (by) => change({ by })),
       choosingPiece(view, causing, change, {
         slot: "cause",
@@ -110,11 +116,11 @@ function statingCause(view: MatterView, { determination, cause }: Judged): View 
       layout(
         "acts",
         act(OPS.stateCause, {
-          key: "say",
+          key: words,
           tone: "primary",
           ...court.after,
           args: (given) => {
-            const says = wording(given, "cause");
+            const says = wording(given, words);
             if (says === null) return { missing: "screen.matter.cause-needed" };
             if (causing.by.length === 0) return { missing: "screen.matter.cause-shown-needed" };
             return {

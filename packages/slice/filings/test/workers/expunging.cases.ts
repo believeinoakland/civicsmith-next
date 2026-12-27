@@ -17,7 +17,7 @@ import {
   reviewTemplate,
   writeTemplate,
 } from "@civicsmith/slice-filing-templates";
-import { holdEvent } from "@civicsmith/substrate-time";
+import { addParticipant, holdEvent, readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DAY, DUES, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
@@ -879,8 +879,14 @@ export const Cases = casesObject({
         return (await prepare(w, action, broke, { marks })).text;
       };
       const all = await resting(event);
-      // The day of this one is known from a paper given in confidence, which bo isn't shown.
-      const part = await resting((await meetingIn(w, "2026-05-01", [DUES])).event);
+      // Who took part in this one is known from a paper given in confidence, which bo isn't shown.
+      const { event: other } = await meetingIn(w, "2026-05-01", [DUES]);
+      const [attested] = (await w.done("ann", readEvent, { event: other })).attestations;
+      await w.done("ann", addParticipant, {
+        ...{ event: other, entity: await entity(w, "person", "Jane Doe"), role: "decider", vote: null },
+        attestation: attested?.id ?? assert.fail("an event with no attestation"),
+      });
+      const part = await resting(other);
 
       await w.done("ann", expungeDocument, { document: paper.document, ground: UNLAWFUL, reason: "It names a child." });
       await w.purge(paper.document);

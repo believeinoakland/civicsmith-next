@@ -17,11 +17,11 @@ import { stancesNow } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import type { Eyes, Showing } from "./eyes.ts";
 import { type ConsequenceKept, figuresPinned, replacedBy, statementsOn } from "./kept.ts";
-import { breachReadUnder, lineOf } from "./line.ts";
+import { isBreach, isNoBreach, lineOf, readsOn, readUnderIn } from "./line.ts";
 import { figureName, figureNow, figuresMoved, flagsTold, piecesShown } from "./moved.ts";
 import { idOf, type State } from "./state.ts";
 import { must, readAs } from "./values.ts";
-import { actKept, reasonedBy, writtenThere } from "./words.ts";
+import { type ActKept, actKept, reasonedBy, writtenThere } from "./words.ts";
 
 // ---- how much ----
 
@@ -48,6 +48,19 @@ function amountOf(extent: C.Extent): Amount {
   return read.ok ? { is: "known", zero: !read.approximate && isZero(read.lo, read.hi) } : { is: "unread" };
 }
 
+/** Whether what is stated of an amount measures zero, as the call reads it. */
+export function measuresZero(eyes: Eyes, extent: ConsequenceKept["extent"]): boolean {
+  if (extent.state === "undetermined") return false;
+  if (extent.state === "assessed") return isZero(decimalOf(extent.least), decimalOf(extent.most));
+  const { figure } = must(figureNow(eyes, extent.from, null), "a figure that was judged");
+  const amount = amountOf({ state: "computed", ...figure });
+  return amount.is === "known" && amount.zero;
+}
+/** Whether a part measures zero only because the evidence showed no breach, and it doesn't show that now: how much was done
+ *  isn't known then, whatever was settled. */
+// canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+const isUnsettled = ({ did }: ActKept, breachReads: D.NormShown["reads"]): boolean =>
+  did === "settle_consequence" && !isNoBreach(breachReads);
 /** An amount as a call reads it now. */
 // canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
 function extentShown(showing: Showing, { consequence, extent, act }: ConsequenceKept): C.Extent {
@@ -145,10 +158,17 @@ const measureShown = (eyes: Eyes, { measure, act }: ConsequenceKept): C.Measure 
     ? { in: measure.in, each: writtenThere(eyes, act, "each") }
     : (measure as C.Measure);
 
-/** The determination a part is read under: the last of its line that finds its breach. */
-export function partReadUnder(state: State, part: ConsequenceKept): D.DeterminationId {
-  return breachReadUnder(lineOf(state, part.determination), part)?.determination ?? part.determination;
+/** The determination a part is read under: the last of its line that names its norm; and how the norm reads now there. */
+export function partRead(
+  state: State,
+  part: ConsequenceKept,
+): Pick<C.ConsequenceShown, "determination" | "breachReads"> {
+  const under = readUnderIn(lineOf(state, part.determination), part);
+  if (under === null) return { determination: part.determination, breachReads: null };
+  return { determination: under.determination, breachReads: readsOn(state, under, part) };
 }
+export const partReadUnder = (state: State, part: ConsequenceKept): D.DeterminationId =>
+  partRead(state, part).determination;
 /** What moved or was flagged under a part since it was recorded, or since the determination it is read under was looked
  *  at again. Of one that was replaced nothing is told: no look at it could ever end that. */
 function partStirred(showing: Showing, part: ConsequenceKept): C.ConsequenceShown["stirred"] {
@@ -175,7 +195,10 @@ export function consequenceShown(eyes: Eyes, part: ConsequenceKept): C.Consequen
   const made = actKept(state, part.act);
   if (made === null) throw new TypeError("breach-effects: a part no act made");
   const norm = showing.thing(part.norm);
-  const extent = extentShown(showing, part);
+  const { determination, breachReads } = partRead(state, part);
+  const extent: C.Extent = isUnsettled(made, breachReads)
+    ? { state: "undetermined", why: writtenThere(eyes, part.act, "reason") }
+    : extentShown(showing, part);
   const read = {
     affected: affectedShown(showing, part),
     follows: followsShown(showing, part, extent),
@@ -189,9 +212,10 @@ export function consequenceShown(eyes: Eyes, part: ConsequenceKept): C.Consequen
   };
   return {
     consequence: part.consequence,
-    determination: partReadUnder(state, part),
+    determination,
     norm,
     portion: norm === null ? null : part.portion,
+    breachReads,
     measure: measureShown(eyes, part),
     extent,
     period: part.period,
@@ -208,6 +232,9 @@ export function consequenceShown(eyes: Eyes, part: ConsequenceKept): C.Consequen
 // ---- all of them ----
 
 const standing = (parts: readonly C.ConsequenceShown[]) => parts.filter(({ replacedBy: by }) => by === null);
+/** Those of a breach that stands: what was recorded of one that reads so no more is no harm of any breach. */
+// canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
+const ofBreaches = (parts: readonly C.ConsequenceShown[]) => standing(parts).filter((one) => isBreach(one.breachReads));
 
 /** Whether all was put right, over parts as they are read: the first that fits. */
 // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
@@ -233,12 +260,12 @@ function measureKey(measure: C.Measure): string | null {
   if (measure.in === "people") return canonicalJson([measure.in]);
   return measure.each.words === null ? null : canonicalJson([measure.in, measure.each.words]);
 }
-/** The assessed amounts added up, by measure and period. What the record holds is never added here. */
+/** The assessed amounts added up, of breaches that stand, by measure and period. What the record holds is never added here. */
 // canon:swmen6 — A total is a calculation, never entered again as a money fact; a read answers facts, never a total
 // canon:avgcqd — Amounts of different periods are added only over a period a member asked for or accepted, never where their own periods overlap
 export function totalsOf(all: readonly C.ConsequenceShown[]): readonly C.ConsequenceTotal[] {
   const totals = new Map<string, C.ConsequenceTotal>();
-  for (const { consequence, extent, measure, period } of standing(all)) {
+  for (const { consequence, extent, measure, period } of ofBreaches(all)) {
     const counted = measureKey(measure);
     const { from, to } = period;
     if (extent.state !== "assessed" || counted === null || from === null || to === null) continue;
@@ -255,9 +282,9 @@ export function totalsOf(all: readonly C.ConsequenceShown[]): readonly C.Consequ
   }
   return [...totals.values()];
 }
-/** How many parts read undetermined, and how many have a cause that is unproven. */
+/** How many parts of such breaches read undetermined, and how many have a cause that is unproven. */
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 export const countedApart = (all: readonly C.ConsequenceShown[]) => ({
-  undetermined: standing(all).filter(({ extent }) => amountOf(extent).is === "undetermined").length,
-  unproven: standing(all).filter(({ follows }) => follows.is === "unproven").length,
+  undetermined: ofBreaches(all).filter(({ extent }) => amountOf(extent).is === "undetermined").length,
+  unproven: ofBreaches(all).filter(({ follows }) => follows.is === "unproven").length,
 });
