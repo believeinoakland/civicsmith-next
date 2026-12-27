@@ -132,7 +132,7 @@ const sectionsOf = (citation: string): readonly string[] =>
   [
     ...plain(citation)
       .toLowerCase()
-      .matchAll(new RegExp(R`(?:§|(?<!\p{L})(?:sections?|secs?\.?|s\.))\s*(${NUMBER})`, "gu")),
+      .matchAll(new RegExp(R`(?:§|(?<!\p{L})(?:sections?|secs?\.?)|(?<![\p{L}'])ss?\.?)\s*(${NUMBER})`, "gu")),
   ].map(([, number = ""]) => number);
 const IN_BRACKETS = /\([^()]*\)/g;
 /** The parts of a section that a citation names, in brackets or by a letter alone: "a" and "1" of "§ 54954.2(a)(1)", and

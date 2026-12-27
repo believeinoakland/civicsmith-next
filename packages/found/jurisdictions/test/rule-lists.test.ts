@@ -92,6 +92,7 @@ test("a rule's list is found by its words, whole, in its text or a printing; its
   };
   assert.equal(found(rule.text), CONTRACTS);
   assert.equal(found(rule.printings[0] ?? ""), CONTRACTS);
+  assert.equal(found(rule.text, "Port Ellery Bylaws, s 21"), CONTRACTS);
   assert.equal(
     found(rule.text.replace("public sitting", "pub-\n  lic\nsitting"), "Port Ellery Bylaws, s. 21"),
     CONTRACTS,
@@ -102,6 +103,7 @@ test("a rule's list is found by its words, whole, in its text or a printing; its
     "Marlow Code § 21A",
     "Bylaw 21, § 9",
     "Port Ellery Bylaw 21 of 2004, section 9",
+    "Port Ellery Bylaw 21, s 9",
     "the purchasing bylaw",
     "",
   ])
@@ -340,6 +342,10 @@ test("the accusing words of English: each form of them, and not the plain words 
     "The chair had not kept order.",
     "The clerk did not keep a copy of the order.",
     "The office did not keep any records of the orders.",
+    "The office did not keep records of orders.",
+    "The clerk never kept copies of policies.",
+    "The rule is being broken into two parts.",
+    "The code was broken up in 2019.",
     "The camera recorded 300 red light violations.",
     "The council did not discuss Section 12.",
     "The motion failed to receive a second.",
