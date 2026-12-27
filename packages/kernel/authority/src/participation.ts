@@ -2,11 +2,11 @@
 // and requests to join; and what of these waits for the caller of a call.
 
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
-import { tallyOf } from "@civicsmith/kernel-members";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
-import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   AuthorityRoot,
+  InvitationsWaitingReader,
   OwnerAdditionBallot,
   OwnerAdditionBallotsReader,
   OwnerlessProjectsReader,
@@ -20,6 +20,7 @@ import type {
 } from "../contract.ts";
 import * as args from "./args.ts";
 import { Authority, exec } from "./authority.ts";
+import { additionBallot, type OwnerBallot, removalBallot, standingBallot, votersOf } from "./ballots.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -27,44 +28,6 @@ import { recordHistory, requestOf } from "./projects.ts";
 import { judged, ownersOf, participantRow, participantsOf, projectRow, seenBy, standingOf } from "./seen.ts";
 import { HISTORY, OWNER_VOTES, PARTICIPANTS, PROJECTS, REQUESTS } from "./tables.ts";
 import { reasonHeld } from "./words.ts";
-
-/** The votes on an ownership change cast by the project's owners as they stand: a vote by one whose ownership has
- *  since ended no longer counts. */
-// canon:bwh1tx — Removing an owner takes a majority of all owners
-const votersOf = (auth: Authority, project: string, kind: "add" | "remove", target: string) => {
-  const owners = new Set<string>(ownersOf(auth, project));
-  return auth
-    .rows(
-      sql`SELECT voter, reason, at FROM ${OWNER_VOTES} WHERE project = ${project} AND kind = ${kind} AND target = ${target}
-        ORDER BY at, seq`,
-    )
-    .filter((vote) => owners.has(String(vote.voter)));
-};
-
-/** Who has a part in a ballot on an owner, active or not, how many of them must act, and the votes that count. */
-type OwnerBallot = { readonly eligible: readonly Actor[]; readonly needed: number; readonly votes: readonly Row[] };
-
-/** Who may vote to remove an owner, how many must, and the votes that count: a majority of all owners, the target
- *  counted and not voting; of exactly two, both. A vote the target cast while they were one of two counts no longer once
- *  there are more. */
-// canon:bwh1tx — Removing an owner takes a majority of all owners
-function removalBallot(auth: Authority, project: string, target: string): OwnerBallot {
-  const owners = ownersOf(auth, project);
-  const pair = owners.length === 2;
-  const eligible = owners.filter((handle) => pair || handle !== target);
-  return {
-    eligible,
-    needed: pair ? 2 : Math.floor(owners.length / 2) + 1,
-    votes: votersOf(auth, project, "remove", target).filter((vote) => eligible.some((handle) => handle === vote.voter)),
-  };
-}
-
-/** Who must agree to make a participant an owner, which is every owner, and the agreements that count. */
-// canon:pe4434 — A later owner needs the agreement of every existing owner
-function additionBallot(auth: Authority, project: string, target: string): OwnerBallot {
-  const eligible = ownersOf(auth, project);
-  return { eligible, needed: eligible.length, votes: votersOf(auth, project, "add", target) };
-}
 
 /** Ends a member's part in the project's ownership votes: the votes on them, and those they cast. */
 const clearVotes = (tx: Transaction, project: string, member: string) =>
@@ -147,20 +110,8 @@ function openBallots(
     .flatMap((row) => {
       const project = row.project as ProjectId;
       return participantsOf(auth, project).flatMap(({ member }) => {
-        const { eligible, needed, votes } = ballotOf(auth, project, member);
-        const [first] = votes;
-        if (first === undefined) return [];
-        const voters = votes.map((vote) => vote.voter as Actor);
-        return [
-          {
-            project,
-            name: row.name as ProjectName,
-            member,
-            by: first.voter as Actor,
-            at: first.at as Instant,
-            tally: tallyOf(eligible, voters, needed, (handle) => auth.member(handle)?.active === true),
-          },
-        ];
+        const standing = standingBallot(auth, ballotOf(auth, project, member));
+        return standing === null ? [] : [{ project, name: row.name as ProjectName, member, ...standing }];
       });
     })
     .sort(oldestFirst);
@@ -206,6 +157,27 @@ export function ownerlessProjectsReader(root: AuthorityRoot): OwnerlessProjectsR
         const ends = [String(row.changed), ...owners.map((owner) => owner?.deactivatedAt ?? "")].sort();
         return [{ project, name: row.name as ProjectName, since: ends.at(-1) as Instant }];
       });
+  };
+}
+
+// canon:s2acrc — An invited member joins by their own act
+export function invitationsWaitingReader(root: AuthorityRoot): InvitationsWaitingReader {
+  const auth = Authority.of(root);
+  return (ctx) => {
+    const session = auth.session(ctx);
+    if (!session.ok) return [];
+    return auth
+      .rows(
+        sql`SELECT i.project AS project, p.name AS name, i.invited_by AS invited_by, i.at AS at
+          FROM ${PARTICIPANTS} AS i JOIN ${PROJECTS} AS p ON p.project = i.project
+          WHERE i.member = ${session.value.member.member} AND i.state = 'invited' ORDER BY i.at, i.project`,
+      )
+      .map((row) => ({
+        project: row.project as ProjectId,
+        name: row.name as ProjectName,
+        by: row.invited_by as Actor,
+        at: row.at as Instant,
+      }));
   };
 }
 

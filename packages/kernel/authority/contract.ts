@@ -93,6 +93,7 @@ import {
   stakeReader as stakeReaderImpl,
 } from "./src/marks.ts";
 import {
+  invitationsWaitingReader as invitationsWaitingReaderImpl,
   ownerAdditionBallotsReader as ownerAdditionBallotsReaderImpl,
   ownerlessProjectsReader as ownerlessProjectsReaderImpl,
   ownerRemovalBallotsReader as ownerRemovalBallotsReaderImpl,
@@ -795,6 +796,25 @@ export const inviteToProject: Op<
   "authored"
 > = inviteToProjectImpl;
 
+/** An invitation to a project that a member has not answered, as they are told of it: the project and its name, who
+ *  invited them, whether of themself or by granting their request to join, and when. */
+export type InvitationWaiting = {
+  readonly project: ProjectId;
+  readonly name: ProjectName;
+  readonly by: Actor;
+  readonly at: Instant;
+};
+
+/** Answers the invitations to projects that the caller has not answered, the oldest first, each of which `joinProject`
+ *  answers: a closed project's among them, since its invited members may join it, and nothing here says that it is
+ *  closed. Of the project's participants it names whoever invited the caller, and nobody else (rule: what waits). */
+// canon:s2acrc — An invited member joins by their own act
+// canon:7cvd5p — The skeleton excludes the project's own content and participants
+export type InvitationsWaitingReader = (ctx: CallContext) => readonly InvitationWaiting[];
+
+/** Takes authority's hold, and returns the reader of the invitations that wait for the caller. */
+export const invitationsWaitingReader: (root: AuthorityRoot) => InvitationsWaitingReader = invitationsWaitingReaderImpl;
+
 /** The caller is not invited to the project. */
 export type NotInvited = "not_invited";
 
@@ -1138,13 +1158,24 @@ export type LeaveAsked = {
   readonly words: WordsId | WordsExpunged;
 };
 
-/** One participant as a project shows them: the handle, whether an owner, whether joined, and, to the project's owners
- *  and to the participant, their request to leave. */
+/** A change of a project's owners that waits: whose agreement or vote is the first that counts, when it was given, and
+ *  how the ballot stands. Of the reasons it says nothing. */
+// canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+export type OwnershipWaiting = { readonly by: Actor; readonly at: Instant; readonly tally: BallotTally };
+
+/** One participant as a project shows them: the handle, whether an owner, whether joined; to the project's owners and to
+ *  the participant, their request to leave; and, to every owner alike, whoever faces a removal included, the change of
+ *  their ownership that waits, which is an owner's removal (`voteOwnerRemoval` acts on it) and anybody else's being made
+ *  one (`agreeOwner`). It is `null` where none waits, and to every other caller always, the participant proposed and an
+ *  administrator among them, who can't tell whether one does. */
+// canon:pe4434 — A later owner needs the agreement of every existing owner
+// canon:bwh1tx — Removing an owner takes a majority of all owners
 export type Participant = {
   readonly member: Actor;
   readonly owner: boolean;
   readonly joined: boolean;
   readonly leaving: LeaveAsked | null;
+  readonly ownership: OwnershipWaiting | null;
 };
 
 /** Takes a project, and answers its participants to a joined participant, or to an administrator who sees it in full;

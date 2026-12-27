@@ -196,7 +196,7 @@ export const ACTS = {
   invite_through_website: ["Join through the website", "A link is made for you, which lets you join once."],
   invite_to_project: ["Invite to this project", "The member can join by their own act."],
   join_project: ["Join this project", "You take part from now on, and its members see you."],
-  leave_as_owner: ["Step down as owner", "You stay in the project as a member."],
+  leave_as_owner: ["Stand down as owner", "You leave the project too. An owner can invite you again."],
   propose_administrator: ["Propose an administrator", "Every administrator has to agree."],
   reactivate_member: [
     "Make active again",
@@ -331,7 +331,10 @@ export const ACTS = {
   ],
   clear_ai_account_stop: ["Let this account go on", "It may cost your hosting account money again."],
   confirm_ai_key_entered: ["The key is entered", "The account can be used once the key is found."],
-  connect_ai_account: ["Connect this account", "The assistant can use it from now on, and its owner pays."],
+  connect_ai_account: [
+    "Connect this account",
+    "It stays off until you switch it on. From then on, its owner pays for what it does.",
+  ],
   end_ai_account_loan: ["End this loan", "The project can't use your account any more."],
   finish_ai_sign_in: ["Finish", "The account is connected."],
   keep_from_ai: ["Keep this away from AI", "No assistant reads this material from now on, whoever pays."],
@@ -361,7 +364,7 @@ export const ACTS = {
     "The assistant may look into things nobody asked for, up to the limits set.",
   ],
   set_ai_account_limits: ["Set limits", "They take the place of the limits before. What was already used counts."],
-  start_ai_test: ["Test this AI", "The account pays for the test, up to the limit you set."],
+  start_ai_test: ["Test this AI", "Its provider charges your team for the test, up to the limit you set."],
   stop_ai_test: ["Stop this test", "What it cost so far stays spent."],
   switch_ai_account: ["Switch this account on or off", "Work already under way is finished."],
   switch_ai_retests: [
@@ -467,7 +470,7 @@ export const ACTS = {
   ],
   say_sold_text: [
     "Say what is in this file",
-    "Your word stands beside the document, under your name, that you opened it and everything attached to it. By it a case or a docket may carry the file, or holds it back.",
+    "Your word stands under your name, that you opened this and everything attached to it, and any files shown beside it. By it a case or a docket may carry the file, or holds it back.",
   ],
   mark_photo: ["Mark what to cover", "A new copy is made with these areas covered."],
   withdraw_photo_mark: ["Take off this mark", "A new copy is made without it."],
@@ -1230,6 +1233,8 @@ export const ACTS = {
     "Set aside for this project",
     "It leaves this project's list, with your reason, and stays on the list of any other. You can bring it back.",
   ],
+  mark_items_done: ["Mark it done", "It leaves everybody's list. That you marked it stays readable."],
+  take_back_done: ["Bring back", "It is on every list it left again."],
   take_back_setting_aside: ["Bring back", "It is on this project's list again. That it was set aside stays readable."],
   forward_task: ["Pass on", "The member you choose is asked instead. That you passed it on stays readable."],
   put_task_aside: ["Put aside undecided", "It leaves the list with nothing decided, and says that you put it aside."],

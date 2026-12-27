@@ -19,6 +19,7 @@ import {
   goesAsCarried,
   gradeNow,
   isWholeIn,
+  type Judged,
   type Known,
   originMissing,
   printedBar,
@@ -63,8 +64,9 @@ async function leavesOut(state: State, ctx: CallContext, document: InformationId
   if (!isItself(await copyOf(state, ctx, document))) return true;
   const told = await printedDetails(renditions, ctx, document);
   if (!told.ok) return true;
-  const { details, readsStreets, unread } = told.value;
-  return details.length > 0 || !readsStreets || unread.some(({ machineRead }) => !machineRead);
+  const { details, readsStreets, unread, unheaded } = told.value;
+  const isUntold = unheaded.length > 0 || unread.some(({ machineRead }) => !machineRead);
+  return details.length > 0 || !readsStreets || isUntold;
 }
 
 /** What a filing states and rests on, as it changes with every restating. */
@@ -279,9 +281,9 @@ function weighedOf(given: C.WeighedToPublish): OfWeighed {
   return given.of;
 }
 /** What is known now of the document that something weighed is judged by. */
-const knownOf = (state: State, { copies }: OfWeighed, on: Parameters<typeof textsIn>[2][number]): Known => ({
+const knownOf = (state: State, ctx: CallContext, { copies }: OfWeighed, on: Judged): Known => ({
   copies,
-  texts: textsIn(state, copies, [on]),
+  texts: textsIn(state, ctx, copies, [on]),
 });
 
 export const receiptFits: typeof C.receiptFits = (docket, ctx, given) => {
@@ -292,7 +294,7 @@ export const receiptFits: typeof C.receiptFits = (docket, ctx, given) => {
   if (held === null || says === null) return false;
   const { document } = held.stated;
   const isHeld = document !== null && bundleHeld(state.given.record, document);
-  return receiptFor(says, isHeld ? isWholeIn(held.kind, document, knownOf(state, weighed, held)) : false);
+  return receiptFor(says, isHeld ? isWholeIn(held, knownOf(state, ctx, weighed, held)) : false);
 };
 
 export const mayPublish: typeof C.mayPublish = (docket, ctx, given) => {
@@ -304,9 +306,9 @@ export const mayPublish: typeof C.mayPublish = (docket, ctx, given) => {
     if (!holdsDocument(state, ctx, document)) return answer([{ bar: "document_gone" }], () => null);
     const origin = what.origin === null || textRefused("origin", what.origin) !== null ? null : what.origin;
     const printed = printedBar(state, document, what.printed, copies);
-    const known = knownOf(state, weighed, { kind: "disclosure", stated: { document } });
+    const own = { case: what.case, document };
     const bars = [
-      ...documentBars(state, ctx, "disclosure", document, known),
+      ...documentBars(state, ctx, own, document, knownOf(state, ctx, weighed, own)),
       ...(printed === null ? [] : [printed]),
       ...(originMissing(state, document, origin) ? (["origin_missing"] as const) : []),
     ];
@@ -323,7 +325,7 @@ export const mayPublish: typeof C.mayPublish = (docket, ctx, given) => {
     senderUntold: withdrawalOf(state, ctx, held)?.untold ?? false,
     withdrawnOnce: withdrawnOnce(state, ctx, held),
   };
-  const all = barsOf(state, ctx, held, knownOf(state, weighed, held));
+  const all = barsOf(state, ctx, held, knownOf(state, ctx, weighed, held));
   if (what.as === "receipt") {
     const bars = barred(all.filter((bar) => RECEIPT_BARS.has(bar)));
     return answer(changed ? [...bars, AGAIN] : bars, () => NOTHING_GOES, told);

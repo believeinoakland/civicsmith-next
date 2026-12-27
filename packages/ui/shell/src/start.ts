@@ -19,6 +19,7 @@ import type {
   TeamShown,
 } from "../contract.ts";
 import { mapOf, type Opened, screenAddress, secretIn } from "./address.ts";
+import { broughtIn } from "./brought.ts";
 import { daysBetween } from "./days.ts";
 import { Device, DOCK, SAID } from "./device.ts";
 import { type Drawing, draw, textOf, wordsAlone } from "./drawn.ts";
@@ -133,6 +134,8 @@ class Running {
   readonly #linked: boolean;
   /** The secret of a link that opened an address, until the address's screen takes it. */
   #secret: { readonly path: string; readonly value: string } | null = null;
+  /** What the program that keeps keys sent the browser back with, until somebody is signed in to finish it. */
+  #brought: string | null = null;
   /** How the last session ended since the page was opened. */
   #left: "signed_out" | "ended" | null = null;
   /** What the member likes, on a device that is not their own: it goes with them. On their own the device keeps it. */
@@ -200,6 +203,7 @@ class Running {
   async begin(): Promise<void> {
     this.#root.replaceChildren();
     this.#takeSecret();
+    this.#takeBrought();
     if (this.#device.get("firstSeen") === 0) this.#device.set("firstSeen", this.#browser.now());
     this.#dress();
     this.#listen();
@@ -651,6 +655,7 @@ class Running {
     this.#redraw();
   }
   async #leave(): Promise<void> {
+    this.#brought = null;
     this.#device.returnsTo = null;
     this.#noteUnlocked();
     this.#device.tell("out", this.#browser.now());
@@ -709,6 +714,17 @@ class Running {
     this.#replace(pathname);
   }
 
+  /** Takes what the program that keeps keys sent the browser back with out of its address, for the one screen that finishes
+   *  what was begun. It is held in this page alone, so that neither the history nor the device has it. */
+  // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+  #takeBrought(): void {
+    const { pathname, search } = this.#window.location;
+    const brought = pathname === "/" ? broughtIn(search) : null;
+    if (brought === null) return;
+    this.#brought = brought;
+    this.#replace("/");
+  }
+
   #instance({ screen, address }: Opened): Instance {
     const at: Surroundings = {
       window: this.#window,
@@ -747,6 +763,16 @@ class Running {
 
   #open(): void {
     if (this.#ended || !this.#begun || this.#away !== null || this.#unknown !== null) return this.#redraw();
+    if (this.#brought !== null && this.#me !== null) {
+      const { taking } = this.#map;
+      if (taking !== null) {
+        const at = screenAddress(taking.at);
+        this.#secret = { path: at, value: this.#brought };
+        this.#device.returnsTo = null;
+        this.#replace(at);
+      }
+      this.#brought = null;
+    }
     const path = this.#window.location.pathname;
     if (path === "/" && this.#me !== null) {
       const going = this.#takeReturn();

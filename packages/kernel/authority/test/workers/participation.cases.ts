@@ -8,6 +8,7 @@ import {
   askToLeave,
   deactivateMember,
   deactivateProject,
+  invitationsWaitingReader,
   inviteToProject,
   joinProject,
   joinRequests,
@@ -413,6 +414,18 @@ export const Cases = casesObject({
     for (const by of ["ann", "bea"])
       assert.deepEqual(await told(by), [{ project, name: "Work", member: "new", by: "ann", at, tally }], by);
     for (const by of ["new", "fay"]) assert.deepEqual(await told(by), [], by);
+    await w.done("session:ann", voteOwnerRemoval, { project, member: actor("bea"), reason: remark("private") });
+    const shown = async (by: string) =>
+      (await w.look(`session:${by}`, participants, { project })).map((one) => one.ownership);
+    const waits = { by: "ann", at, tally };
+    for (const by of ["ann", "bea"]) assert.deepEqual(await shown(by), [null, waits, waits], by);
+    assert.deepEqual(
+      [await shown("new"), await shown("fay")],
+      [
+        [null, null, null],
+        [null, null, null],
+      ],
+    );
     for (const other of OTHERS) assert.deepEqual(read(await w.admit(other)), [], other);
     await agree("bea");
     assert.deepEqual(await told("bea"), []);
@@ -648,6 +661,32 @@ export const Cases = casesObject({
     await w.done("session:ann", answerRequest, { project, member: actor("cy"), answer: "decline", comment: null });
     await w.done("session:ann", setProjectSight, { project: other, sight: "hidden", reason: null });
     assert.deepEqual(await told("ann"), []);
+  },
+
+  // canon:s2acrc — An invited member joins by their own act
+  "an invitation waits for whoever was invited, and for nobody else, until they join or are removed": async (state) => {
+    const { w, project } = await team(state, ["bea", "cy"], "discoverable");
+    const other = await w.project("ann", "Other", null);
+    const read = invitationsWaitingReader(w.root);
+    const told = async (by: string) => read(await w.admit(`session:${by}`));
+    const at = new Date(w.clock.now()).toISOString();
+    await w.done("session:bea", requestToJoin, { project, comment: null });
+    await w.done("session:ann", answerRequest, { project, member: actor("bea"), answer: "grant", comment: null });
+    w.clock.advance(1000);
+    const later = new Date(w.clock.now()).toISOString();
+    await w.done("session:ann", inviteToProject, { project: other, member: actor("bea") });
+    const [first, second] = [
+      { project, name: "Work", by: "ann", at },
+      { project: other, name: "Other", by: "ann", at: later },
+    ];
+    assert.deepEqual(await told("bea"), [first, second], "a request that was granted is an invitation");
+    for (const by of ["ann", "cy", "fay"]) assert.deepEqual(await told(by), [], by);
+    for (const other of ["away:bea", "ai:bea", "scheduler", "operator", undefined])
+      assert.deepEqual(read(await w.admit(other)), [], other);
+    await w.done("session:bea", joinProject, { project });
+    assert.deepEqual(await told("bea"), [second]);
+    await w.done("session:ann", removeParticipant, { project: other, member: actor("bea"), comment: null });
+    assert.deepEqual(await told("bea"), []);
   },
 
   // canon:q00jv7 — Requests and their answers are recorded and never edited

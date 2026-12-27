@@ -6,7 +6,7 @@ import { agent, agentUnmet } from "./fleet-agent.ts";
 import { aiTester } from "./fleet-ai-tester.ts";
 import { browser } from "./fleet-browser.ts";
 import { fileScanner, fileScannerTargetCode, fileScannerUnmet } from "./fleet-file-scanner.ts";
-import { keyholder, keyholderUnmet } from "./fleet-keyholder.ts";
+import { keyholder, keyholderKeyReturnedRefused, keyholderUnmet } from "./fleet-keyholder.ts";
 import { sheetWorker } from "./fleet-sheet-worker.ts";
 import { aiGate } from "./found-ai-gate.ts";
 import { calc, calcStanding, calcUnmet } from "./found-calc.ts";
@@ -154,6 +154,7 @@ import {
   docketFilingStandsIs,
   docketHomeDetails,
   docketHomeDetailsPrinted,
+  docketLookTold,
   docketPressureKind,
 } from "./slice-docket.ts";
 import {
@@ -284,6 +285,7 @@ export const VOCABULARIES = {
   "file-scanner": fileScanner,
   "file-scanner.target-code": fileScannerTargetCode,
   keyholder,
+  "keyholder.key-returned.refused": keyholderKeyReturnedRefused,
   "sheet-worker": sheetWorker,
   "ai-gate": aiGate,
   calc,
@@ -439,6 +441,7 @@ export const VOCABULARIES = {
   "docket.filing-act.did": docketFilingActDid,
   "docket.home-details": docketHomeDetails,
   "docket.home-details-printed": docketHomeDetailsPrinted,
+  "docket.look-told": docketLookTold,
   "docket.pressure-kind": docketPressureKind,
   "docket-signing": docketSigning,
   "docket-signing.deletion-told.own-words": docketSigningDeletionToldOwnWords,

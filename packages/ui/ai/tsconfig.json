@@ -1,0 +1,56 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": ".",
+    "lib": ["es2023", "dom", "dom.iterable"]
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    {
+      "path": "../../edge/words"
+    },
+    {
+      "path": "../../fleet/keyholder"
+    },
+    {
+      "path": "../../fleet/provider-programs"
+    },
+    {
+      "path": "../../found/ai-gate"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/grammar"
+    },
+    {
+      "path": "../../kernel/instance"
+    },
+    {
+      "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../slice/ai-accounts"
+    },
+    {
+      "path": "../../slice/ai-catalog"
+    },
+    {
+      "path": "../../slice/ai-use"
+    },
+    {
+      "path": "../../slice/question-reading"
+    },
+    {
+      "path": "../../slice/web-search"
+    },
+    {
+      "path": "../assets"
+    },
+    {
+      "path": "../shell"
+    }
+  ]
+}

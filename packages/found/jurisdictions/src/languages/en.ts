@@ -55,6 +55,7 @@ export const en: {
     "address_part_heading_words",
     "other_address_heading_words",
     "counting_heading_words",
+    "list_heading_words",
     "parcel_words",
     "phone_words",
     "phone_after_words",
@@ -745,13 +746,34 @@ export const en: {
       },
       { pattern: { re: R`(?:(?:tele|cell)?phone|mobile|fax) (?:calls|minutes)` }, value: "after" },
     ],
+    // The words that a line of headings is made of, over a list of people or of what is theirs, with the telephone's and the
+    // address's own. None of them is a word that names of offices, programs and contracts are otherwise made of.
+    list_heading_words: [
+      { pattern: { re: R`(?:full |first |last |middle )?names?|surname|titles?` }, value: "name" },
+      {
+        pattern: {
+          re: R`speakers?|members?|commissioners?|council ?members?|directors?|officers?|officials?|employees?|staff|applicants?|appellants?|owners?|residents?|tenants?|representatives?|persons?|people|party|parties|appointees?|nominees?|candidates?|volunteers?|attendees?|participants?|contractors?|vendors?|guests?|chairs?`,
+        },
+        value: "who",
+      },
+      {
+        pattern: {
+          re: R`first|last|middle|positions?|roles?|occupation|seats?|wards?|districts?|precincts?|departments?|dept|divisions?|units?|sections?|agency|agencies|organizations?|company|affiliation|city|town|state|county|zip|zipcode|postal|code|street|mailing|rooms?|floor|building|locations?|dates?|time|days?|start|end|begins?|ends?|terms?|appointments?|appointed|elected|sworn|expiration|expires?|years?|status|type|category|notes?|comments?|remarks|fund|amount|items?|topic|subject|language|main|direct|primary|secondary|alternate|personal|private|public|business|daytime|day|evening|emergency`,
+        },
+        value: "fact",
+      },
+      { pattern: { re: R`no` }, value: "number" },
+      { pattern: { re: R`nos|num|numbers?` }, value: "number" },
+      { pattern: { re: R`and` }, value: "joining" },
+      { pattern: { re: R`of` }, value: "within" },
+    ],
     // The end of a longer name is enough: "parcel number" in "assessor's parcel number".
     parcel_words: [{ pattern: { re: R`(?:APN|parcel)s?(?:\s+(?:id|no|nos|num|number|numbers)\.?)?` } }],
     phone_words: [
       {
         pattern: {
           // Not the pH of water or soil, "pH 6.55-8.55", nor a phase with its years or an amount, "Ph. 2 2025-26".
-          re: R`(?:telephones?|(?:cell|hand)?phones?|tel|ph(?!\.?[\s:=]*\d{1,2}\.\d{1,2}(?!\d|\.\d)|\.?\s{0,3}\d[\s,–-]{1,3}(?:(?:19|20)\d\d(?:\s?[\/–-]\s?(?:19|20)?\d\d)?|\d{5,7}\.\d\d)(?![\s.\/–-]?\d))|(?:mob|cel|tele|teleph|phn|sms|txt)(?=\.?\s{0,3}(?:phone|no|nos|num|number|numbers)\b)|mobile|cell|cellular|landline|fax|whatsapp)(?:(?:\.\s*|\s+)(?:account|phone|no|nos|num|number|numbers)\b)?(?:\.?\s+(?:is|was|at|on)\b)?`,
+          re: R`(?:telephones?|(?:cell|hand|home|work|office|mobile|day)?phones?|tel|ph(?!\.?[\s:=]*\d{1,2}\.\d{1,2}(?!\d|\.\d)|\.?\s{0,3}\d[\s,–-]{1,3}(?:(?:19|20)\d\d(?:\s?[\/–-]\s?(?:19|20)?\d\d)?|\d{5,7}\.\d\d)(?![\s.\/–-]?\d))|(?:mob|cel|tele|teleph|phn|sms|txt)(?=\.?\s{0,3}(?:phone|no|nos|num|number|numbers)\b)|mobile|cell|cellular|landline|fax|whatsapp)(?:(?:\.\s*|\s+)(?:account|phone|no|nos|num|number|numbers)\b)?(?:\.?\s+(?:is|was|at|on)\b)?`,
         },
       },
       {
@@ -797,7 +819,7 @@ export const en: {
     phone_after_words: [
       {
         pattern: {
-          re: R`(?:(?:cell)?phone|tel|mobile|cell|landline|fax|whatsapp)(?!\s+(?:accounts?|apps?|applications?|banking|bills?|books?|calls?|carriers?|clinics?|customers?|data|devices?|equipment|food|homes?|interviews?|lines|minutes|parks?|phones|plans?|records|services?|sites?|subscribers?|subscriptions?|surveys?|towers?|units?|users?|vendors?|vans?)\b)`,
+          re: R`(?:(?:cell|home|work|office|mobile|day)?phone|tel|mobile|cell|landline|fax|whatsapp)(?!\s+(?:accounts?|apps?|applications?|banking|bills?|books?|calls?|carriers?|clinics?|customers?|data|devices?|equipment|food|homes?|interviews?|lines|minutes|parks?|phones|plans?|records|services?|sites?|subscribers?|subscriptions?|surveys?|towers?|units?|users?|vendors?|vans?)\b)`,
         },
       },
       { pattern: { re: R`(?:telephone|cellular)(?![^\S\r\n]{1,3}[a-z])` } },

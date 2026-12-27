@@ -61,7 +61,7 @@ export const docketInbox = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     home_details:
       "If a person's home address or phone number is in it, yours too, your response is listed as received, without its text. An office's is fine. You can send it again without that.",
     sold_standard:
-      "If a whole copy of a standard that is sold is in it or attached to it, your response is listed as received, without its text. Quoting from one is fine. You can send it again without the copy.",
+      "If a whole copy of a standard that is sold is in it or attached to it, or a member finds that it makes one up with responses of yours listed before, your response is listed as received, without its text. Quoting from one is fine. You can send it again without the copy.",
     photo_details:
       "If it is published, what you send goes just as you send it. A photo may tell where and when it was taken, and a document who wrote it.",
     contact_stays: "How to reach you is seen by the team's members and never published.",

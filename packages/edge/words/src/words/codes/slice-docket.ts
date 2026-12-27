@@ -80,11 +80,11 @@ export const docket = vocabulary<Met>()({
   copy_being_made: "The copy that will be published is still being made.",
   copy_impossible: "No copy of this file can be published. Bring another file of the same thing.",
   holds_whole_standard:
-    "A whole copy of a standard that is sold is in it, so it can only be listed as received, without its text.",
+    "A whole copy of a standard that is sold is in it, or a member says that it makes one up with what the same sender has on this docket already, so it can only be listed as received, without its text.",
   holds_unfree_text:
-    "Text of a standard that isn't free to publish stands in this document, or may. Bring another file, or list this without one.",
+    "Text of a standard that isn't free to publish stands in this document, or may, or too much of it together with what the team has published of this case, or nobody can tell how much. Bring another file, or list this without one. If a file that this case published before is the reason, a member who can open it may say what is in it, or, for an archive, what is in all of it; or an owner may delete the published copy.",
   standard_not_looked_for:
-    "Civicsmith can't tell whether text of a standard that is sold is in this file or attached to it. A member has to open it and say.",
+    "Civicsmith can't tell whether a standard that is sold is in this file or attached to it, or is made up by it and what is public here already. A member has to open it, with any files shown beside it, and say.",
   archive_copy_missing: "No public archive holds a copy of it yet.",
   summary_missing: "Nobody has written its summary yet.",
   origin_missing: "Nothing says where it came from.",
@@ -124,6 +124,18 @@ export const docketFilingActDid = vocabulary<Codes<At<Docket.FilingAct, "did">>>
   received: "Listed as received, without its text",
   withdrawal_listed: "Said on the public docket to have been withdrawn",
   expunged: "Words were removed for good.",
+});
+
+/** What is told beside a filing of the look that it waits for. */
+export const docketLookTold = vocabulary<Codes<Docket.LookTold>>()({
+  said_before:
+    "Somebody has said what is in this file. That isn't enough now: it wasn't about just the files shown here, or your team has declared another standard since. Open them and say it again.",
+  each_alone:
+    "Open each of the files shown beside this one, and say what is in each. Nothing more has to be said of this one.",
+  one_not_yours:
+    "One more file that is public here has to be opened too, and you can't see it in the record. A member who can has to say this.",
+  one_nobodys:
+    "The same sender has one more file in public here that nobody can open now. Open this one and any others shown, and say what is in them.",
 });
 
 export const docketHomeDetails = vocabulary<Codes<Docket.HomeDetails>>()({

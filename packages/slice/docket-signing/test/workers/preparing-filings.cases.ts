@@ -93,11 +93,11 @@ export const Cases = casesObject({
     const { filing } = await letterFiled(w, of);
     const document = (await w.done("ann", readFiling, { filing })).document ?? assert.fail("it rests on nothing");
     const asked = { place: "receipt", filing, reason: "A standard that is sold came with it." } as const;
-    w.sold.set(document, { heldBack: null, whole: null });
+    w.sold.set(document, { heldBack: null, whole: null, lookWith: [], lacking: false });
     const tells = [["bar", "standard_not_looked_for"]];
     assert.deepEqual(await unprepared(w, { place: "filing", filing }), { code: "filing_barred", tells });
     assert.deepEqual(await unprepared(w, asked), { code: "receipt_not_fitting", tells });
-    w.sold.set(document, { heldBack: true, whole: true });
+    w.sold.set(document, { heldBack: true, whole: true, lookWith: [], lacking: false });
     assert.deepEqual(await unprepared(w, { place: "filing", filing }), {
       code: "filing_barred",
       tells: [["bar", "holds_whole_standard"]],

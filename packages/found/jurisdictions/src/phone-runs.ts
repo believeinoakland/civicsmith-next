@@ -1,7 +1,7 @@
 // The telephone numbers that no North American shape tells: digits that a word calls one, and digits grouped as another
 // country's numbers are.
 import type { ContactPlace, View } from "../contract.ts";
-import { DASHES, wordPiece } from "./localities.ts";
+import { wordPiece } from "./localities.ts";
 
 /** A group of a run's digits: where it stands, `open` being its place or that of the parenthesis right before it, and
  *  what parts it from the group before. */
@@ -10,8 +10,10 @@ type Run = readonly Group[];
 /** The number that a word makes of digits; where another begins right after it; and whether that one stopped its reading. */
 type Worded = { readonly place: ContactPlace; readonly next: number | null; readonly isCut: boolean };
 
-/** The dots at half height that may join digits, with no blank: "06\u00b712\u00b734\u00b756\u00b778". Between blanks they part a line's items. */
-const DOTS = "\u00b7\u2022\u2219\u22c5";
+/** A text is read with the keyboard's sign for each of its kind (`plainSigns`), so these are all that part digits. */
+export const DASHES = "-";
+/** The dot at half height that may join digits, with no blank: "06\u00b712\u00b734\u00b756\u00b778". Between blanks it parts a line's items. */
+const DOTS = "\u00b7";
 /** What stands between two groups of one number, and the second. */
 const NEXT = new RegExp(`(?=\\D)(\\)?\\s{0,3}[${DASHES}./]?\\s{0,3}|[${DOTS}])(\\(?)(\\d+)`, "y");
 /** A sign that joins digits, with no blank. */
@@ -70,7 +72,8 @@ const TIME_OR_AMOUNT = /\d+(?::\d|,\d{3}(?!\d))/y;
 const POSTAL_END = new RegExp(`(?<!\\d)\\d{5}[${DASHES}]\\d{4}$`);
 /** Digits that end so and are a number of Brazil's: an area's code, with no zero in it, before a mobile's nine digits. */
 const BRAZILIAN = new RegExp(`^(?:55\\s)?[1-9][1-9]\\s9\\d{4}[${DASHES}]\\d{4}$`);
-const HOUR = "(?:[01]\\d|2[0-3])[0-5]\\d";
+/** Clock hours are written with their minutes by fives, and "2345-1234" is a number. */
+const HOUR = "(?:[01]\\d|2[0-3])[0-5][05]";
 /** What digits beside a slight sign are, by their shape, where they are no number: a postal code with four more; years or
  *  spans of them; clock hours; a docket's number; single digits in pairs; a figure with decimals; and a section of a code. */
 const NO_SLIGHT = new RegExp(
@@ -223,7 +226,13 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
     /** The groups of digits from a place on, up to `most` digits, that nothing tells from one number: neither a date, a
      *  time, an amount or an ordinal, nor, once `least` digits stand or a postal code may, a street or another whole
      *  number that begins there. */
-    const runAt = (open: number, least: number, most: number, isEnd: (run: Run, next: Group) => boolean): Run => {
+    const runAt = (
+      open: number,
+      least: number,
+      most: number,
+      isEnd: (run: Run, next: Group) => boolean,
+      isWorded = false,
+    ): Run => {
       const run: Group[] = [];
       let from = text.charAt(open) === "(" ? open + 1 : open;
       let to = from;
@@ -239,7 +248,9 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
         const isOther = other && isWhole(other) && (count >= least || (other.is === "phone" && count === POSTAL));
         count += sizeOf(next);
         if (count > most || isSentence || isNext || (last && isOther)) break;
-        if (isApart && (tests(TIME_OR_AMOUNT, text, next.from) || dateEnd(text, next.from) >= 0)) break;
+        // Of a number that a word begins, a comma after digits enough parts it from what follows: "612 345 678,214".
+        const isEnough = isWorded && run.length > 1 && count >= FEWEST_NEXT && text.charAt(next.to) === ",";
+        if (isApart && ((!isEnough && tests(TIME_OR_AMOUNT, text, next.from)) || dateEnd(text, next.from) >= 0)) break;
         if (tests(ordinal, text, next.from) || (last && isEnd(run, next))) break;
         run.push(next);
         NEXT.lastIndex = next.to;
@@ -291,9 +302,9 @@ export function otherPhonesFinder(view: View): (text: string, known: readonly Co
       }
       const most = mostAt(open);
       // Read as far as a second number may go, so that none is cut.
-      const read = runAt(open, FEWEST_NEXT, 2 * MOST, (so, { gap }) => {
-        return so.length === 1 && /[\r\n]/.test(gap) && digitsOf(so) >= LINE_FULL;
-      });
+      const isLineFull = (so: Run, { gap }: Group): boolean =>
+        so.length === 1 && /[\r\n]/.test(gap) && digitsOf(so) >= LINE_FULL;
+      const read = runAt(open, FEWEST_NEXT, 2 * MOST, isLineFull, true);
       const first = firstOf(read, most);
       const run = first < read.length ? read.slice(0, first) : upTo(read, most);
       if (digitsOf(run) < fewest) return null;

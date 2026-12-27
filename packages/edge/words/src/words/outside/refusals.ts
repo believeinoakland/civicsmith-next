@@ -325,6 +325,7 @@ export const REFUSED_WORDS = {
   "refusal.fact.cite": "Which of what it cites, in order",
   "refusal.fact.links": "Invitations that still work",
   "refusal.fact.why": "Why",
+  "refusal.fact.with": "It is with",
   "refusal.fact.undrawn": "Could not be put together",
   "refusal.fact.step": "Step",
   "refusal.fact.step_part": "Part of the step",

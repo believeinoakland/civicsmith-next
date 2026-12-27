@@ -5,7 +5,7 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { CaseUnknown } from "@civicsmith/slice-public-docket";
 import { editionsOf } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { archivedAt, barsOf, copiesFor, gradeNow, type Known } from "./bars.ts";
+import { archivedAt, barsOf, copiesFor, gradeNow, type Known, lookOf } from "./bars.ts";
 import {
   documentTold,
   filingSeen,
@@ -32,6 +32,7 @@ import { withdrawalOf, withdrawnOnce } from "./withdrawal.ts";
 function shown(state: State, ctx: CallContext, held: Held, known: Known): C.FilingShown {
   const { filing, kind, item, found, by, at, project, seen } = held;
   const { who } = held.stated;
+  const bars = barsOf(state, ctx, held, known);
   const document = documentTold(state, held);
   const states = statedShown(state, ctx, held);
   const stands = standing(state, ctx, held);
@@ -49,7 +50,8 @@ function shown(state: State, ctx: CallContext, held: Held, known: Known): C.Fili
     by,
     at,
     stands,
-    bars: barsOf(state, ctx, held, known),
+    bars,
+    ...lookOf(state, ctx, held, known, bars),
     withdrawn: withdrawal?.day ?? null,
     senderUntold: withdrawal?.untold ?? false,
     withdrawnOnce: withdrawnOnce(state, ctx, held),

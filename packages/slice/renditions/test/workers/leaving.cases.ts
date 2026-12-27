@@ -8,12 +8,13 @@ import {
   markPhoto,
   photoMarks,
   saySoldText,
+  soldTextLooked,
   soldTextSaid,
   soldTextWords,
   withdrawMark,
 } from "../../contract.ts";
 import { authored, photo } from "./images.ts";
-import { DAY, everyRow, id, world } from "./support.ts";
+import { DAY, DUES, everyRow, id, world } from "./support.ts";
 
 const WORD = "quibblesome";
 
@@ -46,20 +47,40 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = await world(state, env);
       const document = await w.read(authored("The Board's reply", "Ada"));
-      const { capture, word } = await w.done("ann", soldTextSaid, { document });
+      const { capture, word } = await w.done("ann", soldTextSaid, { document, beside: [] });
       assert.ok(capture !== null && word === null);
-      await w.done("ann", saySoldText, { document, capture, says: "whole" });
+      await w.done("ann", saySoldText, { document, capture, beside: [], says: "whole" });
       await w.pass(1000);
-      const { word: later } = await w.done("bo", saySoldText, { document, capture, says: "quoted" });
-      const { word: read } = await w.done("ann", soldTextSaid, { document });
+      const { word: later } = await w.done("bo", saySoldText, { document, capture, beside: [], says: "quoted" });
+      const { word: read } = await w.done("ann", soldTextSaid, { document, beside: [] });
       assert.deepEqual([read, read?.says, read?.ofThisFile], [later, "quoted", true]);
       assert.deepEqual([read?.by, everyRow(w).includes('"says":"whole"')], [(await w.as("bo")).caller, true]);
-      const words = async () => soldTextWords(w.renditions, await w.as("scheduler"), [id(document)]);
+      const words = async () => soldTextWords(w.renditions, await w.as("scheduler"), [[id(document)]]);
       assert.deepEqual(await words(), [read]);
       const other = "0".repeat(64);
-      assert.equal(await w.refused("ann", saySoldText, { document, capture: other, says: "none" }), "file_replaced");
+      assert.equal(
+        await w.refused("ann", saySoldText, { document, capture: other, beside: [], says: "none" }),
+        "file_replaced",
+      );
+      // A word on two files together is of just these two, and of neither by itself.
+      const second = await w.read(authored("The Board's second reply", "Ada"));
+      const { capture: its } = await w.done("ann", soldTextSaid, { document: second, beside: [] });
+      const beside = [{ document: second, capture: its ?? assert.fail("no file") }];
+      await w.pass(1000);
+      const { word: both } = await w.done("ann", saySoldText, { document, capture, beside, says: "whole" });
+      const sets = [[id(second), id(document)], [id(document)], [id(second)]];
+      const stand = async () => soldTextWords(w.renditions, await w.as("scheduler"), sets);
+      assert.deepEqual([await stand(), both?.says], [[both, read, null], "whole"]);
+      // That there is such a word is told of neither to who may not see both.
+      const looked = async (who: "ann" | "bo") => soldTextLooked(w.renditions, await w.as(who), id(second));
+      assert.deepEqual([await looked("ann"), await looked("bo")], [true, true]);
+      await w.limit("ann", document, [DUES]);
+      assert.deepEqual([await looked("ann"), await looked("bo")], [true, false]);
       await w.expunge(document);
-      assert.deepEqual([await words(), everyRow(w).includes(capture)], [[null], false]);
+      assert.deepEqual(
+        [await words(), await stand(), everyRow(w).includes(capture)],
+        [[null], [null, null, null], false],
+      );
       assert.ok(tombstones(w.start.store, 0, 1000).tombstones.some(({ table }) => table === "sold_text_word"));
     },
 

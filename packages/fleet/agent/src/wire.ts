@@ -30,7 +30,7 @@ export const isHeld = (value: unknown): value is Held =>
 
 export const messagesOut = (messages: readonly Message[]): readonly JsonValue[] =>
   messages.map((message) =>
-    message.kind === "picture" ? { kind: message.kind, png: base64(message.png) } : { ...message },
+    message.kind === "picture" ? { ...message, bytes: base64(message.bytes) } : { ...message },
   );
 
 /** The messages as they were before they were written, or `null` where one is in no form known here. */
@@ -40,8 +40,10 @@ export function messagesIn(given: unknown): readonly Message[] | null {
     if (one.kind === "words" && isText(one.text)) return [{ kind: "words", text: one.text }];
     if (one.kind === "result" && isText(one.call) && isText(one.text))
       return [{ kind: "result", call: one.call, text: one.text }];
-    const png = one.kind === "picture" && isText(one.png) ? bytesOf(one.png) : null;
-    return png === null ? [] : [{ kind: "picture", png }];
+    const { mediaType } = one;
+    if (mediaType !== "image/png" && mediaType !== "image/jpeg") return [];
+    const bytes = one.kind === "picture" && isText(one.bytes) ? bytesOf(one.bytes) : null;
+    return bytes === null ? [] : [{ kind: "picture", bytes, mediaType }];
   });
   return messages.length === given.length ? messages : null;
 }
